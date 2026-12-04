@@ -71,8 +71,19 @@ check(games.isHost('SETS', host) && !games.isHost('SETS', guest), 'the lobby kno
 // The game's name (front/screens/games.ts): cleaned, told to whoever joins, listed with it.
 check(heard.at(-1)?.name === 'Heist night!!script' && heard.at(-1)?.mode === 'free', `a joining player hears the game's name and mode (${heard.at(-1)?.name})`);
 check(cleanGameName('x'.repeat(40)).length === GAME_NAME_MAX && cleanGameName(7) === '', 'game names are capped and junk is dropped');
+check(cleanGameName('Bоss night') === 'Bss night', 'look-alike letters (a Cyrillic o) are dropped from game names');
 games.leave('SETS', host);
 check(games.isHost('SETS', guest), 'when the host leaves, the next in takes over');
+
+// A game with no name goes by its host's, whoever that is now (not whoever started it).
+const goesBy: string[] = [];
+const ana = { name: 'Ana', send: () => {} }, ben = { name: 'Ben', send: (m: { t: string; name?: string }) => { if (m.t === 'privacy') goesBy.push(m.name ?? ''); } };
+games.open('NONE', { public: true, mode: 'free', slots: 4, name: '' });
+games.join('NONE', ana); games.join('NONE', ben);
+const listed = () => games.listing([{ code: 'NONE', universe: 'u', size: 2, names: () => [] }] as never)[0];
+check(goesBy.at(-1) === "Ana's game" && listed()?.name === '' && listed()?.host === 'Ana', `an unnamed game goes by its host's name (${goesBy.at(-1)})`);
+games.leave('NONE', ana);
+check(goesBy.at(-1) === "Ben's game", `...and the next host's when they leave (${goesBy.at(-1)})`);
 
 console.log(failures ? `${failures} check(s) failed` : 'all server settings checks passed');
 process.exit(failures ? 1 : 0);

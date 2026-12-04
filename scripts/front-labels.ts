@@ -2,7 +2,9 @@
 // this machine's own Chrome (or Edge), headless, at a desktop, a small laptop and a phone size,
 // makes a character with the longest name allowed, and walks every screen the menus reach (not
 // into a game, nothing deleted). On each screen, and through every value an option row can take,
-// it lists any row label, value, heading or card title that doesn't fit (ellipsized or clipped).
+// it lists any row label, value, heading, card title, news line or text box placeholder that doesn't
+// fit (ellipsized or clipped), and the menu running into the news card, the credit or the character
+// card. Joining or starting a game is stubbed out, so a public game going doesn't end the walk.
 // `npx tsx scripts/front-labels.ts [url]`, default http://localhost:5244/?mute (a running server:
 // `npm run play`, or a worktree's own on its port).
 import { spawn } from 'node:child_process';
@@ -14,6 +16,7 @@ const url = process.argv[2] ?? 'http://localhost:5244/?mute';
 const SIZES = [
   { name: 'desktop', width: 1280, height: 800, mobile: false },
   { name: 'laptop', width: 1024, height: 700, mobile: false },
+  { name: 'small', width: 800, height: 600, mobile: false },
   { name: 'phone', width: 390, height: 844, mobile: true },
 ];
 const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -54,7 +57,9 @@ await send('Page.enable');
 // Runs in the page: the walk. `__front` is the front end's dev hook (client/lobby.ts).
 const WALK = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const { menu } = window.__front;
+  const { menu, f } = window.__front;
+  // Never off into a game (a public one listed, or one of theirs).
+  f.join = () => {}; f.create = () => {};
   for (let i = 0; i < 100 && !menu.screen; i++) await wait(50);
   // A character with a name as long as names go (the builder opens on a first visit).
   if (menu.screen.title === 'New character') {
@@ -63,15 +68,33 @@ const WALK = `(async () => {
     await wait(300);
   }
   const out = [];
-  const SEL = '#front .fr-row, #front .fr-label span, #front .fr-label small, #front .fr-value span, #front .fr-head, #front .fr-group, #front .fr-card h3, #front .fr-who b, #front .fr-news b';
+  const SEL = '#front .fr-row, #front .fr-label span, #front .fr-label small, #front .fr-value span, #front .fr-head, #front .fr-group, #front .fr-card h3, #front .fr-who b, #front .fr-news b, #front .fr-news li';
   // Labels may wrap onto a second line, no further.
   const lines = (e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+  // A news line runs past the bottom of its card.
+  const clipped = (e) => { const c = e.closest('.fr-news'); return !!c && e.getBoundingClientRect().bottom > c.getBoundingClientRect().bottom + 1; };
   const cut = () => [...document.querySelectorAll(SEL)].filter((e) => e.offsetParent && (e.scrollWidth > e.clientWidth + 1
-      || (e.matches('.fr-label span, .fr-label small') && lines(e) > 2)))
+      || (e.matches('.fr-label span, .fr-label small') && lines(e) > 2) || (e.matches('li') && clipped(e))))
     .map((e) => JSON.stringify(e.matches('.fr-row') ? e.querySelector('.fr-label span')?.textContent + ' (row)' : e.textContent));
+  // An empty text box's placeholder wider than the box.
+  const pen = document.createElement('canvas').getContext('2d');
+  const boxes = () => [...document.querySelectorAll('#front .fr-box')].filter((b) => {
+    if (!b.offsetParent || b.value || !b.placeholder) return false;
+    const s = getComputedStyle(b);
+    pen.font = s.font; pen.letterSpacing = s.letterSpacing;
+    return pen.measureText(b.placeholder).width > b.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 1;
+  }).map((b) => JSON.stringify(b.placeholder) + ' (placeholder)');
+  // The menu running into a card beside or under it.
+  const box = (e) => e && e.offsetParent ? e.getBoundingClientRect() : null;
+  const meets = (a, b) => a && b && a.width && b.width && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const overlaps = () => {
+    const col = box(document.querySelector('#front .fr-col'));
+    return [['the news card', '#front .fr-news'], ['the character', '#front .fr-who']]
+      .filter(([, q]) => meets(col, box(document.querySelector(q)))).map(([what]) => 'the menu runs into ' + what);
+  };
   // Each cut-off text once, with where it was first seen.
   const had = new Set();
-  const note = (where) => { for (const t of cut()) if (!had.has(t)) { had.add(t); out.push(t + '  (' + where + ')'); } };
+  const note = (where) => { for (const t of [...cut(), ...boxes(), ...overlaps()]) if (!had.has(t)) { had.add(t); out.push(t + '  (' + where + ')'); } };
   // Rows that would leave the front end, delete or keep something: not chosen.
   const SKIP = /^(Continue|Start game|Join|Delete|Create character|Save look|Keep editing|Discard|Random name|Randomize)/;
   const seen = new Set();

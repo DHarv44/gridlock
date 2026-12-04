@@ -37,7 +37,7 @@ games in.
 
 **Main menu.**
 1. **Continue**, at the top: back into the character's last game, by its name. One press puts
-   you back in.
+   you back in. Opened from a friend's invite link, **Join <code>** comes before it, with focus.
 2. **Games**: your games, and starting a new one.
 3. **Multiplayer**: find public games, join by code or invite link.
 4. **Characters**: your roster, and the character builder.
@@ -50,7 +50,8 @@ games in.
   mode, when they last and first played, and who's there now). Choose one to go back in. Each
   character keeps its own list with its save (lobby/characterStore.ts gamesOf); the count shows on
   their card.
-- *New game*: its **name** (left empty, "<character>'s game"), mode (each with its one-line
+- *New game*: its **name** (plain letters, digits and punctuation; left empty, it goes by its
+  host's, "<host>'s game", whoever hosts it then: roomSettings.ts gameName), mode (each with its one-line
   description), **Public / Private**, player slots (2–6), the server settings. Start.
 
 **Multiplayer.**

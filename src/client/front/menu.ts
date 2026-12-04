@@ -6,8 +6,9 @@ import { Pad, PAD } from '../game/gamepad';
 
 export interface Row {
   label: string;
-  /** A second line under the label (a game's mode and players, say). */
-  sub?: string;
+  /** A second line under the label (a game's mode and players, say); a function where it follows
+   *  something typed in another row (Menu.resub). */
+  sub?: string | (() => string);
   /** An option's choice, on the right; ◂ ▸ change it. */
   value?: () => string;
   /** A color shown beside the choice (a color option's). */
@@ -108,6 +109,15 @@ export class Menu {
     this.draw(true);
   }
   refresh(): void { this.draw(false); }
+  /** Rewrites the second lines that follow something being typed, leaving the rows (and the text
+   *  box with the caret) as they are. */
+  resub(): void {
+    this.rows.forEach((r, i) => {
+      if (typeof r.sub !== 'function') return;
+      const small = this.els[i]?.querySelector('.fr-label small');
+      if (small) small.textContent = r.sub();
+    });
+  }
 
   /** The menu's done (off into a game): every screen leaves. */
   stop(): void {
@@ -138,7 +148,8 @@ export class Menu {
       b.style.setProperty('--i', String(i));
       const text = b.appendChild(el('div', 'fr-label'));
       text.appendChild(el('span', '', r.label));
-      if (r.sub) text.appendChild(el('small', '', r.sub));
+      const sub = typeof r.sub === 'function' ? r.sub() : r.sub;
+      if (sub) text.appendChild(el('small', '', sub));
       if (r.value) {
         const v = b.appendChild(el('div', 'fr-value'));
         // ‹ › only where there's a choice to step through.

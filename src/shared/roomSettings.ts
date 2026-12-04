@@ -55,10 +55,11 @@ export function cleanSettings(raw: unknown, base: RoomSettings = defaultSettings
 /** The longest name a game can have. */
 export const GAME_NAME_MAX = 24;
 
-/** A game's name as its host typed it: letters, digits, spaces and plain punctuation, trimmed;
- *  '' for none (it's then named for its host: gameName). */
+/** A game's name as its host typed it: plain letters and digits (a character name's: packs
+ *  characters.ts cleanName, so no look-alike letters in the public list), spaces and plain
+ *  punctuation, trimmed; '' for none (it's then named for its host: gameName). */
 export function cleanGameName(raw: unknown): string {
-  return typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} '&!?.,:#-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, GAME_NAME_MAX).trim() : '';
+  return typeof raw === 'string' ? raw.replace(/[^A-Za-z0-9 '&!?.,:#-]/g, '').replace(/\s+/g, ' ').trim().slice(0, GAME_NAME_MAX).trim() : '';
 }
 
 /** The name a game goes by: its own, or its host's. */

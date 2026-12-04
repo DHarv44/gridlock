@@ -55,14 +55,14 @@ export function ago(at: number): string {
   const m = Math.max(0, Math.round((Date.now() - at) / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24);
   if (m < 1) return 'just now';
   if (m < 60) return `${m} min ago`;
-  if (h < 24) return `${h} h ago`;
+  if (h < 24) return `${h} hr ago`;
   if (d < 2) return 'yesterday';
   if (d < 7) return `${d} days ago`;
   return new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-/** "12 min", "2 h": how long a game has been going. */
+/** "12 min", "2 hr 5 min": how long a game has been going. */
 export function age(since: number): string {
   const m = Math.max(0, Math.round((Date.now() - since) / 60000));
-  return m < 1 ? 'just started' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  return m < 1 ? 'just started' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr ${m % 60} min`;
 }

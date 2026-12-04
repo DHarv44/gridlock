@@ -127,19 +127,10 @@ export function saveProgress(id: string, p: CharacterProgress): void {
 
 /** How many games a character remembers (the oldest drop off). */
 const GAMES_KEPT = 40;
-/** The front end's list from before games were kept per character: [{ code, at, who }]. */
-const OLD_RECENT = 'gridlock.recent';
 
-/** A character's games, last played first. Characters from before this was kept start with the
- *  browser's old recent list (the games they joined). */
-export function gamesOf(c: CharacterSave): PlayedGame[] {
-  if (c.games) return c.games;
-  try {
-    const old = JSON.parse(localStorage.getItem(OLD_RECENT) ?? '[]') as { code?: unknown; at?: unknown; who?: unknown }[];
-    return Array.isArray(old) ? old.filter((r) => r && r.who === c.id && typeof r.code === 'string')
-      .map((r) => ({ code: r.code as string, name: '', mode: '', first: Number(r.at) || 0, at: Number(r.at) || 0 })) : [];
-  } catch { return []; }
-}
+/** A character's games, last played first (none yet for one made before this was kept: Continue
+ *  still finds their last game, CharacterLast.room). */
+export const gamesOf = (c: CharacterSave): PlayedGame[] => c.games ?? [];
 
 /** Notes a character's game: just joined, or more about it (its name and mode, from the server). */
 export function noteGame(id: string, code: string, about: Partial<Pick<PlayedGame, 'name' | 'mode'>> = {}): void {

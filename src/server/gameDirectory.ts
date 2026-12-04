@@ -5,6 +5,7 @@
 // goes by a name: the one its host gave it, or the host's own ("Ana's game").
 import type { RoomListing, S2C } from '../shared/protocol';
 import type { RoomHost } from './roomHost';
+import { gameName } from '../shared/roomSettings';
 
 export interface Member { name: string; send: (m: S2C) => void }
 interface Game { public: boolean; mode: string; slots: number; name: string; since: number; members: Member[] }
@@ -64,7 +65,10 @@ export class GameDirectory {
     return out.sort((a, b) => b.players - a.players || a.since - b.since);
   }
 
+  /** Everyone in it hears whether it's listed, who hosts it, and what it goes by now (its host's
+   *  name, if it has none: told again when the host changes). */
   private tell(g: Game): void {
-    g.members.forEach((m, i) => m.send({ t: 'privacy', public: g.public, host: i === 0, name: g.name, mode: g.mode }));
+    const name = gameName(g.name, g.members[0]?.name ?? '');
+    g.members.forEach((m, i) => m.send({ t: 'privacy', public: g.public, host: i === 0, name, mode: g.mode }));
   }
 }

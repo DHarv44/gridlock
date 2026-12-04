@@ -1,7 +1,8 @@
-// The front end's first screen (docs/FRONTEND.md): Continue at the top (when the character has a
-// game to go back to), Games, Multiplayer, Characters, Settings, What's new. Until there's a
+// The front end's first screen (docs/FRONTEND.md): an invite link's game at the top, then Continue
+// (when the character has a game to go back to), Games, Multiplayer, Characters, Settings, What's new. Until there's a
 // character, only Characters.
 import { NEWS } from '../../changelog';
+import { MODES } from '../../../shared/packs';
 import { ago, card, type Front } from '../context';
 import { gamesOf } from '../../lobby/characterStore';
 import type { Screen } from '../menu';
@@ -27,21 +28,23 @@ export function mainScreen(f: Front): Screen {
       const games = c ? gamesOf(c) : [];
       // The game they were last in (their last spot's), under the name its host gave it.
       const last = c?.last?.room, lastGame = games.find((x) => x.code === last), lastName = lastGame?.name || `Game ${last}`;
+      const mode = MODES.find((m) => m.id === lastGame?.mode)?.name;
       return [
-        ...(c && last ? [{
-          label: 'Continue', sub: `${lastName} · ${c.name}`,
-          act: () => f.join(last, true),
-          detail: () => card('Continue', [`Back into ${lastName} (code ${last}), where ${c.name} left off${lastGame ? `, ${ago(lastGame.at)}` : ''}.`, 'If everyone has left, the game opens again (private) with you in it.']),
-        }] : []),
+        // A friend's invite link comes first (and has the focus): Enter takes you to their game.
         ...(f.invite && c ? [{
           label: `Join ${f.invite}`, sub: 'The game your invite link is for',
           act: () => f.join(f.invite),
           detail: () => card(`Game ${f.invite}`, ['You followed an invite to this game.', `You'll go in as ${c.name}.`]),
         }] : []),
+        ...(c && last ? [{
+          label: 'Continue', sub: mode ? `${lastName} · ${mode}` : lastName,
+          act: () => f.join(last, true),
+          detail: () => card('Continue', [`Back into ${lastName} (code ${last}), where ${c.name} left off${lastGame ? `, ${ago(lastGame.at)}` : ''}.`, 'If everyone has left, the game opens again (private) with you in it.']),
+        }] : []),
         {
           label: 'Games', sub: !c ? later : games.length ? `${games.length} of yours, or start a new one` : 'Start a game of your own', off: !c,
           act: () => f.menu.push(gamesScreen(f)),
-          detail: () => card('Games', ['The games you\'ve played in: who\'s there now, and back in with a press.', 'Or start one of your own: its name, mode, who can join and how many.']),
+          detail: () => card('Games', ['The games you\'ve played in: who\'s there now. Pick one to go back in.', 'Or start one of your own: its name, mode, who can join and how many.']),
         },
         {
           label: 'Multiplayer', sub: c ? 'Public games, or join with a code' : later, off: !c,

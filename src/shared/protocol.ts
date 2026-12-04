@@ -309,9 +309,9 @@ export type S2C =
   | { t: 'welcome'; id: number; room: string; seed: number; maxPlayers: number }
   /** `universe`: the room is in that universe (the page switches to it and asks again). */
   | { t: 'reject'; reason: string; universe?: string }
-  /** Whether the game is public (listed, anyone may join) and whether you're its host (who can change it). */
-  /** Whether the game's listed and whether you host it; with its name and mode (for your list of
-   *  games: lobby/characterStore.ts noteGame). */
+  /** Whether the game's listed and whether you host it; with what it goes by now (its name, or its
+   *  host's: roomSettings.ts gameName) and its mode, for your list of games (lobby/characterStore.ts
+   *  noteGame). Told again when the host changes. */
   | { t: 'privacy'; public: boolean; host: boolean; name: string; mode: string }
   /** The game's server settings: on joining, and whenever the host changes them. */
   | { t: 'settings'; settings: RoomSettings }

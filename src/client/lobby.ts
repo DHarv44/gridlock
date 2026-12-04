@@ -52,8 +52,10 @@ menu.sound = uiSound;
 // The character beside every menu (front/portrait.ts), following the screens.
 const portrait = new Portrait(front, menu, () => f.character());
 menu.onScreen = () => portrait.update();
-window.addEventListener('resize', () => portrait.update());
-const deps: LaunchDeps = { backdrop, front, loading: $('loading'), modelsReady, error: showError, leaving: () => { menu.stop(); portrait.dispose(); } };
+const resized = () => portrait.update();
+window.addEventListener('resize', resized);
+const deps: LaunchDeps = { backdrop, front, loading: $('loading'), modelsReady, error: showError,
+  leaving: () => { window.removeEventListener('resize', resized); menu.stop(); portrait.dispose(); } };
 
 const f: Front = {
   menu,

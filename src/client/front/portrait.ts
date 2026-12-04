@@ -17,6 +17,8 @@ const BESIDE_X = (w: number) => (64 + Math.min(470, 0.42 * w) + w - 56 - Math.mi
 export class Portrait {
   private stage: Stage | null = null;
   private shown = '';
+  /** Disposed: off into a game, and nothing brings the figure back. */
+  private gone = false;
   /** Who to show instead of the chosen character (the one with focus in Characters). */
   private other: CharacterSave | null = null;
 
@@ -30,6 +32,8 @@ export class Portrait {
 
   /** After the screen, the chosen character or the window changed. */
   update(): void {
+    // Off in a game (the menu stopped, its screens gone): never again.
+    if (this.gone) return;
     const c = this.other ?? this.chosen();
     const screens = this.menu.screens, title = screens.length <= 1;
     if (!c) { this.stage?.dispose(); this.stage = null; this.shown = ''; return; }
@@ -46,5 +50,5 @@ export class Portrait {
   }
 
   /** Off into a game. */
-  dispose(): void { this.stage?.dispose(); this.stage = null; this.shown = ''; }
+  dispose(): void { this.gone = true; this.stage?.dispose(); this.stage = null; this.shown = ''; }
 }

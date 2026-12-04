@@ -59,7 +59,15 @@ export function drawNews(news: HTMLElement): void {
   if (!e) return;
   const tag = el('small', 'fr-news-tag', `${e.pinned ? 'Pinned' : 'Latest update'} · ${new Date(`${e.date}T12:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}`);
   if (unseen()) tag.append(el('i', '', 'New'));
+  // Its first lines, whole (a shorter window shows one: front.css); the rest are in What's new.
   const items = el('ul');
-  for (const line of e.items.slice(0, 3)) items.append(el('li', '', line));
+  for (const line of e.items.slice(0, NEWS_LINES)) items.append(el('li', '', line));
   news.replaceChildren(tag, el('b', '', e.title), items);
+  // The menu above ends over the card, however tall its lines make it (front.css --news-h).
+  newsWatch ??= new ResizeObserver(() => document.body.style.setProperty('--news-h', `${news.offsetHeight}px`));
+  newsWatch.observe(news);
 }
+
+/** How many of the update's lines the card shows. */
+const NEWS_LINES = 2;
+let newsWatch: ResizeObserver | null = null;

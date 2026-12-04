@@ -1,12 +1,12 @@
 // Games: the games your character has played in (their names, when you last played, and who's
 // there now, live from the server; empty ones reopen), and starting a game of your own (its name,
 // mode, who can join, how many, its server settings).
-import { MODES, type PlayedGame, RULES } from '../../../shared/packs';
+import { MODES, type PlayedGame, RULES, UNIVERSE } from '../../../shared/packs';
 import type { RoomListing } from '../../../shared/protocol';
 import { ago, age, card, type Front, list, type NewGame } from '../context';
 import type { Row, Screen } from '../menu';
 import { LiveRooms } from '../rooms';
-import { cleanSettings, defaultSettings, GAME_NAME_MAX, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
+import { cleanSettings, defaultSettings, GAME_NAME_MAX, gameName, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
 import { gamesOf } from '../../lobby/characterStore';
 
 const PREFS = 'gridlock.newGame';
@@ -39,11 +39,12 @@ export function gamesScreen(f: Front): Screen {
   const live = new LiveRooms(() => mine.map((x) => x.code));
   live.tick();
   const set = (patch: Partial<NewGame>) => { Object.assign(g, patch); savePrefs(g); };
-  const ownName = () => g.name?.trim() || `${who?.name ?? 'Your'}'s game`;
+  const ownName = () => gameName(g.name?.trim() ?? '', who?.name ?? '');
 
   const yours = (x: PlayedGame, first: boolean): Row => {
     const r: RoomListing | undefined = live.rooms.find((y) => y.code === x.code);
-    const name = r?.name || x.name || `Game ${x.code}`, mode = modeOf(r?.mode || x.mode)?.name;
+    // (Going now: under its name, or its host's now. Not: as it was last called.)
+    const name = r ? gameName(r.name, r.host) : x.name || `Game ${x.code}`, mode = modeOf(r?.mode || x.mode)?.name;
     const now = !live.loaded ? 'Checking…' : r && r.players ? `${r.players} of ${r.max} there now` : 'Nobody there';
     return {
       group: first ? 'Your games' : undefined, label: name,
@@ -61,9 +62,9 @@ export function gamesScreen(f: Front): Screen {
   const newGame = (): Row[] => [
     {
       group: 'New game', label: 'Name',
-      input: { placeholder: `${who?.name ?? 'Your'}'s game`, max: GAME_NAME_MAX, wide: true, value: g.name ?? '',
-        change: (t) => { g.name = t; }, enter: (t) => { g.name = t; f.menu.refresh(); } },
-      detail: () => card('Name', ['What the game is called in Multiplayer and in everyone\'s list of their games.', `Left empty, it's ${who?.name ?? 'your'}'s game.`]),
+      input: { placeholder: gameName('', who?.name ?? ''), max: GAME_NAME_MAX, wide: true, value: g.name ?? '',
+        change: (t) => { g.name = t; f.menu.resub(); }, enter: (t) => { g.name = t; f.menu.refresh(); } },
+      detail: () => card('Name', ['What the game is called in Multiplayer and in everyone\'s list of their games.', `Left empty, it goes by its host's name: ${gameName('', who?.name ?? '')}.`]),
     },
     {
       label: 'Mode', value: () => modeOf(g.mode)?.name ?? g.mode,
@@ -89,9 +90,9 @@ export function gamesScreen(f: Front): Screen {
       detail: () => card(s.label, [s.about, 'As host you can change it from the pause menu, Online.']),
     })),
     {
-      label: 'Start game', sub: `${ownName()} · ${modeOf(g.mode)?.name ?? ''} · ${g.public ? 'public' : 'private'} · ${g.slots} players`,
+      label: 'Start game', sub: () => `${ownName()} · ${modeOf(g.mode)?.name ?? ''} · ${g.public ? 'public' : 'private'} · ${g.slots} players`,
       act: () => f.create({ ...g, name: g.name?.trim() }),
-      detail: () => card('Start game', [`${ownName()}: a new game of Bayhaven with you as host.`, 'Others join with its code, an invite link, or from Multiplayer if it\'s public.']),
+      detail: () => card('Start game', [`${ownName()}: a new game of ${UNIVERSE.name} with you as host.`, 'Others join with its code, an invite link, or from Multiplayer if it\'s public.']),
     },
   ];
 
