@@ -504,6 +504,25 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     sailing or go back to the city at the next port.
   Nouns (ships, routes, jobs, cargo, pay) in the pack; the verbs (schedules, voyages, shipboard work,
   events at sea) in the engine.
+- **A real night sky** (asked 2026-12-04). Today's stars are hashed noise in the sky dome's shader
+  (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (T:/Dev/first-light, the
+  user's telescope sim) does it:
+  - **Stars from a catalogue.** FIRST LIGHT's baked naked-eye Hipparcos catalogue (ESA, via CDS
+    VizieR: `tools/bake/stars_bright.py` → `data/stars_bright.bin`, positions, V magnitude and B−V
+    colour) cut to what the eye sees from a city (about magnitude 6, fewer under light pollution). Each
+    star at its true place for the city's latitude and the game clock (sidereal time), so the sky turns
+    through the night and the constellations rise and set; brightness from magnitude, colour from
+    B−V (blue-white Rigel, orange Betelgeuse), a faint twinkle near the horizon.
+  - **The Milky Way** as a faint band where the city's glow allows (NASA SVS Deep Star Maps, the
+    layer FIRST LIGHT uses: `tools/bake/milkyway.py`), shown out on the edge of town, the parks, the
+    countryside and at sea, washed out downtown.
+  - **The Moon and planets** at their real positions and phase (FIRST LIGHT's ephemeris: Astronomy
+    Engine), the Moon lighting the night a little when it's up and full.
+  - **Light pollution and weather.** Downtown's sky glow hides all but the brightest stars; cloud and
+    fog hide them all (as today); the countryside and open sea are darkest.
+  The data is baked once into a small binary under content (no download at runtime), read by the sky
+  shader; in the engine, with each universe's pack giving its latitude and year (Redrock's 1880s sky
+  has no light pollution at all).
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
