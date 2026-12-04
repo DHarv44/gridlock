@@ -37,7 +37,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Rent logic QA PASS; one must-fix: room.ts line endings changed (CRLF to LF), Worker B putting them back |
-| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Complete at 9ea8738 (car fix, dev /evict and /layoff in); with the tester and the artist's art review |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | 9ea8738 with the tester. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Tester's 6 fixed (1425aa5, PROTOCOL 48); QA re-check, then the tester after camps |
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Tester PASS (3 polish added); QA CHANGES (4 must-fix: the menu figure comes back on resize, invite row first, server checks mode, news card cuts sentences; 11 small); fixes after Talk S1 |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |

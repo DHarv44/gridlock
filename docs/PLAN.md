@@ -355,6 +355,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   branch conflict (it happened to server/room.ts on the rent fixes). Pick one rule and add a
   .gitattributes, renormalizing in one commit when no branches are open. Replaces the quick win
   "normalize room.ts to LF".
+- **Fire looks flat at eye level** (the artist, 2026-12-04): the particle layer (render/particles.ts)
+  draws flat horizontal quads made for the top view, so in first person and chase view every fire,
+  the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
+  additive flame mesh (crossed quads or a cone, flickered) shown at eye level only. About half a day.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
   home in Riverside" for both. Adding the street name would separate them. Rare.
 - **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
