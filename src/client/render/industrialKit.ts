@@ -1,9 +1,12 @@
 // The industrial kit (street audit B2; art/industrial.py) laid out on the city. On every shed's street
 // front: a steel hood over each of the roller shutters the building shader paints (one every 9 m,
 // render/buildingStreetFloor.ts), its guide channels and push-button box, an LED wall pack over it
-// that lights at night, and a yellow guard post at each jamb; between the first two doors, now and
-// then, the electrical service. Round a side wall near the front: the gas meter, its pipe up the wall
-// and along it on brackets, turning in through the wall. And a modern compound's perimeter (lotgen
+// that lights at night, and a yellow guard post at each jamb; on a long front the first bay is the
+// office instead (the shader paints its door and windows; the canopy over the door is the kit's);
+// now and then, the electrical service. Round a side wall near the front: the gas meter, its pipe up
+// the wall and along it on brackets, turning in through the wall. On every wall, downspouts from
+// the roof's edge to splash blocks (art/industrial_walls.py), and on the side walls an exhaust fan
+// up high and an intake louver low. And a modern compound's perimeter (lotgen
 // `fence` obstacles: a base) is chain-link with barbed wire on a concrete mow strip, in place of a
 // plain slab; the collision is still the obstacle's box. All of it hugs the walls or stands thin, so
 // from above it's the hoods, posts and fence line that show, as they would.
@@ -26,6 +29,14 @@ const POST_ALONG = 2.3, POST_OUT = 0.42;
 const FIRE_EVERY = 30, FIRE_AT = 19;
 /** Chain-link: a bay's length (m), and the model's height to its outrigger's top. */
 const FENCE_BAY = 3, FENCE_H = 2.75;
+/** The office bay (buildingStreetFloor.ts OFFICE): with this many shutters or more, the door's middle
+ *  along the front, and its head, where the canopy hangs. */
+const OFFICE_MIN = 3, OFFICE_DOOR = 1.9, OFFICE_HEAD = 2.3;
+/** Downspouts (art/industrial_walls.py): in from a corner, apart down a long wall, the collector
+ *  head's drop below the roof's edge and the shoe's height. */
+const SPOUT_IN = 0.35, SPOUT_EVERY = 15, SPOUT_HEAD = 0.42, SPOUT_SHOE = 0.3;
+/** The clerestory's pane pitch (buildingStreetFloor.ts: a pane in each 4 m, the gaps on the multiples). */
+const CLERE = 4;
 
 const plain = new THREE.MeshLambertMaterial({ color: '#ffffff' });
 
@@ -85,14 +96,18 @@ export function industrialKit(scene: THREE.Scene, city: City, masses: ShedMass[]
     if (m.kind !== KIND.metal || m.o || m.base > 0.5 || m.front < 0 || m.wallBases[m.front] > 0.5) continue;
     const rng = new Rng(Math.round(m.r.x0 * 31 + m.r.y0 * 17));
     const f = wall(m.r, m.front);
-    let doors = 0;
-    for (let k = 0; BAY * k + FRAME_END <= f.len; k++, doors++) {
+    // As many whole shutters as fit; with three or more, the first bay is the office instead.
+    const bays = Math.floor((f.len - FRAME_END) / BAY) + 1, office = bays >= OFFICE_MIN;
+    for (let k = office ? 1 : 0; k < bays; k++) {
       const s = BAY * k + DOOR_AT;
       kit.add('roller_hood', ...f.at(s, 0), f.angle);
       for (const side of [-1, 1]) kit.add('guard_post', ...f.at(s + side * POST_ALONG, POST_OUT), f.angle);
     }
-    if (doors >= 2 && rng.chance(0.6)) kit.add('elec_panel', ...f.at(BAY, 0), f.angle);
-    gasService(kit, m, rng);
+    if (office && kit.has('office_canopy')) kit.add('office_canopy', ...f.at(OFFICE_DOOR, 0), f.angle, 1, 1, OFFICE_HEAD);
+    // Between the first two doors, or clear of the office's window (it ends at 8.4 m).
+    if (bays >= 2 && rng.chance(0.6)) kit.add('elec_panel', ...f.at(office ? BAY + 0.9 : BAY, 0), f.angle);
+    const gas = gasService(kit, m, rng);
+    if (kit.has('spout_pipe')) walls(kit, m, rng, gas);
   }
   const fenced = WORLD.modern && kit.has('chain_bay');
   if (fenced) fences(kit, city);
@@ -100,12 +115,15 @@ export function industrialKit(scene: THREE.Scene, city: City, masses: ShedMass[]
   return fenced;
 }
 
+/** Where the gas service runs: its wall, and the stretch of it (m along) the pipe covers. */
+type GasRun = { face: number; from: number; to: number } | null;
+
 /** The gas meter on a side wall 2 m back from the front, its pipe on along that wall. */
-function gasService(kit: Kit, m: ShedMass, rng: Rng): void {
+function gasService(kit: Kit, m: ShedMass, rng: Rng): GasRun {
   const face = (m.front + (rng.chance(0.5) ? 1 : 3)) % 4;
-  if (m.wallBases[face] > 0.5) return;
+  if (m.wallBases[face] > 0.5) return null;
   const f = wall(m.r, face);
-  if (f.len < 10) return;
+  if (f.len < 10) return null;
   // Which end of the side wall is at the front: its start if the front is north or west.
   const fromStart = m.front === 0 || m.front === 3, dir = fromStart ? 1 : -1;
   let s = fromStart ? 2 : f.len - 2;
@@ -115,6 +133,50 @@ function gasService(kit: Kit, m: ShedMass, rng: Rng): void {
   const runs = Math.max(2, Math.min(Math.floor((f.len - 5) / 2), rng.int(3, 7)));
   for (let i = 0; i < runs; i++) kit.add('gas_run', ...f.at(s + dir * (i * 2 + 1), 0), f.angle);
   kit.add('gas_end', ...f.at(s + dir * runs * 2, 0), f.angle);
+  const end = s + dir * runs * 2;
+  return { face, from: Math.min(s, end) - 0.6, to: Math.max(s, end) + 0.6 };
+}
+
+/** Rainwater and air on a shed's walls: a downspout at each end of every wall and every 15 m or so
+ *  down the long ones, from the roof's edge to a splash block; on each side wall an exhaust fan up
+ *  high and an intake louver low. All clear of the fire doors, the gas pipe and each other. */
+function walls(kit: Kit, m: ShedMass, rng: Rng, gas: GasRun): void {
+  const top = m.h, used: number[][] = [[], [], [], []];
+  const fire = (p: number) => { const q = ((p % FIRE_EVERY) + FIRE_EVERY) % FIRE_EVERY; return q > FIRE_AT - 1 && q < FIRE_AT + 2; };
+  // The front's shutters, their posts and push buttons (2 m to 7 m into each 9 m bay but the office's).
+  const fl = wall(m.r, m.front).len, bays = Math.floor((fl - FRAME_END) / BAY) + 1, office = bays >= OFFICE_MIN;
+  const door = (s: number) => { const k = Math.floor(s / BAY), r = s - k * BAY; return k < bays && !(office && k === 0) && r > 2 && r < 7; };
+  const free = (face: number, s: number, half: number) =>
+    !(face === m.front ? door(s) : fire(s)) && !(gas && gas.face === face && s + half > gas.from && s - half < gas.to)
+    && used[face].every((u) => Math.abs(u - s) > half + 1);
+  // A downspout runs down between two panes of the clerestory (one every CLERE m, its gaps on the
+  // multiples), never across the glass.
+  const gap = (s: number) => Math.abs(s - CLERE * Math.round(s / CLERE)) < 0.4;
+  for (let face = 0; face < 4; face++) {
+    if (m.wallBases[face] > 0.5) continue;
+    const f = wall(m.r, face);
+    // Downspouts: in from both corners, then between them on the sides and back.
+    const end = f.len - SPOUT_IN, stops = [SPOUT_IN, gap(end) ? end : CLERE * Math.floor(end / CLERE)];
+    if (face !== m.front) for (let n = Math.round(f.len / SPOUT_EVERY), i = 1; i < n; i++) stops.push(CLERE * Math.round(f.len * i / n / CLERE));
+    for (const s of stops) {
+      if (!free(face, s, 0.3)) continue;
+      used[face].push(s);
+      kit.add('spout_head', ...f.at(s, 0), f.angle, 1, 1, top);
+      kit.add('spout_pipe', ...f.at(s, 0), f.angle, 1, top - SPOUT_HEAD - SPOUT_SHOE, SPOUT_SHOE);
+      kit.add('spout_shoe', ...f.at(s, 0), f.angle);
+    }
+    if (face === m.front || face === (m.front + 2) % 4 || f.len < 12) continue;
+    // A side wall: the fan a third of the way back, the louver two thirds, each moved off anything there.
+    // The fan hangs clear below the clerestory (its glass from 2.2 m under the eaves).
+    const fanZ = Math.max(2.6, Math.min(top * 0.62, top - 2.92));
+    for (const [id, t, half, z] of [['wall_fan', 0.36, 0.6, fanZ], ['wall_louver', 0.68, 0.7, 0.9]] as const) {
+      let s = f.len * (t + rng.range(-0.06, 0.06));
+      for (let tries = 0; tries < 6 && !free(face, s, half); tries++) s += 2.5;
+      if (s > f.len - 2 || !free(face, s, half)) continue;
+      used[face].push(s);
+      kit.add(id, ...f.at(s, 0), f.angle, 1, 1, z);
+    }
+  }
 }
 
 /** A compound's fences: chain-link bays down each `fence` obstacle, a terminal post at each end, the
