@@ -2,6 +2,7 @@
 // at both mouths. Positions here drive ground paint, swimming and hull clearance.
 import { insetRect, type Rect } from '../math';
 import { type City, type RoadLine, SIDEWALK_W, LAND0, LAND1, MAP_SIZE } from './cityTypes';
+import { harbourFronts } from './harbour';
 
 export function riverChannel(ys: RoadLine[], row: number): Rect | null {
   if (row < 0) return null;
@@ -64,8 +65,9 @@ export function waterfrontRails(city: City, shore: ReturnType<typeof waterfront>
     }
     rail(cursor, end);
   }
-  // The sea front opens onto its beaches (world/beaches.ts) as it does onto the docks.
-  const open = [...docks, ...(city.beaches ?? []).map((b) => b.rect)];
+  // The sea front opens onto its beaches (world/beaches.ts) as it does onto the docks, and onto a
+  // harbour's wharf, hardstand and breakwater (world/harbour.ts).
+  const open = [...docks, ...(city.beaches ?? []).map((b) => b.rect), ...harbourFronts(city)];
   const banks = river ? [[lo, river.y0], [river.y1, hi]] : [[lo, hi]];
   for (const [north, south] of banks) {
     edge(true, north, 1, lo, hi, north === lo ? open : [...docks, ...city.bridges]);

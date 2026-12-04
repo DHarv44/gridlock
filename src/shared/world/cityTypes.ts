@@ -98,6 +98,10 @@ export interface Lot {
   name?: string;
   /** The campus service (SERVICES index) this lot's shed was laid out for (world/campus.ts). */
   campus?: number;
+  /** A harbour's lot (world/harbourLots.ts): on the quay row facing the water, or the row behind;
+   *  `premises` what it was laid out for (its zone's ZoneSpec.premises index). */
+  harbour?: 'quay' | 'back';
+  premises?: number;
 }
 
 export interface Block {
@@ -126,8 +130,9 @@ export interface Obstacle {
   color: string;
   // pump islands, sign poles: gas stations; rock: open country's buttes and outcrops, cliffs at the edge
   // fountain: a park's basin (world/parkLayout.ts); zoo: a zoo's railings and pen barriers (world/grounds.ts),
-  // both drawn from Blender models by their own renderers (render/parkView.ts, zooView.ts)
-  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo';
+  // both drawn from Blender models by their own renderers (render/parkView.ts, zooView.ts); harbour: a
+  // harbour's light (world/harbour.ts, render/harbourView.ts)
+  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'harbour';
   /** Turned to any angle: the exact box; `rect` bounds it. */
   obb?: Obb2;
 }
@@ -159,6 +164,8 @@ export interface City {
   edge: 'sea' | 'cliffs';
   /** Sand out into the sea off the quay (world/beaches.ts). */
   beaches?: import('./beaches').Beach[];
+  /** Fishing harbours off the quay: wharf, piers, breakwater, slipway (world/harbour.ts). */
+  harbours?: import('./harbour').Harbour[];
   cellZone: Int16Array; // zone per cell, -1 water
   cellDistrict: Int16Array;
   cellBlock: Int32Array;

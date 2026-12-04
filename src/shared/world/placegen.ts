@@ -114,7 +114,7 @@ export class PlaceBuilder {
       const t = VERBS[spec.verb];
       const fits = (l: Lot) => planFits(spec.interior, l);
       // A campus service takes the shed laid out for it (world/campus.ts); nothing else does.
-      const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && fits(l)
+      const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && l.premises === undefined && fits(l)
         && (t.site === 'grounds' ? groundsFit(l) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));
@@ -155,7 +155,9 @@ export class PlaceBuilder {
     PROPERTIES.forEach((spec, pi) => {
       const zones = new Set(spec.zones.map(zoneIndex));
       const houses = spec.zones.every((z) => ZONES[zoneIndex(z)].layout === 'houses');
-      const want = (l: Lot) => zones.has(l.zone) && this.free(l) && l.campus === undefined && !!l.building && l.front >= 0
+      // A harbour's premises go only to the property laid out for them (ZoneSpec.premises).
+      const premises = (l: Lot) => spec.premises ? l.premises !== undefined && ZONES[l.zone].premises?.[l.premises]?.id === spec.premises : l.premises === undefined;
+      const want = (l: Lot) => zones.has(l.zone) && this.free(l) && l.campus === undefined && premises(l) && !!l.building && l.front >= 0
         && (houses ? l.use === 'yard' : l.use === 'building') && planFits(spec.interior, l);
       for (const lot of this.choose(want, spec.count, 90)) {
         lot.property = pi;
@@ -178,7 +180,7 @@ export class PlaceBuilder {
     this.rng = rng;
     STUDIOS.forEach((spec, si) => {
       const zones = new Set(spec.zones.map(zoneIndex));
-      const building = (l: Lot) => this.free(l) && l.campus === undefined && l.use === 'building' && !!l.building && l.front >= 0;
+      const building = (l: Lot) => this.free(l) && l.campus === undefined && l.premises === undefined && l.use === 'building' && !!l.building && l.front >= 0;
       const lot = this.choose((l) => building(l) && zones.has(l.zone), 1, 0)[0] ?? this.choose(building, 1, 0)[0];
       if (!lot) return;
       lot.studio = si;

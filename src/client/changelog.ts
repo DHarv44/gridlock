@@ -5,10 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 251, date: '2026-12-04', title: 'The county jail', items: [
+  { id: 252, date: '2026-12-04', title: 'The county jail', items: [
     'Bayhaven County Jail has opened. Walk in past the guard post and the sally port to the cell block: five locked cells with a bunk each, and the exercise yard behind its fence.',
     'Two prisoners are always in, and corrections officers keep watch on the corridor and the yard.',
     'Cell bars look like bars now, in the jail and in the police precincts, where the cells are kept locked.',
+  ] },
+  { id: 251, date: '2026-12-04', title: 'Herring Quay (in progress)', items: [
+    'A fishing harbour on the south shore, next to the Saltmarsh Docks. A timber wharf runs along the quay, with finger piers for the boats to tie up to and ladders down to the water.',
+    'A breakwater with rock armour shelters the harbour, and a red-and-white light stands on its end that lights up at night.',
+    'At one end is the boatyard\'s concrete hardstand, with a slipway down into the water.',
+    'Across the road from the quay: the fish market, the harbourmaster\'s office, a ship chandler, the Rusty Hook crew bar, bait and tackle, a crab shack, a chowder hut and tall black net lofts. The cannery, cold store and boatyard shed are in the row behind.',
+    'Saved games from before this update start fresh.',
   ] },
   { id: 250, date: '2026-12-04', title: 'The zoo\'s staff', items: [
     'The zoo comes with keepers, a vet and a guard. Its owner takes more on or lets them go from the office.',

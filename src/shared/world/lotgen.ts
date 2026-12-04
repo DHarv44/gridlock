@@ -10,6 +10,7 @@ import { landforms } from './landforms';
 import { layoutCampus } from './campus';
 import { frontageLots } from './frontage';
 import { parkClear } from './parkLayout';
+import { harbourBlock } from './harbourLots';
 import type { RoadLayout } from './roadgen';
 
 export interface LotOutput {
@@ -65,7 +66,7 @@ export class LotBuilder {
   }
 
   /** `seed`: the world's, for the height map rock stands on (world/relief.ts). */
-  constructor(private rng: Rng, private seed: number) {}
+  constructor(readonly rng: Rng, private seed: number) {}
 
   build(L: RoadLayout): LotOutput {
     const { xs, ys, clusters } = L;
@@ -149,6 +150,7 @@ export class LotBuilder {
       case 'park': this.addLot(block, area, 'park', -1); break;
       case 'houses': this.houses(block, area, z); break;
       case 'compound': this.compound(block, area, z); break;
+      case 'harbour': harbourBlock(this, block, area, z, this.backs); break;
       default: {
         // Every lot runs back from a street (world/frontage.ts).
         for (const r of frontageLots(area, this.backs, z.lot.min, z.lot.max, this.rng)) this.genericLot(block, r, area, z);
@@ -174,7 +176,7 @@ export class LotBuilder {
   /** The block being filled: its sides that run along an arterial. */
   private arterials = new Set<Dir>();
 
-  private addLot(block: Block, rect: Rect, use: Lot['use'], front: Dir | -1): Lot {
+  addLot(block: Block, rect: Rect, use: Lot['use'], front: Dir | -1): Lot {
     const lot: Lot = { id: this.out.lots.length, rect, block: block.id, zone: block.zone, use, front };
     this.out.lots.push(lot);
     block.lots.push(lot.id);
