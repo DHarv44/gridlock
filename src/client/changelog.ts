@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 197, date: '2026-12-04', title: 'Outside walls', items: [
+    'Buildings are made of something now: red brick in running bond, painted render, precast concrete panels, lap siding on houses, ribbed steel over a block base on warehouses.',
+    'Windows have stone sills and lintels (with a keystone on brick), a recess you can see into, and dirt streaked down from the sills. A cornice runs under the roofline.',
+    'Rainwater downpipes run down the corners of low and mid-rise buildings.',
+    'At night, lit windows show blinds, drawn curtains and the light falling off under the ceiling.',
+  ] },
   { id: 196, date: '2026-12-04', title: 'Crosshair only when you need it', items: [
     'The crosshair now only shows while you aim (right mouse, the left trigger or the right stick), and for a couple of seconds after you shoot, then fades away.',
   ] },

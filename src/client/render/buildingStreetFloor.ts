@@ -47,7 +47,7 @@ export const STREET_FLOOR = /* glsl */ `
         // The window grid may put a pane where the door goes: plain wall round the door instead.
         float paneOff = abs(cell.x + 0.5 - vDoor / bayWidth) * bayWidth;
         float clear = step(paneOff, paneWidth * 0.5 + w + 0.15) * step(cell.y, 0.5) * step(0.46, v);
-        col = mix(col, vWall * (0.93 + 0.07 * vnoise(vec2(u * 1.7, v * 3.3))), clear);
+        col = mix(col, wallTex, clear);
         lit *= 1.0 - clear;
         vec3 wood = vec3(0.2, 0.12, 0.07) * (0.85 + 0.2 * vnoise(vec2(dx * 8.0, v * 2.0)));
         float panel = step(0.1, w - dx) * (step(0.2, v) * step(v, 0.95) + step(1.15, v) * step(v, 1.95));
