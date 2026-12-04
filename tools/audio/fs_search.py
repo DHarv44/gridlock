@@ -1,7 +1,7 @@
 """List CC0 candidates on Freesound for each sound the game needs (public search pages, no account).
 Run: python -I tools/audio/fs_search.py [key or query ...]
 Prints id, user, title, seconds, downloads, rating. Nothing is downloaded.
-(From the GREYLINE method: T:/Dev/greyline/docs/handoff-sound-effects.md.)"""
+(From the GREYLINE method, the user's sound-effects handoff notes.)"""
 import html
 import re
 import sys

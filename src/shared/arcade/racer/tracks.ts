@@ -1,5 +1,5 @@
 // The racer cabinet's four stadium circuits, raced in turn (from MUDLINE's core pack,
-// T:/Dev/mudline src/packs/core/tracks.ts, at three laps each).
+// the mudline repo, src/packs/core/tracks.ts, at three laps each).
 import type { TrackDef } from './track';
 
 export const TRACKS: TrackDef[] = [

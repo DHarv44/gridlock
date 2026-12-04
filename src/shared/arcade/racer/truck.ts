@@ -1,4 +1,4 @@
-// A truck on the racer cabinet's track (ported from MUDLINE's arcade handling, T:/Dev/mudline
+// A truck on the racer cabinet's track (ported from MUDLINE's arcade handling, the mudline repo,
 // src/sim/truck.ts, without the sprung suspension or bridges): steering that needs speed to bite,
 // grip that lets the back step out, mud and water that slow you, jumps that throw you and whoops
 // that hop you, and the barrier you bounce off. Plus the dust, spray and tyre marks it leaves.

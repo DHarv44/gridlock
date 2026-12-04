@@ -1,4 +1,4 @@
-// One race on the racer cabinet (ported from MUDLINE's Race, T:/Dev/mudline src/sim/race.ts, for one
+// One race on the racer cabinet (ported from MUDLINE's Race, the mudline repo, src/sim/race.ts, for one
 // screen and no online play): the grid, the three-light start, laps counted through eight checkpoints
 // in order, places, computer drivers given a touch more pace when they fall behind, trucks knocking
 // each other about by weight, and nitro and cash pickups dropped on the track.

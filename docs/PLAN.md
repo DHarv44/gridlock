@@ -366,7 +366,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     a coin a play, the server's high-score table (initials, saved with the room, a board by the
     door, news on the phone for a new top score). A cabinet registry: `shared/arcade/<game>.ts`
     rules, `client/arcade/<game>.ts` canvas, one file each.
-  - **AR2. Off-road racer cabinet, ported from MUDLINE** (T:/Dev/mudline, the user's own
+  - **AR2. Off-road racer cabinet, ported from MUDLINE** (the user's own
     TypeScript game in the Super Off Road genre). A lighter version: keep the sim (src/sim/truck.ts,
     race.ts, ai.ts, particles.ts, fixed 1/120 s step, seeded rng), the track builder
     (src/track/build.ts, course.ts), 3–4 single-screen tracks of 2–3 laps, one truck, the retro
@@ -377,7 +377,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     canvas in the box, not the whole window; the track painted once and cached. About 1,700 of its
     6,900 lines. Being deterministic, the server can re-run a race from its inputs to check a score;
     two players send inputs, not mudline's heavy snapshot stream.
-  - **AR3. Delivery-run cabinet, rebuilt from Paper Route** (T:/Dev/paper-route, the user's Godot
+  - **AR3. Delivery-run cabinet, rebuilt from Paper Route** (the user's Godot
     game; GDScript and 3D, so no code carries over). Its data does: games/route `street.json`,
     `days.json` (Monday to Sunday spawn tables, bundle pickups), `scoring.json`, the hazards'
     behaviours (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
@@ -565,8 +565,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (ships, routes, jobs, cargo, pay) in the pack; the verbs (schedules, voyages, shipboard work,
   events at sea) in the engine.
 - **A real night sky** (asked 2026-12-04). Today's stars are hashed noise in the sky dome's shader
-  (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (T:/Dev/first-light, the
-  user's telescope sim) does it:
+  (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (the user's
+  telescope sim) does it:
   - **Stars from a catalogue.** FIRST LIGHT's baked naked-eye Hipparcos catalogue (ESA, via CDS
     VizieR: `tools/bake/stars_bright.py` → `data/stars_bright.bin`, positions, V magnitude and B−V
     colour) cut to what the eye sees from a city (about magnitude 6, fewer under light pollution). Each

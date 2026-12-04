@@ -128,13 +128,13 @@ The semi tows an articulated trailer: it swings wide on turns, can jackknife, an
 
 The game's source code is released under the [MIT licence](LICENSE), copyright DHarv44 and TlKGames.
 
-The music (the radio stations in `content/radio/` and Redrock's soundtrack) is under
-[CC BY-NC 4.0](LICENSE-MUSIC.md): free to share and remix with credit, not for commercial use.
+The music (the radio stations in `content/radio/` and Redrock's soundtrack) and the voices (the voice
+lines and their reference clips) are under [CC BY-NC 4.0](LICENSE-MEDIA.md): free to share and remix
+with credit, not for commercial use.
 
 Some other files are not covered by the MIT licence. The sound effects are CC0 recordings from
 Freesound, and the fonts come from npm under the SIL Open Font License or Apache 2.0. Each is listed
-with its own licence in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The voice recordings and
-voice reference clips are also listed there; they are not openly licensed.
+with its own licence in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 GRIDLOCK is an independent game. It is not affiliated with or endorsed by Rockstar Games or any
 other publisher.

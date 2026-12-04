@@ -1,5 +1,5 @@
 // MUDLINE, the arcade's off-road racer (its look: client/arcade/racer/), a lighter cabinet version
-// of the user's own game (T:/Dev/mudline): stadium trucks round a single-screen dirt track, three
+// of the user's own game (MUDLINE): stadium trucks round a single-screen dirt track, three
 // laps, up to six players at the cabinet with computer drivers making the grid up to four. The four
 // circuits come round in turn. Each race pays its place, plus whatever cash you pick up on the track;
 // finish first or second and the pit crew bolts on your next upgrade, in a fixed order. Finish last

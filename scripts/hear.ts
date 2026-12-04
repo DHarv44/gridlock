@@ -1,4 +1,5 @@
-// Transcribes recordings with faster-whisper (T:/Dev/whisper, base.en on the CPU), so a new clip's
+// Transcribes recordings with faster-whisper (base.en on the CPU; the Python with it installed is
+// WHISPER_PYTHON, or `python` on the PATH), so a new clip's
 // words don't have to be typed: `npm run hear -- <file or folder> ...` prints each file's length
 // and what it says. Folders are searched for audio (.m4a .mp3 .wav .ogg .flac).
 import { spawnSync } from 'node:child_process';
@@ -6,7 +7,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 
-const PY = 'T:/Dev/whisper/.venv/Scripts/python.exe';
+const PY = process.env.WHISPER_PYTHON ?? 'python';
 const AUDIO = new Set(['.m4a', '.mp3', '.wav', '.ogg', '.flac']);
 const files = (p: string): string[] => statSync(p).isDirectory()
   ? readdirSync(p).sort().flatMap((f) => files(join(p, f)))

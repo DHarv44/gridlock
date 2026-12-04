@@ -3,7 +3,7 @@ confirm its licence is CC0, then download the 128 kbps Ogg preview from cdn.free
 thirdparty/_incoming/freesound/ (quarantine) and check it really is an Ogg file.
 Writes manifest.json (title, author, page, licence) for the ASSETS.md ledger.
 Run: python -I -X utf8 tools/audio/fs_fetch.py [key ...]  (keys: fetch only those; the manifest keeps the rest)
-(From the GREYLINE method: T:/Dev/greyline/docs/handoff-sound-effects.md.)"""
+(From the GREYLINE method, the user's sound-effects handoff notes.)"""
 import html
 import json
 import os
