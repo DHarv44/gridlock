@@ -91,6 +91,8 @@ import { stopCabinet } from '../arcade/screen';
 import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
 import { setZoo } from './zooState';
+import { setOwned } from './ownedState';
+import { worksSteam } from '../render/worksSteam';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
@@ -594,6 +596,7 @@ export class Game {
       case 'doors': this.statics.doors.mirror(m.open); break;
       case 'placed': this.placed.set(m.list); this.statics.placed.set(solidBoxes(m.list)); break;
       case 'zoo': setZoo(m.g, m.v); break;
+      case 'owned': setOwned(m.list); break;
       case 'owners':
         this.owners = new Map(m.list.filter((o): o is [number, string] => o[1] !== null));
         this.storefronts.setOwners(this.owners);
@@ -830,6 +833,7 @@ export class Game {
     this.fx.update(dt);
     this.furniture.update(dt);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
+    worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
     this.water.update(dt);
     this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound, up?.f ?? 0, this.snapMark);

@@ -24,7 +24,7 @@ const STOREFRONT_DENSITY = 0.6;
 const BLANK_DENSITY = 0.1;
 const SEGMENT = 9;
 
-const WEIGHT = { front: 5, side: 4, back: 2.5, upper: 2, housing: 0.7, roof: 0.35 };
+const WEIGHT = { front: 5, alley: 9, side: 4, back: 2.5, upper: 2, housing: 0.7, roof: 0.35 };
 
 interface Wall { x0: number; z0: number; x1: number; z1: number; nx: number; nz: number; dir: number }
 
@@ -70,7 +70,8 @@ export function graffitiSpots(b: Building, lot: Lot | undefined, masses: Mass[],
   for (const m of masses) {
     for (const wl of walls(m.r)) {
       if (shared(wl, m, masses)) continue;
-      const facing = lot && lot.front === wl.dir ? WEIGHT.front : lot && (lot.front + 2) % 4 === wl.dir ? WEIGHT.back : WEIGHT.side;
+      // A wall facing a back alley (world/alleys.ts) is out of sight of the street: tagged most of all.
+      const facing = lot && lot.front === wl.dir ? (lot.alley ? WEIGHT.alley : WEIGHT.front) : lot && (lot.front + 2) % 4 === wl.dir ? WEIGHT.back : WEIGHT.side;
       // An awning hangs over that wall's street level and would hide anything painted there.
       if (m.win < STOREFRONT_DENSITY && deco.awning !== wl.dir) band(out, wl, 0.3, Math.min(WINDOW_START - 0.4, m.h - 0.6), facing);
       if (m.win <= BLANK_DENSITY && m.h > 5) band(out, wl, WINDOW_START + 0.2, Math.min(4.5, m.h - WINDOW_START - 1), WEIGHT.upper);

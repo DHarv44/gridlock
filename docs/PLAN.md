@@ -282,6 +282,22 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
+  compass along the top of the screen in first and third person (not top-down), to show which
+  way you're heading.
+  - **The bar.** A horizontal strip centred on your heading: degree ticks, the N/NE/E/... letters,
+    and the heading in degrees under a centre notch. It scrolls smoothly as you turn, fades at the
+    ends, and is readable over sky and street. It follows the camera's facing on foot and the
+    vehicle's in a car.
+  - **Markers.** Icons sit at their bearing on the bar, with distance shown when one is near the
+    centre: your own map waypoint, mission objectives and story starts, other players (their
+    colour or name), and optionally nearby POIs using the map's own icons (mapLegend /
+    PLACE_ICON), so the two stay in step. Markers behind you clamp to the bar's ends as arrows.
+  - **Settings.** On/off, and which marker kinds show (waypoint, mission, players, each POI
+    group), in the client settings like the other HUD options and remembered per device. The host
+    can turn off other players on the compass with a room setting (shared/roomSettings.ts) for
+    hide-and-seek play.
+  Engine only: the bar reads the same marker data the maps use. No hint text on the bar.
 - **NEXT (top priority, asked 2026-12-04): horse country, a glue factory, dually trucks and horse
   trailers.** Bayhaven gets horses, reusing Redrock's horse vehicles, mounts, grazing and pens
   (server/game/systems/mounts.ts, graze.ts):
@@ -399,8 +415,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     the qualifying time or it's over; four tracks that come round again tighter. No track editor
     (not worth it on a coin-op). Done 2026-12-04 (changelog #261).
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
-  and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
+  and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 done: the pens run from the
+  office and the world draws them as the book has them; slice 3 done: staff, wages,
   sickness, escapes and the till held up, the staff census residents on shifts; slice 4,
   visitors and stands, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
@@ -419,10 +435,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
-  - **Vet's offices** (asked 2026-12-04; to come, after the zoo's staff fix). One or more per city,
-    placed by lotgen/buildingUse: a pack building with an interior and a front desk. A vet, a vet
-    nurse and a receptionist work it on shifts, census residents, and a firm you can buy owns it.
-    The zoo's vet is a census vet too (the `vet` profession).
+  - **Vet's offices** (asked 2026-12-04; done 2026-12-04). Three in Bayhaven (PROPERTIES
+    `vet_office`, placed last so nothing else moves), a business you can buy. Inside (interiorPlans.ts
+    `vet`): a waiting room, the front desk and a consulting room. A vet and a vet nurse (plan spots
+    with a PlanJob profession, hired by the roster on the day shift) and a receptionist (a counter trade)
+    are census residents, paid by the owner at the night pickup. The zoo's vet is a census vet too
+    (the `vet` profession). Not yet: anything to do at the desk (bring an animal in, buy pet food).
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
   with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
   pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
@@ -653,6 +671,25 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     time before their flight.
   Nouns (planes, airlines, routes, the timetable, terminal shops) in the pack; the verbs (flight,
   the schedule, ground handling) in the engine.
+  - **Slices.**
+    1. (done 2026-12-04, #280: Bayhaven International on Gannet Point, scripts/airport-site.ts) *The site.* A zone with layout 'airport' and its AirportSpec (runway, apron, stands,
+       buildings). roadgen gives it one block in a map corner, cutting the arterials and the coast
+       road on its sea sides, so the runway reaches the sea wall and the approach is over the water.
+       In the block: the runway with its markings, a parallel taxiway and links, the apron with
+       numbered stands, and the terminal facing a landside forecourt and car park. Also the control
+       tower, hangars and cargo sheds, and an airside fence. The minimap draws the runway. No shops
+       or homes are placed on airport lots.
+    2. *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
+       gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
+       prices).
+    3. *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
+       and take off, with jet bridges and ground vehicles round them. Arrivals bring visitors.
+       Add the fuel farm the fuel trucks come from.
+    4. *Airport people.* PROFESSIONS on shifts with their dress: controllers in the tower, gate
+       agents, screeners, baggage and ramp crew, marshallers, fuellers, mechanics, and pilots and
+       cabin crew who come and go with the flights.
+    5. *Small planes.* Buy one, keep it in a hangar, and fly it: take-off, landing and crashes.
+    6. *Player work.* Baggage and fuel runs on the apron, and charter and cargo flights.
 - **Street sex workers** (asked 2026-12-04). The user said "add hookers", in the classic crime
   sandbox style, kept non-explicit.
   - **Who.** Adult census residents on night shifts, working known corners and motel strips in the
@@ -664,7 +701,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     who don't like you robbing or hurting their workers, and feelings like any other resident.
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
-- (in progress) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
+- (done 2026-12-04: layout and navigation #272, dressing #279: world/alleyProps.ts, `along: 'alley'`
+  bins, dumpsters and wall lamps; fire escapes down into alleys; alley walls tagged most. A
+  dumpster's still box parts, no Blender model yet) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
   win back the density lost when every building moved onto a street (#246).
   - **Layout.** Blocks deep enough for three rows of lots get an alley near the back-to-back line.
     The lots on both sides face the alley, with doors and interiors. Shallow blocks stay as they

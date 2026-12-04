@@ -8,7 +8,7 @@ import { GAS_MIN_DEPTH, GAS_MIN_FRONTAGE, gasLayout, KIOSK_DEPTH } from './gas';
 import { VERBS } from '../verbs';
 import { type Grounds, groundsFit, layoutGrounds } from './grounds';
 import { FLOOR_H } from './levels';
-import { layoutRanch, ranchFit } from './ranch';
+import { GROUNDS_KINDS } from './groundsKinds';
 
 /** How far out (0 the middle of the map, 1 its edge) the outskirts begin (ServiceSpec.outskirts). */
 const OUTSKIRTS = 0.55;
@@ -122,19 +122,21 @@ export class PlaceBuilder {
         && (!spec.outskirts || this.outward(l) >= OUTSKIRTS)
         // A back alley's lot (world/alleys.ts) has no room out front for a forecourt or a pad.
         && (!l.alley || (!t.pad && t.site !== 'forecourt' && t.site !== 'grounds'))
-        && (t.site === 'grounds' ? (spec.verb === 'ranch' ? ranchFit(l) : groundsFit(l)) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
+        && (t.site === 'grounds' ? (GROUNDS_KINDS[spec.verb]?.fit ?? groundsFit)(l) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));
-      for (const lot of this.choose(want, spec.count, 260)) {
+      let nth = 0;
+      for (const lot of this.choose(want, spec.count, 260, spec.near ? this.nearZone(zoneIndex(spec.near)) : undefined)) {
         if (t.pad && !carvePad(lot)) continue;
         if (t.site === 'forecourt') makeGasStation(lot, this.obstacles);
         lot.service = si;
-        const name = `${spec.name}, ${this.districtOf(lot)}`;
+        // Each its own name where the pack gives several (two ranches in one district).
+        const name = `${spec.names?.[nth++ % spec.names.length] ?? spec.name}, ${this.districtOf(lot)}`;
         lot.name = name;
         if (t.site === 'grounds') {
-          // Fenced off the park (world/grounds.ts); its place is the gate. A ranch (world/ranch.ts)
-          // fills the park; its place is the barn door, a bought horse waiting in the yard.
-          const r = spec.verb === 'ranch' ? layoutRanch(lot, spec, this.services.length, this.obstacles) : undefined;
+          // Fenced off the park (world/grounds.ts); its place is the gate. A ranch or a works
+          // (world/groundsKinds.ts) fills the park; its place is its own (the barn door), its pad too.
+          const r = GROUNDS_KINDS[spec.verb]?.layout(lot, spec, this.services.length, this.obstacles);
           const g = r?.g ?? layoutGrounds(lot, spec, this.services.length, this.obstacles), at = r?.door ?? g.gate;
           this.grounds.push(g);
           this.services.push({ id: this.services.length, lot: lot.id, verb: spec.verb, spec: si, x: at.x, y: at.y, pad: r?.pad ?? { ...g.gate, angle: 0 }, name });
@@ -203,7 +205,8 @@ export class PlaceBuilder {
   }
 
   private free(l: Lot): boolean {
-    return l.service === undefined && l.property === undefined && l.studio === undefined;
+    // (An airport's lots are its own: world/airportLots.ts.)
+    return l.service === undefined && l.property === undefined && l.studio === undefined && l.airport === undefined;
   }
 
   /** How far out a lot is: 0 in the middle of the map, 1 at its edge (whichever axis is further). */
@@ -223,8 +226,17 @@ export class PlaceBuilder {
   }
 
   /** Picks up to n lots, spreading them apart (farthest-point sampling over a shuffled pool). */
-  private choose(want: (l: Lot) => boolean, n: number, minGap: number): Lot[] {
+  /** How far a lot is from the nearest of a zone's (m, middle to middle): ServiceSpec.near. */
+  private nearZone(zone: number): (l: Lot) => number {
+    const mid = (l: Lot) => [(l.rect.x0 + l.rect.x1) / 2, (l.rect.y0 + l.rect.y1) / 2];
+    const theirs = this.lots.filter((l) => l.zone === zone).map(mid);
+    return (l) => { const [x, y] = mid(l); return theirs.reduce((d, [ox, oy]) => Math.min(d, dist2(x, y, ox, oy)), Infinity); };
+  }
+
+  /** `rank`: nearest first by it (ServiceSpec.near), else at random; spread apart either way. */
+  private choose(want: (l: Lot) => boolean, n: number, minGap: number, rank?: (l: Lot) => number): Lot[] {
     const pool = this.rng.shuffle(this.lots.filter(want));
+    if (rank) { const d = new Map(pool.map((l) => [l, rank(l)])); pool.sort((a, b) => d.get(a)! - d.get(b)!); }
     const picked: Lot[] = [];
     const cx = (l: Lot) => (l.rect.x0 + l.rect.x1) / 2, cy = (l: Lot) => (l.rect.y0 + l.rect.y1) / 2;
     while (picked.length < n && pool.length) {

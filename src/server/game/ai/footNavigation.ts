@@ -10,7 +10,7 @@ import { roomAt } from './doors';
 type Point = { x: number; y: number };
 type Step = Point & { parent?: Step; cost: number; rank: number };
 type Detour = { goal: Point; sidewalk: boolean; steps: Point[]; retry: number };
-type Search = { start: Point; plan: Detour; moves: Generator<void, Point[]> };
+type Search = { start: Point; plan: Detour; moves: Generator<void, Point[]>; cell: number };
 /** The rooms a walk may pass through: the one it starts in and the one it's making for. Any other
  *  building's room is as good as solid, so someone cutting past an open front door doesn't wander in
  *  and get stuck against the back wall. */
@@ -84,8 +84,11 @@ function clear(w: World, a: Point, b: Point, sidewalk: boolean, rooms: Rooms, li
 }
 
 const MAX_EXPANSIONS = 400;
+/** The search's step (m), and its step when that finds no way: a gap under a metre or so wide (the
+ *  end of a diner's counter, against the wall) can fall between every point on the coarse one. */
+const CELL = 1, FINE = 0.5;
 const neighbours = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-function* detour(w: World, start: Point, goal: Point, sidewalk: boolean): Generator<void, Point[]> {
+function* detour(w: World, start: Point, goal: Point, sidewalk: boolean, cell = CELL): Generator<void, Point[]> {
   const initial = Math.hypot(start.x - goal.x, start.y - goal.y);
   const rooms = roomsFor(w, start, goal);
   const open: Step[] = [{ x: start.x, y: start.y, cost: 0, rank: initial }];
@@ -108,13 +111,13 @@ function* detour(w: World, start: Point, goal: Point, sidewalk: boolean): Genera
     // the shared deadline between pairs of tests, even on a cluttered corner.
     let probes = 0;
     for (const [dx, dy] of neighbours) {
-      const x = current.x + dx, y = current.y + dy;
-      const key = Math.round(y - start.y) * stride + Math.round(x - start.x);
+      const x = current.x + dx * cell, y = current.y + dy * cell;
+      const key = Math.round((y - start.y) / cell) * stride + Math.round((x - start.x) / cell);
       if (seen.has(key)) continue;
       if (probes++ % 2 === 0) yield;
       if (!clear(w, current, { x, y }, sidewalk, rooms)) continue;
       seen.add(key);
-      const cost = current.cost + Math.hypot(dx, dy);
+      const cost = current.cost + Math.hypot(dx, dy) * cell;
       open.push({ x, y, cost, rank: cost + 1.4 * Math.hypot(x - goal.x, y - goal.y), parent: current });
     }
     yield;
@@ -131,7 +134,7 @@ function requestDetour(w: World, p: Ped, goal: Point, sidewalk: boolean): void {
   const start = { x: p.body.x, y: p.body.y };
   const plan: Detour = { goal: { ...goal }, sidewalk, steps: [], retry: Infinity };
   detours.set(p, plan);
-  queue.waiting.set(p, { start, plan, moves: detour(w, start, plan.goal, sidewalk) });
+  queue.waiting.set(p, { start, plan, moves: detour(w, start, plan.goal, sidewalk), cell: CELL });
 }
 
 // Spend one shared slice on blocked walkers each tick. Put an unfinished
@@ -151,7 +154,11 @@ export function advanceFootRoutes(w: World): void {
       continue;
     }
     const next = search.moves.next();
-    if (next.done) {
+    if (next.done && !next.value.length && search.cell !== FINE) {
+      search.cell = FINE;
+      search.moves = detour(w, search.start, search.plan.goal, search.plan.sidewalk, FINE);
+      queue.waiting.set(walker, search);
+    } else if (next.done) {
       search.plan.steps = next.value;
       search.plan.retry = w.time + 0.65;
     } else queue.waiting.set(walker, search);

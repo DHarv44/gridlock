@@ -1,5 +1,6 @@
 import type { KenoSpec } from '../games/keno';
 import type { ShopHours } from '../shopHours';
+import type { StoreyUse } from '../world/storeyRooms';
 import type { GunSlot, PartSlot, PartSpec } from './partTypes';
 // Pack schemas. Packs hold nouns (content, numbers, names). The engine holds verbs and
 // only ever refers to pack entries through these fields, never by a pack id.
@@ -204,8 +205,14 @@ export interface StreetPropSpec {
   /** Damage the vehicle takes knocking it over, and the share of its speed it keeps. */
   carDamage: number; slow: number;
   /** Where the city puts it: down the roads `every` metres, on block kerbs (`perBlock` min..max,
-   *  `busyOnly`: only on busy blocks), or at each lit junction's approaches (`signal`). */
-  along: 'road' | 'kerb' | 'signal' | 'stop'; every?: number; perBlock?: [number, number]; busyOnly?: boolean;
+   *  `busyOnly`: only on busy blocks), at each lit junction's approaches (`signal`), or in front of
+   *  the buildings facing a back alley (`alley`: `perLot` min..max a building, standing against its
+   *  wall clear of the door, or fixed up on it, `onWall`; world/alleyProps.ts). */
+  along: 'road' | 'kerb' | 'signal' | 'stop' | 'alley'; every?: number; perBlock?: [number, number]; busyOnly?: boolean;
+  perLot?: [number, number]; onWall?: boolean;
+  /** Its footprint's depth out from the wall (m), when it's longer along the wall than out from it
+   *  (a dumpster): the room it needs in front of a building. `radius` otherwise. */
+  depth?: number;
   /** What knocking it over throws up; `jet`: a column of water out of the broken stub for as long
    *  as it's down (a hydrant). */
   fx?: 'spark' | 'water' | 'jet';
@@ -358,6 +365,10 @@ export interface FactionSpec {
 
 export type MissionKind = 'hit' | 'torch' | 'steal' | 'courier' | 'frenzy' | 'meet';
 
+/** Someone hired for a job (MissionSpec.target.crew): their profession (PROFESSIONS id), and
+ *  whether they're on duty in the rival's colours (else their profession's clothes). */
+export interface CrewJob { profession: string; colours?: boolean }
+
 export interface MissionSpec {
   id: string;
   kind: MissionKind;
@@ -378,6 +389,8 @@ export interface MissionSpec {
     /** hit/courier/meet: the mark, the package or the contact is inside a walk-in place, or up the
      *  stairs in a flat or office (server missions/indoors.ts). */
     where?: 'inside' | 'upstairs';
+    /** Upstairs: the kinds of floor it's set on, where there are any (a stash in a flat); any if not said. */
+    floors?: StoreyUse[];
     /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the lift, and radios up
      *  when he sees you come in (server missions/watch.ts). */
     lookout?: boolean;
@@ -390,6 +403,12 @@ export interface MissionSpec {
      *  runs (server missions/stash.ts). `neighbours`: residents out at their doors on that floor. */
     sitter?: boolean;
     neighbours?: number;
+    /** Upstairs: who's who, from the city's own people (server missions/crew.ts). The {target}
+     *  lives in the building (`target` 'home') or works there ('work'), failing that the other, and
+     *  is the brief's `gender`; on the day in the rival's colours if `colours`, else their own
+     *  clothes. The lookout and the guards are hired for the job, each as a profession. Neighbours
+     *  are the floor's tenants. */
+    crew?: { target: 'home' | 'work'; colours?: boolean; gender?: 'male' | 'female'; lookout?: CrewJob; guards?: CrewJob };
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
      *  radioing up, and the mark as he makes a run for it; at a sit-down, the doorman sending you
      *  up (greet) and the floor at the sight of a gun (gun). */
@@ -422,8 +441,10 @@ export interface ZoneSpec {
   lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number] };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
-  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour';
+  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour' | 'airport';
   wild?: WildSpec;
+  /** An airport's site (layout 'airport', world/airportSite.ts and airportLots.ts). */
+  airport?: AirportSpec;
   /** A harbour's premises (layout 'harbour', world/harbourLots.ts), laid out in this order along its
    *  quay row and the row behind. */
   premises?: PremisesSpec[];
@@ -493,6 +514,31 @@ export interface PremisesSpec {
   icon?: MapIcon;
 }
 
+/** An airport (ZoneSpec.layout 'airport'): one block in the corner of the map nearest its district,
+ *  the runway along the coast and out to the sea wall, then inland the taxiway, the apron and its
+ *  stands, the terminal and the landside forecourt and car park. Sizes in metres. */
+export interface AirportSpec {
+  /** On the terminal's front and the map. */
+  name: string;
+  /** Which way the runway runs: north-south (along the west or east coast) or east-west. */
+  axis: 'ns' | 'ew';
+  runway: { length: number; width: number };
+  /** The parallel taxiway: its width and its centreline's distance from the runway's. */
+  taxiway: { width: number; offset: number };
+  /** The apron's depth from the taxiway's edge, and its stands (one an airliner). */
+  apron: { depth: number; stands: number; stand: number };
+  terminal: { depth: number; h: [number, number]; wall: string[]; roof: string[] };
+  /** The control tower: its footprint's side and height. */
+  tower: { size: number; h: number };
+  /** Hangars and cargo sheds along the apron past the terminal: how many, frontage, depth, height. */
+  hangars: { count: number; w: number; d: number; h: number };
+  cargo: { count: number; w: number; d: number; h: number };
+  /** Landside: the forecourt's and the car park's depth. */
+  landside: { forecourt: number; parking: number };
+  /** The airside fence: its colour and height. */
+  fence: { color: string; h: number };
+}
+
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
  *  and by night (`night` absent: the day's all night too). Keep them few and low. */
 export interface ZoneAmbience { day: Record<string, number>; night?: Record<string, number> }
@@ -513,7 +559,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -593,6 +639,8 @@ export interface ServiceSpec {
   clerk?: string;
   id: string;
   name: string;
+  /** Its places' own names, one each in turn (default `name` for all), before the district's. */
+  names?: string[];
   verb: ServiceVerb;
   /** What the map legend calls every place with this verb (the first service that says; default
    *  the engine's generic name for the verb: "Guns", "Car dealer"). */
@@ -604,12 +652,26 @@ export interface ServiceSpec {
   stock?: string[];             // weapon ids (gunshop) or vehicle ids (dealer)
   spawns?: { vehicle: string; count: number }[];
   guards?: { archetype: string; count: number }[];
+  /** Who works there, by trade (packs PROFESSIONS ids): `count` posts of each, held by residents
+   *  hired from the census on the profession's shifts, in its clothes and called by its title
+   *  (server serviceRoster.ts). Off shift, nobody's at the post. */
+  staff?: { profession: string; count: number }[];
+  /** A player can buy it at its counter (server game/ownedServices.ts): `price`; `income` a game
+   *  hour while anyone's on shift; `cut` of what it sells into its till. Its `staff` are paid
+   *  (RULES.wages by their profession's means) at midnight, from the till and then the owner. */
+  owned?: { price: number; income: number; cut: number };
   price?: number;               // respray cost
   /** Placed after everything else with its own random stream (world/placegen.ts buildLate), so a
    *  service added to a pack moves nothing already placed. */
   late?: boolean;
   /** Only on the edge of town: the outer part of the map (world/placegen.ts). */
   outskirts?: boolean;
+  /** As near as it can be to this zone (a zone id): a glue works by the industrial district. */
+  near?: string;
+  /** It buys animals for what's in them (verb `knacker`): ride one up to its gate and sell it for
+   *  `value` of its price (by its condition), `stolen` times that for one that isn't yours, with one
+   *  of its `lines` said as you're paid. */
+  knacker?: { value: number; stolen: number; lines: string[] };
   atm?: boolean;               // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)

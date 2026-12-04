@@ -21,6 +21,7 @@ import { BRIGHT, CIVIL, DULL, PAINT_SHOP, PALETTE, PALETTE_NAMES } from './palet
 import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
 import { PROPERTIES, SERVICES } from './places';
 import { RANCHES } from './ranches';
+import { GLUE_WORKS } from './glueWorks';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { FIRMS } from './firms';
 import { ITEMS } from './items';
@@ -54,8 +55,9 @@ export const BAYHAVEN: Universe = {
   factions: FACTIONS,
   zones: ZONES,
   districts: DISTRICTS,
-  // The ranches last (ranches.ts): placed late, after everything else in town.
-  services: [...SERVICES, ...RANCHES],
+  // The ranches and the glue works last (ranches.ts, glueWorks.ts): placed late, after everything
+  // else in town.
+  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS],
   properties: PROPERTIES,
   professions: PROFESSIONS,
   carsByMeans: CARS_BY_MEANS,

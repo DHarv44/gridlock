@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { RULES, SERVICES, SERVICE_CALLS, UNIVERSE, WANTED, pedWith } from '../src/shared/packs';
 import { SHOP_SHIFTS } from '../src/shared/shopHours';
 import { World } from '../src/server/game/world';
-import { createCensus } from '../src/server/game/census';
+import { createCensus, scheduledLot, type Job, type Resident } from '../src/server/game/census';
 import { inspectEntity } from '../src/server/game/inspection';
 import { spawnPed } from '../src/server/game/factory';
 import { updateAi } from '../src/server/game/ai/brain';
@@ -26,6 +26,11 @@ try {
   const room = new Room(code, seed), w = room.world, staff = w.services!;
   const roster = (room: InstanceType<typeof Room>) => [...room.world.services!.posts.values()].map(p =>
     [p.lot, p.key, ...p.staff.map(r => r ? [r.id, r.household, r.identity!.name, r.job!.start] : null)]);
+  // Someone's post (their only service job): their first job, or a second one on top of a day job
+  // (serviceRoster.ts) when the town has nobody out of work left to take it.
+  const duty = (r: { job: Job | null; side?: Job | null }) => [r.job, r.side].find(j => j?.role === 'service');
+  // Where someone off shift is due now: home, or their other job, or out.
+  const next = (r: Resident) => scheduledLot(room.census, r, room.world.gameMinutes);
   // The post's job: their first, or (a guard's post can be) their second.
   const jobAt = (r: { job?: { post?: string; lot: number } | null; side?: { post?: string; lot: number } | null }, lot: number, key: string) =>
     [r.job, r.side].find(j => j?.lot === lot && j.post === key) as { start: number; duration: number; lot: number; post?: string } | undefined;
@@ -39,7 +44,7 @@ try {
       assert(!ids.has(r.id) && room.census.households[r.household - 1].surname);
       ids.add(r.id);
     }
-    for (const [minute, slot] of [[359, 2], [360, 0], [839, 0], [840, 1], [1319, 1], [1320, 2], [0, 2]]) {
+    if (post.starts.join() === SHOP_SHIFTS.continuous.join()) for (const [minute, slot] of [[359, 2], [360, 0], [839, 0], [840, 1], [1319, 1], [1320, 2], [0, 2]]) {
       w.gameMinutes = minute; assert.equal(staff.current(post), post.staff[slot]);
     }
   }
@@ -102,11 +107,13 @@ try {
   const crew = call.members.map(id => w.peds.get(id)!.resident!);
   w.gameMinutes = 840; w.time++; dispatch.update(1); updateTowing(w, 1 / 30);
   assert.deepEqual(call.members.map(id => w.peds.get(id)!.resident), crew);
-  assert(crew.every(r => r.job!.start === 360));
+  assert(crew.every(r => duty(r)!.start === 360));
   for (const [i, v] of trucks.entries()) {
-    assert.equal(w.peds.get(v.recoveryDriver!)!.resident!.job!.start, 840);
+    assert.equal(duty(w.peds.get(v.recoveryDriver!)!.resident!)!.start, 840);
     const walker = staff.pool.live(operators[i])!;
-    assert.equal(walker.commute!.lot, room.census.households[operators[i].household - 1].lot);
+    // Off where they're due next: on foot, or first to the car they came to work in.
+    assert(walker.collectingVin ? walker.collectingVin === operators[i].commuteVin : walker.commute!.lot === next(operators[i]));
+    assert.notEqual(next(operators[i]), duty(operators[i])!.lot, 'the outgoing operator leaves the yard');
   }
   // A returning patrol does not take its precinct's second car off its beat.
   for (const u of staff.units.filter(u => u.kind === 'patrol' && u.returning)) {
@@ -116,10 +123,11 @@ try {
     const dt = 1 / 30;
     const relieved = () => staff.units.filter(u => u.kind === 'patrol').every(u => {
       const car = w.vehicles.get(u.vehicle ?? 0), driver = car && w.peds.get(car.seats[0]);
-      return driver?.resident?.job?.start === 840;
+      return !!driver?.resident && duty(driver.resident)?.start === 840;
     });
-    const homeAgain = () => operators.some(r => r.occupiedLot === room.census.households[r.household - 1].lot);
-    for (let tick = 0; tick < 30 * 480 && (ambulance.squad || !relieved() || !homeAgain()); tick++) {
+    const homeAgain = () => operators.some(r => r.occupiedLot === next(r));
+    // Ten minutes: off-shift operators may be walking to a day job across town, not just home.
+    for (let tick = 0; tick < 30 * 600 &&(ambulance.squad || !relieved() || !homeAgain()); tick++) {
       w.time += dt; w.rebuildHashes(); updateAi(w, dt);
       updateNpcPeds(w, dt); updateVehicles(w, dt); w.rebuildHashes(); dispatch.update(dt);
     }
@@ -127,11 +135,10 @@ try {
     assert(patient.revived, 'the original crew reaches and treats the patient');
     assert(!ambulance.squad, 'both medics reboard and return their ambulance to the hospital');
     assert.equal(ambulance.vehicle, call.vehicle);
-    assert(operators.some(r => r.occupiedLot === room.census.households[r.household - 1].lot),
-      'an outgoing recovery operator reaches their home');
+    assert(homeAgain(), 'an outgoing recovery operator gets where they\'re due next');
     for (const r of crew) {
       const walker = staff.pool.live(r)!;
-      assert.equal(walker.commute!.lot, room.census.households[r.household - 1].lot);
+      assert.equal(walker.commute!.lot, next(r));
     }
   }
   console.log('Emergency census, three shifts, precinct coverage, station caps, handoff and vehicle reuse passed.');

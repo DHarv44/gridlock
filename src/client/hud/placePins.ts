@@ -34,6 +34,7 @@ export const PLACE_ICON: Record<ServiceVerb | 'atm', { color: string; label: str
   zoo: { color: '#9ccf4a', label: 'Zoo', glyph: 'Z' },
   jail: { color: '#8a93a6', label: 'Jail', glyph: 'J' },
   ranch: { color: '#c98a4a', label: 'Ranch', glyph: 'shoe' },
+  knacker: { color: '#9a6a4a', label: 'Glue works', glyph: 'K' },
 };
 
 /** Each place verb's legend group (a new verb has to be given one). */
@@ -41,7 +42,7 @@ export const VERB_GROUP: Record<ServiceVerb | 'atm', MapGroup> = {
   gunshop: 'shops', dealer: 'shops', respray: 'shops', mechanic: 'shops', chopshop: 'shops', gas: 'shops', pawnshop: 'shops',
   bank: 'money', atm: 'money', casino: 'money',
   hospital: 'services', police: 'services', fire: 'services', military: 'services', jail: 'services',
-  helipad: 'transport', depot: 'work', zoo: 'sights', ranch: 'shops',
+  helipad: 'transport', depot: 'work', zoo: 'sights', ranch: 'shops', knacker: 'work',
 };
 
 /** What the legend calls every place with a verb: the universe's name for it (the first service
@@ -57,9 +58,10 @@ export function premisesIcon(lot: Lot): MapIcon | undefined {
   return ZONES[lot.zone]?.premises?.[lot.premises]?.icon;
 }
 
-/** The railway stations' legend toggle and pin. */
+/** The railway stations' legend toggle and pin; an airport's (at its terminal). */
 export const STATIONS = 'stations';
 export const STATION_ICON = { color: TRAIN_COLOR, glyph: 'train' };
+export const AIRPORT_ICON = { color: '#9fc8ff', glyph: '✈' };
 
 /** Story mission starts, your businesses in trouble, the homes and firms you bought on the phone
  *  (a firm's pin: FIRM_GLYPH): their legend toggles and pins. */
@@ -94,6 +96,11 @@ export function placePins(city: City, atms: Atm[], rooms: CardVenue[]): PlacePin
     if (!icon) continue;
     const at = lot.door ?? { x: (lot.rect.x0 + lot.rect.x1) / 2, y: (lot.rect.y0 + lot.rect.y1) / 2 };
     out.push({ key: iconKey(icon.label), x: at.x, y: at.y, color: icon.color, glyph: icon.glyph, label: lot.name ?? icon.label, r: 8.5 });
+  }
+  for (const a of city.airports ?? []) {
+    const t = city.lots.find((l) => l.airport === 'terminal' && l.block === a.block);
+    const at = t ? t.door ?? { x: (t.rect.x0 + t.rect.x1) / 2, y: (t.rect.y0 + t.rect.y1) / 2 } : { x: (a.site.x0 + a.site.x1) / 2, y: (a.site.y0 + a.site.y1) / 2 };
+    out.push({ key: 'airport', x: at.x, y: at.y, ...AIRPORT_ICON, label: a.name });
   }
   const rail = city.railway;
   for (const st of rail?.stations ?? []) {

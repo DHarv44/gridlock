@@ -10,6 +10,7 @@ import { setTask } from '../ai/tasks';
 import type { MissionState, Player } from '../entities';
 import { spawnPed } from '../factory';
 import type { World } from '../world';
+import { castTarget } from './crew';
 import { clearNear, findIndoors, floorHint, onStreet } from './indoors';
 import { archetypeOf, findSpot, placeName, spawnMark } from './helpers';
 import type { KindDef } from './kinds';
@@ -22,7 +23,7 @@ const NEAR = 2.5, HEAR = 4, LEAVE = 4.5;
 export const meet: KindDef = {
   start(w, _pl, st, from) {
     const s = MISSIONS[st.spec];
-    const ind = findIndoors(w, from.x, from.y, s.distance[0], s.distance[1], s.target?.where === 'upstairs')
+    const ind = findIndoors(w, from.x, from.y, s.distance[0], s.distance[1], s.target?.where === 'upstairs', s.target?.floors)
       ?? findIndoors(w, from.x, from.y, s.distance[0], s.distance[1], false);
     // Waiting sat down, if there's a free seat in there (ground floors).
     const seat = ind && ind.floor === 0 ? sitSpots(ind.building).find((p) => {
@@ -35,7 +36,7 @@ export const meet: KindDef = {
     if (ind) st.indoors = ind;
     // A sit-down: the rival's man, his crew round him and a doorman downstairs (missions/sitDown.ts).
     const guards = ind && ind.floor > 0 && st.rival ? s.target?.guards ?? 0 : 0;
-    const c = guards ? spawnMark(w, st, st.rival, at, 1) : spawnPed(w, archetypeOf(st.giver), at.x, at.y, at.angle);
+    const c = guards && ind ? castTarget(w, st, ind, at, 1) : spawnPed(w, archetypeOf(st.giver), at.x, at.y, at.angle);
     c.persistent = true;
     c.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: 'Waiting to meet someone', ...(seat ? { pose: 'sit' as const } : {}) };
     setTask(c, 'stand');

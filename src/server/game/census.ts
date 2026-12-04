@@ -137,7 +137,8 @@ export function createCensus(city: City, seed: number): Census {
   for (const building of city.buildings) {
     const lot = city.lots[building.lot];
     const property = lot.property === undefined ? undefined : PROPERTIES[lot.property];
-    const residential = property ? property.kind === 'home' : lot.service === undefined &&
+    // (No one lives at the airport: world/airportLots.ts.)
+    const residential = property ? property.kind === 'home' : lot.service === undefined && lot.airport === undefined &&
       (building.kind === 'house' || (building.kind === 'block' && flatsIn(city.seed, lot.id)));
     const homes = residential ? (building.kind === 'house' ? 1 : flatsOf(building)) : 0;
     const service = lot.service === undefined ? undefined : SERVICES[lot.service];
