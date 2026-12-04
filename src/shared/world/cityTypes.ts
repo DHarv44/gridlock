@@ -109,6 +109,12 @@ export interface Lot {
   name?: string;
   /** The campus service (SERVICES index) this lot's shed was laid out for (world/campus.ts). */
   campus?: number;
+  /** A town square's green (SQUARES index; world/squares.ts): a park lot laid out as a square. */
+  square?: number;
+  /** Its front looks across the street onto this square (SQUARES index): civic buildings go here. */
+  facesSquare?: number;
+  /** Its building has a portico on its front (ServiceSpec.front; world/portico.ts). */
+  portico?: true;
   /** A harbour's lot (world/harbourLots.ts): on the quay row facing the water, or the row behind;
    *  `premises` what it was laid out for (its zone's ZoneSpec.premises index). */
   harbour?: 'quay' | 'back';
@@ -127,6 +133,8 @@ export interface Block {
   lots: number[];
   /** A run of blocks one campus service fills (SERVICES index; world/campus.ts). */
   campus?: number;
+  /** A town square fills it (SQUARES index; world/squares.ts). */
+  square?: number;
 }
 
 export interface Tree { x: number; y: number; r: number }
@@ -146,9 +154,10 @@ export interface Obstacle {
   // pump islands, sign poles: gas stations; rock: open country's buttes and outcrops, cliffs at the edge
   // fountain: a park's basin (world/parkLayout.ts); zoo: a zoo's railings and pen barriers (world/grounds.ts),
   // both drawn from Blender models by their own renderers (render/parkView.ts, zooView.ts); harbour: a
-  // harbour's light (world/harbour.ts, render/harbourView.ts); tank: an airport fuel farm's (round in
-  // its rect: world/airportLots.ts, render/airportView.ts)
-  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'harbour' | 'tank';
+  // harbour's light (world/harbour.ts, render/harbourView.ts); portico: a civic building's columns
+  // (world/portico.ts, render/civicView.ts); tank: an airport fuel farm's (round in its rect:
+  // world/airportLots.ts, render/airportView.ts)
+  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'harbour' | 'portico' | 'tank';
   /** Turned to any angle: the exact box; `rect` bounds it. */
   obb?: Obb2;
 }

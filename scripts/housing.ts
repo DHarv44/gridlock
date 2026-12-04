@@ -39,7 +39,7 @@ try {
   const info = inspectBuilding(w, census, empty.lot, observer as never, () => undefined)!;
   assert.ok(info.rows.some(([, v]) => family.some(r => v.includes(r.identity!.name))), 'inspection lists the new family');
   // A player buys a listed home on the phone, starts there and sells it back.
-  const sent: { t: string; list?: { id: number; mine?: boolean }[] }[] = [];
+  const sent: { t: string; list?: { key: string; mine?: boolean }[] }[] = [];
   const conn = { send: (s: string) => sent.push(JSON.parse(s)), close() {} };
   let pl = room.join('Buyer', conn);
   room.stop();
@@ -49,12 +49,12 @@ try {
   for (let i = 0; i <= RULES.homeVacantHours && !forSale.sale; i++) hour();
   const price = forSale.sale!.price;
   pl.bank = price; pl.cash = 1000;
-  room.onMessage(pl, { t: 'home', op: 'buy', id: forSale.id });
+  room.onMessage(pl, { t: 'sellow', op: 'buy', key: 'home:' + forSale.id });
   const mine = census.households.find(h => !h.gone && h.lot === forSale.lot && h.unit === forSale.unit)!;
   assert.equal(mine.owner, pl.ownerKey, 'bought');
   assert.equal(pl.bank, 0); assert.equal(pl.cash, 1000);
-  const homes = sent.filter(m => m.t === 'homes').at(-1)!;
-  assert.ok(homes.list!.some(h => h.id === mine.id && h.mine), 'the phone shows it as yours');
+  const homes = sent.filter(m => m.t === 'sellow').at(-1)!;
+  assert.ok(homes.list!.some(h => h.key === 'home:' + mine.id && h.mine), 'the phone shows it as yours');
   room.persist();
   room.leave(pl);
   const again = new Room('HOME', RULES.citySeed);
@@ -64,7 +64,7 @@ try {
   if (typeof pl === 'string') throw Error(pl);
   const door = homeDoor(again.world, mine), at = again.world.peds.get(pl.pid)!.body;
   assert.ok(Math.hypot(at.x - door.x, at.y - door.y) < 2, 'a player with a home starts there');
-  again.onMessage(pl, { t: 'home', op: 'sell', id: mine.id });
+  again.onMessage(pl, { t: 'sellow', op: 'sell', key: 'home:' + mine.id });
   const sold = again.census.households[mine.id - 1];
   assert.ok(!sold.owner && sold.sale, 'sold back to the market');
   assert.equal(pl.bank, Math.round(sold.sale!.price * RULES.homeSellBack));

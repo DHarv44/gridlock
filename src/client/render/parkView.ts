@@ -15,7 +15,11 @@ const LANTERN_Y = 3.62;
 /** The fountain basin is built 4 m in radius. */
 const BASIN_R = 4;
 
-const MODEL = { bench: 'bench', lamp: 'park_lamp', bin: 'park_bin', planter: 'planter' } as const;
+/** The bandstand is built 4 m in radius (art/square_pieces.py). */
+const BANDSTAND_R = 4;
+
+const MODEL = { bench: 'bench', lamp: 'park_lamp', bin: 'park_bin', planter: 'planter', memorial: 'square_memorial', statue: 'square_statue',
+  bandstand: 'bandstand', clock: 'square_clock' } as const;
 
 /** Draws them; `lamps` are the park lamps' heads, for the night glow (render/lampLight.ts). */
 export function buildParks(scene: THREE.Scene, city: City): { x: number; y: number; h: number }[] {
@@ -30,7 +34,7 @@ export function buildParks(scene: THREE.Scene, city: City): { x: number; y: numb
       props.add('fountain_tier', p.x, p.y, 0, t, t, t);
       continue;
     }
-    const scale = p.kind === 'planter' ? (p.r ?? 1.1) / 1.1 : 1;
+    const scale = p.kind === 'planter' ? (p.r ?? 1.1) / 1.1 : p.kind === 'bandstand' ? (p.r ?? BANDSTAND_R) / BANDSTAND_R : 1;
     if (props.add(MODEL[p.kind], p.x, p.y, p.angle, scale, 1, scale)) {
       if (p.kind === 'lamp') lamps.push({ x: p.x, y: p.y, h: LANTERN_Y });
       continue;

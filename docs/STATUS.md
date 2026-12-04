@@ -301,6 +301,12 @@
   on post `zoo/stand/<slot>`, zooCrew.ts) is in; vendors' wages at midnight. Stands collide as
   PlacedBoxes layer 'zoo' (placedBoxes.ts now keeps layers). Office: slots on the plan,
   hud/zooStandPanel.ts. Protocol `zoo` op `stand` (v46). `npx tsx scripts/zoo-stands.ts`.
+- Owning the zoo, slice 4b (2026-12-04): visitors (server game/zoo/zooVisitors.ts, zooTour.ts).
+  A player within 200 m and the gates open: one in at the gate a second, up to the book's `inside`
+  (at most ZooSpec.visitors.most, 24). Residents with a zoo outing come first (pool.bind), then
+  `visitors.tourist` out-of-towners. Their tour runs by way of the promenade (paths[2]) to pen fronts
+  and stand counters, on 'stand' posts with `doing` text. They leave at the end of the outing, at
+  closing, or when the book shrinks. They're outside pedCapPerPlayer. `npx tsx scripts/zoo-visitors.ts`.
 - Vet's offices (2026-12-04, PLAN.md O): PROPERTIES `vet_office` (last, count 3), interior plan
   `vet` (universes/bayhaven/interiorPlans.ts): the consulting room's two spots have a PlanJob
   profession, so the roster hires them as the trade (serviceRoster.ts planPost). Professions

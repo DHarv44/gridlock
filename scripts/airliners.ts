@@ -112,14 +112,16 @@ check(offLand(spawnAt) > 900, `it appears ${offLand(spawnAt).toFixed(0)} m out p
 check(spawnAt.alt > 200 && descending, `coming down a steep glide from ${spawnAt.alt.toFixed(0)} m, never climbing on the way`);
 const want = ['approach', 'taxiIn', 'parked', 'hook', 'pushback', 'unhook', 'taxiOut', 'takeoff'];
 check(want.every((p, i) => phases[i] === p), `land, taxi, park, hook, push, unhook, taxi, take off (${phases.join(' > ')})`);
-check(!!touchdown && Math.abs(fr.u(touchdown) - fr.uRunway) < 1 && meets(ap.runway, { x0: touchdown.x - 1, y0: touchdown.y - 1, x1: touchdown.x + 1, y1: touchdown.y + 1 }), 'touching down on the runway\'s centreline');
+// (Set in the loop's callback, which the compiler doesn't follow.)
+const td = touchdown as { x: number; y: number } | null, out = gone as { x: number; y: number; alt: number } | null;
+check(!!td && Math.abs(fr.u(td) - fr.uRunway) < 1 && meets(ap.runway, { x0: td.x - 1, y0: td.y - 1, x1: td.x + 1, y1: td.y + 1 }), 'touching down on the runway\'s centreline');
 check(maxTaxi <= 8.01, `taxiing at taxi speed (${maxTaxi.toFixed(1)} m/s at most)`);
 check(bagsAtHold, 'the baggage tractor at its hold');
 check(bowserOut, 'a bowser out from the farm to it');
 check(hooked, 'the tug hooked on for the pushback');
 check(!!pushEnd && Math.abs(fr.u(pushEnd) - fr.uTaxi) < 1.5, `pushed back out onto the taxiway (${pushEnd ? (fr.u(pushEnd) - fr.uTaxi).toFixed(1) : '-'} m off its line)`);
 check(climbing, 'climbing all the way out');
-check(!!gone && offLand(gone) > 900 && gone.alt > 150, `gone ${gone ? offLand(gone).toFixed(0) : '-'} m past the land, ${gone?.alt.toFixed(0)} m up`);
+check(!!out && offLand(out) > 900 && out.alt > 150, `gone ${out ? offLand(out).toFixed(0) : '-'} m past the land, ${out?.alt.toFixed(0)} m up`);
 check(minGap > 40, `off their stands, never closer than ${minGap === Infinity ? 'n/a' : minGap.toFixed(0)} m to another`);
 check(wentOut.size > 0 && cameBack.size > 0, `bowsers back to their bays after (${cameBack.size} of the ${wentOut.size} that went out)`);
 check(exits.length === 3 && cameOut >= 3, `arrivals come out of the terminal's ${exits.length} front doors into town (${cameOut})`);

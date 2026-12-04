@@ -58,10 +58,18 @@ const GATE_HALF = 5.45, PILLAR = 1.1;
 
 const along = (lot: Lot) => rectW(lot.rect) >= rectH(lot.rect);
 
+/** How roomy grounds would be on a lot, for picking among those that fit: the more along the street,
+ *  the more pens (layoutGrounds), then the deeper. A zoo takes the roomiest park, so it has a pen for
+ *  every exhibit wherever the town's other parks fall. */
+export function groundsRoom(lot: Lot): number {
+  const long = Math.max(rectW(lot.rect), rectH(lot.rect)), short = Math.min(rectW(lot.rect), rectH(lot.rect));
+  return Math.min(long - 8, MAX_L) * 1000 + Math.min(short - 4, MAX_D);
+}
+
 /** A park lot big enough for grounds. */
 export function groundsFit(lot: Lot): boolean {
   const long = Math.max(rectW(lot.rect), rectH(lot.rect)), short = Math.min(rectW(lot.rect), rectH(lot.rect));
-  return lot.use === 'park' && long - 8 >= MIN_L && short - 4 >= MIN_D;
+  return lot.use === 'park' && lot.square === undefined && long - 8 >= MIN_L && short - 4 >= MIN_D;
 }
 
 /** The grounds' own frame: u along the street side, v in from it. */

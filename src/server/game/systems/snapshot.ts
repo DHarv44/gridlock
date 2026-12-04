@@ -23,6 +23,8 @@ import { shownName } from '../professions';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 import { weatherWire } from './weather';
 import { carComing } from './carDelivery';
+import { roverOpen } from './rovers';
+import { isAwake } from './roverMinds';
 import { SIGHT } from './sightLines';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -68,6 +70,8 @@ function pedFlags(p: Ped): number {
   if (p.sitAt) f |= PF.sit;
   if (p.carrying) f |= PF.carry;
   if (p.ai?.task === 'pee' && p.ai.workT > 0) f |= PF.pee; // at the wall (ai/relief.ts)
+  if (p.spec.rover && roverOpen(p)) f |= PF.open; // its lid broken open (systems/rovers.ts)
+  if (p.spec.rover && isAwake(p)) f |= PF.awake; // woken up (systems/roverMinds.ts)
   if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
   return f;
 }

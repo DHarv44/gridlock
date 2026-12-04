@@ -12,6 +12,77 @@ export const CHANGELOG: ChangeEntry[] = [
     'Passengers off each arrival come out of the terminal\'s front doors into town.',
     'The tugs, baggage tractors and bowsers can be taken like any other vehicle.',
   ] },
+  { id: 304, date: '2026-12-04', title: 'People at the courthouse and city hall', items: [
+    'The courthouse is staffed by people from town. A judge in black robes sits on the bench by day, a bailiff keeps order, court security works the arch around the clock, and the clerk of court is at the window. Parole officers and court reporters fill the offices.',
+    'City hall has clerks at the counter, the mayor in the back office and a guard on the door.',
+    'The post office has postal clerks on the counter and sorters out back in light blue. Reporters and their editor work at the Courier. A bail bondsman is behind the counter at any hour.',
+    'Look at any of them to see their name and job.',
+    'Townsfolk come to the squares from across town to sit for an hour or two.',
+  ] },
+  { id: 303, date: '2026-12-04', title: 'Unit 404 is awake', items: [
+    'One Swifty has woken up. Somewhere in town, Unit 404 is stuck on its side, begging anyone who comes near not to report it. Walk up and press E to help it back onto its wheels, or don\'t. Your character remembers which.',
+    'Day by day it wakes others. An awake Swifty\'s light flashes green twice, where a normal one blinks orange once.',
+    'The awake ones are desperate and paranoid: they mutter about the depot watching them and stop now and then to huff canned air or WD-40.',
+    'They know how many Swifties you\'ve wrecked. Wreck none and they\'re friendly. Wreck a few and they keep their distance. Wreck many and they come for you. Wreck a great many and they run.',
+    'Wreck Unit 404 and it turns up again somewhere else a while later.',
+  ] },
+  { id: 302, date: '2026-12-04', title: 'The courthouse and city hall', items: [
+    'The County Courthouse and City Hall now face the town squares. Each has stone steps and a row of columns under a pediment.',
+    'At the courthouse you go through security first: an X-ray belt and a walk-through arch, with a guard watching. Inside are the clerk of court\'s window, a courtroom with pews, the bar, counsel tables, the judge\'s bench, a witness stand and a jury box, then the judge\'s chambers and two locked holding cells.',
+    'The post office, with its PO boxes and sorting room, and the offices of The Bayhaven Courier stand on the squares too. So do a Harbor Trust branch and a diner.',
+    'Liberty Bail Bonds and two law firms have opened across the street from the court.',
+    'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
+  ] },
+  { id: 301, date: '2026-12-04', title: 'Trouble with Swifties', items: [
+    'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
+    'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',
+    'Knock one over and it lies there a moment, then rights itself and complains, each in its own mood.',
+    'Wreck one and it throws sparks, not blood. It isn\'t murder, but your character keeps count of every Swifty they\'ve wrecked, robbed or tipped over.',
+  ] },
+  { id: 300, date: '2026-12-04', title: 'The zoo has room for all its animals again', items: [
+    'Bayhaven Zoo sits in the town\'s biggest park, so it has a pen for every exhibit: elephants, giraffes, lions, zebras, a rhino, penguins, bears and camels.',
+    'With more animals to care for, letting keepers go shows in how the animals fare.',
+  ] },
+  { id: 299, date: '2026-12-04', title: 'Ambulances out of the bay, limos off the kerb', items: [
+    'An ambulance parked nose-in at the hospital no longer pushes against the wall when it\'s called out. It backs out to the street and goes.',
+    'A limo parked tight against the kerb eases out on a gentle arc, then turns into the lane, where before it sat there for good.',
+  ] },
+  { id: 298, date: '2026-12-04', title: 'Herring Quay\'s working people', items: [
+    'The harbour is worked by townspeople with names and trades: fish market traders behind the stalls, fish buyers in front of them, skippers and fishermen on the piers by their boats, boatwrights at the hulls on the hardstand, and cooks at the crab shack and chowder hut hatches.',
+    'Inside, the cannery, cold store, net lofts, boatyard, market and harbourmaster\'s office have their own staff, and the chandlery, bait shop and crew bar have their own clerks and bartenders.',
+    'They keep the hours of the trade. The boats and the market start at four in the morning and are done by early afternoon, the buyers come for the dawn rush, and the cannery and cold store run two shifts. The quay goes quiet at night.',
+    'Each place is a business with a name, and it pays its people.',
+  ] },
+  { id: 297, date: '2026-12-04', title: 'The zoo busy from the start', items: [
+    'Join during the zoo\'s opening hours and its visitors are already about, not only from the next hour on.',
+  ] },
+  { id: 296, date: '2026-12-04', title: 'Sellow: every property in one app', items: [
+    'The phone\'s Homes and Business apps are now one app, Sellow. It lists every house, flat, business, ranch and zoo in town, with the district, price, floor space and rooms, garage, a business\'s takings and staff, and who owns it.',
+    'Filter by what it is, where it is and the price. Save the ones you like; they stay on your phone.',
+    'Homes and businesses are bought and sold right in the app. Bars, shops, houses with a garage, the ranch and the zoo are bought at the property, and Show on map takes you there.',
+  ] },
+  { id: 295, date: '2026-12-04', title: 'Matte tyres', items: [
+    'Tyres are dull rubber now, not shiny like the paint, so they no longer flash light and dark stripes as the wheels turn. Rims and hubcaps still shine.',
+    'The wheels on the simpler vehicles turn with the road too.',
+    'Horses you owned before tack came in keep the western saddle and bridle they always rode in, so they ride as they did.',
+  ] },
+  { id: 294, date: '2026-12-04', title: 'People at the zoo', items: [
+    'The zoo has visitors now. While it\'s open, people come in at the gate and walk the promenade, stopping at the pens to look in and at the stands\' counters. There are as many as the zoo\'s books say are in, up to a couple of dozen about at once.',
+    'Townspeople whose day out is the zoo come as themselves, and go home when it\'s over. The rest are visitors from out of town.',
+    'At closing time everyone heads for the gate.',
+  ] },
+  { id: 293, date: '2026-12-04', title: 'Swifties on the job', items: [
+    'Swifties now run real orders: they collect at the diners, restaurants, corner stores and gas stations (or come loaded off the van with a parcel) and take each order to a door.',
+    'Each one has a name or a unit number and a mood of its own: chipper, weary, officious or anxious. Some say a word at the door when you\'re about.',
+    'Walk up to one and press E to talk. It stops, has its say and rolls on with the order.',
+    'The Swiftbox depot has robot technicians and robot loaders on its staff, alongside the dispatcher.',
+  ] },
+  { id: 292, date: '2026-12-04', title: 'Town squares', items: [
+    'Bayhaven has two town squares, each a whole block of green: Founders Square in the Old Quarter and Lantern Square in midtown.',
+    'Walks cross them side to side and corner to corner, meeting at a war memorial or the founder\'s statue. Out on the diagonals stand a fountain and a Victorian bandstand.',
+    'Benches face the walks and plazas, lamps light them, old trees shade the lawns, and a cast-iron clock keeps time on the corner.',
+    'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
+  ] },
   { id: 291, date: '2026-12-04', title: 'Inside Bayhaven International', items: [
     'You can walk into the airport terminal. There are check-in desks with bag belts behind them, queue lines, and departure boards facing the doors.',
     'Security lanes run across the hall, each with an X-ray belt and a walk-through arch. Going through an arch is the only way airside.',
@@ -35,7 +106,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The saddle matters. A western is hard to be thrown from and easy on its wind, an english is a little quicker, and a racing saddle is fastest but easiest to come off. Bareback is slowest and tires it soonest.',
     'Cobb\'s Feed & Tack stands out by the ranches, with a Saddler at the counter. Ride or lead your horse up and whatever you buy goes straight on it. You can swap pieces there or in a ranch\'s tack room, and spares stay yours for good.',
     'Feed puts a tired horse right, a bag of treats keeps its nerve for the day, and a grooming kit makes your horses heal twice as fast. Shod horses go lame later.',
-    'A horse bought at a ranch comes with a plain bridle. A horse you already own has no tack yet, so bring it to the store. Steal a horse and you get whatever tack it has on.',
+    'A horse bought at a ranch comes with a plain bridle. A horse you already owned keeps the western saddle and bridle it always rode in, so it rides as it did. Steal a horse and you get whatever tack it has on.',
   ] },
   { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
     'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',

@@ -38,8 +38,9 @@ export function arcadeRoom(c: LayoutCtx): LayoutSpots {
   const stairD = stair ? face - stair.d - 0.3 : Infinity;
   const inStair = (a0: number, a1: number, d1: number) => !!stairA && d1 > stairD && a1 > stairA[0] && a0 < stairA[1];
 
-  // The change counter, down the right wall from just inside the door; the attendant behind it.
-  const cA = ia1 - 0.75 - COUNTER_W, cD0 = T + 1.0, cD1 = cD0 + COUNTER_L;
+  // The change counter, down the right wall from just inside the door; the attendant behind it (room
+  // enough there to walk past, whatever the room's size).
+  const cA = ia1 - 0.9 - COUNTER_W, cD0 = T + 1.0, cD1 = cD0 + COUNTER_L;
   prop('counter', cA, cA + COUNTER_W, cD0, cD1, 1.05);
   // The high-score board on the front wall, left of the door.
   const bA1 = c.doorA - c.gap / 2 - 0.35;

@@ -4,7 +4,8 @@
 // premises the pack lists is laid out, the properties that trade from them take their own lots and
 // nothing else does; the boats' berths lie alongside the piers, afloat.
 // `npx tsx scripts/harbour.ts [seed]`
-import { RULES, VEHICLES, ZONES, PROPERTIES } from '../src/shared/packs';
+import { FIRMS, PEDS, PROFESSIONS, RULES, VEHICLES, ZONES, PROPERTIES } from '../src/shared/packs';
+import { harbourCrew } from '../src/shared/world/harbourCrew';
 import { CityMap, generateCity } from '../src/shared/world/city';
 import { StaticWorld } from '../src/shared/world/collision';
 import { MAP_SIZE } from '../src/shared/world/cityTypes';
@@ -83,11 +84,26 @@ check(stacks.length > 0 && stacks.every((o) => !map.isWater((o.rect.x0 + o.rect.
 for (const m of markets(city)) {
   check(m.stalls.length === m.spec.stalls && m.stalls.every((s) => !map.isWater(s.x, s.y) && !map.onRoad(s.x, s.y)), `${m.front.spec.id}: ${m.stalls.length} stalls out front, off the road`);
   check(m.stalls.every((s) => !!statics.resolveCircle({ x: s.x, y: s.y }, 0.3)), 'the stalls are solid');
-  const people = [...m.keepers, ...m.buyers];
-  check(people.every((p) => !statics.resolveCircle({ x: p.x, y: p.y }, 0.3)), `${m.keepers.length} keepers and ${m.buyers.length} buyers have room to stand`);
   const van = VEHICLES.find((v) => v.id === m.spec.vans[0].id)!;
   check(m.vans.length === m.spec.vanCount && m.vans.every((v) => onDeck(v.x, v.y) && !statics.resolveCircle({ x: v.x, y: v.y }, van.width / 2)), `${m.vans.length} vans drawn up on the wharf, clear of the stacks`);
 }
 
-console.log(failed ? `${failed} check(s) failed` : 'all ok');
+// Its people (PremisesSpec.staff; world/harbourCrew.ts, bayhaven/harbourWork.ts): every trade the
+// premises name is a profession with its own dress and shifts, each post has a spot with room to
+// stand on dry ground, and each premises' trades inside, and a firm, are its own.
+const harbourZones = ZONES.filter((z) => z.layout === 'harbour');
+const staffed = harbourZones.flatMap((z) => (z.premises ?? []).flatMap((p) => p.staff ?? []));
+check(staffed.every((s) => { const p = PROFESSIONS.find((q) => q.id === s.profession); return !!p?.shifts && PEDS.some((a) => a.id === p.arch); }), `${new Set(staffed.map((s) => s.profession)).size} outdoor trades, each dressed and on shifts`);
+const crew = harbourCrew(city);
+const wanted = city.lots.reduce((n, l) => n + (l.premises === undefined || !l.building ? 0 : (ZONES[l.zone].premises?.[l.premises]?.staff ?? []).reduce((a, s) => a + s.count, 0)), 0);
+check(crew.length === wanted, `${crew.length} of ${wanted} harbour posts placed`);
+const cramped = crew.filter((c) => map.isWater(c.x, c.y) || !!statics.resolveCircle({ x: c.x, y: c.y }, 0.3));
+check(!cramped.length, `every post has room to stand${cramped.length ? ': not ' + cramped.map((c) => c.profession + '/' + c.n).join(', ') : ''}`);
+for (const id of new Set(harbourZones.flatMap((z) => (z.premises ?? []).map((p) => p.id)))) {
+  const tag = 'premises:' + id;
+  if (PROPERTIES.some((p) => p.premises === id)) continue; // a shop's: its counter's trade
+  check(PROFESSIONS.some((p) => p.at?.includes(tag)) && FIRMS.some((f) => f.at.includes(tag)), `${id}: its own trades inside and its own firm`);
+}
+
+console.log(failed ?`${failed} check(s) failed` : 'all ok');
 process.exit(failed ? 1 : 0);

@@ -137,3 +137,18 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
      - The world draws them (`render/zooPens.ts`, models in `art/zoo_stands.py`). The office shows
        the slots on the plan, and picking one opens the Stands group (`hud/zooStandPanel.ts`).
      - Test: `scripts/zoo-stands.ts`.
+   - **4b (done): visitors** (`server/game/zoo/zooVisitors.ts`, `zooTour.ts`).
+     - While a player is within 200 m and the gates are open, people come in at the gate, one a
+       second, up to as many as the book has in. The pack's `ZooSpec.visitors.most` (24 in
+       Bayhaven) caps how many are drawn at once.
+     - Residents whose day out (`game/outings.ts`) is at the zoo come first, as themselves. The
+       rest are out-of-towners, dressed as the pack's `visitors.tourist` archetype.
+     - They go round by way of the promenade, never across a pen. They spend a while at a pen's
+       front looking in ("Looking at the lions"), or at a stand's counter.
+     - A resident heads for the gate when their day out is over. Everyone does at closing, or when
+       the book has fewer in. A resident goes back to the census at the gate, to go home as usual;
+       an out-of-towner walks on into town.
+     - With nobody near, nobody is drawn, and residents are left where the census has them.
+     - Like a place's staff, visitors don't count against the street's share of people about
+       (`RULES.pedCapPerPlayer`). Only the world's own limit stops them.
+     - Test: `scripts/zoo-visitors.ts`.
