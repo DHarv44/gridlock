@@ -312,8 +312,37 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     - Seen only headless: hostile awake robots attacking, and the fleeing attitude.
   - Blender dumpster model.
   - City stats checks: 6 buildings with no street front, and the dead end at 639,1499.
-  - Tow, heavy-tow, tow-yard, semi-recovery and stolen-vehicle scripts, plus placing.ts.
-  - Whichever front-menu once-over or organic-population work sign-awnings doesn't finish.
+  - Failing checks (semi-recovery and stolen-vehicles were fixed in changelog 318):
+    - scripts/heavy-tow.ts "inside of turn": the loaded bus swings into the queued sedan and the
+      escape search (driving.ts clearTowRoad) wipes the route. Bisected to e365f17 (handbrake
+      turn rate and scrub retuned); the wheel-lift rig needs retuning to the new handbrake.
+    - scripts/npc-tow.ts:1195: in the blocked-exit case the flatbed sits "waiting for signal"
+      about 90 s near the wedged junction while hauling, and misses the 180 s delivery.
+    - scripts/tow-yards.ts:232: a returning flatbed waits forever behind an occupied bus stopped
+      in the middle of a junction. It needs to back off and reroute.
+    - scripts/service-shifts.ts:138: an outgoing recovery operator doesn't reach their next
+      place in ten minutes. This is new on staging (it passed in changelog 276).
+    - scripts/placing.ts: "a pot down (You can only put things down in a room of yours.)".
+      Suspects: server/reset.ts settle clearing owners, owned places in Profile.places, the room.ts merge.
+    - The tow scripts still hard-code places in some scenarios (heavy-tow's recorded curb and
+      junction scenes, npc-tow, tow-yards). The next layout change will break them again unless
+      they find their places by shape.
+  - Front-menu once-over, not started: no truncated labels on any front screen (the view rows
+    in shared/roomSettings.ts), the selected character posed beside every front menu, a visible
+    "‹ Back" row on every submenu that also works with a gamepad, and a per-character games list.
+    That list covers saved history, Continue at the top of the main menu, "Your games" with
+    last played and who's there, game names set by the host and shown in the browser, and a
+    count of games on the character card. It replaces the code-only Recent list in
+    front/rooms.ts.
+  - Organic population, not started: local hiring first, and a post can stay vacant (the place
+    runs thin). Out-of-town commuters fill open jobs (see "Out-of-town commuters" below).
+    Migration ticks over game days: people move in for open jobs and affordable homes, leave
+    after long joblessness, unpaid rent or a rough city, and the broke can end up in the
+    homeless camps. The levers are pack RULES (job pull, rent pressure, crime push), not targets.
+    Inspection adds "Moved here <date>" and "Commutes from <Town>". Checks: population drifts
+    plausibly over N days on two seeds, unemployment is above zero, and commuters appear when
+    labor runs short. Today the census has no jobless working-age adults at all (assignJobs
+    plus room-load hiring take everyone).
   - Bug: characterStore.saveProgress never saves `tack`/`groom` to the browser.
   - Horse country leftovers (horse trailers shipped, changelog 309):
     - Horses aren't drawn inside a trailer: they're kept in the registry while boxed
