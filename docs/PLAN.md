@@ -307,6 +307,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   3. Map: owned services (a ranch, say) get the green "yours" ring (hud/placePins.ts).
   4. Repo: normalize server/game/room.ts to LF line endings.
   5. Swifty errand robots starting beyond their 60–110 m range (server/game/systems/rovers.ts).
+  6. The objective box covers the inspector's name and Activity rows (found by the tester).
+  7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
@@ -496,10 +498,6 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Map: owned services (a ranch, say) could get the green "yours" ring (hud/placePins.ts, Profile.places).
   - Failing check scripts (failing before the wind-down): service-shifts, shop-staff and
     npc-driving. The tow scripts are listed above.
-  - Tooling: a test server started from a worktree (node_modules junctioned to the main checkout)
-    loads every Blender glb vehicle model with no parts, which crashes mergeGeometries. Two sessions
-    hit this. Probably three.js loads twice through the junction. Until it's fixed, browser checks
-    from a worktree can't be trusted.
   - Repo: server/game/room.ts has CRLF line endings; normalize them. If the user deletes
     radio.local.json, drop its .gitignore line.
   - Performance pass: watch the roughly 1,800 instanced park benches.

@@ -23,6 +23,15 @@ class Xray {
     stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp,
   });
 
+  /** A pass's material for one part. Turning wheels (wheelSpin.ts spinMesh) get a turned copy of
+   *  their own: drawn unturned, the copy sat half behind the real wheel and striped it pale. */
+  private passFor(p: THREE.Mesh, pass: 'seen' | 'shape'): THREE.Material {
+    const turned = p.userData.turned as (<M extends THREE.Material>(m: M) => M) | undefined;
+    if (!turned) return this[pass];
+    const own = (p.userData.xray ??= {}) as Record<string, THREE.Material>;
+    return (own[pass] ??= turned(this[pass]));
+  }
+
   /** This frame's subject: your ped on foot, or what you drive (worldView.ts). */
   mark(o: THREE.Object3D): void { this.next = o; }
 
@@ -39,18 +48,20 @@ class Xray {
     }
     if (!o || !o.parent || !o.visible) return;
     // Solid parts only: not a headlight's beam or a glow.
-    o.traverse((p) => { if (solid(p)) p.layers.enable(LAYER); });
+    const parts: THREE.Mesh[] = [];
+    o.traverse((p) => { if (solid(p)) { p.layers.enable(LAYER); parts.push(p as THREE.Mesh); } });
     const { autoClear } = renderer, shadows = renderer.shadowMap.autoUpdate, mask = camera.layers.mask;
     renderer.autoClear = false;
     renderer.shadowMap.autoUpdate = false;
     camera.layers.set(LAYER);
     // Held, not added: add() would take it out of the world.
     this.stage.children.push(o);
-    this.stage.overrideMaterial = this.seen;
-    renderer.render(this.stage, camera);
-    this.stage.overrideMaterial = this.shape;
-    renderer.render(this.stage, camera);
-    this.stage.overrideMaterial = null;
+    const own = parts.map((p) => p.material);
+    for (const pass of ['seen', 'shape'] as const) {
+      for (const p of parts) p.material = this.passFor(p, pass);
+      renderer.render(this.stage, camera);
+    }
+    parts.forEach((p, i) => { p.material = own[i]; });
     this.stage.children.length = 0;
     camera.layers.mask = mask;
     renderer.shadowMap.autoUpdate = shadows;
