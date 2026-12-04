@@ -4,5 +4,5 @@
 import type { CampSpec } from '../../shared/packs/types';
 
 export const CAMPS: CampSpec[] = [
-  { name: 'Camp under the L', length: [22, 34], people: [5, 11], age: [24, 63], stay: 0.3, back: [19, 23], out: [7, 10] },
+  { name: 'Camp under the L', length: [22, 34], people: [5, 11], age: [24, 63], men: 0.75, stay: 0.3, back: [19, 23], out: [7, 10] },
 ];

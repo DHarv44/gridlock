@@ -145,7 +145,7 @@ export function installUniverse(u: Universe): void {
   reindex(INDEX.zone, ZONES, 'zone'); reindex(INDEX.faction, FACTIONS, 'faction'); reindex(INDEX.service, SERVICES, 'service');
   reindex(INDEX.property, PROPERTIES, 'property');
   for (const p of PROFESSIONS) {
-    if (!INDEX.ped.has(p.arch)) throw new Error(`universe ${u.id}: profession ${p.id} wears unknown ped ${p.arch}`);
+    for (const a of [p.arch, p.archFemale ?? p.arch]) if (!INDEX.ped.has(a)) throw new Error(`universe ${u.id}: profession ${p.id} wears unknown ped ${a}`);
     for (const c of p.cars ?? []) if (!INDEX.vehicle.has(c.id)) throw new Error(`universe ${u.id}: profession ${p.id} drives unknown vehicle ${c.id}`);
   }
   for (const c of CARS_BY_MEANS.flat()) if (!INDEX.vehicle.has(c.id)) throw new Error(`universe ${u.id}: carsByMeans names unknown vehicle ${c.id}`);

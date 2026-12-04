@@ -67,6 +67,7 @@ import { type Market, sellowAct, sellowList } from './game/sellow';
 import { Sellestimate } from './game/sellestimate';
 import { DEAL_OPS, type DealOp, SellowDeals } from './game/sellowDeals';
 import { RENT_OPS, type RentOp, Rentals } from './game/rentals';
+import { Homelessness } from './game/homelessness';
 import { counterWages } from './game/shopStaff';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
@@ -154,6 +155,7 @@ export class Room {
       this.rentals = new Rentals(w, this.census, this.housing, (key, amount) => this.deals.credit(key, amount));
       this.rentals.onChange = (keys) => this.deals.onChange(keys);
       this.life = new LifeEvents(w, this.census, this.pop.residents);
+      if (this.pop.camps) this.homelessness = new Homelessness(w, this.census, this.housing, this.pop.camps);
     }
     this.items = new Inventory(w, save?.stashes ?? settled?.stashes);
     this.items.stashes.housing = this.housing;
@@ -253,6 +255,8 @@ export class Room {
   readonly firms: FirmBook;
   /** Years passing and deaths rippling through families (game/lifeEvents.ts). */
   readonly life?: LifeEvents;
+  /** Families evicted to the homeless camps, and camp people finding work and a home (game/homelessness.ts). */
+  readonly homelessness?: Homelessness;
   /** Residents' grudges and how they react to you (game/feelings.ts). */
   readonly feelings: Feelings;
   /** Players' bags and stashes (game/items). */
@@ -871,6 +875,7 @@ export class Room {
     this.estimates.update();
     this.deals.update();
     this.life?.update();
+    this.homelessness?.update();
     this.feelings.update();
     this.missions.update();
     this.story.update();

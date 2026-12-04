@@ -64,6 +64,21 @@ export class CampLife {
     return within(minutes, back, out);
   }
 
+  /** Everyone living in the camps now. */
+  residents(): Resident[] { return this.people.filter((r) => !r.deceased); }
+
+  /** The camps' empty spots (a camp's lot and the spot's unit), the camps nearest (x, y) first. */
+  freeSpots(x: number, y: number): { lot: number; unit: number }[] {
+    const taken = new Set<string>();
+    for (const r of this.census.residents) {
+      const h = this.census.households[r.household - 1];
+      if (!r.deceased && this.w.city.lots[h.lot].use === 'camp') taken.add(h.lot + ':' + h.unit);
+    }
+    const far = (c: Camp) => Math.hypot(c.mouth.x - x, c.mouth.y - y);
+    return [...(this.w.city.camps ?? [])].sort((a, b) => far(a) - far(b))
+      .flatMap((c) => c.spots.map((_, i) => ({ lot: c.lot, unit: i + 1 })).filter((s) => !taken.has(s.lot + ':' + s.unit)));
+  }
+
   /** Their place in camp. */
   spot(r: Resident): Camp['spots'][number] | undefined {
     const camp = this.campOf.get(r);

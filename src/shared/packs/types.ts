@@ -1119,11 +1119,11 @@ export interface SquareSpec {
 
 /** A homeless camp under an elevated railway (world/camps.ts; its life, server game/campLife.ts).
  *  `length`: how much of the corridor between two cross streets it takes (m); `people`: how many
- *  live there, `age` their ages, all census residents of no fixed address (ProfessionSpec life
- *  'homeless'). Most go out by day: `stay` is the share who stay in camp; the rest come back
- *  between the `back` hours and go out again between the `out` hours. */
+ *  live there, `age` their ages and `men` the share who are men, all census residents of no fixed
+ *  address (ProfessionSpec life 'homeless'). Most go out by day: `stay` is the share who stay in
+ *  camp; the rest come back between the `back` hours and go out again between the `out` hours. */
 export interface CampSpec {
-  name: string; length: [number, number]; people: [number, number]; age: [number, number];
+  name: string; length: [number, number]; people: [number, number]; age: [number, number]; men: number;
   stay: number; back: [number, number]; out: [number, number];
 }
 
@@ -1344,6 +1344,8 @@ export interface ProfessionSpec {
   /** Who they are in the street: a ped archetype (behaviour 'civilian'), so their clothes, the
    *  cash they carry and their nerve. */
   arch: string;
+  /** A woman's archetype when `arch` is a man's (a ped with gender 'male'). */
+  archFemale?: string;
   /** Means, 0 hard up .. 3 wealthy: what their household drives (Universe.carsByMeans). */
   means: number;
   /** Workplaces it's found at, as tags: 'verb:<service verb>', 'property:<property id>',

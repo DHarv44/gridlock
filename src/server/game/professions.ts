@@ -65,7 +65,8 @@ export function idleLife(r: Resident): 'child' | 'retired' | 'unemployed' {
 export function settleProfession(r: Resident, spec: ProfessionSpec | undefined): void {
   if (!spec) return;
   r.profession = spec.id;
-  if (PEDS.some(p => p.id === spec.arch)) r.archetype = spec.arch;
+  const arch = r.identity?.gender === 'female' && spec.archFemale ? spec.archFemale : spec.arch;
+  if (PEDS.some(p => p.id === arch)) r.archetype = arch;
   if (r.job && !r.job.role) r.job.title = spec.title;
 }
 

@@ -81,6 +81,11 @@ export const DEFAULT_RULES = {
   homeMoveOutPerHour: 1,
   /** The most a household at each means (0 hard up .. 3 wealthy) pays for a home. */
   homeMeansCeiling: [45000, 110000, 260000] as number[],
+  /** Losing a home and finding one (server game/homelessness.ts): each day a household with nobody
+   *  earning (no job, no pension) has this chance of falling a day behind with the rent, and at
+   *  `listings.rent.evictDays` behind it's evicted (to a homeless camp, if it has room); each day
+   *  someone of working age in a camp has this chance of finding work and a home. */
+  homeless: { behindPerDay: 0.1, hiredPerDay: 0.03 },
   /** The phone's property app (server/game/sellow.ts, client hud/phoneSellow.ts): what it's
    *  called, what each kind of listing is called (its filters), a home's floor per room (m²: its
    *  room count), how many businesses for sale it lists, nearest you first, and where its price

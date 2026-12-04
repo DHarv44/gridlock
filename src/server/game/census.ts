@@ -42,6 +42,8 @@ export interface Household {
   let?: { rent: number; since: number };
   /** A player renting it (their profile key): the day's rent, and rent due and not yet paid. */
   tenant?: { key: string; rent: number; owed: number };
+  /** Days behind with the rent, with nobody earning (homelessness.ts): evicted at evictDays. */
+  behind?: number;
 }
 
 /** A member's place in their household. */

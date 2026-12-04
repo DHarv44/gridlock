@@ -138,7 +138,7 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'unemployed', title: 'Out of work', arch: 'civilian', means: 0, life: 'unemployed' },
   { id: 'child', title: 'At school', arch: 'civilian', means: 0, life: 'child' },
   // Living rough in a camp under the L (camps.ts): the street's bums.
-  { id: 'homeless', title: 'No fixed address', arch: 'bum', means: 0, life: 'homeless' },
+  { id: 'homeless', title: 'No fixed address', arch: 'bum', archFemale: 'bum_woman', means: 0, life: 'homeless' },
 ];
 
 /** Cars by a household's means: hard up, getting by, comfortable, wealthy. */

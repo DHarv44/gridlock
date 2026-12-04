@@ -16,7 +16,8 @@ export function addCampResidents(city: City, census: Census, seed: number): void
   const spec = PROFESSIONS.find((p) => p.life === 'homeless');
   if (!spec || !city.camps?.length) return;
   const rng = new Rng(seed ^ 0x484f4d45);
-  const gender = PEDS[pedIndex(spec.arch)].gender;
+  // A man's archetype with no woman's to go with it: all men.
+  const only = spec.archFemale ? undefined : PEDS[pedIndex(spec.arch)].gender;
   for (const camp of city.camps) {
     const kind = CAMPS[camp.kind];
     census.addresses.push({ lot: camp.lot, homes: camp.spots.length, jobs: 0 });
@@ -28,7 +29,7 @@ export function addCampResidents(city: City, census: Census, seed: number): void
       const id = census.households.length + 1;
       census.households.push({ id, lot: camp.lot, unit, means: 0 });
       const r: Resident = { id: census.residents.length + 1, household: id, job: null, role: 'head',
-        age: rng.int(kind.age[0], kind.age[1]), identity: { name: '', gender: gender ?? (rng.chance(0.75) ? 'male' : 'female') } };
+        age: rng.int(kind.age[0], kind.age[1]), identity: { name: '', gender: only ?? (rng.chance(kind.men) ? 'male' : 'female') } };
       settleProfession(r, spec);
       census.residents.push(r);
     }

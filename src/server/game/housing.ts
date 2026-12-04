@@ -92,12 +92,12 @@ export class HousingMarket {
   }
   /** A home the market deals in: lived in or empty, not a player's or rented by one, not a property
    *  bought at its door, not a spot in a homeless camp. */
-  private market(h: Household): boolean {
+  market(h: Household): boolean {
     const lot = this.w.city.lots[h.lot];
     return !h.gone && !h.owner && !h.tenant && lot.property === undefined && lot.use !== 'camp';
   }
   /** Busy right now: out on the street, at work at a post, on the move. */
-  private busy(r: Resident): boolean {
+  busy(r: Resident): boolean {
     return !!(r.deceased || !outAlone(r) || r.job?.role || r.side || r.occupiedLot !== undefined || r.walk || r.commuteVin || r.pickupVin || this.street.live(r));
   }
 
@@ -166,6 +166,25 @@ export class HousingMarket {
     this.settle(members, members);
     fresh.means = Math.max(means, ...members.map(r => professionOf(r)?.means ?? 0));
     assignFamilyNames(this.census, this.w.seed);
+    return true;
+  }
+
+  /** Someone with work now and no home of their own (out of a homeless camp: homelessness.ts) takes
+   *  one of the cheaper listings they can afford: true if there was one. */
+  takeHome(r: Resident, rng: Rng): boolean {
+    const means = professionOf(r)?.means ?? 0;
+    const fits = this.census.households.filter(h => this.market(h) && (h.sale || h.let) && meansFor(h.sale?.price ?? this.asking(h)) <= means)
+      .sort((a, b) => (a.sale?.price ?? this.asking(a)) - (b.sale?.price ?? this.asking(b))).slice(0, 5);
+    if (!fits.length) return false;
+    const old = this.census.households[r.household - 1], fresh = this.takeOver(rng.pick(fits));
+    fresh.surname = old.surname;
+    fresh.means = means;
+    r.household = fresh.id;
+    r.role = 'head';
+    delete r.haunt; delete r.outings;
+    // (New to the street's indexes at work as well as home.)
+    this.settle([r], [r]);
+    this.onChange();
     return true;
   }
 

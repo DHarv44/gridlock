@@ -49,7 +49,9 @@ check(camps.every((c) => c.spots.every((s) => !w.statics.resolveCircle({ x: s.x,
 const people = census.residents.filter((p) => homeless(p));
 const lots = new Set(camps.map((c) => c.lot));
 check(people.length > 0 && people.every((p) => lots.has(census.households[p.household - 1].lot)), `${people.length} people live in them, each in a camp`);
-check(people.every((p) => !p.job && !canWork(p) && p.haunt === null && p.outings === null && p.archetype === 'bum'), 'no jobs, no haunts, dressed as bums');
+check(people.every((p) => !p.job && !canWork(p) && p.haunt === null && p.outings === null), 'no jobs, no haunts or outings');
+const women = people.filter((p) => p.identity?.gender === 'female');
+check(people.every((p) => p.archetype === (p.identity?.gender === 'female' ? 'bum_woman' : 'bum')), `dressed for living rough (${women.length} women, ${people.length - women.length} men)`);
 const units = new Set(people.map((p) => census.households[p.household - 1].lot + ':' + census.households[p.household - 1].unit));
 check(units.size === people.length, 'one to a spot');
 check(!(room.housing?.homes() ?? []).some((h) => lots.has(h.lot)), 'no camp spot is on the housing market');
