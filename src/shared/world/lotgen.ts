@@ -1,6 +1,6 @@
 // Blocks -> lots -> buildings, trees, obstacles and parking spots.
 import { insetRect, type Rect, rectH, rectW } from '../math';
-import { SERVICES, ZONES, type ZoneSpec } from '../packs';
+import { SERVICES, SQUARES, ZONES, type ZoneSpec } from '../packs';
 import type { Rng } from '../rng';
 import { type Block, type Building, Dir, type Fixture, LAND0, LAND1, type Lot, type Obstacle, type ParkSpot, type Rock, SIDEWALK_W, type Tree } from './cityTypes';
 import { wildFixtures } from './fixtures';
@@ -9,7 +9,8 @@ import { lotStalls } from './parkingLayout';
 import { landforms } from './landforms';
 import { layoutCampus } from './campus';
 import { frontageLots } from './frontage';
-import { parkClear } from './parkLayout';
+import { parkClear, parkPlan } from './parkLayout';
+import { markFacing } from './squares';
 import { harbourBlock } from './harbourLots';
 import { type Airport, airportBlock } from './airportLots';
 import type { AirportSea } from './airportSite';
@@ -88,7 +89,7 @@ export class LotBuilder {
         if (sea.north) rect.y0 = LAND0; else rect.y1 = LAND1;
       }
       const block: Block = { id: this.out.blocks.length, rect, zone: zi, district: L.cellDistrict[c.j0 * nx + c.i0], lots: [],
-        ...(c.campus !== undefined ? { campus: c.campus } : {}) };
+        ...(c.campus !== undefined ? { campus: c.campus } : {}), ...(c.square !== undefined ? { square: c.square } : {}) };
       // Sides backing onto a corridor (world/corridors.ts), or the sea: no street there, so no sidewalk and no fronts.
       this.backs = new Set<Dir>([
         ...(corridor(ys[c.j0]) || sea?.north ? [Dir.N] : []), ...(corridor(xs[c.i1 + 1]) || (sea && !sea.west) ? [Dir.E] : []),
@@ -110,6 +111,7 @@ export class LotBuilder {
     this.backs = new Set();
     this.sea = undefined;
     this.alleys = new Set();
+    markFacing(this.out.blocks, this.out.lots);
     return this.out;
   }
 
@@ -123,6 +125,8 @@ export class LotBuilder {
   plantTrees(): void {
     for (const lot of this.out.lots) {
       if (lot.use !== 'park' && lot.use !== 'plaza' && lot.use !== 'yard' && lot.use !== 'wild') continue;
+      // A town square's old trees stand where its layout puts them, on the lawns between the walks.
+      if (lot.square !== undefined) { this.out.trees.push(...(parkPlan(lot)?.trees ?? [])); continue; }
       this.scatterTrees(lot, ZONES[lot.zone].trees * (lot.use === 'plaza' ? 0.5 : 1));
     }
   }
@@ -166,6 +170,13 @@ export class LotBuilder {
     const area: Rect = { x0: r.x0 + w(Dir.W), x1: r.x1 - w(Dir.E), y0: r.y0 + w(Dir.N), y1: r.y1 - w(Dir.S) };
     if (rectW(area) < 8 || rectH(area) < 8) return;
     if (block.campus !== undefined) { this.campus(block, area, z); return; }
+    if (block.square !== undefined) {
+      // A town square: one green (world/parkLayout.ts lays it out), named.
+      const lot = this.addLot(block, area, 'park', -1);
+      lot.square = block.square;
+      lot.name = SQUARES[block.square].name;
+      return;
+    }
     switch (z.layout) {
       case 'park': this.addLot(block, area, 'park', -1); break;
       case 'houses': this.houses(block, area, z); break;

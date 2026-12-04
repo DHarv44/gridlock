@@ -32,7 +32,7 @@ const along = (lot: Lot) => rectW(lot.rect) >= rectH(lot.rect);
 /** A park lot big enough for a ranch. */
 export function ranchFit(lot: Lot): boolean {
   const long = Math.max(rectW(lot.rect), rectH(lot.rect)), short = Math.min(rectW(lot.rect), rectH(lot.rect));
-  return lot.use === 'park' && long - 8 >= MIN_L && short - 4 >= MIN_D;
+  return lot.use === 'park' && lot.square === undefined && long - 8 >= MIN_L && short - 4 >= MIN_D;
 }
 
 /** Lays a ranch out on a park lot against its long side (the south or east one): its fences and

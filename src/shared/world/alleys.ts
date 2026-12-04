@@ -43,7 +43,7 @@ export function insertAlleys(L: RoadLayout): void {
   /** Where a block is cut along `h` (alleys east-west: rows j) or not (north-south: columns i). */
   const cutsOf = (c: Cluster, h: boolean): number[] => {
     const z = ZONES[L.cellZone[c.j0 * nx + c.i0]];
-    if (c.campus !== undefined || !z?.alleys || z.layout !== 'buildings') return [];
+    if (c.campus !== undefined || c.square !== undefined || !z?.alleys || z.layout !== 'buildings') return [];
     const lines = h ? ys : xs, across = h ? xs : ys;
     const [a0, a1, b0, b1] = h ? [c.j0, c.j1, c.i0, c.i1] : [c.i0, c.i1, c.j0, c.j1];
     const need = 2 * z.lot.min, long = across[b1 + 1].pos - inner(across[b1 + 1]) - across[b0].pos - inner(across[b0]);
