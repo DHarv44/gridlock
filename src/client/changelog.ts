@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 313, date: '2026-12-04', title: 'Homes for rent on Sellow', items: [
+    'Sellow now lists homes for rent as well as for sale. Rent one and the first day comes out of your bank. You start there and keep your stash there, but it isn\'t yours to sell.',
+    'Rent is due each midnight from your bank. Fall behind and you get a text; three days behind and you\'re evicted.',
+    'Let your own home to another player at your own rent a day, and the rent goes to your bank.',
+  ] },
   { id: 312, date: '2026-12-04', title: 'Airliners at Bayhaven International', items: [
     'Airliners fly in and out of the airport on a timetable, in Gannet Air, Coastal Airways and Evergreen colours. They come in steeply over the rooftops or over the water, depending on the day, and climb away out of sight.',
     'Each one lands, rolls out, taxis to a free stand and parks nose in. A jet bridge swings out to its door, a baggage tractor drives to the hold, and a fuel bowser comes out from the new fuel farm past the hangars.',
