@@ -10,7 +10,11 @@ import { coverUrl } from './covers';
 
 export type View = 'home' | 'genres' | 'genre' | 'artists' | 'album' | 'queue';
 export interface JbUi { view: View; genre: string; album: string; letter: string; from: View; picks: JukeboxSong[]; next: boolean }
-export interface JbCtx { c: Catalog; a: Act; ui: JbUi; box: JukeboxState; me: string; table: number; toggle: (s: JukeboxSong) => () => void }
+/** `owner`: you own the bar (skip, take songs off); `bump` pays a waiting song of yours up to next. */
+export interface JbCtx {
+  c: Catalog; a: Act; ui: JbUi; box: JukeboxState; me: string; table: number; toggle: (s: JukeboxSong) => () => void;
+  owner: boolean; nextPrice: string; bump: (k: number) => void; skip: () => void; drop: (k: number) => void;
+}
 
 /** An album's sleeve (a shimmer until it's drawn). */
 export function art(al: Album | undefined, cls = ''): string {
@@ -28,10 +32,12 @@ function card(x: JbCtx, al: Album, byArtist = false): string {
   return `<button class="jb-card" ${openAlbum(x, al)}>${art(al)}<b>${esc(top)}</b><span>${esc(under)}</span></button>`;
 }
 function pickRow(x: JbCtx, q: JukeboxPick, i: number | null): string {
-  const al = x.c.albumOf.get(q.k);
-  return `<li class="${q.by === x.me ? 'mine' : ''}">${i !== null ? `<span class="jb-qn">${i}</span>` : ''}${art(al, 'sm')}
+  const al = x.c.albumOf.get(q.k), mine = q.by === x.me;
+  const bump = mine && !q.next ? `<button class="jb-mini hot" ${x.a(() => x.bump(q.k))}>Play next <b>${x.nextPrice}</b></button>` : '';
+  const drop = x.owner ? `<button class="jb-mini" title="Take it off" ${x.a(() => x.drop(q.k))}>✕</button>` : '';
+  return `<li class="${mine ? 'mine' : ''}">${i !== null ? `<span class="jb-qn">${i}</span>` : ''}${art(al, 'sm')}
     <span class="jb-qt"><b>${esc(q.title)}</b><span>${esc(q.artist ?? '')}</span></span>
-    <span class="jb-qby">${q.next ? '<em>Next</em>' : ''}<small>${esc(q.by === x.me ? 'You' : q.by)}</small></span></li>`;
+    <span class="jb-qby">${q.next ? '<em>Next</em>' : ''}<small>${esc(mine ? 'You' : q.by)}</small></span>${bump}${drop}</li>`;
 }
 
 export function home(x: JbCtx): string {
@@ -43,7 +49,8 @@ export function home(x: JbCtx): string {
           <h2>${esc(n.title)}</h2><p><b>${esc(n.artist ?? '')}</b>${al ? ` · ${esc(al.title)}` : ''}</p>
           <div class="jb-prog"><i></i></div>
           <div class="jb-times"><span class="jb-time">0:00 / ${clock(n.dur)}</span><span>Picked by ${esc(n.by === x.me ? 'you' : n.by)}</span></div>
-          ${al ? `<button class="jb-btn ghost" ${openAlbum(x, al)}>Go to album</button>` : ''}</div></section>`
+          <div class="jb-acts">${al ? `<button class="jb-btn ghost" ${openAlbum(x, al)}>Go to album</button>` : ''}
+          ${x.owner ? `<button class="jb-btn ghost" ${x.a(x.skip)}>Skip song</button>` : ''}</div></div></section>`
     : `<section class="jb-hero idle">
         <div class="jb-hero-art"><span class="jb-idle-art"><span>♪</span></span></div>
         <div class="jb-hero-info"><div class="jb-eyebrow">Now playing</div><h2>The bar's radio</h2>

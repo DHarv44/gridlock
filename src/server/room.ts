@@ -147,7 +147,9 @@ export class Room {
     this.furniture = new StreetFurniture(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
     this.barGames = new BarGames(w, (pl) => this.sendSave(pl));
-    this.jukeboxes = new Jukeboxes(w, (pl) => this.sendSave(pl));
+    // The bar's owner's share of the jukebox goes in the bar's safe, collected like its takings.
+    const till = (propId: number, dollars: number) => this.business.safes.set(propId, (this.business.safes.get(propId) ?? 0) + dollars);
+    this.jukeboxes = new Jukeboxes(w, (pl) => this.sendSave(pl), this.econ.owners, till, save?.jukeboxes);
     this.crews = new Crews(w, save?.crews);
     this.crews.onChange = () => this.persist();
     // Story missions ask crewmates along by phone (game/story/join.ts).
@@ -570,7 +572,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), crews: this.crews.save(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }

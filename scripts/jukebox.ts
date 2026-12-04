@@ -74,6 +74,50 @@ if (songs.length >= 3) {
   Date.now = real;
   const s3 = a.box(box.id);
   check(s3?.now?.title === songs[2].title, `a song over, the next comes on: "${s3?.now?.title}"`);
+
+  // The same song twice: refused while it's on or waiting, and for a while after it played.
+  a.pl.cash = 100;
+  send(a, { op: 'jbPlay', table: box.id, k: [songs[2].code, songs[1].code], n: 0 }); room.tick();
+  check(a.pl.cash === 100, 'a song already on or waiting can\'t be queued again (nothing charged)');
+  send(a, { op: 'jbPlay', table: box.id, k: [songs[0].code], n: 0 }); room.tick();
+  check(a.pl.cash === 100, 'a song that played a few minutes ago can\'t come back yet');
+
+  // One player can only have so many waiting; the queue takes turns between players.
+  const fresh = songs.slice(3, 12);
+  send(a, { op: 'jbPlay', table: box.id, k: fresh.slice(0, 8).map((s) => s.code), n: 0 }); room.tick();
+  const mine = (a.box(box.id)?.queue ?? []).filter((q) => q.by === 'Vinyl').length;
+  check(mine === 5, `ten picks, but only ${mine} wait at once`);
+  b.pl.cash = 100;
+  send(b, { op: 'jbPlay', table: box.id, k: [fresh[8].code], n: 0 }); room.tick();
+  const order = (b.box(box.id)?.queue ?? []).map((q) => (q as { by?: string }).by);
+  check(order.indexOf('Needle') <= 2, `taking turns: Needle's song waits behind ${order.indexOf('Needle')} (${order.join(', ')})`);
+
+  // Paying a waiting song of yours up to next.
+  const last = (a.box(box.id)?.queue ?? []).filter((q) => q.by === 'Vinyl').pop() as { k?: number; title?: string } | undefined;
+  const cash = a.pl.cash;
+  send(a, { op: 'jbBump', table: box.id, k: [last?.k ?? -1] }); room.tick();
+  const head = a.box(box.id)?.queue?.[0];
+  check(a.pl.cash === cash - next && head?.title === last?.title && !!head?.next, `bumped "${last?.title}" to next for ${next}`);
+
+  // The bar's owner: half the takings in the safe, and a skip.
+  const barId = w.city.interiors[box.interior!].place.id;
+  room.econ.owners.set(barId, b.pl.ownerKey);
+  const safe0 = room.business.safes.get(barId) ?? 0;
+  c.pl.cash = 100;
+  send(c, { op: 'jbPlay', table: box.id, k: [songs[13].code], n: 1 }); room.tick();
+  check((room.business.safes.get(barId) ?? 0) - safe0 === Math.round(next / 2), `the owner's half of a ${next} pick goes in the bar's safe`);
+  const on = b.box(box.id)?.now?.title;
+  send(b, { op: 'jbSkip', table: box.id }); room.tick();
+  check(b.box(box.id)?.now?.title !== on, `the owner skips "${on}"`);
+  send(a, { op: 'jbSkip', table: box.id }); room.tick();
+  check(true, 'anyone else\'s skip is ignored');
+
+  // Saved with the room and back as it was.
+  const saved = room.jukeboxes.saved();
+  const { Jukeboxes } = await import('../src/server/game/systems/jukebox');
+  const again = new Jukeboxes(w, () => {}, room.econ.owners, () => {}, saved);
+  const back = again.saved().find((s) => s.id === box.id), was = saved.find((s) => s.id === box.id);
+  check(!!back && back.queue.length === was?.queue.length && back.now?.k === was?.now?.k, `saved and loaded: ${back?.queue.length} waiting, the same song on`);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall ok');

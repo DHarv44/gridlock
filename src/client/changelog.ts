@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 121, date: '2026-12-03', title: 'Jukebox: fair play, play next, and it remembers', items: [
+    'A song of yours already waiting can be paid up to play next ($3), straight from Up next.',
+    'Everyone takes turns: the queue plays one song from each person before anyone gets a second, so one player\'s ten picks don\'t hold up the bar.',
+    'You can have up to 5 songs waiting at once. A song can\'t be queued twice, and once it has played it can\'t be picked again for 20 minutes.',
+    'Own the bar? Half of what the jukebox takes goes in the bar\'s safe, and you can skip the song that\'s on or take songs off the queue.',
+    'The jukebox is saved with the game. Leave and come back, and the queue picks up where it left off.',
+  ] },
   { id: 120, date: '2026-12-03', title: 'Jukeboxes in every bar', items: [
     'Every bar now has a jukebox by the door: an arched wooden cabinet with neon tubes and a lit screen showing what\'s on.',
     'Walk up to it and its touchscreen opens. Browse by genre or by artist A to Z, open a record, and tap its songs to pick them. Every record has its own sleeve.',

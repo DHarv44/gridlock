@@ -333,6 +333,12 @@ export class Game {
     return box !== null && now ? jukeboxTune(box, now) : venueStation(this.map, venue);
   }
 
+  /** You own the place a table stands in (a bar's owner runs its jukebox). */
+  private ownsBarOf(spot: { interior?: number }): boolean {
+    const it = spot.interior === undefined ? undefined : this.map.city.interiors[spot.interior];
+    return !!it?.property && !!this.profile?.owned.includes(it.place.id);
+  }
+
   /** A card or casino table's screen (hud/tableRoom.ts): sit down (or meet the friend whose game it
    *  is), then play. Leaving it gets you up from the table. */
   private openTable(id: number): void {
@@ -344,7 +350,7 @@ export class Game {
     this.tableSeated = false;
     // A jukebox: no seat, just its screen; pick songs and pay.
     if (TABLES[spot.spec].game === 'jukebox') {
-      this.tables.open({ screen: (a) => jukeboxScreen(spot, this.you!, this.players.find((p) => p.id === this.myId)?.name ?? '', send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
+      this.tables.open({ screen: (a) => jukeboxScreen(spot, this.you!, this.players.find((p) => p.id === this.myId)?.name ?? '', this.ownsBarOf(spot), send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
       return;
     }
     this.tables.open({

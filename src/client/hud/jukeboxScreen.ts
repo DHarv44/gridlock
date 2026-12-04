@@ -33,7 +33,7 @@ function progress(start: number, dur: number): void {
   if (time) time.textContent = `${clock(t)} / ${clock(dur)}`;
 }
 
-export function jukeboxScreen(spot: TableSpot, you: YouState, me: string, send: TableSend, a: Act): TableScreen {
+export function jukeboxScreen(spot: TableSpot, you: YouState, me: string, owner: boolean, send: TableSend, a: Act): TableScreen {
   const [each, next] = TABLES[spot.spec].stakes;
   const box = jukeboxOf(spot.id);
   const c = catalog();
@@ -45,7 +45,12 @@ export function jukeboxScreen(spot: TableSpot, you: YouState, me: string, send: 
     if (i >= 0) ui.picks.splice(i, 1);
     else if (ui.picks.length < MAX_PICKS) ui.picks.push(s);
   };
-  const x: page.JbCtx = { c, a, ui, box, me, table: spot.id, toggle };
+  const x: page.JbCtx = {
+    c, a, ui, box, me, table: spot.id, toggle, owner, nextPrice: $(next),
+    bump: (k) => send({ op: 'jbBump', table: spot.id, k: [k] }),
+    skip: () => send({ op: 'jbSkip', table: spot.id }),
+    drop: (k) => send({ op: 'jbDrop', table: spot.id, k: [k] }),
+  };
   const body = page[ui.view](x);
 
   const nav = (['home', 'genres', 'artists', 'queue'] as const).map((v) => {

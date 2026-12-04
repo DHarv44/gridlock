@@ -76,7 +76,14 @@
   .jb-prog { height: 6px; margin-top: 20px; border-radius: 3px; background: rgba(255,255,255,0.13); overflow: hidden; }
   .jb-prog i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #ffb35c, #ff4fb0); box-shadow: 0 0 12px #ff4fb0; transition: width 0.25s linear; }
   .jb-times { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: rgba(255,255,255,0.55); font-variant-numeric: tabular-nums; }
-  .jb-hero .jb-btn { margin-top: 18px; }
+  .jb-hero .jb-btn { margin-top: 0; }
+  .jb-hero .jb-acts { margin-top: 18px; }
+  .jb-mini { flex: none; height: 28px; padding: 0 10px; border-radius: 14px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.08); transition: background 0.12s; }
+  .jb-mini:hover { color: #fff; background: rgba(255,255,255,0.16); }
+  .jb-mini.hot { color: #fff; background: linear-gradient(90deg, #ff9838, #ff4fb0); }
+  .jb-mini.hot:hover { filter: brightness(1.1); }
+  .jb-mini b { margin-left: 4px; }
   .jb-idle-art { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 6px; background: radial-gradient(circle at 50% 40%, #3a2440, #120e18 70%);
     box-shadow: 0 18px 40px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,255,255,0.07); }
   .jb-idle-art span { font-size: 70px; color: #ffd2a0; text-shadow: 0 0 18px #ff7a1a, 0 0 40px rgba(255,80,170,0.6); }

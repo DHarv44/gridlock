@@ -34,6 +34,8 @@ export interface RoomSave {
   stashes?: [string, SavedPlaced[]][];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
   crews?: [string, string, string][];
+  /** The bars' jukeboxes (game/systems/jukeboxQueue.ts): what's on, what's waiting, what played lately. */
+  jukeboxes?: import('./game/systems/jukeboxQueue').SavedBox[];
   profiles: Record<string, SavedProfile>;
 }
 
