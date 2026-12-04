@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 245, date: '2026-12-04', title: 'Characters when nobody can play', items: [
+    'When every character you have is dead for good or inside, Characters on the front page opens your roster, so you can see their cards and make someone new.',
+  ] },
   { id: 244, date: '2026-12-04', title: 'Mudline in the arcades', items: [
     'A new cabinet in every arcade: Mudline, an off-road racer. Stadium trucks on a dirt track, three laps, you against three computer drivers, with jumps, whoops, mud and water.',
     'The four circuits come round in turn. Each race pays for your place, plus any cash you pick up on the track. Nitro pickups top up your boosts.',
