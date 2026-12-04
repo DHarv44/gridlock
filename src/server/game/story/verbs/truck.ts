@@ -15,6 +15,7 @@ import { addHeat } from '../../systems/wanted';
 import type { World } from '../../world';
 import { archOf, hostPed, type Loop, modelOf, type Run, runVehicle } from '../run';
 import { lines } from './deliver';
+import { shootAlong, stopShooting } from './shooters';
 import type { Verb } from './index';
 
 type Step<K extends StoryStep['do']> = Extract<StoryStep, { do: K }>;
@@ -136,7 +137,9 @@ export const doors: Verb<Step<'doors'>> = {
     if (!b) return 'run';
     if (b.d > (step.lose ?? LOSE)) { run.failed = 'You lost the truck.'; return 'run'; }
     if (!run.s.tyres && b.v.parts.tyres.some((t) => t <= 0)) { run.s.tyres = true; lines(w, run, step.tyres); }
-    return b.v.doorsOpen ? 'done' : 'run';
+    if (b.v.doorsOpen) { stopShooting(w, run, step.shooters); return 'done'; }
+    shootAlong(w, run, step.shooters, b.v);
+    return 'run';
   },
 };
 

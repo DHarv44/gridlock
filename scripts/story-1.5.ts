@@ -80,9 +80,14 @@ check(said('Benny', 'The back doors'), 'Benny: now, the back doors');
 truck.parts.tyres[1] = 0; follow(); tick(2);
 check(said('Benny', 'Not the tyres!'), 'a tyre shot: "Not the tyres! The doors!"');
 truck.parts.tyres[1] = 1;
+// Benny leans out and shoots at the doors too, while you're close behind.
+for (let k = 0; k < 8 * 30 && !truck.doorHits; k++) { follow(); tick(); }
+check(!!truck.doorHits && !truck.doorsOpen && benny.vehicle === car.id, `Benny shoots the doors too (${truck.doorHits ?? 0} in)`);
+// Dropped back out of his range, it's yours: three in, still shut; the fourth opens them.
+truck.doorHits = 0;
 const behind = () => ({ x: truck.body.x - Math.cos(truck.body.angle) * 12, y: truck.body.y - Math.sin(truck.body.angle) * 12 });
 for (let k = 0; k < 3; k++) damageVehicle(w, truck, 13, me.id, behind(), true);
-follow(); tick(2);
+follow(50); tick(2);
 check(!truck.doorsOpen && step()?.do === 'doors', 'three in the doors: still shut');
 damageVehicle(w, truck, 13, me.id, behind(), true);
 follow(); tick(2);

@@ -152,7 +152,8 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#c9a227'], bottom: ['#3a3a3a'], hat: ['#c62a22'], hatChance: 1, build: 1.1 } },
   // The story's cast (docs/ACT1.md, content/story): one look each, always the same.
   // Benny: the Swiftbox navy polo, khakis, and the faded bucket hat he never takes off.
-  { ...base, id: 'benny', name: 'Benny', behaviour: 'civilian', faction: 'civ', courage: 0.3, cash: [5, 40],
+  // A fair shot from a moving car: he lands one now and then (story 1.5, the truck's doors).
+  { ...base, id: 'benny', name: 'Benny', behaviour: 'civilian', faction: 'civ', courage: 0.3, accuracy: 0.35, cash: [5, 40],
     look: { skin: ['#e8b98f'], top: ['#1f2f4f'], bottom: ['#8a7a5a'], hat: ['#b8a27a'], hatChance: 1, build: 1.08 } },
   // Linda of Linda Live (docs/STORY.md): fifties, a lilac cardigan, pressed slacks.
   { ...base, id: 'linda', name: 'Linda', behaviour: 'civilian', faction: 'civ', gender: 'female', courage: 0.4, cash: [20, 120],

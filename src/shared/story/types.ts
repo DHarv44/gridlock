@@ -109,8 +109,9 @@ type StepKind =
   /** Follow a vehicle: `s` seconds within `near` m of it, all told. Once you've caught it up, more
    *  than `lose` m behind fails it. */
   | { do: 'tail'; vehicle: string; s: number; near?: number; lose?: number; objective: string }
-  /** Shoot a truck's back doors open (spec.cargoDoors); `tyres`: said if a tyre goes instead. */
-  | { do: 'doors'; vehicle: string; lose?: number; objective: string; tyres?: StoryLine[] }
+  /** Shoot a truck's back doors open (spec.cargoDoors); `tyres`: said if a tyre goes instead.
+   *  `shooters`: cast riding with you who shoot at the doors too, each with this gun (a pack weapon id). */
+  | { do: 'doors'; vehicle: string; lose?: number; objective: string; tyres?: StoryLine[]; shooters?: { actor: string; weapon: string }[] }
   /** Pick up what fell out of it (the objective counts what you've got): done once there's nothing
    *  left lying there or in it, or you've `least` and have driven off. None at all fails it. */
   | { do: 'collect'; vehicle: string; least?: number; objective: string }

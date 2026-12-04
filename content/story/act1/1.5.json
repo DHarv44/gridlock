@@ -46,7 +46,7 @@
     { "do": "say", "lines": [
       ["benny", "Quiet here. Nobody about. Now, pal.\nThe back doors. Few in the doors."]
     ] },
-    { "do": "doors", "vehicle": "truck", "lose": 220, "objective": "Shoot the truck's back doors open", "tyres": [
+    { "do": "doors", "vehicle": "truck", "lose": 220, "objective": "Shoot the truck's back doors open", "shooters": [{ "actor": "benny", "weapon": "pistol" }], "tyres": [
       ["benny", "Not the tyres! The doors!\nThe tyres just make it stop, and then there's a guy."]
     ] },
     { "do": "say", "lines": [
