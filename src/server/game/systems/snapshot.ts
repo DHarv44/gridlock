@@ -203,7 +203,8 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     // prediction (rigs; sim/physics.ts Body.skid).
     body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle, b.skid ?? 0] : [0, 0, 0, 0, 0, 0, 0, 0, 0],
     hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, xp: pl.xp, wl: pl.wanted, heat: Math.round(pl.heat),
-    w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip, h.bought ? 1 : 0]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
+    // Each gun: [weapon, ammo, clip, bought, ...its fitted parts' item indices].
+    w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip, h.bought ? 1 : 0, ...(h.parts ?? [])]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
     ...(w.city.railway?.strip ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),

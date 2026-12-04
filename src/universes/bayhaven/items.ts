@@ -2,6 +2,7 @@
 // tools for cars; the goods people carry, keep in their trunks and safes or drop in the street, which
 // the pawn shops and salvage yards buy; and the things the police take off you.
 import type { ItemSpec } from '../../shared/packs/types';
+import { GUN_PARTS } from './gunParts';
 import { ITEM_MODELS } from './itemModels';
 
 const SNACKS = ['verb:gas', 'property:corner_store'];
@@ -78,4 +79,4 @@ export const ITEMS: ItemSpec[] = ([
   // hardware store opens (GROW.md slice 3).
   { id: 'pot_plastic', name: 'Plastic plant pot', weight: 0.9, place: { cells: [1, 1], h: 0.34, model: 'pot_plastic', tag: 'pot', solid: true }, sold: ['property:corner_store'], price: 15, value: 3 },
   { id: 'clamp_lamp', name: 'Clamp grow lamp', weight: 0.7, place: { cells: [1, 1], h: 0.95, model: 'clamp_lamp', on: 'pot', light: 1.4 }, sold: ['property:corner_store'], price: 45, value: 10 },
-] as ItemSpec[]).map(I);
+] as ItemSpec[]).map(I).concat(GUN_PARTS);

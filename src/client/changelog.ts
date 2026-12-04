@@ -5,10 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 237, date: '2026-12-04', title: 'Hardcore rules for new characters', items: [
+  { id: 238, date: '2026-12-04', title: 'Hardcore rules for new characters', items: [
     'Making a character, you can switch on One Life (a death is the end of them) and Jail Time (a bust means serving a sentence before you can play them again). They\'re picked for good, and shown on the character\'s card.',
     'Starting a game, the host can make either rule everyone\'s, whatever their characters were made with (and change it later from the pause menu, Online).',
     'The rules take effect over the next updates: dying and doing time come next.',
+  ] },
+  { id: 237, date: '2026-12-04', title: 'Weapon parts', items: [
+    'The gun shops sell weapon parts: red-dot sights and scopes, suppressors, compensators and chokes, long and heavy barrels, foregrips and bipods, bigger and faster magazines, stocks, grips, laser sights and finishes. Some turn up in trunks, safes and on bodies too.',
+    'Each part fits certain guns, and the counter lists which. Each one helps one thing and costs another: a suppressor makes shots much quieter, so police and people nearby notice them closer in, but it costs some range and punch.',
+    'Parts go in your bag like anything else. Fitting them to a gun at a workbench comes next.',
+    'In Redrock the gunsmith has period parts: a telescopic sight, a long octagon barrel, ivory grips and a nickel finish.',
   ] },
   { id: 236, date: '2026-12-04', title: 'Arcades', items: [
     'Three amusement arcades have opened around town, and you can buy them like the bars. Inside it\'s dark, with rows of game cabinets glowing along the walls and down the middle.',

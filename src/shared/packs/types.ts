@@ -1,5 +1,6 @@
 import type { KenoSpec } from '../games/keno';
 import type { ShopHours } from '../shopHours';
+import type { GunSlot, PartSlot, PartSpec } from './partTypes';
 // Pack schemas. Packs hold nouns (content, numbers, names). The engine holds verbs and
 // only ever refers to pack entries through these fields, never by a pack id.
 
@@ -265,7 +266,11 @@ export interface WeaponSpec {
   /** Which equip slot carries it (docs/INVENTORY.md): a long gun goes in Primary or Secondary.
    *  Default by kind: melee 'melee', thrown 'throw', anything else 'long'. */
   carry?: GunCarry;
+  /** The slots it takes parts in, and what fits each (packs/partTypes.ts). */
+  parts?: Partial<Record<PartSlot, GunSlot>>;
 }
+
+export type { GunSlot, PartMods, PartSlot, PartSpec } from './partTypes';
 
 /** The kinds of equip slot a gun goes in (docs/INVENTORY.md). */
 export type GunCarry = 'long' | 'holster' | 'melee' | 'throw';
@@ -967,6 +972,8 @@ export interface ItemSpec {
   found?: Partial<Record<LootSource, number>>;
   /** Something you put down in a room of yours (shared/placing.ts, docs/GROW.md Placement). */
   place?: PlaceSpec;
+  /** A weapon part: fitted to a gun at a workbench (packs/partTypes.ts). */
+  part?: PartSpec;
 }
 
 /** How a placeable item stands in a room: `cells` its footprint on the placing grid ([across, deep],
