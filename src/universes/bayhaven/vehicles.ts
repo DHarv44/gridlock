@@ -86,7 +86,12 @@ const LIST: VehicleSpec[] = [
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'jeep', name: 'Army Jeep', length: 4.3, width: 2.0, height: 1.7, mass: 1900, maxSpeed: 36, accel: 10, grip: 8.5, hp: 500, openTop: true, price: 0, colors: [20, 19], roles: ['military'], model: [...M.pickup()],
     saddles: [{ x: -0.2, y: -0.42, z: 0.8, lean: -0.12 }, { x: -0.2, y: 0.42, z: 0.8, lean: -0.12 }, { x: -1.4, y: -0.42, z: 0.8, lean: -0.12 }, { x: -1.4, y: 0.42, z: 0.8, lean: -0.12 }] },
   { ...heavy, id: 'army_truck', towAxles: [0.35, 0.34], name: 'Army Truck', length: 7.8, mass: 8000, maxSpeed: 26, hp: 900, seats: 6, price: 0, colors: [19, 20], roles: ['military'], model: [...M.boxTruck('olive'), ...M.canopy()] },
-  { ...heavy, id: 'tank', name: 'Battle Tank', movement: 'tracks', length: 7.6, width: 3.6, height: 2.6, mass: 50000, maxSpeed: 14, accel: 4, brake: 12, reverse: 6, grip: 20, turnRate: 1.1, hp: 3000, seats: 1, armored: true, crushes: true, weapons: ['tank_cannon'], turret: 1.4, price: 0, colors: [20, 19], roles: ['military'], model: M.tank() },
+  { ...heavy, id: 'tank', name: 'Battle Tank', movement: 'tracks', length: 7.6, width: 3.6, height: 2.6, mass: 50000, maxSpeed: 14, accel: 4, brake: 12, reverse: 6, grip: 20, turnRate: 1.1, hp: 3000, seats: 6, armored: true, crushes: true, weapons: ['tank_cannon'], turret: 1.4, price: 0, colors: [20, 19], roles: ['military'], model: M.tank(),
+    // Heads out of the hatches (art/tank.py): whoever drives stands turned out on the turret's
+    // axis, where first person looks from (it turns under them); two in the front hatches either
+    // side of the gun; three riding on the engine deck behind, clear of the turret as it swings.
+    saddles: [{ x: -0.4, z: 2.3, lean: 0 }, { x: 2.45, y: 0.55, z: 1.15, lean: 0.05 }, { x: 2.45, y: -0.55, z: 1.15, lean: 0.05 },
+      { x: -2.75, y: 0.85, z: 1.55, lean: -0.1 }, { x: -2.75, y: -0.85, z: 1.55, lean: -0.1 }, { x: -3.35, z: 1.55, lean: -0.1 }] },
 
   // Aircraft
   { ...chopper, id: 'heli_police', name: 'Police Chopper', maxSpeed: 38, hp: 700, price: 0, colors: [1], roles: ['police_air'], siren: true, model: M.heli('white') },

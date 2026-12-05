@@ -1034,11 +1034,14 @@ export class Game {
   };
 
   /** Where a player is (on the map, and the height of their feet `h`, upstairs or flying included). */
-  private playerSpot(p: PlayerInfo): { x: number; y: number; h: number } {
+  private playerSpot(p: PlayerInfo): { x: number; y: number; h: number; top?: number } {
     const e = this.store.all.get(p.pid) ?? (p.vid ? this.store.all.get(p.vid) : undefined);
     if (!e) return { x: p.x, y: p.y, h: heightAt(p.x, p.y) };
     const g = groundOf(e.x, e.y);
-    return { x: g.x, y: g.y, h: heightAt(e.x, e.y) + e.alt };
+    // Riding: how tall what they're in stands, a head over its highest saddle (hud/playerMarkers.ts).
+    const spec = p.vid ? VEHICLES[this.store.all.get(p.vid)?.data[2] ?? -1] : undefined;
+    const top = spec && Math.max(spec.height, ...(spec.saddles ?? []).map((s) => s.z + 1));
+    return { x: g.x, y: g.y, h: heightAt(e.x, e.y) + e.alt, ...(top ? { top } : {}) };
   }
 
   /** `own` where you really are (elevators, doors); `disp` where you are over the map (radar, map, route). */

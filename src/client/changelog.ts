@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 355, date: '2026-12-05', title: 'Six in a tank', items: [
+    'A tank now holds six: whoever drives stands up out of the turret, two sit in the hatches up front beside the gun, and three ride on the back deck.',
+    'Everyone aboard can be seen riding it, and each climbs down beside where they sat.',
+    'Friends riding with you share one marker over the tank, high enough to clear it.',
+  ] },
   { id: 354, date: '2026-12-05', title: 'Get your friends back up', items: [
     'When you\'re killed, you go down instead of straight to WASTED. You have 30 seconds for someone to get you up. While you\'re down, nothing can hurt you.',
     'To get a friend up, stand over them and hold the button the prompt shows for a few seconds. They get back up with half their health and everything they had, as if nothing happened.',
