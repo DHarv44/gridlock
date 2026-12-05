@@ -455,7 +455,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **A Bayhaven word in an engine comment** (QA, 2026-12-04, from camps-look): ai/commute.ts:56 says
   "A camp under the L"; make it "A camp (world/camps.ts)".
 - **Save capture tick on an aged room** (the perf agent, 2026-12-04, after saves-off-tick): the
-  capture (roomSaver begin, room.ts:943) is now the worst save tick, 23 ms on an 8-day room. Encode
+  capture (roomSaver begin, room.ts:943) is now the worst save tick, 23–29 ms on an 8-day room (a729a856). Encode
   the rest in slices too and copy the census in slices: about 23 → 5 ms.
 - **The hourly hitch is now Activities and Population** (the perf agent, 2026-12-04): with saves off
   the tick, the hourly spikes are Activities (up to 128 ms) and Population (86 ms) on a fresh room.
