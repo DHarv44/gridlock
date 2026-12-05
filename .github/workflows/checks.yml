@@ -1,40 +1,99 @@
 name: Gridlock checks
-# The one full check: typecheck, the test scripts and a production build. It runs on pushes to staging and main and
-# on pull requests, not on every feature branch, and skips pushes that only change docs.
+# Typecheck and production build on every run, plus the check scripts a change needs
+# (scripts/tests/manifest.mjs), split across parallel jobs. Pushes to staging and main and pull requests
+# run only the checks whose covered files changed, and skip pushes that only change docs. Every check
+# runs nightly (on staging) and on every rc-* tag.
 on:
   push:
     branches: [staging, main]
-    paths-ignore: ['docs/**', '**/*.md', 'art/**/*.md']
+    tags: ['rc-*']
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
-    paths-ignore: ['docs/**', '**/*.md', 'art/**/*.md']
+    paths-ignore: ['docs/**', '**/*.md']
+  schedule:
+    - cron: '30 7 * * *'
+  workflow_dispatch:
 permissions:
   contents: read
-# Every staging and main commit gets its own run (the integrator watches each merge's); only a pull request's older
-# runs are cancelled when it's pushed again.
+# Every commit gets its own run (the integrator watches each merge's); only a pull request's older runs
+# are cancelled when it's pushed again.
 concurrency:
-  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: checks-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  # The nightly run tests staging; everything else tests the commit that triggered it.
+  REF: ${{ github.event_name == 'schedule' && 'staging' || '' }}
 jobs:
-  check:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      count: ${{ steps.pick.outputs.count }}
+      matrix: ${{ steps.pick.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base=''
+          if [ "$EVENT" = push ] && [ "$REF_TYPE" = branch ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then base=$BEFORE; fi
+          if [ "$EVENT" = pull_request ]; then base=$PR_BASE; fi
+          if [ -n "$base" ] && git fetch --no-tags --depth=1 origin "$base"; then
+            node scripts/tests/select.mjs --changed "$base" --jobs 4 >> "$GITHUB_OUTPUT"
+          else
+            node scripts/tests/select.mjs --all --jobs 4 >> "$GITHUB_OUTPUT"
+          fi
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run typecheck
       - run: npm run build
-      # Logs need a sign-in to read, so when the tests fail, run each test script on its own and name every one that
-      # fails as an annotation (shown on the run's page and readable through the public API).
-      - name: Name each failing test script
-        if: failure()
+  test:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    name: checks ${{ matrix.job }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Runs each check once and keeps going; a failure is annotated from this run (logs need a sign-in).
+      - run: node scripts/test-all.mjs ${{ matrix.checks }}
+  # One result for the whole run: green when the build passed and every chosen check did (or none was needed).
+  done:
+    needs: [plan, build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ needs.plan.result }} ${{ needs.build.result }} ${{ needs.test.result }}
         run: |
-          node -e "for (const c of require('./package.json').scripts.test.split('&&').map((s) => s.trim())) console.log(c)" |
-          while read -r cmd; do
-            out=$(timeout 600 bash -c "$cmd" 2>&1 < /dev/null) && continue
-            msg=$( (printf '%s\n' "$out" | grep -m 6 -E 'Error|FAIL|fail|actual|expected|at file' ; printf '%s\n' "$out" | tail -n 3) | tr '\r\n' '  ' | sed 's/%/%25/g' | cut -c1-1500)
-            echo "::error title=${cmd##*import tsx }::$msg"
-          done
+          echo "plan, build, checks: $RESULTS"
+          for r in $RESULTS; do case "$r" in success|skipped) ;; *) exit 1 ;; esac; done

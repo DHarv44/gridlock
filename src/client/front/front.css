@@ -164,6 +164,13 @@ body.fr-title .fr-col { bottom: calc(var(--news-h, 0px) + 76px); }
 /* Back, at the foot of every screen past the first. */
 .fr-row.back { margin-top: 14px; }
 .fr-col.sub .fr-row.back .fr-label span { font-size: 16px; letter-spacing: 0.18em; }
+/* An update's lines, open under it to read (screens/whatsNew.ts): plain type, tucked in under its title. */
+.fr-col.sub .fr-row.text { padding: 3px 18px 3px 40px; }
+.fr-col.sub .fr-row.text.on { padding-left: 46px; }
+.fr-row.text::before { top: 4px; bottom: 4px; }
+.fr-row.text p { position: relative; margin: 0; padding-left: 14px; font-size: 15px; line-height: 1.45; color: rgba(236,240,245,0.7); overflow-wrap: anywhere; }
+.fr-row.text p::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; background: var(--accent); }
+.fr-row.text.on p { color: #fff; }
 
 .fr-box { width: 150px; flex: none; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.16); border-radius: 2px; color: #fff;
   padding: 8px 10px; font: 600 24px var(--font); letter-spacing: 0.42em; text-align: center; text-transform: uppercase; outline: none; }

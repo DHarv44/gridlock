@@ -10,61 +10,59 @@ import kit
 import materials as M
 
 
+# The city has thousands of these (1,577 lamps, 875 bins, 515 hydrants), each in both the main pass
+# and the sun's shadows, and they are small on screen from every view: each is kept to ~150-200
+# triangles, the shape read by its outline, not its bolts (docs/PERF-BASELINE.md, finding 4).
+
+
 def lamp(col):
     """A tapered steel pole on a cast base, a davit arm curving out over the road, a cobra head."""
     iron = M.get("st_iron")
-    out = [kit.lathe("base", [(0, 0.0), (0.0, 0.2), (0.08, 0.2), (0.12, 0.17), (0.45, 0.15), (0.52, 0.12), (0.56, 0.0)],
-                     col, iron, n=12, axis='Z')]
-    out.append(kit.lathe("pole", [(0.5, 0.11), (6.7, 0.065), (6.78, 0.0)], col, iron, n=12, axis='Z'))
+    # Base and pole in one: the cast foot flaring into the pole, tapering to its top.
+    out = [kit.lathe("pole", [(0.0, 0.2), (0.17, 0.16), (0.5, 0.11), (6.7, 0.065), (6.78, 0.0)],
+                     col, iron, n=8, axis='Z', caps=False)]
     # The arm: up out of the pole top, bending out level toward the head.
     pts = [(0.0, 0, 6.3)]
-    for k in range(1, 9):
-        a = (math.pi / 2) * k / 8
+    for k in range(1, 5):
+        a = (math.pi / 2) * k / 4
         pts.append((0.55 - 0.55 * math.cos(a), 0, 6.3 + 0.55 * math.sin(a)))
     pts.append((1.8, 0, 6.88))
-    out.append(kit.tube("arm", pts, 0.045, col, iron, n=8))
+    out.append(kit.tube("arm", pts, 0.045, col, iron, n=5, caps=False))
     # The cobra head: a shell swelling out from the arm and tapering to its nose, the lens under it.
-    side = [(1.72, 6.86), (1.85, 6.93), (2.2, 6.92), (2.48, 6.84), (2.55, 6.74), (2.4, 6.66), (1.85, 6.68), (1.72, 6.78)]
-    out.append(kit.prism("head", side, -0.19, 0.19, col, iron, bev=0.04, seg=2, smooth=True))
-    out.append(kit.box("lens", 1.88, 2.4, -0.15, 0.15, 6.6, 6.68, col, M.get("st_lens"), bev=0.03))
+    side = [(1.72, 6.86), (2.2, 6.93), (2.5, 6.82), (2.52, 6.72), (1.85, 6.67), (1.72, 6.78)]
+    out.append(kit.prism("head", side, -0.19, 0.19, col, iron))
+    out.append(kit.box("lens", 1.88, 2.4, -0.15, 0.15, 6.65, 6.69, col, M.get("st_lens")))
     return out
 
 
 def hydrant(col):
     """A fire hydrant: a flanged barrel, a domed bonnet with its operating nut, two hose outlets either
-    side and the big pumper outlet facing the road, each with a chained cap."""
+    side and the big pumper outlet facing the road."""
     red, cap = M.get("st_hydrant"), M.get("st_cap")
-    out = [kit.lathe("barrel", [(0, 0.0), (0.0, 0.17), (0.06, 0.17), (0.07, 0.125), (0.5, 0.12), (0.52, 0.15),
-                                (0.58, 0.15), (0.6, 0.12)], col, red, n=16, axis='Z')]
-    out.append(kit.lathe("bonnet", [(0.6, 0.12), (0.68, 0.11), (0.74, 0.07), (0.77, 0.0)], col, cap, n=16, axis='Z'))
-    out.append(kit.lathe("nut", [(0.76, 0.03), (0.81, 0.03), (0.81, 0.0)], col, cap, n=5, axis='Z'))
+    out = [kit.lathe("barrel", [(0.0, 0.16), (0.07, 0.12), (0.52, 0.12), (0.6, 0.145)], col, red, n=8, axis='Z', caps=False)]
+    out.append(kit.lathe("bonnet", [(0.6, 0.145), (0.72, 0.09), (0.77, 0.035), (0.81, 0.03)], col, cap, n=8, axis='Z'))
     for y in (-1, 1):
-        out.append(kit.lathe("outlet", [(0, 0.05), (0.13, 0.05), (0.13, 0.0)], col, red, n=10, axis='Y', at=(0, y * 0.08, 0.42)) if y > 0 else
-                   kit.lathe("outlet", [(-0.13, 0.0), (-0.13, 0.05), (0, 0.05)], col, red, n=10, axis='Y', at=(0, y * 0.08, 0.42)))
-        out.append(kit.lathe("cap", [(0, 0.058), (0.035, 0.058), (0.035, 0.0)], col, cap, n=6, axis='Y', at=(0, y * 0.2, 0.42)) if y > 0 else
-                   kit.lathe("cap", [(-0.035, 0.0), (-0.035, 0.058), (0, 0.058)], col, cap, n=6, axis='Y', at=(0, y * 0.2, 0.42)))
-    out.append(kit.lathe("pumper", [(0.08, 0.075), (0.2, 0.075), (0.2, 0.0)], col, red, n=12, axis='X', at=(0, 0, 0.38)))
-    out.append(kit.lathe("pumper_cap", [(0.2, 0.085), (0.25, 0.085), (0.25, 0.0)], col, cap, n=6, axis='X', at=(0, 0, 0.38)))
+        prof = [(0, 0.05), (0.13 * y, 0.05)] if y > 0 else [(0.13 * y, 0.05), (0, 0.05)]
+        out.append(kit.lathe("outlet", prof, col, red, n=6, axis='Y', at=(0, y * 0.08, 0.42)))
+    out.append(kit.lathe("pumper", [(0.08, 0.075), (0.25, 0.075)], col, cap, n=6, axis='X', at=(0, 0, 0.38)))
     return out
 
 
 def bin(col):
-    """A trash can: upright steel slats around a frame, a band top and bottom, a dark liner showing at
-    the open top, on a short plinth."""
+    """A trash can: a ring of upright steel slats (the shell fluted, a groove between each), a band
+    top and bottom, a dark liner filling the open top, on a short plinth."""
     green = M.get("st_bin")
-    out = [kit.lathe("plinth", [(0, 0.0), (0.0, 0.26), (0.06, 0.26), (0.06, 0.0)], col, M.get("st_iron"), n=16, axis='Z')]
-    out.append(kit.lathe("liner", [(0.06, 0.0), (0.06, 0.27), (0.92, 0.27), (0.92, 0.0)], col, M.get("st_liner"), n=16, axis='Z'))
-    n = 18
-    for k in range(n):
-        a = 2 * math.pi * k / n
-        x, y = 0.29 * math.cos(a), 0.29 * math.sin(a)
-        s = kit.box("slat", -0.012, 0.012, -0.045, 0.045, 0.08, 0.93, col, green)
-        s.rotation_euler = (0, 0, a)
-        s.location = (x, y, 0)
-        out.append(s)
-    for z in (0.12, 0.9):
-        ring = [(0.305 * math.cos(2 * math.pi * k / 24), 0.305 * math.sin(2 * math.pi * k / 24), z) for k in range(25)]
-        out.append(kit.tube("band", ring, 0.022, col, green, n=6, caps=False))
+    out = [kit.lathe("plinth", [(0.0, 0.26), (0.06, 0.26), (0.06, 0.0)], col, M.get("st_iron"), n=8, axis='Z', caps=False)]
+    n = 24  # 12 slats, each with its groove
+    ring = [((0.3 if k % 2 == 0 else 0.283) * math.cos(2 * math.pi * k / n), (0.3 if k % 2 == 0 else 0.283) * math.sin(2 * math.pi * k / n))
+            for k in range(n)]
+    v = [(x, y, z) for z in (0.08, 0.93) for x, y in ring]
+    shell = kit.recalc(kit.mesh("slats", v, [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)], col, green))
+    out.append(shell)
+    out.append(kit.mesh("liner", [(0.29 * math.cos(2 * math.pi * k / 12), 0.29 * math.sin(2 * math.pi * k / 12), 0.915) for k in range(12)],
+                        [tuple(range(12))], col, M.get("st_liner")))
+    for z in (0.12, 0.89):
+        out.append(kit.lathe("band", [(z, 0.31), (z + 0.04, 0.31)], col, green, n=12, axis='Z', caps=False))
     return out
 
 

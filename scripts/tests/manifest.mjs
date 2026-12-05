@@ -1,0 +1,112 @@
+// The check scripts CI runs, and the files each one covers (docs/PLAN.md O, "Smarter tests").
+// A push runs only the checks whose covered files changed (scripts/tests/select.mjs); the nightly run
+// and every rc-* tag run them all. A check covers:
+//   - its own script, every file it imports directly (read from the script) and `scripts/universe.ts`
+//     when it runs through it;
+//   - its `covers` globs: the feature it checks, reached through Room rather than imported;
+//   - for engine checks (all but `engine: false`), the ENGINE files every room runs on, and the content
+//     of the universe it runs in (UNIVERSE_CONTENT), less the browser-only files (CLIENT_ONLY);
+//   - for engine checks too, any file a room or the city generator reaches by imports (from
+//     ENGINE_ROOTS) that no list here names: a change to it runs every engine check, never none.
+// Any change to ALWAYS runs every check. When unsure, cover more: a missed check waits for the nightly.
+// (The nightly run starts only once checks.yml is on main: GitHub runs schedules from the default branch.)
+// `skip` parks a check (named in PLAN O "Failing checks"): no run picks it until it's fixed and the
+// skip is removed. `weight` is a rough run time (1 = a typical check), used to balance CI's jobs.
+
+/** Changes that run every check: the runner, this list, the build and CI itself. */
+export const ALWAYS = [
+  'package.json', 'package-lock.json', 'tsconfig.json', '.github/workflows/checks.yml',
+  'scripts/test-all.mjs', 'scripts/tests/**',
+];
+
+/** What every room runs on: the room, the world and its city, the packs registry, physics, the
+ *  tick's core systems and the AI's spine. */
+export const ENGINE = [
+  'src/server/room.ts', 'src/server/persist.ts', 'src/server/characters.ts',
+  'src/server/game/{world,factory,entities,spatial,census,residentPool,families,professions}.ts',
+  'src/server/game/systems/{movement,contacts,players,population,snapshot,tickGuard,spawnPoints}.ts',
+  'src/server/game/ai/{brain,tasks,behaviours,route,driving,junctions}.ts',
+  'src/server/game/combat/damage.ts',
+  'src/shared/packs/**', 'src/shared/sim/**',
+  'src/shared/{protocol,rng,math,gameTime,materials,verbs,levels,placing}.ts',
+  'src/shared/world/{city,cityTypes,mapTypes,worldSpec,layoutCtx,roadgen,lotgen,placegen,railgen,collision,shapes,levels,traffic}.ts',
+  'src/universes/index.ts',
+];
+
+/** Where a room's code starts: whatever these reach by imports and no list names counts as ENGINE. */
+export const ENGINE_ROOTS = ['src/server/room.ts', 'src/shared/world/city.ts', 'src/universes/index.ts'];
+
+/** Each universe's own content (its index, rules, places, peds, vehicles and the content folder). */
+export const UNIVERSE_CONTENT = {
+  bayhaven: ['src/universes/bayhaven/**', 'content/characters/**/*.json', 'content/player/*.json'],
+  redrock: ['src/universes/redrock/**', 'content/redrock/**/*.json'],
+};
+
+/** Files inside the folders above that run only the checks naming them: the browser's own (models,
+ *  the client entry, sound and look) and content a single feature reads (card tables, camps, jobs). */
+export const CLIENT_ONLY = [
+  'src/universes/*/client.ts', 'src/universes/*/*Models.ts', 'src/universes/*/models/**',
+  'src/universes/*/{modelParts,dashes,dashFaces,palette,ambience,radio,vendorSongs,chatter}.ts',
+  'src/universes/*/{tables,camps,missions,story,cheats,zooAnimals,airportFood}.ts', 'content/story/**',
+];
+
+const SERVER_TOP = ['src/server/*.ts', 'src/server/roomWorker.mjs'];
+const PARKING = ['src/server/game/ai/{parking,parkingFootprint,manoeuvres,roadObstruction}.ts', 'src/shared/world/{driveway,parkingLayout,impound}.ts', 'src/server/game/householdParking.ts'];
+const TOWING = ['src/server/game/systems/{towing,heavyRecovery,depotYard,trailers,hitching}.ts', 'src/server/game/ai/{wheelLift,wreckerManoeuvre,towPass,freightClearance,freightExit,freightPickup}.ts', ...PARKING];
+const CAMPS = ['src/server/game/{campLife,campCensus,homelessness}.ts', 'src/server/game/ai/relief.ts', 'src/server/game/systems/drifters.ts', 'src/shared/world/{camps,campProps}.ts', 'src/universes/*/camps.ts'];
+const LIFE = ['src/server/game/{lifeEvents,habits,outings,kinship,housing,movingOut,activity,feelings,familyNames}.ts', 'src/server/game/ai/commute.ts'];
+const INDOORS = ['src/server/game/ai/doors.ts', 'src/server/game/systems/{lifts,doorways}.ts', 'src/shared/world/{interiors,genericInteriors,doors,doorState,floors,storeys,storeyRooms,stairs,frontDoor,roofDoors,roofStairs}.ts'];
+const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sightLines}.ts', 'src/server/game/ai/{reactions,dragOut}.ts', 'src/server/game/serviceRoster.ts'];
+
+/** @typedef {{ script: string, via?: string, universe?: string, engine?: boolean, covers?: string[], skip?: string, weight?: number, timeout?: number }} Check */
+
+/** @type {Check[]} */
+export const CHECKS = [
+  { script: 'invites', engine: false },
+  { script: 'rooms', covers: SERVER_TOP },
+  { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
+  { script: 'tables', covers: ['src/server/game/systems/{card,keno}*.ts', 'src/shared/games/**', 'src/shared/world/tables.ts', 'src/universes/*/tables.ts'] },
+  { script: 'melee', covers: ['src/server/game/combat/**'] },
+  { script: 'coop', covers: ['src/server/game/missions/**', 'src/server/game/story/**', 'src/server/game/systems/{crews,meet}.ts', 'src/server/rounds.ts', 'src/universes/*/{missions,story}.ts', 'content/story/**'] },
+  { script: 'redrock', universe: 'redrock', weight: 2, covers: ['src/server/game/systems/{mounts,spook,trailers,hitching,tack,tackStore,graze,horseboxes}.ts', 'src/shared/world/{terrain,terrainGen,relief,landforms,ranch,saloonLayout,barnLayout,fixtures}.ts', 'src/server/soundtrack.ts', 'src/shared/soundtrack.ts'] },
+  { script: 'npc-services', covers: [...POLICE, 'src/server/game/ownedServices.ts', 'src/server/game/ai/medicalScene.ts'] },
+  { script: 'building-inspection', covers: ['src/server/game/inspection.ts', 'src/shared/world/buildingUse.ts'] },
+  { script: 'building-inspection', via: 'redrock', covers: ['src/server/game/inspection.ts', 'src/shared/world/buildingUse.ts'] },
+  { script: 'service-shifts', via: 'redrock', covers: [...POLICE, 'src/shared/shopHours.ts', 'src/server/game/systems/towing.ts'] },
+  { script: 'npc-allies', covers: ['src/server/game/ai/reactions.ts'] },
+  { script: 'indoors', covers: [...INDOORS, ...POLICE] },
+  { script: 'dragout', covers: POLICE },
+  { script: 'witnesses', covers: POLICE },
+  { script: 'ped-crossings', covers: ['src/server/game/ai/{pedCrossings,crossings,footNavigation}.ts'] },
+  { script: 'npc-interactions', covers: ['src/server/game/ai/{reactions,junctionPass}.ts', 'src/server/game/feelings.ts'] },
+  { script: 'npc-driving', weight: 4, covers: [...PARKING, 'src/server/game/ai/{junctionPass,crossings}.ts', 'src/server/game/systems/{ways,breakables}.ts', 'src/shared/world/{ways,wayTypes,breakables,curbFurniture}.ts'] },
+  { script: 'semi-recovery', weight: 4, covers: TOWING },
+  { script: 'npc-walking', covers: ['src/server/game/ai/{footNavigation,doors,pedCrossings}.ts', 'src/shared/world/{pavement,curbFurniture}.ts'] },
+  { script: 'npc-life', covers: LIFE },
+  { script: 'shop-staff', covers: ['src/server/game/shopStaff.ts', 'src/shared/shopHours.ts', 'src/server/game/systems/business.ts', ...LIFE] },
+  { script: 'npc-commute', weight: 2, covers: [...LIFE, ...PARKING] },
+  { script: 'npc-rail', covers: ['src/server/game/systems/trains.ts', 'src/server/game/transit.ts'] },
+  { script: 'npc-bus', covers: ['src/server/game/systems/{buses,trains}.ts', 'src/server/game/transit.ts', 'src/shared/world/busRoute.ts'] },
+  { script: 'stolen-vehicles', covers: [...POLICE, 'src/server/game/vehicleRegistry.ts', 'src/server/game/systems/insurance.ts', 'src/server/resume.ts'] },
+  { script: 'vehicle-streaming', covers: ['src/server/game/systems/population.ts'] },
+  { script: 'garage-parking', covers: [...PARKING, 'src/server/game/systems/{valet,economy}.ts', 'src/server/game/rentals.ts'] },
+  { script: 'family-names', covers: ['src/server/game/familyNames.ts', 'src/shared/packs/characters.ts'] },
+  { script: 'family-names', via: 'redrock', covers: ['src/server/game/familyNames.ts', 'src/shared/packs/characters.ts'] },
+  { script: 'bums', covers: CAMPS },
+  { script: 'camps', covers: [...CAMPS, 'src/shared/world/railgen.ts'] },
+  // Parked (PLAN O "Failing checks"): out of every run until fixed.
+  { script: 'service-shifts', covers: POLICE, skip: 'runs its handoff only in Bayhaven; parked' },
+  { script: 'shop-staff', via: 'redrock', covers: ['src/server/game/shopStaff.ts'], skip: 'expects 394 shop staff; the western no longer matches' },
+  { script: 'heavy-tow', weight: 3, covers: TOWING, skip: 'the wheel-lift rig needs retuning to the new handbrake' },
+  { script: 'npc-tow', weight: 4, covers: TOWING, skip: 'a hard-coded place and a missed delivery' },
+  { script: 'tow-yards', weight: 2, covers: TOWING, skip: 'a returning flatbed waits behind a stopped bus' },
+  { script: 'burnout', covers: ['src/server/game/systems/{burnout,mechanic,overheat}.ts'] },
+  { script: 'stalker', covers: ['src/server/game/systems/stalker.ts', ...CAMPS] },
+  { script: 'determinism', weight: 2 },
+];
+
+/** A check's name: its script, after the universe it runs in when that isn't the default. */
+export const nameOf = (c) => (c.via ? `${c.via}/${c.script}` : c.script);
+
+/** The command line (after `node --import tsx`) that runs a check. */
+export const argsOf = (c) => (c.via ? ['scripts/universe.ts', c.via, c.script] : [`scripts/${c.script}.ts`]);

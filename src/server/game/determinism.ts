@@ -1,5 +1,5 @@
 // Deterministic runs, for headless checks only (scripts call `deterministic()` before they make a
-// room; the server never does). Two things make a live game play out differently each time, however
+// room; the server never does). Three things make a live game play out differently each time, however
 // the world's seeded Rng is used:
 // - The AI's time-sliced work (route and detour searches, parking searches, junction passes, a stopped
 //   driver's turn) runs each slice until a wall-clock budget is spent, so a busy machine does less per
@@ -19,8 +19,9 @@ const STEP = 0.02;
 let fixed = false, virtual = 0, made = 0;
 
 /** From now on in this process, the AI's budgets are fixed work and its loose random numbers come
- *  from the world's Rng (checks: call before the room is made). */
-export function deterministic(on = true): void { fixed = on; virtual = 0; made = 0; }
+ *  from the world's Rng (checks: call before the room is made). The VIN series runs on across calls,
+ *  so VINs never repeat in one process. */
+export function deterministic(on = true): void { fixed = on; virtual = 0; }
 
 /** The clock the AI's time budgets read (ms). */
 export const aiNow = (): number => (fixed ? (virtual += STEP) : performance.now());
