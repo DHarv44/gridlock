@@ -417,15 +417,16 @@ export class Population {
     };
     let restored = 0;
     const nearby = [...distances].filter(([,d]) => d <= LOAD_IN ** 2).sort((a,b) => a[1] - b[1]);
-    // A bay already looked after last time that fills now (someone's just parked there, out of
-    // town) waits till nobody's looking; one just come in range (or on loading) fills at once.
+    // A bay already in range last time that fills now (someone's just parked there, out of town, or
+    // it's come into view round a corner or through a gap) waits till nobody's looking; one just
+    // come in range (or on loading) fills at once.
     const was = this.watched, inView = (si: number) => !this.restoringParked && was.has(si) && inSight(w, w.city.parking[si].x, w.city.parking[si].y);
     this.watched = new Set();
     for (const [si, d] of nearby) {
       const s = w.city.parking[si];
+      this.watched.add(si);
       // Past the preload ring, only what a player can see down the street (and isn't made yet).
       if (d > preload ** 2 && (this.spotState.has(si) || !watch.seen(s.x, s.y))) continue;
-      this.watched.add(si);
       if (watch.behind(s.x, s.y)) continue;
       const slot = 'parking:' + si;
       const saved = w.registry.atSlot(slot);
