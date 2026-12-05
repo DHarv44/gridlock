@@ -615,6 +615,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   rounded body forms without asking.
 - **Grenade throwing needs to be better** (the user's ask, 2026-12-04): part of the on-foot combat pass in
   sprint 3; the tester's assessment lists what's wrong first.
+- **Track a Swifty delivery on the map** (the user's ask, 2026-12-05): like a vehicle delivery, a Swifty order
+  shows its robot on the map and radar on the way to you, with the dotted route line from it to you, until
+  it hands the order over.
 - **First-person field of view slider** (the user's ask, 2026-12-04): a slider in Settings (front Settings and
   the pause menu, in the settings registry, stored on the device) for the first-person field of view, with a
   sensible range and default. Applies on foot and in vehicles in first person.
