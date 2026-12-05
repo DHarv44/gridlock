@@ -444,9 +444,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   `look: 'solid' | 'lamp'` field and drop the unused material.
 - **Stop-sign face batch never culls** (QA, 2026-12-04): it spans the whole city, so it costs one
   draw in every shadow pass. Small; leave it unless profiling flags it.
-- **Title menu at small windows** (tester, 2026-12-04, after #328): at 800×600 the title column
-  keeps the 76 px meant for the hidden news card, so Settings is cut and What's new is below the
-  fold; at 1280×800 What's new needs a scroll with no hint. Also to decide: the news card is hidden
+- **Title menu at small windows** (tester, 2026-12-04, after #328): at 800×600 the cut rows are
+  fixed by front-credit (tester, 2026-12-04); at 1280×800 What's new needs a scroll with no hint. Also to decide: the news card is hidden
   below 1100 px wide (and on phones); should it show there?
   Also (Worker A, 2026-12-04): at 375×812 the figure's head covers the Settings and What's new rows.
 - **Create character is below the window on a laptop** (QA, 2026-12-04, from front-menus): at
