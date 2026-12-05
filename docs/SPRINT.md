@@ -17,20 +17,10 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 1. fixes/foot-cursor-2 (QA must-fix; the user wants the cursor always shown on foot): a right-hold
-  turns you without aiming (no hold-ups, fear, raised weapon or scope); aim on purpose still works; UI clicks never fire.
-- **Worker B:** 1. fixes/hold-rows (Small): pointer events and real elapsed time for held rows (Start over,
-  Delete); Start over's line "Hold to start over: …"; American wording in business.ts:182 and faceTalk.ts:80.
-- **Artist:** 1. fixes/street-doors (the user's ask this sprint): no leaf swings through a solid wall; inward-only
-  first, else leaves drawn only from inside. READY with screenshots.
-- **Tester:** 1. Swiftbox follow-ups when Worker A is READY. 2. Short rc-2 smoke on staging after the last
-  merges (Start over on a real hold, a payphone job, street props by night). Play holds in a visible window.
-- **QA:** rc-2 PASS on f71205b5. 1. Short look at the Swiftbox follow-ups and hold-rows when merged.
-- **Performance:** rc-2 guards PASS on f71205b5. Stand by.
-- **Integrator:** 1. Merges on MERGE: swiftbox-followups, hold-rows. 2. Tag rc-2 on the coordinator's go.
-  The coordinator pushes main, once, when the sprint is finished.
+- **Everyone:** sprint 2 is closed (rc-2 on main). Stand by until the coordinator posts sprint 3,
+  which the user agrees first. Parked branches (fixes/rover-unstick) stay parked until then.
 
-## Sprint 2 (started 2026-12-04)
+## Sprint 2 (closed 2026-12-04: rc-2 on main b50ca8f8)
 
 **Goal:** tests we can trust, and the user's own asks from sprint 1: the source-code link, the full
 changelog history and the reset-a-character design. Finish street props, which is nearly done. Ship it
@@ -47,9 +37,9 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Source-code link and full changelog history in the menus | The user's asks | Worker B | On main as #335 (99ad91fd). QA must-fix: choosing an update below an open one leaves the highlight on the wrong row (whatsNew.ts:31). Highlight fix on staging (f72afa53, folded into #335); goes to main with the next push |
 | Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | On staging as #338 (d77c81c4). Follow-up: on a phone, the row must say it can't be undone |
 | Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | On staging as #337 (ec79f322); QA STAGING OK |
-| Mouse cursor on foot so keyboard-and-mouse players can use the phone | The user put it in this sprint | Worker A | On staging (3d6ce61e) but QA must-fix: turning on foot now meant aiming (hold-ups, scared people). Fix (the user: the cursor is always shown on foot): right-hold turns you without ever counting as aiming; aiming on purpose stays possible (fixes/foot-cursor-2) |
-| Street door leaves swing out through solid walls | The user put it in this sprint | Artist | In progress (fixes/street-doors; inward-only first choice) |
-| rc-2 to main | Milestone 2 | Coordinator | No main push until the sprint is finished (the user's call). Perf PASS and QA PASS on staging f71205b5. Left: Swiftbox follow-ups, hold-rows, the tester's short smoke |
+| Mouse cursor on foot so keyboard-and-mouse players can use the phone | The user put it in this sprint | Worker A | Done: #341 on main. The cursor is always shown on foot; a right-hold turns you without ever counting as aiming |
+| Street door leaves swing out through solid walls | The user put it in this sprint | Artist | Done: #342 on main (front doors open inward) |
+| rc-2 to main | Milestone 2 | Coordinator | Done: main fast-forwarded to b50ca8f8, tagged rc-2 (QA, tester, perf and CI passed) |
 
 ## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)
 
@@ -151,6 +141,16 @@ is planned, except to finish a step already in progress.
 - Smaller sprints, a written "done" checklist per item, QA's code read before the tester plays,
   a builder's checklist before READY, one slice per branch, load balanced across builders, and one
   consolidated order per agent (the coordinator's proposals).
+
+## Retro notes (sprint 2)
+
+- The scope rule held: the two items added mid-sprint (the foot cursor, street doors) were the user's
+  own "this sprint"; every other ask went to the backlog, and follow-up bugs went back on their items.
+- QA caught the first foot-cursor build turning "turn" into "aim" (hold-ups, scared people) before main.
+- A test written off as flaky was a real bug (a phoned job nobody could brief); steady AI in tests exposed it.
+- The changelog twice promised more than the code does; wording is checked against the code before merge.
+- The shared dev server restarted once with no file change; not reproduced, and its output isn't
+  captured (backlog).
 
 ## Retro notes (sprint 1)
 
