@@ -468,6 +468,15 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Camp people walking home read "Walking to destination"** (tester, 2026-12-04, pre-existing): the
   camp's returning line only shows for someone brought in at the mouth. Give the returning commute
   the camp's says.returning.
+- **Code review: the tack store's Feed & care rows can't be bought** (the integrator's review,
+  2026-12-04, high, broken now): BuyKind has 'goods' twice (protocol.ts:41/43), so every 'goods'
+  buy goes to the item shop (room.ts:469) and the tack store answers "Not sold here." Needs a
+  protocol bump.
+- **Code review: world generation uses cos/sin/hypot** (the integrator's review, 2026-12-04, high,
+  found by reading): against the determinism rule; at lotgen.ts:400 parkClear decides whether the
+  city's RNG draws a tree, so a Safari client could build a different city from the server's.
+- **Code review: entity rows read by bare index** (the integrator's review, 2026-12-04, should):
+  49 places in the client; a slot means different things per kind, and vehicle slot 13 holds two.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
