@@ -11,7 +11,8 @@ turns the findings into backlog items for builders.
 - Also: dead code, error handling, anything unsafe with player input on the server, and save or persistence risks.
 
 **Severity.**
-- **must:** can crash the server, corrupt or lose a player's things, or let a player cheat or grief others.
+- **must:** can crash the server, corrupt or lose a player's things, let a player cheat or grief others, leave a feature
+  broken for players now, or let a client's city differ from the server's.
 - **should:** a real correctness or maintainability risk.
 - **nice:** polish.
 
@@ -249,3 +250,78 @@ findings in the code (marked ✔). Paths under `game/` mean `src/server/game/`.
 | game/ai/brain.ts:51; game/ai/crossings.ts:15, 27 | `movement === 'rail'` though `onRails(spec)` exists | nouns and verbs | nice | `onRails` |
 | game/ai/manoeuvres.ts:307, 314; brain.ts:41 | Planning budgets use the wall clock, so AI depends on CPU speed and runs can't be reproduced | other | nice | Budget by expansion count |
 | game/ai/commute.ts:172-173 | `props.find(bar)!.rect` throws for any new layout without a bar | errors | nice | Return nothing when there's no bar |
+
+## 2. Shared code (staging `e1201470`)
+
+Two reviewers covered `src/shared`: one did world/ and sim/ (determinism, purity, nouns and verbs), the other the
+packs registry, the protocol and the rest. The integrator rechecked the worst findings (✔). Two packs findings that land
+in server code (the `null` packet at lobby.ts:163, the non-array `msg.i` at room.ts:453) are already in 1a, so they are
+not counted again. Paths are relative to `src/shared/`.
+
+**Counts.**
+
+| Sub-area | must | should | nice |
+|---|---|---|---|
+| World generation and sim | 2 | 9 | 6 |
+| Packs registry, protocol and the rest | 1 | 11 | 8 |
+| **Shared code** | **3** | **20** | **14** |
+
+**Worst patterns here.**
+1. **Generation breaks its own determinism rule.** CLAUDE.md says city generation uses only `Rng` and arithmetic, but
+   about 40 files in world/ call `cos`, `sin`, `atan2` or `hypot`. Most only set a facing angle. Some, though, shape
+   solid collision or decide whether the shared RNG is drawn, so one rounding difference between browser engines (V8 and
+   SpiderMonkey use fdlibm, Safari's JavaScriptCore the system libm; `hypot` isn't required to be correctly rounded)
+   could give a client a city that differs from the server's. Not seen in play; found by reading.
+2. **Positional wire data with no named layout.** Entity rows are read by bare index about 49 times across the client.
+   A slot means different things per entity kind, and vehicle slot 13 holds two different things. The duplicate
+   `'goods'` buy kind is the same mistake in a string union, and it already breaks a shop.
+3. **The registry trusts universe data.** Install checks cover two cross-references; other bad ids throw later, mid-tick.
+   Rules merge shallowly, so a universe copies a whole default object to change two strings. Movement kinds are still
+   compared by name in sim/ (as in the server, 1d).
+
+### 2a. World generation and sim
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| world/parkLayout.ts:62-83, 114-117 ✔; world/squareLayout.ts:54-156 | Park and square pieces are placed with `cos`/`sin`, then `parkClear` and `busy` test them with `hypot`. lotgen.ts:400 uses `parkClear` to decide whether line 405 draws `rng.range` for a tree, so one flipped test shifts every later draw in the whole city | determinism | must | Exact diagonal offsets (`r * SQRT1_2`) and squared-distance tests |
+| world/beaches.ts:85-86 ✔; world/harbour.ts:162; world/ranch.ts:93-97 | Rock OBBs (groynes, breakwaters) and the round-pen fence become solid collision from `cos`/`sin` of a random angle | determinism | must | Draw a unit vector with arithmetic (`ux = rng.range(-1,1)`, `uy = Math.sqrt(1 - ux*ux)`); a fixed table for the pen |
+| world/terrainGen.ts:90, 98; fixtures.ts:111, 134; barnLayout.ts:82; busRoute.ts:49-54; curbFurniture.ts:39; doors.ts:88; fireEscapes.ts:61-67; harbourCrew.ts:31, 74; impound.ts:86; squares.ts:35 | Other generation decisions (which rocks are cleared, which lot is the depot, where stops and fire escapes go) compare `Math.hypot` against a threshold | determinism | should | `dist2` from math.ts against `r*r`; `Math.sqrt` where a length is needed (it is correctly rounded) |
+| world/airportLots.ts:34, 103, 134; interiors.ts:134, 197, 294; tables.ts:94-136; grounds.ts:99; seats.ts; and others | `atan2` only sets stored facing angles, not decisions | determinism | nice | Accept and document the exception next to `Rng`, or use quarter-turn tables |
+| sim/physics.ts:216, 329 ✔; sim/dynamic.ts:89; sim/wear.ts:22; sim/kinds.ts:42 | Burnout, rebound, contact impulse, wear and `isJet` compare `movement` with `'wheels'`, `'bike'` or `'jet'` instead of asking `MOVEMENTS` | nouns and verbs | should | `burnsOut`, `rebounds`, `tires` and `jet` traits in kinds.ts |
+| world/placegen.ts:256 ✔ | A district with no name falls back to the universe name `'Bayhaven'` | nouns and verbs | should | Fall back to a universe or `WORLD` name field |
+| world/ranch.ts:80-87; world/knacker.ts | Engine layout code names model ids (`'horse_barn'`, `'farmhouse'`, `'gate_hut'`) | nouns and verbs | should | Put the model ids on the ServiceSpec |
+| sim/physics.ts:88 | `stepFoot` writes `world.doors` (swing, held, rattled), so the shared step has side effects and the client's prediction replays touch doors | purity | should | Return the doors touched and let the caller apply them, or skip during replay |
+| world/busRoute.ts:51 ✔ | `t.exits[0]` with no guard; line 49 copes with a station that has no exits, line 51 throws | errors | should | Skip stations with no exits, as city.ts:74 does |
+| world/lotgen.ts (408), interiors.ts (352; `buildRoom` about 170 lines), sim/physics.ts (339), world/collision.ts (328), world/city.ts (322) | Over the ~300-line limit; `buildRoom` and `generateCity` each do several jobs | monolith | should | `buildRoom` as a table keyed by layout (like `GROUNDS_KINDS`); heli and burnout out of physics.ts |
+| world/ranch.ts:49-67 vs world/knacker.ts:40-58 | The fence helpers `prop`, `seg`, `run` and `along` are copied nearly line for line | duplication | should | One `fenceRun` helper in grounds.ts |
+| world/beaches.ts:82-90 vs world/harbour.ts:157-165 | The rock-OBB code is copied, and harbour.ts adds its own LCG instead of `Rng` | duplication | should | One helper on `new Rng(seed ^ k)` |
+| world/seats.ts:182-195 ✔ | `seatHeightAt` caches by x,y only, not per city. Each server room has its own worker, so nothing leaks between rooms there; a client that changes rooms without a reload keeps the old city's heights | purity | nice | Key the cache by city (`WeakMap<City, Map>`) |
+| world/interiors.ts:184, 303 | `layout === 'casino'` gets special alignment; shelf goods map to a shop style through an inline if-chain | nouns and verbs | nice | An `anchor` field on the plan; a goods-to-style table |
+| world/city.ts:125-128 | `CityMap` is built before harbours and beaches are set, so its docks and decks are stale while terrain and tables are placed | other | nice | Build the map after them |
+| world/collision.ts:129 vs 35, 165 | Roof cells use stride `N` but a range clamped to `NX-1`; it only works because buildings stay inside the map | errors | nice | Roofs get their own clamp |
+| seats.ts:162 = tables.ts:36 (`POKER`); parkLayout.ts:38-39 = squareLayout.ts:24-25; terrainGen.ts:113; fixtures.ts:39-41; deskChair.ts:17 | Small helpers copied, or redoing `clamp`, `insetRect` and `rectsOverlap` from math.ts | duplication | nice | Import them |
+
+### 2b. Packs registry, protocol and the rest
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| protocol.ts:41, 43 ✔; server/room.ts:469 | `BuyKind` lists `'goods'` twice: a horse-goods id at a feed and tack store, and a property counter's item. The room sends every `'goods'` to the item shop, so the tack store's case (server tackStore.ts:79) never runs and the Feed & care rows (client hud/tackRows.ts:47) can't be bought | protocol | must | Rename one (`'horseGoods'`) on both ends and bump `PROTOCOL_VERSION` |
+| protocol.ts:322 | Entity rows (`e: number[][]`) have no named indices; the client reads `.data[N]` 49 times in 11 files, and a slot means different things per kind (data[6] is ped flags but vehicle paint, client game.ts:1124) | protocol | should | Per-kind index constants used on both ends |
+| server snapshot.ts:156; client render/worldView.ts:470, 511 | Vehicle slot 13 is fork reach or tack code depending on the vehicle; only the client's mesh type tells them apart | protocol | should | Its own slot, or a flag bit |
+| client audio/ambience.ts:101; client game/ambient.ts:31 | Bare `kind !== 0` and `data[6] & 1` instead of `EK.Ped` and `PF.dead` | protocol | should | The named constants |
+| tack.ts:43 | `tackCode` masks to 5 and 4 bits, so more than 30 tack entries or 16 colors silently show the wrong tack; nothing checks at install | protocol | should | Check the limits in `installUniverse` |
+| protocol.ts:120 | The C2S `table` message is a catch-all (`op: string`, `k[]`, `bets[]`, `f[]`) unchecked per game; the only limit is the 64 KB payload | input safety | should | Cap array lengths and check each op per game on the server |
+| packs/index.ts:147-151 vs 109-113, 195 | Install checks cover only professions and `carsByMeans`; ped `faction`, `hostile` and `startWeapons` ids throw on lookup at runtime (`hostile()` runs every tick, server ai/behaviours.ts:129). Consistent today | registry | should | Check every cross-reference id at install |
+| packs/index.ts:127; universes/bayhaven/rules.ts:65-67 | Rules merge shallowly, so Bayhaven copies all of `listings` from defaults.ts:88-104 to change two strings | registry, duplication | should | Deep-merge plain objects |
+| packs/index.ts:5, 199 | The registry imports the universes module and installs Bayhaven on import: a layering cycle, and every worker and page installs Bayhaven before its real universe | registry | should | Entry points install the default explicitly |
+| hardcore.ts:59 | `GAME_DAY_MS` reads `RULES` at module load, the only such read here; stale if imported before `installUniverse` | registry | should | A function |
+| hardcore.ts:70, 95 | Player-facing dates use the `'en-GB'` locale ("4 Dec", 24-hour clock), against the American English rule | other | should | `'en-US'` |
+| packs/types.ts (1,354 lines) | About 4.5 times the line limit, covering a dozen domains | monolith | should | Split by domain, as partTypes, tackTypes and zooTypes already are |
+| protocol.ts:446-555 (566 lines) | Card, pool, darts and shuffleboard views plus listings are about 40% of the wire file | monolith | nice | Move them beside games/ and re-export |
+| protocol.ts:439, 444 | `FirmListing` and `HomeListing` never go on the wire; only the server uses them | dead code | nice | Move them to the server |
+| cover.ts:6; packs/defaults.ts:16; protocol.ts:91; client phoneCover.ts:8 | `premiumOf` is unused, the premium is documented as no longer charged, the `cover` op `'buy'` is never sent, and the client redefines the message shape | dead code, duplication | nice | Delete; use `Extract<C2S, {t:'cover'}>` |
+| hardcore.ts:87 | Hex-to-RGB parsing here and in about 9 client files (render/canopies.ts:14, buildingDetail.ts:28, rooftops.ts:19, ...) | duplication | nice | One shared color helper |
+| gearGrid.ts:39, 42 vs math.ts:35; packs/calls.ts:65 vs packs/index.ts:99 | Two unrelated `Rect` shapes and `clear` helpers; `refillObj` written twice | duplication | nice | `GridRect`/`fitsAt`; one helper |
+| packs/index.ts:154 | `UNARMED` is "the first melee weapon priced 0", so a free knife listed first would become fists | nouns and verbs | nice | An explicit `unarmed` flag |
+| protocol.ts:35-37, 51-53, 151-169 | Doc comments detached from what they describe | other | nice | Move each onto its declaration |
+| packs/calls.ts:55 | A localStorage key (`MENTOR_REMINDER_DISMISSED`) lives in the pack registry, under another constant's doc | other | nice | Move it to the client |
