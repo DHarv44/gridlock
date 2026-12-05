@@ -9,6 +9,16 @@ export const CHANGELOG: ChangeEntry[] = [
     'Driving fast, the cars on the road ahead are already there. New traffic comes in farther down the street you\'re headed for, out of sight, so you meet it instead of watching it appear beside or behind you.',
     'Parked cars, cars left on the street and the zoo\'s animals are already in place when you come within sight of them, even down a cross street you\'re passing.',
   ] },
+  { id: 356, date: '2026-12-05', title: 'Other devices no longer play for you', items: [
+    'With a flight stick, throttle, wheel or other controller plugged in beside your gamepad, your character no longer walks or fires on their own. A stick, trigger or button that stays held exactly where it was when the device turned up stops counting after a moment, until it moves or is let go.',
+    'The first button you press on your gamepad still counts, even right after the page loads.',
+    'With more than one gamepad, the one you last used is the one that plays.',
+  ] },
+  { id: 355, date: '2026-12-05', title: 'Six in a tank', items: [
+    'A tank now holds six: whoever drives stands up out of the turret, two sit in the hatches up front beside the gun, and three ride on the back deck.',
+    'Everyone aboard can be seen riding it, and each climbs down beside where they sat.',
+    'Friends riding with you share one marker over the tank, high enough to clear it.',
+  ] },
   { id: 354, date: '2026-12-05', title: 'Get your friends back up', items: [
     'When you\'re killed, you go down instead of straight to WASTED. You have 30 seconds for someone to get you up. While you\'re down, nothing can hurt you.',
     'To get a friend up, stand over them and hold the button the prompt shows for a few seconds. They get back up with half their health and everything they had, as if nothing happened.',

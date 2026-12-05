@@ -63,6 +63,7 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 /** @type {Check[]} */
 export const CHECKS = [
   { script: 'invites', engine: false },
+  { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad}.ts', 'src/client/arcade/screen.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
   { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
   // What a character held in a game, each released its own way (server/startOver.ts clearHoldings).
