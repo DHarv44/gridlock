@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Other devices no longer play for you', items: [
+    'With a flight stick, throttle, wheel or other controller plugged in beside your gamepad, your character no longer walks or fires on their own. The game only listens to a stick, trigger or button once it has actually moved or been let go since the device was plugged in.',
+    'With more than one gamepad, the one you last used is the one that plays.',
+  ] },
   { id: 349, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
     'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a dotted line along the streets from you to it, just like a car you\'ve called.',
     'The pin and the line go away once it hands your order over, or if the order is refunded.',
