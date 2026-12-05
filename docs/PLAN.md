@@ -610,6 +610,30 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **Drive through fences** (the user's ask, 2026-12-04): players can drive through fences. A car hitting
+  a fence at speed knocks that run down (panels and posts fall, with debris) instead of stopping dead, and
+  the car loses some speed and takes a little damage. Check which fences are solid today (yards, the zoo,
+  the airside fence, farm fences) and whether a few should stay solid (a prison or a heavy security fence).
+- **Locked cars, lockpicking and hot-wiring** (the user's ask, 2026-12-04): parked and driven cars can be
+  locked, and the dearer the car the likelier: the cheapest locked 35% of the time, the dearest 95%,
+  scaled by value between. Players can learn to pick locks and to hot-wire (a skill learned, not just
+  owned), and a lock pick gun is for sale. Today no car is ever locked. Open for planning: how a player
+  learns each skill (practice, the XP unlocks in xp.ts, a teacher), how long picking and hot-wiring take
+  and how they can fail, car alarms and witnesses calling the police, smashing a window as the crude way
+  in, and keys (an owner's car, a stolen key fob).
+- **O-Me: a cash-transfer app** (the user's ask, 2026-12-04): a phone app for sending money to other
+  players, in the style of the peer-to-payment apps but our own name (O-Me) and look. Pay a player
+  from your bank balance, request money from one, a feed of payments with a short note each. Today
+  the phone has no way to send cash. Open for planning: whether residents can be paid with it too,
+  limits, and whether the police can trace it (dirty money).
+- **First-person aim in any direction** (the user's ask, 2026-12-04): in first person, aiming is held to the
+  horizontal; the player should be able to aim anywhere, up and down too. The mouse already tips the view
+  (fpPitch); the aim, the shot and the hit check need the pitch as well (shots at people on stairs, roofs,
+  balconies, in cars below). Check how the server's shot and hit tests treat height first.
+- **Players revive players** (the user's ask, 2026-12-04; the user put it in sprint 3): any player can revive
+  another player, whether they're in the same crew or not. Today only paramedics revive, and only residents.
+  Decided by the user: a killed player goes down for a window before WASTED and is protected while down
+  (no further hit finishes them); the reviver gets no reward; in One Life a revive in time keeps the life.
 - **Minimap turns with the player** (the user's ask, 2026-12-04): by default the minimap rotates as the
   player changes direction (heading up). Add a setting to switch it back to a fixed north-up map. The full
   map stays as it is unless the user says otherwise.
@@ -1287,6 +1311,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     the boatyard (owned for good) and moored at your berth. Commercial fishing: nets, longlines and
     lobster pots worked from the bigger boats, the hold filling, back to sell at the fish market at
     the day's prices. Crews of players can work one boat together.
+  - **Shrimp boats** (the user's ask, 2026-12-04). Shrimp trawlers you can buy and shrimp for a living:
+    outrigger booms, nets dragged on the shrimp grounds, the catch sorted and iced in the hold, sold at
+    the dock by the pound. A boat of its own in slice 4 and a trade of its own in slice 5.
   - **Selling.** Fish to the market, the cannery or a restaurant; licenses and size limits (a
     warden checks), with illegal catches sold on the side.
   Nouns (species, gear, boats, waters, prices) in the pack; the verbs (bites, the fight, the hold,

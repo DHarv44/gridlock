@@ -238,6 +238,8 @@ export interface Pickup {
   street?: boolean;
   /** Fell off a dead player (their owner key): kept longer, and marked on their map till it's gone. */
   grave?: string;
+  /** Dropped by someone who'd bought it: picked up, it's still bought (bought gear is owned for good). */
+  bought?: true;
   /** A rig or backpack dropped with things in it: its grids' contents (game/items/gearSave.ts). */
   inside?: import('../../shared/packs').SavedPlaced[][];
 }
