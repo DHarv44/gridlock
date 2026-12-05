@@ -37,7 +37,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Done: merged into #315 (c51d9027) |
-| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | QA CODE OK + tester PASS on 49b5de1c. MERGE sent (PROTOCOL 49). Gates rc-1 |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Done #331 + #332 (36ef5b04, PROTOCOL 49, SAVE_VERSION 15). Tester staging check queued after compass-orders |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Done #327 (PROTOCOL 47; camps-look renumbers at merge) |
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Done #328 (2275d072, PROTOCOL 48). STAGING OK from QA and the tester. Goes to main with rc-1. Tester MINOR (credit height measured once) → fixes/front-credit merged 6e936068 (folded into #328, no new id), tester STAGING OK |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | Done #330 (f2dc00e0). Tester STAGING OK; QA's look folds into the rc-1 review |

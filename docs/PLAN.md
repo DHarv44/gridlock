@@ -484,6 +484,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
   home in Riverside" for both. Adding the street name would separate them. Rare.
+- **Older What's new entries that name inputs** (the integrator, 2026-12-04): #322 ("Tap or click a
+  number…") and an older one ("press Hitch"). Reword with the prompts clean-up.
 - **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
   ("First-person view (try it)") is pinned, so it's the first text every new player reads, and it
   names keys (backslash, W and S, A and D, the left button, Esc, the right stick). Do it first in the
