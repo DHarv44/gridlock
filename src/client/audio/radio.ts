@@ -10,6 +10,9 @@
 // first one ends, never seeked mid-song. If a changeover finds us more than a few seconds off the
 // broadcast, it waits (ahead) or starts the next track a little in (behind) to rejoin it.
 //
+// A setting (audio/radioDefault.ts) can have a car nobody's tuned come on to a station of your
+// choosing, or Off, instead of its own.
+//
 // Getting out fades the sound but keeps it running for a few seconds, so hopping into another car
 // on the same station carries straight on.
 //
@@ -25,6 +28,7 @@ import { onAir, type RadioListing, type StationList } from '../../shared/radioSc
 import { RadioClock } from './radioClock';
 import { RadioDisplay } from './radioDisplay';
 import { carStation, type Item, itemOf, srcOf } from './radioItems';
+import { radioDefault } from './radioDefault';
 
 const NONE: StationList = { songs: [], ads: [] };
 const FADE_S = 0.35;
@@ -77,6 +81,8 @@ export class Radio {
   quiet = false;
   /** The car's radio connected to the phone (true) or retuned away from it (false). */
   onPhone: (on: boolean) => void = () => {};
+  /** Into a car nobody's tuned, on your setting's station (audio/radioDefault.ts): to pass on. */
+  onPick: (station: number) => void = () => {};
   /** Snotify's song (title, artist), and whether the line is showing it. */
   private phoneNow: [string, string] | null = null;
   private phoneShown = false;
@@ -128,7 +134,14 @@ export class Radio {
       this.vehicle = vehicle;
       this.inVehicle = true;
       this.live = -1;
-      this.station = this.retuned.get(vehicle) ?? this.onAirFrom(carStation(vehicle, this.salt));
+      // A car nobody's tuned (that we know of) comes on to your setting's station, if you've set
+      // one: passed on as yours for getting in, which the server keeps only if it's still untuned.
+      const tuned = this.retuned.get(vehicle), pick = tuned === undefined ? radioDefault() : null;
+      if (pick !== null) {
+        this.station = pick < 0 ? -1 : this.onAirFrom(pick);
+        this.retuned.set(vehicle, this.station);
+        this.onPick(this.station);
+      } else this.station = tuned ?? this.onAirFrom(carStation(vehicle, this.salt));
       this.tune();
     } else if (!vehicle && this.inVehicle) {
       // Out of the car: Snotify, if it was playing (through the car or not), carries on from the phone.

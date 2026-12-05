@@ -1,6 +1,7 @@
 // Settings: audio, graphics and controls, saved where the game reads them (the same keys as the
 // pause menu's), so a change here is there in the next game and the other way round.
 import { VOLUME } from '../../audio/sound';
+import { RADIO_DEFAULT_ABOUT, RADIO_DEFAULT_LABEL, radioDefaultName, stepRadioDefault } from '../../audio/radioDefault';
 import { QUALITY_KEY } from '../../game/quality';
 import { PERFORMANCE_KEY } from '../../hud/performancePanel';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../../game/steerAssist';
@@ -43,6 +44,11 @@ export function settingsScreen(f: Front): Screen {
       return [
         volumeRow('Game volume', VOLUME.game, 'Everything you hear in the street: engines, guns, people, the city.', 'Audio'),
         volumeRow('Music volume', VOLUME.music, 'Car radios, Snotify, and music in clubs and bars.'),
+        {
+          // The station a car comes on to when you get in (audio/radioDefault.ts).
+          label: RADIO_DEFAULT_LABEL, value: radioDefaultName,
+          step: (d) => stepRadioDefault(d), detail: () => card(RADIO_DEFAULT_LABEL, [RADIO_DEFAULT_ABOUT]),
+        },
         {
           group: 'Graphics', label: 'Quality', value: () => QUALITIES[q].name,
           step: (d) => write(QUALITY_KEY, QUALITIES[(q + d + QUALITIES.length) % QUALITIES.length].id),

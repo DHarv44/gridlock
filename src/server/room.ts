@@ -677,6 +677,9 @@ export class Room {
         const station = Number(msg.station);
         // -1 off, a station, or RADIO.length: the phone's music (each rider's own; client/audio/radio.ts).
         if (!v || !Number.isInteger(station) || station < -1 || station > RADIO.length) break;
+        // A player's station for getting in (their setting) only tunes a car nobody's tuned yet;
+        // otherwise they're put back on the car's.
+        if (msg.unlessTuned && v.radio !== undefined) { pl.send({ t: 'radio', vid, station: v.radio } satisfies S2C); break; }
         v.radio = station;
         for (const o of w.players.values()) {
           if (o !== pl && w.peds.get(o.pid)?.vehicle === vid) o.send({ t: 'radio', vid, station } satisfies S2C);
