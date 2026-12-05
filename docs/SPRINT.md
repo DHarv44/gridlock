@@ -17,13 +17,14 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 0. FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
+- **Worker A:** 00. NOW, the user's ask: fixes/far-ground: at eye level the ground beyond the streamed chunks shows
+  the blue sea plane along the horizon; ground must read as ground to the horizon. 0. (done) FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
   on foot while the phone is closed (the mouse works as before #341). Opening the phone shows the cursor until
   it closes, and the arrow keys navigate the phone while it's open (READY 859b33db, merging). 0b. fixes/phone-scroll:
   long phone lists scroll (Sellow first; check every app); also straight to main. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
   walk away mid-match and come back; each turn has a 60 s clock and a timed-out turn is skipped, not the
   match; three missed turns in a row forfeit (the coordinator's default until the user says otherwise).
-  2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
+  1b. feature/radio-default (Small): a setting for the station a car plays when you get in, Off included. 2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
   connect" guard for triggers and sticks. 3. fixes/rover-unstick (Medium): finish the parked WIP (a332caca).
 - **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
   players made for the chase and first-person views (readable at eye level and at range, no ground rings);
@@ -35,7 +36,7 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
 - **Artist:** 1. feature/messy-camps (Small): camps scattered and messy, nothing lined up (tents and tarps at
   odd angles and spacing, uneven clusters, clutter between). 2. fixes/traffic-popin (Medium): cars spawn sooner
   and further out so fast drivers don't see them appear beside or behind; check the server's spawn ring and
-  the client's vehicle draw distance.
+  the client's vehicle draw distance. 3. feature/tank-seats (Small): a tank seats six (driver plus five), riders shown, out by the hatches.
 - **Tester:** plays each item when its builder is READY (Medium items in parallel with QA's code read).
   Play holds in a visible window.
 - **QA:** code reads for the Medium items; a short look on staging for each Small item after merge.
@@ -53,15 +54,17 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 
 | Item | Why it's in the sprint | Owner | State |
 |---|---|---|---|
-| Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | In test: 7fbfb4cd READY; tester, QA code read and perf guard in parallel |
-| Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | Started |
+| Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | Fixed (fa605025), carried by minimap-heading 0c94000c; tester PASS, perf PASS; QA and tester re-look |
+| Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | READY 1d8ce9ad (card tables too; protocol 51); QA code read and tester in parallel |
 | Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | Queued after the camps |
-| Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | Started |
+| Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | On staging as #344 (f52a4704); QA and tester staging look |
 | Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
 | Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
-| Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | Queued after finding players |
-| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Queued after the minimap (plan first) |
-| A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | Real; fixed (6b57a816), merging; a new inventory check covers it |
+| Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | READY 0c94000c (with find-players); QA and tester re-look |
+| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Plan approved with the user's decisions; building |
+| Default radio station setting (Off included) | The user put it in this sprint | Worker A | Queued after the bar games fixes |
+| Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
+| A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 
 ## Sprint 2 (closed 2026-12-04: rc-2 on main b50ca8f8)

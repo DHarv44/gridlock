@@ -9,6 +9,14 @@ export const CHANGELOG: ChangeEntry[] = [
     'Driving fast, the cars on the road ahead are already there. New traffic comes in farther down the street you\'re headed for, out of sight, so you meet it instead of watching it appear beside or behind you.',
     'Parked cars, cars left on the street and the zoo\'s animals are already in place when you come within sight of them, even down a cross street you\'re passing.',
   ] },
+  { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
+    'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
+    'Carts, bags, crates and spare mattresses are piled between the shelters and spill out between the spots, and more bottles lie around. There\'s still a clear way down the middle of the alley.',
+  ] },
+  { id: 343, date: '2026-12-04', title: 'Dropped gear stays bought', items: [
+    'Something you bought is still yours for good after you drop it and pick it back up. Before, dropping a bought gun or item turned it into a found one, so a death or a bust could take it.',
+    'When a Swiftbox robot arrives and you don\'t have room for your order, it now says so in those words.',
+  ] },
   { id: 342, date: '2026-12-04', title: 'Front doors open inward', items: [
     'A building\'s front door now always opens into the building. Before, when someone walked out, two big wooden doors could swing out through the wall beside the front door.',
   ] },
