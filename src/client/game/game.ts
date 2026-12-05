@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { type BuyKind, EK, type GearView, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { type BuyKind, EK, type GearView, type InputMsg, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -83,6 +83,7 @@ import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
 import { PerformancePanel } from '../hud/performancePanel';
+import { OnFire } from '../hud/onFire';
 import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
 import { Input } from './input';
@@ -159,6 +160,7 @@ export class Game {
   private touchLabel: string | null = null;
   private predict: Predictor;
   private hud = new Hud();
+  private onFire = new OnFire(this.hud.root);
   private inspector = new InspectionPanel();
   private performancePanel = new PerformancePanel(this.hud.root);
   private net = new NetStats();
@@ -1069,6 +1071,7 @@ export class Game {
     if (!you || !own || !disp) return;
     const seen = you.wl > 0;
     this.hud.update(you, clock, seen);
+    this.onFire.set(you.mode !== Mode.Dead && !!((this.store.all.get(you.pid)?.data[6] ?? 0) & PF.burning));
     // Radar, place lookup and menu refresh don't need full frame rate.
     if ((this.hudFrame = (this.hudFrame + 1) % 2) !== 0) return;
     const spot = this.interact.find(own.x, own.y, you);
