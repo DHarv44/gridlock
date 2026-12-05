@@ -15,13 +15,16 @@ import type { World } from '../world';
 
 export interface DamageOpts { fire?: boolean; blast?: boolean; melee?: boolean; vehicle?: boolean }
 
+/** The share of fire damage armor takes (the rest burns through to health). */
+const FIRE_ARMOR = 0.5;
+
 export function damagePed(w: World, v: Ped, amount: number, attackerId: number, opts: DamageOpts = {}): void {
   if (v.dead || amount <= 0 || v.player?.god) return;
   const attacker = attackerId ? w.peds.get(attackerId) : undefined;
   // Friendly fire off (the host's setting): nothing one player does harms another.
   if (!w.settings.friendlyFire && v.player && attacker?.player && attacker !== v) return;
-  if (v.armor > 0 && !opts.fire) {
-    const a = Math.min(v.armor, amount);
+  if (v.armor > 0) {
+    const a = Math.min(v.armor, opts.fire ? amount * FIRE_ARMOR : amount);
     v.armor -= a;
     amount -= a;
   }
