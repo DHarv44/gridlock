@@ -1,7 +1,8 @@
 // Streams ground chunks (canvas textures on planes, bent over the land in open country) around
 // the camera. A chunk takes 10-20 ms to paint and shape, too long for one frame: one coming into
 // the margin round the view is built as a job spread over frames, a few milliseconds each; only a
-// chunk already on screen (arriving, a jump across the map) is built at once.
+// chunk already on screen (arriving, a jump across the map) is built at once. At eye level the view
+// runs on to the fog: coarse chunks out along it after those, and plain ground under them all.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
 import { LAND0, LAND1, MAP_SIZE } from '../../shared/world/cityTypes';
@@ -14,6 +15,7 @@ import { streetGround } from './streetGround';
 import { KERB_H, raisedPavements } from '../../shared/world/pavement';
 import { groundSheen, groundWet, withGroundDetail } from './groundDetail';
 import { strataOf, terrainGeo, terrainMaterial } from './terrainMesh';
+import { atEyeLevel, eyeCamera } from './eyeLevel';
 
 /** `brush`: its bushes (brush.ts), built and dropped with it. */
 interface Chunk { mesh: THREE.Mesh; tex: THREE.CanvasTexture; used: number; brush: THREE.InstancedMesh[] }
@@ -26,6 +28,12 @@ const URGENT_PER_FRAME = 3;
 const BUILD_BUDGET_MS = 3;
 /** The margin the camera's view rect has round what's on screen (render/camera.ts viewRect). */
 const VIEW_MARGIN = 40;
+/** At eye level, the ground out along the view: pixels per meter of a far chunk (it's sharpened once
+ *  it's near), and the farthest it's streamed (m; past it, deep in the fog, the plain ground under
+ *  the chunks: each far chunk's a draw call, about 0.5 ms a frame for the 36 or so out to 500 m). */
+const FAR_PX = 1;
+const FAR_MAX = 500;
+const eyeAt = new THREE.Vector3(), eyeDir = new THREE.Vector3();
 const N = Math.ceil(MAP_SIZE / CHUNK);
 
 /** A chunk being built over frames. */
@@ -105,19 +113,24 @@ export class Ground {
       while (!steps.next().done) { /* all of it, this frame */ }
       urgent++;
     }
-    // In the margin: the job, a few milliseconds a frame; the nearest missing chunk next.
+    // At eye level, the ground out along the view to the fog, coarse (refined once it's near).
+    const far = this.farTiles(i0, i1, j0, j1);
+    const farKeys = new Set(far.map(([i, j]) => j * N + i));
+    // In the margin: the job, a few milliseconds a frame; the nearest missing chunk next, then the
+    // nearest missing far out along the view, then a near one sharpened.
     if (this.job) {
       const i = this.job.k % N, j = Math.floor(this.job.k / N);
-      if (i < i0 || i > i1 || j < j0 || j > j1) this.job = null;
+      if ((i < i0 || i > i1 || j < j0 || j > j1) && !farKeys.has(this.job.k)) this.job = null;
     }
     const t0 = performance.now();
     while (performance.now() - t0 < BUILD_BUDGET_MS) {
       if (!this.job) {
         const next = missing.find(([i, j]) => !this.chunks.has(j * N + i));
-        const tile = next ?? previews[0];
+        const out = next ? undefined : far.find(([i, j]) => !this.chunks.has(j * N + i));
+        const tile = next ?? out ?? previews[0];
         if (!tile) break;
         const [i, j] = tile;
-        this.job = { k: j * N + i, steps: next ? this.build(i, j, GROUND_PX) : this.refine(i, j) };
+        this.job = { k: j * N + i, steps: next ? this.build(i, j, GROUND_PX) : out ? this.build(i, j, FAR_PX) : this.refine(i, j) };
       }
       if (this.job.steps.next().done) {
         this.job = null;
@@ -125,6 +138,38 @@ export class Ground {
       }
     }
     this.evict();
+  }
+
+  /** At eye level (chase and first person, eyeLevel.ts) the view runs far past the camera's rect
+   *  round its feet: the chunks out along it to the fog (or FAR_MAX), clamped to the map, outside the
+   *  rect, nearest first. Those already built are kept (used this frame). Looking down: none. */
+  private farTiles(i0: number, i1: number, j0: number, j1: number): [number, number, number][] {
+    const cam = atEyeLevel() ? eyeCamera() : null;
+    if (!(cam instanceof THREE.PerspectiveCamera)) return [];
+    cam.getWorldPosition(eyeAt);
+    cam.getWorldDirection(eyeDir);
+    const fx = eyeDir.x, fy = eyeDir.z, fl = Math.hypot(fx, fy);
+    if (fl < 1e-3) return [];
+    const fog = this.scene.fog as THREE.Fog | null;
+    const reach = Math.min(FAR_MAX, fog?.far ?? FAR_MAX, cam.far);
+    // Half the view across, and a chunk's own half-diagonal either side of it.
+    const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect), r = CHUNK * 0.71;
+    const ex = eyeAt.x, ey = eyeAt.z, out: [number, number, number][] = [];
+    const a0 = Math.max(0, Math.floor((ex - reach) / CHUNK)), a1 = Math.min(N - 1, Math.floor((ex + reach) / CHUNK));
+    const b0 = Math.max(0, Math.floor((ey - reach) / CHUNK)), b1 = Math.min(N - 1, Math.floor((ey + reach) / CHUNK));
+    for (let j = b0; j <= b1; j++) {
+      for (let i = a0; i <= a1; i++) {
+        if (i >= i0 && i <= i1 && j >= j0 && j <= j1) continue;
+        const dx = (i + 0.5) * CHUNK - ex, dy = (j + 0.5) * CHUNK - ey, d = Math.hypot(dx, dy);
+        if (d > reach + r) continue;
+        const off = Math.acos(THREE.MathUtils.clamp((dx * fx + dy * fy) / (d * fl), -1, 1));
+        if (d > r && off > half + Math.asin(Math.min(1, r / d))) continue;
+        const c = this.chunks.get(j * N + i);
+        if (c) c.used = this.frame;
+        out.push([i, j, d]);
+      }
+    }
+    return out.sort((a, b) => a[2] - b[2]);
   }
 
   /** Whole-resolution ground under a view away from the camera's (hud listing photos), one chunk a

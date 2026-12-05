@@ -7,6 +7,7 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-04', title: 'Ground all the way to the horizon', items: [
     'At street level, the far end of a long street no longer shows a strip of dark blue sea along the horizon. The land now reads as ground all the way out.',
+    'In chase and first person, the ground ahead of you loads out to about 500 meters, nearest first, so the streets and lots you\'re looking down are drawn in the distance too.',
   ] },
   { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
     'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
