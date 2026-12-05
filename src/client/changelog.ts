@@ -5,9 +5,6 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'The title menu follows your screen', items: [
-    'Turning a phone, or resizing the window, on the title screen moves the menu clear of your character\'s name and record straight away, without a reload.',
-  ] },
   { id: 330, date: '2026-12-04', title: 'No more stuck loading screen', items: [
     'If the game is updated while you sit on the title screen, joining no longer hangs on the loading screen. The page reloads once and offers the same game again.',
     'If the city behind the menus fails to load, the menus carry on over black and the game builds the city when you join.',
