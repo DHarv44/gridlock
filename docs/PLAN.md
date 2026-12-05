@@ -607,6 +607,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
     6e936068 (run 47452766680) found six that fail. They are out of `npm test` until fixed, so CI
     stays green; put each one back in package.json's `test` list in the change that fixes it.
     (persistence.ts was fixed by perf/saves-off-tick, changelog 333, and is back in `npm test`.)
+    - scripts/burnout.ts and scripts/stalker.ts: timing-sensitive under load (wall-clock in the
+      sim); Worker A is making them deterministic. They failed CI on staging b82570cb (run
+      47461820302: "after the fire it drives straight", "the bum is left be") and fail now and
+      then locally when several run at once (burnout also before the safety-net merge). Out of
+      `npm test` by the user's call until they're deterministic.
     - `scripts/universe.ts redrock shop-staff`: an `assert.strictEqual` expects 394, so the
       western's shop staff count or a hard-coded place id no longer matches its city.
     - scripts/heavy-tow.ts "inside of turn": the loaded bus swings into the queued sedan and the
