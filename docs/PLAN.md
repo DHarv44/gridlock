@@ -610,6 +610,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **O-Me: a cash-transfer app** (the user's ask, 2026-12-04): a phone app for sending money to other
+  players, in the style of the peer-to-payment apps but our own name (O-Me) and look. Pay a player
+  from your bank balance, request money from one, a feed of payments with a short note each. Today
+  the phone has no way to send cash. Open for planning: whether residents can be paid with it too,
+  limits, and whether the police can trace it (dirty money).
 - **First-person aim in any direction** (the user's ask, 2026-12-04): in first person, aiming is held to the
   horizontal; the player should be able to aim anywhere, up and down too. The mouse already tips the view
   (fpPitch); the aim, the shot and the hit check need the pitch as well (shots at people on stairs, roofs,
