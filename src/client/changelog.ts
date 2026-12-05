@@ -5,13 +5,18 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'Get your friends back up', items: [
+  { id: 0, date: '2026-12-05', title: 'Get your friends back up', items: [
     'When you\'re killed, you go down instead of straight to WASTED. You have 30 seconds for someone to get you up. While you\'re down, nothing can hurt you.',
     'To get a friend up, stand over them and hold the button the prompt shows for a few seconds. They get back up with half their health and everything they had, as if nothing happened.',
     'A paramedic already nearby can get you up too, for the hospital fee.',
     'If nobody comes in time, or you choose to give up, it\'s WASTED as before: you drop some cash and what you found, and you respawn. If you drown, there\'s no waiting.',
-    'Players who are down have a red cross on their marker, the map and the radar.',
+    'Players who are down have a red cross on their marker, the map and the radar, and "Down" next to their name.',
+    'Whoever puts a player down gets the kill only if that player ends up WASTED. Getting someone up and downing them again doesn\'t count twice.',
     'On a One Life character, getting back up in time keeps your life. Only WASTED ends it.',
+  ] },
+  { id: 349, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
+    'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a dotted line along the streets from you to it, just like a car you\'ve called.',
+    'The pin and the line go away once it hands your order over, or if the order is refunded.',
   ] },
   { id: 348, date: '2026-12-05', title: 'The radar turns with you', items: [
     'The radar now turns as you do, on foot or driving, so the way you\'re going is always at the top. On foot it follows the way you walk or run, not where you aim, and holds still while you stand. An N on its edge shows where north is.',
@@ -30,8 +35,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'Every app opens at the top of its list, and a Sellow listing opens at the top of its page.',
   ] },
   { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
-    'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
-    'Carts, bags, crates and spare mattresses are piled between the shelters and spill out between the spots, and more bottles lie around. There\'s still a clear way down the middle of the alley.',
+    'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, spaced unevenly in clumps and gaps, some by the walls and some scattered out into the alley instead of two neat rows.',
+    'Carts, bags, crates and spare mattresses are heaped wherever there\'s room, often in little clusters, and more bottles lie around.',
+    'A winding path through each camp always stays clear, and every spot has a clear way out to it, so the people living there never get stuck coming home or heading out.',
   ] },
   { id: 343, date: '2026-12-04', title: 'Dropped gear stays bought', items: [
     'Something you bought is still yours for good after you drop it and pick it back up. Before, dropping a bought gun or item turned it into a found one, so a death or a bust could take it.',

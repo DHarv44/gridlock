@@ -70,6 +70,12 @@ const robot = newRobot(first);
 const far = robot ? Math.hypot(robot.body.x - me.body.x, robot.body.y - me.body.y) : 0;
 check(!!robot && far >= 50, `a robot rolls out of sight with it (${far.toFixed(0)} m off)`);
 
+/** Where your last snapshot puts your order's robot on your map (YouState.oc), if anywhere. */
+const onMap = () => { const s = [...sent].reverse().find((m) => m.startsWith('{"t":"s"')); return s ? (JSON.parse(s).you?.oc as [number, number] | undefined) : undefined; };
+tick(1);
+const shown = onMap();
+check(!!robot && !!shown && Math.hypot(shown[0] - robot.body.x, shown[1] - robot.body.y) < 3, `on its way, it's on your map (${shown?.join(', ')})`);
+
 // Partway there, you step along the street: it keeps after you.
 let t = 0;
 for (; t < 240 && has(item) === before; t += 5) {
@@ -82,6 +88,8 @@ for (; t < 240 && has(item) === before; t += 5) {
 }
 check(has(item) === before + 1, `it finds you and hands it over, bought (${t} s)`);
 check(!!robot && roverCargo(robot) === undefined && !robot.persistent, 'its lid is empty after, and it\'s an ordinary robot again');
+tick(1);
+check(!onMap(), 'handed over, it\'s off your map');
 
 /** The app's told an order is out (with its robot's name), or that it's over (''). */
 const told = (robot: string) => sent.some((m) => m.includes('"t":"orderOut"') && m.includes(`"robot":"${robot}"`));
@@ -105,6 +113,7 @@ if (second) {
   smash(second, thief.id);
   tick(4);
   check(pl.cash + pl.bank === 200 && texted('refunded') && told(''), `robbed on the way: texted and refunded ($${pl.cash + pl.bank})`);
+  check(!onMap(), 'refunded, it\'s off your map');
 } else check(false, 'a second robot on its way');
 
 // Its lid broken open by the one who ordered it: they've got it, so no refund.
