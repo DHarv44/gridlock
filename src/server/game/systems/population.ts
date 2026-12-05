@@ -17,7 +17,7 @@ import type { World } from '../world';
 import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/world/gangTurf';
 import { laneSpawn, pedSpawn } from './spawnPoints';
 import { inSight, SIGHT } from './sightLines';
-import { LET_GO, LOAD_IN, type Point, Watch } from './streamIn';
+import { HOLD_S, LET_GO, LOAD_IN, type Point, Watch } from './streamIn';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking, parkable } from '../householdParking';
 import { ServiceRoster, emergencyBehaviour, staffDuty } from '../serviceRoster';
@@ -62,6 +62,9 @@ export class Population {
   private spotBuckets = new Map<number, number[]>();
   /** The bays parked() looked after last time. */
   private watched = new Set<number>();
+  /** When a bay's car was last within the despawn ring of a player (or the point ahead of one) or
+   *  seen down the street (world time). */
+  private seenAt = new Map<number, number>();
   /** parked()'s per-bay scratch: each bay's squared distance to the nearest center, valid where
    *  its stamp is this pass's; each bay's registry slot; 1 where nothing's ever made unless a
    *  car's registered there (an impound, a household's bay, a roll that came up empty), 2 where
@@ -384,15 +387,15 @@ export class Population {
     }
   }
 
-  /** Parked cars round every player and ahead of a fast one (out to `preload`), and down the street
-   *  where they can see (out to LOAD_IN), kept to the despawn ring, or `retain` while seen; not
-   *  behind a fast driver (streamIn.ts). */
+  /** Parked cars round every player and ahead of a fast one getting somewhere (out to `preload`),
+   *  and down the street where they can see (out to LOAD_IN), kept to the despawn ring, or `retain`
+   *  while seen and for HOLD_S after; not behind a fast driver (streamIn.ts). */
   private parked(watch: Watch): void {
     const w = this.w;
     // Bucket membership is only a broad phase. Use actual ground distance to
     // every observer to decide preload priority and when to release a vehicle.
     const preload = RULES.spawnRadius[1], retain = Math.max(RULES.despawnRadius, LET_GO);
-    const centers: Point[] = [...watch.ahead.values()];
+    const centers: Point[] = [...watch.ahead].filter(([pid]) => watch.leading.has(pid)).map(([, a]) => a);
     for (const pl of w.players.values()) {
       const p = w.peds.get(pl.pid);
       if (p) { const at = w.pedPos(p); centers.push(groundOf(at.x, at.y)); }
@@ -413,15 +416,23 @@ export class Population {
     const distanceOf = (si: number) => (stamp[si] === pass ? d2[si] : undefined);
     const release = (si: number, vid: number) => {
       this.spotState.delete(si);
+      this.seenAt.delete(si);
       const v = w.vehicles.get(vid);
       if (v && v.spot === si && !v.seats.some(Boolean) && !v.persistent && !v.owner) removeVehicle(w, v, true);
     };
     const fringe: [number, number][] = [];
+    // Seen down the street, or within HOLD_S of being seen or within the despawn ring (streamIn.ts).
+    const kept = (si: number, x: number, y: number) => {
+      if (watch.seen(x, y, LET_GO)) { this.seenAt.set(si, w.time); return true; }
+      return w.time - (this.seenAt.get(si) ?? -Infinity) < HOLD_S;
+    };
     for (const [si, vid] of this.spotState) {
       const d = distanceOf(si), bay = w.city.parking[si];
-      // A car in it: past the despawn ring only while a player sees it down the street; behind a
-      // fast driver, out of sight, sooner (streamIn.ts). (One rolled empty has nothing to see.)
-      if (d === undefined || (vid && (watch.behind(bay.x, bay.y) || (d > RULES.despawnRadius ** 2 && !watch.seen(bay.x, bay.y, LET_GO))))) release(si, vid);
+      if (vid && d !== undefined && d <= RULES.despawnRadius ** 2) this.seenAt.set(si, w.time);
+      // A car in it: past the despawn ring only while a player sees it down the street (or saw it
+      // a moment ago); behind a fast driver, out of sight, sooner (streamIn.ts). (One rolled empty
+      // has nothing to see.)
+      if (d === undefined || (vid && (watch.behind(bay.x, bay.y) || (d > RULES.despawnRadius ** 2 && !kept(si, bay.x, bay.y))))) release(si, vid);
       else if (vid && d > preload ** 2) {
         const v = w.vehicles.get(vid);
         if (v?.spot === si && !v.seats.some(Boolean) && !v.persistent && !v.owner) fringe.push([si, vid]);
