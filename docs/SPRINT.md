@@ -28,7 +28,8 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
 - **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
   players made for the chase and first-person views (readable at eye level and at range, no ground rings);
   click a player on the map to set a waypoint that follows them. 2. feature/minimap-heading (Small): the
-  minimap turns with the player by default (heading up), with a setting for north-up. 3. fixes/bought-flag (Small): a dropped
+  minimap turns with the player by default (heading up), with a setting for north-up. 3. feature/player-revive (Medium/Large; a short plan to the coordinator
+  first): any player can revive another player, crewed or not. 4. fixes/bought-flag (Small): a dropped
   bought item keeps "bought" when picked back up; check whether it's real first. Fold in the Swiftbox
   "pockets are full" wording ("you don't have room for it").
 - **Artist:** 1. feature/messy-camps (Small): camps scattered and messy, nothing lined up (tents and tarps at
@@ -59,6 +60,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
 | Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
 | Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | Queued after finding players |
+| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Queued after the minimap (plan first) |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | Queued (check first) |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 
