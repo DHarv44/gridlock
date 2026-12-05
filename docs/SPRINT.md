@@ -44,12 +44,14 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | Done #329 (f416ba6d). Staging check by the tester and QA |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | Tester PASS (nothing lost on quit, Ctrl+C, double Ctrl+C or kill; no hitch on the hour). QA CHANGES: line endings, Railway shutdown window, a save can mix moments, + 2 small. Worker B after camps |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels; now also holds the save-wipe fix | Worker B | Tester PASS and perf PASS on a1210dea (worst save tick 245 → 23 ms on an aged room). Worker B: QA's 5 must-fixes + persist→saveSoon + the corrupt-save fix (the user approved it before rc-1: never overwrite an unreadable save, keep a .bak). Then the tester and QA re-check (Large). Gates rc-1 |
+| Server safety net (fixes/server-safety-net) | The user approved it before rc-1: one bad message, address or console word can crash the server or a room (code review 1a) | Worker A | To do, first in Worker A's queue. Medium. Gates rc-1. Rate limits, room cap and cheat access stay in the backlog |
+| Perf guard yields between ticks (perf/tools-yield) | rc-1's guard run gave invalid save numbers: the async save never landed | Performance | To do, after the street-props A/B. Small, tools only |
 | Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | QA PASS on 7d1f3cd (nice-to-haves to the backlog). Waiting on the perf A/B; then MERGE |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
-| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
+| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | To do, once camps-look, server-safety-net and saves-off-tick land |
 
 ## Parked for sprint 2
 
