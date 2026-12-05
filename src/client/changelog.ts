@@ -5,6 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 348, date: '2026-12-05', title: 'The radar turns with you', items: [
+    'The radar now turns as you do, on foot or driving, so the way you\'re going is always at the top. On foot it follows the way you walk or run, not where you aim, and holds still while you stand. An N on its edge shows where north is.',
+    'Prefer north at the top? Turn off "Radar turns with you" in Settings. The big map always has north at the top.',
+  ] },
+  { id: 347, date: '2026-12-05', title: 'Find your friends', items: [
+    'Other players are bigger on the map and the radar.',
+    'Pick a player on the map and your waypoint follows them wherever they go. Click or tap them, or with a controller put the crosshair on them and select. Pick them again to stop following.',
+    'In first person and the chase view, every player has a marker over their head with their name and how far away they are, easy to read up close or across town. When they\'re out of view, even behind you, it sits at the edge of the screen and points the way to turn.',
+  ] },
   { id: 346, date: '2026-12-04', title: 'Blocky people are back', items: [
     'People are built from plain blocks again, the way they looked before the rounded heads and tapered limbs. Outfits, colors, hair and poses are unchanged.',
   ] },
