@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 350, date: '2026-12-05', title: 'Ground all the way to the horizon', items: [
+    'At street level, the far end of a long street no longer shows a strip of dark blue sea along the horizon. The land now reads as ground all the way out.',
+    'In chase and first person, the ground ahead of you loads out to about 500 meters, nearest first, so the streets and lots you\'re looking down are drawn in the distance too.',
+  ] },
   { id: 349, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
     'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a line of dots along the streets from you to it, the way a car you\'ve called shows. The dots and the green are easy to tell apart from a job\'s yellow dashed route.',
     'The pin and the line go away once it hands your order over, or if the order is refunded.',
