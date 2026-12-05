@@ -588,7 +588,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
   should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
   the markers still work the top-down way. They need markers made for those views, readable at eye level
-  and at a distance (in-world, no ground rings).
+  and at a distance (in-world, no ground rings). (3) Click a player on the map to set a waypoint that
+  follows that player around.
 - **Mouse cursor on foot, so keyboard-and-mouse players can use the phone** (the user's ask, 2026-12-04;
   the user put it in sprint 2): today a keyboard-and-mouse player on foot can't work the phone because the cursor is
   locked away. Give the cursor back while running around so the phone can be clicked. Keep the GTA2 feel:
