@@ -610,6 +610,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **Homeless camps look too organized** (the user's ask, 2026-12-04): the camps under the L read as neat
+  rows. Make them messy: tents and tarps at odd angles and spacing, uneven clusters, clutter spilling
+  between them (carts, bags, crates, bedding), nothing lined up.
 - **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
   should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
   the markers still work the top-down way. They need markers made for those views, readable at eye level
