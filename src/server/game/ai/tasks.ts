@@ -116,6 +116,10 @@ export function wander(w: World, p: Ped, dt: number): void {
 
 export function standAt(w: World, p: Ped, dt: number): void {
   const post = p.ai!.post;
+  // Through the points on the way there first, each passed once it's near (no stopping at them).
+  while (post?.via?.length && dist(p.body.x, p.body.y, post.via[0].x, post.via[0].y) < VIA_REACHED) post.via.shift();
+  const via = post?.via?.[0];
+  if (via) { moveToward(w, p, via.x, via.y, post!.run ? p.spec.runSpeed : p.spec.walkSpeed, dt); return; }
   // A spot with a pose (a dancer's), or marked exact, is walked right onto; any other, near enough.
   const d = post ? dist(p.body.x, p.body.y, post.x, post.y) : 0;
   if (post && d > (post.pose || post.exact ? 0.3 : 1)) {
@@ -141,6 +145,8 @@ export function standAt(w: World, p: Ped, dt: number): void {
 /** How far someone you're talking with can wander before a posted person turns back to their work
  *  (the same as a chat's: brain.ts 'chat'). */
 const HEED_REACH = 6;
+/** How near (m) a point on the way to a post counts as passed. */
+const VIA_REACHED = 0.8;
 
 export function flee(w: World, p: Ped, dt: number): boolean {
   const ai = p.ai!;
