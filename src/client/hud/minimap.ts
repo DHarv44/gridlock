@@ -99,14 +99,14 @@ export class Minimap {
       return d > m ? [size / 2 + (dx / d) * m, size / 2 + (dy / d) * m] as const : [px, py] as const;
     };
     // Road routes: the job's in the objective's yellow, each waypoint's (yours, and those of whoever
-    // rides with you) in its owner's color.
-    for (const [r, color] of [[jobRoute, JOB_COLOR] as const, ...marks.map((m) => [m.route, m.color] as const)]) {
+    // rides with you) in its owner's color; a mark's `dots` in short dots.
+    for (const [r, color, dots] of [[jobRoute, JOB_COLOR, false] as const, ...marks.map((m) => [m.route, m.color, !!m.dots] as const)]) {
       if (r.length < 2) continue;
       ctx.beginPath();
       r.forEach((p, i) => { const [px, py] = to(p.x, p.y); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke();
-      ctx.setLineDash([7, 5]); ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke();
+      ctx.setLineDash(dots ? [0.1, 5.5] : [7, 5]); ctx.lineWidth = dots ? 3.4 : 2.5; ctx.strokeStyle = color; ctx.stroke();
       ctx.setLineDash([]);
     }
     const off = (px: number, py: number) => px < -6 || py < -6 || px > size + 6 || py > size + 6;

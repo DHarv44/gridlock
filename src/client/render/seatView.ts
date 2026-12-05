@@ -7,6 +7,7 @@
 // running underneath: the view blends from wherever it has the camera to your eyes and back, so
 // leaving it lands exactly where top-down play picks up.
 import * as THREE from 'three';
+import { fovZoom } from '../game/viewSettings';
 import { SCOPE_ZOOM } from './camera';
 
 /** How long the camera takes to come down to your eyes, and back up (s). */
@@ -148,7 +149,9 @@ export class SeatView {
     this.cam.near = THREE.MathUtils.lerp(this.near, NEAR, s * s);
     // In your eyes a fitted optic magnifies more the further its top-down zoom closes in (render/camera.ts).
     const mag = chase ? SHOULDER_ZOOM : (1 + AIM_ZOOM) * (this.optic ? (SCOPE_ZOOM / this.optic) ** 2 : 1) - 1;
-    this.cam.zoom = THREE.MathUtils.lerp(1, this.spot.wide ?? 1, s) * (1 + mag * this.aim * s);
+    // In your eyes, the field of view you chose (game/viewSettings.ts); a seat's lens opens out from it.
+    const lens = (this.spot.wide ?? 1) * (chase ? 1 : fovZoom());
+    this.cam.zoom = THREE.MathUtils.lerp(1, lens, s) * (1 + mag * this.aim * s);
     this.cam.updateProjectionMatrix();
   }
 

@@ -9,6 +9,8 @@ import type { Input } from '../game/input';
 import type { QualityGovernor } from '../game/quality';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../game/steerAssist';
 import { compassPrefs, compassRows } from '../game/compassSettings';
+import { CHASE_ZOOM, TOP_ZOOM } from '../game/cameraZoom';
+import { setInvert, VIEW_ABOUT, viewPrefs, viewSlider, viewSliders } from '../game/viewSettings';
 import { RADAR_ABOUT, RADAR_LABEL, radarNorthUp, setRadarNorthUp } from '../game/radarSettings';
 import type { Quality } from '../render/scene';
 import { openControls } from './controlsScreen';
@@ -100,8 +102,16 @@ export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
       ] };
       case 'character': return { html: characterHtml(d), rows: [] };
       case 'settings': return {
-        html: `<div class="mm-group">Volume</div>${slider('vol-game', 'Game', game)}${slider('vol-music', 'Music', music)}`,
+        html: `<div class="mm-group">Volume</div>${slider('vol-game', 'Game', game)}${slider('vol-music', 'Music', music)}`
+          + `<div class="mm-group">View and look</div>${viewSliders()}`,
         rows: [
+          // (No group: these go on under the sliders' View and look heading.)
+          { name: `Invert up and down · ${viewPrefs().invert ? 'On' : 'Off'}`, sub: VIEW_ABOUT.invert,
+            onClick: () => { setInvert(!viewPrefs().invert); menu.refresh(); } },
+          { name: `Chase camera distance · ${CHASE_ZOOM.label()}`, sub: CHASE_ZOOM.about(),
+            onClick: () => { CHASE_ZOOM.step(); menu.refresh(); } },
+          { name: `Top camera height · ${TOP_ZOOM.label()}`, sub: TOP_ZOOM.about(),
+            onClick: () => { TOP_ZOOM.step(); menu.refresh(); } },
           ...LEVELS.map((l) => ({ name: `${l.label}${quality.current === l.q ? '  ✓' : ''}`, sub: l.sub, group: 'Graphics', onClick: () => quality.choose(l.q) })),
           { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics', onClick: () => d.performance.toggle() },
           { name: 'Steer assist in every view ' + (assistEveryView() ? '· On' : '· Off'), sub: STEER_ASSIST_ABOUT, group: 'Driving',
@@ -130,10 +140,12 @@ export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
   // Delegated so it survives the menu re-rendering.
   menu.el.oninput = (e) => {
     const t = e.target as HTMLInputElement;
+    // The view's sliders are live (game/viewSettings.ts): the field of view changes as you drag.
+    const view = viewSlider(t.id, Number(t.value));
     if (t.id === 'vol-game') sound.setGame(Number(t.value));
     else if (t.id === 'vol-music') sound.setMusic(Number(t.value));
-    else return;
+    else if (view === null) return;
     const n = menu.el.querySelector(`#${t.id}-n`);
-    if (n) n.textContent = t.value;
+    if (n) n.textContent = view ?? t.value;
   };
 }
