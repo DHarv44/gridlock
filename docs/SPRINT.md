@@ -17,16 +17,11 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 000. NOW, the user's ask: fixes/blocky-peds: roll the rounded Blender body forms (b8f410ec)
-  back to plain box pieces; straight to main. Then phone-scroll's wheel/touch check. 00. (READY) NOW, the user's ask: fixes/far-ground: at eye level the ground beyond the streamed chunks shows
-  the blue sea plane along the horizon; ground must read as ground to the horizon. 0. (done) FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
-  on foot while the phone is closed (the mouse works as before #341). Opening the phone shows the cursor until
-  it closes, and the arrow keys navigate the phone while it's open (READY 859b33db, merging). 0b. fixes/phone-scroll:
-  long phone lists scroll (Sellow first; check every app); also straight to main. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
-  walk away mid-match and come back; each turn has a 60 s clock and a timed-out turn is skipped, not the
-  match; three missed turns in a row forfeit (the coordinator's default until the user says otherwise).
-  1a. feature/chase-zoom (Small): zoom the chase camera in and out (wheel; a pad equivalent), remembered per device; the wheel scrolls the phone while it's open. 1a2. feature/view-settings (Small): a first-person field of view slider and mouse sensitivity settings (look, aim, invert vertical, pad look). (radio-default moved to the artist.) 2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
-  connect" guard for triggers and sticks. 3. fixes/rover-unstick (Medium): finish the parked WIP (a332caca).
+- **Worker A:** 1. fixes/far-ground perf fixes (the user's urgent ask): evict/cap far chunks; draw the far ring as
+  one mesh so the 12.5 K objects guard passes. 2. chase-zoom: the wheel never switches weapons (the user's call);
+  chase = distance, top view = height, first person = nothing; merged up into view-settings (FOV slider + mouse
+  sensitivity, READY b008b0b8), one READY. 3. bar-step-away fixes batch (QA's two must-fixes, the tester's two
+  findings, card-table countdown). 4. fixes/stray-gamepads. 5. fixes/rover-unstick (a332caca).
 - **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
   players made for the chase and first-person views (readable at eye level and at range, no ground rings);
   click a player on the map to set a waypoint that follows them. 2. feature/minimap-heading (Small): the
