@@ -23,7 +23,7 @@ import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 import { callOut, cheat, cheatsOpen, endPoker, type PokerGame, pokerMove, shoot, startPoker, tickPoker } from './cardPoker';
 import { friendGameOn } from './cardInvites';
-import { comeBackCard, REACH, stepAwayCard, tickAway } from './cardAway';
+import { awayLeft, comeBackCard, REACH, standOut, stepAwayCard, tickAway } from './cardAway';
 
 interface Session {
   spot: TableSpot;
@@ -155,6 +155,9 @@ export class CardTables {
   leave(pl: Player, why?: string): void {
     const s = this.sessions.get(pl.id);
     if (!s) return;
+    // A blackjack hand still in play (cashing out while away, say) is stood out and paid, not lost.
+    const stood = standOut(this.w, pl, s);
+    if (stood) this.w.notify('info', `Your hand stands: ${stood}`, pl);
     this.checkpoint(pl);
     // Up out of the game's chair.
     const me = this.w.peds.get(pl.pid);
@@ -174,7 +177,7 @@ export class CardTables {
     if (s.dealer) { const d = this.w.peds.get(s.dealer); if (d && !d.dead) removePed(this.w, d); }
     if (why) this.w.notify('info', why, pl);
     this.save(pl);
-    pl.send({ t: 'table', v: null } satisfies S2C);
+    pl.send({ t: 'table', v: null, id: s.spot.id } satisfies S2C);
   }
 
   update(dt: number): void {
@@ -389,7 +392,9 @@ export class CardTables {
 
   private view(s: Session): TableView {
     const spec = s.spec;
-    const v: TableView = { id: s.spot.id, name: s.spot.name, game: spec.game, stakes: spec.stakes, chips: 0, log: s.log.slice(-30), ...(s.away ? { away: true } : {}) };
+    const left = awayLeft(this.w, s);
+    const v: TableView = { id: s.spot.id, name: s.spot.name, game: spec.game, stakes: spec.stakes, chips: 0, log: s.log.slice(-30),
+      ...(s.away ? { away: true } : {}), ...(left !== undefined ? { clock: Math.round(left * 10) / 10 } : {}) };
     if (s.poker) {
       const g = s.poker, t = g.t, o = t.toAct === 0 ? options(t, 0) : null;
       const between = t.street === 'show' || t.street === 'idle';

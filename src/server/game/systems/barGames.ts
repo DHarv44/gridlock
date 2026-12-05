@@ -35,11 +35,14 @@ export class BarGames {
 
   constructor(private w: World, private save: (pl: Player) => void) {}
 
-  /** Is this message for a bar game (sitting at one, or playing one)? */
+  /** Is this message for a bar game? By the table it names: a seat held at the pool table stays
+   *  held while you sit down to cards in the same bar. One naming none (an older client): the bar
+   *  match you're in, unless you've stepped away from it (then only sitting back down or forfeiting). */
   wants(pl: Player, m: { op: string; table?: number }): boolean {
-    if (this.matchOf(pl)) return true;
-    const spot = m.op === 'sit' ? this.w.city.tables[Number(m.table)] : undefined;
-    return !!spot && BAR_GAMES.has(TABLES[spot.spec].game);
+    const spot = m.table === undefined ? undefined : this.w.city.tables[Number(m.table)];
+    if (spot) return BAR_GAMES.has(TABLES[spot.spec].game);
+    const mine = m.op === 'sit' ? undefined : this.matchOf(pl);
+    return !!mine && (!mine.sides.find((s) => s.pl === pl.id)?.away || m.op === 'back' || m.op === 'forfeit');
   }
 
   inUse = (table: number): boolean => this.matches.has(table);
@@ -107,7 +110,9 @@ export class BarGames {
     const w = this.w, p = w.peds.get(pl.pid);
     if (!w.city.tables[asked] || !p || p.dead || p.vehicle) return null;
     if (!this.near(p, w.city.tables[asked])) return 'Get closer.';
-    if (this.matchOf(pl)) this.leave(pl);
+    // A match held at another bar game is given up for this one, and you're told so.
+    const held = this.matchOf(pl);
+    if (held) this.leave(pl, holding(held) && held.spot.id !== asked ? `You forfeit your ${held.game} match to play here.` : undefined);
     const id = this.pick(asked, pl), spot = w.city.tables[id];
     const spec = TABLES[spot.spec], game = spec.game as BarGame;
     const m = this.matches.get(id);
@@ -228,7 +233,7 @@ export class BarGames {
   leave(pl: Player, why?: string): void {
     const m = this.matchOf(pl);
     if (!m) return;
-    pl.send({ t: 'table', v: null } satisfies S2C);
+    pl.send({ t: 'table', v: null, id: m.spot.id } satisfies S2C);
     if (why) this.w.notify('info', why, pl);
     this.drop(m, m.sides.findIndex((s) => s.pl === pl.id), pl.name);
   }

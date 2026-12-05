@@ -1,13 +1,20 @@
 // Stepping away from a bar match (server systems/barClock.ts), on the pool, darts and shuffleboard
 // screens: mid-match, getting up steps away (your seat's held, your turns on the clock); stepped away,
 // sit back down or forfeit. Whose turn it is and their time counting down, after the line under the title.
-import type { BarMatchView } from '../../shared/protocol';
+import type { BarMatchView, TableView } from '../../shared/protocol';
 import type { TableScreen } from './cardTable';
 import { money as $, type TableSend } from './tableFelt';
 
-/** When each match view came in: its clock counts down from then. */
-const came = new WeakMap<BarMatchView, number>();
-export const barSeen = (b: BarMatchView) => { if (!came.has(b)) came.set(b, performance.now()); };
+/** When each match (or card table) view came in: its clock counts down from then. */
+const came = new WeakMap<object, number>();
+export const barSeen = (b: object) => { if (!came.has(b)) came.set(b, performance.now()); };
+
+/** Stepped away from a card table: your move's time running out, after the line under the title. */
+export function awayClock(v: TableView): { until?: { who: string; at: number } } {
+  if (v.clock === undefined) return {};
+  barSeen(v);
+  return { until: { who: 'Your move', at: came.get(v)! + v.clock * 1000 } };
+}
 
 const mid = (b: BarMatchView) => !b.waiting && !b.over && !b.practice;
 

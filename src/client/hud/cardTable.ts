@@ -7,6 +7,7 @@ import { FRIENDS, TABLES } from '../../shared/packs';
 import type { TableView, YouState } from '../../shared/protocol';
 import { type TableSpot, tableTitle } from '../../shared/world/tables';
 import type { NavCmd } from '../game/input';
+import { awayClock } from './barAway';
 import { barJoin, barScreen, barStakes, isBarGame } from './barTables';
 import { crapsScreen } from './crapsTable';
 import { bjScreen, diceScreen, faroScreen, slotsScreen } from './houseTables';
@@ -117,7 +118,7 @@ export function tableScreen(spot: TableSpot, v: TableView, you: YouState, send: 
   if (v.bar) return barScreen(base);
   if (v.away) {
     const s = gameScreen(base);
-    return { ...s, bar: undefined, leaveWarn: undefined, leaveText: 'Step away',
+    return { ...s, ...awayClock(v), bar: undefined, leaveWarn: undefined, leaveText: 'Step away',
       groups: [{ name: 'Stepped away · your seat\'s held', chips: true, btns: [{ text: 'Cash out', act: () => send({ op: 'forfeit' }) }] }],
       primary: { text: 'Sit back down', act: () => send({ op: 'back' }), key: 'Enter' } };
   }

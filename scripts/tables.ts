@@ -56,16 +56,28 @@ send({ op: 'deal', n: 100 }); ticks(1);
 if (view()?.bj?.phase === 'play') { send({ op: 'stand' }); ticks(1); }
 const bj = view()?.bj;
 check(!!bj && bj.phase === 'done' && [c1 - 100, c1, c1 + 100, c1 + 150].includes(pl.cash), `blackjack: ${bj?.outcome.join(' ')} (${c1} → ${pl.cash})`);
-// Step away mid-hand: the hand's held; away too long, it stands for you and the hand's settled.
-for (let k = 0; k < 10 && view()?.bj?.phase !== 'play'; k++) { send({ op: 'deal', n: 100 }); ticks(1); }
+// Step away mid-hand: the hand's held, its clock showing; away a minute, it stands for you (you're
+// told) and the seat stays held between hands; three missed and you're cashed out.
+const dealToPlay = () => { for (let k = 0; k < 10 && view()?.bj?.phase !== 'play'; k++) { send({ op: 'deal', n: 100 }); ticks(1); } };
+dealToPlay();
 const c2 = pl.cash;
 send({ op: 'leave' }); ticks(1);
-check(view()?.away === true && view()?.bj?.phase === 'play', 'blackjack: stepping away mid-hand holds the hand');
-wander(() => view() === null);
-check(view() === null && [c2, c2 + 100, c2 + 200, c2 + 250].includes(pl.cash) && msgs.some((m) => m.t === 'table' && m.v?.log.some((l) => l.startsWith('Out of time'))), `away a minute, it stands for you and settles (${c2} → ${pl.cash})`);
+check(view()?.away === true && view()?.bj?.phase === 'play' && typeof view()?.clock === 'number', `blackjack: stepping away mid-hand holds the hand, its clock showing (${view()?.clock}s)`);
+const n0 = msgs.length, told = () => msgs.slice(n0).find((m) => m.text?.startsWith('Out of time'));
+wander(() => !!told());
+check(view()?.away === true && view()?.bj?.phase === 'done' && [c2, c2 + 100, c2 + 200, c2 + 250].includes(pl.cash) && !!told()?.text?.includes('your hand stands'),
+  `away a minute, it stands for you and you're told ("${told()?.text}"); the seat's still held (${c2} → ${pl.cash})`);
+wander(() => view() === null, 30 * 60 * 4);
+check(view() === null && msgs.slice(n0).some((m) => m.text?.includes('cashed out')), 'away two more minutes between hands, you\'re cashed out');
+// Cashing out while away mid-hand stands the hand and pays it, not lost.
 seat = find('blackjack'); goTo(seat);
 send({ op: 'sit', table: seat.id }); ticks(1);
+dealToPlay();
+const c3 = pl.cash, n1 = msgs.length;
 send({ op: 'leave' }); ticks(1);
+send({ op: 'forfeit' }); ticks(1);
+check(view() === null && [c3, c3 + 100, c3 + 200, c3 + 250].includes(pl.cash) && msgs.slice(n1).some((m) => m.text?.startsWith('Your hand stands')),
+  `cashing out while away mid-hand stands the hand and pays it (${c3} → ${pl.cash})`);
 
 // Slots.
 seat = find('slots'); goTo(seat);
@@ -93,15 +105,17 @@ for (let i = 0; i < 30 * 120 && hands < 4; i++) {
 }
 check(hands >= 3, `${hands} hands played at a human pace`);
 // Mid-hand, getting up steps away: the seat's held; back, you play on.
-for (let i = 0; i < 30 * 60 && !view()?.poker?.yourTurn; i++) ticks(1);
+const toMyTurn = () => { for (let i = 0; i < 30 * 60 && !view()?.poker?.yourTurn; i++) { if (view()?.poker?.between && view()!.chips <= 0) send({ op: 'rebuy' }); ticks(1); } };
+toMyTurn();
+const before0 = `${view()?.chips} chips, ${view()?.poker?.street}, your turn ${view()?.poker?.yourTurn}`;
 send({ op: 'leave' }); ticks(1);
-check(view()?.away === true && !!view()?.poker?.yourTurn, 'hold\'em: stepping away mid-hand holds your seat and your cards');
+check(view()?.away === true && !!view()?.poker?.yourTurn, `hold'em: stepping away mid-hand holds your seat and your cards (${before0})`);
 send({ op: 'call' }); ticks(1);
 check(!!view()?.poker?.yourTurn, 'while away, your moves wait for you to sit back down');
 send({ op: 'back' }); ticks(1);
 check(view()?.away === undefined, 'back at the table, you sit down again');
 // Away for good: each move's played for you after a minute; three in a row and you're cashed out.
-for (let i = 0; i < 30 * 60 && !view()?.poker?.yourTurn; i++) ticks(1);
+toMyTurn();
 send({ op: 'leave' }); ticks(1);
 const inPocket = pl.cash;
 let onTable = view()?.chips ?? 0;

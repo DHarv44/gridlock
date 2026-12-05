@@ -192,6 +192,30 @@ send(b, { op: 'leave' }); tick(1);
 away(() => !a.view()?.bar || !!a.view()?.bar?.waiting);
 check(a.pl.cash === 600 && b.pl.cash === 400 && a.view()?.bar?.waiting === true && b.view() === null, `away again, three missed turns forfeit: Shark ${a.pl.cash}, Mark ${b.pl.cash}; Shark waits on`);
 
+// Stepped away, Mark plays a slot machine: his seat at the pool table stays held. Then he steps up to a
+// dartboard: that forfeits the pool match, and he's told so.
+{
+  const slot = w.city.tables.find((t) => TABLES[t.spec].game === 'slots')!, board = boards[0];
+  stand(b, other.x, other.y);
+  send(b, { op: 'sit', table: table.id }); tick(2);
+  send(b, { op: 'leave', table: table.id }); tick(1);
+  const held = () => a.view()?.bar?.away?.[1] === true && !a.view()?.bar?.over && !a.view()?.bar?.waiting;
+  check(held() && a.pl.cash === 500 && b.pl.cash === 300, 'a second challenge, and Mark steps away');
+  const atSlot = (n: number) => { for (let i = 0; i < n; i++) { stand(a, spot.x, spot.y); stand(b, slot.at.x, slot.at.y); room.tick(); } };
+  stand(b, slot.at.x, slot.at.y);
+  send(b, { op: 'sit', table: slot.id }); atSlot(1);
+  send(b, { op: 'pull', table: slot.id, n: 5 }); atSlot(1);
+  check(!!b.view()?.slots?.reels && b.view()?.id === slot.id && held(), 'Mark plays a slot machine: his pool seat\'s still held');
+  send(b, { op: 'leave', table: slot.id }); atSlot(1);
+  check(held(), 'and still held when he gets up from it');
+  const n0 = b.msgs.length;
+  stand(b, board.at.x, board.at.y);
+  send(b, { op: 'sit', table: board.id, n: 20 }); room.tick();
+  const said = b.msgs.slice(n0).find((m) => m.text?.startsWith('You forfeit your pool match'))?.text;
+  check(!!said && a.pl.cash === 700 && b.view()?.id === board.id && !!b.view()?.bar, `Mark steps up to a dartboard: "${said}" (Shark ${a.pl.cash})`);
+  send(b, { op: 'leave', table: board.id }); room.tick();
+}
+
 // A turn out of time at darts and shuffleboard: the darts go wide, the weight dies short of the line.
 {
   const { skipTurn } = await import('../src/server/game/systems/barPlay');
