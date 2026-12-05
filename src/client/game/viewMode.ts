@@ -9,7 +9,7 @@ import type { SeatSpot } from '../render/seatView';
 import type { Input } from './input';
 import { eyePoint, HeadLook, HeadSway, restPitch } from './carEye';
 import { ChaseOrbit } from './chaseOrbit';
-import { chaseZoom } from './chaseZoom';
+import { CHASE_ZOOM } from './cameraZoom';
 
 export type ViewMode = 'top' | 'first' | 'chase';
 
@@ -51,8 +51,8 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
   if (mode === 'top' || !chase || !own.vid) orbit.off();
   if (mode === 'top') return null;
   const base = { x: at.x, y: at.y, floor, ...(room && !own.vid ? { room } : {}) };
-  // The chase view's distance, zoomed in or out by the wheel or the stick (game/chaseZoom.ts).
-  const zoom = chase ? chaseZoom() : 1;
+  // The chase view's distance, zoomed in or out by the wheel or the stick (game/cameraZoom.ts).
+  const zoom = chase ? CHASE_ZOOM.now() : 1;
   if (own.vid) {
     if (chase) {
       // The right stick or the mouse swings it round the vehicle (game/chaseOrbit.ts).

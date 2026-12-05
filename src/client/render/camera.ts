@@ -28,6 +28,8 @@ export class ChaseCamera {
   scope = 1;
   /** The aim zoom of the optic on the gun in your hands (shared/weaponParts.ts gunStats; 0: none). */
   optic = 0;
+  /** The player's zoom (game/cameraZoom.ts), eased already: a share of the height. */
+  zoom = 1;
   private leadX = 0;
   private leadY = 0;
   /** Shake "trauma" 0..1; the visible shake is trauma² so small hits stay subtle. */
@@ -74,7 +76,7 @@ export class ChaseCamera {
     this.scope += (target - this.scope) * Math.min(1, dt * SCOPE_RATE);
     this.arrived += dt;
     const fall = 1 - THREE.MathUtils.smootherstep(this.arrived, 0, ARRIVE);
-    this.height = forced ?? this.base * this.scope * (1 + ARRIVE_LIFT * fall);
+    this.height = forced ?? this.base * this.zoom * this.scope * (1 + ARRIVE_LIFT * fall);
     // Big lead along travel in vehicles (capped to part of the view); on foot, toward the aim point.
     const half = this.height * Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2));
     const lead = driving && centered ? 0 : 1.1;

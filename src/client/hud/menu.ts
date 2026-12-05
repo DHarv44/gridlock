@@ -9,7 +9,7 @@ import type { Input } from '../game/input';
 import type { QualityGovernor } from '../game/quality';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../game/steerAssist';
 import { compassPrefs, compassRows } from '../game/compassSettings';
-import { CHASE_ZOOM_ABOUT, chaseZoomLabel, stepChaseZoom } from '../game/chaseZoom';
+import { CHASE_ZOOM, TOP_ZOOM } from '../game/cameraZoom';
 import type { Quality } from '../render/scene';
 import { openControls } from './controlsScreen';
 import { controlsSummary } from './controlsSummary';
@@ -106,8 +106,10 @@ export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
           { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics', onClick: () => d.performance.toggle() },
           { name: 'Steer assist in every view ' + (assistEveryView() ? '· On' : '· Off'), sub: STEER_ASSIST_ABOUT, group: 'Driving',
             onClick: () => { setAssistEveryView(!assistEveryView()); menu.refresh(); } },
-          { name: `Chase camera distance · ${chaseZoomLabel()}`, sub: CHASE_ZOOM_ABOUT, group: 'Camera',
-            onClick: () => { stepChaseZoom(); menu.refresh(); } },
+          { name: `Chase camera distance · ${CHASE_ZOOM.label()}`, sub: CHASE_ZOOM.about, group: 'Camera',
+            onClick: () => { CHASE_ZOOM.step(); menu.refresh(); } },
+          { name: `Top camera height · ${TOP_ZOOM.label()}`, sub: TOP_ZOOM.about, group: 'Camera',
+            onClick: () => { TOP_ZOOM.step(); menu.refresh(); } },
           // The compass bar, and what sits on it (game/compassSettings.ts); the markers only while it's on.
           ...compassRows().filter((r) => r.kind === null || compassPrefs().on).map((r) => ({
             name: `${r.label} ${r.on() ? '· On' : '· Off'}`, sub: r.about, group: 'Compass', onClick: () => { r.flip(); menu.refresh(); } })),

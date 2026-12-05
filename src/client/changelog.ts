@@ -5,9 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-05', title: 'Zoom the chase camera', items: [
-    'In the third-person chase view, the mouse wheel moves the camera in closer or further back, on foot and in a vehicle. On a controller, hold the View button and push the right stick up or down. In the chase view the wheel no longer switches weapons; use the number keys or Z and X instead.',
-    'Where you leave it is kept on this device, and Settings has a Chase camera distance row to set it. While your phone is open, the wheel scrolls the phone instead.',
+  { id: 0, date: '2026-12-05', title: 'The mouse wheel zooms the camera', items: [
+    'In the third-person chase view, the mouse wheel moves the camera in closer or further back, on foot and in a vehicle. On a controller, hold the View button and push the right stick up or down.',
+    'In the top-down view, the wheel takes the camera higher or lower. It starts at the usual height.',
+    'The wheel no longer switches weapons in any view. Use the number keys, or the Next weapon and Previous weapon keys.',
+    'Where you leave each one is kept on this device, and Settings has a Chase camera distance row and a Top camera height row. While your phone is open, the wheel scrolls the phone instead.',
   ] },
   { id: 346, date: '2026-12-04', title: 'Blocky people are back', items: [
     'People are built from plain blocks again, the way they looked before the rounded heads and tapered limbs. Outfits, colors, hair and poses are unchanged.',
