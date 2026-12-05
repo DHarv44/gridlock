@@ -11,11 +11,11 @@ import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defa
 import type { HorseGoodSpec, TackSpec } from './tackTypes';
 import type {
   AmbienceSpec, Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SquareSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SquareSpec, CampSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
-export { CHARACTER_LOOKS, type CharacterLast, type CharacterProgress, type CharacterSave, type CharLook, cleanLook, cleanName, COLOUR_KEYS, DEFAULT_LOOK, LOOK_KEYS, type LookKey, type LookPart, MAX_CHARACTERS, NAME_PARTS, type SavedGear, type SavedPlaced, type SavedThing } from './characters';
+export { CHARACTER_LOOKS, type CharacterLast, type CharacterProgress, type CharacterSave, type CharLook, cleanLook, cleanName, COLOUR_KEYS, DEFAULT_LOOK, LOOK_KEYS, type LookKey, type LookPart, MAX_CHARACTERS, NAME_PARTS, type PlayedGame, type SavedGear, type SavedPlaced, type SavedThing } from './characters';
 export type { Respect, Rules } from './defaults';
 export type * from './types';
 export { PART_SLOTS } from './partTypes';
@@ -52,6 +52,8 @@ export const RADIO: RadioStation[] = [];
 export const STUDIOS: StudioSpec[] = [];
 /** The town squares (SquareSpec; world/squares.ts). */
 export const SQUARES: SquareSpec[] = [];
+/** The kinds of homeless camp (CampSpec; world/camps.ts). */
+export const CAMPS: CampSpec[] = [];
 /** Phone numbers that work cheats (dialed on the keypad; digits only) → the command they run (server systems/cheats.ts). */
 export const CHEATS: Record<string, string> = {};
 export const PALETTE: string[] = [];
@@ -126,7 +128,7 @@ export function installUniverse(u: Universe): void {
   refillObj(ROLE_CREWS, u.roleCrews);
   refillObj(RULES, { ...DEFAULT_RULES, ...u.rules });
   refillObj(RESPECT, { ...DEFAULT_RESPECT, ...u.respect });
-  refill(RADIO, u.radio); refill(STUDIOS, u.studios ?? []); refill(SQUARES, u.squares ?? []);
+  refill(RADIO, u.radio); refill(STUDIOS, u.studios ?? []); refill(SQUARES, u.squares ?? []); refill(CAMPS, u.camps ?? []);
   refillObj(CHEATS, Object.fromEntries(Object.entries(u.cheats ?? {}).map(([n, c]) => [n.replace(/\D/g, ''), c])));
   refill(PALETTE, u.palette.colors); refill(PALETTE_NAMES, u.palette.names);
   refill(PAINT_SHOP, u.palette.shop ?? u.palette.colors.map((_, i) => i));
@@ -145,7 +147,7 @@ export function installUniverse(u: Universe): void {
   reindex(INDEX.zone, ZONES, 'zone'); reindex(INDEX.faction, FACTIONS, 'faction'); reindex(INDEX.service, SERVICES, 'service');
   reindex(INDEX.property, PROPERTIES, 'property');
   for (const p of PROFESSIONS) {
-    if (!INDEX.ped.has(p.arch)) throw new Error(`universe ${u.id}: profession ${p.id} wears unknown ped ${p.arch}`);
+    for (const a of [p.arch, p.archFemale ?? p.arch]) if (!INDEX.ped.has(a)) throw new Error(`universe ${u.id}: profession ${p.id} wears unknown ped ${a}`);
     for (const c of p.cars ?? []) if (!INDEX.vehicle.has(c.id)) throw new Error(`universe ${u.id}: profession ${p.id} drives unknown vehicle ${c.id}`);
   }
   for (const c of CARS_BY_MEANS.flat()) if (!INDEX.vehicle.has(c.id)) throw new Error(`universe ${u.id}: carsByMeans names unknown vehicle ${c.id}`);

@@ -89,7 +89,9 @@ export class Input {
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener('keydown', (e) => this.key(e, e.code, true));
     window.addEventListener('keyup', (e) => this.key(e, e.code, false));
-    window.addEventListener('blur', () => this.release());
+    // Another window takes the focus: everything held is let go, the pad's too (it isn't read
+    // again until this window has the focus back: game/gamepad.ts).
+    window.addEventListener('blur', () => { this.release(); this.pad.release(); });
     window.addEventListener('mousemove', (e) => {
       if (fromTouch()) return; // a tap's made-up mouse events (game/touch.ts)
       this.mouseX = e.clientX;

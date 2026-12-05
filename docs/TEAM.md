@@ -16,6 +16,28 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
 | **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), diagnoses, sets budgets and guards them with cheap checks, builds dev-only perf tools, verifies fixes before and after, and reviews the performance side of other work. Findings go to the coordinator, who decides who fixes them and when | Fixes game code or art itself |
 | **Integrator** | The only one who merges into staging (and into main, when the coordinator calls a milestone); numbers the changelog; cleans up branches. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
 
+## Change sizes
+
+Every change goes through the process its size needs, no more (the user's rule: a small change
+should take minutes, not hours). The coordinator sets the size when it assigns the work; a builder
+who finds a change bigger or riskier than its size says so before going on.
+
+- **Small:** text, wording, layout, CSS, a menu row, a few lines in one place, no server or save
+  change. The builder makes it against its running dev server (Vite reloads in a second), runs tsc,
+  takes one look, checks line endings and reports READY with the commit. The coordinator sends
+  MERGE straight away. QA/QC and the tester see it in the next staging check, not as separate
+  steps. No production build, no measurement runs, no extra scripts.
+- **Medium:** a normal feature or fix. The steps below, but QA/QC reads the code while the tester
+  plays (in parallel, not one after the other), and only the builder runs the checks its change
+  touches. QA/QC doesn't re-run tsc.
+- **Large or risky:** saves and persistence, the server's rooms and economy, anything that could
+  lose a player's things or progress, and render changes that need the performance guards. The full
+  steps below, one after the other.
+
+Checks are done once: the builder runs tsc and the scripts its change touches, the integrator runs
+tsc at merge, and GitHub CI (npm test and the production build) runs on every push to staging and
+main. Nobody else repeats them.
+
 ## The life of a feature
 
 1. **Assign.** The coordinator gives a worker one roadmap item, with the brief and any art needs.
@@ -53,6 +75,10 @@ the backlog.
    Workers don't sit idle while their feature is in test: they start the next item.
 
 **Code review by the integrator (starts after the full code review in the backlog is done).**
+Until then, the integrator works through the full code review whenever it has nothing else to do
+(findings in docs/CODE-REVIEW.md, report only). A request that comes in meanwhile (a merge, a
+release, a question) comes first: it gets to a stopping point, handles the request, then goes back
+to the review (the user's rule).
 From then on, before merging, the integrator reviews each branch's code against the team's
 standards: best practices; no monolith files (about 300 lines); no duplicated code, methods,
 classes or data; nouns and verbs (packs hold the nouns, the engine never names a pack's ids). It
@@ -90,6 +116,14 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
      a player's things or progress. Anything found becomes a fix on staging and a new `rc-<n+1>`;
      the re-check covers only what changed. Then the integrator merges the tag into main and the
      coordinator tells the user.
+- **CI is the full check.** GitHub CI (.github/workflows/checks.yml) runs typecheck, the test
+  scripts and a production build on pushes to staging and main and on pull requests, skipping
+  docs-only pushes. Feature branches don't run it: the integrator's local tsc at merge covers them,
+  and the integrator no longer runs the production build locally (CI's build counts as the
+  "production build" in the steps above). After each merge to staging, the integrator watches that
+  commit's CI run; if it goes red, it tells the coordinator at once, and the item that broke it is
+  fixed before anything else merges. Nothing merges to main unless CI is green on that staging
+  commit.
 - Branch names: `feature/<item>` for workers, `art/<item>` for the artist.
 - The shared checkout T:\Dev\gridlock is on staging and serves the dev game on :5229 (API :5228).
   Nobody edits files in it. The only git command anyone runs there is

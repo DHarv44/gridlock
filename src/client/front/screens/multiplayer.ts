@@ -5,6 +5,7 @@ import type { RoomListing } from '../../../shared/protocol';
 import { age, card, type Front, isCode, list } from '../context';
 import type { Row, Screen } from '../menu';
 import { LiveRooms } from '../rooms';
+import { gameName } from '../../../shared/roomSettings';
 import { codePickerScreen } from './codePicker';
 
 const modeName = (id: string) => MODES.find((m) => m.id === id)?.name ?? id;
@@ -17,14 +18,14 @@ export function multiplayerScreen(f: Front): Screen {
   const n = MODES.length + 1;
 
   const gameRow = (r: RoomListing, first: boolean): Row => {
-    const full = r.players >= r.max;
+    const full = r.players >= r.max, name = gameName(r.name, r.host);
     return {
       group: first ? 'Public games' : undefined,
-      label: r.host ? `${r.host}'s game` : r.code,
+      label: name,
       sub: `${modeName(r.mode)} · ${full ? 'full' : `${r.players} of ${r.max}`} · ${age(r.since)}`,
       off: full,
       act: () => f.join(r.code),
-      detail: () => card(r.host ? `${r.host}'s game` : `Game ${r.code}`, [`${modeName(r.mode)} · code ${r.code}`, MODES.find((m) => m.id === r.mode)?.blurb ?? ''], list(r.names)),
+      detail: () => card(name, [`${modeName(r.mode)} · code ${r.code} · hosted by ${r.host}`, MODES.find((m) => m.id === r.mode)?.blurb ?? ''], list(r.names)),
     };
   };
 

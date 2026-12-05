@@ -9,6 +9,7 @@ import { counterClosed, type ShopHours } from '../../shared/shopHours';
 import { type City, OPEN_AIR } from '../../shared/world/cityTypes';
 import type { Census, Resident } from './census';
 import { outAlone } from './census';
+import { homeless } from './campCensus';
 
 export interface Outing { lot: number; at: number; stay: number }
 
@@ -66,7 +67,7 @@ export function setOutings(city: City, census: Census): void {
   const near = new Map<string, Spot[]>();
   for (const r of census.residents) {
     if (r.outings !== undefined) continue;
-    if (!outAlone(r)) { r.outings = null; continue; }
+    if (!outAlone(r) || homeless(r)) { r.outings = null; continue; }
     const home = census.households[r.household - 1].lot, h = hash(r.id);
     const plans: Outing[] = [];
     const taken = r.haunt ? [{ at: r.haunt.at, stay: 60 }] : [];

@@ -53,6 +53,9 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export function buildingAccess(w: World, lotId: number) {
   const lot = w.city.lots[lotId];
   if (!lot.building) {
+    // A camp under the L (world/camps.ts) is come to from its cross street, down the alley.
+    const camp = lot.use === 'camp' ? w.city.camps?.find(c => c.lot === lotId) : undefined;
+    if (camp) return { entrance: { x: (camp.rect.x0 + camp.rect.x1) / 2, y: (camp.rect.y0 + camp.rect.y1) / 2 }, approach: camp.mouth, indoors: true };
     const yard = impoundAt(w.city, lotId);
     const place = w.city.services.find(p => p.lot === lotId);
     // A park is somewhere to be: people out there stay and are seen (indoorSpot picks their spot).

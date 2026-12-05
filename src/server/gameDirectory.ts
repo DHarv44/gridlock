@@ -1,19 +1,21 @@
 // Public and private games (docs/FRONTEND.md), kept by the lobby: each running game's mode, how
 // many may play, and who's in it in the order they came (the first is its host, who can make it
 // public or private; when they leave, the next longest there takes over). Public games are listed
-// in the front end's Multiplayer screen for anyone to join; private ones only by their code.
+// in the front end's Multiplayer screen for anyone to join; private ones only by their code. Each
+// goes by a name: the one its host gave it, or the host's own ("Ana's game").
 import type { RoomListing, S2C } from '../shared/protocol';
 import type { RoomHost } from './roomHost';
+import { gameName } from '../shared/roomSettings';
 
 export interface Member { name: string; send: (m: S2C) => void }
-interface Game { public: boolean; mode: string; slots: number; since: number; members: Member[] }
+interface Game { public: boolean; mode: string; slots: number; name: string; since: number; members: Member[] }
 
 export class GameDirectory {
   private games = new Map<string, Game>();
 
   /** A game starting. One reopened from its save (Continue) comes back private: nobody chose to
-   *  list it this time. */
-  open(code: string, opts: { public: boolean; mode: string; slots: number }): void {
+   *  list it this time; its name comes back from the player's own list of their games. */
+  open(code: string, opts: { public: boolean; mode: string; slots: number; name: string }): void {
     if (!this.games.has(code)) this.games.set(code, { ...opts, since: Date.now(), members: [] });
   }
 
@@ -58,12 +60,15 @@ export class GameDirectory {
     for (const r of rooms) {
       const g = this.games.get(r.code);
       if (!g || r.size === 0 || (codes ? !codes.has(r.code) : !g.public)) continue;
-      out.push({ code: r.code, universe: r.universe, players: r.size, max: g.slots, names: r.names(), mode: g.mode, host: g.members[0]?.name ?? '', since: g.since, public: g.public });
+      out.push({ code: r.code, universe: r.universe, players: r.size, max: g.slots, names: r.names(), mode: g.mode, host: g.members[0]?.name ?? '', since: g.since, public: g.public, name: g.name });
     }
     return out.sort((a, b) => b.players - a.players || a.since - b.since);
   }
 
+  /** Everyone in it hears whether it's listed, who hosts it, and what it goes by now (its host's
+   *  name, if it has none: told again when the host changes). */
   private tell(g: Game): void {
-    g.members.forEach((m, i) => m.send({ t: 'privacy', public: g.public, host: i === 0 }));
+    const name = gameName(g.name, g.members[0]?.name ?? '');
+    g.members.forEach((m, i) => m.send({ t: 'privacy', public: g.public, host: i === 0, name, mode: g.mode }));
   }
 }

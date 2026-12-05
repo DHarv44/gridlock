@@ -1,9 +1,10 @@
 // Characters: the roster (up to MAX_CHARACTERS, kept in this browser), the one you play as marked;
-// the panel shows the focused one full length with their cash, cars and record. New character
-// opens the creator; deleting is held.
+// the focused one stands beside the list (front/portrait.ts) and the panel has their cash, cars,
+// games and record. New character opens the creator; deleting is held.
 import { type CharacterSave, FELONIES, MAX_CHARACTERS } from '../../../shared/packs';
 import { levelOf } from '../../../shared/levels';
-import { diedLine, hasRules, inside, jailUniform, type Memorial, outLine, rulesLabel, uniformLook } from '../../../shared/hardcore';
+import { diedLine, hasRules, inside, type Memorial, outLine, rulesLabel } from '../../../shared/hardcore';
+import { gamesOf } from '../../lobby/characterStore';
 import { figureCanvas } from '../../lobby/figure';
 import { builderScreen } from '../builder/builder';
 import { card, el, type Front, list } from '../context';
@@ -27,19 +28,21 @@ function memorial(c: CharacterSave, m: Memorial): HTMLElement {
   ], fig, el('h4', '', 'Record'), felonies.length ? list(felonies) : el('p', '', 'Clean'));
 }
 
+/** "3 games": how many games they've played in (lobby/characterStore.ts gamesOf). */
+const games = (c: CharacterSave) => { const n = gamesOf(c).length; return `${n} game${n === 1 ? '' : 's'}`; };
+
 function profile(c: CharacterSave): HTMLElement {
   if (c.fate?.dead) return memorial(c, c.fate.dead);
+  // (They stand beside the list themselves: front/portrait.ts.)
   const felonies = lines(c.felonies), stats = lines(c.crimes), jailed = inside(c.fate);
-  const fig = el('div', 'fr-figure');
-  fig.appendChild(figureCanvas(jailed ? uniformLook(c.look, jailUniform()) : c.look, 60, 120));
   return card(c.name, [
     ...(jailed ? [`Inside: ${c.fate!.jail!.days} day${c.fate!.jail!.days === 1 ? '' : 's'}. ${outLine(c.fate!.jail!.until)}. They play their time out in their cell.`] : []),
     `Level ${levelOf(c.xp ?? 0)} · ${(c.xp ?? 0).toLocaleString('en-US')} XP`,
     `${money(c.cash)} on hand · ${money(c.bank)} in the bank`,
     `${c.garage.length} car${c.garage.length === 1 ? '' : 's'} · ${c.deaths} death${c.deaths === 1 ? '' : 's'}`,
-    `Last played ${new Date(c.lastPlayed).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
+    `${games(c)} · last played ${new Date(c.lastPlayed).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}`,
     ...(hasRules(c.rules) ? [`Rules: ${rulesLabel(c.rules)}`] : []),
-  ], fig, el('h4', '', 'Record'), felonies.length ? list(felonies) : el('p', '', 'Clean'),
+  ], el('h4', '', 'Record'), felonies.length ? list(felonies) : el('p', '', 'Clean'),
   ...(stats.length ? [el('h4', '', 'Stats'), list(stats)] : []));
 }
 
@@ -58,30 +61,36 @@ function lockedScreen(f: Front, c: CharacterSave): Screen {
 export function charactersScreen(f: Front): Screen {
   return {
     title: 'Characters',
+    cover: () => f.preview(null),
+    leave: () => f.preview(null),
     rows() {
       const all = f.characters(), sel = f.character();
       const felonies = (c: CharacterSave) => Object.values(c.felonies).reduce((a, n) => a + n, 0);
       const rows: Row[] = all.map((c) => {
         // Dead for good: not to be played; choosing them offers to delete the memorial.
-        if (c.fate?.dead) return { label: `${c.name} †`, sub: diedLine(c.fate.dead), act: () => f.menu.push(lockedScreen(f, c)), detail: () => profile(c) };
+        if (c.fate?.dead) return { label: `${c.name} †`, sub: diedLine(c.fate.dead), onFocus: () => f.preview(null), act: () => f.menu.push(lockedScreen(f, c)), detail: () => profile(c) };
         const time = inside(c.fate) ? ` · Inside, ${outLine(c.fate!.jail!.until).toLowerCase()}` : '';
         return {
           label: c.name,
-          sub: `${c.id === sel?.id ? 'Playing as · ' : ''}${money(c.cash)} · ${felonies(c)} ${felonies(c) === 1 ? 'felony' : 'felonies'}${hasRules(c.rules) ? ` · ${rulesLabel(c.rules)}` : ''}${time}`,
+          sub: `${c.id === sel?.id ? 'Playing now · ' : ''}${money(c.cash)} · ${felonies(c)} ${felonies(c) === 1 ? 'felony' : 'felonies'}${hasRules(c.rules) ? ` · ${rulesLabel(c.rules)}` : ''}${time}`,
+          // The one with focus stands beside the list (front/portrait.ts).
+          onFocus: () => f.preview(c),
           act: () => { f.select(c.id); f.menu.back(); },
           detail: () => profile(c),
         };
       });
       if (all.length < MAX_CHARACTERS) rows.push({
-        label: 'New character', sub: `${all.length} of ${MAX_CHARACTERS}`, act: () => f.newCharacter(),
+        label: 'New character', sub: `${all.length} of ${MAX_CHARACTERS}`, onFocus: () => f.preview(null), act: () => f.newCharacter(),
         detail: () => card('New character', ['Pick a name, a look and a voice, and whether they play by One Life or Jail Time. They start with a little cash and a clean record.']),
       });
       if (sel) rows.push({
         group: sel.name, label: 'Edit look', sub: 'Body, face, clothes, accessories and voice',
+        onFocus: () => f.preview(null),
         act: () => f.menu.push(builderScreen(f, sel)),
         detail: () => card('Edit look', [`Change how ${sel.name} looks and sounds. Their cash, cars and record stay as they are.`]),
       }, {
         label: `Delete ${sel.name}`, sub: 'Hold to delete: their cash, cars and record go too', hold: true,
+        onFocus: () => f.preview(null),
         act: () => f.remove(sel.id),
         detail: () => card(`Delete ${sel.name}`, ['This can\'t be undone.', 'Hold to delete.']),
       });

@@ -1,10 +1,23 @@
 name: Gridlock checks
-on: [push, pull_request]
+# The one full check: typecheck, the test scripts and a production build. It runs on pushes to staging and main and
+# on pull requests, not on every feature branch, and skips pushes that only change docs.
+on:
+  push:
+    branches: [staging, main]
+    paths-ignore: ['docs/**', '**/*.md', 'art/**/*.md']
+  pull_request:
+    paths-ignore: ['docs/**', '**/*.md', 'art/**/*.md']
 permissions:
   contents: read
+# Every staging and main commit gets its own run (the integrator watches each merge's); only a pull request's older
+# runs are cancelled when it's pushed again.
+concurrency:
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,3 +27,14 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Logs need a sign-in to read, so when the tests fail, run each test script on its own and name every one that
+      # fails as an annotation (shown on the run's page and readable through the public API).
+      - name: Name each failing test script
+        if: failure()
+        run: |
+          node -e "for (const c of require('./package.json').scripts.test.split('&&').map((s) => s.trim())) console.log(c)" |
+          while read -r cmd; do
+            out=$(timeout 600 bash -c "$cmd" 2>&1 < /dev/null) && continue
+            msg=$( (printf '%s\n' "$out" | grep -m 6 -E 'Error|FAIL|fail|actual|expected|at file' ; printf '%s\n' "$out" | tail -n 3) | tr '\r\n' '  ' | sed 's/%/%25/g' | cut -c1-1500)
+            echo "::error title=${cmd##*import tsx }::$msg"
+          done

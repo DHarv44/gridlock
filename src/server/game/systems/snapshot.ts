@@ -51,7 +51,7 @@ function pedTail(p: Ped, worn: number): number[] {
   return parts.length ? [worn, ...parts] : worn ? [worn] : [];
 }
 
-function pedFlags(p: Ped): number {
+export function pedFlags(p: Ped): number {
   let f = 0;
   if (p.dead) f |= PF.dead;
   if (Math.hypot(p.body.vx, p.body.vy) > 3) f |= PF.fast;
@@ -62,10 +62,10 @@ function pedFlags(p: Ped): number {
   if (p.ai && (p.ai.task === 'revive' || p.ai.task === 'extinguish') && p.ai.workT > 0) f |= PF.busy;
   if (p.jumpT > 0) f |= PF.jump;
   if (p.ai?.task === 'surrender') f |= PF.hands;
-  // At their spot and passing the time the way it says: dancing, sitting.
+  // At their spot and passing the time the way it says: dancing, sitting, lying down.
   const post = p.ai?.post;
   if (post?.pose && (p.ai!.task === 'stand' || p.ai!.task === 'guard') && Math.abs(p.body.x - post.x) < 0.6 && Math.abs(p.body.y - post.y) < 0.6) {
-    f |= post.pose === 'dance' ? PF.dance : post.pose === 'pole' ? PF.pole : post.pose === 'lap' ? PF.lap : PF.sit;
+    f |= post.pose === 'dance' ? PF.dance : post.pose === 'pole' ? PF.pole : post.pose === 'lap' ? PF.lap : post.pose === 'lie' ? PF.lie : PF.sit;
   }
   if (p.sitAt) f |= PF.sit;
   if (p.carrying) f |= PF.carry;

@@ -18,8 +18,13 @@ const TRACK_MAX = 0.4;
 const PROBE = 100;
 
 let watch: ResizeObserver | null = null;
+/** How tall the credit is, watched on its own (front.css --credit-h: on a phone the menu above ends
+ *  over it), so the menu follows it whatever resizes it: the window, a phone turned, the fit. */
+let tall: ResizeObserver | null = null;
 let refit: (() => void) | null = null;
-addEventListener('resize', () => refit?.());
+let remeasure: (() => void) | null = null;
+// (And measured again a frame later, once everything the new size moves has settled.)
+addEventListener('resize', () => { refit?.(); requestAnimationFrame(() => remeasure?.()); });
 
 /** Sizes a line so it runs `width` px, no taller than `max` px, then spaces its letters out to
  *  the width if it's still short (the last letter's space taken back, so it ends flush right). */
@@ -40,6 +45,11 @@ function fitTo(line: HTMLElement, width: number, max: number): void {
 
 export function fitCredit(credit: HTMLElement, first: HTMLElement, last: HTMLElement | null): void {
   watch?.disconnect();
+  tall?.disconnect();
+  const measure = () => { if (credit.offsetHeight) document.body.style.setProperty('--credit-h', `${credit.offsetHeight}px`); };
+  remeasure = measure;
+  tall = new ResizeObserver(measure);
+  tall.observe(credit, { box: 'border-box' });
   const fit = () => {
     const open = credit.clientWidth, H = innerHeight;
     if (!open) return; // not on screen (another screen's up): fitted when it shows
@@ -47,6 +57,7 @@ export function fitCredit(credit: HTMLElement, first: HTMLElement, last: HTMLEle
     credit.style.setProperty('--fw', `${W}px`);
     fitTo(first, W, Math.min(FIRST_MAX * W, FIRST_TALL * H));
     if (last) fitTo(last, W / 2, Math.min(LAST_MAX * W, LAST_TALL * H));
+    measure();
   };
   refit = fit;
   watch = new ResizeObserver(fit);

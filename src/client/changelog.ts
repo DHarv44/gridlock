@@ -8,6 +8,34 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-04', title: 'Smoother streets', items: [
     'Street lamps, trash cans and fire hydrants are lighter to draw, and the game no longer draws the ones across town you can\'t see. The frame rate should be steadier, most of all on laptops.',
   ] },
+  { id: 332, date: '2026-12-04', title: 'Tents and burn barrels under the L', items: [
+    'The camps under the L look lived in now. Behind each person\'s spot there\'s a tent, a tarp over a shopping cart, a cardboard or pallet shelter, or just a mattress, with bags, crates and loaded carts in between and bottles lying about.',
+    'Tents, carts and shelters are solid, so you have to walk around them. The middle of the alley stays clear.',
+    'Every camp has a burn barrel at its far end. From dusk it\'s alight, with flames over the rim and a warm glow on the ground around it.',
+    'At night the people in the camps curl up on their sides to sleep, on their mattress if that\'s their shelter or on the ground beside it, and get up again in the morning.',
+  ] },
+  { id: 331, date: '2026-12-04', title: 'Camps under the L', items: [
+    'Homeless camps have sprung up in the alley under the L, in a few stretches between the cross streets. Most are in the rough end of town, and none are by a station.',
+    'The people living there are real people, men and women. Look at one to see their name, "No fixed address", and which camp they live in.',
+    'At night they sleep in camp. In the morning most head up the alley and out onto the streets, and they walk back down it in the evening. A few stay in camp all day.',
+    'The bums you meet in the street near a camp are these same people, out for the day. Farther from the camps, drifters still turn up.',
+    'A household where nobody has a job or a pension can fall behind on the rent. Fall far enough behind and they\'re evicted. Grown-ups who lose their home move into a camp; a family with children leaves town instead.',
+    'People in the camps sometimes find work. When they do, they move into the cheapest place they can afford and leave the camp behind.',
+    'This update starts every game\'s city afresh. You keep your cash, cars, record and everything you carry, places you\'d bought are refunded into your bank, and things you kept in them wait in a safe deposit box at any bank.',
+  ] },
+  { id: 330, date: '2026-12-04', title: 'No more stuck loading screen', items: [
+    'If the game is updated while you sit on the title screen, joining no longer hangs on the loading screen. The page reloads once and offers the same game again.',
+    'If the city behind the menus fails to load, the menus carry on over black and the game builds the city when you join.',
+  ] },
+  { id: 329, date: '2026-12-04', title: 'Your controller stays yours', items: [
+    'Using your controller in another app or window no longer moves, shoots or talks in GRIDLOCK. The game only reads it while its window is in front, and picks it up again as soon as you come back to it.',
+  ] },
+  { id: 328, date: '2026-12-04', title: 'Your games, by name', items: [
+    'Name your game when you start it. Its name shows in Multiplayer and in everyone\'s list of their games. A game without a name goes by its host\'s.',
+    'Games lists the games your character has played in, last played first, with who\'s there now. Continue near the top of the menu takes you back into the last one, and a friend\'s invite link comes first.',
+    'Your character stands beside every menu, not just the first, and every menu has a Back row you can pick with a controller.',
+    'Long names in the menus wrap instead of being cut off, on a phone and in small windows too. The update card on the title screen shows whole lines.',
+  ] },
   { id: 327, date: '2026-12-04', title: 'Talk to anyone', items: [
     'Walk up to anyone on foot, face them and talk: they stop and answer you.',
     'A small card beside them shows who they are, what they do, how they feel about you and whether they\'re working, off work, out of work or homeless.',
@@ -691,7 +719,7 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 194, date: '2026-12-04', title: 'Out of the car, facing ahead', items: [
     'Getting out of a vehicle you face the way it was pointing, in every view, wherever you\'d turned your head in the seat.',
-    'In first person, closing a game, a shop or the chat hands the mouse straight back to your head: no click needed to look round again.',
+    'In first person, closing a game, a shop or the chat hands the mouse straight back to your head: no click needed to look around again.',
   ] },
   { id: 193, date: '2026-12-04', title: 'Title credit fits any screen', items: [
     'Your name and stats on the title screen are now one block that scales with the window, from a laptop to an ultrawide.',
@@ -911,13 +939,13 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 145, date: '2026-12-04', title: 'First-person view (try it)', pinned: true, items: [
     'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
-    'The mouse is your head: move it to look round. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
+    'The mouse is your head: move it to look around. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',
     'On a controller, click the right stick to change the view; the left stick walks and sidesteps, the right stick turns you.',
     'It\'s in Controls under General, to put on another key.',
   ] },
   { id: 144, date: '2026-12-04', title: 'Look around from your seat', items: [
-    'Sat down, look round with the mouse: move it toward the edge of the screen and your head turns that way, over either shoulder, up or down.',
+    'Sat down, look around with the mouse: move it toward the edge of the screen and your head turns that way, over either shoulder, up or down.',
     'On a controller, the right stick turns your head while you hold it over, and lets go back to the front.',
   ] },
   { id: 143, date: '2026-12-04', title: 'Shops laid out properly', items: [

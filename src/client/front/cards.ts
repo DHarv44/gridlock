@@ -8,7 +8,7 @@ import { levelProgress } from '../../shared/levels';
 import { hasRules, inside, jailUniform, outLine, rulesLabel, uniformLook } from '../../shared/hardcore';
 import { NEWS } from '../changelog';
 import { figureCanvas } from '../lobby/figure';
-import { playTime } from '../lobby/characterStore';
+import { gamesOf, playTime } from '../lobby/characterStore';
 import { el } from './context';
 import { fitCredit } from './creditFit';
 import { unseen } from './screens/whatsNew';
@@ -38,14 +38,14 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
   const words = c.name.trim().split(/\s+/), lastWord = words.length > 1 ? words.pop()! : null;
   const first = credit.appendChild(el('b', 'first', words.join(' ')));
   const row = credit.appendChild(el('span', 'fr-credit-row'));
-  const since = new Date(c.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const since = new Date(c.created).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
   const rec = row.appendChild(el('span', 'fr-credit-stats'));
   const last = lastWord ? row.appendChild(el('b', 'last', lastWord)) : null;
   rec.append(
     stat('Cash', money(c.cash), 'cash'), stat('Bank', money(c.bank ?? 0)),
     stat('Level', String(levelProgress(c.xp ?? 0).level)), stat('Cars', String(c.garage?.length ?? 0)),
     stat('Record', felonies ? `${felonies} ${felonies === 1 ? 'felony' : 'felonies'}` : 'Clean', felonies ? 'hot' : ''),
-    stat('Deaths', String(c.deaths ?? 0)),
+    stat('Deaths', String(c.deaths ?? 0)), stat('Games', String(gamesOf(c).length)),
     stat('Played', playTime(c.played)), stat('Since', since),
     ...(hasRules(c.rules) ? [stat('Rules', rulesLabel(c.rules), 'hot')] : []),
   );
@@ -57,9 +57,20 @@ export function drawNews(news: HTMLElement): void {
   const e = NEWS[0];
   news.hidden = !e;
   if (!e) return;
-  const tag = el('small', 'fr-news-tag', `${e.pinned ? 'Pinned' : 'Latest update'} · ${new Date(`${e.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`);
+  const tag = el('small', 'fr-news-tag', `${e.pinned ? 'Pinned' : 'Latest update'} · ${new Date(`${e.date}T12:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}`);
   if (unseen()) tag.append(el('i', '', 'New'));
+  // Its first lines, whole (a shorter window shows one: front.css); the rest are in What's new.
   const items = el('ul');
-  for (const line of e.items.slice(0, 3)) items.append(el('li', '', line));
+  for (const line of e.items.slice(0, NEWS_LINES)) items.append(el('li', '', line));
   news.replaceChildren(tag, el('b', '', e.title), items);
+  // The menu above ends over the card, however tall its lines make it (front.css --news-h): measured
+  // now, and again whenever it changes (a font arriving, the window's size).
+  const fit = () => document.body.style.setProperty('--news-h', `${news.offsetHeight}px`);
+  fit();
+  newsWatch ??= new ResizeObserver(fit);
+  newsWatch.observe(news);
 }
+
+/** How many of the update's lines the card shows. */
+const NEWS_LINES = 2;
+let newsWatch: ResizeObserver | null = null;
