@@ -585,6 +585,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Character card shows "One Lif"** (tester, 2026-12-04, pre-existing): the Rules value is cut off at 1280×800.
 - **Start over gives no confirmation** (QA, 2026-12-04): for a character with little, the screen looks the
   same after the reset; a short line such as "<name> is starting over." would confirm it.
+- **Mouse cursor on foot, so keyboard-and-mouse players can use the phone** (the user's ask, 2026-12-04;
+  top of sprint 3): today a keyboard-and-mouse player on foot can't work the phone because the cursor is
+  locked away. Give the cursor back while running around so the phone can be clicked. Keep the GTA2 feel:
+  no cursor aiming, right-mouse hold still turns the facing, left click still fires.
 - **Swiftbox robot stuck behind a crowd** (tester, 2026-12-04; sprint 3 candidate): a robot whose path is
   blocked by a parked car and a crowd stands still for 180 s and refunds. WIP on fixes/rover-unstick a332caca
   (Worker A): a repeatable case in rover-orders.ts (fails every time on the old code), a two-leg step aside
