@@ -79,7 +79,10 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 - Smarter tests (the user's call: after rc-1 ships): tests chosen by what changed, the full suite nightly
   and on release candidates, game time instead of the wall clock, parallel CI jobs. PLAN O.
 - Full code review, section 5 (scripts): never sprint work; sections 1–4 are done and in PLAN O.
-- Perf fix 4: street props (the artist's WIP on perf/street-props; eye level still slower than its parent).
+- Perf fix 4: street props. WIP 212beb8f on perf/street-props. The cause was Chrome's Direct3D path
+  having no multi-draw (about 6,000 real draws a pass). Now one InstancedMesh per shape: chase -0.8 ms CPU
+  / -0.7 GPU, first person level within noise. Left: the swapped control run, merge staging, draw guard.
+  Notes in side-session-notes/street-props-perf-handover.md.
 
 Started or asked for, but not important to this sprint's goal. Nobody works on these until sprint 2
 is planned, except to finish a step already in progress.
