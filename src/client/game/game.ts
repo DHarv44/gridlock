@@ -770,6 +770,7 @@ export class Game {
     this.snotify.update(dt, this.sound.musicLevel);
     this.radio.quiet = this.snotify.playing;
     this.input.inVehicle = !!this.you?.vid && this.you.mode !== Mode.Dead;
+    this.input.syncPointer();
     this.radio.update(dt,this.you && this.you.mode !== Mode.Dead ? this.you.vid : 0, this.sound.musicLevel);
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
