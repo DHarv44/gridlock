@@ -610,6 +610,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **First-person aim in any direction** (the user's ask, 2026-12-04): in first person, aiming is held to the
+  horizontal; the player should be able to aim anywhere, up and down too. The mouse already tips the view
+  (fpPitch); the aim, the shot and the hit check need the pitch as well (shots at people on stairs, roofs,
+  balconies, in cars below). Check how the server's shot and hit tests treat height first.
 - **Players revive players** (the user's ask, 2026-12-04; the user put it in sprint 3): any player can revive
   another player, whether they're in the same crew or not. Today only paramedics revive, and only residents.
 - **Minimap turns with the player** (the user's ask, 2026-12-04): by default the minimap rotates as the
