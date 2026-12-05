@@ -17,8 +17,45 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Everyone:** sprint 2 is closed (rc-2 on main). Stand by until the coordinator posts sprint 3,
-  which the user agrees first. Parked branches (fixes/rover-unstick) stay parked until then.
+- **Worker A:** 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
+  walk away mid-match and come back; each turn has a 60 s clock and a timed-out turn is skipped, not the
+  match; three missed turns in a row forfeit (the coordinator's default until the user says otherwise).
+  2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
+  connect" guard for triggers and sticks. 3. fixes/rover-unstick (Medium): finish the parked WIP (a332caca).
+- **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
+  players made for the chase and first-person views (readable at eye level and at range, no ground rings);
+  click a player on the map to set a waypoint that follows them. 2. fixes/bought-flag (Small): a dropped
+  bought item keeps "bought" when picked back up; check whether it's real first. Fold in the Swiftbox
+  "pockets are full" wording ("you don't have room for it").
+- **Artist:** 1. feature/messy-camps (Small): camps scattered and messy, nothing lined up (tents and tarps at
+  odd angles and spacing, uneven clusters, clutter between). 2. fixes/traffic-popin (Medium): cars spawn sooner
+  and further out so fast drivers don't see them appear beside or behind; check the server's spawn ring and
+  the client's vehicle draw distance.
+- **Tester:** plays each item when its builder is READY (Medium items in parallel with QA's code read).
+  Play holds in a visible window.
+- **QA:** code reads for the Medium items; a short look on staging for each Small item after merge.
+- **Performance:** guard fixes/traffic-popin and feature/find-players (draw cost) when READY. Otherwise stand by.
+- **Integrator:** merges on MERGE; tags rc-3 on the coordinator's go. The coordinator pushes main once,
+  when sprint 3 is finished.
+
+## Sprint 3 (started 2026-12-04)
+
+**Goal:** playing together. Find each other in every view, play bar games at your own pace, and streets
+that don't pop in around fast drivers. Ship it all to main as rc-3.
+
+**Scope rule:** this board holds only these items. A bug in one of them goes back on that item, not a
+new row. Anything else goes to the backlog unless the user says "this sprint".
+
+| Item | Why it's in the sprint | Owner | State |
+|---|---|---|---|
+| Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | Started |
+| Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | Started |
+| Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | Queued after the camps |
+| Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | Started |
+| Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
+| Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
+| A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | Queued (check first) |
+| rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 
 ## Sprint 2 (closed 2026-12-04: rc-2 on main b50ca8f8)
 
