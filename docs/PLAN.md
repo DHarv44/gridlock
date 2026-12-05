@@ -598,6 +598,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   "Hogwarts doors" look), beside a house's painted door or in front of a flat's glass doors. Every street
   door does it. Fix ideas: draw a street door's leaves only while you're inside, or open street doors inward
   only. Notes: side-session-notes/doors-over-wall-diagnosis.md.
+- **Traffic pops in beside and behind fast drivers** (the user's ask, 2026-12-04): driving fast, cars appear
+  alongside or behind the player instead of further ahead. Spawn them sooner and further out (check the
+  server's spawn ring and the client's vehicle draw distance after #326; both count).
 - **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
   should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
   the markers still work the top-down way. They need markers made for those views, readable at eye level
