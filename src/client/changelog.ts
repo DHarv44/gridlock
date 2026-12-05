@@ -9,7 +9,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'A building\'s front door now always opens into the building. Before, when someone walked out, two big wooden doors could swing out through the wall beside the front door.',
   ] },
   { id: 341, date: '2026-12-04', title: 'Use your phone on the move', items: [
-    'On foot, the cursor stays out so you can use your phone on the move. Using the phone or anything else on screen never fires your weapon.',
+    'On foot, the cursor stays out so you can use your phone on the move. Using your phone never fires your weapon.',
     'Turning on its own never raises your gun, so nobody takes it as a threat.',
     'You can still raise your gun while you turn, without firing, and fire from there. The Controls screen shows how.',
   ] },
