@@ -21,7 +21,7 @@ import { openFootWaypoint } from './footNavigation';
 import { moveToward } from './tasks';
 
 type Point = { x: number; y: number };
-type Waypoint = Point & { cross?: boolean };
+export type Waypoint = Point & { cross?: boolean };
 type PublicLot = NonNullable<ReturnType<typeof lotLayout>> & { street: Segment; bays: { spot: ParkSpot; index: number }[] };
 const lotsByWorld = new WeakMap<World, PublicLot[]>();
 function publicLots(w: World) {
@@ -297,6 +297,12 @@ export function walkPosition(w: World, walk: NonNullable<Resident['walk']>): (Po
 
 export function resumeRoute(p: Ped, steps: Waypoint[], crossing: boolean): void {
   if (p.commute) routes.set(p, { goal: p.commute, steps, crossing });
+}
+
+/** The steps still ahead on the route a ped's walking (a copy; none if it isn't walking one), to
+ *  pick up again with resumeRoute after something's taken it off. */
+export function footSteps(p: Ped): Waypoint[] {
+  return routes.get(p)?.steps.slice() ?? [];
 }
 
 export function interruptCommute(p: Ped): void {
