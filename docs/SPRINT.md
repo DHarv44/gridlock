@@ -17,33 +17,22 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 1. fixes/far-ground perf fixes (the user's urgent ask): evict/cap far chunks; draw the far ring as
-  one mesh so the 12.5 K objects guard passes. 2. chase-zoom: the wheel never switches weapons (the user's call);
-  chase = distance, top view = height, first person = nothing; merged up into view-settings (FOV slider + mouse
-  sensitivity, READY b008b0b8), one READY. 3. bar-step-away fixes batch (QA's two must-fixes, the tester's two
-  findings, card-table countdown). 4. fixes/stray-gamepads. 5. fixes/rover-unstick (a332caca).
-- **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
-  players made for the chase and first-person views (readable at eye level and at range, no ground rings);
-  click a player on the map to set a waypoint that follows them. 2. feature/minimap-heading (Small): the
-  minimap turns with the player by default (heading up), with a setting for north-up. 3. feature/player-revive (Medium/Large; a short plan to the coordinator
-  first): any player can revive another player, crewed or not. 4. feature/swifty-tracking (Small): a Swifty order shows its robot on the map and radar with the dotted route to you, like a vehicle delivery. 5. feature/sellow-pass (Medium): apartment listings show building, floor and unit; every listing can be bought from the phone; an obvious path to buy an apartment; Sellow listing homes not for sale. 6. (done) fixes/bought-flag (Small): a dropped
-  bought item keeps "bought" when picked back up; check whether it's real first. Fold in the Swiftbox
-  "pockets are full" wording ("you don't have room for it").
-- **Artist:** 1. feature/messy-camps (Small): camps scattered and messy, nothing lined up (tents and tarps at
-  odd angles and spacing, uneven clusters, clutter between). 2. fixes/traffic-popin (Medium): cars spawn sooner
-  and further out so fast drivers don't see them appear beside or behind; check the server's spawn ring and
-  the client's vehicle draw distance. 3. feature/tank-seats (Small): a tank seats six (driver plus five), riders shown, out by the hatches. 4. feature/radio-default (Small, from Worker A): a setting for the station a car plays when you get in, Off included.
-- **Worker C (new, the on-foot combat pass; the user chose all four slices for sprint 3):** 1. fixes/molotov-fire
-  (Small): one fire hit per person per pulse, armor takes part, an on-fire cue. 2. feature/grenades (C2, Medium):
-  choose the distance, arc and landing preview, 35-45 degree launch, less wall bounce, friction, thrown from the hand,
-  a real explosion, walls block blasts, cooking, HUD count. 3. feature/combat-feel (C1, Medium). 4. feature/fp-weapon
-  (C3, Medium, blocky boxes). 5. feature/combat-ai (C4, Medium). Details in PLAN.md O "On-foot combat pass".
-- **Tester:** plays each item when its builder is READY (Medium items in parallel with QA's code read).
-  Combat assessment done (handed to Worker C). Play holds in a visible window.
-- **QA:** code reads for the Medium items; a short look on staging for each Small item after merge.
-- **Performance:** guard fixes/traffic-popin and feature/find-players (draw cost) when READY. Otherwise stand by.
-- **Integrator:** fixes/phone-cursor first, the moment it is READY (patch to main). Merges on MERGE; tags rc-3 on the coordinator's go. The coordinator pushes main once,
-  when sprint 3 is finished.
+- **Worker A:** 1. fixes/molotov-fire (Small, first): one fire hit per person per pulse, armor takes part, an
+  on-fire cue. 2. feature/grenades (C2, Medium): choose the distance, arc and landing preview, 35-45 degree launch,
+  less wall bounce, friction, thrown from the hand, a real explosion (calls Worker B's eye-level shake), walls block
+  blasts, cooking, HUD count.
+- **Worker B:** 1. feature/combat-feel (C1, Medium): recoil, shake, hit and landing feedback, crosshair, shoulder
+  camera, switch and reload ring, kill-notice capitals, dropped-gun pickup delay.
+- **Worker C (local_83dbc7a8-1419-4801-b61b-c99638c3a107):** 1. feature/fp-weapon (C3, Medium):
+  blocky box weapon per class in first person, sway, kick, reload dip, switch, an arm for throws and melee.
+- **Worker D (local_959b0b8c-0a2f-44ed-a899-59025eb9b0eb):** 1. feature/combat-ai (C4, Medium): enemy bursts, wind-up, sidesteps,
+  cover, two firing at most; aim slows walking; light cover; pad aim help; heavier melee; police fight at 2-3 stars.
+  Details for every slice in PLAN.md O "On-foot combat pass".
+- **Artist:** sprint 3 queue done. Stand by.
+- **Tester, QA, Performance:** stand by (the user's call, 2026-12-05: no QA/test/perf gates; builders self-check).
+- **Integrator:** merge each READY TO MERGE as it arrives, number the changelog, report the sha. When the combat
+  pass is merged and CI is green, the coordinator pushes everything to main and the sprint closes (the user's
+  call: push when sprint 3 is done, then plan sprint 4 with the user).
 
 ## Sprint 3 (started 2026-12-04)
 
@@ -55,24 +44,24 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 
 | Item | Why it's in the sprint | Owner | State |
 |---|---|---|---|
-| Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | Fixed (fa605025), carried by minimap-heading 0c94000c; tester PASS, perf PASS; QA and tester re-look |
-| Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | READY 1d8ce9ad (card tables too; protocol 51); QA code read and tester in parallel |
-| Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | 89e2c32c: QA OK, tester PASS, perf FAIL with fast drivers (+5.4 ms tick, p99 51.5 ms, +60 cars). Back to the artist: trim behind, count against the per-player cap, no parking intent for ahead cars; side-gap bays folded in |
+| Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | Done, on main |
+| Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | Done, on main (#353) |
+| Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | Done, on main (#358, #361) |
 | Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | Done: #344 with the leavers fix and more scatter on main (daa8173b); camps.ts deterministic, CI green |
-| The blue band at eye level (ground past 80 m) | The user's ask: "what is this blue?? fix it" | Worker A | Perf fixes READY 753ec466: the far ring is one mesh, far chunks evicted (no growth over a 60 s drive), guard within limits in all views (first person 12.5 K). Perf re-guard after the pause |
-| Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
-| Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
-| Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | READY 0c94000c (with find-players); QA and tester re-look |
-| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | 2bae5be9: QA CODE OK, tester PASS. Two fixes before merge: a frag on every down (credit at WASTED only) and the Down mark on top-view name tags. One Life still to test with a builder character |
-| Default radio station setting (Off included) | The user put it in this sprint | Artist | Queued after tank seats (moved from Worker A to balance load) |
-| Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
-| On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Worker C | Assessment done; Worker C starts with the molotov bug, then grenades, feel, first-person gun, fights |
-| Zoom in and out in the chase view | The user put it in this sprint | Worker A | READY inside view-settings 879af519: the wheel zooms (chase distance, top-view height with its own Settings row), never switches weapons; first person does nothing. QA and tester after the pause |
-| First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | READY 879af519 (one READY with chase zoom). QA and tester after the pause |
-| Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | On main as #349 (daa8173b): QA STAGING OK, rover-orders checks pass. Follow-up on this item: the route color vs the job route on the radar (Worker B, after the revive fixes) |
-| Sellow: floor shown, buy anything from the phone, an obvious way to buy an apartment | The user put it in this sprint | Worker B | Queued after Swifty tracking |
-| A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
-| rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
+| The blue band at eye level (ground past 80 m) | The user's ask: "what is this blue?? fix it" | Worker A | Done, on main (#350, #362) |
+| Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Done, on main (#360) |
+| Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Done, on main (#356) |
+| Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | Done, on main |
+| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Done, on main (#354) |
+| Default radio station setting (Off included) | The user put it in this sprint | Artist | Done, on main (#359) |
+| Tanks seat six | The user put it in this sprint | Artist | Done, on main (#355) |
+| On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Workers A-D | In progress: Worker A molotov then grenades, Worker B feel, Worker C first-person gun, Worker D fights |
+| Zoom in and out in the chase view | The user put it in this sprint | Worker A | Done, on main (#351) |
+| First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | Done, on main (#352) |
+| Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | Done, on main (#349) |
+| Sellow: floor shown, buy anything from the phone, an obvious way to buy an apartment | The user put it in this sprint | Worker B | Done, on main (#357) |
+| A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | Done, on main (#343) |
+| rc-3 to main | Milestone 3 | Coordinator | When the combat pass lands: push everything, then plan sprint 4 with the user |
 
 ## Sprint 2 (closed 2026-12-04: rc-2 on main b50ca8f8)
 
