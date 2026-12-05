@@ -1,8 +1,8 @@
 // The phone's property app (RULES.listings: Sellow in Bayhaven; server game/sellow.ts): every house,
 // apartment, business and ranch or zoo in town in one list, yours first, then what's for sale, cheapest
 // first. Three filters head it (what, where, what price), stepped with left / right. Pick a listing
-// for its details: buy it (or sell yours) here when it sells on the app, save it, or have it put on
-// your map; the rest are bought at the property. Saved listings are kept on this device.
+// for its details: buy it (or sell yours), save it, or be taken there. An apartment says its
+// building, floor and number. Bought, its page opens on yours. Saved listings are kept on this device.
 import { RULES } from '../../shared/packs';
 import type { C2S, SellowKind, SellowListing } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
@@ -15,6 +15,13 @@ const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 /** A price band's edge, short: $50k, $1.5M. */
 const short = (n: number) => (n >= 1e6 ? `$${+(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1000)}k`);
 const SAVED = 'gridlock.sellow.saved';
+/** "1st floor", "2nd floor", ... ("11th", "12th", "13th"). */
+const floorName = (n: number): string => {
+  const t = n % 100, s = t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
+  return `${n}${s} floor`;
+};
+/** While the app's open, the list is asked for again this often (s): homes sell while you look. */
+const FRESH = 10;
 
 type Show = 'all' | SellowKind | 'sale' | 'rent' | 'saved' | 'mine';
 type Filter = 'show' | 'where' | 'price';
@@ -51,14 +58,29 @@ export class SellowApp {
   constructor(private send: SellowSend) {}
 
   /** Opened: back to the list, and a fresh one asked for. */
-  open(): void { this.viewing = null; this.sel = 0; this.send({ t: 'sellow', op: 'list' }); }
+  open(): void { this.viewing = null; this.sel = 0; this.age = 0; this.send({ t: 'sellow', op: 'list' }); }
+
+  /** Seconds since the list was last asked for. */
+  private age = 0;
+  /** Each frame it's on screen: a fresh list now and then. */
+  tick(dt: number): void {
+    if ((this.age += dt) < FRESH) return;
+    this.age = 0;
+    this.send({ t: 'sellow', op: 'list' });
+  }
 
   /** Each district's market over the days kept (listings' `di`), oldest first. */
   private trends: number[][] = [];
 
-  setList(list: SellowListing[], trends: number[][]): void {
+  /** A list from the server; `open`, a listing you've just bought: its page, on "Take me there". */
+  setList(list: SellowListing[], trends: number[][], open?: string): void {
     this.all = list;
     this.trends = trends;
+    if (open && list.some((l) => l.key === open)) {
+      if (this.viewing === null) this.from = this.sel;
+      this.viewing = open;
+      this.sel = Math.max(0, actionsOf(this.current()!).findIndex((a) => a.a === 'go'));
+    }
     if (this.viewing !== null && !this.current()) this.viewing = null;
     this.clamp();
   }
@@ -154,7 +176,9 @@ export class SellowApp {
   private line(l: SellowListing): string {
     const tag = l.renting ? 'You rent it' : l.mine ? (l.ask !== undefined ? `Yours, listed · ${l.offers?.length ?? 0} offer${l.offers?.length === 1 ? '' : 's'}` : l.tenant ? `Yours, rented to ${l.tenant}` : 'Yours')
       : l.close === 'offer' ? `${l.owner ?? ''}'s` : l.close ? '' : l.rent !== undefined ? 'For rent' : 'Not for sale';
-    const sub = [tag, RULES.listings.kinds[l.kind], l.district].filter(Boolean).join(' · ');
+    // An apartment says where in its building: "Apt 3A · 3rd floor · The Marlowe".
+    const sub = (l.apt ? [tag, `Apt ${l.apt}`, floorName(l.floor ?? 1), l.building, l.district] : [tag, RULES.listings.kinds[l.kind], l.district])
+      .filter(Boolean).join(' · ');
     const rentOnly = !l.mine && !l.close && l.rent !== undefined;
     return `<span class="ph-from">${this.saved.has(l.key) ? '★ ' : ''}${esc(l.name)}<small>${esc(sub)}</small></span><em>${rentOnly ? `${$(l.rent!)} a day` : $(l.ask ?? l.price)}</em>`;
   }
@@ -187,11 +211,11 @@ export class SellowApp {
         : l.tenant ? fact('Rented to',`${l.tenant} · ${$(l.tenantRent ?? 0)} a day`)
         : l.rent !== undefined ? fact(l.mine ? 'Up for rent' : 'Rent', `${$(l.rent)} a day`) : '') +
       this.history(l) +
-      (l.area ? fact('Floor', `${l.area} m²${l.rooms ? ` · ${l.rooms} room${l.rooms > 1 ? 's' : ''}` : ''}`) : '') +
+      (l.apt ? fact('Apartment', `${l.apt} · ${floorName(l.floor ?? 1)}`) + fact('Building', l.building ?? '') : '') +
+      (l.area ? fact('Size', `${l.area} m²${l.rooms ? ` · ${l.rooms} room${l.rooms > 1 ? 's' : ''}` : ''}`) : '') +
       (l.garage ? fact('Garage', `${l.garage} car${l.garage > 1 ? 's' : ''}`) : '') +
       (l.takings !== undefined ? fact('Takings a day', $(l.takings)) : '') +
       (l.staff !== undefined ? fact('Staff', String(l.staff)) : '') +
-      (l.mine ? fact('Owner', 'You') : l.owner ? fact('Owner', l.owner) : '') +
-      (l.close === 'visit' ? fact('Sold', 'At the property') : '');
+      (l.mine ? fact('Owner', 'You') : l.owner ? fact('Owner', l.owner) : '');
   }
 }

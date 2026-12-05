@@ -1,7 +1,7 @@
 // What you can do with a listing in the property app (hud/phoneSellow.ts): buy it or sell yours to
 // the market, list yours for other players at your price, make an offer on theirs, answer the
 // offers on yours (server game/sellowDeals.ts), rent a home, let yours or move out of one you rent
-// (server game/rentals.ts), save it, or put it on the map. A price or rent is set on its row with
+// (server game/rentals.ts), save it, or be taken there (your waypoint, to its front door). A price or rent is set on its row with
 // left / right, a step at a time.
 import { RULES } from '../../shared/packs';
 import type { SellowListing } from '../../shared/protocol';
@@ -67,7 +67,7 @@ export function labelOf(act: Act, l: SellowListing, amount: number, saved: boole
     case 'unlet': return 'Stop renting it out';
     case 'leave': return 'Move out';
     case 'save': return saved ? 'Saved ★' : 'Save';
-    case 'go': return 'Show on map';
+    case 'go': return 'Take me there';
   }
 }
 

@@ -44,6 +44,15 @@ import { clearHeat, lawCanSee } from './wanted';
 /** When each player was last told there's no room for a gun they walked over. */
 const noRoomT = new WeakMap<Player, number>();
 
+/** Pays `price`: carried cash first, the bank covering the rest. False (nothing taken) if short. */
+export function payCashFirst(pl: Player, price: number): boolean {
+  if (pl.cash + pl.bank < price) return false;
+  const fromCash = Math.min(pl.cash, price);
+  pl.cash -= fromCash;
+  pl.bank -= price - fromCash;
+  return true;
+}
+
 export class Economy {
   /** property id -> room profile key. */
   readonly owners = new Map<number, string>();
@@ -136,6 +145,20 @@ export class Economy {
     });
   }
 
+  /** A player buys a property (City.properties `id`): at its door (buy 'property'), or on the phone
+   *  (game/sellow.ts). Error or null. */
+  buyProperty(pl: Player, id: number): string | null {
+    const place = this.w.city.properties[id];
+    if (!place) return 'Nothing here.';
+    if (this.owners.has(place.id)) return 'Already owned.';
+    if (!payCashFirst(pl, PROPERTIES[place.spec].price)) return 'Not enough money.';
+    this.owners.set(place.id, pl.ownerKey);
+    pl.owned.push(place.id);
+    this.w.notify('info', `${pl.name} bought ${place.name}`);
+    this.onChange();
+    return null;
+  }
+
   /** Validates and performs a purchase. Returns an error message or null. */
   buy(pl: Player, kind: BuyKind, id: string, placeId: number): string | null {
     if (kind === 'deposit' || kind === 'withdraw') return bankMove(this.w, this.atms, pl, kind, id, placeId);
@@ -155,14 +178,7 @@ export class Economy {
       const closed = counterClosed(SERVICES[place.spec].counterHours, w.gameMinutes);
       if (closed) return closed;
     }
-    // Carried cash first; the bank covers the rest.
-    const pay = (price: number) => {
-      if (pl.cash + pl.bank < price) return false;
-      const fromCash = Math.min(pl.cash, price);
-      pl.cash -= fromCash;
-      pl.bank -= price - fromCash;
-      return true;
-    };
+    const pay = (price: number) => payCashFirst(pl, price);
 
     switch (kind) {
       case 'own': case 'till': return this.owned ? this.owned.act(pl, kind, place.id) : 'Not for sale.';
@@ -226,16 +242,7 @@ export class Economy {
         if (!available && owned.length) return 'Your vehicle is occupied, missing, or being towed.';
         return this.deliver(pl, available ? vehicleIndex(available.model) : vi, place, available);
       }
-      case 'property': {
-        if (this.owners.has(place.id)) return 'Already owned.';
-        const spec = PROPERTIES[place.spec];
-        if (!pay(spec.price)) return 'Not enough money.';
-        this.owners.set(place.id, pl.ownerKey);
-        pl.owned.push(place.id);
-        w.notify('info', `${pl.name} bought ${place.name}`);
-        this.onChange();
-        return null;
-      }
+      case 'property': return this.buyProperty(pl, place.id);
       case 'respray': {
         const spec = SERVICES[place.spec];
         const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;

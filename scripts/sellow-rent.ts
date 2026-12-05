@@ -20,7 +20,7 @@ try {
   const room = new Room('RENT', RULES.citySeed);
   room.stop();
   const w = room.world, housing = room.housing!, rentals = room.rentals!;
-  type Sent = { t: string; list?: SellowListing[]; text?: string; body?: string };
+  type Sent = { t: string; list?: SellowListing[]; text?: string; body?: string; kind?: string };
   const join = (name: string) => {
     const sent: Sent[] = [];
     const pl = room.join(name, { send: (s: string) => sent.push(JSON.parse(s)), close() {} });
@@ -29,7 +29,12 @@ try {
     return { pl, sent, app: () => sent.filter(m => m.t === 'sellow').at(-1)!.list! };
   };
   const a = join('Landlord'), b = join('Tenant');
-  const say = (who: typeof a, m: Record<string, unknown>) => { room.onMessage(who.pl, { t: 'sellow', ...m } as never); return who.sent.at(-1)!; };
+  // What came back: a refusal (the fresh list sent after it is skipped), else the last message.
+  const say = (who: typeof a, m: Record<string, unknown>) => {
+    room.onMessage(who.pl, { t: 'sellow', ...m } as never);
+    const [warn, list] = who.sent.slice(-2);
+    return warn?.t === 'msg' && warn.kind === 'warn' && list?.t === 'sellow' ? warn : who.sent.at(-1)!;
+  };
   const texts = (who: typeof a, re: RegExp) => who.sent.filter(m => m.t === 'text' && re.test(m.body ?? '')).length;
   rentals.update(); // its clock starts
   const midnight = () => { w.gameDay++; rentals.update(); };

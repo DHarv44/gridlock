@@ -27,7 +27,12 @@ try {
     return { pl, sent, conn, app: () => sent.filter(m => m.t === 'sellow').at(-1)!.list! };
   };
   const a = join('Seller'), b = join('Buyer');
-  const say = (who: typeof a, m: Record<string, unknown>) => { room.onMessage(who.pl, { t: 'sellow', ...m } as never); return who.sent.at(-1)!; };
+  // What came back: a refusal (the fresh list sent after it is skipped), else the last message.
+  const say = (who: typeof a, m: Record<string, unknown>) => {
+    room.onMessage(who.pl, { t: 'sellow', ...m } as never);
+    const [warn, list] = who.sent.slice(-2);
+    return warn?.t === 'msg' && warn.kind === 'warn' && list?.t === 'sellow' ? warn : who.sent.at(-1)!;
+  };
   // The seller buys a home off the market and lists it at their price.
   say(a, { op: 'list' });
   const listed = a.app().find(l => l.key.startsWith('home:') && l.close === 'app')!;
