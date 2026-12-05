@@ -16,11 +16,11 @@ const TASKS: Record<TaskName, string> = {
 
 /** Passing the time at a spot, posed. */
 const POSES: Record<PostPose, string> = {
-  dance: 'Dancing on stage', pole: 'Dancing on the pole', lap: 'Giving a lap dance', sit: 'Sitting',
+  dance: 'Dancing on stage', pole: 'Dancing on the pole', lap: 'Giving a lap dance', sit: 'Sitting', lie: 'Lying down',
 };
 
 /** On the way to a dancing spot. */
-const GOING: Record<Exclude<PostPose, 'sit'>, string> = {
+const GOING: Partial<Record<PostPose, string>> = {
   dance: 'Heading for the stage', pole: 'Heading for the pole', lap: 'Going over to a customer',
 };
 
@@ -38,7 +38,7 @@ type Post = NonNullable<NonNullable<Ped['ai']>['post']>;
 function atPost(p: Ped, post: Post): string {
   if (post.doing) return post.doing;
   if (Math.hypot(p.body.x - post.x, p.body.y - post.y) > (post.pose ? 0.6 : 1.5)) {
-    if (post.pose && post.pose !== 'sit') return GOING[post.pose];
+    if (post.pose && GOING[post.pose]) return GOING[post.pose]!;
     return p.duty || p.resident?.job ? 'On the way to work' : TASKS.wander;
   }
   if (p.duty === 'desk') return 'Staffing the front desk';

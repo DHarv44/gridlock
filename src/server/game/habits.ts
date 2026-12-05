@@ -6,6 +6,7 @@ import { PROPERTIES } from '../../shared/packs';
 import type { City } from '../../shared/world/cityTypes';
 import type { Census, Resident } from './census';
 import { outAlone } from './census';
+import { homeless } from './campCensus';
 import { setOutings } from './outings';
 
 /** How long they stay (game minutes). */
@@ -35,7 +36,8 @@ export function setHabits(city: City, census: Census): void {
   for (const r of census.residents) {
     if (r.haunt !== undefined) continue;
     const h = hash(r.id), options = near(census.households[r.household - 1].lot);
-    if (!outAlone(r) || r.job?.role || !options.length || (h % 1000) / 1000 < HOMEBODIES) { r.haunt = null; continue; }
+    // (Those of no fixed address keep a camp's hours instead: campLife.ts.)
+    if (!outAlone(r) || r.job?.role || homeless(r) || !options.length || (h % 1000) / 1000 < HOMEBODIES) { r.haunt = null; continue; }
     const hours = HOURS.filter(at => free(r, at * 60));
     r.haunt = hours.length ? { lot: options[(h >>> 10) % options.length], at: hours[(h >>> 4) % hours.length] * 60 } : null;
   }

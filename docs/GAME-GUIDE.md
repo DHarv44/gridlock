@@ -228,6 +228,7 @@ From docs/STORY.md:80-85.
 | NPC AI | Behaviors pick tasks; lane driving and A* routing; sidewalks and commutes | `server/game/ai/` (`behaviours.ts`, `tasks.ts`, `driving.ts`, `route.ts`) |
 | Feelings | Each resident feels -100 to 100 about each player, remembers hurts and kin killed, hates at -50 | `server/game/feelings.ts`, `kinship.ts` |
 | Talk to anyone | Face anyone on foot and talk: they stop and answer as their archetype's talker, greeting by how they feel about you; a meet card shows name, job, feeling and work status; they remember meeting you, and someone you scared stays wary; wanted or armed, they run; gang riders offer work [design; slice 1 built, slice 2 in PLAN] | `systems/faceTalk.ts`, `systems/meet.ts`, `client/game/faceTalk.ts`, `hud/meetCard.ts`, `packs/chatter.ts` |
+| Homeless camps | Camps in the alley under the L, mostly in the rough end and never by a station; the homeless are real census people [canon, the user's]; they sleep in camp, walk out by day and back at night, and are the bums met nearby; a household with no job or pension falls behind on rent and is evicted, adults to a camp, families leave town; a camper who finds work moves out; tents, carts and shelters are solid, burn barrels lit from dusk [design] | `server/game/homelessness.ts`, `campLife.ts`, `campCensus.ts`, `shared/world/camps.ts`, `campProps.ts`, `client/render/campView.ts`, `universes/bayhaven/camps.ts` |
 | Zoo | Buyable; ticket price, visitors, midnight feed, wages and vet; escapes; till robbery | `server/game/zoo/`, `shared/zoo/`, docs/ZOO.md |
 | Casino and bars | Casino tables and hold'em; pool, darts, shuffleboard, keno, jukebox, arcades, strip clubs | `systems/cardTables.ts`, `barGames.ts`, `keno.ts`, `jukebox.ts`, `arcade.ts`, `lapDances.ts` |
 | Horse country | Ranch paddocks, horses at the barn, tack, horse rigs, knacker | `shared/world/ranch.ts`, `systems/mounts.ts`, `tack.ts`, `knacker.ts` |
@@ -278,7 +279,7 @@ builder has no decisions yet; it is being designed with the user.
   mission engine (draft); the rest of the grow operation.
 - **Roadmap** (PLAN O, in order): talk to anyone (slice 1 built; slice 2 next), horse country, health conditions, dancers,
   Swiftbox automation, countryside and farm sim, Life mode, fishing, ships, night sky, homeless
-  camps, airport slices, street sex workers, square and courthouse, city builder (not assigned until
+  camps (built), airport slices, street sex workers, square and courthouse, city builder (not assigned until
   the user says go), commuters.
 - **This sprint**: docs/SPRINT.md (the coordinator keeps it current).
 - **Performance**: docs/PERF-BASELINE.md (the Performance role).
@@ -294,5 +295,5 @@ builder has no decisions yet; it is being designed with the user.
   moved it to LB in the Default layout.
 - **Milestone list.** STATUS's "milestones A-G" is older than PLAN, which runs to R.
 - **Unit 404** appears in code and PLAN, but the name is design (see section 5).
-- **Homeless camps** are not on staging yet (feature/homeless-camps is in progress). Drifters
-  (`systems/drifters.ts`) and the `vagrant` behavior are what exists now.
+- **Homeless camps** are on staging (changelog 331-332). Away from the camps, drifters
+  (`systems/drifters.ts`, the `vagrant` behavior) still turn up.

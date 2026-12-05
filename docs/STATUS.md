@@ -179,8 +179,29 @@
   out against the skin. Properties with `music` play a local music station in their room
   (client audio/venueMusic.ts): one broadcasting from the club's zone (packs STUDIOS), never talk,
   on the broadcast clock; the soundtrack stands down inside.
-- Bums (2026-12-02): ped `bum`, behaviour `vagrant`, nobody's resident. Each zone's `drifters`
-  keeps that many near every player (server systems/drifters.ts; most loiter at a spot, some drift
+- Homeless camps (2026-12-04): world/camps.ts puts camps (packs CAMPS) in some stretches of the
+  L's corridor between cross streets, by ZoneSpec.camps, never by a station; each a lot of use
+  'camp' with a real block (not in block.lots). game/campCensus.ts gives them census residents of
+  no fixed address (profession life 'homeless', ped `bum` or `bum_woman` by ProfessionSpec.archFemale,
+  CampSpec.men), one household per spot, appended after the firms from their own Rng; they're never
+  hired by the services, given habits or put on the market.
+  game/campLife.ts brings them out: at their spots by night ("Bedded down"), up the alley and out by
+  day (a share stay), back down it in the evening. ResidentPool leaves them to it. SAVE_VERSION 15.
+  game/homelessness.ts, at each day's turn: a household with nobody earning (no job, no pension)
+  may fall a day behind (RULES.homeless.behindPerDay); evictDays behind it's evicted, grown-ups to
+  the free camp spots nearest their old home, a family with children (or too many for the camps)
+  out of town, the home listed. A camp resident of working age may be hired (hiredPerDay) and move
+  into the cheapest listed home they can afford (HousingMarket.takeHome), else stays in camp.
+  No police sweeps. What's in them (world/campProps.ts, CampSpec.props, models art/camp.py in the
+  park set): a shelter behind each spot backing onto the alley's side, gear between spots, litter,
+  a burn barrel at the far end; solid ones in collision.ts. render/campView.ts draws every camp in
+  one PropBatches (stand-in boxes for solid things until the models load); CampFires lights the
+  barrels from dusk (flames, smoke, a glow pool, a real light at the nearest).
+  `npx tsx scripts/camps.ts`, `scripts/evictions.ts`.
+- Bums (2026-12-02; census people since the camps): ped `bum`, behaviour `vagrant`. Each zone's
+  `drifters` keeps that many near every player by day, drawn from the camps within 1 km who're out
+  (game/campLife.ts), or with no camp within reach people of nowhere (systems/drifters.ts; most
+  loiter at a spot, some drift
   around the block); the projects most, then downtown, midtown, the barrio, industrial, the docks
   and the parks. Every ~`pees` s one looks round for the nearest static (a wall, a tree, a post:
   ai/relief.ts raycasts), walks up to PEE_OFF m off it, faces it and pees for PEE_S; snapshot

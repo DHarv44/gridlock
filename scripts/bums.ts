@@ -1,5 +1,6 @@
-// Headless check of the city's bums (ped pack `bum`, behaviour 'vagrant'): they turn up in the
-// streets of the rough parts of town without being anyone's resident, and now and then one walks up
+// Headless check of the city's bums (ped pack `bum`, behaviour 'vagrant'): by day they turn up in
+// the streets of the rough parts of town, each a census resident of no fixed address out from his
+// camp under the L (game/campLife.ts; scripts/camps.ts checks the camps), and now and then one walks up
 // to a wall, faces it and pees (ai/relief.ts; the snapshot's PF.pee while he's at it), then goes
 // back to loitering. Trouble breaks it off. `npx tsx scripts/bums.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -40,14 +41,33 @@ const flagsOf = (id: number) => {
   return -1;
 };
 
-// 1. They turn up in the projects on their own (no resident), loitering or drifting.
+// 1. By day they turn up in the projects, loitering or drifting: each someone from a camp.
 const projects = ZONES.findIndex((z) => z.id === 'projects');
 const block = w.city.blocks.find((b) => w.map.zoneAt((b.rect.x0 + b.rect.x1) / 2, (b.rect.y0 + b.rect.y1) / 2) === projects)!;
 me.body.x = (block.rect.x0 + block.rect.x1) / 2; me.body.y = block.rect.y0 - 4;
+w.gameMinutes = 13 * 60;
 tick(40);
 const bums = [...w.peds.values()].filter((p) => p.arch === BUM);
+const { homeless } = await import('../src/server/game/campCensus');
+const camp = (lot: number) => w.city.lots[lot]?.use === 'camp';
 check(bums.length > 0, `bums turn up in the projects (${bums.length} among ${w.peds.size} people)`);
-check(bums.every((b) => !b.resident && b.npcGender === 'male'), 'nobody\'s resident, all men');
+check(bums.every((b) => !!b.resident && homeless(b.resident) && camp(room.census.households[b.resident.household - 1].lot)),
+  'each a census resident of no fixed address, living in a camp');
+check(bums.every((b) => b.npcGender === 'male' && !!b.npcName), `all men, all named (${bums.map((b) => b.npcName).slice(0, 3).join(', ')})`);
+
+// 1b. Where a zone has bums but no camp is within reach, they're people of nowhere (systems/drifters.ts).
+const life = (room as unknown as { pop: { camps?: { reaches(x: number, y: number): boolean } } }).pop.camps;
+const mid = (b: { rect: { x0: number; y0: number; x1: number; y1: number } }) => ({ x: (b.rect.x0 + b.rect.x1) / 2, y: (b.rect.y0 + b.rect.y1) / 2 });
+const far = w.city.blocks.find((b) => { const m = mid(b), z = w.map.zoneAt(m.x, m.y); return z >= 0 && !!ZONES[z].drifters?.length && !life?.reaches(m.x, m.y); });
+if (far) {
+  for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);
+  me.body.x = mid(far).x; me.body.y = far.rect.y0 - 4;
+  tick(40);
+  const strays = [...w.peds.values()].filter((p) => p.arch === BUM && Math.hypot(p.body.x - me.body.x, p.body.y - me.body.y) < 200);
+  check(strays.length > 0 && strays.every((b) => !b.resident), `out of every camp's reach (${ZONES[w.map.zoneAt(mid(far).x, mid(far).y)].id}) bums still turn up, of nowhere (${strays.length})`);
+  me.body.x = mid(block).x; me.body.y = block.rect.y0 - 4;
+  tick(2);
+} else console.log('      (every bums zone has a camp within reach)');
 
 // 2. One with somewhere to pee goes and does it.
 for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);

@@ -1,7 +1,8 @@
-// People of no fixed address (packs ZoneSpec `drifters`: a bum): nobody's resident, so the census
-// never puts them in the street; instead each zone keeps its count of them hanging about near every
-// player, topped up out of sight one at a time. Most loiter at a spot, some drift round the block.
-// The usual despawn takes them away once nobody can see them.
+// People of no fixed address (packs ZoneSpec `drifters`: a bum) where no camp's within reach (or
+// the town has none; near a camp they're its people: game/campLife.ts): nobody's resident, so the
+// census never puts them in the street; instead each zone keeps its count of them hanging about
+// near every player, topped up out of sight one at a time. Most loiter at a spot, some drift round
+// the block. The usual despawn takes them away once nobody can see them.
 import { pedIndex, RULES, ZONES } from '../../../shared/packs';
 import type { Ped } from '../entities';
 import { spawnPed } from '../factory';
