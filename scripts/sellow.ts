@@ -15,6 +15,7 @@ try {
   const room = new Room('SELL', RULES.citySeed);
   room.stop();
   const sent: { t: string; list?: SellowListing[]; trends?: number[][]; kind?: string; text?: string; open?: string; body?: string }[] = [];
+  const sent2: unknown[] = [];
   const w = room.world;
   const pl = room.join('Looker', { send: (s: string) => sent.push(JSON.parse(s)), close() {} });
   room.stop();
@@ -69,6 +70,38 @@ try {
     room.onMessage(pl, { t: 'sellow', op: 'buy', key: l.key });
     assert.equal(pl.bank, 5, `${l.key}: not bought twice`);
   }
+  // Bought on the phone ends the same as bought at the door: a property is on your profile (its
+  // ring on your map) and named its owner's to everyone; a ranch has its staff; a zoo starts its staff.
+  const ownersOf = (id: number) => (last('owners')!.list as unknown as [number, string | null][]).find(([i]) => i === id)?.[1];
+  const profileOwned = () => (last('profile') as unknown as { p: { owned: number[] } }).p.owned;
+  const phoneProp = Number(buys[0].key.split(':')[1]);
+  const doorProp = list.find(l => l.key.startsWith('prop:') && l.close === 'app' && l.key !== buys[0].key)!, doorId = Number(doorProp.key.split(':')[1]);
+  const place = w.city.properties[doorId], me = w.peds.get(pl.pid)!;
+  me.body.x = place.x; me.body.y = place.y;
+  pl.cash = doorProp.price; pl.bank = 0;
+  assert.equal(room.econ.buy(pl, 'property', '', doorId), null, 'bought another at its door');
+  for (const id of [phoneProp, doorId]) {
+    assert.ok(pl.owned.includes(id) && room.econ.owners.get(id) === pl.ownerKey && ownersOf(id) === pl.name, `prop:${id}: owned, and everyone's told whose`);
+  }
+  room.onMessage(pl, { t: 'sellow', op: 'list' });
+  assert.ok(profileOwned().includes(phoneProp) && profileOwned().includes(doorId), 'both on your profile (their rings on your map)');
+  const ranch = buys.find(l => l.key.startsWith('owned:')), zoo = buys.find(l => l.key.startsWith('zoo:'));
+  if (ranch) assert.ok(room.owned.listings().find(o => o.place === Number(ranch.key.split(':')[1]))!.staff > 0, 'the ranch bought on the phone has its staff');
+  if (zoo) {
+    const book = room.zoos.save().find(z => z.k === Number(zoo.key.split(':')[1]))!;
+    assert.ok(book.owner === pl.ownerKey && Object.values(book.staff).some(n => n > 0), 'the zoo bought on the phone starts its staff');
+  }
+  // Two players buying the same listing in the same moment: one owner, one refusal, one payment.
+  const q = room.join('Rival', { send: (s: string) => sent2.push(JSON.parse(s)), close() {} });
+  room.stop();
+  if (typeof q === 'string') throw Error(q);
+  const race = list.find(l => l.key.startsWith('prop:') && l.close === 'app' && ![buys[0].key, doorProp.key].includes(l.key))!;
+  pl.cash = 0; pl.bank = race.price; q.cash = 0; q.bank = race.price;
+  room.onMessage(q, { t: 'sellow', op: 'buy', key: race.key });
+  room.onMessage(pl, { t: 'sellow', op: 'buy', key: race.key });
+  const raceId = Number(race.key.split(':')[1]);
+  assert.ok(room.econ.owners.get(raceId) === q.ownerKey && q.bank === 0 && pl.bank === race.price, 'the first one owns it, and only they paid');
+  assert.ok(last('msg')?.kind === 'warn' && !pl.owned.includes(raceId), 'the second is refused');
   // An apartment: it opens on the new home (a new household), and you're told where it is.
   const flat = flats.find(l => l.close === 'app')!;
   pl.cash = 0; pl.bank = flat.price;
