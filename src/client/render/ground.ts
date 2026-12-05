@@ -4,7 +4,8 @@
 // chunk already on screen (arriving, a jump across the map) is built at once.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
-import { MAP_SIZE } from '../../shared/world/cityTypes';
+import { LAND0, LAND1, MAP_SIZE } from '../../shared/world/cityTypes';
+import { WORLD } from '../../shared/world/worldSpec';
 import { buildRoadMarkings } from './roadMarkings';
 import { buildBrush } from './brush';
 import { CHUNK, GROUND_PX, PREVIEW_PX, paintChunk } from './groundPaint';
@@ -35,25 +36,36 @@ export class Ground {
   private job: Job | null = null;
   private geo = new THREE.PlaneGeometry(CHUNK, CHUNK).rotateX(-Math.PI / 2);
   private sea: THREE.Mesh;
+  /** Plain ground over the land, under the chunks: what's seen past them. */
+  private land: THREE.Mesh;
   private frame = 0;
   private lastX = 0;
   private lastY = 0;
 
   constructor(private scene: THREE.Scene, private map: CityMap, private renderer: THREE.WebGLRenderer) {
-    // A huge plane under everything for areas outside the map: sea, or (landlocked) bare rock.
+    // A huge plane under everything for areas outside the map: sea, or (landlocked) bare rock. The
+    // land's cut out of it and laid as plain ground: at eye level the view runs far past the chunks
+    // streamed round the camera, and the land out to the horizon has to read as ground, not sea
+    // (the water has its own surfaces over this, render/water.ts).
     const past = map.city.edge === 'sea' ? '#1f4250' : '#6e5440';
     const c = MAP_SIZE / 2, R = 4000;
-    const shape = new THREE.Shape([new THREE.Vector2(c - R, c - R), new THREE.Vector2(c + R, c - R), new THREE.Vector2(c + R, c + R), new THREE.Vector2(c - R, c + R)]);
-    this.sea = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: past, side: THREE.DoubleSide }));
+    const square = (x0: number, x1: number) => [new THREE.Vector2(x0, x0), new THREE.Vector2(x1, x0), new THREE.Vector2(x1, x1), new THREE.Vector2(x0, x1)];
+    const shape = new THREE.Shape(square(c - R, c + R));
+    shape.holes.push(new THREE.Path(square(LAND0, LAND1)));
+    const under = (s: THREE.Shape, color: string) => new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+    this.sea = under(shape, past);
+    this.land = under(new THREE.Shape(square(LAND0, LAND1)), WORLD.ground);
     // Below the lowest wash (world/terrain.ts), or it would show through wherever the land dips.
     const t = map.city.terrain;
     let low = 0;
     if (t) for (let k = 0; k < t.base.length; k++) low = Math.min(low, t.base[k] - t.gorgeD[k]);
     // And below the road, a curb under the land in a town with curbs (world/pavement.ts).
     if (raisedPavements(map)) low = Math.min(low, -KERB_H);
-    this.sea.position.set(0, -0.05 + (low < 0 ? low - 0.5 : 0), 0);
-    this.sea.receiveShadow = true;
-    scene.add(this.sea);
+    for (const m of [this.sea, this.land]) {
+      m.position.set(0, -0.05 + (low < 0 ? low - 0.5 : 0), 0);
+      m.receiveShadow = true;
+      scene.add(m);
+    }
     buildRoadMarkings(scene, map);
   }
 
@@ -186,6 +198,7 @@ export class Ground {
     if (Math.abs(shade - this.shade) < 0.005) return;
     this.shade = shade;
     for (const c of this.chunks.values()) (c.mesh.material as THREE.MeshLambertMaterial).color.setScalar(shade);
+    (this.land.material as THREE.MeshLambertMaterial).color.set(WORLD.ground).multiplyScalar(shade);
   }
 
   private evict(): void {
