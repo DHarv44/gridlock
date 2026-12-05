@@ -15,7 +15,7 @@
     "share": "vite build && tsx src/server/main.ts --share",
     "typecheck": "tsc --noEmit",
     "test": "npm run typecheck && node scripts/test-all.mjs",
-    "test:changed": "npm run typecheck && node scripts/test-all.mjs --changed origin/staging",
+    "test:changed": "npm run typecheck && node scripts/test-all.mjs --changed origin/main",
     "smoke": "tsx scripts/smoke.ts",
     "monitor": "tsx scripts/monitor.ts",
     "perf": "node --expose-gc --import tsx scripts/performance.ts",

@@ -1,3 +1,4 @@
+import { type PaintContext } from './paintCanvas';
 // A zoo's grounds (and a ranch's: paintRanch) on the ground canvas (world/grounds.ts; groundPaint.ts calls this): lawn between
 // everything, a planted bed along the outside of each pen's viewing barrier, the paving (entrance
 // plaza and path, promenade, viewing bays), the keepers' concrete yard, each pen's own floor with a
@@ -12,7 +13,7 @@ export const POOL = '#3f8fb0', POOL_EDGE = '#d9d4c4';
 const FLOWERS = ['#c23b3b', '#e8c040', '#efece4', '#8a55a8', '#3f6b2e', '#355f28'];
 
 /** Flecks of a darker and lighter shade over a floor: dry tufts on sand, stones on rock. */
-export function speckle(ctx: CanvasRenderingContext2D, r: R, seed: number, colours?: string[], per = 4): void {
+export function speckle(ctx: PaintContext, r: R, seed: number, colours?: string[], per = 4): void {
   const rng = new Rng(seed);
   const n = Math.min(900, Math.floor(((r.x1 - r.x0) * (r.y1 - r.y0)) / per));
   for (let k = 0; k < n; k++) {
@@ -23,7 +24,7 @@ export function speckle(ctx: CanvasRenderingContext2D, r: R, seed: number, colou
   }
 }
 
-export function paintGrounds(ctx: CanvasRenderingContext2D, city: City, inView: (x0: number, y0: number, x1: number, y1: number) => boolean): void {
+export function paintGrounds(ctx: PaintContext, city: City, inView: (x0: number, y0: number, x1: number, y1: number) => boolean): void {
   const fill = (r: R, c: string) => { ctx.fillStyle = c; ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); };
   for (const g of city.grounds ?? []) {
     const z = g.rect;
@@ -58,7 +59,7 @@ const PASTURE = '#6d9148', LAWN = '#5f9944', GRAVEL = '#a89d86', SAND = '#cbb791
 
 /** A ranch (world/ranch.ts): rough grass, the farmhouse's mown lawn, the gravel drive, yard and
  *  lane, each paddock's grass, the arena's and round pens' sand. */
-function paintRanch(ctx: CanvasRenderingContext2D, g: Grounds, fill: (r: R, c: string) => void): void {
+function paintRanch(ctx: PaintContext, g: Grounds, fill: (r: R, c: string) => void): void {
   const s = g.place * 733;
   fill(g.rect, PASTURE);
   speckle(ctx, g.rect, s + 1, undefined, 6);
@@ -76,7 +77,7 @@ const SCRUB = '#6a7448', CONCRETE = '#8c8a82', STAIN = ['rgba(40,30,20,0.18)', '
 
 /** A rendering works (world/knacker.ts): scrubby grass, the stained concrete yard and drive, each
  *  paddock's worn grass. */
-function paintWorks(ctx: CanvasRenderingContext2D, g: Grounds, fill: (r: R, c: string) => void): void {
+function paintWorks(ctx: PaintContext, g: Grounds, fill: (r: R, c: string) => void): void {
   const s = g.place * 457;
   fill(g.rect, SCRUB);
   speckle(ctx, g.rect, s + 1, undefined, 5);

@@ -64,6 +64,15 @@ for (const s of ms) {
   at(off, spec.open + 1);
   check(!marketOn(s.square, off, (spec.open + 1) * 60) && s.stalls.every((st) => !solid(st)) && posts(s).every((p) => !p), `${name}, ${DAY_NAMES[off]}: no market, the pitches open grass`);
   at(on, spec.open + 1);
+  // The tables are solid as soon as the market opens. Hiring is bounded across normal ticks.
+  check(s.stalls.every(solid), `${name}: tables up on the opening tick`);
+  const pending = ms.reduce((n, square) => n + square.stalls.length, 0);
+  for (let tick = 0; tick < pending; tick++) {
+    const before = w.services!.posts.size;
+    w.time += 1 / 30;
+    room.squareMarkets.update();
+    check(w.services!.posts.size <= before + 1, 'at most one market hire per tick');
+  }
   const ps = posts(s), staff = ps.flatMap((p) => p?.staff ?? []).filter((r) => !!r);
   check(s.stalls.every(solid), `${name}, ${DAY_NAMES[on]} ${spec.open + 1}:00: all ${s.stalls.length} stalls up and their tables solid`);
   check(ps.every((p) => !!p) && staff.length === s.stalls.length && staff.every((r) => r.profession === 'market_trader' || r.side?.post?.startsWith('market/')),

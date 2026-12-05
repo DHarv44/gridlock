@@ -1,6 +1,6 @@
-// The street props' meshes (render/breakables.ts, signalHeads.ts): one three.js InstancedMesh for
-// the city per shape, holding only the instances in the map tiles near enough to draw, the near
-// tiles' instances packed at its front and drawn as one (`count`). A tile's lamp posts, hydrants,
+// Street props (breakables.ts, signalHeads.ts): each view draws one InstancedMesh per shape,
+// packing nearby tiles that intersect its camera into one draw (streetPropPass.ts).
+// The sun and mirrors keep their own selections. A tile's lamp posts, hydrants,
 // trash cans, mailboxes, box-built posts and its traffic lights' heads come and go with the tile.
 // Not a BatchedMesh per tile: Chrome on Windows (ANGLE over Direct3D 11) draws a multi-draw one
 // instance at a time, ~6,000 draws in each pass downtown; instancing is one draw per shape.
@@ -9,6 +9,9 @@
 import * as THREE from 'three';
 import { lampHeadMaterial } from './lampLight';
 import { tileKey } from './instancing';
+import { StreetPropPass, type PropRange } from './streetPropPass';
+
+const partSphere = new THREE.Sphere();
 
 /** How a part is drawn: lit, its vertex colors times its own (`solid`); a lamp's lens, glowing at
  *  night like lampLight.ts's (`lamp`); a signal's lit lens, never shaded (`glow`). One material
@@ -43,7 +46,8 @@ class Tile {
 /** One shape's instances across the city: each one's matrix and color kept here, copied into the
  *  mesh while its tile is drawn and it isn't hidden. */
 class Group {
-  mesh!: THREE.InstancedMesh;
+  /** CPU source of the nearby instances, ordered by tile. Only the pass meshes enter the scene. */
+  private source!: THREE.InstancedMesh;
   readonly tiles: Tile[] = [];
   private matrices!: Float32Array;
   private colors!: Float32Array;
@@ -54,9 +58,10 @@ class Group {
   private order!: Int32Array;
   private start!: Int32Array;
   dirty = true;
-  /** The instances changed since the last `flush` (from `lo` up to `hi`), in the mesh. */
-  private lo = Infinity;
-  private hi = -1;
+  private ranges: PropRange[] = [];
+  private main!: StreetPropPass;
+  private other?: StreetPropPass;
+  private sun?: StreetPropPass;
 
   constructor(readonly geo: THREE.BufferGeometry, readonly mat: THREE.Material, readonly shadow: boolean) {}
 
@@ -73,55 +78,72 @@ class Group {
     const next = this.start.slice(0, tileCount);
     this.order = new Int32Array(n);
     this.tiles.forEach((t, i) => { this.order[next[t.index]++] = i; });
-    const mesh = (this.mesh = new THREE.InstancedMesh(this.geo, this.mat, n));
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
+    const mesh = (this.source = new THREE.InstancedMesh(this.geo, this.mat, n));
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
     mesh.count = 0;
-    // Spread over the city: the camera's frustum always holds some of it.
-    mesh.frustumCulled = false;
-    mesh.castShadow = this.shadow; mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    mesh.userData.tileBatch = true;
-    scene.add(mesh);
+    this.ranges = Array.from({ length: tileCount }, () => ({ first: 0, count: 0, revision: 0, bounds: new THREE.Sphere() }));
+    this.main = new StreetPropPass(mesh, tileCount, false);
+    scene.add(this.main.mesh);
+    if (!this.geo.boundingSphere) this.geo.computeBoundingSphere();
+  }
+
+  prepare(scene: THREE.Scene, primary: boolean, view: THREE.Frustum, light: THREE.Frustum | null): void {
+    const source = this.source;
+    if (source.count && !source.boundingSphere) source.computeBoundingSphere();
+    if (!primary && !this.other) {
+      this.other = new StreetPropPass(source, this.ranges.length, false);
+      scene.add(this.other.mesh);
+    }
+    if (primary && this.other) this.other.mesh.visible = false;
+    if (!primary) this.main.mesh.visible = false;
+    (primary ? this.main : this.other!).update(source, this.ranges, view);
+    if (light && this.shadow) {
+      if (!this.sun) {
+        this.sun = new StreetPropPass(source, this.ranges.length, true);
+        scene.add(this.sun.mesh);
+      }
+      this.sun.update(source, this.ranges, light);
+    } else if (this.sun) this.sun.mesh.visible = false;
   }
 
   setMatrix(i: number, m: THREE.Matrix4): void {
+    const r = this.ranges[this.tiles[i].index];
+    r.bounds.union(partSphere.copy(this.geo.boundingSphere!).applyMatrix4(m));
+    r.revision++;
     m.toArray(this.matrices, i * 16);
     const p = this.packed[i];
-    if (p >= 0) { m.toArray(this.mesh.instanceMatrix.array, p * 16); this.touch(p); }
+    if (p >= 0) m.toArray(this.source.instanceMatrix.array, p * 16);
   }
 
   setColor(i: number, c: THREE.Color): void {
+    this.ranges[this.tiles[i].index].revision++;
     c.toArray(this.colors, i * 3);
     const p = this.packed[i];
-    if (p >= 0) { c.toArray(this.mesh.instanceColor!.array, p * 3); this.touch(p); }
+    if (p >= 0) c.toArray(this.source.instanceColor!.array, p * 3);
   }
 
-  private touch(p: number): void { if (p < this.lo) this.lo = p; if (p > this.hi) this.hi = p; }
-
-  /** Sends what changed to the GPU: packed again, or the instances changed in place. */
   flush(tiles: Tile[], all: boolean): void {
-    if (all || this.dirty) { this.pack(tiles); return; }
-    if (this.hi < 0) return;
-    const n = this.hi - this.lo + 1, am = this.mesh.instanceMatrix, ac = this.mesh.instanceColor!;
-    am.addUpdateRange(this.lo * 16, n * 16); ac.addUpdateRange(this.lo * 3, n * 3);
-    am.needsUpdate = ac.needsUpdate = true;
-    this.lo = Infinity; this.hi = -1;
+    if (all || this.dirty) this.pack(tiles);
   }
 
   setHidden(i: number, hide: boolean): void {
-    if (!!this.hidden[i] !== hide) { this.hidden[i] = hide ? 1 : 0; this.dirty = true; }
+    if (!!this.hidden[i] === hide) return;
+    this.hidden[i] = hide ? 1 : 0;
+    this.ranges[this.tiles[i].index].revision++;
+    this.dirty = true;
   }
 
   /** Copies the drawn instances to the front of the mesh. */
   private pack(tiles: Tile[]): void {
     this.dirty = false;
-    this.lo = Infinity; this.hi = -1;
     this.packed.fill(-1);
-    const am = this.mesh.instanceMatrix, ac = this.mesh.instanceColor!;
+    const am = this.source.instanceMatrix, ac = this.source.instanceColor!;
     const ma = am.array as Float32Array, ca = ac.array as Float32Array;
     let c = 0;
     for (let t = 0; t < tiles.length; t++) {
+      const range = this.ranges[t];
+      range.first = c;
+      range.count = 0;
       if (!tiles[t].visible) continue;
       for (let k = this.start[t]; k < this.start[t + 1]; k++) {
         const i = this.order[k];
@@ -130,11 +152,9 @@ class Group {
         ca.set(this.colors.subarray(i * 3, i * 3 + 3), c * 3);
         this.packed[i] = c++;
       }
+      range.count = c - range.first;
     }
-    this.mesh.count = c;
-    this.mesh.visible = c > 0;
-    am.clearUpdateRanges(); ac.clearUpdateRanges();
-    if (c) { am.addUpdateRange(0, c * 16); ac.addUpdateRange(0, c * 3); am.needsUpdate = ac.needsUpdate = true; }
+    this.source.count = c;
   }
 }
 
@@ -152,6 +172,8 @@ export class TileBatches {
   private tileOf = new Map<number, Tile>();
   private tiles: Tile[] = [];
   private groups = new Map<THREE.BufferGeometry, Map<THREE.Material, Group>>();
+  private view = new THREE.Frustum();
+  private projectionView = new THREE.Matrix4();
   private ready: (() => void)[] = [];
   /** A tile came or went since the last `flush`. */
   dirty = true;
@@ -185,8 +207,13 @@ export class TileBatches {
     this.flush();
   }
 
-  /** Packs the meshes again where a tile or an instance came or went, and sends the instances that
-   *  moved or changed color (each frame, after the cull). */
+  /** Called after camera matrices are current, for the main view, a mirror or a listing photo. */
+  prepare(scene: THREE.Scene, camera: THREE.Camera, primary: boolean, shadow: THREE.Frustum | null): void {
+    this.view.setFromProjectionMatrix(this.projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const byMat of this.groups.values()) for (const g of byMat.values()) g.prepare(scene, primary, this.view, shadow);
+  }
+
+  /** Rebuild the nearby ranges after distance or individual visibility changes. */
   flush(): void {
     const all = this.dirty;
     this.dirty = false;
