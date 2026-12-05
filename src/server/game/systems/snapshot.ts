@@ -229,6 +229,9 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     // Each gun: [weapon, ammo, clip, bought, ...its fitted parts' item indices].
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip, h.bought ? 1 : 0, ...(h.parts ?? [])]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
     ...(w.city.railway ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
+    // Down, and getting someone up (systems/revive.ts).
+    ...(pl.down ? { down: Math.ceil(pl.down) } : {}),
+    ...(pl.reviving ? { rv: [pl.reviving.pl, Math.min(1, Math.round(pl.reviving.t / RULES.revive.hold * 100) / 100)] as [number, number] } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
@@ -288,6 +291,6 @@ export function playerList(w: World): PlayerInfo[] {
     // Where on the map (players upstairs show at their building).
     const pos = p ? groundOf(w.pedPos(p).x, w.pedPos(p).y) : { x: 0, y: 0 };
     return { id: pl.id, name: pl.name, color: pl.color, pid: pl.pid, x: r2(pos.x), y: r2(pos.y), cash: pl.cash, lv: levelOf(pl.xp), felonies: Object.values(pl.felonies).reduce((a, n) => a + n, 0), deaths: pl.deaths, wl: pl.wanted, ping: pl.ping, frags: pl.frags, earned: pl.earned, itS: Math.round(pl.itTime), ...(pl.look ? { look: pl.look } : {}),
-      vid: p?.vehicle ?? 0, ...(pl.waypoint ? { wp: pl.waypoint } : {}) };
+      vid: p?.vehicle ?? 0, ...(pl.waypoint ? { wp: pl.waypoint } : {}), ...(pl.down ? { down: 1 as const } : {}) };
   });
 }

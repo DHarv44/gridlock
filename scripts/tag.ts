@@ -6,6 +6,7 @@ process.env.GRIDLOCK_DATA = 'data-smoke/tag';
 const { Room } = await import('../src/server/room');
 const { MODES } = await import('../src/shared/packs');
 const { killPed } = await import('../src/server/game/combat/damage');
+const { giveUp } = await import('../src/server/game/systems/revive');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -33,6 +34,7 @@ check(it.itTime - t0 > 2.5 && other.itTime === 0, '"it" piles up time; the other
 // Killing "it" doesn't pass it on.
 killPed(w, w.peds.get(it.pid)!, w.peds.get(other.pid)!);
 check(r.it === it.id, 'killing "it" only slows them down');
+giveUp(w, it); // down, then WASTED (systems/revive.ts)
 secs(12); // respawn
 // "It" kills the other: they're it now.
 killPed(w, w.peds.get(other.pid)!, w.peds.get(it.pid)!);

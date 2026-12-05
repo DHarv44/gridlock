@@ -46,6 +46,8 @@ export function damagePed(w: World, v: Ped, amount: number, attackerId: number, 
 
 /** `byVehicle`: run down by the killer's vehicle (vehicular homicide rather than murder). */
 export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false): void {
+  // Dead (or down: systems/revive.ts) can't die again.
+  if (v.dead) return;
   // How a player died, for a One Life memorial (server/fate.ts), before the fire's put out.
   if (v.player?.hard) v.player.hard.diedOf = { cause: causeOf(w, v, killer, byVehicle), cash: v.player.cash };
   v.dead = true;
@@ -56,7 +58,48 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
   v.trigger = false;
   if (v.vehicle) unseatPed(w, v, true);
   const pos = v.body;
-  // Drops: cash, and the best gun (a player: what they didn't buy, guns and all, game/items/losses.ts).
+  // A player goes down first, nothing lost yet (systems/revive.ts); what a death costs comes at WASTED.
+  const down = !!v.player && downs(w, v);
+  if (!down) deathDrops(w, v);
+
+  const kp = killer?.player;
+  // A wrecked robot is no murder: it goes on the wrecker's kill count (systems/roverTrouble.ts).
+  if (v.spec.rover) roverWrecked(v, killer);
+  else if (kp && killer!.id !== v.id) {
+    crime(w, killer!, lawfulFaction(v.faction) ? 'murderLaw' : byVehicle ? 'vehicularHomicide' : 'murder', pos.x, pos.y);
+  }
+  if (v.player) {
+    const pl = v.player;
+    pl.mode = Mode.Dead;
+    if (down) {
+      // Down: RULES.revive.window seconds for someone to get them up (systems/revive.ts).
+      pl.down = RULES.revive.window;
+      pl.respawnT = WASTED_S;
+      w.notify('kill', kp && kp !== pl ? `${kp.name} downed ${pl.name}` : `${pl.name} is down`);
+    } else {
+      pl.deaths++;
+      pl.respawnT = WASTED_S;
+      w.notify('kill', kp && kp !== pl ? `${kp.name} killed ${pl.name}` : `${pl.name} got wasted`);
+    }
+  } else if (kp) {
+    w.notify('kill', `${kp.name} took out a ${v.spec.name.toLowerCase()}`, kp);
+  }
+  onNoise(w, pos.x, pos.y, 25, killer?.id ?? 0, true);
+  w.onKill(killer, v);
+}
+
+const rand = (w: World) => w.rng.range(-0.8, 0.8);
+
+/** How long WASTED shows before the respawn (s). */
+export const WASTED_S = 5;
+
+/** Whether a dead player goes down (revivable) rather than straight to WASTED: not drowned. */
+const downs = (w: World, v: Ped): boolean => RULES.revive.window > 0 && !w.map.isWater(v.body.x, v.body.y);
+
+/** What a death leaves on the ground: cash, and the best gun (a player: what they didn't buy, guns
+ *  and all, game/items/losses.ts). A player's at WASTED, not while they're down. */
+export function deathDrops(w: World, v: Ped): void {
+  const pos = v.body;
   const cash = v.player ? Math.floor(v.player.cash * RULES.deathCashLoss) : v.cash;
   if (v.player) v.player.cash -= cash;
   else v.cash = 0;
@@ -68,28 +111,7 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
     if (best) dropped.push(dropPickup(w, PK.weapon, pos.x + rand(w), pos.y + rand(w), Math.max(best.ammo + best.clip, 0), best.w));
   }
   w.onBody(v, pos.x, pos.y, dropped.filter((id) => id > 0));
-
-  const kp = killer?.player;
-  // A wrecked robot is no murder: it goes on the wrecker's kill count (systems/roverTrouble.ts).
-  if (v.spec.rover) roverWrecked(v, killer);
-  else if (kp && killer!.id !== v.id) {
-    crime(w, killer!, lawfulFaction(v.faction) ? 'murderLaw' : byVehicle ? 'vehicularHomicide' : 'murder', pos.x, pos.y);
-  }
-  if (v.player) {
-    const pl = v.player;
-    pl.deaths++;
-    pl.mode = Mode.Dead;
-    pl.respawnT = 5;
-    const by = kp && kp !== pl ? `${kp.name} killed ${pl.name}` : `${pl.name} got wasted`;
-    w.notify('kill', by);
-  } else if (kp) {
-    w.notify('kill', `${kp.name} took out a ${v.spec.name.toLowerCase()}`, kp);
-  }
-  onNoise(w, pos.x, pos.y, 25, killer?.id ?? 0, true);
-  w.onKill(killer, v);
 }
-
-const rand = (w: World) => w.rng.range(-0.8, 0.8);
 
 /** "Shot by Vic", "Run down by a cop", "Burned to death"… */
 function causeOf(w: World, v: Ped, killer: Ped | null, byVehicle: boolean): string {

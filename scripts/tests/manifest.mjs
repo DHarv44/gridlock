@@ -70,6 +70,7 @@ export const CHECKS = [
     'src/server/game/zoo/zooBook.ts', 'src/server/game/items/{stashes,placements,inventory,trunks}.ts', 'src/server/game/systems/{crews,economy,business}.ts'] },
   { script: 'tables', covers: ['src/server/game/systems/{card,keno}*.ts', 'src/shared/games/**', 'src/shared/world/tables.ts', 'src/universes/*/tables.ts'] },
   { script: 'melee', covers: ['src/server/game/combat/**'] },
+  { script: 'revive', covers: ['src/server/game/systems/{revive,dispatch}.ts', 'src/server/game/ai/medicalScene.ts', 'src/server/fate.ts', 'src/server/game/missions/engine.ts'] },
   { script: 'coop', covers: ['src/server/game/missions/**', 'src/server/game/story/**', 'src/server/game/systems/{crews,meet}.ts', 'src/server/rounds.ts', 'src/universes/*/{missions,story}.ts', 'content/story/**'] },
   { script: 'redrock', universe: 'redrock', weight: 2, covers: ['src/server/game/systems/{mounts,spook,trailers,hitching,tack,tackStore,graze,horseboxes}.ts', 'src/shared/world/{terrain,terrainGen,relief,landforms,ranch,saloonLayout,barnLayout,fixtures}.ts', 'src/server/soundtrack.ts', 'src/shared/soundtrack.ts'] },
   { script: 'npc-services', covers: [...POLICE, 'src/server/game/ownedServices.ts', 'src/server/game/ai/medicalScene.ts'] },

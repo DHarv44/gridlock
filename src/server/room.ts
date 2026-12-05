@@ -50,6 +50,7 @@ import { Arcades } from './game/systems/arcade';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
+import { giveUp, wasted } from './game/systems/revive';
 import { admit, endLife, sendDown, strikeOff } from './fate';
 import { clearHoldings, startedOverAt } from './startOver';
 import { jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
@@ -240,6 +241,7 @@ export class Room {
       this.rounds.onKill(w, killer?.player ?? undefined, victim.player ?? undefined);
     };
     w.onCrate = (pl, pk) => this.missions.onCrate(pl, pk);
+    w.onWasted = (pl) => this.missions.onWasted(pl); // down too long: the job's over (systems/revive.ts)
     w.onFelony = (pl) => this.sendProfile(pl);
     // One Life (server/fate.ts): the memorial to their browser, and they're out of the game.
     // Jail Time: the sentence to their browser, and they're out of the game until it's served.
@@ -447,6 +449,11 @@ export class Room {
     this.barGames.leave(pl);
     this.arcade.leave(pl);
     cancelOrder(w, pl); // a phone order still on its way: refunded, so it's saved
+    // Leaving while down is WASTED, so leaving never saves what a death costs (systems/revive.ts);
+    // dead under One Life, they're gone for good, as if they'd waited for the respawn (server/fate.ts).
+    const body = w.peds.get(pl.pid);
+    if (pl.down && body) wasted(w, pl, body);
+    if (pl.mode === Mode.Dead) endLife(w, pl);
     this.storeProfile(pl);
     this.items.forget(pl);
     this.missions.drop(pl);
@@ -627,6 +634,7 @@ export class Room {
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
         break;
       }
+      case 'giveUp': giveUp(this.world, pl); break; // down: WASTED now (systems/revive.ts)
       case 'sit': {
         const err = toggleSit(this.world, pl);
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);

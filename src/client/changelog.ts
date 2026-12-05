@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Get your friends back up', items: [
+    'When you\'re killed, you go down instead of straight to WASTED. You have 30 seconds for someone to get you up. While you\'re down, nothing can hurt you.',
+    'To get a friend up, stand over them and hold the button the prompt shows for a few seconds. They get back up with half their health and everything they had, as if nothing happened.',
+    'A paramedic already nearby can get you up too, for the hospital fee.',
+    'If nobody comes in time, or you choose to give up, it\'s WASTED as before: you drop some cash and what you found, and you respawn. If you drown, there\'s no waiting.',
+    'Players who are down have a red cross on their marker, the map and the radar.',
+    'On a One Life character, getting back up in time keeps your life. Only WASTED ends it.',
+  ] },
   { id: 0, date: '2026-12-04', title: 'The radar turns with you', items: [
     'The radar now turns as you do, on foot or driving, so the way you\'re facing is always at the top. An N on its edge shows where north is.',
     'Prefer north at the top? Turn off "Radar turns with you" in Settings. The big map always has north at the top.',

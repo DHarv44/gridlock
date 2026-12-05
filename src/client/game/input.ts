@@ -345,6 +345,7 @@ export class Input {
     if (this.held('jump')) b |= BTN.jump;
     if (this.held('sprint') || this.held('gallop')) b |= BTN.sprint;
     if (this.held('descend')) b |= BTN.down;
+    if (this.held('action')) b |= BTN.act; // held over a downed player: getting them up (systems/revive.ts)
     if (this.aimingNow && this.enabled) b |= BTN.aim;
     if (!this.fp || assistEveryView()) b |= BTN.assist;
     this.mouseFireTap = false;

@@ -145,8 +145,20 @@ export class Hud {
     const count = you.fellowPassengers;
     const riders = count === undefined ? '' : ` · ${count} other passenger${count === 1 ? '' : 's'}`;
     this.put('veh', vt ? `${vt.name}${riders}<div class="bar veh"><div style="width:${Math.round(you.vhp * 100)}%"></div></div>${wind}` : '', (v) => { this.veh.innerHTML = v; });
-    this.put('big', String(you.mode), () => {
-      if (you.mode === Mode.Dead) { this.big.hidden = false; this.big.className = 'hud-big wasted'; this.big.textContent = 'WASTED'; }
+    // Down (systems/revive.ts): the seconds left for someone to get you up, and the way out.
+    const down = you.mode === Mode.Dead ? you.down ?? 0 : 0;
+    this.put('big', down ? `down ${down} ${this.actionKey()}` : String(you.mode), () => {
+      if (down) {
+        this.big.hidden = false;
+        this.big.className = 'hud-big down';
+        const line = el('div', 'hud-big-line'), kbd = document.createElement('kbd');
+        kbd.textContent = this.actionKey();
+        line.append(`${down}s · `, kbd, ' to give up');
+        const word = el('div', '');
+        word.textContent = 'DOWN';
+        this.big.replaceChildren(el('div', 'hud-big-stack'));
+        this.big.firstElementChild!.append(word, line);
+      } else if (you.mode === Mode.Dead) { this.big.hidden = false; this.big.className = 'hud-big wasted'; this.big.textContent = 'WASTED'; }
       else if (you.mode === Mode.Busted) { this.big.hidden = false; this.big.className = 'hud-big busted'; this.big.textContent = 'BUSTED'; }
       else this.big.hidden = true;
     });

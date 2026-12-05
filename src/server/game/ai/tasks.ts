@@ -13,6 +13,7 @@ import { approach, MEDICAL_TIMEOUT, nextPatient, needsMedic } from './medicalSce
 import { reachDist } from './doors';
 import { soldierHostile } from './soldiers';
 import { route } from '../systems/lifts';
+import { getUp } from '../systems/revive';
 
 export function setTask(p: Ped, task: TaskName, target = 0, tx = 0, ty = 0): void {
   const ai = p.ai!;
@@ -248,6 +249,12 @@ export function revive(w: World, p: Ped, dt: number): boolean {
   stop(p);
   ai.workT += dt;
   if (ai.workT < 3) return false;
+  // A player down (systems/revive.ts): up, paying the hospital's fee; gone already (WASTED, or got
+  // up by someone else), there's no one to treat.
+  if (body.player) {
+    if (body.player.down) { getUp(w, body.player, body, true); w.notify('info', 'A paramedic got you up. Hospital fee paid.', body.player); }
+    return !nextPatient(w, p);
+  }
   body.dead = false;
   if (body.resident) delete body.resident.deceased;
   body.hp = body.spec.hp * 0.5;

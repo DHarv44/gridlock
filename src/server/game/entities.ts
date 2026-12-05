@@ -288,6 +288,12 @@ export interface Player {
   /** Cheat (systems/cheats.ts): takes no damage. */
   god?: boolean;
   respawnT: number;
+  /** Down, not out (systems/revive.ts): seconds left to be got up before WASTED (0: not down). */
+  down?: number;
+  /** The action key held (BTN.act): what getting someone up takes; and the one being got up, how
+   *  long so far (s). */
+  actHeld?: boolean;
+  reviving?: { pl: number; t: number };
   garage: number[];
   /** Car insurance (systems/insurance.ts). */
   cover: import('../../shared/packs/characters').CarCover;
