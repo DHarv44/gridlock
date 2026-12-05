@@ -108,7 +108,11 @@ export class Lobby {
       room = new WorkerRoom({ code, universe, mode });
     } else {
       if (universe !== UNIVERSE.id) return { error: 'This server has no such universe.' };
-      room = new LocalRoom(code, RULES.citySeed, mode);
+      // (A damaged save that can't be moved aside stops the room opening: persist.ts readSave.)
+      try { room = new LocalRoom(code, RULES.citySeed, mode); } catch (err) {
+        console.error(`[server] could not open ${code}:`, err);
+        return { error: `${code} couldn't be opened just now.` };
+      }
     }
     this.rooms.set(code, room);
     return room;

@@ -3,9 +3,9 @@
 // one written at once; a save made now always wins over one still being written; and the room's
 // change hooks (the hourly housing and ranch books) no longer save on the tick they fire on.
 // `npx tsx scripts/save-off-tick.ts`
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-saves-'));
 process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
@@ -100,15 +100,17 @@ delete home.tenant;
 // 6. A write that fails leaves no temp file behind (here the save's place is taken by a folder).
 const broken = roomFile('BROKEN');
 mkdirSync(join(broken, 'in-the-way'), { recursive: true });
+mkdirSync(join(broken + '.bak', 'in-the-way'), { recursive: true }); // (so it can't be kept as the last good save either)
 const temps = () => readdirSync(dirname(broken)).filter((n) => n.endsWith('.tmp'));
+let failed = 0;
 const warn = console.warn;
-console.warn = () => {};
+console.warn = () => { failed++; };
 const failing = new RoomSaver('BROKEN'), save = (room as unknown as { capture(): RoomSave }).capture();
 failing.now(save);
 failing.begin(save);
 while (failing.busy) { failing.step(4); await wait(5); }
 console.warn = warn;
-check(!temps().length, `a failed save leaves no temp file behind (${temps().length})`);
+check(failed === 2 && !temps().length, `a failed save leaves no temp file behind (${failed} failed, ${temps().length} left)`);
 
 // 7. Shutting down: one room failing to close doesn't stop the others saving.
 const closed: string[] = [];
@@ -121,6 +123,38 @@ console.warn = () => {};
 await lobby.closeAll();
 console.warn = warn;
 check(closed.join() === 'AAAA,CCCC', `one room failing to close, the rest still close (${closed.join(', ')})`);
+
+// 8. A damaged save (cut short, garbled) never wipes the room: it opens from the last good save,
+// and the damaged file is kept as it was, never written over.
+const wf = roomFile('WIPE'), inDir = (n: string) => join(dirname(wf), n);
+const damaged = () => readdirSync(dirname(wf)).filter((n) => n.startsWith(basename(wf) + '.corrupt-') || n.startsWith(basename(wf) + '.bak.corrupt-'));
+const savedNow = () => JSON.parse(readFileSync(wf, 'utf8'));
+const lived = new Room('WIPE', RULES.citySeed);
+lived.stop();
+lived.join('Keeper', { send: () => {}, close: () => {} });
+lived.stop();
+lived.world.gameMinutes = 600; lived.persist();
+lived.world.gameMinutes = 700; lived.persist();
+check(existsSync(wf + '.bak') && JSON.parse(readFileSync(wf + '.bak', 'utf8')).gameMinutes === 600 && savedNow().gameMinutes === 700,
+  'each save keeps the one before it as the last good save (.bak)');
+const full = readFileSync(wf, 'utf8'), cut = full.slice(0, full.length >> 1);
+writeFileSync(wf, cut);
+const shout = console.error;
+console.error = () => {};
+const reopened = new Room('WIPE', RULES.citySeed);
+reopened.stop();
+const aside = damaged();
+check(reopened.world.gameMinutes === 600 && reopened.census!.residents.length > 0, 'a save cut short: the room opens from the last good save');
+check(aside.length === 1 && readFileSync(inDir(aside[0]), 'utf8') === cut, `and the damaged file is kept as it was (${aside[0]})`);
+reopened.persist();
+check(readFileSync(inDir(aside[0]), 'utf8') === cut && Object.keys(savedNow().profiles).length > 0 && savedNow().gameMinutes === 600,
+  'its next save writes the room as it was (players and all), the damaged file untouched');
+// Both damaged: the room starts afresh, and both are kept.
+writeFileSync(wf, '{"version":'); writeFileSync(wf + '.bak', '');
+const fresh = new Room('WIPE', RULES.citySeed);
+fresh.stop();
+console.error = shout;
+check(damaged().length === 3 && !existsSync(wf) && !existsSync(wf + '.bak') && fresh.world.gameMinutes !== 600, `both damaged: it starts afresh, and both are kept (${damaged().length} kept)`);
 
 console.log(failures ? `${failures} check(s) failed` : 'all save checks passed');
 process.exit(failures ? 1 : 0);

@@ -8,6 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-04', title: 'No more hiccup on the hour', items: [
     'The game used to stall for a moment every in-game hour, and again every half minute, while the server saved the city. It saves in the background now.',
     'It also saves every game when the server shuts down.',
+    'A damaged save no longer wipes the city: the game opens from the last good save instead, and keeps the damaged one.',
   ] },
   { id: 330, date: '2026-12-04', title: 'No more stuck loading screen', items: [
     'If the game is updated while you sit on the title screen, joining no longer hangs on the loading screen. The page reloads once and offers the same game again.',

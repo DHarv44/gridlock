@@ -7,17 +7,17 @@
 //   (the rent paid out of a player's bank beside the rent owed); everything else encoded there and
 //   then;
 // - over the ticks after, those lists are encoded a few milliseconds at a time (`step`), and the
-//   file is written a piece at a time between ticks, to a temp file renamed over the save when it's
-//   done.
+//   file is written a piece at a time between ticks, to a temp file put in place when it's done
+//   (persist.ts commitSave: the save it replaces kept as the last good one, `.bak`).
 // A save made now (`now`: a room closing, a script) is written at once; one begun later always wins
 // over one begun earlier, whichever write finishes first (`gen`).
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { type FileHandle, open, rm, unlink } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { Census, Household, Resident } from './game/census';
 import type { Registration } from './game/vehicleRegistry';
-import { roomFile, type RoomSave } from './persist';
+import { commitSave, roomFile, type RoomSave, writeDurably } from './persist';
 
 type Mark = (phase: string) => void;
 
@@ -108,8 +108,8 @@ export class RoomSaver {
     const f = roomFile(this.code), tmp = tempFor(f);
     try {
       mkdirSync(dirname(f), { recursive: true });
-      writeFileSync(tmp, [...this.chunks(job)].join(''));
-      renameSync(tmp, f);
+      writeDurably(tmp, [...this.chunks(job)].join(''));
+      commitSave(f, tmp);
       this.written = job.gen;
     } catch (err) {
       rmSync(tmp, { force: true });
@@ -169,12 +169,13 @@ export class RoomSaver {
       mkdirSync(dirname(f), { recursive: true });
       fh = await open(tmp, 'w');
       for (const piece of this.chunks(job)) await fh.write(piece);
+      await fh.sync(); // on the disk itself before it's renamed over the save (persist.ts writeDurably)
       await fh.close();
       fh = undefined;
       // A newer save got there first (one made now, as the room closed): this one's stale. (Checked
-      // and renamed in one go, so a save made now can't land in between.)
+      // and put in place in one go, so a save made now can't land in between.)
       if (job.gen < this.written) await unlink(tmp);
-      else { this.written = job.gen; renameSync(tmp, f); }
+      else { this.written = job.gen; commitSave(f, tmp); }
     } catch (err) {
       await fh?.close().catch(() => {});
       await rm(tmp, { force: true }).catch(() => {});
