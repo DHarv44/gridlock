@@ -371,9 +371,17 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Game mode checked per universe** (QA, 2026-12-04): server/lobby.ts:200 checks a hello's mode
   against the lobby's installed universe's MODES, not the room's universe. The ids match today; a
   mode only Redrock has would become free roam. Use the room universe's modes.
-- **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow. The cause
-  isn't known yet; the performance agent profiles a cabinet (the frame time with the cabinet open,
-  whether the city keeps rendering behind it, the game's own step and draw) before anyone fixes it.
+- **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow.
+  The perf agent's profile (2026-12-04, notes: side-session-notes/perf-arcade.md): the slowness is
+  the arcade room, not the cabinet games. Inside it the game runs at 14–16 fps (52–59 on the street);
+  on a weak machine the game clock also slows. Causes, ranked: (1) render/arcadeFace.ts:110 redraws
+  and re-uploads about 22 live cabinet screens 10 times a second (about 225 texture uploads a second,
+  50–54 ms GPU a frame). Fix: tick only near, in-view screens a few at a time, one shared canvas per
+  room, stop while a box is open. About 15 → 55 fps. (2) The city still renders behind the game box
+  (12–14 ms CPU); render it once on open, then rarely. How it looks behind the box is the user's
+  call. (3) arcade/screen.ts:132 clamps a frame at 0.1 s, so slow frames lose game time; clamp at
+  0.25 s (one line). (4) Two-player lockstep runs at the slower machine's pace; 1–3 fix it. Low:
+  cache Holeshot's per-frame rectangles (moto.ts:67). The cabinet games themselves cost under 1.2 ms.
 - **Arcade screen too small** (the user, 2026-12-04): a cabinet's game opens in the bar games' box
   (hud/tableRoom.ts) and uses too little of the screen. Use the space: the game as large as the
   window allows, at its own aspect ratio, on desktop and phone.
