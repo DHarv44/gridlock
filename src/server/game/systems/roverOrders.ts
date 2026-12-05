@@ -15,7 +15,7 @@ import { dist } from '../../../shared/math';
 import { ITEMS, itemIndex, SERVICES } from '../../../shared/packs';
 import { Mode, type S2C } from '../../../shared/protocol';
 import { PED_RADIUS } from '../../../shared/sim/physics';
-import { footDestination, interruptCommute } from '../ai/commute';
+import { footDestination, footSteps, interruptCommute, resumeRoute, type Waypoint } from '../ai/commute';
 import { roomAt } from '../ai/doors';
 import { setTask } from '../ai/tasks';
 import type { Ped, Player } from '../entities';
@@ -49,13 +49,15 @@ const FULL_WAIT = 90, KEEP_BY = 15;
  *  a death or a bust), and `fresh`: you're back with a new one and it's to set off for you whatever
  *  it's doing; `car`: since when you've been in a vehicle (cleared on foot); `asked`: it's asked you
  *  out; `spot` where it's been standing and `idle` how long (s), `sides` how often it's gone round,
- *  `aside` till when it's on a leg of its way round now, `then` the second leg's end, and `round`
- *  where it stood (its next course is the way round: how near it's come counts from there, if it got
- *  away); `full`: since when it's been with you and the order hasn't fit on you. */
+ *  `aside` till when it's on a leg of its way round now, `then` the second leg's end, `ahead` the
+ *  route it was on (picked up again once round), and `round` where it stood (how near it's come
+ *  counts from there on, if it got away); `full`: since when it's been with you and the order hasn't
+ *  fit on you. */
 interface Order {
   robot: number; item: string; price: number; to?: { x: number; y: number }; at: number;
   placed: number; best: number; stuck: number; last: number; pid: number; fresh?: boolean; car?: number; asked?: boolean;
-  spot?: { x: number; y: number }; idle: number; sides: number; aside?: number; then?: { x: number; y: number }; round?: { x: number; y: number };
+  spot?: { x: number; y: number }; idle: number; sides: number; aside?: number; then?: { x: number; y: number };
+  ahead?: Waypoint[]; round?: { x: number; y: number };
   full?: number;
 }
 /** Each world's orders, by who placed them: the player, not their ped, so an order follows them
@@ -157,13 +159,16 @@ function reach(w: World, robot: Ped, x: number, y: number, c: number, s: number,
 type Point = { x: number; y: number };
 /** It's stood stuck: off round what's in its way, by the road if need be, in two straight legs with
  *  room all the way (no car, nobody, no wall): out to one side, up to SIDE m for the `n`th time
- *  (farther each time, up to three), then on the way it was headed (its aim) up to AHEAD m: the pair
- *  that gets it furthest on. Null if there's no way on at all. */
-function wayRound(w: World, robot: Ped, n: number): { first: Point; then: Point } | null {
-  const b = robot.body, h = { x: Math.cos(robot.aim), y: Math.sin(robot.aim) }, out = SIDE * Math.min(n, 3);
+ *  (farther each time, up to three), then on the way it was headed up to AHEAD m: the pair that gets
+ *  it farthest on. The way it was headed is toward the next of the `steps` on its route (standing
+ *  stuck, it may face anywhere), or failing that its aim. Null if there's no way on at all. */
+function wayRound(w: World, robot: Ped, n: number, steps: Waypoint[]): { first: Point; then: Point } | null {
+  const b = robot.body, next = steps[0], out = SIDE * Math.min(n, 3);
+  const ahead = next && dist(next.x, next.y, b.x, b.y) > 1 ? Math.atan2(next.y - b.y, next.x - b.x) : robot.aim;
+  const h = { x: Math.cos(ahead), y: Math.sin(ahead) };
   let best: { first: Point; then: Point; score: number } | undefined;
   for (let k = 0; k < 16; k++) {
-    const a = robot.aim + (k / 16) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    const a = ahead + (k / 16) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
     const most = reach(w, robot, b.x, b.y, c, s, out);
     for (let r = 1; r <= most; r += 1) {
       const first = { x: b.x + c * r, y: b.y + s * r };
@@ -175,6 +180,15 @@ function wayRound(w: World, robot: Ped, n: number): { first: Point; then: Point 
     }
   }
   return best && best.score >= 2 ? { first: best.first, then: best.then } : null;
+}
+
+/** Back on the route it was on, from the first of its `steps` it hasn't already passed. */
+function pickUp(robot: Ped, steps: Waypoint[]): void {
+  const b = robot.body;
+  while (steps.length > 1 && dist(b.x, b.y, steps[1].x, steps[1].y) < dist(steps[0].x, steps[0].y, steps[1].x, steps[1].y)) steps.shift();
+  robot.ai!.post = null;
+  setTask(robot, 'wander');
+  resumeRoute(robot, steps, false);
 }
 
 /** Sets it walking straight to `at`, off its course. */
@@ -257,8 +271,8 @@ export function runOrders(w: World): void {
     if (d < o.best - PROGRESS) { o.best = d; o.stuck = 0; }
     else if (!busy && !you.vehicle) o.stuck += dt;
     // Standing still while it's free to come for you (something across its way it can't find a
-    // way round on the sidewalk): it goes round, out to the side and on, and sets a new course from
-    // there.
+    // way round on the sidewalk): it goes round, out to the side and on, and picks up its route again
+    // from there.
     const post = robot.ai?.post;
     const walking = o.aside !== undefined && w.time < o.aside && robot.ai?.task === 'stand' && !!post;
     if (walking && o.then && dist(post.x, post.y, robot.body.x, robot.body.y) <= 1) { walkTo(robot, o.then); delete o.then; o.aside = w.time + ASIDE; }
@@ -268,27 +282,32 @@ export function runOrders(w: World): void {
       if (!o.spot || dist(o.spot.x, o.spot.y, robot.body.x, robot.body.y) > STILL) { o.spot = { x: robot.body.x, y: robot.body.y }; o.idle = 0; }
       else if ((o.idle += dt) >= STALL && !o.fresh) {
         o.idle = 0;
-        const way = wayRound(w, robot, ++o.sides);
+        const steps = footSteps(robot), way = wayRound(w, robot, ++o.sides, steps);
         if (way) {
           walkTo(robot, way.first);
           o.then = way.then; o.aside = w.time + ASIDE; o.at = w.time; o.round = { x: robot.body.x, y: robot.body.y };
+          o.ahead = steps;
           continue;
         }
       }
     }
     const youMoved = !o.to || dist(o.to.x, o.to.y, at.x, at.y) > MOVED;
     const due = (youMoved || robot.ai?.task !== 'wander' || !robot.commute) && w.time - o.at >= REPLAN;
-    if (o.fresh || (!busy && !aside && due)) {
+    // Round what blocked it, it goes on along the route it was on (a new course from here could lead
+    // straight back the way it came), unless you've moved since.
+    const resume = !!o.ahead?.length && !!robot.commute && !busy && !aside && !youMoved && !o.fresh;
+    if (resume || o.fresh || (!busy && !aside && due)) {
       // Somewhere new to get to: how near it's come counts from here.
-      // (Its new course round what blocked it may lead off before it comes back: the same, the first
+      // (Its way on from round what blocked it may lead off before it comes back: the same, the first
       // few times, once it's got away from where it stood.)
       const round = !!o.round && o.sides <= 3 && dist(o.round.x, o.round.y, robot.body.x, robot.body.y) > 2 * STILL;
       if (youMoved || round) { o.best = d; o.stuck = 0; }
       delete o.round;
       delete o.fresh;
-      o.to = { x: at.x, y: at.y };
       o.at = w.time;
-      steer(w, robot, o.to);
+      if (resume) pickUp(robot, o.ahead!);
+      else { o.to = { x: at.x, y: at.y }; steer(w, robot, o.to); }
+      delete o.ahead;
     }
   }
 }

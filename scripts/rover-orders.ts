@@ -193,6 +193,8 @@ if (stuck) {
 // A car parked across its way and a crowd round it (a police stop, a death scene): it doesn't push at
 // them till it gives up, it goes round, out to the side and on, and hands it over.
 {
+  // (Clear of the law and out of harm's way from what went on before: it's the robot being looked at.)
+  pl.heat = pl.wanted = 0; pl.god = true;
   const robot = another();
   let s = 0;
   // The way it's going: on the sidewalk, how far it's come in the last 2 s.
@@ -229,7 +231,8 @@ if (stuck) {
     for (const c of crowd) { c.p.body.x = c.x; c.p.body.y = c.y; c.p.body.vx = c.p.body.vy = 0; if (c.p.ai) setTask(c.p, 'stand'); }
     if (process.argv.includes('--why') && (s - from) % 5 === 0) {
       console.log('blocked', s - from, robot.ai?.task, robot.ai?.post?.doing ?? '', 'you', Math.hypot(robot.body.x - self().body.x, robot.body.y - self().body.y).toFixed(1),
-        'car', block ? Math.hypot(robot.body.x - block.body.x, robot.body.y - block.body.y).toFixed(1) : '-', w.map.onRoad(robot.body.x, robot.body.y) ? 'road' : 'walk');
+        'car', block ? Math.hypot(robot.body.x - block.body.x, robot.body.y - block.body.y).toFixed(1) : '-', w.map.onRoad(robot.body.x, robot.body.y) ? 'road' : 'walk',
+        `wanted ${pl.wanted}${pl.jailed ? ' jailed' : ''}${self().dead ? ' dead' : ''}`);
     }
   }
   check(!!block && past >= 0 && past < 60, `a car parked across its way and a crowd round it: it finds its way round (${past} s)`);
@@ -237,6 +240,7 @@ if (stuck) {
   if (block) removeVehicle(w, block);
   for (const c of crowd) removePed(w, c.p);
   if (!told('')) cancelOrder(w, pl);
+  pl.god = false;
 }
 
 // Your pockets too full for it: it's never dropped. It says so once and stays with you, and hands
