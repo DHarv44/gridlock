@@ -110,7 +110,8 @@ export function dial(w: World, pl: Player, number: string): string {
 export function cheat(w: World, pl: Player, line: string, by: Player = pl): string {
   const [word, ...args] = line.trim().split(/\s+/);
   const name = (word ?? '').toLowerCase();
-  const c = COMMANDS[name];
+  // Only the table's own entries (a typed `constructor` is no cheat).
+  const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!c) return `Unknown cheat "${name}". Cheats: ${Object.keys(COMMANDS).join(', ')}`;
   const me = w.peds.get(pl.pid);
   if (!me || me.dead) return by === pl ? 'Not while you\'re dead' : `Not while ${pl.name}'s dead`;

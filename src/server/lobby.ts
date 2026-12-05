@@ -158,9 +158,15 @@ export class Lobby {
       alive = false;
       ws.ping();
     }, 15_000);
+    // A message that isn't an object with a string `t` (`null`, a number) is dropped; one that
+    // throws anyway is logged and dropped, and the server and the socket carry on.
     ws.on('message', (raw) => {
       let msg: C2S;
       try { msg = JSON.parse(String(raw)) as C2S; } catch { return; }
+      if (!msg || typeof msg !== 'object' || typeof (msg as { t?: unknown }).t !== 'string') return;
+      try { receive(msg); } catch (e) { console.error(`[lobby] message ${String(msg.t).slice(0, 24)} failed:`, e); }
+    });
+    const receive = (msg: C2S) => {
       if (seat === null) {
         if (room || msg.t !== 'hello') return; // still joining, or not a hello
         if (msg.v !== PROTOCOL_VERSION) { send({ t: 'reject', reason: 'Version mismatch: refresh the page.' }); return; }
@@ -232,7 +238,7 @@ export class Lobby {
       // A console line goes with whether its sender hosts (whatever the client claimed).
       if (msg.t === 'console') { room!.onMessage(seat, { ...msg, host: !!(member && this.games.isHost(joined, member)) }); return; }
       room!.onMessage(seat, msg);
-    });
+    };
     ws.on('close', () => {
       clearInterval(heartbeat);
       closed = true;
@@ -242,6 +248,13 @@ export class Lobby {
       room = null;
       seat = null;
     });
+  }
+
+  /** The process is going down: every room saves and closes; resolves when they all have. */
+  async shutdown(): Promise<void> {
+    const all = [...this.rooms.values()];
+    this.rooms.clear();
+    await Promise.allSettled(all.map(async (r) => r.close()));
   }
 
   private reap(): void {

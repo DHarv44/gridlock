@@ -42,7 +42,7 @@ export class WorkerRoom implements RoomHost {
     this.worker = new Worker(new URL('./roomWorker.mjs', import.meta.url), { workerData: init, execArgv: [] });
     this.worker.on('message', (m: FromWorker) => this.receive(m));
     this.worker.on('error', (err) => this.fail(err));
-    this.worker.on('exit', (code) => { if (code !== 0 && !this.failed && !this.closing) this.fail(new Error(`room thread exited (${code})`)); });
+    this.worker.on('exit', (code) => { this.exited = true; if (code !== 0 && !this.failed && !this.closing) this.fail(new Error(`room thread exited (${code})`)); });
   }
 
   /** Set when the room's thread died: the lobby drops the room and opens a fresh one next time. */
@@ -90,12 +90,17 @@ export class WorkerRoom implements RoomHost {
 
   /** Shutting down on purpose (its thread's exit then isn't a failure). */
   private closing = false;
+  private exited = false;
 
-  close(): void {
+  /** Resolves once its thread has gone (saved, or given up on). */
+  close(): Promise<void> {
     this.closing = true;
+    if (this.exited) return Promise.resolve();
+    const gone = new Promise<void>((done) => this.worker.once('exit', () => done()));
     this.post({ t: 'close' });
     // It saves and answers 'closed'; if it's stuck, it goes anyway.
     setTimeout(() => void this.worker.terminate(), 5000).unref();
+    return gone;
   }
 
   private post(m: ToWorker): void { this.worker.postMessage(m); }

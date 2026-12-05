@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'A steadier server', items: [
+    'The server no longer goes down on a bad message or a bad web address. It skips it and carries on.',
+    'A fault in one part of a game no longer ends the whole game. That part is skipped and everyone keeps playing.',
+    'If the server ever does have to restart, it saves every game first.',
+  ] },
   { id: 330, date: '2026-12-04', title: 'No more stuck loading screen', items: [
     'If the game is updated while you sit on the title screen, joining no longer hangs on the loading screen. The page reloads once and offers the same game again.',
     'If the city behind the menus fails to load, the menus carry on over black and the game builds the city when you join.',
