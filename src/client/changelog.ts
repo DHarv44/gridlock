@@ -9,9 +9,11 @@ export const CHANGELOG: ChangeEntry[] = [
     'Settings and the pause menu have a new View and look section. Field of view sets how wide you see in first person, on foot and in a vehicle, from 60° to 110°, and changes as you drag it.',
     'Mouse look sets how fast the mouse turns your head in first person and the chase view, Aiming sets it while you hold Aim, and Controller look does the same for the right stick. Invert up and down flips the mouse and the stick. All of them are kept on this device.',
   ] },
-  { id: 0, date: '2026-12-05', title: 'Zoom the chase camera', items: [
-    'In the third-person chase view, the mouse wheel moves the camera in closer or further back, on foot and in a vehicle. On a controller, hold the View button and push the right stick up or down. In the chase view the wheel no longer switches weapons; use the number keys or Z and X instead.',
-    'Where you leave it is kept on this device, and Settings has a Chase camera distance row to set it. While your phone is open, the wheel scrolls the phone instead.',
+  { id: 0, date: '2026-12-05', title: 'The mouse wheel zooms the camera', items: [
+    'In the third-person chase view, the mouse wheel moves the camera in closer or further back, on foot and in a vehicle. On a controller, hold the View button and push the right stick up or down.',
+    'In the top-down view, the wheel takes the camera higher or lower. It starts at the usual height.',
+    'The wheel no longer switches weapons in any view. Use the number keys, or the Next weapon and Previous weapon keys.',
+    'Where you leave each one is kept on this device, and Settings has a Chase camera distance row and a Top camera height row. While your phone is open, the wheel scrolls the phone instead.',
   ] },
   { id: 346, date: '2026-12-04', title: 'Blocky people are back', items: [
     'People are built from plain blocks again, the way they looked before the rounded heads and tapered limbs. Outfits, colors, hair and poses are unchanged.',

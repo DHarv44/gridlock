@@ -5,7 +5,7 @@ import { QUALITY_KEY } from '../../game/quality';
 import { PERFORMANCE_KEY } from '../../hud/performancePanel';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../../game/steerAssist';
 import { compassPrefs, compassRows } from '../../game/compassSettings';
-import { CHASE_ZOOM_ABOUT, chaseZoomLabel, stepChaseZoom } from '../../game/chaseZoom';
+import { CHASE_ZOOM, TOP_ZOOM } from '../../game/cameraZoom';
 import { fovLabel, setFov, setInvert, setSens, VIEW_ABOUT, viewPrefs } from '../../game/viewSettings';
 import { card, type Front } from '../context';
 import type { Row, Screen } from '../menu';
@@ -66,8 +66,12 @@ export function settingsScreen(f: Front): Screen {
           detail: () => card('Steer assist in every view', [STEER_ASSIST_ABOUT]),
         },
         {
-          label: 'Chase camera distance', value: chaseZoomLabel,
-          step: stepChaseZoom, detail: () => card('Chase camera distance', [CHASE_ZOOM_ABOUT]),
+          label: 'Chase camera distance', value: CHASE_ZOOM.label,
+          step: CHASE_ZOOM.step, detail: () => card('Chase camera distance', [CHASE_ZOOM.about]),
+        },
+        {
+          label: 'Top camera height', value: TOP_ZOOM.label,
+          step: TOP_ZOOM.step, detail: () => card('Top camera height', [TOP_ZOOM.about]),
         },
         // The field of view and look sensitivities (game/viewSettings.ts), the pause menu's sliders.
         {
