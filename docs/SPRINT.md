@@ -31,10 +31,10 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   guard, READY.
 - **Tester:** 1. The compass-orders death case (9cd955ef) NOW. 2. Staging look at the source link + every-update
   list once merged: pad, keys and phone. 3. Sprint 2 items as they come.
-- **QA:** 1. Code read of chore/smarter-tests d888ff67 NOW. 2. Staging look at the source link + every-update
+- **QA:** 1. Code read of chore/smarter-tests d888ff67 NOW, then feature/deterministic-ai ea5a1ced. 2. Staging look at the source link + every-update
   list once merged. 3. Sprint 2 items as they come.
-- **Performance:** 1. The street-props A/B when the artist sends READY. 2. Check that Worker A's
-  deterministic mode leaves production tick time unchanged.
+- **Performance:** 1. The street-props A/B when the artist sends READY. 2. Server guard on
+  feature/deterministic-ai ea5a1ced vs staging (tick time unchanged).
 - **Integrator:** 1. compass-orders on MERGE (PROTOCOL 50). 2. Smarter tests, parts 1, 2 and 4: each
   script declares what it covers and CI runs only those; the full suite nightly and on every release
   candidate; parallel CI jobs; annotate failures from the first run. Also fix scripts that write into
@@ -52,9 +52,9 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 
 | Item | Why it's in the sprint | Owner | State |
 |---|---|---|---|
-| Swiftbox and compass must-fixes (carry-over) | QA must-fixes; deliveries after a death | Worker A | Death-case fix in progress |
+| Swiftbox and compass must-fixes (carry-over) | QA must-fixes; deliveries after a death | Worker A | 9cd955ef merging → main (tester 2 of 3 death runs; the third refunded). Follow-up fixes/swiftbox-followups: a robot stuck at a crowded scene replans; a paid order that doesn't fit is never dropped |
 | Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | READY d888ff67; QA code read, then merge |
-| Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | To do (after the compass fix) |
+| Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | READY ea5a1ced: QA code read + perf tick check; after smarter-tests merges, Worker A moves its 3 scripts into the manifest |
 | Source-code link and full changelog history in the menus | The user's asks | Worker B | READY 0fb6f9f4, merging (Small); QA and tester look on staging |
 | Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | Design decided; build next (Large) |
 | Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | READY 4822670f; perf A/B running |
