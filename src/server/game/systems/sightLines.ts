@@ -50,15 +50,21 @@ function clear(g: Grid, ax: number, ay: number, bx: number, by: number): boolean
   return true;
 }
 
-/** Some player within SIGHT has a clear line to (x, y). */
-export function inSight(w: World, x: number, y: number): boolean {
-  const g = gridOf(w), q = groundOf(x, y);
+/** Some player within `range` (m, default SIGHT) has a clear line to (x, y). */
+export function inSight(w: World, x: number, y: number, range = SIGHT): boolean {
   for (const pl of w.players.values()) {
     const p = w.peds.get(pl.pid);
     if (!p) continue;
-    const pos = w.pedPos(p), from = groundOf(pos.x, pos.y);
-    if ((from.x - q.x) ** 2 + (from.y - q.y) ** 2 > SIGHT * SIGHT) continue;
-    if (clear(g, from.x, from.y, q.x, q.y)) return true;
+    const pos = w.pedPos(p);
+    if (seenFrom(w, groundOf(pos.x, pos.y), x, y, range)) return true;
   }
   return false;
+}
+
+/** A clear line from a spot on the ground (where a player will be: systems/streamIn.ts) to (x, y),
+ *  within `range` (m). */
+export function seenFrom(w: World, from: { x: number; y: number }, x: number, y: number, range = SIGHT): boolean {
+  const q = groundOf(x, y);
+  if ((from.x - q.x) ** 2 + (from.y - q.y) ** 2 > range * range) return false;
+  return clear(gridOf(w), from.x, from.y, q.x, q.y);
 }

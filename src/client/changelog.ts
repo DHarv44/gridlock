@@ -8,6 +8,10 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-05', title: 'Swiftbox robots find a way round', items: [
     'A Swiftbox robot bringing your order no longer stands stuck when a parked car and a crowd block the sidewalk. After a few seconds it steps out to the side, into the road if it has to, goes on past, and carries on to you the way it was going.',
   ] },
+  { id: 358, date: '2026-12-05', title: 'Traffic is there before you are', items: [
+    'Driving fast, the cars on the road ahead are already there. New traffic comes in farther down the street you\'re headed for, out of sight, so you meet it instead of watching it appear beside or behind you.',
+    'Parked cars, cars left on the street and the zoo\'s animals are already in place when you come within sight of them, even down a cross street you\'re passing.',
+  ] },
   { id: 357, date: '2026-12-05', title: 'Sellow: buy anything from your phone', items: [
     'Every apartment on Sellow now says which building it\'s in, which floor, and its number on the door, like "Apt 3A, 3rd floor, Marlowe Arms".',
     'Everything for sale on Sellow can be bought right in the app: homes, businesses, bars, clubs and shops, the ranch and the zoo. No more going to the door first.',
