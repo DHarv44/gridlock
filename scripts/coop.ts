@@ -52,6 +52,30 @@ answerBooth();
 const second = talks('Ana').at(-1)!;
 check(second.parts.length === 1 && second.parts[0][1] === MISSIONS[a.mission!.spec].kind && ['nico', 'lupe'].includes(second.parts[0][0]), `the next job is just a brief (from ${second.parts[0][0]})`);
 
+// 2b. Every job a booth's gang can give is briefed on the line, the first call (with the boss's
+// introduction) and after; whichever the dice pick. A kind nobody there has lines for isn't offered
+// (a call that's the introduction alone, then nothing).
+const gangs = [...new Set(room.missions.booths.map((x) => x.gang))], unbriefed: string[] = [];
+let given = 0, held = 0;
+const begin = (i: number, gang: string) => (room.missions as unknown as { begin(...x: unknown[]): void }).begin(a, i, gang, '', w.pedPos(pa), 1, 'payphone', [['you', 'payphone']]);
+for (const gang of gangs) {
+  const offered = room.missions.jobsFrom(gang);
+  held += MISSIONS.filter((m) => m.giver === gang || m.giver === 'gang').length - offered.length;
+  for (const i of offered) for (const first of [true, false]) {
+    room.missions.drop(a);
+    if (first) a.met.clear();
+    const before = talks('Ana').length;
+    begin(i, gang);
+    const call = talks('Ana').length > before ? talks('Ana').at(-1)! : null;
+    if (!call?.parts.some(([, s]) => s === MISSIONS[i].kind)) unbriefed.push(`${gang} ${MISSIONS[i].id}${first ? ' (first call)' : ''}`);
+    given++;
+  }
+}
+check(gangs.every((g) => room.missions.jobsFrom(g).length > 0), `every booth's gang still has work to give (${gangs.map((g) => `${g} ${room.missions.jobsFrom(g).length}`).join(', ')})`);
+check(!unbriefed.length, `every job the booths' gangs give is briefed on the line (${given} calls; ${held} gang jobs not offered, nobody there can brief them)${unbriefed.length ? `: ${unbriefed.join(', ')}` : ''}`);
+room.missions.drop(a);
+answerBooth();
+
 // 3. Shared waypoints: the player list says who's in which vehicle and where their waypoint is.
 const car = spawnVehicle(w, vehicleIndex('sedan'), pa.body.x + 5, pa.body.y, 0);
 seatPed(w, pa, car, 0); a.mode = Mode.Driver;

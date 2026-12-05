@@ -77,5 +77,6 @@ function work(w: World, missions: Missions, pl: Player, gang: string, face: Face
   if (pl.mission) { say('busy'); return; }
   if ((cd.get(gang) ?? 0) > w.time) { say('nothing'); return; }
   cd.set(gang, w.time + RESPECT.phoneCooldown);
-  missions.offer(pl, gang, 1, [ask], face);
+  // Nothing they can brief in person: they've nothing for you.
+  if (!missions.offer(pl, gang, 1, [ask], face)) say('nothing');
 }

@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'No more silent job calls', items: [
+    "A gang no longer hands you a job it can't explain. Before, answering a payphone could get you a Sit-Down job with no brief: you heard the boss introduce themselves, then nothing. Now every job that comes down the line is explained.",
+  ] },
   { id: 338, date: '2026-12-04', title: 'Start a character over', items: [
     "On the Characters screen, next to Delete, you can now start a character over. Like Delete, it asks you to confirm. They keep their name, look and voice.",
     "Everything they've earned and bought goes, in every game: cash, bank, cars, record, level, gear, and every place they own along with what's kept there. Places go back on the market, and nothing is refunded.",

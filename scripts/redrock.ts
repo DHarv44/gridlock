@@ -285,6 +285,16 @@ pl.mission = null;
 pl.respect.lantern = -30;
 check(said(beside('lantern_man', -0.5).id).s[0] === 'refuse', 'an outfit you\'ve crossed won\'t deal with you');
 for (const p of [folk, far, rider]) p.dead = true;
+// Payphones: every outfit with a booth has work to give down the line, though nobody here has a
+// voice on the phone (no brief to hold a job back for), and answering one starts a job.
+const booths = room.missions.booths, outfits = [...new Set(booths.map((b) => b.gang))];
+const work = outfits.map((g) => `${g} ${room.missions.jobsFrom(g).length}`);
+check(booths.length > 0 && outfits.every((g) => room.missions.jobsFrom(g).length > 0), `every outfit's payphones have work (${work.join(', ')})`);
+const booth = booths.find((b) => b.gang === 'dry_creek')!, me = w.peds.get(pl.pid)!, stood = { x: me.body.x, y: me.body.y };
+me.body.x = booth.x; me.body.y = booth.y; pl.boothCd.clear();
+const answered = room.missions.answer(pl, booth.id);
+check(answered === null && !!pl.mission, `answering a Dry Creek payphone starts a job${answered ? ` (${answered})` : ''}`);
+pl.mission = null; me.body.x = stood.x; me.body.y = stood.y;
 
 addHeat(pl, 45);
 for (let t = 0; t < 30 * 30; t++) room.tick();
