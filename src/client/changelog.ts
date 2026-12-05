@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Every update, and the source code', items: [
+    "What's new now ends with Every update, which lists every update the game has had, back to the first.",
+    'Choose an update to open its lines right there in the list. That way you can read a long one on a phone, or with a controller or the keyboard.',
+    'PageUp and PageDown, or LB and RB on a controller, jump a page through a long list. Home and End go to the top and bottom.',
+    "Source code, also in What's new, opens the game's code on GitHub in a new tab.",
+  ] },
   { id: 334, date: '2026-12-04', title: 'A steadier server', items: [
     'The server no longer goes down on a bad message or a bad web address. It skips it and carries on.',
     'A fault in one part of a game no longer ends the whole game. That part is skipped and everyone keeps playing.',
