@@ -1293,6 +1293,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     the boatyard (owned for good) and moored at your berth. Commercial fishing: nets, longlines and
     lobster pots worked from the bigger boats, the hold filling, back to sell at the fish market at
     the day's prices. Crews of players can work one boat together.
+  - **Shrimp boats** (the user's ask, 2026-12-04). Shrimp trawlers you can buy and shrimp for a living:
+    outrigger booms, nets dragged on the shrimp grounds, the catch sorted and iced in the hold, sold at
+    the dock by the pound. A boat of its own in slice 4 and a trade of its own in slice 5.
   - **Selling.** Fish to the market, the cannery or a restaurant; licenses and size limits (a
     warden checks), with illegal catches sold on the side.
   Nouns (species, gear, boats, waters, prices) in the pack; the verbs (bites, the fight, the hold,
