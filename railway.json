@@ -4,7 +4,8 @@
     "buildCommand": "npm run build"
   },
   "deploy": {
-    "startCommand": "npm start",
+    "startCommand": "node --import tsx src/server/main.ts",
+    "drainingSeconds": 15,
     "healthcheckPath": "/api/health",
     "restartPolicyType": "ON_FAILURE"
   }

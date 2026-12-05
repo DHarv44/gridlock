@@ -244,11 +244,13 @@ export class Lobby {
     });
   }
 
-  /** Every room saved and shut down (the server stopping: main.ts). */
+  /** Every room saved and shut down (the server stopping: main.ts); one failing doesn't stop the
+   *  rest. */
   async closeAll(): Promise<void> {
-    const rooms = [...this.rooms.values()];
+    const rooms = [...this.rooms.entries()];
     this.rooms.clear();
-    await Promise.all(rooms.map((r) => r.close()));
+    const done = await Promise.allSettled(rooms.map(async ([, r]) => r.close()));
+    done.forEach((d, k) => { if (d.status === 'rejected') console.warn(`[server] closing ${rooms[k][0]}:`, d.reason); });
   }
 
   private reap(): void {

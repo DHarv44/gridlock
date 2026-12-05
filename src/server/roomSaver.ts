@@ -1,24 +1,61 @@
 // A room's save, made off the tick (docs/PERF-BASELINE.md, finding 1). Encoding a whole save at once
 // (JSON.stringify of a few MB, then writeFileSync) stalled the tick it ran on for 25 to 200 ms, and
 // a slow disk for a second. So a save is taken in two steps:
-// - on one tick, what it holds is captured: the census's big lists copied one level deep (each
-//   resident and household as it is now, so who lives where agrees with the homes written beside
-//   them), everything else encoded there and then;
+// - on one tick, what it holds is captured: its big lists (the census's residents and households,
+//   the vehicle registry) copied as they are now, with what play changes inside them (a tenant's
+//   rent owed, a resident's feelings and money spent, a car's dents), so the save is of one moment
+//   (the rent paid out of a player's bank beside the rent owed); everything else encoded there and
+//   then;
 // - over the ticks after, those lists are encoded a few milliseconds at a time (`step`), and the
-//   file is written without waiting on the disk, to a temp file renamed over the save when it's done.
+//   file is written a piece at a time between ticks, to a temp file renamed over the save when it's
+//   done.
 // A save made now (`now`: a room closing, a script) is written at once; one begun later always wins
 // over one begun earlier, whichever write finishes first (`gen`).
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { unlink, writeFile } from 'node:fs/promises';
+import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { type FileHandle, open, rm, unlink } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { Census } from './game/census';
+import type { Census, Household, Resident } from './game/census';
+import type { Registration } from './game/vehicleRegistry';
 import { roomFile, type RoomSave } from './persist';
 
 type Mark = (phase: string) => void;
 
-/** Elements encoded per check of the clock. */
-const BATCH = 64;
+/** Elements encoded per check of the clock; characters written to the file at a go. */
+const BATCH = 64, CHUNK = 1 << 18;
+
+/** A save's temp file beside `f`, its own (two rooms of one code, two servers on one folder, never
+ *  share one). */
+const tempFor = (f: string) => `${f}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
+
+/** Copies of a resident and a household as they are now, with what play changes inside them
+ *  copied too: a resident's feelings, money spent on them, who they've met, their history and job;
+ *  a household's tenant (the rent owed), letting and sale. (Only those: a copy of everything in
+ *  them costs the tick it's captured on a few milliseconds more.) */
+const residentNow = (r: Resident): Resident => {
+  const c = { ...r };
+  if (r.feelings) c.feelings = { ...r.feelings };
+  if (r.spent) c.spent = { ...r.spent };
+  if (r.met) c.met = r.met.slice();
+  if (r.history) c.history = r.history.slice();
+  if (r.job) c.job = { ...r.job };
+  return c;
+};
+const householdNow = (h: Household): Household => {
+  const c = { ...h };
+  if (h.tenant) c.tenant = { ...h.tenant };
+  if (h.let) c.let = { ...h.let };
+  if (h.sale) c.sale = { ...h.sale };
+  return c;
+};
+/** A vehicle's record as it is now, its lists (parts, dents, parking spaces) copied too. */
+const recordNow = (v: Registration): Registration => {
+  const c = { ...v };
+  if (v.parts) c.parts = v.parts.slice();
+  if (v.dents) c.dents = v.dents.slice();
+  if (v.parkingSpaces) c.parkingSpaces = v.parkingSpaces.slice();
+  return c;
+};
 
 interface Job {
   /** The encoded save around the lists still to fill in: pieces[0], list 0, pieces[1], list 1, ... */
@@ -42,14 +79,14 @@ export class RoomSaver {
   /** A save is being encoded or written. */
   get busy(): boolean { return !!this.job || this.writes > 0; }
 
-  /** Starts a save of `save` (its census's residents and households encoded over the next ticks). */
+  /** Starts a save of `save` (its big lists encoded over the next ticks). */
   begin(save: RoomSave, mark?: Mark): void {
     this.job = this.capture(save);
     mark?.('Save capture');
   }
 
-  /** Encodes for up to `ms` milliseconds; when the save's all encoded, writes it (not waiting on the
-   *  disk). */
+  /** Encodes for up to `ms` milliseconds; when the save's all encoded, writes it (a piece at a time,
+   *  not waiting on the disk). */
   step(ms: number, mark?: Mark): void {
     const job = this.job;
     if (!job) return;
@@ -58,7 +95,7 @@ export class RoomSaver {
     mark?.('Save encoding');
     if (job.at < job.lists.length) return;
     this.job = null;
-    void this.writeLater(job.gen, this.join(job));
+    void this.writeLater(job);
     mark?.('Save write');
   }
 
@@ -68,25 +105,28 @@ export class RoomSaver {
     this.job = null;
     while (job.at < job.lists.length) this.encode(job, Infinity);
     mark?.('Save encoding');
+    const f = roomFile(this.code), tmp = tempFor(f);
     try {
-      const f = roomFile(this.code), tmp = `${f}.${job.gen}.tmp`;
       mkdirSync(dirname(f), { recursive: true });
-      writeFileSync(tmp, this.join(job));
+      writeFileSync(tmp, [...this.chunks(job)].join(''));
       renameSync(tmp, f);
       this.written = job.gen;
     } catch (err) {
+      rmSync(tmp, { force: true });
       console.warn(`[persist] could not save ${this.code}:`, err);
     }
     mark?.('Save write');
   }
 
-  /** The save with its census's big lists set aside (copied one level deep) and the rest encoded. */
+  /** The save with its big lists set aside (copied as they are now) and the rest encoded. */
   private capture(save: RoomSave): Job {
-    const census: Census | undefined = save.census;
-    if (!census) return { pieces: [JSON.stringify(save)], lists: [], out: [], at: 0, i: 0, gen: ++this.gen };
-    const lists = [census.residents.map((r) => ({ ...r })), census.households.map((h) => ({ ...h }))];
-    const holes = lists.map(() => '\u0001' + randomUUID());
-    const head = JSON.stringify({ ...save, census: { ...census, residents: holes[0], households: holes[1] } });
+    const census: Census | undefined = save.census, lists: unknown[][] = [], holes: string[] = [];
+    const aside = (list: unknown[]) => { lists.push(list); holes.push('\u0001' + randomUUID()); return holes[holes.length - 1]; };
+    const head = JSON.stringify({
+      ...save,
+      ...(save.vehicles ? { vehicles: aside(save.vehicles.map(recordNow)) } : {}),
+      ...(census ? { census: { ...census, residents: aside(census.residents.map(residentNow)), households: aside(census.households.map(householdNow)) } } : {}),
+    });
     // Cut where each list goes, in the order they come in the text.
     const at = holes.map((h, k) => ({ k, s: JSON.stringify(h), p: head.indexOf(JSON.stringify(h)) })).sort((a, b) => a.p - b.p);
     const pieces: string[] = [];
@@ -104,27 +144,43 @@ export class RoomSaver {
     if (job.i >= list.length) { job.at++; job.i = 0; }
   }
 
-  private join(job: Job): string {
+  /** The encoded save, a piece of about CHUNK characters at a time. */
+  private *chunks(job: Job): Generator<string> {
     let s = job.pieces[0];
-    for (let k = 0; k < job.lists.length; k++) s += '[' + job.out[k].join(',') + ']' + job.pieces[k + 1];
-    return s;
+    for (let k = 0; k < job.lists.length; k++) {
+      s += '[';
+      const out = job.out[k];
+      for (let i = 0; i < out.length; i++) {
+        s += i ? ',' + out[i] : out[i];
+        if (s.length >= CHUNK) { yield s; s = ''; }
+      }
+      s += ']' + job.pieces[k + 1];
+    }
+    yield s;
   }
 
-  private async writeLater(gen: number, json: string): Promise<void> {
-    const f = roomFile(this.code), tmp = `${f}.${gen}.tmp`;
+  /** Writes the encoded save to a temp file a piece at a time (the ticks run in between), then
+   *  renames it over the save. */
+  private async writeLater(job: Job): Promise<void> {
+    const f = roomFile(this.code), tmp = tempFor(f);
     this.writes++;
+    let fh: FileHandle | undefined;
     try {
       mkdirSync(dirname(f), { recursive: true });
-      await writeFile(tmp, json);
+      fh = await open(tmp, 'w');
+      for (const piece of this.chunks(job)) await fh.write(piece);
+      await fh.close();
+      fh = undefined;
       // A newer save got there first (one made now, as the room closed): this one's stale. (Checked
       // and renamed in one go, so a save made now can't land in between.)
-      if (gen < this.written) await unlink(tmp);
-      else { this.written = gen; renameSync(tmp, f); }
+      if (job.gen < this.written) await unlink(tmp);
+      else { this.written = job.gen; renameSync(tmp, f); }
     } catch (err) {
+      await fh?.close().catch(() => {});
+      await rm(tmp, { force: true }).catch(() => {});
       console.warn(`[persist] could not save ${this.code}:`, err);
     } finally {
       this.writes--;
     }
   }
 }
-

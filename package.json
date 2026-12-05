@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "vite build",
-    "start": "tsx src/server/main.ts",
+    "start": "node --import tsx src/server/main.ts",
     "play": "vite build && tsx src/server/main.ts",
     "share": "vite build && tsx src/server/main.ts --share",
     "typecheck": "tsc --noEmit",
