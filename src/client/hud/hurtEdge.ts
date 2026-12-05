@@ -3,7 +3,7 @@
 // arc keeps pointing at where it came from). The steady red edge when badly hurt is hud/hud.ts.
 
 /** The flash: its strength for a hit of no damage and per point of damage, and how fast it fades (1/s). */
-const FLASH_MIN = 0.22, FLASH_PER = 1 / 45, FLASH_FADE = 2.2;
+const FLASH_MIN = 0.3, FLASH_PER = 1 / 40, FLASH_FADE = 2;
 /** An arc shows this long (s), the most at once. */
 const ARC_S = 1.1, ARCS = 4;
 

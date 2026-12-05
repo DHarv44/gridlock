@@ -379,8 +379,8 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .hud-hurt::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 140px 40px rgba(150, 0, 0, 0.6); opacity: 0; }
 /* A hit taken (hud/hurtEdge.ts): a red flash round the edge, its opacity set by how hard; an arc on a
    ring round the middle pointing the way it came from (drawn at twelve o'clock, turned by script). */
-.hurt-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0;
-  background: radial-gradient(ellipse at center, transparent 45%, rgba(170, 0, 0, 0.45) 72%, rgba(120, 0, 0, 0.9) 100%); }
+.hurt-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 14vh 4vh rgba(200, 0, 0, 0.9);
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(190, 0, 0, 0.5) 68%, rgba(140, 0, 0, 0.95) 100%); }
 .hurt-arc { position: absolute; left: 50%; top: 50%; width: min(56vh, 70vw); height: min(56vh, 70vw); pointer-events: none; opacity: 0;
   border-radius: 50%; background: conic-gradient(from -24deg, rgba(255, 40, 30, 0.95) 0 48deg, transparent 48deg);
   -webkit-mask: radial-gradient(circle, transparent 64%, #000 65%, #000 70%, transparent 71%);
