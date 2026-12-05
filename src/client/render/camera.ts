@@ -1,6 +1,7 @@
 // Top-down chase camera: looks straight down, rises with speed, leads movement and aim. On a touch
 // screen (`centered`) a vehicle stays in the middle: no lead along travel, only the zoom with speed.
 import * as THREE from 'three';
+import { RULES } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
 
 // GTA2 frames ~25 x 19 m on foot at 4:3; widescreen and longer gun ranges get a bit more room.
@@ -16,6 +17,11 @@ export const SCOPE_ZOOM = 0.6;
 const SCOPE_RATE = 4;
 /** Arriving, the camera starts this much higher (x the usual height) and settles over ARRIVE s. */
 const ARRIVE = 2.2, ARRIVE_LIFT = 1.6;
+/** The most the view's led along travel in a vehicle, and toward the aim on foot (of half the view). */
+const LEAD_DRIVING = 0.6, LEAD_ON_FOOT = 0.35;
+/** How far (m) inside the server's nearest traffic the zoomed-out screen's edge stays (a car's length
+ *  and a little). */
+const TRAFFIC_CLEAR = 6;
 
 export class ChaseCamera {
   x = 1000;
@@ -79,14 +85,20 @@ export class ChaseCamera {
     const fall = 1 - THREE.MathUtils.smootherstep(this.arrived, 0, ARRIVE);
     // The player's zoom, eased (switching views it goes over in about 0.3 s, not at once), and never
     // over MAX_HEIGHT with it: past that the screen's corners see beyond what the server sends.
+    // Zoomed out past the usual (the top view's High and Highest), it rises with speed only as far as
+    // keeps the screen's leading edge inside where traffic is made, out of sight (or the usual height,
+    // if that's higher).
     this.zoomNow += (this.zoom - this.zoomNow) * (1 - Math.exp(-dt * 10));
-    this.height = forced ?? Math.min(MAX_HEIGHT, this.base * this.zoomNow) * this.scope * (1 + ARRIVE_LIFT * fall);
+    const leads = driving ? (centered ? 0 : LEAD_DRIVING) : LEAD_ON_FOOT;
+    let h = Math.min(MAX_HEIGHT, this.base * this.zoomNow);
+    if (this.zoomNow > 1) h = Math.min(h, Math.max(this.base, this.clearOfTraffic(leads)));
+    this.height = forced ?? h * this.scope * (1 + ARRIVE_LIFT * fall);
     // Big lead along travel in vehicles (capped to part of the view); on foot, toward the aim point.
     const half = this.height * Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2));
     const lead = driving && centered ? 0 : 1.1;
     let lx = driving ? vx * lead : (aimX - tx) * 0.22;
     let ly = driving ? vy * lead : (aimY - ty) * 0.22;
-    const ll = Math.hypot(lx, ly), cap = half * (driving ? 0.6 : 0.35);
+    const ll = Math.hypot(lx, ly), cap = half * (driving ? LEAD_DRIVING : LEAD_ON_FOOT);
     if (ll > cap) { lx *= cap / ll; ly *= cap / ll; }
     const k = Math.min(1, dt * (driving ? 2 : 4));
     this.leadX += (lx - this.leadX) * k;
@@ -110,6 +122,14 @@ export class ChaseCamera {
     this.cam.up.set(Math.sin(roll), 0, -Math.cos(roll));
     this.cam.position.set(this.x + sx, this.height - dip, this.y + sy);
     this.cam.lookAt(this.x + sx, 0, this.y + sy);
+  }
+
+  /** The height at which the screen's farthest edge across (the wider way), with the view led
+   *  `leads` of a half screen toward it, is TRAFFIC_CLEAR m short of the nearest the server makes
+   *  traffic (RULES.spawnRadius, server population.ts): it can't be seen coming in. */
+  private clearOfTraffic(leads: number): number {
+    const across = Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2)) * (Math.max(this.cam.aspect, 1) + leads);
+    return (RULES.spawnRadius[0] - TRAFFIC_CLEAR) / across;
   }
 
   /** Projects a screen point onto the ground plane at height h. */
