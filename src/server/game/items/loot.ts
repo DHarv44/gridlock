@@ -4,6 +4,7 @@ import { ITEMS, RULES } from '../../../shared/packs';
 import type { LootSource } from '../../../shared/packs/types';
 import { PK } from '../../../shared/protocol';
 import type { Rng } from '../../../shared/rng';
+import type { Pickup } from '../entities';
 import type { World } from '../world';
 import { isBought, isGun, type Thing } from './gear';
 import { saveGrid } from './gearSave';
@@ -26,6 +27,14 @@ export function roll(rng: Rng, source: LootSource): Stack[] {
     if (had) had.n++; else out.push({ i: pick.i, n: 1 });
   }
   return out;
+}
+
+/** A thing you dropped on purpose stays where it fell while you stand there: it's yours to pick up
+ *  again once you've stepped `reach` m and a little off it. Whether to leave it be. */
+export function leftWhereDropped(pk: Pickup, pid: number, x: number, y: number, reach: number): boolean {
+  if (pk.droppedBy !== pid) return false;
+  if (Math.abs(pk.x - x) > reach + 0.4 || Math.abs(pk.y - y) > reach + 0.4) pk.droppedBy = undefined;
+  return true;
 }
 
 /** Items left on the ground, one pickup a row, a little apart. */

@@ -5,6 +5,8 @@ import type { Sound } from '../audio/sound';
 import type { EntityStore } from '../net/entities';
 import type { ChaseCamera } from '../render/camera';
 import type { Effects } from '../render/effects';
+import { eyeKick } from '../render/eyeKick';
+import type { CombatFeel } from './combatFeel';
 
 /** How peds' bodies answer melee (render/worldView.ts): an arm swinging, flinching from a blow
  *  landing from (x, y), a boot stamping. */
@@ -13,7 +15,7 @@ export interface MeleeMoves { swing(pid: number): void; flinch(pid: number, x: n
 /** `moves`: the bodies' melee animations; `myPid`: your own ped, whose blows landing (and blows
  *  landing on you) shake the camera. */
 export function routeFx(events: number[][], fx: Effects, sound: Sound, store: EntityStore, cam: ChaseCamera, moves: MeleeMoves | null = null, myPid = 0,
-  muzzle: (pid: number) => { x: number; y: number; z: number } | null = () => null): void {
+  muzzle: (pid: number) => { x: number; y: number; z: number } | null = () => null, feel: CombatFeel | null = null): void {
   for (const e of events) {
     switch (e[0]) {
       case FX.Shot: {
@@ -24,7 +26,12 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         if (WEAPONS[wi]) sound.play(WEAPONS[wi].sound, x0, y0);
         // Your own shot kicks the view back against it, harder the heavier the gun (a rocket most).
         const w = WEAPONS[wi];
-        if (by && by === myPid && w) cam.kick(x1 - x0, y1 - y0, Math.min(0.9, 0.12 + (w.projectile ? 40 : w.damage * (w.pellets ?? 1)) / 110));
+        if (by && by === myPid && w) {
+          const k = Math.min(0.9, 0.12 + (w.projectile ? 40 : w.damage * (w.pellets ?? 1)) / 110);
+          cam.kick(x1 - x0, y1 - y0, k);
+          eyeKick.kick(k / 0.45); // at eye level: up and a little aside (render/eyeKick.ts)
+        }
+        feel?.shot(x0, y0, x1, y1, wi, hit, by);
         break;
       }
       case FX.Boom: {
@@ -34,6 +41,8 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         // a car going up across the block is a rumble, molotovs barely register.
         const d = Math.hypot(x - cam.x, y - cam.y);
         cam.addShake(Math.min(1, r / 8) * Math.max(0, 1 - d / 140) * 0.9);
+        eyeKick.blast(x, y, r);
+        feel?.boom(x, y);
         // A big one close by: its fireball hangs a moment.
         if (r > 3 && d < 45) fx.slowBeat(0.6);
         sound.play(r > 3 ? 'boom' : 'splash', x, y);
@@ -55,7 +64,8 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         if (stomp) moves?.stomp(by);
         else if (from) moves?.flinch(on, from.x, from.y);
         if (on === myPid) cam.addShake(stomp ? 0.45 : 0.35);
-        else if (by === myPid) cam.addShake(stomp ? 0.28 : 0.2);
+        else if (by === myPid) { cam.addShake(stomp ? 0.28 : 0.2); eyeKick.shake(stomp ? 0.3 : 0.22); }
+        feel?.blow(by, on);
         break;
       }
       case FX.Swing: case FX.Throw: case FX.Horn: {

@@ -25,6 +25,11 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   punch: { file: 'punch', gain: 0.45, vary: 0.1 },
   /** A boot on someone down: the punch, lower and heavier. */
   stomp: { file: 'punch', gain: 0.6, vary: 0.06, rate: 0.72 },
+  /** Your shot landing (a hit marker's tick: a ball's clack, quick and high), a kill (lower,
+   *  fuller), and a hit you take (a dull thump). */
+  hitmark: { file: 'pool_clack', gain: 0.2, vary: 0.05, rate: 1.7, gap: 0.05 },
+  killmark: { file: 'pool_clack', gain: 0.32, rate: 1.05 },
+  hurt: { file: 'punch', gain: 0.42, vary: 0.08, rate: 0.82, gap: 0.12 },
   swing: { file: 'swing', gain: 0.3, vary: 0.1 },
   throw: { file: 'swing', gain: 0.3, vary: 0.12 },
   slash: { file: 'slash', gain: 0.35, vary: 0.08 },

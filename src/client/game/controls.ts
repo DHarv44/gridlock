@@ -13,7 +13,7 @@ export type Action =
   | 'gas' | 'brake' | 'steerLeft' | 'steerRight' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'radioPrev'
   | 'heliForward' | 'heliBack' | 'heliLeft' | 'heliRight' | 'climb' | 'descend'
   | 'turretLeft' | 'turretRight'
-  | 'fire' | 'aim' | 'reload' | 'prevWeapon' | 'nextWeapon'
+  | 'fire' | 'aim' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'shoulder'
   | 'action' | 'radio' | 'chat' | 'map' | 'scores' | 'phone' | 'inventory' | 'view';
 
 export type ActionKind = 'held' | 'edge' | 'ui';
@@ -55,6 +55,7 @@ export const ACTIONS: ActionDef[] = [
   A('reload', 'Reload', 'edge', 'foot', 'Weapons', ['KeyR']),
   A('prevWeapon', 'Previous weapon (Snotify playing: previous song)', 'edge', 'any', 'Weapons', ['KeyZ']),
   A('nextWeapon', 'Next weapon (Snotify playing: next song)', 'edge', 'any', 'Weapons', ['KeyX']),
+  A('shoulder', 'Chase view: swap the shoulder you look over', 'ui', 'foot', 'Weapons', ['KeyQ']),
   A('action', 'Action: get in/out, shops, property', 'ui', 'any', 'General', ['KeyE', 'KeyF']),
   A('radio', 'Next radio station', 'ui', 'car', 'Car', ['KeyR']),
   A('radioPrev', 'Previous radio station', 'ui', 'car', 'Car', ['KeyQ']),
