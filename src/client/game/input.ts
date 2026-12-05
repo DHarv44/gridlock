@@ -19,6 +19,9 @@ const PAD_IDS = new Set<string>(PAD_ACTIONS.map((d) => d.id));
 const AIM_DEAD = 6;
 /** First person: how far a pixel of mouse turns your head (rad), and how far up or down it goes. */
 const FP_MOUSE = 0.0025, FP_PITCH = 1.2;
+/** On foot the free mouse held this close (px) to the window's left or right edge keeps turning you,
+ *  up to EDGE_TURN (rad/s) right at the edge. */
+const EDGE = 24, EDGE_TURN = 2.5;
 /** The left trigger pulled this far is Aim held, on foot. */
 const PAD_AIM = 0.3;
 const NAV: [number, NavCmd][] = [[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right'], [PAD.a, 'ok'], [PAD.b, 'back'], [PAD.rb, 'zoomIn'], [PAD.lb, 'zoomOut'], [PAD.x, 'use'], [PAD.y, 'turn']];
@@ -49,11 +52,10 @@ export class Input {
     if (!v && document.pointerLockElement) document.exitPointerLock();
     else if (v && this.fp && this.inVehicle) this.takeMouse();
   }
-  /** On foot in first person or the chase view, the right button is held on the game: the mouse is
-   *  locked and turns you. On its own that's never aiming (footButton). */
-  private turning = false;
-  /** Your gun raised with the mouse on foot: the left button pressed while turning (footButton). */
-  private raised = false;
+  /** The mouse is over the game itself, not the phone or the HUD (on foot it turns you there). */
+  private overGame = false;
+  /** When syncPointer last ran (ms), for turning at the window's edges. */
+  private edgeAt = 0;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
@@ -82,9 +84,10 @@ export class Input {
   /** Current facing, kept by Steering so a new aim starts where you already face. */
   facingHint = 0;
   /** First person and the chase view (\, render/seatView.ts): W/S walk the way you look and A/D
-   *  sidestep, the left button fires, and the mouse, locked to the game, turns you and tips your
-   *  head. On foot it's locked only while the right button is held: otherwise it's free, for the
-   *  phone and the HUD. In a vehicle it's the game's all the time. */
+   *  sidestep, the left button fires, and moving the mouse turns you and tips your head. On foot the
+   *  mouse stays free and shows, for the phone and the HUD: it turns you as it moves over the game,
+   *  and keeps turning you while it's held at the window's left or right edge. In a vehicle it's
+   *  locked to the game. */
   fp = false;
   /** Where you look in first person: the way (rad, as facings go) and how far down (rad, - up). */
   fpYaw = 0;
@@ -95,14 +98,16 @@ export class Input {
     window.addEventListener('keyup', (e) => this.key(e, e.code, false));
     // Another window takes the focus: everything held is let go, the pad's too (it isn't read
     // again until this window has the focus back: game/gamepad.ts).
-    window.addEventListener('blur', () => { this.release(); this.pad.release(); });
+    window.addEventListener('blur', () => { this.release(); this.pad.release(); this.overGame = false; });
+    document.addEventListener('mouseleave', () => { this.overGame = false; });
     window.addEventListener('mousemove', (e) => {
       if (fromTouch()) return; // a tap's made-up mouse events (game/touch.ts)
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.mouseSeen = true;
-      // On foot the held right button turns you even if the browser refused the pointer lock.
-      const turns = document.pointerLockElement === canvas || (!this.inVehicle && this.turning);
+      this.overGame = e.target === canvas;
+      // On foot the free mouse turns you over the game, not over the phone or the HUD.
+      const turns = document.pointerLockElement === canvas || (!this.inVehicle && this.overGame);
       if (this.fp && this.enabled && turns) this.turnHead(e.movementX * FP_MOUSE, e.movementY * FP_MOUSE);
       // Moving the mouse is back on keyboard and mouse (the crosshair shows again).
       if (e.movementX || e.movementY) this.pad.active = false;
@@ -112,11 +117,11 @@ export class Input {
     window.addEventListener('mousedown', (e) => {
       if (fromTouch() && !this.capture) return;
       if (this.capture) { e.preventDefault(); this.takeCapture(`Mouse${e.button}`); return; }
-      // First person and the chase view. On foot the mouse is free (footButton). In a vehicle a click
-      // takes the mouse (after Esc let it go), then the left button fires. A click on the phone or
-      // the HUD isn't on the game's canvas, so it never reaches the gun.
+      // First person and the chase view. On foot the mouse is free: its buttons work at once. In a
+      // vehicle a click takes the mouse (after Esc let it go), then the left button fires. A click on
+      // the phone or the HUD isn't on the game's canvas, so it never reaches the gun.
       if (this.fp && e.target === canvas && this.enabled) {
-        if (!this.inVehicle) { this.footButton(e.button, true); return; }
+        if (!this.inVehicle) { this.press(`Mouse${e.button}`, true); return; }
         if (document.pointerLockElement !== canvas) { this.lock = canvas; canvas.requestPointerLock(); return; }
         this.press(`Mouse${e.button}`, true);
         return;
@@ -128,7 +133,6 @@ export class Input {
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);
     });
     window.addEventListener('mouseup', (e) => {
-      if (e.button === 2 && this.turning) { this.footButton(2, false); return; }
       if (e.button === 2) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
       this.press(`Mouse${e.button}`, false);
     });
@@ -153,29 +157,6 @@ export class Input {
     this.syncPointer();
   }
 
-  /** A mouse button on the game, on foot in first person or the chase view. The right button held
-   *  locks the mouse and turns you; on its own it's never Aim (Aim warns people and starts hold-ups).
-   *  When Aim is on the right button, the left one pressed while turning raises your gun instead of
-   *  firing; raised, the left button fires, and letting go of the right lowers it. Anything else on
-   *  the right button works as usual, and with Aim on a key that key aims. */
-  private footButton(button: number, isDown: boolean): void {
-    const code = `Mouse${button}`;
-    if (button === 2) {
-      this.turning = isDown;
-      if (isDown) this.takeMouse();
-      else if (this.raised) { this.raised = false; this.stopAim(); }
-      this.press(code, isDown, 'aim');
-      this.syncPointer();
-      return;
-    }
-    if (button === 0 && isDown && this.turning && !this.raised && this.bindings.actionsFor('Mouse2').includes('aim')) {
-      this.raised = true;
-      this.startAim();
-      return;
-    }
-    this.press(code, isDown);
-  }
-
   /** Locks the mouse to the game (refused without a click when Esc let it go: then a click takes
    *  it, as ever). */
   private takeMouse(): void {
@@ -184,18 +165,24 @@ export class Input {
   }
 
   private wasInVehicle = false;
-  /** Each frame (and as the right button goes down or up), in first person and the chase view: on
-   *  foot the mouse is free and shows over the game, except while the right button turns you; in a
-   *  vehicle it's the game's (taken as you get in). In the top view nothing changes: the crosshair
-   *  is the pointer. */
+  /** Each frame, in first person and the chase view: on foot the mouse is free and shows over the
+   *  game, and held at the window's left or right edge it keeps turning you (a free mouse stops at
+   *  the screen's edge); in a vehicle it's the game's (taken as you get in). In the top view nothing
+   *  changes: the crosshair is the pointer. */
   syncPointer(): void {
     const lock = this.lock;
     if (!lock) return;
+    const now = performance.now(), dt = Math.min(0.1, (now - this.edgeAt) / 1000);
+    this.edgeAt = now;
     if (this.fp && this.inVehicle && !this.wasInVehicle && this.on) this.takeMouse();
     this.wasInVehicle = this.inVehicle;
-    const free = this.fp && !this.inVehicle && !this.turning;
+    const free = this.fp && !this.inVehicle;
     if (free && document.pointerLockElement === lock) document.exitPointerLock();
     lock.style.cursor = free ? 'default' : 'none';
+    if (!free || !this.enabled || !this.overGame || this.pad.active) return;
+    const w = window.innerWidth;
+    const push = this.mouseX < EDGE ? -(EDGE - this.mouseX) / EDGE : this.mouseX > w - EDGE ? (this.mouseX - (w - EDGE)) / EDGE : 0;
+    if (push) this.turnHead(Math.max(-1, Math.min(1, push)) * EDGE_TURN * dt, 0);
   }
 
   /** Turns your head in first person (rad across, rad down). */
@@ -228,11 +215,9 @@ export class Input {
     this.press(code, isDown);
   }
 
-  /** A key or button goes down or up: its actions, less `skip`. */
-  private press(code: string, isDown: boolean, skip?: Action): void {
+  private press(code: string, isDown: boolean): void {
     if (isDown) this.down.add(code); else this.down.delete(code);
     for (const a of this.bindings.actionsFor(code)) {
-      if (a === skip) continue;
       const kind = KIND.get(a);
       if (a === 'scores') { this.onUi(isDown ? 'scoreOn' : 'scoreOff'); continue; }
       if (a === 'aim') { if (isDown && this.enabled) this.startAim(); else if (!isDown) this.stopAim(); continue; }
@@ -396,8 +381,6 @@ export class Input {
 
   release(): void {
     this.mouseFireTap = false;
-    this.turning = false;
-    this.raised = false;
     this.down.clear();
     this.pressed.clear();
     this.stopAim();
