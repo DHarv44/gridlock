@@ -566,6 +566,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
   close it; the "Every update" subtitle could read "335 updates since Dec 2"; with the mouse resting over a
   list, a key jump hands focus to the row that slides under the cursor (ignore hover until the mouse
   moves); the right-stick panel scroll speed depends on frame rate; text rows take focus but do nothing.
+- **Reset follow-ups** (QA, 2026-12-04): move clearStartedOver's Holdings building out of room.ts into
+  startOver.ts; at open, also collect keys from registry owners, firms, zoos and housing (a character with
+  holdings but no profile is only cleared on next join); firms.release should call onChange so other
+  phones update; zoo release keeps ticket/today/yesterday, so a new owner sees the old owner's numbers.
+- **coop.ts flake** (CI run 47468367416): "first call: Nico's intro then the meet brief" failed once and
+  passed on the next run. A candidate for the deterministic mode.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
