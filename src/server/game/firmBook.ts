@@ -129,6 +129,11 @@ export class FirmBook {
     return null;
   }
 
+  /** A character started over (server/startOver.ts): their firms go back to holding companies, unpaid. */
+  release(key: string): void {
+    for (const f of this.firms) if (f.player === key) { delete f.player; delete f.ledger; f.owner = 'company'; }
+  }
+
   /** Sells a firm back to a holding company, paid into the bank. */
   sell(pl: Player, id: number): string | null {
     const f = this.firms[id - 1];

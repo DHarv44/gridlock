@@ -158,7 +158,7 @@ export class Cell {
     }
     if (!accept) return null;
     if (pl.mission) { this.say(pl, g, 'busy', [YOU, 'pickup']); return null; }
-    this.missions.offer(pl, g, RESPECT.cellPay, [[YOU, 'pickup']]);
+    if (!this.missions.offer(pl, g, RESPECT.cellPay, [[YOU, 'pickup']])) this.say(pl, g, 'nothing', [YOU, 'pickup']);
     return null;
   }
 
@@ -174,7 +174,7 @@ export class Cell {
     if ((c.dialCd[gang] ?? 0) > w.time) { this.say(pl, gang, 'nothing', [YOU, 'ask']); return null; }
     c.dialCd[gang] = w.time + RESPECT.cellDialCooldown;
     c.next = Math.max(c.next, w.time + callGap(w));
-    this.missions.offer(pl, gang, RESPECT.cellPay, [[YOU, 'ask']]);
+    if (!this.missions.offer(pl, gang, RESPECT.cellPay, [[YOU, 'ask']])) this.say(pl, gang, 'nothing', [YOU, 'ask']);
     return null;
   }
 

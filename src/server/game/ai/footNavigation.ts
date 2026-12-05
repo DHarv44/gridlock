@@ -6,6 +6,7 @@ import { PED_RADIUS } from '../../../shared/sim/physics';
 import type { Ped, Vehicle } from '../entities';
 import type { World } from '../world';
 import { roomAt } from './doors';
+import { aiNow } from '../determinism';
 
 type Point = { x: number; y: number };
 type Step = Point & { parent?: Step; cost: number; rank: number };
@@ -143,7 +144,7 @@ export function advanceFootRoutes(w: World): void {
   const queue = queues.get(w);
   if (!queue || queue.tick === w.time || !queue.waiting.size) return;
   queue.tick = w.time;
-  const deadline = performance.now() + DETOUR_BUDGET_MS;
+  const deadline = aiNow() + DETOUR_BUDGET_MS;
   do {
     const [walker, search] = queue.waiting.entries().next().value!;
     queue.waiting.delete(walker);
@@ -162,7 +163,7 @@ export function advanceFootRoutes(w: World): void {
       search.plan.steps = next.value;
       search.plan.retry = w.time + 0.65;
     } else queue.waiting.set(walker, search);
-  } while (queue.waiting.size && performance.now() < deadline);
+  } while (queue.waiting.size && aiNow() < deadline);
 }
 
 export function footDirection(w: World, p: Ped, goal: Point, speed: number): Point {

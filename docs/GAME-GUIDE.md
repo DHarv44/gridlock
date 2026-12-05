@@ -213,6 +213,7 @@ From docs/STORY.md:80-85.
 | Bust | Nothing bought is ever taken [canon]; a 20% cash fine, and found guns (not blades) and found contraband are taken [design] | `systems/players.ts:226-244`, `items/losses.ts` |
 | Death | Drop 15% of cash and found things (for 600 s, marked on the map); bought gear stays; $300 at the hospital | `items/losses.ts`, `combat/damage.ts:48-70` |
 | Hardcore modes | One Life: death is final, nothing carries over. Jail Time: a sentence of 1-14 game days in a cell | `shared/hardcore.ts`, `server/fate.ts`, `systems/jail.ts` |
+| Start a character over | From the Characters screen, the player's own choice: name, look, voice and rules stay; everything earned and bought goes in every game, places back on the market, no refund; refused when dead under One Life or serving time. Each game clears up when it opens or they join it (#338) | `server/startOver.ts`, `Room.clearStartedOver`, docs/RESET-CHARACTER.md |
 | Courthouse | A staffed walk-in place only; court dates for Jail Time characters only, fines that must be paid, and parole are [canon, not built] (PLAN "Decided with the user" 2026-12-04); the rest of that entry is [design] | `bh/civicPlans.ts:19`, PLAN "Town square and courthouse" |
 | Room modes | Free roam, Frag race, Tag, Money race | `server/rounds.ts` |
 | Vehicles | Movement kinds wheels, bike, tracks, rotor, boat, legs, rail, jet; materials metal, wood, flesh | `shared/sim/kinds.ts:29-51`, `shared/materials.ts`, `shared/sim/physics.ts` |

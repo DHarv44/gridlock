@@ -8,6 +8,7 @@ import { foldedRig } from './freightClearance';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
 import { clearBody, following, offset, type Pose } from './wheelLift';
+import { aiNow } from '../determinism';
 
 interface Step extends Pose { load?: Pose; cost: number; parent: number; direction: number }
 interface Search {
@@ -167,14 +168,14 @@ function* explore(w: World, s: Search, truck: Vehicle, car?: Vehicle): Generator
 function search(w: World, s: Search, truck: Vehicle, car?: Vehicle): void {
   // Retain the candidate and its collision samples across ticks. A complete
   // curve or tight reversing arc can exceed the entire slice by itself.
-  const until = performance.now() + 2;
+  const until = aiNow() + 2;
   const work = s.work ??= explore(w, s, truck, car);
   let nodes = 0;
   do {
     const step = work.next();
     if (step.done) { delete s.work; return; }
     if (step.value === 'node') nodes++;
-  } while (nodes < 48 && performance.now() < until);
+  } while (nodes < 48 && aiNow() < until);
 }
 
 export function holdWrecker(v: Vehicle) {

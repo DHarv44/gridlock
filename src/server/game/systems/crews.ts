@@ -97,6 +97,16 @@ export class Crews {
     return at !== undefined && Date.now() - at < ASK_LASTS;
   }
 
+  /** A character started over (server/startOver.ts): out of their crew, quietly. */
+  release(key: string): void {
+    const crew = this.crewOf.get(key);
+    if (crew === undefined) return;
+    this.crewOf.delete(key);
+    this.names.delete(key);
+    this.prune(crew);
+    this.onChange();
+  }
+
   /** Leaves their crew on purpose: they're told, and so are the crewmates who are here. */
   private leave(pl: Player): void {
     const crew = this.crewOf.get(pl.ownerKey);

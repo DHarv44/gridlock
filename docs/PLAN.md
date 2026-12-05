@@ -570,11 +570,30 @@ item reports before-and-after numbers measured the same way. The tester checks n
   startOver.ts; at open, also collect keys from registry owners, firms, zoos and housing (a character with
   holdings but no profile is only cleared on next join); firms.release should call onChange so other
   phones update; zoo release keeps ticket/today/yesterday, so a new owner sees the old owner's numbers.
-- **coop.ts flake** (CI run 47468367416): "first call: Nico's intro then the meet brief" failed once and
-  passed on the next run. A candidate for the deterministic mode.
+- **Voiced 'meet' briefs for the gang callers** (the integrator, 2026-12-04): no gang caller (Nico, Lupe,
+  Declan, Danny, Eleni) has lines for the Sit-Down (kind 'meet'), so phones can't offer it until they do.
+- **Red halo streak through lit signal lenses at night** (QA, 2026-12-04, pre-existing): a flat red halo
+  disc shows as a thin horizontal streak from street level.
 - **Tighten the draw guard's triangle limits** (perf agent, 2026-12-04): after street props, eye level draws
   about 2.5 M triangles against limits of 5.2 M (top) and 6.6 M (eye level); the agent offers about 10% over the
   new counts.
+- **Hold-to-confirm runs on frame count** (tester, 2026-12-04, pre-existing, menu.ts): it adds 1/60 s per
+  frame, so Delete and Start over take about 4.6 s at 20 fps and over 40 s in a busy tab. Count real time.
+- **Busts can't be tested in play** (tester, 2026-12-04): `cheat wanted 1` drops to 0 on the next tick unless
+  police see you (level 1 is exactly heat 10), and a nearby officer never engaged. Set heat a little above the
+  line and reset seenT; a bust/jail cheat would help.
+- **Character card shows "One Lif"** (tester, 2026-12-04, pre-existing): the Rules value is cut off at 1280×800.
+- **Start over gives no confirmation** (QA, 2026-12-04): for a character with little, the screen looks the
+  same after the reset; a short line such as "<name> is starting over." would confirm it.
+- **Swiftbox robot stuck behind a crowd** (tester, 2026-12-04; sprint 3 candidate): a robot whose path is
+  blocked by a parked car and a crowd stands still for 180 s and refunds. WIP on fixes/rover-unstick a332caca
+  (Worker A): a repeatable case in rover-orders.ts (fails every time on the old code), a two-leg step aside
+  written but untested, and a stuck clock that restarts after a way round without freeing a pinned robot.
+- **Bar games: step away and come back** (the user's ask, 2026-12-04): in pool, darts and shuffleboard a
+  player can leave the table mid-match (to change the jukebox, say) and pick the match back up. Today
+  walking away forfeits (barGames.ts). Instead each turn gets a 60-second clock; if it runs out while the
+  player is away, that turn is skipped, not the match. Open for planning: whether the card tables work the
+  same way, and whether many missed turns in a row should still end in a forfeit.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide

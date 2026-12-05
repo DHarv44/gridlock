@@ -15,15 +15,14 @@ const { TYRES_BLOW_S } = await import('../src/shared/sim/physics');
 const { seatPed, spawnVehicle } = await import('../src/server/game/factory');
 const { fixPart } = await import('../src/server/game/systems/mechanic');
 const { onRims: rimmed } = await import('../src/shared/sim/parts');
+const { deterministic } = await import('../src/server/game/determinism');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
 
-// An empty street: traffic or a passer-by in the car's way bends its heading or stops it, and they
-// don't move the same way twice (random think timers, route planning on wall-clock budgets), so the
-// drives below changed from run to run.
-RULES.carCap = 0;
-RULES.pedCap = 0;
+// The town as it is, traffic and passers-by: one in the car's way bends its heading or stops it, so
+// they're to move the same way every run (game/determinism.ts), however busy the machine.
+deterministic();
 const room = new Room('BURN', RULES.citySeed);
 room.stop();
 const joined = room.join('Driver', { send: () => {}, close: () => {} });

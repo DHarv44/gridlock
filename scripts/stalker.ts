@@ -17,6 +17,7 @@ const { pedSpawn } = await import('../src/server/game/systems/spawnPoints');
 const { inSight } = await import('../src/server/game/systems/sightLines');
 const { currentHunt, forceStalk } = await import('../src/server/game/systems/stalker');
 const { damageVehicle } = await import('../src/server/game/combat/damage');
+const { deterministic } = await import('../src/server/game/determinism');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -26,12 +27,12 @@ check(CAT >= 0 && VEHICLES[CAT].id === 'panther', `a big cat stalks the city (${
 check(VEHICLES[CAT].stalks!.every >= 900, `rare: about once in ${VEHICLES[CAT].stalks!.every} s near its prey`);
 check(!SERVICES.some((s) => s.exhibits?.some((e) => e.animal === 'panther')), 'not on show at the zoo');
 
-// No traffic: a car that hits it at a gallop kills it, which isn't what this checks. No passers-by
-// either: one in its way turns it aside at random (systems/stalker.ts away), and passers-by don't
-// move the same way twice (their think timers are random, their route planning runs on wall-clock
-// budgets), so whether the cat, running off, then crosses the bum changed from run to run.
+// No traffic: a car that hits it at a gallop kills it, which isn't what this checks. Passers-by as
+// usual: one in its way turns it aside (systems/stalker.ts away), which decides whether the cat,
+// running off, crosses the bum, so they're to move the same way every run (game/determinism.ts),
+// however busy the machine.
 RULES.carCap = 0;
-RULES.pedCap = 0;
+deterministic();
 const room = new Room('STALK', RULES.citySeed);
 room.stop();
 const joined = room.join('Watcher', { send: () => {}, close: () => {} });
