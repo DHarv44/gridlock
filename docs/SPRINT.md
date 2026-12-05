@@ -23,13 +23,16 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   junctionPass.ts:150, manoeuvres.ts:307/1485, wreckerManoeuvre.ts:170, residentPool.ts:64/399) into
   fixed work counts and draws the think timer (factory.ts:16) from w.rng. Production tick time unchanged.
   Then burnout.ts and stalker.ts run with passers-by again and rejoin npm test.
-- **Worker B:** 1. Source-code link and the full changelog history in the front menus (Small–Medium).
-  2. The reset-a-character design: one page of what goes, what stays and owned places in others'
-  games, with the open questions for the user. No code until the user decides.
+- **Worker B:** 1. Source link + full history READY 0fb6f9f4 (merging). 2. Build reset-a-character (Large, feature/reset-character). The user decided: places in others' games
+  go back on the market with no refund; dead or jailed characters can't reset; One Life / Jail Time
+  rules carry over; the safe deposit box goes. The coordinator decided: the games list clears, play time
+  stays, and callers introduce themselves again.
 - **Artist:** 1. Finish perf/street-props (212beb8f): the swapped control run, merge staging, the draw
   guard, READY.
-- **Tester:** 1. The compass-orders death case when Worker A is READY. 2. Sprint 2 items as they come.
-- **QA:** 1. Code read of each sprint 2 item as it comes (Medium items before the tester plays).
+- **Tester:** 1. The compass-orders death case (9cd955ef) NOW. 2. Staging look at the source link + every-update
+  list once merged: pad, keys and phone. 3. Sprint 2 items as they come.
+- **QA:** 1. Code read of chore/smarter-tests d888ff67 NOW. 2. Staging look at the source link + every-update
+  list once merged. 3. Sprint 2 items as they come.
 - **Performance:** 1. The street-props A/B when the artist sends READY. 2. Check that Worker A's
   deterministic mode leaves production tick time unchanged.
 - **Integrator:** 1. compass-orders on MERGE (PROTOCOL 50). 2. Smarter tests, parts 1, 2 and 4: each
@@ -50,11 +53,11 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Item | Why it's in the sprint | Owner | State |
 |---|---|---|---|
 | Swiftbox and compass must-fixes (carry-over) | QA must-fixes; deliveries after a death | Worker A | Death-case fix in progress |
-| Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | To do |
+| Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | READY d888ff67; QA code read, then merge |
 | Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | To do (after the compass fix) |
-| Source-code link and full changelog history in the menus | The user's asks | Worker B | To do |
-| Reset a character's progress: design and the user's decisions | The user's ask; the user chose sprint 2 | Worker B | To do |
-| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | Finishing |
+| Source-code link and full changelog history in the menus | The user's asks | Worker B | READY 0fb6f9f4, merging (Small); QA and tester look on staging |
+| Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | Design decided; build next (Large) |
+| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | READY 4822670f; perf A/B running |
 | rc-2 to main | Milestone 2 | Coordinator | When the items above are on staging and cleared |
 
 ## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)
