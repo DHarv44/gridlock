@@ -461,6 +461,13 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **The hourly hitch is now Activities and Population** (the perf agent, 2026-12-04): with saves off
   the tick, the hourly spikes are Activities (up to 128 ms) and Population (86 ms) on a fresh room.
   Needs its own profile first.
+- **/evict and /layoff skip households with a car** (tester, 2026-12-04, from camps-look, dev tool
+  only): housing.onTheMove counts occupiedLot, which is the home lot for car households
+  (householdParking.ts:105), so they always read "out in the street just now". Possible fix: count
+  occupiedLot only when it isn't their home lot.
+- **Camp people walking home read "Walking to destination"** (tester, 2026-12-04, pre-existing): the
+  camp's returning line only shows for someone brought in at the mouth. Give the returning commute
+  the camp's says.returning.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
