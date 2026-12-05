@@ -5,13 +5,14 @@ import type { BarSeat, TableView } from '../../../shared/protocol';
 import { SKILL_MAX, skillLevel } from '../../../shared/games/barSkill';
 import { POOL_RULES } from '../../../shared/games/poolGames';
 import type { Player } from '../entities';
-import { spawnPed } from '../factory';
+import { removePed, spawnPed } from '../factory';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 import { type BarGame, type BarMatch, type BarSide, poolView, saidOf, turnOf } from './barPlay';
 import { dartsVariant, dartsView } from './barDarts';
 import { knack } from './barSkill';
 import { shuffleView } from './barShuffle';
+import { clockLeft } from './barClock';
 
 /** What a regular's doing at the table, for anyone who looks. */
 const DOING: Record<BarGame, string> = { pool: 'Shooting pool', darts: 'Throwing darts', shuffleboard: 'Playing shuffleboard' };
@@ -35,6 +36,16 @@ export function callRegular(w: World, m: BarMatch): void {
   }
   const skill = Math.max(0, Math.min(1, (m.spec.skill ?? 0.5) + (w.rng.next() - 0.5) * 0.2));
   m.sides.push({ ped, name, skill });
+}
+
+/** The regulars playing go back to the bar (their peds gone). */
+export function regularsGo(w: World, m: BarMatch): void {
+  for (const s of m.sides) {
+    if (s.ped === undefined) continue;
+    const d = w.peds.get(s.ped);
+    if (d && !d.dead) removePed(w, d);
+    s.ped = undefined;
+  }
 }
 
 /** Keep only the sides `keep` says (and their wins), the winner followed. */
@@ -64,7 +75,7 @@ function seatOf(w: World, s: BarSide, game: BarGame): BarSeat {
 export function barView(w: World, m: BarMatch, you: number): TableView {
   const darts = m.game === 'darts';
   const names = darts ? m.sides.map((s) => `${s.name}${s.gone ? ' (gone)' : ''}`) : [m.sides[0]?.name ?? '', m.sides[1]?.name ?? 'Waiting…'];
-  const id = m.sides[you]?.pl, viewer = id === undefined ? undefined : w.players.get(id);
+  const id = m.sides[you]?.pl, viewer = id === undefined ? undefined : w.players.get(id), clock = clockLeft(w, m);
   return {
     id: m.spot.id, name: m.spot.name, game: m.spec.game, stakes: m.spec.stakes, chips: 0, log: m.log.slice(-30),
     bar: {
@@ -74,6 +85,8 @@ export function barView(w: World, m: BarMatch, you: number): TableView {
       ...(darts ? { variant: dartsVariant(m), host: m.sides.findIndex(isPlayer) === you, ...(m.practice ? { practice: true } : {}) } : {}),
       ...(viewer ? { knack: knack(viewer, m.game) } : {}),
       seats: m.sides.map((s) => seatOf(w, s, m.game)),
+      ...(m.sides.some((s) => s.away) ? { away: m.sides.map((s) => !!s.away) } : {}),
+      ...(clock === undefined ? {} : { clock: Math.ceil(clock) }),
     },
     ...(m.pool ? { pool: poolView(m) } : {}),
     ...(m.darts ? { darts: dartsView(m) } : {}),

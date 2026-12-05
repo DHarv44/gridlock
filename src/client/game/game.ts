@@ -8,6 +8,7 @@ import { heightAt } from '../../shared/world/ways';
 import type { RailwayView } from '../render/railway';
 import { buildCityScene, type CityScene } from '../render/cityScene';
 import { joinScreen, tableScreen, type TableSend } from '../hud/cardTable';
+import { barSeen } from '../hud/barAway';
 import { TableRoom } from '../hud/tableRoom';
 import { autoAct } from '../hud/pokerTable';
 import { knownVenues } from '../hud/cardMarks';
@@ -674,6 +675,7 @@ export class Game {
         break;
       case 'table':
         this.tableView = m.v;
+        if (m.v?.bar) barSeen(m.v.bar); // (its turn clock counts down from now)
         if (m.v) this.tableSeated = true;
         else if (this.tableSeated && this.tables.isOpen) this.tables.leave(false); // thrown out, or shot
         // Poker: what you ticked to do when it came round to you (hud/pokerTable.ts).

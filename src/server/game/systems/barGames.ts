@@ -3,15 +3,14 @@
 // the regulars (a ped who comes over to play), or wait for another player to walk up and challenge
 // you. Darts is one to six: the first to step up picks the game and its rules; other players step up
 // and regulars are called over until the host starts it (on your own, it's practice, for nothing).
-// Each side puts the stake in and the winner takes the pot; walk away mid-match and you've forfeited
-// it (at darts the rest play on without you). The rules are shared (games/poolGames.ts,
-// games/dartsGame.ts, games/shuffleRules.ts), the pool table's physics too: the server plays each shot
-// out and sends it, and every screen replays the same shot (client hud/poolCanvas.ts).
+// Each side puts the stake in and the winner takes the pot. Walk away mid-match and your seat's held
+// on the turn clock (barClock.ts); forfeit and it's lost (at darts the rest play on without you). The
+// rules are shared (games/poolGames.ts, games/dartsGame.ts, games/shuffleRules.ts), the pool table's
+// physics too: the server plays each shot out, and every screen replays it (client hud/poolCanvas.ts).
 import { TABLES } from '../../../shared/packs';
 import type { TableSpot } from '../../../shared/world/tables';
 import type { S2C } from '../../../shared/protocol';
 import type { Player } from '../entities';
-import { removePed } from '../factory';
 import { isPoolKind } from '../../../shared/games/poolGames';
 import type { PoolKind } from '../../../shared/games/poolRules';
 import { DARTS_RULES, isDartsMode, MAX_DARTS_PLAYERS } from '../../../shared/games/dartsGame';
@@ -21,8 +20,9 @@ import { gainSkill, XP } from './barSkill';
 import type { World } from '../world';
 import { type BarGame, type BarMatch, type BarSide, newGame, playerMove, stepAi, winnerOf } from './barPlay';
 import { dartsDrop, dartsVariant } from './barDarts';
-import { barView, callRegular, isPlayer, pruneSides, take } from './barSeats';
+import { barView, callRegular, isPlayer, pruneSides, regularsGo, take } from './barSeats';
 import { shuffleHand } from './barShuffle';
+import { comeBack, holding, stepAway, tickClock } from './barClock';
 
 const REACH = 3.2;
 export const BAR_GAMES = new Set(['pool', 'darts', 'shuffleboard']);
@@ -59,14 +59,18 @@ export class BarGames {
       return;
     }
     if (!mine) return;
-    const seat = mine.sides.findIndex((s) => s.pl === pl.id);
-    if (msg.op === 'leave') { this.leave(pl); return; }
+    const seat = mine.sides.findIndex((s) => s.pl === pl.id), side = mine.sides[seat], p = this.w.peds.get(pl.pid);
+    // Getting up mid-match steps away (the seat's held); forfeiting's leaving for good.
+    if (msg.op === 'leave') { if (!stepAway(this.w, mine, seat)) this.leave(pl); return; }
+    if (msg.op === 'forfeit') { this.leave(pl); return; }
+    if (msg.op === 'back') { if (p && !p.dead && !p.vehicle && this.near(p, mine.spot)) comeBack(mine, seat); else say('Get closer.'); return; }
+    if (side.away) return;
     if (msg.op === 'regular') { const err = this.playRegular(pl, mine); if (err) say(err); return; }
     if (msg.op === 'start') { const err = this.startDarts(pl, mine); if (err) say(err); return; }
     if (msg.op === 'again') { const err = this.again(mine, seat); if (err) say(err); return; }
     if (msg.op === 'hand') { shuffleHand(mine, seat, msg); return; }
     const err = playerMove(this.w, mine, seat, msg);
-    if (err) say(err);
+    if (err) say(err); else side.missed = 0;
     mine.dirty = true;
   }
 
@@ -219,8 +223,8 @@ export class BarGames {
     if (m.sides.some((x) => x.gone)) pruneSides(m, (x) => !x.gone);
   }
 
-  /** Walk away: mid-match that's a forfeit (another player at the table takes the pot and waits on;
-   *  at darts the rest play on). */
+  /** Get up for good: mid-match that's a forfeit (another player at the table takes the pot and waits
+   *  on; at darts the rest play on). */
   leave(pl: Player, why?: string): void {
     const m = this.matchOf(pl);
     if (!m) return;
@@ -234,10 +238,10 @@ export class BarGames {
     if (m.game === 'darts') { this.dropDarts(m, seat, name); return; }
     const other = m.sides[1 - seat], otherPl = other?.pl !== undefined ? this.w.players.get(other.pl) : undefined;
     if (!m.waiting && !m.over && other) {
-      m.log.push(`${name} walks away.`);
-      if (otherPl && m.pot) { this.w.earn(otherPl, m.pot); this.w.notify('money', `${name} walks out. The ${$(m.pot)} pot is yours.`, otherPl); this.save(otherPl); }
+      m.log.push(`${name} forfeits.`);
+      if (otherPl && m.pot) { this.w.earn(otherPl, m.pot); this.w.notify('money', `${name} forfeits. The ${$(m.pot)} pot is yours.`, otherPl); this.save(otherPl); }
     }
-    this.dropRegular(m);
+    regularsGo(this.w, m);
     if (otherPl) {
       // The one still there waits on for the next challenger.
       Object.assign(m, { sides: [other], wins: [], waiting: true, over: false, winner: -1, pot: 0, pool: undefined, darts: undefined, shuffle: undefined, shot: null, slide: null, hand: null, dirty: true });
@@ -250,31 +254,24 @@ export class BarGames {
     const side = m.sides[seat];
     if (!side) return;
     if (!m.waiting && !m.over && !m.practice && m.darts && m.darts.winner < 0) {
-      m.log.push(`${name} walks away.`);
+      m.log.push(`${name} forfeits.`);
       side.gone = true; side.pl = undefined;
       dartsDrop(m, seat);
     } else pruneSides(m, (s) => s !== side);
-    if (!m.sides.some(isPlayer)) { this.dropRegular(m); this.matches.delete(m.spot.id); return; }
+    if (!m.sides.some(isPlayer)) { regularsGo(this.w, m); this.matches.delete(m.spot.id); return; }
     m.dirty = true;
-  }
-
-  private dropRegular(m: BarMatch): void {
-    for (const s of m.sides) {
-      if (s.ped === undefined) continue;
-      const d = this.w.peds.get(s.ped);
-      if (d && !d.dead) removePed(this.w, d);
-      s.ped = undefined;
-    }
   }
 
   update(): void {
     for (const m of [...this.matches.values()]) {
-      // Anyone who's wandered off (or died, or left the game) has left the table.
+      // Anyone who's wandered off (or died) mid-match has stepped away; otherwise (or once it's over,
+      // or they've left the game) they've left the table.
       for (const s of [...m.sides]) {
         if (s.pl === undefined) continue;
         const pl = this.w.players.get(s.pl), p = pl ? this.w.peds.get(pl.pid) : undefined;
         if (!pl) { this.drop(m, m.sides.indexOf(s), s.name); if (!this.matches.has(m.spot.id)) break; continue; }
-        if (!p || p.dead || p.vehicle || !this.near(p, m.spot, 2)) this.leave(pl);
+        const off = !p || p.dead || p.vehicle || !this.near(p, m.spot, 2);
+        if ((off || (s.away && !holding(m))) && !stepAway(this.w, m, m.sides.indexOf(s))) this.leave(pl);
       }
       if (!this.matches.has(m.spot.id)) continue;
       // Once the shot's stopped rolling (or the dart's in): the result, or the next move.
@@ -282,6 +279,9 @@ export class BarGames {
         if (winnerOf(m) >= 0) { this.settle(m); m.dirty = true; }
         else if (stepAi(this.w, m)) m.dirty = true;
       }
+      // A player's turn on the clock: passed over when it runs out, the match forfeit after too many.
+      const out = tickClock(this.w, m), outPl = m.sides[out]?.pl;
+      if (outPl !== undefined) { const pl = this.w.players.get(outPl); if (pl) this.leave(pl, 'Too many turns missed: you forfeit the match.'); if (!this.matches.has(m.spot.id)) continue; }
       // The screens show "busy" until it's done.
       if (m.busyUntil > 0 && this.w.time >= m.busyUntil && !m.waiting) { m.busyUntil = 0; m.dirty = true; }
       if (!m.dirty) continue;
