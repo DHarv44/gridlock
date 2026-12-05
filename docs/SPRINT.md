@@ -37,15 +37,15 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Done: merged into #315 (c51d9027) |
-| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Tester PASS on 9ea8738. QA CHANGES: walk-home flip-flop, Bayhaven text in engine code, + 4 small; Pose: tester PASS and ART OK. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | READY 49b5de1c (QA's 2 must-fixes + 4 small, dev commands): Medium, QA code read and tester re-check in parallel. Takes PROTOCOL 49 at merge |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Done #327 (PROTOCOL 47; camps-look renumbers at merge) |
-| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Last fixes in (0b9934d8, Small); MERGE sent; staging check by QA and the tester |
+| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Done #328 (2275d072, PROTOCOL 48). Staging check by the tester and QA (title menu at 1280×800 and 1366×768 by eye). Tester MINOR (credit height measured once) → fixes/front-credit, Small, Worker A after pad-focus |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | QA PASS; 2 bugs the branch caused (endless reload with blocked storage, player left in the room) back to Worker A, then the tester |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | To do, after the front-menu fixes |
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | Tester PASS (nothing lost on quit, Ctrl+C, double Ctrl+C or kill; no hitch on the hour). QA CHANGES: line endings, Railway shutdown window, a save can mix moments, + 2 small. Worker B after camps |
-| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Reworked (7d1f3cd): one BatchedMesh per tile, draws at or below staging, objects 12.3 K. Perf A/B (first in its queue), then a short QA look. The night signal glow is a backlog idea |
+| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | QA PASS on 7d1f3cd (nice-to-haves to the backlog). Waiting on the perf A/B; then MERGE |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
