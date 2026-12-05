@@ -17,8 +17,9 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 1. fixes/swiftbox-followups: a robot stuck at a crowded scene replans; a paid order that
-  doesn't fit is never dropped (and the 6 s message repeat stops). READY to the coordinator.
+- **Worker A:** 1. feature/foot-cursor (Medium, the user's ask this sprint): a visible, free cursor on foot
+  with keyboard and mouse so the phone can be clicked; no cursor aiming; right-hold facing and left-click fire
+  stay; UI clicks never fire.
 - **Worker B:** 1. fixes/hold-rows (Small): pointer events and real elapsed time for held rows (Start over,
   Delete); Start over's line "Hold to start over: …"; American wording in business.ts:182 and faceTalk.ts:80.
 - **Artist:** sprint 2 work done (#337). Stand by.
@@ -46,6 +47,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Source-code link and full changelog history in the menus | The user's asks | Worker B | On main as #335 (99ad91fd). QA must-fix: choosing an update below an open one leaves the highlight on the wrong row (whatsNew.ts:31). Highlight fix on staging (f72afa53, folded into #335); goes to main with the next push |
 | Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | On staging as #338 (d77c81c4). Follow-up: on a phone, the row must say it can't be undone |
 | Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | On staging as #337 (ec79f322); QA STAGING OK |
+| Mouse cursor on foot so keyboard-and-mouse players can use the phone | The user put it in this sprint | Worker A | In progress (feature/foot-cursor, Medium) |
 | rc-2 to main | Milestone 2 | Coordinator | No main push until the sprint is finished (the user's call). Perf PASS and QA PASS on staging f71205b5. Left: Swiftbox follow-ups, hold-rows, the tester's short smoke |
 
 ## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)
