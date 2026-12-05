@@ -16,6 +16,8 @@ const INSET = 34;
 /** Over a player's head at eye level: how high above their feet (m; riding, above a car's roof or a
  *  rider's head), and the marker's size near and far (scale, by distance in m). */
 const HEAD_M = 2, RIDING_M = 2.8, NEAR_K = 1.2, FAR_K = 0.85, FAR_M = 400;
+/** Over something taller (a bus, a tank with someone turned out on it): this far above its top (m). */
+const ABOVE_TOP_M = 0.6;
 /** The weapon hotbar along the foot of the screen (hud/hotbar.css): half its width and how high its
  *  top is (px; wide and narrow screens), plus room for a name beside it and above it, which a marker
  *  pinned to the bottom edge keeps out of. */
@@ -23,7 +25,8 @@ const HOTBAR = { half: 272, top: 82 }, HOTBAR_NARROW = { half: 172, top: 70 }, N
 const v = new THREE.Vector3();
 
 type Edge = 'l' | 'r' | 't' | 'b';
-type Spot = { x: number; y: number; h: number };
+/** Feet height `h`; riding, `top`: how far above them the vehicle (and anyone up on it) stands. */
+type Spot = { x: number; y: number; h: number; top?: number };
 
 /** Where a point (map x, y at height h) is on screen; off it, or behind the camera, where it pins
  *  to the inset screen edge on its side: the spot, the way it lies from the center (radians) and
@@ -88,7 +91,7 @@ export class PlayerMarkers {
     }
     for (const [key, who] of groups) {
       const p = who[0], at = f.at(p);
-      let pin = screenPin(camera, at.x, at.y, eyes ? at.h + (p.vid ? RIDING_M : HEAD_M) : 0);
+      let pin = screenPin(camera, at.x, at.y, eyes ? at.h + (p.vid ? Math.max(RIDING_M, (at.top ?? 0) + ABOVE_TOP_M) : HEAD_M) : 0);
       if (!pin.edge && !eyes) continue; // on screen from above: the world tag shows them
       // Their head out of view at eye level: which way to turn is told from their body (near the
       // camera's height; close by, a head above the camera would point up); with their body in view,

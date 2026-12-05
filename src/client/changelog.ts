@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Six in a tank', items: [
+    'A tank now holds six: whoever drives stands up out of the turret, two sit in the hatches up front beside the gun, and three ride on the back deck.',
+    'Everyone aboard can be seen riding it, and each climbs down beside where they sat.',
+    'Friends riding with you share one marker over the tank, high enough to clear it.',
+  ] },
   { id: 349, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
     'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a dotted line along the streets from you to it, just like a car you\'ve called.',
     'The pin and the line go away once it hands your order over, or if the order is refunded.',
