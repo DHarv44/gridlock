@@ -69,7 +69,7 @@ const on = () => [...w.pickups.values()].some((p) => p.weapon === pistol && p.dr
 const step = () => { room.econ.update(); room.items.update(); };
 step(); step();
 check(on() && !gunsIn(pl.gear).some((t) => t.h.w === pistol), 'dropped: it lies there, not picked straight back up');
-const { x, y } = me.body;
+const { x } = me.body;
 me.body.x = x + 4; step();
 me.body.x = x; step();
 check(gunsIn(pl.gear).some((t) => t.h.w === pistol), 'stepped off it and back: picked up');

@@ -93,16 +93,23 @@ function detonate(w: World, pr: Projectile, x = pr.x, y = pr.y): void {
   explode(w, x, y, p.radius, p.blast, pr.owner);
 }
 
+/** Each pulse (4 a second) a person standing in fire takes one hit, however many patches overlap
+ *  them (a molotov lays six), then burns on for a while after stepping out. */
+const FIRE_HIT = 4, BURN_DPS = 13;
+const scorched = new Set<number>();
+
 export function updateFires(w: World, dt: number): void {
   const pulse = Math.floor(w.time * 4) !== Math.floor((w.time - dt) * 4);
+  scorched.clear();
   for (const f of w.fires.values()) {
     f.life -= dt;
     if (f.life <= 0) { w.fires.delete(f.id); continue; }
     if (!pulse) continue;
     w.pedsNear(f.x, f.y, f.r + 0.4, (p) => {
-      if (p.dead) return;
+      if (p.dead || scorched.has(p.id)) return;
+      scorched.add(p.id);
       p.burning = Math.max(p.burning, 3);
-      damagePed(w, p, 4, f.owner, { fire: true });
+      damagePed(w, p, FIRE_HIT, f.owner, { fire: true });
     });
     w.vehiclesNear(f.x, f.y, f.r + 3, (v) => {
       if (flies(v.spec) && v.body.alt > 2) return;
@@ -115,6 +122,6 @@ export function updateFires(w: World, dt: number): void {
     p.burning -= dt;
     if (p.vehicle) { p.burning = 0; continue; }
     if (w.map.isWater(p.body.x, p.body.y)) { p.burning = 0; continue; }
-    damagePed(w, p, 13 * dt, p.lastHitBy, { fire: true });
+    damagePed(w, p, BURN_DPS * dt, p.lastHitBy, { fire: true });
   }
 }

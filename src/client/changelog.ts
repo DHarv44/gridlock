@@ -5,6 +5,20 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Gunfights that hit back', items: [
+    'In the chase and first-person views your gun kicks the view up with each shot and settles, and explosions shake it, harder the closer they are.',
+    'Keep firing or shoot on the move and your shots spread wider, and the crosshair opens to show it. Stop for a moment and it tightens up again.',
+    'Getting hit flashes the edge of the screen red, harder for a bigger hit, and an arc points to where it came from. Your view flinches and you hear the thump.',
+    'Landing a hit puts a tick on the crosshair with a click, and a kill shows a red X. The person you hit flinches.',
+    'The crosshair is bigger, outlined so it stands out against sky and pale walls, and stays up whenever you hold a gun. A ring fills around it while you reload.',
+    'With a weapon out, the chase view moves over your shoulder so you aren\'t in the way of what you\'re aiming at, and you can swap shoulders. Your own health bar no longer hangs over your head.',
+    'Changing weapons takes a moment to lower one and raise the other. Nobody offers to talk while you hold a weapon or while they\'re fighting you, a gun you drop stays on the ground until you step away, and kill notices spell gang names properly.',
+  ] },
+  { id: 364, date: '2026-12-05', title: 'Molotov fire no longer kills in a blink', items: [
+    'Standing in a molotov\'s flames hurts you a little at a time, however many patches of fire overlap you, so you have a few seconds to get out instead of dying in under one.',
+    'Armor now soaks up part of fire damage.',
+    'When you\'re on fire, flames flicker up the edges of the screen with a "You\'re on fire!" warning until it goes out. Get clear of the flames, or into water.',
+  ] },
   { id: 363, date: '2026-12-05', title: 'No cars appearing ahead at the highest camera', items: [
     'With the top view\'s camera set to High or Highest, it no longer rises so far at speed that you could see new cars appear on the road ahead. Standing still or driving slowly, it\'s as high as before.',
   ] },
