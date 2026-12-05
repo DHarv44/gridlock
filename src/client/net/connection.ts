@@ -1,7 +1,7 @@
 // WebSocket connection to the game server.
 import { type CharacterSave, UNIVERSE } from '../../shared/packs';
 import { type C2S, type NetReport, PROTOCOL_VERSION, type S2C } from '../../shared/protocol';
-import { addPlayTime, saveFate, saveProgress } from '../lobby/characterStore';
+import { addPlayTime, noteGame, saveFate, saveProgress } from '../lobby/characterStore';
 import { lockedBy } from '../../shared/hardcore';
 
 export class Connection {
@@ -14,13 +14,17 @@ export class Connection {
   private ended = false;
   /** How the connection has been since the last ping (net/netStats.ts), sent with each one. */
   report?: () => NetReport;
+  /** The game's code, once the server's let us in, and its name and mode as the lobby gave them. */
+  private room = '';
+  private about: { name?: string; mode?: string } = {};
 
   /** `who` is the player's character (from this browser's storage) or a guest name. */
-  constructor(who: CharacterSave | string, room: string, create: boolean, mode?: string, resume = false, game: { public?: boolean; slots?: number; settings?: Partial<import('../../shared/roomSettings').RoomSettings> } = {}) {
+  constructor(who: CharacterSave | string, room: string, create: boolean, mode?: string, resume = false, game: { public?: boolean; slots?: number; settings?: Partial<import('../../shared/roomSettings').RoomSettings>; gameName?: string } = {}) {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     this.ws = new WebSocket(`${proto}//${location.host}/ws`);
     this.ws.onopen = () => {
-      const id = typeof who === 'string' ? { name: who } : { name: who.name, char: who };
+      // (Their list of games stays in the browser.)
+      const id = typeof who === 'string' ? { name: who } : { name: who.name, char: { ...who, games: undefined } };
       this.send({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, create, mode, resume, ...game, ...id });
       this.pingTimer = setInterval(() => this.send({ t: 'ping', ts: performance.now(), net: this.report?.() }), 2000);
       // Play time: every half minute in the game while it's on screen, onto the character.
@@ -42,6 +46,12 @@ export class Connection {
     this.ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data as string) as S2C;
       if (m.t === 'save') saveProgress(m.id, m.p);
+      // Onto the character's list of games, with the name its host gave it (the lobby may say it
+      // before the room's welcome arrives).
+      if (typeof who !== 'string' && (m.t === 'welcome' || m.t === 'privacy')) {
+        if (m.t === 'welcome') this.room = m.room; else this.about = { name: m.name, mode: m.mode };
+        if (this.room) noteGame(who.id, this.room, this.about);
+      }
       // Their story's over (One Life) or they're sent down: the connection closes without a fuss.
       if (m.t === 'fate') { saveFate(m.id, m.rules, m.fate); if (lockedBy(m.fate)) this.ended = true; }
       if (m.t === 'pong') this.rtt = this.rtt ? this.rtt * 0.7 + (performance.now() - m.ts) * 0.3 : performance.now() - m.ts;

@@ -6,8 +6,9 @@ import { Pad, PAD } from '../game/gamepad';
 
 export interface Row {
   label: string;
-  /** A second line under the label (a game's mode and players, say). */
-  sub?: string;
+  /** A second line under the label (a game's mode and players, say); a function where it follows
+   *  something typed in another row (Menu.resub). */
+  sub?: string | (() => string);
   /** An option's choice, on the right; ◂ ▸ change it. */
   value?: () => string;
   /** A color shown beside the choice (a color option's). */
@@ -28,6 +29,8 @@ export interface Row {
   padAct?: () => void;
   /** What the panel beside the menu shows while this row has focus. */
   detail?: () => HTMLElement | null;
+  /** The Back row the menu adds at the foot of every screen but the first. */
+  back?: boolean;
 }
 
 export interface Screen {
@@ -42,6 +45,8 @@ export interface Screen {
   cover?(): void;
   /** Going back from it: true when the screen has dealt with it (asked first), so it stays. */
   back?(): boolean;
+  /** It shows the character itself (the builder's stage): the one beside the menus steps aside. */
+  ownFigure?: boolean;
 }
 
 const HOLD_S = 0.9;
@@ -70,6 +75,8 @@ export class Menu {
   paused = false;
   /** Plays the menu's sounds (front/uiSound.ts). */
   sound: (s: 'move' | 'choose' | 'back') => void = () => {};
+  /** Another screen came to the top (the character beside the menus follows: front/portrait.ts). */
+  onScreen: () => void = () => {};
 
   constructor(root: HTMLElement, private detail: HTMLElement) {
     this.col = root;
@@ -82,6 +89,8 @@ export class Menu {
   }
 
   get screen(): Screen | undefined { return this.stack[this.stack.length - 1]?.s; }
+  /** Every screen on the stack, the first one first. */
+  get screens(): Screen[] { return this.stack.map((x) => x.s); }
 
   push(s: Screen): void { this.screen?.cover?.(); this.stack.push({ s, sel: 0 }); s.enter?.(); this.draw(true); }
   /** Back a screen (unless the screen keeps you: it asks first). */
@@ -100,6 +109,15 @@ export class Menu {
     this.draw(true);
   }
   refresh(): void { this.draw(false); }
+  /** Rewrites the second lines that follow something being typed, leaving the rows (and the text
+   *  box with the caret) as they are. */
+  resub(): void {
+    this.rows.forEach((r, i) => {
+      if (typeof r.sub !== 'function') return;
+      const small = this.els[i]?.querySelector('.fr-label small');
+      if (small) small.textContent = r.sub();
+    });
+  }
 
   /** The menu's done (off into a game): every screen leaves. */
   stop(): void {
@@ -114,19 +132,24 @@ export class Menu {
     const top = this.top;
     if (!top) return;
     const typing = this.box && document.activeElement === this.box ? this.box.value : null;
-    this.rows = top.s.rows();
+    // Every screen past the first ends with a Back row: the mouse and a pad's A reach it as well as
+    // Esc and B (up from the first row wraps round to it).
+    this.rows = this.stack.length > 1 ? [...top.s.rows(), { label: '‹ Back', back: true, act: () => this.back() }] : top.s.rows();
     top.sel = this.usable(Math.min(top.sel, this.rows.length - 1), 1);
     this.head.textContent = top.s.title;
+    // Past the first screen the rows are a list (smaller type), not the title screen's big menu.
+    this.col.classList.toggle('sub', this.stack.length > 1);
     this.list.innerHTML = '';
     this.els = [];
     this.box = null;
     this.rows.forEach((r, i) => {
       if (r.group) this.list.appendChild(el('div', 'fr-group', r.group));
-      const b = el('div', `fr-row${r.off ? ' off' : ''}${r.input ? ' entry' : ''}`);
+      const b = el('div', `fr-row${r.off ? ' off' : ''}${r.input ? ' entry' : ''}${r.back ? ' back' : ''}`);
       b.style.setProperty('--i', String(i));
       const text = b.appendChild(el('div', 'fr-label'));
       text.appendChild(el('span', '', r.label));
-      if (r.sub) text.appendChild(el('small', '', r.sub));
+      const sub = typeof r.sub === 'function' ? r.sub() : r.sub;
+      if (sub) text.appendChild(el('small', '', sub));
       if (r.value) {
         const v = b.appendChild(el('div', 'fr-value'));
         // ‹ › only where there's a choice to step through.
@@ -158,6 +181,7 @@ export class Menu {
     if (slide) { this.col.classList.remove('in'); void this.col.offsetWidth; this.col.classList.add('in'); this.detailFor = ''; }
     else this.col.classList.remove('in');
     this.focus();
+    if (slide) this.onScreen();
   }
 
   /** The nearest row from `i` (going `dir`) that can be chosen. */
@@ -210,7 +234,7 @@ export class Menu {
     // Out of the text box first: a redraw keeps what's typed in a focused box, which would undo the action.
     if (pad && r.padAct) { this.box?.blur(); this.sound('choose'); r.padAct(); return; }
     if (r.input && this.box) { r.input.enter(this.box.value); return; }
-    if (r.act) { this.sound('choose'); r.act(); } else if (r.step) this.step(this.top!.sel, 1);
+    if (r.act) { if (!r.back) this.sound('choose'); r.act(); } else if (r.step) this.step(this.top!.sel, 1);
   }
 
   private grab(by: 'key' | 'pad' | 'mouse'): void { this.holding = 0.0001; this.holdBy = by; }
@@ -227,8 +251,8 @@ export class Menu {
     switch (e.key) {
       case 'ArrowUp': this.move(-1); break;
       case 'ArrowDown': this.move(1); break;
-      case 'ArrowLeft': if (typing) return; this.step(this.top!.sel, -1); break;
-      case 'ArrowRight': if (typing) return; this.step(this.top!.sel, 1); break;
+      case 'ArrowLeft': if (typing) return; this.step(this.top?.sel ?? -1, -1); break;
+      case 'ArrowRight': if (typing) return; this.step(this.top?.sel ?? -1, 1); break;
       case 'Enter': if (r?.hold) this.grab('key'); else this.choose(); break;
       case 'Escape': this.back(); break;
       case 'Backspace': if (typing) return; this.back(); break;
@@ -260,6 +284,8 @@ export class Menu {
   };
 
   private dir(d: string): void {
+    // No screen up (?play= goes straight in): a pad's stick has nothing to move.
+    if (!this.top) return;
     if (d === 'up') this.move(-1); else if (d === 'down') this.move(1);
     else this.step(this.top!.sel, d === 'left' ? -1 : 1);
   }
