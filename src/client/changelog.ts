@@ -980,7 +980,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'A forklift is parked out of the way, and oil stains mark warehouse and workshop floors.',
   ] },
   { id: 138, date: '2026-12-04', title: 'Nightclubs light up', items: [
-    'Club dance floors are lit glass tiles that change on the beat: flashing checcurboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
+    'Club dance floors are lit glass tiles that change on the beat: flashing checkerboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
     'Colored spotlights roam the floor, and the DJ works decks in a booth facing the dancers.',
     'The wall behind the club bar is lined with bottles.',
   ] },
