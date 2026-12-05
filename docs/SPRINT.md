@@ -17,9 +17,9 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 0. FIRST, the user's urgent fix on main: fixes/chase-cursor. In the chase and first-person views
-  the mouse moves the camera again with no button held (as before #341), and a cursor stays visible so the
-  phone can be clicked. Never require a right-hold there. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
+- **Worker A:** 0. FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
+  on foot while the phone is closed (the mouse works as before #341). Opening the phone shows the cursor until
+  it closes, and the arrow keys navigate the phone while it's open. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
   walk away mid-match and come back; each turn has a 60 s clock and a timed-out turn is skipped, not the
   match; three missed turns in a row forfeit (the coordinator's default until the user says otherwise).
   2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
@@ -37,7 +37,7 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   Play holds in a visible window.
 - **QA:** code reads for the Medium items; a short look on staging for each Small item after merge.
 - **Performance:** guard fixes/traffic-popin and feature/find-players (draw cost) when READY. Otherwise stand by.
-- **Integrator:** fixes/chase-cursor first, the moment it is READY (patch to main). Merges on MERGE; tags rc-3 on the coordinator's go. The coordinator pushes main once,
+- **Integrator:** fixes/phone-cursor first, the moment it is READY (patch to main). Merges on MERGE; tags rc-3 on the coordinator's go. The coordinator pushes main once,
   when sprint 3 is finished.
 
 ## Sprint 3 (started 2026-12-04)
