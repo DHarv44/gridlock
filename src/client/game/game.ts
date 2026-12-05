@@ -131,8 +131,9 @@ import { playerFade } from '../render/playerFade';
 const STEP = 1 / TICK_HZ;
 /** Your called car's waypoint on the map as it drives up. */
 const CAR_COLOR = '#4fc3ff';
-/** Your delivery order's robot on the map as it comes. */
-const ORDER_COLOR = '#b6ff3a';
+/** Your delivery order's robot on the map as it comes: a cool green, well apart from the job's yellow
+ *  (its route in dots, not dashes, as well). */
+const ORDER_COLOR = '#39e07a';
 /** Closer than this (m), how far to go is as the crow flies, not by road. */
 const CROW_M = 150;
 /** The keys the open phone takes on foot, game keys or not (hud/phone.ts onKey). */
@@ -1112,10 +1113,10 @@ export class Game {
     if (g) marks.push({ point: { x: g[0], y: g[1] }, route: gr.route, color: GRAVE_COLOR, grave: true });
     // Things on their way to you, and the road each is coming by: your called car driving up, your
     // delivery order's robot walking it over.
-    for (const [i, [at, color]] of ([[this.you?.cc, CAR_COLOR], [this.you?.oc, ORDER_COLOR]] as const).entries()) {
+    for (const [i, [at, color, dots]] of ([[this.you?.cc, CAR_COLOR, false], [this.you?.oc, ORDER_COLOR, true]] as const).entries()) {
       const r = this.comingRoutes[i] ??= new JobRoute(this.map.city);
       r.update(at ? { x: at[0], y: at[1] } : null, from);
-      if (at) marks.push({ point: { x: at[0], y: at[1] }, route: r.route, color });
+      if (at) marks.push({ point: { x: at[0], y: at[1] }, route: r.route, color, ...(dots ? { dots } : {}) });
     }
     return marks;
   }

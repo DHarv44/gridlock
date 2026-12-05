@@ -83,7 +83,8 @@ export class Waypoint {
 
 /** A waypoint as the radar and map draw it: the point, the road route to it, whose color. */
 export interface Mark { point: Pt; route: Pt[]; color: string; /** Where your things lie since you died. */ grave?: boolean;
-  /** It follows this player: drawn as a ring round them rather than a pin. */ follow?: number }
+  /** It follows this player: drawn as a ring round them rather than a pin. */ follow?: number;
+  /** Its route drawn in short dots, not dashes (a delivery robot's: apart from the job's yellow). */ dots?: boolean }
 
 /** The road route to a point that may move (the job objective: a mark driving off; a friend's
  *  waypoint), re-planned as you both move. It goes when the point does, not on arrival. */
