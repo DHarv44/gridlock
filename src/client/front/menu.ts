@@ -115,6 +115,13 @@ export class Menu {
     this.draw(true);
   }
   refresh(): void { this.draw(false); }
+  /** Moves the highlight to row `i` of this screen (its rows having moved about: an update closed above it). */
+  select(i: number): void {
+    const top = this.top;
+    if (!top || !this.rows.length) return;
+    top.sel = this.usable(Math.max(0, Math.min(this.rows.length - 1, i)), 1);
+    this.focus();
+  }
   /** Rewrites the second lines that follow something being typed, leaving the rows (and the text
    *  box with the caret) as they are. */
   resub(): void {
