@@ -9,7 +9,6 @@ import { visibleHair, WOMENS_HAIR } from '../../shared/packs/hairstyles';
 import { BODY_TYPES, BOTTOMS, type BodyType, type BottomStyle, CHAINS, EYEWEAR, FACIAL_HAIR, HATS, HEIGHTS, type Piece, type ShoeStyle,
   SHOE_STYLES, type Slot, TOPS, type TopStyle, WATCHES } from '../../shared/packs/wardrobe';
 import { FORE, UPPER } from './armIk';
-import { type Form, formGeometry } from './pedForms';
 
 /** Hip to knee, in the model's own (life-size) meters. */
 export const KNEE = 0.42;
@@ -89,16 +88,10 @@ function tint(d: Dress, t: string): string {
   return '#' + (shade < 0 ? c.multiplyScalar(0.72) : c.lerp(new THREE.Color('#ffffff'), 0.22)).getHexString();
 }
 
-/** The pieces that take a shaped form (pedForms.ts) rather than a plain box. */
-const FORMS = new WeakMap<Piece, Form>();
-
-/** A box piece: in life-size meters, scaled by `s` (the ped's draw scale), vertex-colored. A head,
- *  torso, limb, hand, shoe or hair piece is its form (pedForms.ts) stretched to the same box. */
+/** A box piece: in life-size meters, scaled by `s` (the ped's draw scale), vertex-colored. */
 export function box(p: Piece, s: number, color: string): THREE.BufferGeometry {
   const [, d, h, w, x, y, z] = p;
-  const f = FORMS.get(p), unit = f ? formGeometry(f) : null;
-  const g = unit ? unit.clone().scale(d * s, h * s, w * s).translate(x * s, y * s, z * s)
-    : new THREE.BoxGeometry(d * s, h * s, w * s).translate(x * s, y * s, z * s).toNonIndexed();
+  const g = new THREE.BoxGeometry(d * s, h * s, w * s).translate(x * s, y * s, z * s).toNonIndexed();
   const c = new THREE.Color(color), n = g.attributes.position.count, arr = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) arr.set([c.r, c.g, c.b], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
@@ -116,29 +109,25 @@ function shaped(p: Piece, b: BodyType): Piece {
 export function piecesOf(d: Dress): Record<Slot, [Piece, string][]> {
   const { top, bottom, shoes } = d;
   const out: Record<Slot, [Piece, string][]> = { body: [], upper: [], fore: [], foreL: [], thigh: [], shin: [] };
-  const add = (p: Piece, form?: Form) => {
-    const q = shaped(p, d.body);
-    if (form) FORMS.set(q, form);
-    out[p[0]].push([q, tint(d, p[7])]);
-  };
-  add(['body', 0.3, 0.26, 0.54, 0, 1.38, 0, top.chest], 'chest');  // chest / shoulders
-  add(['body', 0.27, 0.38, 0.44, 0, 1.06, 0, top.waist], 'waist'); // waist
-  add(['body', 0.29, 0.07, 0.46, 0, 0.86, 0, bottom.belt ?? bottom.hips], 'hips'); // belt
-  add(['body', 0.28, 0.12, 0.44, 0, 0.84, 0, bottom.hips], 'hips'); // hips
-  add(['body', 0.11, 0.08, 0.13, 0, 1.55, 0, 'skin'], 'neck');     // neck
-  add(['body', 0.25, 0.27, 0.23, 0.01, 1.72, 0, 'skin'], 'head');  // head
+  const add = (p: Piece, color = tint(d, p[7])) => out[p[0]].push([shaped(p, d.body), color]);
+  add(['body', 0.3, 0.26, 0.54, 0, 1.38, 0, top.chest]);           // chest / shoulders
+  add(['body', 0.27, 0.38, 0.44, 0, 1.06, 0, top.waist]);          // waist
+  add(['body', 0.29, 0.07, 0.46, 0, 0.86, 0, bottom.belt ?? bottom.hips]); // belt
+  add(['body', 0.28, 0.12, 0.44, 0, 0.84, 0, bottom.hips]);        // hips
+  add(['body', 0.11, 0.08, 0.13, 0, 1.55, 0, 'skin']);             // neck
+  add(['body', 0.25, 0.27, 0.23, 0.01, 1.72, 0, 'skin']);          // head
   add(['body', 0.011, 0.027, 0.032, 0.138, 1.745, -0.056, '#29221f']); // eyes
   add(['body', 0.011, 0.027, 0.032, 0.138, 1.745, 0.056, '#29221f']);
   add(['body', 0.038, 0.043, 0.033, 0.149, 1.705, 0, 'skin']);     // nose
   add(['body', 0.011, 0.012, 0.052, 0.138, 1.66, 0, '#' + new THREE.Color(d.skin).multiplyScalar(0.48).getHexString()]); // mouth
-  for (const p of visibleHair(d.hairStyle, d.hat.length > 0)) add(['body', ...p, 'hair'], 'soft');
-  add(['thigh', 0.17, KNEE + 0.02, 0.17, 0, -KNEE / 2, 0, bottom.thigh], 'limb');
-  add(['shin', 0.16, 0.78 - KNEE, 0.16, 0, -(0.78 - KNEE) / 2, 0, bottom.shin], 'limb');
+  for (const p of visibleHair(d.hairStyle, d.hat.length > 0)) add(['body', ...p, 'hair']);
+  add(['thigh', 0.17, KNEE + 0.02, 0.17, 0, -KNEE / 2, 0, bottom.thigh]);
+  add(['shin', 0.16, 0.78 - KNEE, 0.16, 0, -(0.78 - KNEE) / 2, 0, bottom.shin]);
   const [fd, fh, fw, fx, fy] = shoes.foot;
-  add(['shin', fd, fh, fw, fx, fy, 0, 'shoes'], 'shoe');
-  add(['upper', 0.13, UPPER + 0.02, 0.13, 0, -UPPER / 2, 0, top.upper], 'limb');
-  add(['fore', 0.12, FORE - 0.06, 0.12, 0, -(FORE - 0.06) / 2, 0, top.fore], 'limb');
-  add(['fore', 0.11, 0.13, 0.11, 0, -FORE, 0, 'skin'], 'hand');   // hand
+  add(['shin', fd, fh, fw, fx, fy, 0, 'shoes']);
+  add(['upper', 0.13, UPPER + 0.02, 0.13, 0, -UPPER / 2, 0, top.upper]);
+  add(['fore', 0.12, FORE - 0.06, 0.12, 0, -(FORE - 0.06) / 2, 0, top.fore]);
+  add(['fore', 0.11, 0.13, 0.11, 0, -FORE, 0, 'skin']);           // hand
   for (const p of [...d.body.pieces, ...top.pieces, ...bottom.pieces, ...shoes.pieces, ...d.hat, ...d.extras]) add(p);
   return out;
 }

@@ -16,7 +16,6 @@ import docksGlb from '../models/docks.glb?url';
 import industrialGlb from '../models/industrial.glb?url';
 import harbourGlb from '../models/harbour.glb?url';
 import fishingGlb from '../models/fishing.glb?url';
-import peopleGlb from '../models/people.glb?url';
 import parkGlb from '../models/park.glb?url';
 import animalsGlb from '../models/animals.glb?url';
 import swiftyGlb from '../models/swifty.glb?url';
@@ -60,9 +59,6 @@ export const harbourModel = (id: string): Model | undefined => harbour.get(id);
 const fishing = new Map<string, Model>();
 /** The fishing harbor's dressing (art/fishing.py): canopies, flues, plant, nets, hulls on stands. */
 export const fishingModel = (id: string): Model | undefined => fishing.get(id);
-const people = new Map<string, Model>();
-/** People's body forms (art/people.py): the shapes ped pieces take in place of boxes (pedDress.ts). */
-export const peopleForm = (id: string): Model | undefined => people.get(id);
 const park = new Map<string, Model>();
 /** Park furniture and the zoo's railings, buildings and dressing (art/park.py). */
 export const parkModel = (id: string): Model | undefined => park.get(id);
@@ -119,7 +115,7 @@ function index(scene: THREE.Object3D, into: Map<string, Model>): void {
 }
 
 /** Loads every model set, the city's scenery first: `scenery` resolves once what the city itself is
- *  built from (and the front end's figures) is in, `all` once everything is, the vehicles, weapons,
+ *  built from is in, `all` once everything is, the vehicles, weapons,
  *  furniture, animals and robots after. Each resolves either way: whatever failed keeps its stand-in. */
 export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
   const loader = new GLTFLoader().setDRACOLoader(draco());
@@ -134,7 +130,6 @@ export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
     one(harbourGlb, harbour),
     one(fishingGlb, fishing),
     one(parkGlb, park),
-    one(peopleGlb, people),
   ]).then(() => {});
   const all = scenery.then(() => Promise.all([
     // The installed universe's models (client/assets.ts); a universe without them draws box models.

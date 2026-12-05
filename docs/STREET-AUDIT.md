@@ -90,8 +90,8 @@ below listen to it.
   the night horizon (230).
 - **W2** Wet paving mirrors the sky at a low angle, with puddles; lamps and car lights streak down
   the wet road at night (232).
-- **P2** Peds' pieces take Blender forms (`art/people.py`): head, torso, limbs, hands, shoes and
-  hair, fitted to the wardrobe's boxes, so outfits and poses are unchanged (234).
+- **P2** Peds' pieces took Blender forms (234), then were rolled back to plain boxes on the
+  user's call: they prefer the blocky look. Not to be redone.
 
 Nothing from this audit is open.
 
