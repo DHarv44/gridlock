@@ -3,6 +3,7 @@
 // mostly around dawn. Everyone in the room sees the same sky (snapshots carry `wx`).
 import { WEATHER_KINDS, DEFAULT_CLIMATE, type WeatherKind } from '../../../shared/world/weather';
 import { WORLD } from '../../../shared/world/worldSpec';
+import { loose } from '../determinism';
 import type { World } from '../world';
 
 /** A spell lasts this long (real seconds), give or take; the change into it takes DRIFT. */
@@ -18,12 +19,12 @@ const pick = (w: World, not: number): number => {
   const weigh = (k: WeatherKind, i: number) => i === not ? 0 : (odds[k] ?? 0) * (k === 'fog' ? (dawn ? 3 : 0.25) : 1);
   const total = WEATHER_KINDS.reduce((s, k, i) => s + weigh(k, i), 0);
   if (total <= 0) return not;
-  let r = Math.random() * total;
+  let r = loose(w) * total;
   for (let i = 0; i < WEATHER_KINDS.length; i++) if ((r -= weigh(WEATHER_KINDS[i], i)) < 0) return i;
   return not;
 };
 
-const spell = (w: World) => w.time + SPELL[0] + Math.random() * (SPELL[1] - SPELL[0]);
+const spell = (w: World) => w.time + SPELL[0] + loose(w) * (SPELL[1] - SPELL[0]);
 
 /** Each tick: on with this spell, or on to the next. */
 export function tickWeather(w: World, dt: number): void {

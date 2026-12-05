@@ -5,6 +5,7 @@ import type { DriveState, Vehicle } from '../entities';
 import type { World } from '../world';
 import { playerBlocksLane } from './roadObstruction';
 import { exitClear, mayEnter, obstructedTurn, occupiesRoad } from './junctions';
+import { aiNow } from '../determinism';
 
 type Point = DriveState['pts'][number];
 const bows = [0, LANE_W, -LANE_W, 2 * LANE_W, -2 * LANE_W];
@@ -70,7 +71,7 @@ function staysOnRoad(w: World, v: Vehicle, d: DriveState, points: Point[], deadl
     if (!sample.clear) { pavementChecks.delete(d); return false; }
     if (sample.done) { check.segment++; check.sample = 1; }
     else check.sample += sample.used;
-    if (performance.now() >= deadline && check.segment < points.length) return;
+    if (aiNow() >= deadline && check.segment < points.length) return;
   }
   return true;
 }
@@ -147,7 +148,7 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
   // when the slice expires, then recheck traffic and priority before committing.
   const saved = searches.get(d);
   const cursor = saved?.from === d.pts[0] && saved.end === end ? saved : undefined;
-  const deadline = performance.now() + PASS_SLICE_MS;
+  const deadline = aiNow() + PASS_SLICE_MS;
   let triedLane = -1, triedBow = -1;
   for (let laneIndex = cursor?.lane ?? 0; laneIndex < offsets.length; laneIndex++) {
     const lane = offsets[laneIndex];
@@ -205,7 +206,7 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
       const firstEntry = cursor?.lane === laneIndex && cursor.bow === bowIndex ? cursor.entry : 0;
       for (let entry = firstEntry; entry < entries.length; entry++) {
         searches.set(d, { from: d.pts[0], end, lane: laneIndex, bow: bowIndex, entry });
-        if (triedLane >= 0 && (triedLane !== laneIndex || triedBow !== bowIndex || performance.now() >= deadline)) return false;
+        if (triedLane >= 0 && (triedLane !== laneIndex || triedBow !== bowIndex || aiNow() >= deadline)) return false;
         triedLane = laneIndex; triedBow = bowIndex;
         const entryShift = entries[entry];
         const stop = line && {...line, x: line.x - hy * entryShift, y: line.y + hx * entryShift};

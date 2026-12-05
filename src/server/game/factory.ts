@@ -9,11 +9,12 @@ import { onRoof, ROOF_MIN } from '../../shared/sim/roofWalk';
 import { flies } from '../../shared/sim/kinds';
 import type { Ai, HeldWeapon, Ped, Vehicle } from './entities';
 import { giveGun } from './items/gearGuns';
+import { loose } from './determinism';
 import type { World } from './world';
 
-export function newAi(): Ai {
+export function newAi(w: World): Ai {
   return {
-    task: 'none', t: 0, think: Math.random() * 0.5, target: 0, tx: 0, ty: 0,
+    task: 'none', t: 0, think: loose(w) * 0.5, target: 0, tx: 0, ty: 0,
     block: -1, corner: 0, cdir: 1, crossing: 'none', drive: null, post: null, squad: 0, crew: 0, panicT: 0,
     enemy: 0, enemyT: 0, workT: 0,
   };
@@ -31,7 +32,7 @@ export function spawnPed(w: World, arch: number, x: number, y: number, angle = 0
     hp: spec.hp, armor: spec.armor, dead: false, deadT: 0, down: 0, burning: 0,
     weapons, wi: weapons.length - 1, fireCd: 0, reloadT: 0, trigger: false, triggerPrev: false, aim: angle,
     cash: Math.round(w.rng.range(spec.cash[0], spec.cash[1])),
-    vehicle: 0, seat: -1, player: null, ai: withAi ? newAi() : null,
+    vehicle: 0, seat: -1, player: null, ai: withAi ? newAi(w) : null,
     lastHitBy: 0, lastHitT: -99, persistent: false, revived: false, swimT: 0, jumpT: 0,
   };
   if (withAi) {

@@ -20,6 +20,7 @@ import { soldierHostile } from './soldiers';
 import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
 import { callCustomers, treat } from './treats';
 import { pee } from './relief';
+import { aiNow } from '../determinism';
 
 /** Benchmark hook around perception and task execution for a walker starting in wander. */
 export type TraceWalk = (p: Ped, start: number, end: number) => void;
@@ -38,7 +39,7 @@ function canWaitAtRest(p: Ped, v: Vehicle): boolean {
 }
 
 export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
-  const deadline = performance.now() + STOPPED_DRIVER_BUDGET_MS;
+  const deadline = aiNow() + STOPPED_DRIVER_BUDGET_MS;
   let queue = stoppedDriverQueues.get(w);
   if (!queue) stoppedDriverQueues.set(w, queue = new Map());
   let giveOldestTurn = queue.size > 0;
@@ -84,7 +85,7 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
     }
     w.traceStep?.(p.id, (p.vehicle ? 'Vehicle task ' : 'Foot task ') + ai.task);
     if (p.commute && (p.vehicle || ai.task !== 'wander')) interruptCommute(p);
-    if (service && canWaitAtRest(p, service) && (queue.size > 0 || performance.now() >= deadline)) {
+    if (service && canWaitAtRest(p, service) && (queue.size > 0 || aiNow() >= deadline)) {
       queue.set(p, service);
       service.ctl.throttle = service.ctl.steer = 0;
       service.ctl.handbrake = true;
@@ -101,7 +102,7 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
       queue.delete(p);
       continue;
     }
-    if (!giveOldestTurn && performance.now() >= deadline) break;
+    if (!giveOldestTurn && aiNow() >= deadline) break;
     giveOldestTurn = false;
     queue.delete(p);
     w.traceStep?.(p.id, 'Resume stopped driver');

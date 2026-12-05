@@ -23,7 +23,7 @@ export const ALWAYS = [
  *  tick's core systems and the AI's spine. */
 export const ENGINE = [
   'src/server/room.ts', 'src/server/persist.ts', 'src/server/characters.ts',
-  'src/server/game/{world,factory,entities,spatial,census,residentPool,families,professions}.ts',
+  'src/server/game/{world,factory,entities,spatial,census,residentPool,families,professions,determinism}.ts',
   'src/server/game/systems/{movement,contacts,players,population,snapshot,tickGuard,spawnPoints}.ts',
   'src/server/game/ai/{brain,tasks,behaviours,route,driving,junctions}.ts',
   'src/server/game/combat/damage.ts',
@@ -100,8 +100,9 @@ export const CHECKS = [
   { script: 'heavy-tow', weight: 3, covers: TOWING, skip: 'the wheel-lift rig needs retuning to the new handbrake' },
   { script: 'npc-tow', weight: 4, covers: TOWING, skip: 'a hard-coded place and a missed delivery' },
   { script: 'tow-yards', weight: 2, covers: TOWING, skip: 'a returning flatbed waits behind a stopped bus' },
-  { script: 'burnout', covers: ['src/server/game/systems/{burnout,mechanic,overheat}.ts'], skip: 'joins with the test-only deterministic AI' },
-  { script: 'stalker', covers: ['src/server/game/systems/stalker.ts', ...CAMPS], skip: 'joins with the test-only deterministic AI' },
+  { script: 'burnout', covers: ['src/server/game/systems/{burnout,mechanic,overheat}.ts'] },
+  { script: 'stalker', covers: ['src/server/game/systems/stalker.ts', ...CAMPS] },
+  { script: 'determinism', weight: 2 },
 ];
 
 /** A check's name: its script, after the universe it runs in when that isn't the default. */

@@ -23,6 +23,7 @@ import { onTheWay, setTravelTimes, TransitIndex } from './transit';
 import { setHabits } from './habits';
 import type { Rng } from '../../shared/rng';
 import { TICK_HZ } from '../../shared/protocol';
+import { aiNow } from './determinism';
 import type { HouseholdParking } from './householdParking';
 import type { World } from './world';
 
@@ -61,11 +62,11 @@ class ResidentSweep {
 
   advance(budgetMs: number): void {
     if (!this.batch) return;
-    const until = performance.now() + budgetMs;
+    const until = aiNow() + budgetMs;
     while (this.index < this.batch.length) {
       const r = this.batch[this.index++];
       if (this.members.has(r)) this.visit(r);
-      if (performance.now() >= until) break;
+      if (aiNow() >= until) break;
     }
     if (this.index === this.batch.length) this.batch = undefined;
   }
@@ -396,10 +397,10 @@ export class ResidentPool {
     // Aim for one sweep in three seconds. Expensive shifts may take longer.
     const count = Math.max(8, Math.ceil(residents.length / (PARKING_SWEEP_SECONDS * TICK_HZ)));
     const end = Math.min(this.parkingCursor + count, residents.length);
-    const deadline = performance.now() + PARKING_SLICE_MS;
+    const deadline = aiNow() + PARKING_SLICE_MS;
     do {
       this.updateHousehold(residents[this.parkingCursor++], this.parking);
-    } while (this.parkingCursor < end && performance.now() < deadline);
+    } while (this.parkingCursor < end && aiNow() < deadline);
     if (this.parkingCursor >= residents.length) this.parkingCursor = 0;
   }
 
