@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 346, date: '2026-12-04', title: 'Blocky people are back', items: [
+    'People are built from plain blocks again, the way they looked before the rounded heads and tapered limbs. Outfits, colors, hair and poses are unchanged.',
+  ] },
   { id: 345, date: '2026-12-04', title: 'Long phone lists scroll', items: [
     'On the phone, the arrow keys and the pad keep the row you\'re on in sight as you go down a long list, like Sellow\'s listings. A long message scrolls with up and down.',
     'Every app opens at the top of its list, and a Sellow listing opens at the top of its page.',
@@ -584,9 +587,8 @@ export const CHANGELOG: ChangeEntry[] = [
     'The office shows the grounds from above, with the animals in their pens and the visitors walking the paths, and the day\'s books.',
     'Own it and you set the ticket price (it tells you roughly how many people a day that price brings) and collect the takings. Visitors come between 9am and 6pm and pay at the gate while you\'re in town; the animals\' feed comes out of the till at midnight.',
   ] },
-  { id: 234, date: '2026-12-04', title: 'People with shape', items: [
-    'People have rounded heads with a jaw, sloping shoulders, round tapered arms and legs, hands and shoes with a toe, in place of plain boxes.',
-    'Outfits, colors, hair and poses are the same as before, just shaped.',
+  { id: 234, date: '2026-12-04', title: 'People with shape (since rolled back)', items: [
+    'For a while people had rounded heads and tapered arms and legs. They\'re back to their plain blocky build now.',
   ] },
   { id: 233, date: '2026-12-04', title: 'Roads below the curb', items: [
     'The road now sits a curb\'s height below everything beside it. Sidewalks, yards, parks, parking lots and shop fronts are all level with each other, and the curb is the step down to the road.',
