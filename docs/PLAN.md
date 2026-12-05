@@ -610,6 +610,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **Street races across the city** (the user's ask, 2026-12-04; backlog, not sprint 3): race routes laid
+  through the city's streets, with start points scattered all over town, in the open-world style of big
+  crime sandboxes. A player starts a race and invites the others; whoever accepts is brought to the start
+  line. Open for planning: how a race is found and started in-world (no ground rings), checkpoints, cars
+  (your own or provided), stakes or prizes, traffic and police during a race, and which universes get it.
 - **Horses out of scale** (the user's ask, 2026-12-04): in Redrock the horses aren't in proportion to the
   people and the world around them. Size them against a rider and the doorways, hitching posts and wagons
   (check the horse model's scale and the rider's seat height in src/universes/redrock/vehicles.ts and client.ts).
