@@ -275,6 +275,8 @@ export class Phone {
     if (s === 'orders') this.orders.reset();
     if (s === 'sellow') this.sellow.open();
     this.draw();
+    // A screen opens at its top, not wherever the last long list was left.
+    this.screenEl.scrollTop = 0;
   }
 
   private count(): number {

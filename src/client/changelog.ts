@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Long phone lists scroll', items: [
+    'On the phone, the arrow keys and the pad keep the row you\'re on in sight as you go down a long list, like Sellow\'s listings. A long message scrolls with up and down.',
+    'Every app opens at the top of its list, and a Sellow listing opens at the top of its page.',
+  ] },
   { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
     'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
     'Carts, bags, crates and spare mattresses are piled between the shelters and spill out between the spots, and more bottles lie around. There\'s still a clear way down the middle of the alley.',
