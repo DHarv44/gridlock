@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Sellow: buy anything from your phone', items: [
+    'Every apartment on Sellow now says which building it\'s in, which floor, and its number on the door, like "Apt 3A, 3rd floor, Marlowe Arms".',
+    'Everything for sale on Sellow can be bought right in the app: homes, businesses, bars, clubs and shops, the ranch and the zoo. No more going to the door first.',
+    'Buying an apartment is simple now. Find one under Apartments, open it and buy it. Its page then opens on your new home, ready to set a route to your front door. You get a text saying exactly where it is.',
+    'Sellow no longer shows homes that have already sold. The list keeps itself up to date while you look, and if someone beats you to a home, you\'re told so plainly.',
+  ] },
   { id: 348, date: '2026-12-05', title: 'The radar turns with you', items: [
     'The radar now turns as you do, on foot or driving, so the way you\'re going is always at the top. On foot it follows the way you walk or run, not where you aim, and holds still while you stand. An N on its edge shows where north is.',
     'Prefer north at the top? Turn off "Radar turns with you" in Settings. The big map always has north at the top.',

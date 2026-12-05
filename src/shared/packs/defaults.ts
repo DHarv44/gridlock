@@ -89,9 +89,10 @@ export const DEFAULT_RULES = {
   /** The phone's property app (server/game/sellow.ts, client hud/phoneSellow.ts): what it's
    *  called, what each kind of listing is called (its filters), a home's floor per room (m²: its
    *  room count), how many businesses for sale it lists, nearest you first, and where its price
-   *  filter splits ($). */
+   *  filter splits ($). `buildings`: the apartment buildings' names, each with one of
+   *  its forms ("Marlowe" "Arms"; server/game/flats.ts; none: "Building" and a number). */
   listings: {
-    name: 'Listings', estimateName: 'Estimate',
+    name: 'Listings', estimateName: 'Estimate', buildings: { names: [] as string[], forms: [] as string[] },
     kinds: { house: 'Houses', flat: 'Apartments', business: 'Businesses', grounds: 'Ranches & zoos' } as Record<'house' | 'flat' | 'business' | 'grounds', string>,
     roomArea: 22, nearby: 40, bands: [50000, 150000, 500000] as number[],
     /** Game hours a player's offer on another player's listing stands (server game/sellowDeals.ts). */

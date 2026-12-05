@@ -139,6 +139,24 @@ export class ZooBook {
     return !!p && !p.dead && !p.vehicle && Math.hypot(p.body.x - o.x, p.body.y - o.y) <= REACH;
   }
 
+  /** Buys a zoo, at its office or in the listings app: what went wrong, or null. */
+  buy(pl: Player, k: number): string | null {
+    const b = this.bookOf(k);
+    if (!b) return 'No such zoo.';
+    if (b.owner) return b.owner === pl.ownerKey ? 'It\'s already yours.' : 'It\'s not for sale.';
+    if (pl.cash + pl.bank < b.spec.price) return `The zoo is ${$(b.spec.price)}. You haven't got it.`;
+    take(pl, b.spec.price);
+    b.owner = pl.ownerKey;
+    b.till = 0;
+    b.staff = startStaff(b.spec);
+    this.crew.sync(b);
+    this.w.notify('info', `${pl.name} bought ${this.name(b)}`);
+    this.rewell(b);
+    this.onChange(pl);
+    this.sendAll();
+    return null;
+  }
+
   /** A message from the office: what went wrong, or null. */
   handle(pl: Player, m: { op: string; g: number; n?: number; p?: number; s?: string }): string | null {
     const b = this.bookOf(Number(m.g));
@@ -146,17 +164,7 @@ export class ZooBook {
     if (!this.near(pl, b)) return 'Go to the zoo office first.';
     const mine = b.owner === pl.ownerKey;
     switch (m.op) {
-      case 'buy': {
-        if (b.owner) return mine ? 'It\'s already yours.' : 'It\'s not for sale.';
-        if (pl.cash + pl.bank < b.spec.price) return `The zoo is ${$(b.spec.price)}. You haven't got it.`;
-        take(pl, b.spec.price);
-        b.owner = pl.ownerKey;
-        b.till = 0;
-        b.staff = startStaff(b.spec);
-        this.crew.sync(b);
-        this.w.notify('info', `${pl.name} bought ${this.name(b)}`);
-        break;
-      }
+      case 'buy': return this.buy(pl, b.k);
       case 'ticket': {
         if (!mine) return 'Only the owner sets the prices.';
         const n = Math.round(Number(m.n));

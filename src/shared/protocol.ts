@@ -412,7 +412,8 @@ export type S2C =
    *  game you've been invited to (or sat in), so the map can show it. */
   | { t: 'friends'; list: [string, string][]; games?: string[] }
   /** The property app's listings (asked for with `sellow` `list`, resent after you buy or sell). */
-  | { t: 'sellow'; list: SellowListing[]; trends: number[][] }
+  /** `open`: the listing to open (one you've just bought). */
+  | { t: 'sellow'; list: SellowListing[]; trends: number[][]; open?: string }
   /** Your bag, when it or what's around you changes. */
   | ({ t: 'bag' } & GearView);
 
@@ -422,8 +423,8 @@ export type SellowKind = 'house' | 'flat' | 'business' | 'grounds';
 /** A property as the phone's property app lists it (server game/sellow.ts): for sale, a player's, or
  *  yours. `key` names where it's from and which ('home:12', 'firm:3', 'prop:7', 'owned:2', 'zoo:0').
  *  `what` says what it is (a business's trade); `district` where; `area` m² and `rooms` (homes);
- *  `takings` what a business takes a day, `staff` its people. `close`: how it's bought, 'app' here
- *  or 'visit' at the property, '' not for sale; `sell` what selling yours here pays. `estimate` its
+ *  `takings` what a business takes a day, `staff` its people. `close`: how it's bought, 'app' here,
+ *  'offer' from its player owner, '' not for sale; `sell` what selling yours here pays. `estimate` its
  *  Sellestimate (server game/sellestimate.ts), and `di` its district's index into the message's
  *  `trends` (its price history: the estimate scaled by them). A player's own listing: `ask` their
  *  price (close 'offer' to anyone else), the `offers` on it (theirs to see), and `myOffer` yours.
@@ -432,10 +433,13 @@ export type SellowKind = 'house' | 'flat' | 'business' | 'grounds';
 export interface SellowListing {
   key: string; kind: SellowKind; name: string; what: string; district: string; x: number; y: number; price: number;
   area?: number; rooms?: number; garage?: number; takings?: number; staff?: number;
-  owner?: string; mine?: boolean; close: 'app' | 'visit' | 'offer' | ''; sell?: number;
+  owner?: string; mine?: boolean; close: 'app' | 'offer' | ''; sell?: number;
   estimate: number; di: number;
   ask?: number; offers?: { id: number; from: string; amount: number }[]; myOffer?: number;
   rent?: number; tenant?: string; tenantRent?: number; renting?: boolean; owed?: number;
+  /** An apartment: its building, its floor (the street level 1) and its number on the door ("3A";
+   *  server game/flats.ts). */
+  building?: string; floor?: number; apt?: string;
 }
 
 /** A firm (server game/firms.ts): its building's door, what clears in a day at full staff (`net`),

@@ -187,7 +187,12 @@ export class Phone {
       if (this.isOpen && this.screen === 'messages') this.draw(); else this.onText(m.from);
       return true;
     }
-    if (m.t === 'sellow') { this.sellow.setList(m.list, m.trends); if (this.isOpen && this.screen === 'sellow') this.draw(); return true; }
+    if (m.t === 'sellow') {
+      this.sellow.setList(m.list, m.trends, m.open);
+      // Just bought: its page, with the row that takes you there in sight.
+      if (this.isOpen && this.screen === 'sellow') { this.draw(); if (m.open) this.showSel('ok', true); }
+      return true;
+    }
     if (m.t === 'orderOut') { this.orders.out = m.robot; if (this.isOpen && this.screen === 'orders') this.draw(); return true; }
     if (m.t === 'people') { this.people = m.ids; if (this.isOpen && this.screen === 'contacts') this.draw(); return true; }
     if (m.t === 'crew') { this.crew.set(m.list); if (this.isOpen && (this.screen === 'contacts' || this.screen === 'player')) this.draw(); return true; }
@@ -244,6 +249,7 @@ export class Phone {
     if (this.isOpen && this.screen === 'bank') this.draw();
     if (this.isOpen && this.screen === 'snotify' && this.snotify?.tick()) this.draw();
     if (this.isOpen && this.screen === 'insure' && this.cover.tick()) this.draw();
+    if (this.isOpen && this.screen === 'sellow') this.sellow.tick(dt);
   }
 
   /** Snotify's music changed (a new song, play/pause), or a listing photo's come: redraw it if it's on screen. */
