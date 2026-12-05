@@ -179,7 +179,7 @@ export class Business {
       if (this.spec(propId).perk !== 'club') return 'Nobody to meet here.';
       if (!GANGS.includes(id) || (pl.respect[id] ?? 0) < RESPECT.noWorkBelow) return "They won't talk to you.";
       if (pl.mission) return 'Finish the job you have first.';
-      if (!this.missions.offer(pl, id, RESPECT.cellPay)) return "They've nothing for you right now.";
+      if (!this.missions.offer(pl, id, RESPECT.cellPay)) return "They don't have anything for you right now.";
     }
     this.onChange(pl);
     return null;
