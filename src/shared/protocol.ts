@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 50;
+export const PROTOCOL_VERSION = 52;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -25,6 +25,7 @@ export const BTN = {
   call: 8192, // whistle for your mount (systems/mounts.ts)
   hitch: 16384, // hitch or unhitch a trailer or wagon (systems/hitching.ts)
   assist: 32768, // steer assist on: top-down, or every view by the setting (client game/steerAssist.ts)
+  act: 65536, // the action key held (not just pressed): getting someone down up (server systems/revive.ts)
 } as const;
 /** Edge-triggered buttons must not repeat when the server re-uses a stale input. */
 export const EDGE_BUTTONS = BTN.enter | BTN.interact | BTN.reload | BTN.next | BTN.prev | BTN.call | BTN.hitch | BTN.horn;
@@ -88,6 +89,7 @@ export type C2S =
   | { t: 'talk'; ped: number }            // talk to someone you're standing next to
   | { t: 'rain'; ped: number }            // throw a bundle of bills at a dancer (make it rain)
   | { t: 'sit' }                          // sit on the nearest free seat, or get up off yours
+  | { t: 'giveUp' }                       // down (server systems/revive.ts): WASTED now
   | { t: 'cover'; op: 'buy' | 'claim'; n: number } // Insurance app: cover a car type (n), or claim open claim n
   | { t: 'order'; item: string }          // delivery app: a sidewalk robot brings you this item (server systems/roverOrders.ts)
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
@@ -213,6 +215,8 @@ export interface YouState {
   mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred
   hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted
+  down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up
+  rv?: [number, number];   // getting someone up: their player id, how far along 0..1 (hundredths)
   rs: number[];            // respect per gang (GANGS order)
   mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
   mk?: number;             // what it is (shared/marks.ts MarkKind); absent: Go
@@ -256,6 +260,7 @@ export interface PlayerInfo {
   look?: CharLook;         // saved characters' chosen look (guests use the archetype look)
   vid: number;             // the vehicle they're in (0 on foot)
   wp?: [number, number];   // their map waypoint: shown to everyone riding with them
+  down?: 1;                // down, not out (server systems/revive.ts): someone can get them up
 }
 
 export interface Profile {
@@ -391,8 +396,9 @@ export type S2C =
   /** A character's hardcore rules and fate as the server keeps them (server/fate.ts), to save with
    *  it: on joining, and when One Life ends them (the connection's cut after) or they're sent down. */
   | { t: 'fate'; id: string; rules?: import('./hardcore').HardRules; fate?: import('./hardcore').Fate }
-  /** The table you're playing at, as you see it (null: you've left it). */
-  | { t: 'table'; v: TableView | null }
+  /** A table you're playing at, as you see it (null: you've left table `id`; a seat can be held at a
+   *  bar game while you play at another table, so there can be two). */
+  | { t: 'table'; v: TableView | null; id?: number }
   /** A bar's jukebox (server systems/jukebox.ts), to everyone when it changes. */
   | { t: 'jukebox'; table: number; now: JukeboxNow | null; queue: JukeboxPick[] }
   /** An arcade cabinet's high-score table (server systems/arcade.ts): to everyone when it changes,
@@ -460,6 +466,10 @@ export interface TableView {
   chips: number;
   /** What's been happening, newest last. */
   log: string[];
+  /** A card table: you've stepped away mid-hand, your seat held (server systems/cardAway.ts), and
+   *  the seconds left on your move (counted down from when this came; none: nothing's on you). */
+  away?: boolean;
+  clock?: number;
   poker?: {
     street: string; board: number[]; pot: number; toCall: number; minTo: number; maxTo: number; yourTurn: boolean;
     you: number; dealer: number; acting: number;
@@ -508,7 +518,11 @@ export interface BarMatchView { names: string[]; you: number; stake: number; pot
   /** Your knack at this game (shared/games/barSkill.ts): level, XP, the cue or darts you play with. */
   knack?: import('./games/barSkill').Knack;
   /** Each side's card: their look (players with a character) and their level at this game. */
-  seats?: BarSeat[] }
+  seats?: BarSeat[];
+  /** Mid-match, the sides stepped away from the table (their seats held; server systems/barClock.ts). */
+  away?: boolean[];
+  /** Seconds left on the turn now, when sent (a player's turn, nothing moving). */
+  clock?: number }
 export interface BarSeat { look?: CharLook; rating: number }
 /** The game (games/poolGames.ts), the balls as [number, x, y] in meters (on the table only); `call`:
  *  this shot calls its pocket (the 8); `push`: nine-ball's push out ('may' this shot, 'choose' take it

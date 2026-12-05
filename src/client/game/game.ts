@@ -8,10 +8,11 @@ import { heightAt } from '../../shared/world/ways';
 import type { RailwayView } from '../render/railway';
 import { buildCityScene, type CityScene } from '../render/cityScene';
 import { joinScreen, tableScreen, type TableSend } from '../hud/cardTable';
+import { barSeen } from '../hud/barAway';
 import { TableRoom } from '../hud/tableRoom';
 import { autoAct } from '../hud/pokerTable';
 import { knownVenues } from '../hud/cardMarks';
-import { type CardVenue, cardVenues } from '../../shared/world/tables';
+import { type CardVenue, cardVenues, type TableSpot } from '../../shared/world/tables';
 import { Radio } from '../audio/radio';
 import { Snotify } from '../audio/snotify';
 import { SnotifyApp } from '../hud/snotify';
@@ -76,6 +77,7 @@ import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
+import { downedInReach, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
@@ -111,6 +113,7 @@ import { MeetCard } from '../hud/meetCard';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { type ViewMode, viewSpot } from './viewMode';
+import { CHASE_ZOOM, TOP_ZOOM } from './cameraZoom';
 import { nextAllowedView, pickView } from './viewChoice';
 import { headroom } from './headroom';
 import { StairEye } from './stairEye';
@@ -131,8 +134,9 @@ import { playerFade } from '../render/playerFade';
 const STEP = 1 / TICK_HZ;
 /** Your called car's waypoint on the map as it drives up. */
 const CAR_COLOR = '#4fc3ff';
-/** Your delivery order's robot on the map as it comes. */
-const ORDER_COLOR = '#b6ff3a';
+/** Your delivery order's robot on the map as it comes: a cool green, well apart from the job's yellow
+ *  (its route in dots, not dashes, as well). */
+const ORDER_COLOR = '#39e07a';
 /** Closer than this (m), how far to go is as the crow flies, not by road. */
 const CROW_M = 150;
 /** The keys the open phone takes on foot, game keys or not (hud/phone.ts onKey). */
@@ -224,6 +228,8 @@ export class Game {
   private ambience: Ambience;
   private you: YouState | null = null;
   private players: PlayerInfo[] = [];
+  /** A downed player you're standing over: the action key held gets them up (hud/revivePrompt.ts). */
+  private downNear: PlayerInfo | null = null;
   private owners = new Map<number, string>();
   private profile: Profile = { garage: [], owned: [] };
   /** Your inventory as the server last sent it (server game/items), and its screen (hud/inventory). */
@@ -315,6 +321,10 @@ export class Game {
     // where they're the game's keys; in a vehicle they stay the game's. The mouse is let go for it.
     this.phone.gameKey = (code) => (this.input.inVehicle || !PHONE_KEYS.has(code)) && this.input.bindings.actionsFor(code).length > 0;
     this.input.wantsCursor = () => this.phone.isOpen && !this.input.inVehicle;
+    // The wheel zooms the chase view and the top view (game/cameraZoom.ts), but while the phone's
+    // open it scrolls that.
+    this.input.viewZoom = () => (this.viewMode === 'chase' ? CHASE_ZOOM : this.viewMode === 'top' ? TOP_ZOOM : null);
+    this.input.phoneWheel = (dy) => this.phone.wheel(dy);
     this.phone.ring = () => this.sound.tune('ringtone');
     this.phone.textTone = () => this.sound.tune('text');
     this.phone.onText = (from) => this.hud.notify(`New message from ${from}`, 'info');
@@ -429,8 +439,10 @@ export class Game {
   private railway: RailwayView;
   private photos: ListingPhotos;
   private buildingUniforms: { uNight: { value: number } };
-  /** The table you're sat at, as the server shows it; friends whose number you have. */
-  private tableView: TableView | null = null;
+  /** The tables you're at, as the server shows them, by table (a seat held at a bar game while you
+   *  play cards is two); the one the open table screen shows; friends whose number you have. */
+  private tableViews = new Map<number, TableView>();
+  private shownTable = -1;
   private friends = new Set<string>();
   /** Gangs whose back-room game you've been asked to; the card games on the maps. */
   private gangGames = new Set<string>();
@@ -470,10 +482,13 @@ export class Game {
   private openTable(id: number): void {
     const spot = this.map.city.tables[id];
     if (!spot || !this.you || this.tables.isOpen) return;
-    const send: TableSend = (m) => this.conn.send({ t: 'table', ...m });
+    // Every message names its table: a seat held at a bar game while you play cards, the server
+    // tells the two apart by it (systems/barGames.ts wants()).
+    const send: TableSend = (m) => this.conn.send({ t: 'table', table: id, ...m });
     this.input.enabled = false;
     this.input.release();
     this.tableSeated = false;
+    this.shownTable = -1;
     // A jukebox: no seat, just its screen; pick songs and pay.
     if (TABLES[spot.spec].game === 'jukebox') {
       this.tables.open({ screen: (a) => jukeboxScreen(spot, this.you!, this.players.find((p) => p.id === this.myId)?.name ?? '', this.ownsBarOf(spot), send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
@@ -492,13 +507,21 @@ export class Game {
     this.tables.open({
       // Seated at this table, or (a bar's pool table being busy) put on another in the same room.
       screen: (a) => {
-        const at = this.tableView ? this.map.city.tables[this.tableView.id] : undefined;
-        return at && (at === spot || (at.interior !== undefined && at.interior === spot.interior))
-          ? tableScreen(at, this.tableView!, this.you!, send, a)
-          : joinScreen(spot, this.you!, (k) => this.friends.has(k), send);
+        const v = this.viewAt(spot), at = v && this.map.city.tables[v.id];
+        this.shownTable = v?.id ?? -1;
+        return v && at ? tableScreen(at, v, this.you!, send, a) : joinScreen(spot, this.you!, (k) => this.friends.has(k), send);
       },
-      leave: () => { if (this.tableView) send({ op: 'leave' }); },
+      leave: () => { if (this.viewAt(spot)) send({ op: 'leave' }); },
       close: () => { this.input.enabled = true; this.tableSeated = false; },
+    });
+  }
+  /** Your view at this table, or (a bar's pool table being busy) at another of the same game in the
+   *  same room, where you were put. */
+  private viewAt(spot: TableSpot): TableView | undefined {
+    const game = TABLES[spot.spec].game;
+    return this.tableViews.get(spot.id) ?? [...this.tableViews.values()].find((v) => {
+      const at = this.map.city.tables[v.id];
+      return at && at.interior !== undefined && at.interior === spot.interior && TABLES[at.spec].game === game;
     });
   }
   private tables = new TableRoom();
@@ -529,6 +552,10 @@ export class Game {
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
         // otherwise get into the nearest car or out of this one.
         if (this.pane.isOpen) { this.pane.close(); break; }
+        // Down: giving up (WASTED now), once the first moments are past so a key still being mashed
+        // from the fight doesn't throw the wait away (systems/revive.ts).
+        if (this.you?.down) { if (this.you.down < RULES.revive.window - 2) this.conn.send({ t: 'giveUp' }); break; }
+        if (this.downNear) break; // held, it's getting them up (input.ts sends it held)
         if (this.builder.active) { this.builder.place(); break; }
         if (this.builder.pickUp && !this.interact.current) { this.conn.send({ t: 'place', op: 'take', id: this.builder.pickUp.id }); break; }
         // Seated: E makes it rain (or talks) if there's someone to, else gets you up. By a free seat it
@@ -684,11 +711,17 @@ export class Game {
         arcadeInput(m.table, m.seat, m.n, m.s, m.gone);
         break;
       case 'table':
-        this.tableView = m.v;
+        if (m.v) this.tableViews.set(m.v.id, m.v);
+        else if (m.id !== undefined) this.tableViews.delete(m.id);
+        else this.tableViews.clear();
+        if (m.v?.bar) barSeen(m.v.bar); // (its turn clock counts down from now)
+        if (m.v?.clock !== undefined) barSeen(m.v); // (a card table's while you're away)
         if (m.v) this.tableSeated = true;
-        else if (this.tableSeated && this.tables.isOpen) this.tables.leave(false); // thrown out, or shot
+        // Put out of the table on screen (thrown out, or shot): it closes. Another table going (a held
+        // bar seat forfeit while you're at the jukebox) leaves the screen you're at alone.
+        else if (this.tableSeated && this.tables.isOpen && (m.id === undefined || m.id === this.shownTable)) this.tables.leave(false);
         // Poker: what you ticked to do when it came round to you (hud/pokerTable.ts).
-        if (m.v) autoAct(m.v, (msg) => this.conn.send({ t: 'table', ...msg }));
+        if (m.v) { const id = m.v.id; autoAct(m.v, (msg) => this.conn.send({ t: 'table', table: id, ...msg })); }
         this.tables.refresh();
         break;
       case 'friends':
@@ -820,10 +853,13 @@ export class Game {
     if (own && disp && up && shot) {
       // A story scene: on whoever's talking, pushed in (client/story).
       const g = groundOf(shot.x, shot.y);
+      this.cam.zoom = 1;
       this.cam.update(dt, g.x, g.y, 0, 0, own.alt + upH, g.x, g.y, false, true, 1 / shot.zoom, true);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     } else if (own && disp && up) {
-      // GTA2: centered on you on foot; leads along travel in vehicles.
+      // GTA2: centered on you on foot; leads along travel in vehicles. In the top view, as high as
+      // the wheel's put it (game/cameraZoom.ts).
+      this.cam.zoom = this.viewMode === 'top' ? TOP_ZOOM.now() : 1;
       this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     }
@@ -957,7 +993,7 @@ export class Game {
 
   private tags(): Map<number, PlayerTag> {
     const m = new Map<number, PlayerTag>();
-    for (const p of this.players) m.set(p.pid, { name: p.name, color: p.color, look: p.look });
+    for (const p of this.players) m.set(p.pid, { name: p.name, color: p.color, look: p.look, ...(p.down ? { down: true } : {}) });
     const me = this.players.find((p) => p.id === this.myId);
     if (this.you && me) m.set(this.you.pid, { name: me.name, color: me.color, look: me.look, me: true });
     return m;
@@ -998,11 +1034,14 @@ export class Game {
   };
 
   /** Where a player is (on the map, and the height of their feet `h`, upstairs or flying included). */
-  private playerSpot(p: PlayerInfo): { x: number; y: number; h: number } {
+  private playerSpot(p: PlayerInfo): { x: number; y: number; h: number; top?: number } {
     const e = this.store.all.get(p.pid) ?? (p.vid ? this.store.all.get(p.vid) : undefined);
     if (!e) return { x: p.x, y: p.y, h: heightAt(p.x, p.y) };
     const g = groundOf(e.x, e.y);
-    return { x: g.x, y: g.y, h: heightAt(e.x, e.y) + e.alt };
+    // Riding: how tall what they're in stands, a head over its highest saddle (hud/playerMarkers.ts).
+    const spec = p.vid ? VEHICLES[this.store.all.get(p.vid)?.data[2] ?? -1] : undefined;
+    const top = spec && Math.max(spec.height, ...(spec.saddles ?? []).map((s) => s.z + 1));
+    return { x: g.x, y: g.y, h: heightAt(e.x, e.y) + e.alt, ...(top ? { top } : {}) };
   }
 
   /** `own` where you really are (elevators, doors); `disp` where you are over the map (radar, map, route). */
@@ -1025,16 +1064,20 @@ export class Game {
     // Build mode, or a thing of yours to pick up (game/build.ts).
     const aim = this.viewMode === 'top' && this.input.mouseActive ? this.cam.screenToWorld(this.input.crosshair().x, this.input.crosshair().y) : null;
     const build = this.builder.prompt(own, aim, this.interiors.openIndex,this.profile.build ?? [], you.mode === Mode.Foot && !spot && !chat && !seat);
+    this.downNear = downedInReach(you, own, this.players, this.myId, (p) => this.store.all.get(p.pid) ?? p);
     const prompt = this.pane.isOpen ? null
+      : this.downNear ? revivePrompt(this.downNear, you)
       : this.builder.active ? build
       : this.seats.verb === 'stand' ? chat ?? seat
       : this.seats.verb === 'sit' && !spot && (!chat || this.faceTalk.rain) ? seat
       : this.interact.promptText(spot, this.owners, this.profile) ?? chat ?? seat ?? build;
     this.hud.setPrompt(prompt);
     // Touch: one chip for whatever the action would do now (the E prompt's place without its
-    // district, someone to talk to, or getting in/out). Hidden while the phone has the screen.
+    // district, someone to talk to, or getting in/out). Hidden while the phone has the screen. Down,
+    // giving up, once it works (the action case).
     const riding = you.mode === Mode.Driver || you.mode === Mode.Passenger;
-    this.touchLabel = this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
+    this.touchLabel = you.down ? (you.down < RULES.revive.window - 2 ? 'Give up' : null)
+      : this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
       : you.mode !== Mode.Foot ? null : prompt?.split(', ')[0] ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
     this.touch.update();
     this.interact.tick(own.x, own.y);
@@ -1112,10 +1155,10 @@ export class Game {
     if (g) marks.push({ point: { x: g[0], y: g[1] }, route: gr.route, color: GRAVE_COLOR, grave: true });
     // Things on their way to you, and the road each is coming by: your called car driving up, your
     // delivery order's robot walking it over.
-    for (const [i, [at, color]] of ([[this.you?.cc, CAR_COLOR], [this.you?.oc, ORDER_COLOR]] as const).entries()) {
+    for (const [i, [at, color, dots]] of ([[this.you?.cc, CAR_COLOR, false], [this.you?.oc, ORDER_COLOR, true]] as const).entries()) {
       const r = this.comingRoutes[i] ??= new JobRoute(this.map.city);
       r.update(at ? { x: at[0], y: at[1] } : null, from);
-      if (at) marks.push({ point: { x: at[0], y: at[1] }, route: r.route, color });
+      if (at) marks.push({ point: { x: at[0], y: at[1] }, route: r.route, color, ...(dots ? { dots } : {}) });
     }
     return marks;
   }

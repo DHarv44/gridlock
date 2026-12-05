@@ -225,13 +225,19 @@ export class Missions {
 
   /** Kills feed frenzies and move respect. */
   onKill(killer: Ped | null, victim: Ped): void {
-    if (victim.player?.mission) this.end(victim.player, false);
+    // A player down (systems/revive.ts) keeps their job unless it runs out on them: onWasted.
+    if (victim.player?.mission && !victim.player.down) this.end(victim.player, false);
     const pl = killer?.player;
     if (!pl || killer === victim) return;
     if (pl.mission) KINDS[MISSIONS[pl.mission.spec].kind].onKill?.(pl.mission, victim);
     if (!GANGS.includes(victim.faction)) return;
     this.adjust(pl, victim.faction, RESPECT.killMember);
     for (const g of GANGS) if (faction(g).hostile.includes(victim.faction)) this.adjust(pl, g, RESPECT.killRival);
+  }
+
+  /** A downed player wasn't got up in time (systems/revive.ts): their job's failed. */
+  onWasted(pl: Player): void {
+    if (pl.mission) this.end(pl, false);
   }
 
   /** A player walked over a kill-frenzy crate. */

@@ -66,6 +66,9 @@ export class World {
   /** A dead player's time is up: true when they're out of the game (dead for good under One Life:
    *  server/fate.ts), and they don't come back. */
   outOfPlay: (pl: Player) => boolean = () => false;
+  /** A downed player's time ran out (or they gave up): WASTED, and their job, if any, is over
+   *  (systems/revive.ts). */
+  onWasted: (pl: Player) => void = () => {};
   /** A busted player's back on their feet (at the precinct): Jail Time locks them up instead
    *  (server/fate.ts, systems/jail.ts). */
   afterBust: (pl: Player, p: Ped) => void = () => {};

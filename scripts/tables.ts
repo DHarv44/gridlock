@@ -30,6 +30,9 @@ const ticks = (n: number) => { for (let i = 0; i < n; i++) { goToSeat(); room.ti
 let seat: (typeof tables)[number] | null = null;
 const goToSeat = () => { if (seat) { me.body.x = seat.at.x; me.body.y = seat.at.y; } };
 const view = () => [...msgs].reverse().find((m) => m.t === 'table')?.v ?? null;
+// Where you came into the city: somewhere safe to wander off to, away from a table.
+const home = { x: me.body.x, y: me.body.y };
+const wander = (until: () => boolean, most = 30 * 200) => { for (let i = 0; i < most && !until(); i++) { me.body.x = home.x; me.body.y = home.y; me.body.vx = me.body.vy = 0; room.tick(); } };
 
 check(['slots', 'roulette', 'craps', 'blackjack', 'holdem'].every((g) => tables.some((t) => TABLES[t.spec].game === g && t.host === 'house')), 'the casino has slots, roulette, craps, blackjack and hold\'em');
 check(tables.filter((t) => t.host === 'gang').length >= 2 && tables.filter((t) => t.host === 'friend').length >= 2, `gangs' back rooms (${tables.filter((t) => t.host === 'gang').length}) and friends' games (${tables.filter((t) => t.host === 'friend').length})`);
@@ -53,7 +56,28 @@ send({ op: 'deal', n: 100 }); ticks(1);
 if (view()?.bj?.phase === 'play') { send({ op: 'stand' }); ticks(1); }
 const bj = view()?.bj;
 check(!!bj && bj.phase === 'done' && [c1 - 100, c1, c1 + 100, c1 + 150].includes(pl.cash), `blackjack: ${bj?.outcome.join(' ')} (${c1} → ${pl.cash})`);
+// Step away mid-hand: the hand's held, its clock showing; away a minute, it stands for you (you're
+// told) and the seat stays held between hands; three missed and you're cashed out.
+const dealToPlay = () => { for (let k = 0; k < 10 && view()?.bj?.phase !== 'play'; k++) { send({ op: 'deal', n: 100 }); ticks(1); } };
+dealToPlay();
+const c2 = pl.cash;
 send({ op: 'leave' }); ticks(1);
+check(view()?.away === true && view()?.bj?.phase === 'play' && typeof view()?.clock === 'number', `blackjack: stepping away mid-hand holds the hand, its clock showing (${view()?.clock}s)`);
+const n0 = msgs.length, told = () => msgs.slice(n0).find((m) => m.text?.startsWith('Out of time'));
+wander(() => !!told());
+check(view()?.away === true && view()?.bj?.phase === 'done' && [c2, c2 + 100, c2 + 200, c2 + 250].includes(pl.cash) && !!told()?.text?.includes('your hand stands'),
+  `away a minute, it stands for you and you're told ("${told()?.text}"); the seat's still held (${c2} → ${pl.cash})`);
+wander(() => view() === null, 30 * 60 * 4);
+check(view() === null && msgs.slice(n0).some((m) => m.text?.includes('cashed out')), 'away two more minutes between hands, you\'re cashed out');
+// Cashing out while away mid-hand stands the hand and pays it, not lost.
+seat = find('blackjack'); goTo(seat);
+send({ op: 'sit', table: seat.id }); ticks(1);
+dealToPlay();
+const c3 = pl.cash, n1 = msgs.length;
+send({ op: 'leave' }); ticks(1);
+send({ op: 'forfeit' }); ticks(1);
+check(view() === null && [c3, c3 + 100, c3 + 200, c3 + 250].includes(pl.cash) && msgs.slice(n1).some((m) => m.text?.startsWith('Your hand stands')),
+  `cashing out while away mid-hand stands the hand and pays it (${c3} → ${pl.cash})`);
 
 // Slots.
 seat = find('slots'); goTo(seat);
@@ -80,10 +104,23 @@ for (let i = 0; i < 30 * 120 && hands < 4; i++) {
   if (v.yourTurn) send({ op: v.toCall ? 'call' : 'check' });
 }
 check(hands >= 3, `${hands} hands played at a human pace`);
-ticks(2); // (the last move's view arrives on the next tick)
-const onTable = view()?.chips ?? 0, inPocket = pl.cash;
+// Mid-hand, getting up steps away: the seat's held; back, you play on.
+const toMyTurn = () => { for (let i = 0; i < 30 * 60 && !view()?.poker?.yourTurn; i++) { if (view()?.poker?.between && view()!.chips <= 0) send({ op: 'rebuy' }); ticks(1); } };
+toMyTurn();
+const before0 = `${view()?.chips} chips, ${view()?.poker?.street}, your turn ${view()?.poker?.yourTurn}`;
 send({ op: 'leave' }); ticks(1);
-check(pl.cash === inPocket + onTable, `leaving cashes your chips out ($${onTable.toLocaleString('en-US')})`);
+check(view()?.away === true && !!view()?.poker?.yourTurn, `hold'em: stepping away mid-hand holds your seat and your cards (${before0})`);
+send({ op: 'call' }); ticks(1);
+check(!!view()?.poker?.yourTurn, 'while away, your moves wait for you to sit back down');
+send({ op: 'back' }); ticks(1);
+check(view()?.away === undefined, 'back at the table, you sit down again');
+// Away for good: each move's played for you after a minute; three in a row and you're cashed out.
+toMyTurn();
+send({ op: 'leave' }); ticks(1);
+const inPocket = pl.cash;
+let onTable = view()?.chips ?? 0;
+wander(() => { const v = view(); if (v) onTable = v.chips; return v === null; }, 30 * 60 * 12);
+check(view() === null && pl.cash === inPocket + onTable && msgs.some((m) => m.text?.includes('cashed out')), `away three turns, you're cashed out ($${onTable.toLocaleString('en-US')})`);
 void sat;
 
 // A gang's game: no invite, no seat; respect brings a text; then you're in.

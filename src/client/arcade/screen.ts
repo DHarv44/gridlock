@@ -6,6 +6,7 @@
 import { type ArcadeGame, type ArcadeRow, type PadIn, placeOf, STEP } from '../../shared/arcade/types';
 import { type ArcadePlay, takeArcadePlay } from '../game/arcadeState';
 import { focused } from '../game/gamepad';
+import { readPad } from '../game/padGuard';
 import { Demo, drawAttract } from './attract';
 import { ARCADE_LOOKS } from './index';
 import { Link } from './link';
@@ -258,13 +259,13 @@ class Cabinet {
   }
 }
 
-/** The first standard-mapping pad's stick (or d-pad) and its A and X buttons; untouched while
- *  another window has the focus (game/gamepad.ts focused). */
+/** The pad in use's stick (or d-pad) and its A and X buttons, through the guard against stray
+ *  devices (game/padGuard.ts); untouched while another window has the focus (game/gamepad.ts). */
 function padState(): PadIn {
-  const pad = focused() ? [...(navigator.getGamepads?.() ?? [])].find((p) => p && p.connected && p.mapping === 'standard') : null;
+  const pad = focused() ? readPad() : null;
   if (!pad) return { x: 0, y: 0, a: false, b: false };
   const dz = (v: number) => (Math.abs(v) < 0.25 ? 0 : v);
-  const btn = (i: number) => !!pad.buttons[i]?.pressed;
+  const btn = (i: number) => !!pad.buttons[i];
   const x = dz(pad.axes[0] ?? 0) + (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0);
   const y = dz(pad.axes[1] ?? 0) + (btn(13) ? 1 : 0) - (btn(12) ? 1 : 0);
   return { x, y, a: btn(0), b: btn(2) };

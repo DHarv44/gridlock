@@ -3,10 +3,12 @@
 // triggers are read by Steering straight from `pad`.
 import { BTN } from '../../shared/protocol';
 import { type Action, ACTIONS, Bindings } from './controls';
+import { CHASE_ZOOM, type CameraZoom } from './cameraZoom';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
 import { PadLook } from './padLook';
 import { assistEveryView } from './steerAssist';
 import { fromTouch, type TouchControls } from './touch';
+import { lookUpDown, mouseLook, padLookScale } from './viewSettings';
 
 export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view';
 /** `use` (X / Square) and `turn` (Y / Triangle): the inventory's use and rotate. */
@@ -53,6 +55,14 @@ export class Input {
   /** Set by the game: the phone is open on foot. The mouse is let go and shows, in every view, so
    *  the phone can be clicked; clicks on the game do nothing and the mouse doesn't turn you. */
   wantsCursor: () => boolean = () => false;
+  /** Set by the game: the zoom the wheel puts in this view (game/cameraZoom.ts): the chase view's
+   *  distance, the top view's height; none in first person. */
+  viewZoom: () => CameraZoom | null = () => null;
+  /** Set by the game: a wheel turn (px) the open phone takes and scrolls by; true if it did. */
+  phoneWheel: (dy: number) => boolean = () => false;
+  /** The view button (the 'view' action's) held in the chase view, and whether the right stick zoomed while it was. */
+  private viewHeld = false;
+  private viewZoomed = false;
   /** The mouse was let go for the phone last frame (syncPointer). */
   private freed = false;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
@@ -100,7 +110,11 @@ export class Input {
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.mouseSeen = true;
-      if (this.fp && this.enabled && document.pointerLockElement === canvas) this.turnHead(e.movementX * FP_MOUSE, e.movementY * FP_MOUSE);
+      // Turned as far as the look (or, Aim held, the aiming) sensitivity says (game/viewSettings.ts).
+      if (this.fp && this.enabled && document.pointerLockElement === canvas) {
+        const k = FP_MOUSE * mouseLook(this.scoped);
+        this.turnHead(e.movementX * k, e.movementY * k * lookUpDown());
+      }
       // Moving the mouse is back on keyboard and mouse (the crosshair shows again).
       if (e.movementX || e.movementY) this.pad.active = false;
     });
@@ -131,7 +145,12 @@ export class Input {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.lock = canvas;
     canvas.addEventListener('wheel', (e) => {
-      if (this.enabled) this.edges |= e.deltaY > 0 ? BTN.next : BTN.prev;
+      if (!this.enabled) return;
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; // lines (Firefox) as pixels
+      // The phone open: the wheel scrolls it, never the camera. Else it zooms the view (the chase
+      // view's distance, the top view's height; nothing in first person). Never the weapon.
+      if (this.phoneWheel(dy)) return;
+      this.viewZoom()?.wheel(dy);
     }, { passive: true });
   }
 
@@ -228,7 +247,7 @@ export class Input {
     if (a === 'fire' && this.mouseFireTap) return true;
     if (this.pressed.has(a)) return true;
     const t = this.touch;
-    if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && (t.handbrake || this.driveHandbrake)) || (a === 'sprint' && t.sprint))) return true;
+    if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && (t.handbrake || this.driveHandbrake)) || (a === 'sprint' && t.sprint) || (a === 'action' && t.action))) return true;
     if (a === 'sprint' && this.padRun && !this.navMode) return true;
     if (this.bindings.keys(a).some((k) => this.down.has(k))) return true;
     if (this.navMode) return false;
@@ -266,6 +285,7 @@ export class Input {
     if (pad.pressed('menu')) { this.onUi('menu'); return; }
     if (pad.pressed('inventory')) { this.onUi('inventory'); return; }
     if (navMode) {
+      this.viewHeld = false;
       for (const [b, c] of NAV) if (pad.rawPressed(b)) this.onNav(c);
       // Holding the stick or D-pad scrolls through the list after a short delay.
       const dir = ly < -0.6 || pad.rawHeld(PAD.up) ? 'up' : ly > 0.6 || pad.rawHeld(PAD.down) ? 'down' : null;
@@ -285,12 +305,18 @@ export class Input {
     if (pad.pressed('map')) this.onUi('map');
     if (this.inVehicle && pad.pressed('radio')) this.onUi('radio');
     if (pad.pressed('phone')) this.onUi('phone');
-    if (pad.pressed('view')) this.onUi('view');
+    // In the chase view the view button (the 'view' action's) goes on letting it go: held, the right stick up and down
+    // zooms instead (game/cameraZoom.ts), and then letting go keeps the view.
+    if (pad.pressed('view')) { if (this.viewZoom() === CHASE_ZOOM) { this.viewHeld = true; this.viewZoomed = false; } else this.onUi('view'); }
+    if (this.viewHeld) {
+      if (!pad.held('view')) { this.viewHeld = false; if (!this.viewZoomed) this.onUi('view'); }
+      else if (Math.abs(pad.ry) > 0.2) { this.viewZoomed = true; CHASE_ZOOM.stick(pad.ry, dt); }
+    }
     // First person (and the chase view): the right stick turns your head, every frame; in a
     // vehicle's seat too (game/carEye.ts).
-    if (this.fp && this.enabled) {
-      const [dx, dy] = this.padLook.step(dt, pad.rx, pad.ry, this.scoped);
-      if (dx || dy) this.turnHead(dx, dy);
+    if (this.fp && this.enabled && !this.viewHeld) {
+      const [dx, dy] = this.padLook.step(dt, pad.rx, pad.ry, this.scoped), k = padLookScale(this.scoped);
+      if (dx || dy) this.turnHead(dx * k, dy * k * lookUpDown());
     }
     const click = pad.buttonFor('sprint');
     if (click !== 10 && click !== 11 || !this.enabled || this.inVehicle || Math.hypot(pad.lx, pad.ly) < 0.25) this.padRun = false;
@@ -345,6 +371,7 @@ export class Input {
     if (this.held('jump')) b |= BTN.jump;
     if (this.held('sprint') || this.held('gallop')) b |= BTN.sprint;
     if (this.held('descend')) b |= BTN.down;
+    if (this.held('action')) b |= BTN.act; // held over a downed player: getting them up (systems/revive.ts)
     if (this.aimingNow && this.enabled) b |= BTN.aim;
     if (!this.fp || assistEveryView()) b |= BTN.assist;
     this.mouseFireTap = false;

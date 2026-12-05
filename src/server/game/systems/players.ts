@@ -21,6 +21,7 @@ import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from 
 import type { World } from '../world';
 import { stepPedBody, turnTurret } from './movement';
 import { checkSeat, holdSeat } from './seating';
+import { downedNear, downTick, helpUp } from './revive';
 import { chargePending, clearHeat, crime } from './wanted';
 
 export const JUMP_TIME = 0.5;
@@ -39,8 +40,12 @@ export function processPlayers(w: World, dt: number): void {
     }
     if (pl.mode === Mode.Dead || pl.mode === Mode.Busted) {
       pl.queue.length = 0;
+      pl.actHeld = false;
+      pl.reviving = undefined;
+      if (p.dead) { p.deadT += dt; stepPedBody(w, p, dt, 0); } // how long they've lain (a medic waits a moment)
+      // Down: someone may get them up yet (systems/revive.ts); WASTED's countdown starts when it's over.
+      if (downTick(w, pl, p, dt)) continue;
       pl.respawnT -= dt;
-      if (p.dead) stepPedBody(w, p, dt, 0);
       if (pl.respawnT <= 0) {
         if (w.outOfPlay(pl)) { pl.respawnT = Infinity; continue; } // dead for good, or inside
         respawn(w, pl, p);
@@ -83,6 +88,7 @@ export function processPlayers(w: World, dt: number): void {
       }
     }
     climbStairs(w, pl, p);
+    helpUp(w, pl, p, dt); // the action key held over someone down (systems/revive.ts)
     pl.bustT = Math.max(0, pl.bustT - dt);
     if (pl.bustT > 1.4) bust(w, pl, p);
   }
@@ -94,8 +100,10 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   p.aim = aim;
   p.aimHeld = (btn & BTN.aim) !== 0;
   p.trigger = (btn & BTN.fire) !== 0;
-  // The action key: a door in front of you on foot (systems/doorways.ts), else in or out of a car.
-  if (btn & BTN.enter && (p.vehicle || !w.useDoor(p))) toggleVehicle(w, pl, p);
+  pl.actHeld = (btn & BTN.act) !== 0;
+  // The action key: a door in front of you on foot (systems/doorways.ts), else in or out of a car;
+  // over someone down it's for getting them up (systems/revive.ts), not a car.
+  if (btn & BTN.enter && (p.vehicle || !downedNear(w, p)) && (p.vehicle || !w.useDoor(p))) toggleVehicle(w, pl, p);
   if (p.vehicle) p.sitAt = undefined;
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   if (btn & (BTN.next | BTN.prev)) {
