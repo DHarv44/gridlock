@@ -95,7 +95,7 @@ export type C2S =
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialed on the phone's keypad (cheat codes)
   | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)
-  | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
+  | { t: 'radio'; station: number; unlessTuned?: boolean } // retune the radio of the car you're in (-1 off); unlessTuned: your station for getting in, kept only if nobody's tuned it yet
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
   /** The phone's property app (server game/sellow.ts): `list` asks for the listings; buy a listing
    *  (`key`) sold in the app, or sell one of yours to the market. Between players (sellowDeals.ts):
