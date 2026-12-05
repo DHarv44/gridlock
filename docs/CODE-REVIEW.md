@@ -431,3 +431,55 @@ Doc drift: CLAUDE.md names `src/client/lobby/whatsNew.ts`; the file is `src/clie
 | changelog.ts:732, 881 | 'panelling' and 'skirting boards' | American English | nice | 'paneling', 'baseboards' |
 | changelog.ts:219, 433, 593, 609, 658, 940, 1021, 1193-1200 (and #322, an older 'press Hitch') | Older entries name keys and inputs ('press E', 'Esc', 'right-click', 'Tab', 'click') | changelog wording | nice | Name the action instead |
 | hud/dartsCanvas.ts:206, pokerTable.ts:165, rouletteTable.ts:66, seatCards.ts:101, front/builder/parts.ts:43, arcade/racer/sprites.ts:6 | New identifiers spelled `colour`, `centre`, `tyre` (not player-visible) | American English | nice | American spelling in new code |
+
+## 4. Universes and content (staging `b82570cb`)
+
+One reviewer read `src/universes/` (Bayhaven 52 files, Redrock 16, Dallas 6) and the tracked JSON under `content/`;
+the integrator rechecked the musts (✔). Clean: no universe file is over 300 lines, no `Math.random`, `Date` or trig
+feeds generation, Redrock's tack and colors fit the bit limits, and the radio manifests match their folders.
+
+**Counts.**
+
+| Sub-area | must | should | nice |
+|---|---|---|---|
+| **Universes and content** | **2** | **10** | **12** |
+
+**Worst patterns here.**
+1. **A universe built by spreading another.** Dallas is `...BAYHAVEN` with its own 9 vehicles, so every pack it doesn't
+   override still names Bayhaven ids. Install checks only professions and `carsByMeans`, so Dallas fails to start,
+   and the rest would fail later (showroom, story, fences, shops).
+2. **Copies between universes.** Interior plans, horse models, `gunSlots`/`W()`, the model-part helpers and the
+   universe blurbs are copied; the copies drift (Redrock's plans name Bayhaven's peds and professions), and Dallas
+   imports Bayhaven's internals.
+3. **Bayhaven-tuned defaults.** Dollar thresholds, the `fenceAt` verbs and the story's `'dog'` fallback assume
+   Bayhaven, so a second universe silently gets wrong prices or dead loops.
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| src/universes/dallas/index.ts:27 (+ bayhaven/professions.ts:41-42) ✔ | Dallas spreads `...BAYHAVEN`, so it inherits professions driving cars it doesn't have: `installUniverse` throws "profession cabbie drives unknown vehicle taxi". Dallas is in the lobby's picker (universes/index.ts:22), so picking it gives a room that can't start. Main is the same (since the living-city work, 5f428cc2), so rc-1 doesn't cause it | parity | must | Give Dallas its own professions and `carsByMeans` (or none), or take it out of the picker until it's built |
+| src/universes/bayhaven/places.ts:14 via dallas/map.ts:52; src/client/hud/dealerShop.ts:40 | With that fixed, Dallas's dealer stocks Bayhaven vehicle ids and `vehicleIndex` throws when the showroom opens | cross-reference | must | Dallas's own services and stock; check service stock ids at install |
+| src/universes/dallas/index.ts:27; bayhaven/peds.ts:15 | Also inherited and broken in Dallas: service zones, Swiftbox rounds and rovers, items' `sold` tags, professions' and firms' `at` tags, studios (its radio is empty), squares, cheats, zoo and ranch exhibits, story vehicles and zones, and the 'Bayhaven PD' faction | parity | should | Build Dallas from the engine defaults, not Bayhaven; check every id-bearing field at install |
+| src/universes/bayhaven/peds.ts:20 | `carColor 18` is out of range for Dallas's 14-color palette (dallas/vehicles.ts:82-85) | cross-reference | should | Check car colors against the palette at install |
+| src/universes/dallas/vehicles.ts:7 | Imports `b`, `p` and `pair` from `../bayhaven/modelParts`: one universe depends on another's internals | duplication | should | Model-part helpers in shared client code |
+| src/universes/dallas/map.ts:45-57; dallas/mapKit.ts:1-70 | Procedural layout code (ribbons, rows, a 9,000-try tree scatter, parking scatter) lives in the universe; it is deterministic | logic in content | should | An authored-map toolkit in `src/shared/world`; only the layout data in Dallas |
+| src/universes/redrock/index.ts:50-53 ✔ | `PLANS` copies all of Bayhaven's interior plans, remapping only cop → deputy; the jail, vet, strip clubs, courthouse, city hall, post office, newsroom, bail bonds and law office still name peds and professions Redrock lacks | parity, duplication | should | Redrock authors its own plans; check plan ids at install |
+| src/universes/redrock/rules.ts:47-64 ✔; src/shared/packs/defaults.ts:138 | No `fenceAt`, so the default chop shop and pawnshop verbs apply, which Redrock lacks: nothing buys the gun parts (redrock/gunParts.ts:25-28) | parity | should | Set `fenceAt` to a Redrock verb (general store, blacksmith) |
+| src/shared/packs/defaults.ts:83, 108 vs redrock/rules.ts:47-64 | Redrock keeps Bayhaven-scale dollar defaults (listing estimates, `homeMeansCeiling`, `firmMinPrice` 15,000, repair range, wages) against frontier prices of $300-$4,000 | parity | should | Override them, or derive defaults from the universe's price scale |
+| src/universes/redrock/vehicles.ts:7-111 vs bayhaven/horses.ts:12-36; bayhaven/zooAnimals.ts:9-21 | The horse model code is copied verbatim, and the box helpers again | duplication | should | One shared horse and animal builder |
+| bayhaven/gunParts.ts:48, 55 vs redrock/gunParts.ts:25, 31; bayhaven/weapons.ts:16 vs redrock/weapons.ts:39 | `gunSlots()`, the gun-part mapping and the `W()` wrapper copied | duplication | should | A shared packs helper |
+| content/story/act1/1.3.json:47 | The dog step has no `model` and relies on the engine falling back to `'dog'` (server story/verbs/guard.ts:39), a content id in the engine | nouns and verbs | should | Make `model` required, or default from the universe |
+| src/universes/redrock/missions.ts:14-15 | "The Coach" targets `'buckboard'`; `'stagecoach'` was probably meant | data | nice | Target the stagecoach |
+| src/universes/redrock/vehicles.ts:164 | The stagecoach is in traffic at `price: 0`, so stealing or fencing it pays nothing | data | nice | Give it a price |
+| src/universes/bayhaven/zones.ts:126, 139, 146 | Premises id `'net_loft'` three times; a lookup by id finds the first | data | nice | Unique ids |
+| src/universes/bayhaven/vehicles.ts:109 | `'chopper'` isn't in any zone, stock or cheat (only dashes.ts:123) | dead content | nice | Use it or drop it |
+| content/player/player.json:34 | The line `whats_in_it_for_you` is never used | dead content | nice | Wire it up or drop it |
+| src/universes/index.ts:21-22 | Redrock's and Dallas's names and blurbs are repeated from their own index files | duplication | nice | Derive the picker info from each universe |
+| src/universes/client.ts:42-45 | No Dallas entry in `LOADERS` (it falls back to no voices), though CLAUDE.md says to list each universe | parity | nice | Add one |
+| content/story/act1/1.3.json:13 | The cast names the station "103.3 Linda Live", repeating bayhaven/radio.ts:23 | duplication | nice | Refer to the station by id |
+| src/universes/bayhaven/weapons.ts:29 | 'Sawn-off' | American English | nice | 'Sawed-off' (keep the `sawnoff` id) |
+| src/universes/bayhaven/firms.ts:15, 34-35 | 'Harbor Assurance', 'Haulage firm', '{surname} Haulage' | American English | nice | 'Harbor Insurance', 'Trucking company', '{surname} Trucking' |
+| src/universes/bayhaven/glueWorks.ts:15 | 'Lovely animal. Shame, really.' reads British | American English | nice | 'Nice animal. Shame, really.' |
+| bayhaven/airportFood.ts:2, tables.ts:25, harbourWork.ts:14, 33; dallas/map.ts:45 | Comments say 'a pint dearer', 'jump the queue', 'guernsey', 'peaked cap'; a new id `blockCentre` | American English | nice | American words; `blockCenter` |
+
+Open questions for the coordinator: professions using guard or vagrant archetypes (types.ts:1366 says civilian),
+Bayhaven weapon slots 8 and 9 past the "0 melee .. 7 heavy" comment (types.ts:243), and Dallas's `modern: true`.
