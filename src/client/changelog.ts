@@ -5,7 +5,7 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'No more silent job calls', items: [
+  { id: 339, date: '2026-12-04', title: 'No more silent job calls', items: [
     "A gang no longer hands you a job it can't explain. Before, answering a payphone could get you a Sit-Down job with no brief: you heard the boss introduce themselves, then nothing. Now every job that comes down the line is explained.",
   ] },
   { id: 338, date: '2026-12-04', title: 'Start a character over', items: [
