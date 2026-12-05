@@ -584,6 +584,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   testing.
 - **Capture the shared dev server's output** (coordinator, 2026-12-04): the :5228 tsx watch logs only to a
   detached console, so a crash's stack trace is lost. Log to a file the team can read.
+- **input.ts is 438 lines** (Worker A, 2026-12-04): over the ~300-line ceiling; split it (pointer, keys,
+  pad) when it's next touched.
 - **Busts can't be tested in play** (tester, 2026-12-04): `cheat wanted 1` drops to 0 on the next tick unless
   police see you (level 1 is exactly heat 10), and a nearby officer never engaged. Set heat a little above the
   line and reset seenT; a bust/jail cheat would help.
