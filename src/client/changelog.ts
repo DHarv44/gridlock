@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Use your phone on the move', items: [
+    'On foot with a keyboard and mouse, the mouse pointer now stays on screen, so you can tap the phone, its apps and the rest of the screen while you keep running.',
+    'Clicking the phone or anything else on screen never fires your weapon. Click the street to shoot, as before.',
+    'To turn on foot, hold the aim button and move the mouse; let go and the pointer is back. Driving and controllers work as they did.',
+  ] },
   { id: 340, date: '2026-12-04', title: 'Swiftbox never drops your order', items: [
     'If your pockets are too full for your order, the robot tells you once and waits beside you. Make room and it hands it over; if you don\'t, the order is canceled and refunded. It never leaves your order on the ground.',
     '"No room for..." now shows once while you stand on something that won\'t fit, not every few seconds.',
