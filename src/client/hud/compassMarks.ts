@@ -45,11 +45,14 @@ export function compassMarks(c: CompassInput): CompassMark[] {
     for (const b of c.blips) {
       const kind: CompassKind = b.kind === 'trouble' || b.kind === 'yours' ? 'property' : 'mission';
       if (kind !== 'mission' && !compassShows(kind)) continue;
-      // One marker a spot (a story start is both a job blip and the story's).
+      // One marker a spot (a story start is both a job blip and the story's). A labeled blip takes
+      // the place of an unlabeled marker there, keeping its road distance (your objective's, so the
+      // compass says what the objective badge says) and its arrow at the bar's ends.
       const twin = out.findIndex((o) => o.kind === kind && Math.abs(o.x - b.x) < 1 && Math.abs(o.y - b.y) < 1);
-      if (twin >= 0) { if (b.label && !out[twin].label) out.splice(twin, 1); else continue; }
+      let was: CompassMark | undefined;
+      if (twin >= 0) { if (b.label && !out[twin].label) was = out.splice(twin, 1)[0]; else continue; }
       const glyph = b.glyph ?? (b.kind ? BLIP_KIND[b.kind].glyph : b.shape === 'phone' ? '☎' : '●');
-      out.push({ x: b.x, y: b.y, color: b.color, glyph, kind, label: b.label, edge: b.kind === 'story' });
+      out.push({ x: b.x, y: b.y, color: b.color, glyph, kind, label: b.label, far: was?.far, edge: b.kind === 'story' || !!was?.edge });
     }
   }
   if (compassShows('players') && c.room?.compassPlayers !== false) {
