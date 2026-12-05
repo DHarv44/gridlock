@@ -9,10 +9,14 @@ import { dist2 } from '../../../shared/math';
 import type { Pen } from '../../../shared/world/grounds';
 import type { Vehicle } from '../entities';
 import { removeVehicle, spawnVehicle } from '../factory';
+import { LOAD_IN } from '../systems/streamIn';
 import type { World } from '../world';
 
 /** How long before a zoo nobody owns gets a dead animal replaced (s). */
 const REPLACE_S = 150;
+/** Brought in from this near (m): out past what's sent, by as far as a fast car comes in the second
+ *  between two looks (systems/streamIn.ts); taken away past GONE. */
+const NEAR = LOAD_IN + 15, GONE = 300;
 
 /** One animal's place: where it's put in, the slot, the vehicle there now. */
 interface Slot { key: string; x: number; y: number; angle: number; leash: number; animal: string; veh: number; readyAt: number; now: boolean }
@@ -96,11 +100,11 @@ export class ZooStock {
       }
       if (v && dist2(v.body.x, v.body.y, s.x, s.y) > s.leash ** 2) { w.registry.leaveSlot(v); s.veh = 0; s.readyAt = w.time + REPLACE_S; continue; }
       if (!v) s.veh = 0;
-      if (v && near > 300 * 300 && !v.seats.some((x) => x)) { removeVehicle(w, v, true); s.veh = 0; continue; }
+      if (v && near > GONE * GONE && !v.seats.some((x) => x)) { removeVehicle(w, v, true); s.veh = 0; continue; }
       if (s.veh) continue;
       const saved = w.registry.atSlot(s.key);
-      if (saved && near < 240 * 240) { const r = w.registry.show(saved); r.spot = -2; s.veh = r.id; s.now = false; continue; }
-      if (near < 240 * 240 && (s.now || near > 60 * 60) && w.time >= s.readyAt) {
+      if (saved && near < NEAR * NEAR) { const r = w.registry.show(saved); r.spot = -2; s.veh = r.id; s.now = false; continue; }
+      if (near < NEAR * NEAR && (s.now || near > 60 * 60) && w.time >= s.readyAt) {
         let blocked = false;
         w.vehiclesNear(s.x, s.y, 3, () => { blocked = true; });
         if (blocked && !s.now) continue;

@@ -9,6 +9,10 @@ export const CHANGELOG: ChangeEntry[] = [
     'Settings and the pause menu have a new Car radio row: the station a car\'s radio is on when you get in, or Off. Car\'s own, the default, keeps things as they were, with every car tuned to a station of its own.',
     'A car someone has already tuned keeps its station, so you hear what your friends are listening to. Your choice is kept on this device.',
   ] },
+  { id: 358, date: '2026-12-05', title: 'Traffic is there before you are', items: [
+    'Driving fast, the cars on the road ahead are already there. New traffic comes in farther down the street you\'re headed for, out of sight, so you meet it instead of watching it appear beside or behind you.',
+    'Parked cars, cars left on the street and the zoo\'s animals are already in place when you come within sight of them, even down a cross street you\'re passing.',
+  ] },
   { id: 357, date: '2026-12-05', title: 'Sellow: buy anything from your phone', items: [
     'Every apartment on Sellow now says which building it\'s in, which floor, and its number on the door, like "Apt 3A, 3rd floor, Marlowe Arms".',
     'Everything for sale on Sellow can be bought right in the app: homes, businesses, bars, clubs and shops, the ranch and the zoo. No more going to the door first.',

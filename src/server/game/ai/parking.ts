@@ -22,6 +22,8 @@ import type { Destination } from './commute';
 type CurbSpot = ParkSpot & { indexByLength?: Map<number, number> };
 const curbByStreet = new WeakMap<Segment, CurbSpot[]>();
 type Pose = { x: number; y: number; angle: number };
+/** nearestParking's rings (m), searched nearest first before the whole city. */
+const NEAREST_RINGS = [64, 128, 256, 512];
 
 export function vehicleBoxes(spec: VehicleSpec, pose: Pose, trailerAngle = pose.angle): Obb[] {
   const boxes = [{ x: pose.x, y: pose.y, angle: pose.angle, hl: spec.length/2, hw: spec.width/2 }];
@@ -50,16 +52,22 @@ function parkingIndex(w: World) {
 /** Try nearby spaces closest first. If none qualifies, retain the citywide
  *  fallback and resolve equal distances in the original map order. */
 export function nearestParking(w: World, x: number, y: number, accepts: (spot: ParkSpot, id: number) => boolean) {
-  const radius = 64, radius2 = radius * radius;
-  const near: { id: number; distance: number }[] = [];
   const spots = w.city.parking;
-  parkingIndex(w).query(x, y, radius, ({ id }) => {
-    const spot = spots[id];
-    const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
-    if (distance <= radius2) near.push({ id, distance });
-  });
-  near.sort((a, b) => a.distance - b.distance || a.id - b.id);
-  for (const { id } of near) if (accepts(spots[id], id)) return id;
+  // Nearest first, in widening rings (a car let go near a player finds every bay round it too near
+  // them to take), then the rest of the city: the same bay a scan of every one would find.
+  let inner = -1, radius2 = 0;
+  for (const radius of NEAREST_RINGS) {
+    radius2 = radius * radius;
+    const near: { id: number; distance: number }[] = [];
+    parkingIndex(w).query(x, y, radius, ({ id }) => {
+      const spot = spots[id];
+      const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
+      if (distance <= radius2 && distance > inner) near.push({ id, distance });
+    });
+    near.sort((a, b) => a.distance - b.distance || a.id - b.id);
+    for (const { id } of near) if (accepts(spots[id], id)) return id;
+    inner = radius2;
+  }
 
   let best = Infinity, found = -1;
   for (let id = 0; id < spots.length; id++) {
