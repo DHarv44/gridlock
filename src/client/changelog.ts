@@ -20,7 +20,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'In chase and first person, the ground ahead of you loads out to about 500 meters, nearest first, so the streets and lots you\'re looking down are drawn in the distance too.',
   ] },
   { id: 349, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
-    'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a dotted line along the streets from you to it, just like a car you\'ve called.',
+    'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a line of dots along the streets from you to it, the way a car you\'ve called shows. The dots and the green are easy to tell apart from a job\'s yellow dashed route.',
     'The pin and the line go away once it hands your order over, or if the order is refunded.',
   ] },
   { id: 348, date: '2026-12-05', title: 'The radar turns with you', items: [
