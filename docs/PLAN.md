@@ -543,8 +543,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Parts 1, 2 and 4 built (chore/smarter-tests): scripts/tests/manifest.mjs lists each CI check and the
   files it covers; scripts/test-all.mjs runs them (each in its own empty save folder, keeps going,
   annotates each failure from that run); CI plans the checks a push needs and splits them over up to
-  four jobs; every check runs nightly on staging and on rc-* tags. The coverage globs are hand-written:
-  widen one when a nightly run catches what a push missed.
+  four jobs; every check runs nightly on staging and on rc-* tags. There is no nightly run until
+  checks.yml reaches main (GitHub runs schedules only from the default branch), so from rc-2 on. The
+  coverage globs are hand-written: a file a room or the city reaches that no list names runs every
+  engine check, so a gap costs time, not coverage; widen a list when a nightly run catches what a push
+  missed.
 - **Continue's pane names the owner twice** (QA, 2026-12-04): "Back into Madison Zhang's game (code
   KACC), where Madison Zhang left off" reads better as "where you left off".
 - **Code review section 5, scripts and CI** (the integrator, 2026-12-04; docs/CODE-REVIEW.md §5, 3 must
