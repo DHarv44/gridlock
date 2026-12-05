@@ -71,6 +71,7 @@ for (const gang of gangs) {
     given++;
   }
 }
+check(gangs.every((g) => room.missions.jobsFrom(g).length > 0), `every booth's gang still has work to give (${gangs.map((g) => `${g} ${room.missions.jobsFrom(g).length}`).join(', ')})`);
 check(!unbriefed.length, `every job the booths' gangs give is briefed on the line (${given} calls; ${held} gang jobs not offered, nobody there can brief them)${unbriefed.length ? `: ${unbriefed.join(', ')}` : ''}`);
 room.missions.drop(a);
 answerBooth();

@@ -1,6 +1,6 @@
 // Missions: payphone offers, kill-frenzy crates, gang respect, per-player job progress.
 import { dist } from '../../../shared/math';
-import { CALLS, faction, GANGS, MENTOR_CALLER, MISSIONS, RESPECT, RULES, weaponIndex, YOU } from '../../../shared/packs';
+import { CALLS, faction, GANG_CALLERS, GANGS, MENTOR_CALLER, MISSIONS, RESPECT, RULES, weaponIndex, YOU } from '../../../shared/packs';
 import { type MissionInfo, Mode, PK, type S2C } from '../../../shared/protocol';
 import { type Booth, type CrateSpot, gangSpots } from '../../../shared/world/gangSpots';
 import type { MissionState, Pickup, Ped, Player } from '../entities';
@@ -99,10 +99,13 @@ export class Missions {
   }
 
   /** The jobs a gang gives (its own and any gang's, by MISSIONS index), less those nobody would
-   *  brief: by phone, a kind none of its callers has lines for; in person, one `who` has none for. */
+   *  brief: by phone, a kind none of its callers has lines for; in person, one `who` has none for.
+   *  A gang or speaker with no voice at all (a universe without calls) gives every job, unvoiced,
+   *  as ever. */
   jobsFrom(gang: string, who?: string): number[] {
-    return MISSIONS.flatMap((m, i) => (m.giver === gang || m.giver === 'gang')
-      && (who ? !!CALLS[who]?.[m.kind]?.length : !GANGS.includes(gang) || canBrief(gang, m.kind)) ? [i] : []);
+    const voiced = who ? !!CALLS[who] : GANGS.includes(gang) && !!GANG_CALLERS[gang]?.length;
+    const briefs = (kind: (typeof MISSIONS)[number]['kind']) => !voiced || (who ? !!CALLS[who]?.[kind]?.length : canBrief(gang, kind));
+    return MISSIONS.flatMap((m, i) => (m.giver === gang || m.giver === 'gang') && briefs(m.kind) ? [i] : []);
   }
 
   /** `via`: how the job was given, if by phone: the giver's voice briefs you down that line
