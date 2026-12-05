@@ -21,11 +21,15 @@ const { killPed } = await import('../src/server/game/combat/damage');
 const { pedFlags } = await import('../src/server/game/systems/snapshot');
 const { PF } = await import('../src/shared/protocol');
 const { setTask } = await import('../src/server/game/ai/tasks');
+const { deterministic } = await import('../src/server/game/determinism');
 type CampLife = import('../src/server/game/campLife').CampLife;
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
 
+// Walkers' detour searches and the residents' sweeps run on time budgets: fixed work per tick, so
+// the camp's people come and go the same way every run (game/determinism.ts), however busy the machine.
+deterministic();
 const room = new Room('CAMPS', RULES.citySeed);
 room.stop();
 const joined = room.join('Watcher', { send: () => {}, close: () => {} });
@@ -59,11 +63,19 @@ const solid = camps.flatMap((c) => c.props.map((p) => campSolid(c, p)).filter((s
 const blocked = (x: number, y: number, rad: number) => solid.some((s) => ('r' in s ? Math.hypot(x - s.x, y - s.y) < s.r + rad
   : x > s.x0 - rad && x < s.x1 + rad && y > s.y0 - rad && y < s.y1 + rad));
 check(camps.every((c) => c.spots.every((s) => !blocked(s.x, s.y, 0.4))), 'nothing on anyone\'s spot');
-check(camps.every((c) => c.spots.every((s) => {
-  // From the middle of the alley, straight out to the spot.
-  for (let t = 0; t <= 1; t += 0.1) { const x = r.axis === 'v' ? r.pos + (s.x - r.pos) * t : s.x, y = r.axis === 'v' ? s.y : r.pos + (s.y - r.pos) * t; if (blocked(x, y, 0.35)) return false; }
+// The way winding down each camp (world/campGround.ts): clear of everything solid (its things, the
+// viaduct's columns) from the street in to the far end, and on out to every spot.
+const clearLine = (p: { x: number; y: number }, q: { x: number; y: number }) => {
+  const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 0.2);
+  for (let i = 0; i <= n; i++) if (w.statics.resolveCircle({ x: p.x + (q.x - p.x) * i / n, y: p.y + (q.y - p.y) * i / n }, 0.35)) return false;
   return true;
-})), 'a clear way from the middle of the alley to each spot');
+};
+check(camps.every((c) => clearLine(c.mouth, c.way[0]) && c.way.every((q, i) => !i || clearLine(c.way[i - 1], q))), 'a clear way down each camp from the street');
+check(camps.every((c) => c.spots.every((s) => clearLine(s, c.way[s.join]))), 'and out from it to every spot');
+// Not two rows along the walls: some shelters stand well out in the alley.
+const shelters = camps.flatMap((c) => c.props.filter((p) => specOf(c, p).role === 'shelter'));
+const wellOut = shelters.filter((p) => Math.abs(across(p) - r.pos) + (r.axis === 'v' ? p.hx : p.hy) < r.width / 2 - 1.5);
+check(wellOut.length >= shelters.length * 0.25, `shelters out in the alley as well as by the walls (${wellOut.length} of ${shelters.length})`);
 check(camps.every((c) => { const sh = c.props.find((p) => specOf(c, p).solid && specOf(c, p).role === 'shelter'); return !sh || !!w.statics.resolveCircle({ x: sh.x, y: sh.y }, 0.3); }), 'shelters are solid');
 const kinds = new Map<string, number>();
 for (const c of camps) for (const p of c.props) kinds.set(specOf(c, p).id, (kinds.get(specOf(c, p).id) ?? 0) + 1);
@@ -153,9 +165,14 @@ if (out.length) {
   const [p] = out[0], due = hourBack(p);
   w.gameMinutes = due - 90;
   let t = 0;
-  while (t < 140 && !settled(p)) { tick(1); t++; }
-  const at = w.gameMinutes;
-  check(settled(p) && at <= due + 30, `resident ${p.id} is home by their hour (${Math.floor(at / 60)}:${String(Math.floor(at % 60)).padStart(2, '0')}, due ${Math.floor(due / 60)}:${String(due % 60).padStart(2, '0')})`);
+  const trail: string[] = [];
+  while (t < 140 && !settled(p)) {
+    tick(1); t++;
+    const ped = w.peds.get(pool.live(p)?.id ?? 0), s = life.rest(p)!;
+    if (t % 10 === 0) trail.push(ped ? `${t}s ${ped.ai?.task} ${activity(w, ped)} ${Math.hypot(ped.body.x - s.x, ped.body.y - s.y).toFixed(0)} m` : `${t}s unseen`);
+  }
+  const at = w.gameMinutes, home = settled(p) && at <= due + 30;
+  check(home, `resident ${p.id} is home by their hour (${Math.floor(at / 60)}:${String(Math.floor(at % 60)).padStart(2, '0')}, due ${Math.floor(due / 60)}:${String(due % 60).padStart(2, '0')})${home ? '' : ': ' + trail.join('; ')}`);
 } else check(false, 'someone out to walk home');
 
 // 5b. One out in the street off the alley's mouth sets off home when due, and keeps going all the
@@ -200,7 +217,11 @@ check(seen().every(([, ped]) => !ped), 'they\'re gone when nobody\'s near');
 me.body.x -= r.axis === 'v' ? 600 : 0; me.body.y -= r.axis === 'v' ? 0 : 600;
 tick(3);
 const again = seen();
-check(again.every(([, ped]) => !!ped), 'and back at their spots when someone comes');
+const missing = again.filter(([, ped]) => !ped).map(([p]) => {
+  const s = life.spot(p)!, live = pool.live(p);
+  return `${p.id}${live ? ` (live ${live.id}, not in the world)` : ''}${w.statics.resolveCircle({ x: s.x, y: s.y }, 0.4) ? ' spot blocked' : ''}`;
+});
+check(!missing.length, `and back at their spots when someone comes${missing.length ? `: ${missing.join(', ')} missing, ${w.peds.size} peds` : ''}`);
 const bound = [...w.peds.values()].filter((p) => p.resident && mine.includes(p.resident));
 check(bound.length === mine.length, `each of them once (${bound.length})`);
 

@@ -26,8 +26,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'Every app opens at the top of its list, and a Sellow listing opens at the top of its page.',
   ] },
   { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
-    'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
-    'Carts, bags, crates and spare mattresses are piled between the shelters and spill out between the spots, and more bottles lie around. There\'s still a clear way down the middle of the alley.',
+    'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, spaced unevenly in clumps and gaps, some by the walls and some scattered out into the alley instead of two neat rows.',
+    'Carts, bags, crates and spare mattresses are heaped wherever there\'s room, often in little clusters, and more bottles lie around.',
+    'A winding path through each camp always stays clear, and every spot has a clear way out to it, so the people living there never get stuck coming home or heading out.',
   ] },
   { id: 343, date: '2026-12-04', title: 'Dropped gear stays bought', items: [
     'Something you bought is still yours for good after you drop it and pick it back up. Before, dropping a bought gun or item turned it into a found one, so a death or a bust could take it.',

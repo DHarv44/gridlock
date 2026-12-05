@@ -34,6 +34,10 @@ const NIGHT = [22 * 60, 6 * 60];
 
 type State = 'home' | 'leaving' | 'out' | 'returning';
 
+/** A camp's way (world/camps.ts) from its street end in to where `spot`'s leg leaves it: kept
+ *  clear, so walked by its bends rather than straight across the camp. */
+const wayIn = (camp: Camp, spot: Camp['spots'][number]) => camp.way.slice(0, spot.join + 1).map((q) => ({ ...q }));
+
 const hash = (n: number) => { let h = Math.imul(n ^ 0x2c1b3c6d, 0x297a2d39); h ^= h >>> 15; return (Math.imul(h, 0x85ebca6b) ^ (h >>> 13)) >>> 0; };
 const within = (m: number, from: number, to: number) => ((m - from + 1440) % 1440) < ((to - from + 1440) % 1440);
 
@@ -132,9 +136,9 @@ export class CampLife {
           // their spot when someone next comes by (keep).
           if (this.inCamp(r, minutes) && !inSight(w, p.body.x, p.body.y)) this.release(p);
         } else {
-          // Time to go back: down the streets to the camp's alley, and along it to their spot.
+          // Time to go back: down the streets to the camp's alley, and along its way to their spot.
           p.ai!.post = null;
-          p.commute = { ...footDestination(w, camp.lot), entrance: { x: spot.x, y: spot.y } };
+          p.commute = { ...footDestination(w, camp.lot), via: wayIn(camp, spot), entrance: { x: spot.x, y: spot.y } };
           p.arrivedAt = undefined;
           setTask(p, 'wander');
           this.state.set(p, 'returning');
@@ -144,8 +148,8 @@ export class CampLife {
       // Back early (a walk's worth before their hour): they stay.
       if (state === 'home' && this.inCamp(r, (minutes + LEAD_MAX) % 1440)) continue;
       if (state === 'home') {
-        // Out for the day: up the alley to the street first.
-        p.ai!.post = { x: camp.mouth.x, y: camp.mouth.y, angle: 0, doing: CAMPS[camp.kind].says.leaving };
+        // Out for the day: up the alley's way to the street first.
+        p.ai!.post = { x: camp.mouth.x, y: camp.mouth.y, angle: 0, doing: CAMPS[camp.kind].says.leaving, via: [spot, ...wayIn(camp, spot).reverse()] };
         setTask(p, 'stand');
         this.state.set(p, 'leaving');
       } else if (state === 'returning' || (state === 'leaving' && Math.hypot(p.body.x - camp.mouth.x, p.body.y - camp.mouth.y) < 1.5)) {
@@ -224,7 +228,7 @@ export class CampLife {
         const late = this.away.delete(r);
         if (late && w.nearestPlayerDist2(spot.x, spot.y) < SEEN * SEEN && inSight(w, spot.x, spot.y)) {
           const p = this.bring(r, camp.mouth.x, camp.mouth.y, spot.angle);
-          p.ai!.post = { x: spot.x, y: spot.y, angle: spot.angle, doing: CAMPS[camp.kind].says.returning };
+          p.ai!.post = { x: spot.x, y: spot.y, angle: spot.angle, doing: CAMPS[camp.kind].says.returning, via: wayIn(camp, spot) };
           setTask(p, 'stand');
           this.state.set(p, 'returning');
         } else { const at = this.rest(r)!; this.settle(this.bring(r, at.x, at.y, at.angle), r); }
