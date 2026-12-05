@@ -1,6 +1,7 @@
 // How fast the front screen comes up (docs/PLAN.md "Performance pass"): loads it in this machine's
 // own Chrome (or Edge), headless, over the DevTools protocol (no packages), cold (cache and storage
 // cleared) and then warm, and prints the front end's load marks (lobby.ts, front/backdrop.ts):
+//   unload    when the page before it finished unloading (0: each load starts from a settled about:blank)
 //   paint     first contentful paint
 //   menu      the menu column drawn (front:menu)
 //   ready     interactive: the first moment after the menu with a clear second (no task over 50 ms)
@@ -85,6 +86,7 @@ const MEASURE = `(async () => {
     blocking: long.filter(([s]) => s < city).reduce((n, [, d]) => n + Math.max(0, d - 50), 0), longest: Math.max(0, ...long.map(([, d]) => d)),
     js: kb(res, /\\.js$/), glb: kb(res, /\\.glb$/), audio: kb(res, /\\.(ogg|m4a|mp3|wav)$/), fonts: kb(res, /\\.woff2?$/), css: kb(res, /\\.css$/),
     files: res.length, fetched: net.length,
+    unload: performance.getEntriesByType('navigation')[0]?.unloadEventEnd ?? NaN,
     steps: [...performance.getEntriesByType('measure').map((m) => m.name + ' ' + Math.round(m.duration)),
       ...(${!!process.env.LONG} ? long.filter(([, d]) => d > 100).map(([s, d]) => 'task@' + Math.round(s) + ' ' + Math.round(d)) : [])].join(', '),
   };
@@ -95,14 +97,23 @@ async function load(cold: boolean): Promise<Record<string, number>> {
     await send('Network.clearBrowserCache');
     await send('Storage.clearDataForOrigin', { origin: new URL(url).origin, storageTypes: 'all' });
   }
-  const loaded = new Promise<void>((r) => events.push((m) => { if (m.method === 'Page.loadEventFired') r(); }));
-  await send('Page.navigate', { url });
-  await loaded;
-  events.length = 0;
+  // Through a settled blank page first: leaving the last load straight for the next one (its city
+  // still building, the game chunk still evaluating) put up to ~400 ms of its unload into this
+  // load's menu time.
+  await go('about:blank');
+  await sleep(500);
+  await go(url);
   return evaluate(MEASURE);
 }
 
-const cols = ['paint', 'menu', 'ready', 'models', 'city', 'blocking', 'longest', 'js', 'glb', 'audio', 'fonts', 'css', 'files', 'fetched'];
+async function go(to: string): Promise<void> {
+  const loaded = new Promise<void>((r) => events.push((m) => { if (m.method === 'Page.loadEventFired') r(); }));
+  await send('Page.navigate', { url: to });
+  await loaded;
+  events.length = 0;
+}
+
+const cols = ['unload', 'paint', 'menu', 'ready', 'models', 'city', 'blocking', 'longest', 'js', 'glb', 'audio', 'fonts', 'css', 'files', 'fetched'];
 // Any performance.measure the page made (timing a step while looking into it) follows its row.
 const row = (name: string, r: Record<string, number>) => console.log(name.padEnd(8) + cols.map((c) => String(Math.round(r[c])).padStart(9)).join('') +
   ((r as unknown as { steps?: string }).steps ? '\n         ' + (r as unknown as { steps: string }).steps : ''));
