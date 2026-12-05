@@ -15,6 +15,7 @@ import type { DriveState, Vehicle } from '../entities';
 import type { World } from '../world';
 import { exitClear, occupiesRoad } from './junctions';
 import { findRoute, laneOf, type LanePoints } from './route';
+import { aiNow } from '../determinism';
 
 interface Move { speed: number; steer: number; duration?: number }
 interface LaneSection { x: number; y: number; hx: number; hy: number; length: number }
@@ -304,14 +305,14 @@ function planMoveSlice(w: World, v: Vehicle, e: Maneuver, nearby: Traffic, budge
   }
   // A moving flatbed needs a short search from its current velocity. Once stopped
   // it can exhaust the larger search over multiple ticks without losing its turning arc.
-  const deadline = performance.now() + (budgetMs ?? (movingPickup ? Infinity : 4));
+  const deadline = aiNow() + (budgetMs ?? (movingPickup ? Infinity : 4));
   do {
     const result = search.moves.next(nearby);
     if (result.done) {
       parkingSearches.delete(e);
       return result.value;
     }
-  } while (performance.now() < deadline);
+  } while (aiNow() < deadline);
 }
 
 const retreatSteps = new WeakMap<{x:number; y:number; angle:number}, Maneuver>();
@@ -1482,10 +1483,10 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
     // Cheap rejected lanes can share this slice. Spending a whole tick between
     // them changes the gap in traffic that the next candidate is trying to use.
     const nearby = surroundings(w, truck);
-    const deadline = performance.now() + 4;
+    const deadline = aiNow() + 4;
     do {
       const candidate = search.options[search.index];
-      const plan = planMoveSlice(w, truck, candidate, nearby, deadline - performance.now());
+      const plan = planMoveSlice(w, truck, candidate, nearby, deadline - aiNow());
       if (!plan) break;
       if (plan.length) {
         candidate.plan = plan;
@@ -1494,7 +1495,7 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
         break;
       }
       search.index++;
-    } while (search.index < search.options.length && performance.now() < deadline);
+    } while (search.index < search.options.length && aiNow() < deadline);
     if (!state.step) {
       waitForPass(truck);
       reserveSwing(w, truck, search.options[0]);
