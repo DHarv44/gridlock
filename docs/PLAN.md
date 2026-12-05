@@ -455,6 +455,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
   fade or arrow at the column's bottom when it overflows, or tighter builder rows at max-height 880.
 - **A Bayhaven word in an engine comment** (QA, 2026-12-04, from camps-look): ai/commute.ts:56 says
   "A camp under the L"; make it "A camp (world/camps.ts)".
+- **Save capture tick on an aged room** (the perf agent, 2026-12-04, after saves-off-tick): the
+  capture (roomSaver begin, room.ts:943) is now the worst save tick, 23 ms on an 8-day room. Encode
+  the rest in slices too and copy the census in slices: about 23 → 5 ms.
+- **The hourly hitch is now Activities and Population** (the perf agent, 2026-12-04): with saves off
+  the tick, the hourly spikes are Activities (up to 128 ms) and Population (86 ms) on a fresh room.
+  Needs its own profile first.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
