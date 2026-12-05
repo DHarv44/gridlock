@@ -17,22 +17,19 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** stand by for QA and the tester on fixes/compass-orders d834f7be; fix only what
+- **Worker A:** (server-safety-net passed and is merging.) Stand by for QA and the tester on fixes/compass-orders d834f7be; fix only what
   comes back. Nothing else until sprint 2.
-- **Worker B:** stand by for the tester and QA on perf/saves-off-tick 70942c55; fix only what
-  comes back. Nothing else until sprint 2.
+- **Worker B:** saves-off-tick passed and is merging. Stand by; nothing else until sprint 2.
 - **Artist:** perf/street-props: bring eye-level CPU and GPU to or below its parent 1f4728a5
   (leads: BatchedMesh walks every instance per pass; check cullDetail). Not in rc-1.
-- **Tester:** (done: saves-off-tick 70942c55 PASS.) 2. fixes/server-safety-net 8f4be5f7 (happy path, server-edges.ts).
-  3. fixes/compass-orders d834f7be (death, bust, compass vs badge distance, an unreachable
+- **Tester:** (done: saves-off-tick and server-safety-net PASS.) 3. fixes/compass-orders d834f7be (death, bust, compass vs badge distance, an unreachable
   order refunds). 4. Staging check of the camps (#331, #332). 5. The rc-1 pass when tagged.
-- **QA:** 1. perf/saves-off-tick 70942c55 NOW (the tester passed it; Large). 2. The rc-1 whole-build review
-  when tagged.
+- **QA:** (done: saves-off-tick CODE OK.) 1. The rc-1 whole-build review when tagged.
 - **Performance:** 1. Both guards on rc-1 when tagged (save capture tick 33 ms; if 33–40 on a
   busy machine, rerun once on a quiet one and report both). 2. The street-props A/B when the
   artist sends READY.
-- **Integrator:** 1. On MERGE: perf/saves-off-tick, then perf/tools-yield ab69619c, then
-  fixes/server-safety-net (QA's 4 merge points); put persistence.ts back into npm test.
+- **Integrator:** 1. MERGE NOW, in order: perf/saves-off-tick 70942c55, perf/tools-yield ab69619c,
+  fixes/server-safety-net 8f4be5f7 (QA's merge points a–g); put persistence.ts back into npm test.
   fixes/compass-orders takes PROTOCOL 50. 2. Tag rc-1 when the coordinator says. 3. Between
   merges: the code review (universes area).
 
@@ -69,8 +66,8 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | d834f7be: QA CODE OK on every delta. Waiting on the tester's re-check (death, bust, distance, an unreachable order). PROTOCOL 50 at merge |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | Done #329 (f416ba6d). Tester STAGING OK; QA's look folds into the rc-1 review |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels; now also holds the save-wipe fix | Worker B | 70942c55: tester PASS (nothing lost on quit, Ctrl+C, double Ctrl+C, kill, `npm start`; a cut save opens from .bak and the damaged file is kept; mid-game hires get homes) and perf PASS. QA reads the code now (Large). Gates rc-1 |
-| Server safety net (fixes/server-safety-net) | The user approved it before rc-1: one bad message, address or console word can crash the server or a room (code review 1a) | Worker A | READY 8f4be5f7. QA CODE OK; perf PASS (tick CPU +0.15 ms, worst ticks flat). Waiting on the tester. Merges after saves-off-tick and tools-yield (QA's 4 merge points). Gates rc-1 |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels; now also holds the save-wipe fix | Worker B | 70942c55: tester PASS, QA CODE OK, perf PASS. MERGE sent (then tools-yield). Gates rc-1 |
+| Server safety net (fixes/server-safety-net) | The user approved it before rc-1: one bad message, address or console word can crash the server or a room (code review 1a) | Worker A | 8f4be5f7: QA CODE OK, perf PASS, tester PASS. MERGE sent, after saves-off-tick and tools-yield (QA's merge points a–g). Gates rc-1 |
 | Perf guard yields between ticks (perf/tools-yield) | rc-1's guard run gave invalid save numbers: the async save never landed | Performance | READY ab69619c. Merges right after saves-off-tick (on today's staging it rightly fails at 55 ms). saves-off-tick 70942c55 passes at 31.5–31.8 ms against 33; limit kept at 33 |
 | Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | QA PASS but perf A/B FAIL on 7d1f3cd: eye level still +1.3 ms CPU / +0.9 ms GPU vs its parent (half the old cost). Back to the artist (BatchedMesh walks every instance per pass; check cullDetail). No longer in rc-1; if not solved by the tag, moves to sprint 2. Draw-distance limits merged separately (perf/limits-draw-distance) |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |

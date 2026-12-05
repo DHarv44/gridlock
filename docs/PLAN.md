@@ -456,6 +456,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Save capture tick on an aged room** (the perf agent, 2026-12-04, after saves-off-tick): the
   capture (roomSaver begin, room.ts:943) is now the worst save tick, 23–29 ms on an 8-day room (a729a856). Encode
   the rest in slices too and copy the census in slices: about 23 → 5 ms.
+- **Saves follow-ups** (QA, 2026-12-04, from saves-off-tick): residentNow copies r.job but not r.side,
+  so a second job's change during encoding can mix moments (rare, harmless); setHabits/setOutings walk
+  all ~6,200 residents and spots(city) runs on each mid-game newcomer hire, on the tick; commitSave
+  doesn't fsync the directory after the renames (.bak covers it).
 - **The hourly hitch is now Activities and Population** (the perf agent, 2026-12-04): with saves off
   the tick, the hourly spikes are Activities (up to 128 ms) and Population (86 ms) on a fresh room.
   Needs its own profile first.
@@ -515,6 +519,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **A play link to a saved room that isn't open shows a black screen** (tester, 2026-12-04,
   pre-existing): "No room called X." goes to the hidden #fr-error; show it on the title or reopen
   the room as Continue does.
+- **Sellow lists homes that aren't for sale** (tester, 2026-12-04, not yet checked on staging): buying
+  home:2490 or home:2523 answers "That home isn't for sale."
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
@@ -535,7 +541,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
   "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
   keydown and blur. Check input.isConnected before remove().
-- **Rejoining hands out the starter kit again** (tester, 2026-12-04, pre-existing; sprint 2,
+- **Rejoining hands out the starter kit again** (tester, 2026-12-04, pre-existing; confirmed again on
+  the safety-net branch: every join adds 60 pistol rounds, 645 → 705 → 765 → 825, and the save keeps
+  them; equipStart runs on every join (room.ts:370); sprint 2,
   high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
   keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
   profiles or to players with no sidearm.
