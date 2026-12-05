@@ -75,8 +75,15 @@ export class PlayerMarkers {
     }
     for (const [key, who] of groups) {
       const p = who[0], at = f.at(p);
-      const pin = screenPin(camera, at.x, at.y, eyes ? at.h + HEAD_M : 0);
+      let pin = screenPin(camera, at.x, at.y, eyes ? at.h + HEAD_M : 0);
       if (!pin.edge && !eyes) continue; // on screen from above: the world tag shows them
+      // Their head out of view at eye level: which way to turn is told from their body (near the
+      // camera's height; close by, a head above the camera would point up); with their body in view,
+      // the marker stays over them, held inside the top edge.
+      if (eyes && pin.edge) {
+        const body = screenPin(camera, at.x, at.y, at.h + 1);
+        pin = body.edge ? body : { x: body.x, y: pin.edge === 't' ? INSET + 20 : body.y, angle: Math.PI / 2, edge: null };
+      }
       const it = who.some((q) => q.id === f.it), follow = who.some((q) => q.id === f.follow);
       const m = this.marks.get(key) ?? this.make(key);
       const text = `${it ? 'IT · ' : ''}${who.map((q) => q.name).join(', ')}`;
