@@ -13,7 +13,7 @@ import { inSight, SIGHT, seenFrom } from './sightLines';
 /** Faster than this (m/s) the world streams in ahead: round a point LEAD seconds down the road, at
  *  most LEAD_MAX (m) out. What's seen is looked for from the way there too, at these seconds (a
  *  view through a gap off to the side opens before they're beside it). */
-const FAST = 12, LEAD = 4, LEAD_MAX = 150, LOOKS = [1, 2];
+const FAST = 12, LEAD = 4, LEAD_MAX = 150, LOOKS = [2];
 /** What a player can see down the street is made out to LOAD_IN (m: past what's sent, by more than
  *  a fast car covers between two passes) and kept till LET_GO. */
 export const LOAD_IN = SIGHT + 25, LET_GO = SIGHT + 55;

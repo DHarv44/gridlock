@@ -402,9 +402,9 @@ export class Population {
     const fringe: [number, number][] = [];
     for (const [si, vid] of this.spotState) {
       const d = distances.get(si), bay = w.city.parking[si];
-      // Past the despawn ring only while a player sees it down the street; behind a fast driver,
-      // out of sight, sooner (streamIn.ts).
-      if (d === undefined || watch.behind(bay.x, bay.y) || (d > RULES.despawnRadius ** 2 && !watch.seen(bay.x, bay.y, LET_GO))) release(si, vid);
+      // A car in it: past the despawn ring only while a player sees it down the street; behind a
+      // fast driver, out of sight, sooner (streamIn.ts). (One rolled empty has nothing to see.)
+      if (d === undefined || (vid && (watch.behind(bay.x, bay.y) || (d > RULES.despawnRadius ** 2 && !watch.seen(bay.x, bay.y, LET_GO))))) release(si, vid);
       else if (vid && d > preload ** 2) {
         const v = w.vehicles.get(vid);
         if (v?.spot === si && !v.seats.some(Boolean) && !v.persistent && !v.owner) fringe.push([si, vid]);
@@ -425,13 +425,26 @@ export class Population {
     for (const [si, d] of nearby) {
       const s = w.city.parking[si];
       this.watched.add(si);
-      // Past the preload ring, only what a player can see down the street (and isn't made yet).
-      if (d > preload ** 2 && (this.spotState.has(si) || !watch.seen(s.x, s.y))) continue;
-      if (watch.behind(s.x, s.y)) continue;
+      const far = d > preload ** 2;
+      if (far && this.spotState.has(si)) continue;
       const slot = 'parking:' + si;
       const saved = w.registry.atSlot(slot);
+      if (saved && saved.slot !== slot) continue; // Secondary space of a large vehicle.
+      if (!saved) {
+        // Nothing to make here, seen or not: decided without looking.
+        if (impoundAt(w.city, s.lot)) continue;
+        if (this.parking && !w.registry.dealerAt(s.x, s.y)) continue;
+        if (this.spotState.has(si)) continue;
+        const z = ZONES[s.zone < 0 ? 0 : s.zone];
+        const chance = s.lot !== undefined ? 0.3 : z.parkedDensity * 0.16;
+        // A persistent car should not accumulate in every bay as players revisit the block.
+        const parkingRoll = new Rng(w.seed ^ Math.imul(si + 1, 0x85ebca6b));
+        if (!parkingRoll.chance(chance)) { this.spotState.set(si, 0); continue; }
+      }
+      // Past the preload ring, only what a player can see down the street; never behind a fast
+      // driver (streamIn.ts).
+      if ((far && !watch.seen(s.x, s.y)) || watch.behind(s.x, s.y)) continue;
       if (saved) {
-        if (saved.slot !== slot) continue; // Secondary space of a large vehicle.
         const spec = VEHICLES[vehicleIndex(saved.model)];
         const live = w.registry.liveVehicle(saved.vin);
         if (!live && inView(si)) continue;
@@ -449,18 +462,11 @@ export class Population {
         if (!live && this.restoringParked && ++restored >= 16) return;
         continue;
       }
-      if (impoundAt(w.city, s.lot)) continue;
-      if (this.parking && !w.registry.dealerAt(s.x, s.y)) continue;
-      if (this.spotState.has(si)) continue;
       if (w.nearestPlayerDist2(s.x, s.y) < 70 * 70) continue; // don't pop in view
       let occupied = false;
       w.vehiclesNear(s.x, s.y, 3, () => { occupied = true; });
       if (occupied) continue;
       const z = ZONES[s.zone < 0 ? 0 : s.zone];
-      const chance = s.lot !== undefined ? 0.3 : z.parkedDensity * 0.16;
-      // A persistent car should not accumulate in every bay as players revisit the block.
-      const parkingRoll = new Rng(w.seed ^ Math.imul(si + 1, 0x85ebca6b));
-      if (!parkingRoll.chance(chance)) { this.spotState.set(si, 0); continue; }
       if (inView(si)) continue;
       if (!roomForCar()) continue;
       const type = vehicleIndex(w.rng.weighted(z.parked).id);
