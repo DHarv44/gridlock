@@ -615,6 +615,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   rounded body forms without asking.
 - **Grenade throwing needs to be better** (the user's ask, 2026-12-04): part of the on-foot combat pass in
   sprint 3; the tester's assessment lists what's wrong first.
+- **Walk styles** (the user's ask, 2026-12-04): players choose how their character walks, about ten styles,
+  and the character builder shows the walk as you pick it: some normal (casual, brisk, relaxed), some
+  street (a gangster swagger, a slow roll), some silly (a strut, a waddle, a bounce), and a limp. Walk and
+  run cycles both follow the style; it's part of the saved character and other players see it. Styles
+  are pack nouns (a list of gait parameters), the engine poses them.
 - **Zoom in and out in the chase view** (the user's ask, 2026-12-04): the third-person camera's distance
   can be zoomed in and out (mouse wheel, a pad equivalent), within sensible limits, remembered per device.
   While the phone is open the wheel scrolls the phone instead.
