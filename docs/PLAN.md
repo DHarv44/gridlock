@@ -540,15 +540,24 @@ item reports before-and-after numbers measured the same way. The tester checks n
   failed, and the per-script rerun reproduced nothing, so no script is named. Annotate from the first run. Worker A's option: a test-only deterministic mode (fixed work
   counts instead of the wall-clock budgets, think timers from w.rng), set only by scripts; the perf
   agent should look at it. burnout.ts and stalker.ts were made deterministic on an empty street (b46cee75).
+  Parts 1, 2 and 4 built (chore/smarter-tests): scripts/tests/manifest.mjs lists each CI check and the
+  files it covers; scripts/test-all.mjs runs them (each in its own empty save folder, keeps going,
+  annotates each failure from that run); CI plans the checks a push needs and splits them over up to
+  four jobs; every check runs nightly on staging and on rc-* tags. There is no nightly run until
+  checks.yml reaches main (GitHub runs schedules only from the default branch), so from rc-2 on. The
+  coverage globs are hand-written: a file a room or the city reaches that no list names runs every
+  engine check, so a gap costs time, not coverage; widen a list when a nightly run catches what a push
+  missed.
 - **Continue's pane names the owner twice** (QA, 2026-12-04): "Back into Madison Zhang's game (code
   KACC), where Madison Zhang left off" reads better as "where you left off".
 - **Code review section 5, scripts and CI** (the integrator, 2026-12-04; docs/CODE-REVIEW.md §5, 3 must
   / 20 should / 10 nice): (1) service-shifts.ts runs its handoff block only in Bayhaven, and CI runs only
   redrock, so shift handoff, relief and the recovery operator's return have no CI coverage. (2) bums.ts:
-  flagsOf returns -1 for a missing row, so "he's peeing" passes even when the bum is absent. (3) smoke.ts
-  and 8 other scripts import Room before setting GRIDLOCK_DATA, so `npm run smoke` writes room-SMKE.json
-  into the real ./data (4 CI scripts read ./data the same way). Also: the check helper is copied 106 times
-  with no shared harness. Fold into Smarter tests.
+  flagsOf returns -1 for a missing row, so "he's peeing" passes even when the bum is absent. (3) Fixed
+  (chore/smarter-tests): persist.ts reads GRIDLOCK_DATA on each save, so scripts that set it after their
+  static imports (smoke.ts and 12 others) no longer touch the real ./data, and the runner gives every
+  check its own empty save folder. Also: the check helper is copied 106 times with no shared harness.
+  Fold into Smarter tests.
 - **What's new detail can't be scrolled with a controller** (Worker A, 2026-12-04): fixes/rc1-front made the
   detail pane scroll with the mouse wheel only; a pad player can't reach long entries' last lines.
 - **Hospital ambulance parks across the front door** (tester, 2026-12-04): a player who respawns inside and
@@ -639,8 +648,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Blender dumpster model.
   - City stats checks: 6 buildings with no street front, and the dead end at 639,1499.
   - Failing checks (semi-recovery and stolen-vehicles were fixed in changelog 319). CI on staging
-    6e936068 (run 47452766680) found six that fail. They are out of `npm test` until fixed, so CI
-    stays green; put each one back in package.json's `test` list in the change that fixes it.
+    6e936068 (run 47452766680) found six that fail. They are parked (`skip`) in
+    scripts/tests/manifest.mjs until fixed, so CI stays green; remove the `skip` in the change that
+    fixes each one.
     (persistence.ts was fixed by perf/saves-off-tick, changelog 333, and is back in `npm test`.)
     - scripts/burnout.ts and scripts/stalker.ts: deterministic now (5234ee4c); left out of
       every-push CI by the user's call; they join the AI set when the smarter-tests plan lands.
