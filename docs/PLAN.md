@@ -610,6 +610,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **Minimap turns with the player** (the user's ask, 2026-12-04): by default the minimap rotates as the
+  player changes direction (heading up). Add a setting to switch it back to a fixed north-up map. The full
+  map stays as it is unless the user says otherwise.
 - **Street races across the city** (the user's ask, 2026-12-04; backlog, not sprint 3): race routes laid
   through the city's streets, with start points scattered all over town, in the open-world style of big
   crime sandboxes. A player starts a race and invites the others; whoever accepts is brought to the start
