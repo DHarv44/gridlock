@@ -26,7 +26,7 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   players made for the chase and first-person views (readable at eye level and at range, no ground rings);
   click a player on the map to set a waypoint that follows them. 2. feature/minimap-heading (Small): the
   minimap turns with the player by default (heading up), with a setting for north-up. 3. feature/player-revive (Medium/Large; a short plan to the coordinator
-  first): any player can revive another player, crewed or not. 4. feature/swifty-tracking (Small): a Swifty order shows its robot on the map and radar with the dotted route to you, like a vehicle delivery. 5. (done) fixes/bought-flag (Small): a dropped
+  first): any player can revive another player, crewed or not. 4. feature/swifty-tracking (Small): a Swifty order shows its robot on the map and radar with the dotted route to you, like a vehicle delivery. 5. feature/sellow-pass (Medium): apartment listings show building, floor and unit; every listing can be bought from the phone; an obvious path to buy an apartment; Sellow listing homes not for sale. 6. (done) fixes/bought-flag (Small): a dropped
   bought item keeps "bought" when picked back up; check whether it's real first. Fold in the Swiftbox
   "pockets are full" wording ("you don't have room for it").
 - **Artist:** 1. feature/messy-camps (Small): camps scattered and messy, nothing lined up (tents and tarps at
@@ -66,6 +66,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Zoom in and out in the chase view | The user put it in this sprint | Worker A | Queued after the bar games fixes |
 | First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | Queued after chase-zoom |
 | Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | Queued after revive |
+| Sellow: floor shown, buy anything from the phone, an obvious way to buy an apartment | The user put it in this sprint | Worker B | Queued after Swifty tracking |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 
