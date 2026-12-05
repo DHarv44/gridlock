@@ -52,9 +52,9 @@ export function dartsBar(i: ScreenIn): TableScreen {
   const { v, you, send } = i, b = v.bar!;
   dartsSync(v.darts, b, send);
   const base = {
-    title: i.title, sub: `${b.variant ?? 'Darts'}${b.practice ? ' · practice' : ` · ${$(b.stake)} each`}${b.pot ? ` · pot ${$(b.pot)}` : ''}${turnClock(b)}`,
+    title: i.title, sub: `${b.variant ?? 'Darts'}${b.practice ? ' · practice' : ` · ${$(b.stake)} each`}${b.pot ? ` · pot ${$(b.pot)}` : ''}`,
     money: cashLine(you), cash: you.cash, log: v.log, felt: DARTS_FELT,
-    ...stepAwayText(b),
+    ...stepAwayText(b), ...turnClock(b),
   };
   const can = you.cash + you.bank, n = b.names.length;
   if (b.waiting) {

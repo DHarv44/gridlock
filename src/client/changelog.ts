@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Step away from a game and come back', items: [
+    'At pool, darts and shuffleboard, walking away mid-match no longer forfeits it. Your seat is held: come back to the table and choose Sit back down to play on, or Forfeit if you\'re done.',
+    'Every turn now has a one-minute clock, shown at the top of the table. A turn that runs out is passed over, not the match. Miss three turns in a row and you forfeit.',
+    'At poker and blackjack, stepping away mid-hand holds your seat and your cards too. While you\'re away, a move that runs out of time is played for you (check or fold, stand). Miss three in a row and you\'re cashed out.',
+  ] },
   { id: 342, date: '2026-12-04', title: 'Front doors open inward', items: [
     'A building\'s front door now always opens into the building. Before, when someone walked out, two big wooden doors could swing out through the wall beside the front door.',
   ] },

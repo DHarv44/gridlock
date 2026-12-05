@@ -38,6 +38,9 @@ export interface TableScreen {
   leaveWarn?: string;
   /** The leave button's words, if not "Leave table" (a jukebox: you only step away). */
   leaveText?: string;
+  /** A turn on the clock, after the line under the title: whose, and when it runs out (this page's
+   *  clock, performance.now()); it counts itself down (hud/tableRoom.ts). */
+  until?: { who: string; at: number };
   /** Run on the screen's own clock, four times a second (a slot machine's auto-spin). */
   tick?: () => void;
   /** The felt takes the keys and the pad itself (an arcade game being played): the box doesn't

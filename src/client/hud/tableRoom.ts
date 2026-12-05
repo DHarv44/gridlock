@@ -181,7 +181,8 @@ export class TableRoom {
     const moves = s.bar ? s.bar.map((b, i) => btn(b, 'tr-act', `bar/${i}`)).join('') : s.primary ? btn(s.primary, `tr-act tone-${s.primary.tone ?? 'go'}`, 'primary') : '';
     const side = `<div class="tr-aux">${s.groups.filter((g) => !g.size).map(group).join('')}</div>
       <div class="tr-main"><div class="tr-bar">${moves}</div>${s.groups.filter((g) => g.size).map(group).join('')}</div>`;
-    const top = `<div class="tr-title"><h2>${esc(s.title)}</h2><span>${esc(s.sub)}</span></div><div class="tr-money">${esc(s.money)}</div>
+    const until = s.until ? ` · ${esc(s.until.who)} <b data-until="${Math.round(s.until.at)}"></b>` : '';
+    const top = `<div class="tr-title"><h2>${esc(s.title)}</h2><span>${esc(s.sub)}${until}</span></div><div class="tr-money">${esc(s.money)}</div>
       ${btn({ text: armed ? `${s.leaveWarn}. Again to leave` : s.leaveText ?? 'Leave table', act: () => this.tryLeave(s.leaveWarn) }, `tr-leave${armed ? ' armed' : ''}`, 'leave')}`;
     const feltEl = this.root.querySelector('.tr-felt')!;
     if (s.felt !== this.felt && !this.pressing) {
@@ -190,17 +191,18 @@ export class TableRoom {
       this.felt = s.felt; feltEl.innerHTML = s.felt;
       for (const e of feltEl.querySelectorAll<HTMLElement>('[data-scroll]')) [e.scrollTop, e.scrollLeft] = kept.get(e.dataset.scroll!) ?? [0, 0];
     }
-    // A clock counting down (`data-until`, on this page's clock): kept running here, so the felt
-    // itself doesn't change every second (and its animations don't start over).
-    for (const e of feltEl.querySelectorAll<HTMLElement>('[data-until]')) {
-      const left = Math.max(0, Math.ceil((Number(e.dataset.until) - performance.now()) / 1000));
-      const text = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-      if (e.textContent !== text) e.textContent = text;
-    }
     // (Not while a dropdown's open: redrawing would shut it.)
     const picking = document.activeElement instanceof HTMLSelectElement && this.root.contains(document.activeElement);
     if (side !== this.side && !this.dragging && !picking) { this.side = side; this.root.querySelector('.tr-side')!.innerHTML = side; }
     if (top !== this.top) { this.top = top; this.root.querySelector('.tr-top')!.innerHTML = top; }
+    // A clock counting down (`data-until`, on this page's clock, on the felt or the turn's along the
+    // top): kept running here, so the felt and the top's buttons aren't redrawn every second (the
+    // felt's animations don't start over, and a click on them lands).
+    for (const e of this.root.querySelectorAll<HTMLElement>('[data-until]')) {
+      const left = Math.max(0, Math.ceil((Number(e.dataset.until) - performance.now()) / 1000));
+      const text = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (e.textContent !== text) e.textContent = text;
+    }
     // The hand history: the last few lines over the table's foot, or all of it opened up.
     const lines = this.history ? s.log : s.log.slice(-3);
     const log = lines.map((l) => `<div>${esc(l)}</div>`).join('');

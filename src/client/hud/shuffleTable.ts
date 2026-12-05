@@ -23,11 +23,11 @@ export function shuffleBar(i: ScreenIn): TableScreen {
   const { v, you, send } = i, b = v.bar!;
   shuffleSync(v.shuffle, b, send);
   const base = {
-    title: i.title, sub: `${$(b.stake)} a side${b.pot ? ` · pot ${$(b.pot)}` : ''}${turnClock(b)}`, money: cashLine(you), cash: you.cash,
+    title: i.title, sub: `${$(b.stake)} a side${b.pot ? ` · pot ${$(b.pot)}` : ''}`, money: cashLine(you), cash: you.cash,
     // (What a slide did waits for its replay to finish.)
     log: replaying() ? v.log.slice(0, -1) : v.log,
     felt: SHUFFLE_FELT,
-    ...stepAwayText(b),
+    ...stepAwayText(b), ...turnClock(b),
   };
   const can = you.cash + you.bank;
   if (b.waiting) {

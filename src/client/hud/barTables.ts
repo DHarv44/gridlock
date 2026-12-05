@@ -45,10 +45,10 @@ export function barScreen(i: ScreenIn): TableScreen {
   poolSync(v.pool, b, send);
   const base = {
     // (What a shot did waits for its replay to finish.)
-    title: i.title, sub: `${b.variant ? `${b.variant} · ` : ''}${$(b.stake)} a side${b.pot ? ` · pot ${$(b.pot)}` : ''}${turnClock(b)}`, money: cashLine(you), cash: you.cash,
+    title: i.title, sub: `${b.variant ? `${b.variant} · ` : ''}${$(b.stake)} a side${b.pot ? ` · pot ${$(b.pot)}` : ''}`, money: cashLine(you), cash: you.cash,
     log: replaying() ? v.log.slice(0, -1) : v.log,
     felt: POOL_FELT,
-    ...stepAwayText(b),
+    ...stepAwayText(b), ...turnClock(b),
   };
   const can = you.cash + you.bank;
   if (b.waiting) {
