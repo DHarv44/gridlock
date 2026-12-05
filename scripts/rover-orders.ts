@@ -210,9 +210,12 @@ if (stuck) {
       }
     }
   }
+  // (How long it then takes to reach you depends on how far off you are: up to a few hundred meters.)
   const held = has(item), from = s;
-  for (; s < from + 240 && robot && !told(''); s++) {
+  let past = -1;
+  for (; s < from + 400 && robot && !told(''); s++) {
     tick(1);
+    if (past < 0 && block && Math.hypot(robot.body.x - block.body.x, robot.body.y - block.body.y) > 12) past = s - from;
     if (block && parked) { block.body.x = parked.x; block.body.y = parked.y; block.body.angle = parked.a; block.body.vx = block.body.vy = 0; }
     for (const c of crowd) { c.p.body.x = c.x; c.p.body.y = c.y; c.p.body.vx = c.p.body.vy = 0; if (c.p.ai) setTask(c.p, 'stand'); }
     if (process.argv.includes('--why') && (s - from) % 5 === 0) {
@@ -220,8 +223,8 @@ if (stuck) {
         'car', block ? Math.hypot(robot.body.x - block.body.x, robot.body.y - block.body.y).toFixed(1) : '-', w.map.onRoad(robot.body.x, robot.body.y) ? 'road' : 'walk');
     }
   }
-  check(!!block && has(item) === held + 1 && !texted('refunded') && s - from < 170,
-    `a car parked across its way and a crowd round it: it finds its way round and hands it over (${s - from} s after)`);
+  check(!!block && past >= 0 && past < 60, `a car parked across its way and a crowd round it: it finds its way round (${past} s)`);
+  check(has(item) === held + 1 && !texted('refunded'), `...and hands it over (${s - from} s after)`);
   if (block) removeVehicle(w, block);
   for (const c of crowd) removePed(w, c.p);
   if (!told('')) cancelOrder(w, pl);

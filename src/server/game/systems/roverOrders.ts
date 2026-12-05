@@ -36,9 +36,10 @@ const ASK = 25, CAR_WAIT = 180;
  *  time it's fleeing, in a fight or knocked down, or you're dead or in a vehicle, doesn't count). */
 const MAX_ORDER = 600, STUCK = 180, PROGRESS = 5;
 /** Free to come for you but standing this long (s) within STILL m of one spot (a car parked across
- *  the sidewalk and a crowd round it, say), it steps off its way, by the road if need be, to a clear
- *  spot SIDE m off (further each time), for up to ASIDE s, then sets a new course from there. */
-const STALL = 12, STILL = 1.5, SIDE = 6, ASIDE = 12;
+ *  the sidewalk and a crowd round it, say), it goes round, by the road if need be: out to the side up
+ *  to SIDE m (further each time), then on up to AHEAD m, each leg for up to ASIDE s, then sets a new
+ *  course from there. */
+const STALL = 12, STILL = 1.5, SIDE = 6, AHEAD = 12, ASIDE = 12;
 /** It reaches you with your pockets too full for the order: it says so once and stays with you, and
  *  hands it over once it fits; after this long (s) it gives up and you're refunded. */
 const FULL_WAIT = 90, KEEP_BY = 15;
@@ -48,12 +49,14 @@ const FULL_WAIT = 90, KEEP_BY = 15;
  *  a death or a bust), and `fresh`: you're back with a new one and it's to set off for you whatever
  *  it's doing; `car`: since when you've been in a vehicle (cleared on foot); `asked`: it's asked you
  *  out; `spot` where it's been standing and `idle` how long (s), `sides` how often it's stepped
- *  aside, `aside` till when it's stepping aside now; `full`: since when it's been with you and the
- *  order hasn't fit on you. */
+ *  aside, `aside` till when it's on a leg of its way round now, `then` the second leg's end, and
+ *  `round` where it stood: its next course is
+ *  the way round (how near it's come counts from there, if it got away); `full`: since when it's been with you and the order
+ *  hasn't fit on you. */
 interface Order {
   robot: number; item: string; price: number; to?: { x: number; y: number }; at: number;
   placed: number; best: number; stuck: number; last: number; pid: number; fresh?: boolean; car?: number; asked?: boolean;
-  spot?: { x: number; y: number }; idle: number; sides: number; aside?: number; full?: number;
+  spot?: { x: number; y: number }; idle: number; sides: number; aside?: number; then?: { x: number; y: number }; round?: { x: number; y: number }; full?: number;
 }
 /** Each world's orders, by who placed them: the player, not their ped, so an order follows them
  *  through a death or a bust (respawning gives them a new ped). */
@@ -128,27 +131,50 @@ function steer(w: World, robot: Ped, to: { x: number; y: number }): void {
   setTask(robot, 'wander');
 }
 
-/** It's stood stuck: off past what's in its way, by the road if need be, to a clear spot (no car,
- *  nobody, no wall, not indoors) SIDE m off for the `n`th time (further each time, up to three): the
- *  one most nearly the way it was headed (its aim), then nearest `to`. */
-function stepAside(w: World, robot: Ped, to: { x: number; y: number }, n: number): boolean {
-  const r = SIDE * Math.min(n, 3), b = robot.body;
-  let best: { x: number; y: number; turn: number; d: number } | undefined;
+/** Room for it at (x, y): no water, wall or room indoors, no car on the ground, nobody on foot. */
+function roomFor(w: World, robot: Ped, x: number, y: number): boolean {
+  if (w.map.isWater(x, y) || w.statics.resolveCircle({ x, y }, PED_RADIUS) || roomAt(w, x, y)) return false;
+  let taken = false;
+  w.vehiclesNear(x, y, 6, (v) => { if (v.body.alt < 2 && dist(x, y, v.body.x, v.body.y) < v.spec.length / 2 + 0.7) taken = true; });
+  if (!taken) w.pedsNear(x, y, 0.9, (o) => { if (o !== robot && !o.dead && !o.vehicle) taken = true; });
+  return !taken;
+}
+
+/** How far (m, by halves, up to `max`) it could go straight from (x, y) along (c, s) with room. */
+function reach(w: World, robot: Ped, x: number, y: number, c: number, s: number, max: number): number {
+  let r = 0;
+  while (r + 0.5 <= max && roomFor(w, robot, x + c * (r + 0.5), y + s * (r + 0.5))) r += 0.5;
+  return r;
+}
+
+type Point = { x: number; y: number };
+/** It's stood stuck: off round what's in its way, by the road if need be, in two straight legs with
+ *  room all the way (no car, nobody, no wall): out to one side, up to SIDE m for the `n`th time
+ *  (further each time, up to three), then on the way it was headed (its aim) up to AHEAD m: the pair
+ *  that gets it furthest on. Null if there's no way on at all. */
+function wayRound(w: World, robot: Ped, n: number): { first: Point; then: Point } | null {
+  const b = robot.body, h = { x: Math.cos(robot.aim), y: Math.sin(robot.aim) }, out = SIDE * Math.min(n, 3);
+  let best: { first: Point; then: Point; score: number } | undefined;
   for (let k = 0; k < 16; k++) {
-    const turn = Math.abs(k > 8 ? k - 16 : k), a = robot.aim + (k / 16) * Math.PI * 2;
-    const x = b.x + Math.cos(a) * r, y = b.y + Math.sin(a) * r;
-    if (w.map.isWater(x, y) || w.statics.resolveCircle({ x, y }, PED_RADIUS) || roomAt(w, x, y)) continue;
-    let taken = false;
-    w.vehiclesNear(x, y, 6, (v) => { if (v.body.alt < 2 && dist(x, y, v.body.x, v.body.y) < v.spec.length / 2 + 0.8) taken = true; });
-    w.pedsNear(x, y, 1.2, (o) => { if (o !== robot && !o.dead && !o.vehicle) taken = true; });
-    const d = dist(x, y, to.x, to.y);
-    if (!taken && (!best || turn < best.turn || (turn === best.turn && d < best.d))) best = { x, y, turn, d };
+    const a = robot.aim + (k / 16) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    const most = reach(w, robot, b.x, b.y, c, s, out);
+    for (let r = 1; r <= most; r += 1) {
+      const first = { x: b.x + c * r, y: b.y + s * r };
+      const on = reach(w, robot, first.x, first.y, h.x, h.y, AHEAD);
+      const then = { x: first.x + h.x * on, y: first.y + h.y * on };
+      // How far on it gets, less a little for the way out to the side.
+      const score = (then.x - b.x) * h.x + (then.y - b.y) * h.y - r * 0.25;
+      if (!best || score > best.score) best = { first, then, score };
+    }
   }
-  if (!best) return false;
+  return best && best.score >= 2 ? { first: best.first, then: best.then } : null;
+}
+
+/** Sets it walking straight to `at`, off its course. */
+function walkTo(robot: Ped, at: Point): void {
   interruptCommute(robot);
-  robot.ai!.post = { x: best.x, y: best.y, angle: b.angle, doing: 'Finding a way round' };
+  robot.ai!.post = { x: at.x, y: at.y, angle: robot.body.angle, doing: 'Finding a way round', straight: true };
   setTask(robot, 'stand');
-  return true;
 }
 
 /** Each population tick: robots on an order head for whoever ordered, hand it over when they reach
@@ -224,22 +250,34 @@ export function runOrders(w: World): void {
     if (d < o.best - PROGRESS) { o.best = d; o.stuck = 0; }
     else if (!busy && !you.vehicle) o.stuck += dt;
     // Standing still while it's free to come for you (something across its way it can't find a
-    // way round on the sidewalk): it steps aside, and sets a new course from there.
+    // way round on the sidewalk): it goes round, out to the side and on, and sets a new course from
+    // there.
     const post = robot.ai?.post;
-    const aside = o.aside !== undefined && w.time < o.aside && robot.ai?.task === 'stand' && !!post && dist(post.x, post.y, robot.body.x, robot.body.y) > 1;
-    if (!aside) delete o.aside;
+    const walking = o.aside !== undefined && w.time < o.aside && robot.ai?.task === 'stand' && !!post;
+    if (walking && o.then && dist(post.x, post.y, robot.body.x, robot.body.y) <= 1) { walkTo(robot, o.then); delete o.then; o.aside = w.time + ASIDE; }
+    const aside = walking && dist(robot.ai!.post!.x, robot.ai!.post!.y, robot.body.x, robot.body.y) > 1;
+    if (!aside) { delete o.aside; delete o.then; }
     if (!busy && !aside && !you.vehicle && d >= HAND) {
       if (!o.spot || dist(o.spot.x, o.spot.y, robot.body.x, robot.body.y) > STILL) { o.spot = { x: robot.body.x, y: robot.body.y }; o.idle = 0; }
       else if ((o.idle += dt) >= STALL && !o.fresh) {
         o.idle = 0;
-        if (stepAside(w, robot, at, ++o.sides)) { o.aside = w.time + ASIDE; o.at = w.time; continue; }
+        const way = wayRound(w, robot, ++o.sides);
+        if (way) {
+          walkTo(robot, way.first);
+          o.then = way.then; o.aside = w.time + ASIDE; o.at = w.time; o.round = { x: robot.body.x, y: robot.body.y };
+          continue;
+        }
       }
     }
     const youMoved = !o.to || dist(o.to.x, o.to.y, at.x, at.y) > MOVED;
     const due = (youMoved || robot.ai?.task !== 'wander' || !robot.commute) && w.time - o.at >= REPLAN;
     if (o.fresh || (!busy && !aside && due)) {
       // Somewhere new to get to: how near it's come counts from here.
-      if (youMoved) { o.best = d; o.stuck = 0; }
+      // (Its new course round what blocked it may lead off before it comes back: the same, the first
+      // few times, once it's got away from where it stood.)
+      const round = !!o.round && o.sides <= 3 && dist(o.round.x, o.round.y, robot.body.x, robot.body.y) > 2 * STILL;
+      if (youMoved || round) { o.best = d; o.stuck = 0; }
+      delete o.round;
       delete o.fresh;
       o.to = { x: at.x, y: at.y };
       o.at = w.time;
