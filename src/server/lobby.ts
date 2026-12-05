@@ -75,6 +75,9 @@ export class Lobby {
 
   private nameOf = (universe: string): string => this.universes?.get(universe)?.name ?? (universe === UNIVERSE.id ? UNIVERSE.name : universe);
 
+  /** Whether a character is in (or joining) a game right now. */
+  playing(id: string): boolean { return this.active.has(id); }
+
   /** Public games (the Multiplayer screen); with `codes`, those games, public or not. */
   list(codes?: string[]): RoomListing[] {
     return this.games.listing(this.rooms.values(), codes ? new Set(codes.map((c) => c.toUpperCase())) : undefined);

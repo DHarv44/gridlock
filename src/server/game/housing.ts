@@ -270,6 +270,17 @@ export class HousingMarket {
     return null;
   }
 
+  /** A character started over (server/startOver.ts): their homes go back on the market as sell()
+   *  puts them, with nothing paid. */
+  release(key: string): void {
+    for (const h of this.owned(key)) {
+      delete h.owner; delete h.paid; delete h.let;
+      if (!h.tenant) h.sale = { price: this.asking(h), since: this.now() };
+      this.onVacate(key, h);
+    }
+    this.onChange();
+  }
+
   /** A player sells their home to the market: paid into the bank now, and it's listed for a family. */
   sell(pl: Player, id: number): string | null {
     const h = this.census.households[id - 1];

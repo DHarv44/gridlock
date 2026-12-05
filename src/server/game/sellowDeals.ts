@@ -59,6 +59,20 @@ export class SellowDeals {
     this.text(o.from, `Your offer of ${$(o.amount)} ${why}. The money's back in your bank.`);
   }
 
+  /** A character started over (server/startOver.ts): their listings come down (offers on them go
+   *  back to who made them), their own offers and what they're owed are gone. */
+  release(key: string): void {
+    const touched = new Set<string>([key]);
+    for (const a of [...this.asks.values()]) {
+      if (a.owner !== key) continue;
+      this.asks.delete(a.key);
+      for (const o of this.offersOn(a.key)) { this.refund(o, "fell through: it's no longer for sale"); touched.add(o.from); }
+    }
+    this.offers = this.offers.filter((o) => o.from !== key);
+    this.due.delete(key);
+    this.onChange([...touched]);
+  }
+
   askOf(key: string): Ask | undefined { return this.asks.get(key); }
   /** The ids of the listed ones from one source (`prefix` 'firm:'...). */
   listed(prefix: string): number[] { return [...this.asks.keys()].filter((k) => k.startsWith(prefix)).map((k) => Number(k.slice(prefix.length))); }
