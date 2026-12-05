@@ -1,24 +1,7 @@
-// The games the front end lists: public games (Multiplayer) and the ones you've been in (Games ›
-// Recent), as the server sees them now (/api/rooms), and the record of recent games in this browser.
+// The games the front end lists as the server sees them now (/api/rooms): public games
+// (Multiplayer), and the character's own games (Games › Your games; the list of which each
+// character keeps: lobby/characterStore.ts gamesOf).
 import type { RoomListing } from '../../shared/protocol';
-
-const RECENT_KEY = 'gridlock.recent';
-const KEEP = 8;
-
-export interface Recent { code: string; at: number; who: string }
-
-export function recentGames(): Recent[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as unknown;
-    return Array.isArray(raw) ? (raw as Recent[]).filter((r) => r && typeof r.code === 'string') : [];
-  } catch { return []; }
-}
-
-/** Notes a game just joined, newest first. */
-export function rememberGame(code: string, who: string): void {
-  const list = [{ code, at: Date.now(), who }, ...recentGames().filter((r) => r.code !== code)].slice(0, KEEP);
-  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch { /* private window */ }
-}
 
 /** Public games, or (with codes) those games whether public or not; [] when the server can't be reached. */
 export async function fetchRooms(codes?: string[]): Promise<RoomListing[]> {

@@ -332,7 +332,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
   draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
   without its soft texture. Needs a live, badly hurt ambulance to reproduce.
-- **Full code review of the codebase** (asked 2026-12-04; the integrator does it). A read of the whole
+- **Full code review of the codebase** (asked 2026-12-04; the integrator does it; started 2026-12-04 in its idle time, findings in docs/CODE-REVIEW.md). A read of the whole
   code base against the team's standards: best practices; no monolith files (about 300 lines at
   most, the registry pattern for modes and kinds); no duplicated code, methods, classes or data;
   nouns and verbs (packs in src/universes/* hold names, numbers and looks, and the engine never names
@@ -359,6 +359,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
   sits on the hotbar (card 651–727, hotbar 686–750; keep it above .hud-hotbar as the prompt is); on
   desktop a bubble on the right covers the cash and level (DESK_TOP 64 clears only the compass; the
   right column runs to about y 140); the inspector doesn't say "Knows you" until a feeling exists.
+- **Free GPU memory when a city build fails** (QA, 2026-12-04): Stage.dispose() calls
+  renderer.dispose(), which in three 0.170 only drops bookkeeping; the partial city's buffers and
+  textures stay on the shared context. Dispose each geometry, material and texture (and
+  scene.environment) first. Only matters on the failure path.
+- **Touch buttons over the compass** (tester, 2026-12-04, pre-existing): in touch play the round
+  pause, phone and chat buttons and "LV 1" sit on top of the compass strip.
 - **Talk checks skipped in Bayhaven** (QA, 2026-12-04): scripts/meet.ts (about line 125) needs a
   civilian archetype with `talker`, and Bayhaven has none, so the "talks their own lines" and
   "scared talker turns wary" checks are skipped silently. Pick any talker, or fail when none is found.
@@ -401,6 +407,38 @@ item reports before-and-after numbers measured the same way. The tester checks n
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
   additive flame mesh (crossed quads or a cone, flickered) shown at eye level only. About half a day.
+- **Code review: no safety net at the server's edges** (the integrator's review, 2026-12-04, high;
+  docs/CODE-REVIEW.md section 1): no try/catch at the socket, HTTP, worker dispatch or tick, and no
+  process handler, so one bad input crashes the server or a room. Verified cases: a `null` message
+  (lobby.ts:162), `GET /%` (main.ts:48), `constructor` typed at the console (console.ts:54),
+  `{t:'in',i:5}` (room.ts:453). Also no rate limits and no cap on room creation.
+- **Code review: a corrupt or older save loads as empty and is then overwritten** (the integrator's
+  review, 2026-12-04, high, progress loss): persist.ts:78 and :104. Stash and zoo changes also wait
+  for the 30 s autosave.
+- **Code review: progress comes from the browser** (the integrator's review, 2026-12-04): cash,
+  garage, gear and fate ids are read from browser storage, so they can be edited; saveProgress drops
+  tack (characterStore.ts:120).
+- **Code review: copied money logic** (the integrator's review, 2026-12-04, should): "charge cash
+  then bank" about 11 times, 4 payrolls, 3 ways to pay later; one money module would replace them.
+  A reset loses held Sellow offers.
+- **Code review: tow-truck ids in the engine** (the integrator's review, 2026-12-04, should):
+  'towtruck', 'wrecker' and 'yardtractor' are named in 6 engine files, and about 1,000 lines of tow
+  code sit in the generic driving AI (nouns and verbs).
+- **Code review: the cheat console is open to every player** (the integrator's review, 2026-12-04,
+  high): consoleAccess returns true (console.ts:15), and commands can target other players. Who
+  should have it (host only, dev builds only) is the user's call.
+- **Code review: chopping another player's car is a money farm** (the integrator's review,
+  2026-12-04, high): the chop pays out while the owner's garage still re-delivers the car
+  (economy.ts:262).
+- **Street props: piece looks** (QA, 2026-12-04, from perf/street-props): `vertexColored` and
+  `PropPiece.material` are now only a lamp marker (breakables.ts:65). Possible fix: a
+  `look: 'solid' | 'lamp'` field and drop the unused material.
+- **Stop-sign face batch never culls** (QA, 2026-12-04): it spans the whole city, so it costs one
+  draw in every shadow pass. Small; leave it unless profiling flags it.
+- **Title menu at small windows** (tester, 2026-12-04, after #328): at 800×600 the title column
+  keeps the 76 px meant for the hidden news card, so Settings is cut and What's new is below the
+  fold; at 1280×800 What's new needs a scroll with no hint. Also to decide: the news card is hidden
+  below 1100 px wide (and on phones); should it show there?
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
@@ -700,6 +738,25 @@ item reports before-and-after numbers measured the same way. The tester checks n
     similar deal. The pack lists the kinds of deal; the engine handles the offer and the contact.
   - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
   - **Retire** the click inspection panel for players (keep it as a dev tool).
+  - Slices (Worker A, `feature/talk-to-anyone`; each one tested on its own):
+    - S1. (built, in test) Meeting anyone: close to and facing anyone who isn't a player, the
+      action key gets their answer, a line picked by how they feel about you (frightened if you're
+      wanted or aiming). A small card beside them shows name, title, feeling and state (census:
+      on shift, off work, out of work, retired; non-residents: on duty, homeless). The lines are the
+      pack's (Universe.chatter), the picking is server systems/meet.ts, and the card is hud/meetCard.ts.
+      A door you're facing comes first.
+    - S2. Talking: a few topics on the card (their work, family, what happened lately, what's
+      around here, who lives here, any work going, rumors), answered from their census life through
+      pack line templates; picked with keys, the pad or a tap.
+    - S3. The log: everyone you've talked to is kept with your character (who, where, when, what
+      you learned, how they feel now) and read on a phone screen. Logged people are not contacts.
+    - S4. Deals that make contacts: the pack lists the kinds of deal and the engine makes the offer.
+      First, a job at a business you own (hired from the census), after which you can call and
+      text them. Selling drugs is wired as a deal kind for the grow feature (section R) to switch on.
+    - S5. Retire the click-to-inspect panel and the reticle for players (kept behind the dev
+      console); tapping or clicking a person talks to them.
+    - Not covered yet: NPCs have no "wanted" flag for the card to show, and Bayhaven's player has
+      no voiced hello (Redrock's does).
 - **A compass bar** (asked 2026-12-04; done: client hud/compass.ts, compassMarks.ts,
   game/compassSettings.ts; room setting `compassPlayers`). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which

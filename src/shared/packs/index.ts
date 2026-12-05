@@ -4,6 +4,7 @@
 // that reads them at load time is imported. Until then the default universe is installed.
 import { DEFAULT_UNIVERSE } from '../../universes';
 import { installCalls } from './calls';
+import { installChatter } from './chatter';
 import { installLooks } from './characters';
 import { installWorld } from '../world/worldSpec';
 import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defaults';
@@ -14,10 +15,11 @@ import type {
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
-export { CHARACTER_LOOKS, type CharacterLast, type CharacterProgress, type CharacterSave, type CharLook, cleanLook, cleanName, COLOUR_KEYS, DEFAULT_LOOK, LOOK_KEYS, type LookKey, type LookPart, MAX_CHARACTERS, NAME_PARTS, type SavedGear, type SavedPlaced, type SavedThing } from './characters';
+export { CHARACTER_LOOKS, type CharacterLast, type CharacterProgress, type CharacterSave, type CharLook, cleanLook, cleanName, COLOUR_KEYS, DEFAULT_LOOK, LOOK_KEYS, type LookKey, type LookPart, MAX_CHARACTERS, NAME_PARTS, type PlayedGame, type SavedGear, type SavedPlaced, type SavedThing } from './characters';
 export type { Respect, Rules } from './defaults';
 export type * from './types';
 export { PART_SLOTS } from './partTypes';
+export { CHATTER, type Chatter, type Mood } from './chatter';
 
 /** The installed universe's id, name and blurb (saves and characters are tagged with the id), and
  *  the ambience that follows what's round you (client audio/ambience.ts). */
@@ -153,6 +155,7 @@ export function installUniverse(u: Universe): void {
   LAWFUL_FACTIONS.clear(); for (const f of FACTIONS) if (f.lawful) LAWFUL_FACTIONS.add(f.id);
   WITNESS_FACTIONS.clear(); for (const f of FACTIONS) if (f.witness) WITNESS_FACTIONS.add(f.id);
   installCalls(u);
+  installChatter(u.chatter);
   installLooks(u);
   installWorld(u.world);
   if (PLAYER_ARCHETYPE < 0) throw new Error(`universe ${u.id}: no ped archetype with behaviour 'player'`);

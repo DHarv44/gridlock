@@ -100,6 +100,7 @@ export function builderScreen(f: Front, edit?: CharacterSave): Screen {
   return {
     title: edit ? edit.name : 'New character',
     rows,
+    ownFigure: true,
     enter() {
       if (!stage) {
         stage = new Stage(front, front.querySelector('.fr-top'));

@@ -47,8 +47,11 @@ export const residentTitle = (r: Resident | undefined): string | undefined => {
   if (!r) return undefined;
   const first = r.job?.title ?? (r.job?.role === 'clerk' ? 'Clerk' : undefined) ?? professionOf(r)?.title;
   const second = r.side?.title;
-  return first && second ? first + ' & ' + second : first ?? second;
+  return first && second ? first + ' and ' + midSentence(second) : first ?? second;
 };
+
+/** A title as it reads after "and": its capital dropped, unless the word's all capitals (SWAT). */
+const midSentence = (title: string): string => (/^[A-Z][a-z]/.test(title) ? title[0].toLowerCase() + title.slice(1) : title);
 
 /** The name shown over someone (the aim label): who they are and what they do. */
 export function shownName(name: string, r: Resident | undefined): string {
