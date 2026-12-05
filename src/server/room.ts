@@ -60,6 +60,7 @@ import { updateStalkers } from './game/systems/stalker';
 import { buildSnapshot, playerList } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
+import { TickGuard } from './game/systems/tickGuard';
 import { createCensus, type Census } from './game/census';
 import { HousingMarket, homeDoor } from './game/housing';
 import { FirmBook } from './game/firmBook';
@@ -116,6 +117,8 @@ export class Room {
   /** A change asked for a save (saveSoon). */
   private saveDue = false;
   private readonly saver: RoomSaver;
+  /** Runs each system of the tick, so one that throws doesn't take the room down. */
+  private guard?: TickGuard;
   private sampleStart = 0;
   private sampleTicks = 0;
   private sampleMs = 0;
@@ -463,7 +466,9 @@ export class Room {
   onMessage(pl: Player, msg: C2S): void {
     switch (msg.t) {
       case 'in':
-        for (const i of msg.i) if (Array.isArray(i) && i.length === 8 && i.every((n) => typeof n === 'number' && Number.isFinite(n))) pl.queue.push(sanitize(i));
+        // A list of inputs, as many as the queue holds at most (anything else is dropped).
+        if (!Array.isArray(msg.i)) break;
+        for (const i of msg.i.slice(-30)) if (Array.isArray(i) && i.length === 8 && i.every((n) => typeof n === 'number' && Number.isFinite(n))) pl.queue.push(sanitize(i));
         if (pl.queue.length > 30) pl.queue.splice(0, pl.queue.length - 30);
         break;
       case 'item': this.items.handle(pl, msg); break;
@@ -864,114 +869,120 @@ export class Room {
 
   tick(mark?: (phase: string) => void, traceWalk?: TraceWalk): void {
     const w = this.world;
+    // Each system on its own: one that throws is logged and the tick goes on (systems/tickGuard.ts).
+    const g = (this.guard ??= new TickGuard(this.code, w));
     w.time += DT;
     w.gameMinutes += RULES.gameMinutesPerSecond * DT;
     if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
-    w.rebuildHashes();
-    this.doorways.update();
-    processPlayers(w, DT);
+    g.run('Spatial index', () => w.rebuildHashes());
+    g.run('Doorways', () => this.doorways.update());
+    g.run('Players', () => processPlayers(w, DT));
     mark?.('Inputs and spatial index');
-    updateAi(w, DT, traceWalk);
+    g.run('NPC AI', () => updateAi(w, DT, traceWalk));
     mark?.('NPC AI');
-    updateTowing(w, DT);
-    tickWeather(w, DT);
-    if (Math.floor(w.time) !== Math.floor(w.time - DT)) { tickInsurance(w); this.serveTime(); }
+    g.run('Towing', () => updateTowing(w, DT));
+    g.run('Weather', () => tickWeather(w, DT));
+    if (Math.floor(w.time) !== Math.floor(w.time - DT)) { g.run('Insurance', () => tickInsurance(w)); g.run('Jail time', () => this.serveTime()); }
     mark?.('Towing');
     w.traceStep?.('room', 'Pedestrian movement');
-    updateNpcPeds(w, DT);
+    g.run('Pedestrian movement', () => updateNpcPeds(w, DT));
     w.traceStep?.('room', 'Mount movement');
-    updateMounts(w, DT);
-    updateStalkers(w, DT);
+    g.run('Mounts', () => updateMounts(w, DT));
+    g.run('Stalkers', () => updateStalkers(w, DT));
     w.traceStep?.('room', 'Vehicle movement');
-    updateVehicles(w, DT);
-    updateBurnouts(w, DT);
-    updateOverheat(w, DT);
-    updateCargoDoors(w);
+    g.run('Vehicle movement', () => updateVehicles(w, DT));
+    g.run('Burnouts', () => updateBurnouts(w, DT));
+    g.run('Overheating', () => updateOverheat(w, DT));
+    g.run('Cargo doors', () => updateCargoDoors(w));
     w.traceStep?.('room', 'Trains');
-    updateTrains(w, DT);
-    updateAirliners(w, DT);
+    g.run('Trains', () => updateTrains(w, DT));
+    g.run('Airliners', () => updateAirliners(w, DT));
     w.traceStep?.('room', 'Buses');
-    updateBuses(w, DT);
+    g.run('Buses', () => updateBuses(w, DT));
     mark?.('Movement and transit');
     w.traceStep?.('room', 'Rebuild spatial index');
-    w.rebuildHashes();
+    g.run('Spatial index', () => w.rebuildHashes());
     w.traceStep?.('room', 'Entity collisions');
-    resolveContacts(w);
+    g.run('Collisions', () => resolveContacts(w));
     w.traceStep?.('room', 'Furniture');
-    this.furniture.update(DT);
+    g.run('Furniture', () => this.furniture.update(DT));
     w.traceStep?.('room', 'Trailer movement');
-    updateTrailers(w, DT);
+    g.run('Trailers', () => updateTrailers(w, DT));
     mark?.('Contacts and trailers');
-    updateProjectiles(w, DT);
-    updateFires(w, DT);
-    updateWanted(w, DT);
-    this.dispatch.update(DT);
+    g.run('Projectiles', () => updateProjectiles(w, DT));
+    g.run('Fires', () => updateFires(w, DT));
+    g.run('Wanted', () => updateWanted(w, DT));
+    g.run('Dispatch', () => this.dispatch.update(DT));
     mark?.('Emergencies');
-    this.pop.update(DT);
+    g.run('Population', () => this.pop.update(DT));
     mark?.('Population');
-    this.econ.update();
-    this.items.update();
-    this.housing?.update();
-    this.rentals?.update();
-    this.firms.update();
-    this.estimates.update();
-    this.deals.update();
-    this.life?.update();
-    this.homelessness?.update();
-    this.feelings.update();
-    this.missions.update();
-    this.story.update();
-    if (RULES.cellPhone) this.cell.update();
-    this.business.update();
-    this.vaults.update();
-    this.robberies.update();
-    updateStageRota(w, DT);
-    this.lapDances.update(DT);
-    this.dancerChats.update(DT);
-    this.travellers.update(DT);
-    updateRainPlay(w);
-    updateDeliveries(w);
-    this.tables.update(DT);
-    this.barGames.update();
-    this.jukeboxes.update();
-    this.keno.update();
-    this.zoos.update();
-    this.squareMarkets.update();
-    this.owned.update();
-    updateInvites(w, DT, (t) => this.tables.inUse(t));
+    g.run('Economy', () => this.econ.update());
+    g.run('Items', () => this.items.update());
+    g.run('Housing', () => this.housing?.update());
+    g.run('Rentals', () => this.rentals?.update());
+    g.run('Firms', () => this.firms.update());
+    g.run('Estimates', () => this.estimates.update());
+    g.run('Deals', () => this.deals.update());
+    g.run('Life events', () => this.life?.update());
+    g.run('Homelessness', () => this.homelessness?.update());
+    g.run('Feelings', () => this.feelings.update());
+    g.run('Missions', () => this.missions.update());
+    g.run('Story', () => this.story.update());
+    if (RULES.cellPhone) g.run('Phones', () => this.cell.update());
+    g.run('Business', () => this.business.update());
+    g.run('Vaults', () => this.vaults.update());
+    g.run('Robberies', () => this.robberies.update());
+    g.run('Stage rota', () => updateStageRota(w, DT));
+    g.run('Lap dances', () => this.lapDances.update(DT));
+    g.run('Dancer chats', () => this.dancerChats.update(DT));
+    g.run('Travelers', () => this.travellers.update(DT));
+    g.run('Rain play', () => updateRainPlay(w));
+    g.run('Deliveries', () => updateDeliveries(w));
+    g.run('Tables', () => this.tables.update(DT));
+    g.run('Bar games', () => this.barGames.update());
+    g.run('Jukeboxes', () => this.jukeboxes.update());
+    g.run('Keno', () => this.keno.update());
+    g.run('Zoos', () => this.zoos.update());
+    g.run('Square markets', () => this.squareMarkets.update());
+    g.run('Owned services', () => this.owned.update());
+    g.run('Invites', () => updateInvites(w, DT, (t) => this.tables.inUse(t)));
     this.tickCount++;
-    if (this.tickCount % TICK_HZ === 0) this.rounds.check(w);
-    this.rounds.tick(w, DT);
+    if (this.tickCount % TICK_HZ === 0) g.run('Rounds check', () => this.rounds.check(w));
+    g.run('Rounds', () => this.rounds.tick(w, DT));
     mark?.('Activities');
     if (this.tickCount % SNAP_EVERY === 0) {
       let bytes = 0;
-      for (const pl of w.players.values()) {
+      // One player's snapshot that throws doesn't hold back everyone else's.
+      for (const pl of w.players.values()) g.run('Snapshot', () => {
         const snapshot = buildSnapshot(w, pl);
         w.traceStep?.(pl.pid, 'JSON encoding');
         const packet = JSON.stringify(snapshot);
         bytes += packet.length;
         w.traceStep?.(pl.pid, 'Transport');
         pl.sendRaw(packet);
-      }
-      this.watchers.send({ t: 'beat', st: Math.round(w.time * 1000), bytes, players: w.players.size, wt: Date.now() });
+      });
+      g.run('Watchers', () => this.watchers.send({ t: 'beat', st: Math.round(w.time * 1000), bytes, players: w.players.size, wt: Date.now() }));
       w.traceStep?.('room', 'Snapshot cleanup and roster');
       w.fx = [];
     }
-    if (this.tickCount % TICK_HZ === 0) {
+    if (this.tickCount % TICK_HZ === 0) g.run('Roster', () => {
       const roster = { t: 'players', list: playerList(w) } satisfies S2C;
       w.broadcast(roster);
       this.watchers.send(roster);
-    }
+    });
     mark?.('Snapshots');
     // Saved every 30 s, or a few seconds after a change asked (saveSoon): captured on one tick and
     // encoded a few ms a tick over the next ones, then written without waiting on the disk.
     this.saveT += DT;
-    if (!this.saver.busy && (this.saveT > 30 || (this.saveDue && this.saveT > 5))) {
-      this.saveT = 0; this.saveDue = false;
-      this.saver.begin(this.capture(), mark);
-    } else this.saver.step(SAVE_SLICE_MS, mark); // (not on the tick it was captured on)
+    // Inside the guard, so a throw while capturing or encoding skips this save, not the room.
+    g.run('Save', () => {
+      if (!this.saver.busy && (this.saveT > 30 || (this.saveDue && this.saveT > 5))) {
+        this.saveT = 0; this.saveDue = false;
+        this.saver.begin(this.capture(), mark);
+      } else this.saver.step(SAVE_SLICE_MS, mark); // (not on the tick it was captured on)
+    });
     // Characters' browsers get their progress every few seconds (a closed tab loses at most that).
-    if (this.tickCount % (TICK_HZ * 4) === 0) for (const pl of w.players.values()) this.sendSave(pl);
+    if (this.tickCount % (TICK_HZ * 4) === 0) for (const pl of w.players.values()) g.run('Character save', () => this.sendSave(pl));
     mark?.('Persistence');
   }
 }

@@ -27,7 +27,8 @@ export interface RoomHost {
   watch(conn: Conn): Seat;
   onMessage(seat: Seat, msg: C2S): void;
   leave(seat: Seat): void;
-  /** Saves the room and shuts it down (a room in its own thread: settled once it has saved). */
+  /** Saves the room and shuts it down (a room in its own thread: resolves once it has saved and its
+   *  thread has gone). */
   close(): void | Promise<void>;
 }
 

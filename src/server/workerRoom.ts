@@ -97,12 +97,15 @@ export class WorkerRoom implements RoomHost {
   /** Shutting down on purpose (its thread's exit then isn't a failure). */
   private closing = false;
 
+  /** Resolves once its thread has gone (saved, or given up on). */
   close(): Promise<void> {
     this.closing = true;
+    if (this.exited) return Promise.resolve();
+    const gone = new Promise<void>((done) => this.worker.once('exit', () => done()));
     this.post({ t: 'close' });
     // It saves and answers 'closed'; if it's stuck, it goes anyway.
     setTimeout(() => void this.worker.terminate(), 5000).unref();
-    return this.exited ? Promise.resolve() : new Promise((done) => this.worker.once('exit', () => done()));
+    return gone;
   }
 
   private post(m: ToWorker): void { this.worker.postMessage(m); }

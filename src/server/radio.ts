@@ -25,6 +25,11 @@ function folders(u: Radioed): Record<string, string> {
   return Object.fromEntries(u.radio.map((s) => [s.id, join(rootOf(u), s.id)]));
 }
 
+/** A URL path part, decoded; '' when it can't be (a stray `%`), which no file is called. */
+export function decodePart(s: string): string {
+  try { return decodeURIComponent(s); } catch { return ''; }
+}
+
 /** The audio files in a folder, sorted. */
 export function tracks(dir: string): string[] {
   try { return readdirSync(dir).filter((f) => TYPES[extname(f).toLowerCase()] && statSync(join(dir, f)).isFile()).sort(); } catch { return []; }
@@ -95,10 +100,12 @@ export function radioRoutes(req: IncomingMessage, res: ServerResponse, url: URL,
   // /radio/<universe>/<station>/<file> or /radio/<universe>/<station>/commercials/<file>
   const parts = path.split('/');
   const u = universes.get(parts[2] ?? '');
-  const station = u && folders(u)[parts[3] ?? ''];
+  // Only the universe's own stations (a station named `constructor` is none).
+  const all = u ? folders(u) : {}, id = parts[3] ?? '';
+  const station = Object.hasOwn(all, id) ? all[id] : '';
   const ad = parts.length === 6 && parts[4] === ADS;
   const dir = station && (ad ? join(station, ADS) : parts.length === 5 ? station : '');
-  const file = basename(decodeURIComponent(parts[parts.length - 1] ?? ''));
+  const file = basename(decodePart(parts[parts.length - 1] ?? ''));
   // Only files the listing would show: no paths outside the station's folders.
   if (!dir || !tracks(dir).includes(file)) { res.writeHead(404).end(); return true; }
   serveAudio(req, res, join(dir, file));
