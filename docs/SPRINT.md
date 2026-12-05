@@ -59,6 +59,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | READY 1d8ce9ad (card tables too; protocol 51); QA code read and tester in parallel |
 | Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | 89e2c32c: QA OK, tester PASS, perf FAIL with fast drivers (+5.4 ms tick, p99 51.5 ms, +60 cars). Back to the artist: trim behind, count against the per-player cap, no parking intent for ahead cars; side-gap bays folded in |
 | Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | #344 on main; leavers fix + more scatter READY 038c0a80 (winding alley way, 48/50 live, 8/8 deterministic); merge after the pause |
+| The blue band at eye level (ground past 80 m) | The user's ask: "what is this blue?? fix it" | Worker A | Perf fixes READY 753ec466: the far ring is one mesh, far chunks evicted (no growth over a 60 s drive), guard within limits in all views (first person 12.5 K). Perf re-guard after the pause |
 | Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
 | Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
 | Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | READY 0c94000c (with find-players); QA and tester re-look |
