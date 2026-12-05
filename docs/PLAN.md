@@ -605,6 +605,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   devices, the game read pad.rt = 1 and a left stick held fully right, so the avatar fired and walked on its
   own whenever the window had focus. Check gamepad.ts: read only the real pad (mapping 'standard'), and add a
   dead zone plus a "has this axis moved since connect" guard for triggers and sticks.
+- **A dropped bought item loses its "bought" flag when picked back up** (tester, 2026-12-04, possibly
+  pre-existing): it then counts as found, not bought, against the rule that bought gear is owned for good.
+  Check before sprint 3 work on items.
+- **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
+  item is just too big; "you don't have room for it" fits both.
 - **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
   should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
   the markers still work the top-down way. They need markers made for those views, readable at eye level
