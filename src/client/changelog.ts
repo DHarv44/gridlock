@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Pick your car radio station', items: [
+    'Settings and the pause menu have a new Car radio row: the station a car\'s radio is on when you get in, or Off. Car\'s own, the default, keeps things as they were, with every car tuned to a station of its own.',
+    'A car someone has already tuned keeps its station, so you hear what your friends are listening to. Your choice is kept on this device.',
+  ] },
   { id: 357, date: '2026-12-05', title: 'Sellow: buy anything from your phone', items: [
     'Every apartment on Sellow now says which building it\'s in, which floor, and its number on the door, like "Apt 3A, 3rd floor, Marlowe Arms".',
     'Everything for sale on Sellow can be bought right in the app: homes, businesses, bars, clubs and shops, the ranch and the zoo. No more going to the door first.',
