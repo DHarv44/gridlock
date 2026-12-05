@@ -415,14 +415,15 @@ item reports before-and-after numbers measured the same way. The tester checks n
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
   additive flame mesh (crossed quads or a cone, flickered) shown at eye level only. About half a day.
-- **Code review: no safety net at the server's edges** (the integrator's review, 2026-12-04, high;
+- **Code review: no safety net at the server's edges** (the integrator's review, 2026-12-04, high; IN SPRINT 1 before rc-1 by the user's call, Worker A, except rate limits and the room cap;
   docs/CODE-REVIEW.md section 1): no try/catch at the socket, HTTP, worker dispatch or tick, and no
   process handler, so one bad input crashes the server or a room. Verified cases: a `null` message
   (lobby.ts:162), `GET /%` (main.ts:48), `constructor` typed at the console (console.ts:54),
   `{t:'in',i:5}` (room.ts:453). Also no rate limits and no cap on room creation.
 - **Code review: a corrupt or older save loads as empty and is then overwritten** (the integrator's
-  review, 2026-12-04, high, progress loss): persist.ts:78 and :104. Stash and zoo changes also wait
-  for the 30 s autosave.
+  review, 2026-12-04, high, progress loss): persist.ts:78 and :104. The corrupt-save case is IN SPRINT 1
+  before rc-1 by the user's call (Worker B, on perf/saves-off-tick). The older-version case is intended:
+  before release, a save version bump wipes saves. Stash and zoo changes also wait for the 30 s autosave.
 - **Code review: progress comes from the browser** (the integrator's review, 2026-12-04): cash,
   garage, gear and fate ids are read from browser storage, so they can be edited; saveProgress drops
   tack (characterStore.ts:120).
