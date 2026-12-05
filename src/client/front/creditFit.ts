@@ -47,6 +47,8 @@ export function fitCredit(credit: HTMLElement, first: HTMLElement, last: HTMLEle
     credit.style.setProperty('--fw', `${W}px`);
     fitTo(first, W, Math.min(FIRST_MAX * W, FIRST_TALL * H));
     if (last) fitTo(last, W / 2, Math.min(LAST_MAX * W, LAST_TALL * H));
+    // How tall it came out: on a phone the menu above ends over it (front.css --credit-h).
+    document.body.style.setProperty('--credit-h', `${credit.offsetHeight}px`);
   };
   refit = fit;
   watch = new ResizeObserver(fit);
