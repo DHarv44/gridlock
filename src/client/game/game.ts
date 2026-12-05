@@ -111,6 +111,7 @@ import { MeetCard } from '../hud/meetCard';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { type ViewMode, viewSpot } from './viewMode';
+import { CHASE_ZOOM, TOP_ZOOM } from './cameraZoom';
 import { nextAllowedView, pickView } from './viewChoice';
 import { headroom } from './headroom';
 import { StairEye } from './stairEye';
@@ -315,6 +316,10 @@ export class Game {
     // where they're the game's keys; in a vehicle they stay the game's. The mouse is let go for it.
     this.phone.gameKey = (code) => (this.input.inVehicle || !PHONE_KEYS.has(code)) && this.input.bindings.actionsFor(code).length > 0;
     this.input.wantsCursor = () => this.phone.isOpen && !this.input.inVehicle;
+    // The wheel zooms the chase view and the top view (game/cameraZoom.ts), but while the phone's
+    // open it scrolls that.
+    this.input.viewZoom = () => (this.viewMode === 'chase' ? CHASE_ZOOM : this.viewMode === 'top' ? TOP_ZOOM : null);
+    this.input.phoneWheel = (dy) => this.phone.wheel(dy);
     this.phone.ring = () => this.sound.tune('ringtone');
     this.phone.textTone = () => this.sound.tune('text');
     this.phone.onText = (from) => this.hud.notify(`New message from ${from}`, 'info');
@@ -820,10 +825,13 @@ export class Game {
     if (own && disp && up && shot) {
       // A story scene: on whoever's talking, pushed in (client/story).
       const g = groundOf(shot.x, shot.y);
+      this.cam.zoom = 1;
       this.cam.update(dt, g.x, g.y, 0, 0, own.alt + upH, g.x, g.y, false, true, 1 / shot.zoom, true);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     } else if (own && disp && up) {
-      // GTA2: centered on you on foot; leads along travel in vehicles.
+      // GTA2: centered on you on foot; leads along travel in vehicles. In the top view, as high as
+      // the wheel's put it (game/cameraZoom.ts).
+      this.cam.zoom = this.viewMode === 'top' ? TOP_ZOOM.now() : 1;
       this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     }
