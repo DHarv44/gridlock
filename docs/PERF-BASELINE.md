@@ -127,6 +127,13 @@ Impact × effort. Gains are measured A/Bs unless marked "est.". **Code** goes to
 - **Gain.** −2.1 M triangles a frame from tiling (more from the models); GPU −4 ms here, more on
   laptops and integrated GPUs.
 - **Risk.** Low. Prop knock-down and the lamp glows read `slots`/`lamps`; keep their indexes.
+- **Done (perf/street-props).** Lighter lamp, bin and hydrant; each shape is one InstancedMesh for
+  the city that holds only the instances of tiles within reach, packed at its front
+  (render/tileBatches.ts). Tried and dropped: a three.js BatchedMesh per tile. Chrome on Windows
+  runs WebGL on ANGLE over Direct3D 11, which has no native multi-draw, so ANGLE draws a batch one
+  instance at a time. Downtown that was about 6,000 draws a pass, though `renderer.info` counted 27,
+  and eye level came out 1–2 ms slower than the city-wide meshes. Avoid BatchedMesh for
+  many small instances.
 
 ### 5. The census only grows
 
