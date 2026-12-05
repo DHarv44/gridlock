@@ -4,10 +4,10 @@
 // app; the app told while it's out; robbed on the way and you're texted and refunded, but not when
 // you broke it open yourself; in a car it asks you out, then gives up and refunds you; killed or
 // busted with one out, it's still yours when you're back (the robot kept, however far off you come
-// back); one that can't get to you gives up and refunds you; a car parked across its way and a crowd
-// round it, it finds its way round; your pockets too full, it's never dropped: it says so once and
-// waits, hands it over once there's room, or gives up and refunds you; standing on something there's
-// no room for, you're told once; leaving the game with one out refunds you before you're saved.
+// back); one that can't get to you gives up and refunds you; your pockets too full, it's never
+// dropped: it says so once and waits, hands it over once there's room, or gives up and refunds you;
+// standing on something there's no room for, you're told once; leaving the game with one out refunds
+// you before you're saved.
 // `npx tsx scripts/rover-orders.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,8 +18,8 @@ process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
 const { ITEMS, itemIndex, PEDS, RULES, SERVICES, VEHICLES, ZONES } = await import('../src/shared/packs');
 const { Mode, PK } = await import('../src/shared/protocol');
-const { removePed, removeVehicle, seatPed, spawnPed, spawnVehicle, unseatPed } = await import('../src/server/game/factory');
-const { cancelOrder, orderRover } = await import('../src/server/game/systems/roverOrders');
+const { seatPed, spawnPed, spawnVehicle, unseatPed } = await import('../src/server/game/factory');
+const { orderRover } = await import('../src/server/game/systems/roverOrders');
 const { roverCargo } = await import('../src/server/game/systems/rovers');
 const { damagePed, killPed } = await import('../src/server/game/combat/damage');
 const { bust } = await import('../src/server/game/systems/players');
@@ -180,52 +180,6 @@ if (stuck) {
   check(s >= 175 && s <= 200 && pl.cash + pl.bank === 200 && texted('refunded') && !stuck.persistent,
     `a robot that can't reach you gives up and you're refunded (${s} s, $${pl.cash + pl.bank})`);
 } else check(false, 'a robot on its way that can\'t reach you');
-
-// A car parked across its way and a crowd round it (a police stop, a death scene): it doesn't push at
-// them till it gives up, it steps aside and finds its way round, and hands it over.
-{
-  const robot = another();
-  let s = 0;
-  // The way it's going: on the sidewalk, how far it's come in the last 2 s.
-  let dx = 1, dy = 0;
-  for (; s < 40 && robot; s += 2) {
-    const was = { x: robot.body.x, y: robot.body.y };
-    tick(2);
-    const run = Math.hypot(robot.body.x - was.x, robot.body.y - was.y);
-    if (run > 2.5 && !w.map.onRoad(robot.body.x, robot.body.y)) { dx = (robot.body.x - was.x) / run; dy = (robot.body.y - was.y) / run; break; }
-  }
-  const b = robot?.body;
-  const block = b && carType >= 0 ? spawnVehicle(w, carType, b.x + dx * 6, b.y + dy * 6, Math.atan2(dy, dx) + Math.PI / 2) : undefined;
-  const parked = block && { x: block.body.x, y: block.body.y, a: block.body.angle };
-  const crowd: { p: ReturnType<typeof spawnPed>; x: number; y: number }[] = [];
-  if (block) {
-    // Shoulder to shoulder on from its two ends, out to the road one way and a wall the other (up to
-    // six a side): nobody gets by on the sidewalk.
-    const civilian = PEDS.findIndex((q) => q.behaviour === 'civilian');
-    for (const side of [1, -1]) {
-      for (let k = 0, along = block.spec.length / 2 + 0.45; k < 6; k++, along += 0.75) {
-        const x = block.body.x - dy * along * side, y = block.body.y + dx * along * side;
-        if (w.map.onRoad(x, y) || w.statics.resolveCircle({ x, y }, 0.3)) break;
-        crowd.push({ p: spawnPed(w, civilian, x, y), x, y });
-      }
-    }
-  }
-  const held = has(item), from = s;
-  for (; s < from + 240 && robot && !told(''); s++) {
-    tick(1);
-    if (block && parked) { block.body.x = parked.x; block.body.y = parked.y; block.body.angle = parked.a; block.body.vx = block.body.vy = 0; }
-    for (const c of crowd) { c.p.body.x = c.x; c.p.body.y = c.y; c.p.body.vx = c.p.body.vy = 0; if (c.p.ai) setTask(c.p, 'stand'); }
-    if (process.argv.includes('--why') && (s - from) % 5 === 0) {
-      console.log('blocked', s - from, robot.ai?.task, robot.ai?.post?.doing ?? '', 'you', Math.hypot(robot.body.x - self().body.x, robot.body.y - self().body.y).toFixed(1),
-        'car', block ? Math.hypot(robot.body.x - block.body.x, robot.body.y - block.body.y).toFixed(1) : '-', w.map.onRoad(robot.body.x, robot.body.y) ? 'road' : 'walk');
-    }
-  }
-  check(!!block && has(item) === held + 1 && !texted('refunded') && s - from < 170,
-    `a car parked across its way and a crowd round it: it finds its way round and hands it over (${s - from} s after)`);
-  if (block) removeVehicle(w, block);
-  for (const c of crowd) removePed(w, c.p);
-  if (!told('')) cancelOrder(w, pl);
-}
 
 // Your pockets too full for it: it's never dropped. It says so once and stays with you, and hands
 // it over once you've made room; or, if you don't, gives up and refunds you.
