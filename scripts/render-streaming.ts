@@ -142,3 +142,45 @@ assert.equal(visibleMeshes().length, 0);
 east.setVisible(true); batches.flush(); batches.prepare(street, front, true, null);
 assert.equal(head.count, 1);
 console.log('Mirror toggle, per-camera prop packing, offscreen shadows and live prop edits passed.');
+
+const { modelContainers } = await import('../src/client/render/containerModels');
+const yard = new THREE.Scene();
+const stack = { kind: 'container' as const, rect: { x0: 10, x1: 14, y0: 18, y1: 26 }, h: 5.2, color: '#a8432f' };
+const turned = { ...stack, h: 2.6, rect: { x0: 197, x1: 203, y0: 17, y1: 23 },
+  obb: { cx: 200, cy: 20, ux: Math.SQRT1_2, uy: Math.SQRT1_2, hl: 3, hw: 1.2 } };
+const paint = { role: 'paint', material: 'walls', geometry: box, color: new THREE.Color('white') };
+const steel = { ...paint, role: 'fixed', material: 'bar', color: new THREE.Color('gray') };
+assert.equal(modelContainers(yard, [stack], undefined), false, 'missing assets use the city fallback');
+assert.equal(modelContainers(yard, [stack, turned], { parts: [paint, steel], anim: [] }), true);
+yard.updateMatrixWorld(true);
+assert.equal(yard.children.length, 2, 'two areas of the yard can change detail independently');
+for (const [area, item] of [stack, turned].entries()) {
+  const lod = yard.children[area] as THREE.LOD;
+  const near = lod.levels[0].object, far = lod.levels[1].object as THREE.InstancedMesh;
+  const detailed = near.children[0] as THREE.InstancedMesh;
+  assert.equal(far.count, area === 0 ? 2 : 1);
+  assert.equal(far.geometry.index!.count / 3, 12, 'one box per distant tier');
+  assert.equal(detailed.instanceMatrix, far.instanceMatrix);
+  assert.equal(detailed.instanceColor, far.instanceColor);
+  assert.equal((near.children[1] as THREE.InstancedMesh).instanceColor, null, 'hardware keeps its own material color');
+  assert.ok([far, ...near.children].every(o => o.castShadow && o.receiveShadow));
+  for (let i = 0; i < far.count; i++) {
+    far.getMatrixAt(i, matrix);
+    matrix.premultiply(far.matrixWorld);
+    const center = new THREE.Vector3().setFromMatrixPosition(matrix);
+    assert.ok(center.distanceTo(new THREE.Vector3((item.rect.x0 + item.rect.x1) / 2,
+      i * item.h / far.count, (item.rect.y0 + item.rect.y1) / 2)) < 0.00001);
+    const axis = new THREE.Vector3(1, 0, 0).transformDirection(matrix);
+    const expected = area === 0 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(Math.SQRT1_2, 0, Math.SQRT1_2);
+    assert.ok(Math.abs(axis.dot(expected)) > .99999, 'the long axis follows the obstacle, including turned stacks');
+  }
+  const distance = lod.levels[1].distance;
+  for (const [range, level] of [[0, 0], [distance + 1, 1], [distance - 2, 1], [0, 0]]) {
+    front.position.copy(lod.position); front.position.x += range; front.updateMatrixWorld();
+    lod.update(front);
+    assert.equal(lod.getCurrentLevel(), level);
+    assert.equal(near.visible, level === 0);
+    assert.equal(far.visible, level === 1);
+  }
+}
+console.log('Container detail, rotated stacks, tier colors, shadows and distance transitions passed.');
