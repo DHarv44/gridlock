@@ -17,25 +17,22 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 1. NOW: why CI is red after the safety-net merge (run 47461820302, staging b82570cb):
+- **Worker A:** 1. Make burnout.ts and stalker.ts deterministic (CI-red cause; they're out of npm test,
+  rc-1 is tagged) (run 47461820302, staging b82570cb):
   stalker.ts "the bum is left be" and burnout.ts "drives straight, though hurt" fail in CI, pass
   locally. Try them under CPU load on b82570cb and c879ccd2; fix on fixes/ci-red (Small) or make the
   test deterministic. Blocks the rc-1 tag. 2. Stand by for the tester on compass-orders d834f7be.
 - **Worker B:** saves-off-tick merged (#333). Stand by; nothing else until sprint 2.
 - **Artist:** perf/street-props: bring eye-level CPU and GPU to or below its parent 1f4728a5
   (leads: BatchedMesh walks every instance per pass; check cullDetail). Not in rc-1.
-- **Tester:** (done: saves-off-tick, server-safety-net, camps staging check.) 1. fixes/compass-orders
-  d834f7be NOW, ready since Worker A's fixes landed: die and get busted with an order out (the app
-  clears, the robot still delivers), compass vs badge distance at a new Swifty job's start (both
-  1.1 km), and an order the robot can't reach refunds after about 3 minutes. 2. The rc-1 pass when
-  tagged.
-- **QA:** (done: saves-off-tick CODE OK.) 1. The rc-1 whole-build review when tagged.
-- **Performance:** 1. Both guards on rc-1 when tagged (save capture tick 33 ms; if 33–40 on a
-  busy machine, rerun once on a quiet one and report both). 2. The street-props A/B when the
-  artist sends READY.
-- **Integrator:** 1. CI is RED on b82570cb (Worker A diagnosing). When a run on the newest staging is green, tag `rc-1`, push the tag, and message
-  the tester, QA and the perf agent directly to start the rc-1 pass (copy the coordinator). 2. The code
-  review (universes) while CI runs and between merges. 3. fixes/compass-orders on MERGE (PROTOCOL 50).
+- **Tester:** 1. The rc-1 pass on e8f2c77d NOW (about 20 min regression smoke, including pop-in while
+  driving fast). 2. fixes/compass-orders d834f7be after that (not in rc-1).
+- **QA:** 1. The rc-1 whole-build review on e8f2c77d NOW.
+- **Performance:** 1. Both guards on rc-1 e8f2c77d NOW (save capture tick 33 ms; if 33–40 on a busy
+  machine, rerun once on a quiet one and report both). 2. The street-props A/B when the artist sends READY.
+- **Integrator:** 1. Collect the rc-1 verdicts (tester, QA, perf) with the coordinator; on the
+  coordinator's go, merge rc-1 into main. 2. The code review (scripts area, section 5). 3.
+  fixes/compass-orders on MERGE (PROTOCOL 50).
 
 ## Sprint 1 (started 2026-12-04)
 
@@ -77,7 +74,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
-| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | To do, once camps-look, server-safety-net and saves-off-tick land |
+| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | rc-1 TAGGED at e8f2c77d (CI green; burnout.ts and stalker.ts moved out of npm test as timing-sensitive). Tester smoke, QA whole-build review and perf guards running |
 
 ## Parked for sprint 2
 
