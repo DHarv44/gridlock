@@ -579,14 +579,24 @@ item reports before-and-after numbers measured the same way. The tester checks n
   new counts.
 - **Hold-to-confirm runs on frame count** (tester, 2026-12-04, pre-existing, menu.ts): it adds 1/60 s per
   frame, so Delete and Start over take about 4.6 s at 20 fps and over 40 s in a busy tab. Count real time.
+- **A dev cheat to skip or finish the Swifty story** (tester, 2026-12-04): a new character's "Four Minutes"
+  blocks payphones, and every server restart resets the story, so payphone jobs can't be reached quickly in
+  testing.
+- **Capture the shared dev server's output** (coordinator, 2026-12-04): the :5228 tsx watch logs only to a
+  detached console, so a crash's stack trace is lost. Log to a file the team can read.
 - **Busts can't be tested in play** (tester, 2026-12-04): `cheat wanted 1` drops to 0 on the next tick unless
   police see you (level 1 is exactly heat 10), and a nearby officer never engaged. Set heat a little above the
   line and reset seenT; a bust/jail cheat would help.
 - **Character card shows "One Lif"** (tester, 2026-12-04, pre-existing): the Rules value is cut off at 1280×800.
 - **Start over gives no confirmation** (QA, 2026-12-04): for a character with little, the screen looks the
   same after the reset; a short line such as "<name> is starting over." would confirm it.
+- **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
+  should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
+  the markers still work the top-down way. They need markers made for those views, readable at eye level
+  and at a distance (in-world, no ground rings). (3) Click a player on the map to set a waypoint that
+  follows that player around.
 - **Mouse cursor on foot, so keyboard-and-mouse players can use the phone** (the user's ask, 2026-12-04;
-  top of sprint 3): today a keyboard-and-mouse player on foot can't work the phone because the cursor is
+  the user put it in sprint 2): today a keyboard-and-mouse player on foot can't work the phone because the cursor is
   locked away. Give the cursor back while running around so the phone can be clicked. Keep the GTA2 feel:
   no cursor aiming, right-mouse hold still turns the facing, left click still fires.
 - **Swiftbox robot stuck behind a crowd** (tester, 2026-12-04; sprint 3 candidate): a robot whose path is
