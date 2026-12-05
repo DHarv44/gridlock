@@ -4,7 +4,7 @@
 // up and down are inverted (game/input.ts, game/padLook.ts). The front end's Settings and the pause
 // menu list the same values; a change is live.
 
-const KEY = 'gridlock.view';
+const KEY = 'gridlock.viewPrefs'; // (not gridlock.view: that's the view you were in, game/viewChoice.ts)
 
 /** The game's own lens: 50° tall (render/scene.ts). The field of view is shown and kept across, as
  *  it would be on a 16:9 screen, the way games usually give it. */

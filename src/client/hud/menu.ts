@@ -105,16 +105,17 @@ export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
         html: `<div class="mm-group">Volume</div>${slider('vol-game', 'Game', game)}${slider('vol-music', 'Music', music)}`
           + `<div class="mm-group">View and look</div>${viewSliders()}`,
         rows: [
-          { name: `Invert up and down · ${viewPrefs().invert ? 'On' : 'Off'}`, sub: VIEW_ABOUT.invert, group: 'Look',
+          // (No group: these go on under the sliders' View and look heading.)
+          { name: `Invert up and down · ${viewPrefs().invert ? 'On' : 'Off'}`, sub: VIEW_ABOUT.invert,
             onClick: () => { setInvert(!viewPrefs().invert); menu.refresh(); } },
+          { name: `Chase camera distance · ${CHASE_ZOOM.label()}`, sub: CHASE_ZOOM.about(),
+            onClick: () => { CHASE_ZOOM.step(); menu.refresh(); } },
+          { name: `Top camera height · ${TOP_ZOOM.label()}`, sub: TOP_ZOOM.about(),
+            onClick: () => { TOP_ZOOM.step(); menu.refresh(); } },
           ...LEVELS.map((l) => ({ name: `${l.label}${quality.current === l.q ? '  ✓' : ''}`, sub: l.sub, group: 'Graphics', onClick: () => quality.choose(l.q) })),
           { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics', onClick: () => d.performance.toggle() },
           { name: 'Steer assist in every view ' + (assistEveryView() ? '· On' : '· Off'), sub: STEER_ASSIST_ABOUT, group: 'Driving',
             onClick: () => { setAssistEveryView(!assistEveryView()); menu.refresh(); } },
-          { name: `Chase camera distance · ${CHASE_ZOOM.label()}`, sub: CHASE_ZOOM.about, group: 'Camera',
-            onClick: () => { CHASE_ZOOM.step(); menu.refresh(); } },
-          { name: `Top camera height · ${TOP_ZOOM.label()}`, sub: TOP_ZOOM.about, group: 'Camera',
-            onClick: () => { TOP_ZOOM.step(); menu.refresh(); } },
           { name: `${RADAR_LABEL} ${radarNorthUp() ? '· Off' : '· On'}`, sub: RADAR_ABOUT, group: 'Radar',
             onClick: () => { setRadarNorthUp(!radarNorthUp()); menu.refresh(); } },
           // The compass bar, and what sits on it (game/compassSettings.ts); the markers only while it's on.

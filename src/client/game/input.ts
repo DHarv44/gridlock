@@ -60,7 +60,7 @@ export class Input {
   viewZoom: () => CameraZoom | null = () => null;
   /** Set by the game: a wheel turn (px) the open phone takes and scrolls by; true if it did. */
   phoneWheel: (dy: number) => boolean = () => false;
-  /** The View button held in the chase view, and whether the right stick zoomed while it was. */
+  /** The view button (the 'view' action's) held in the chase view, and whether the right stick zoomed while it was. */
   private viewHeld = false;
   private viewZoomed = false;
   /** The mouse was let go for the phone last frame (syncPointer). */
@@ -305,7 +305,7 @@ export class Input {
     if (pad.pressed('map')) this.onUi('map');
     if (this.inVehicle && pad.pressed('radio')) this.onUi('radio');
     if (pad.pressed('phone')) this.onUi('phone');
-    // In the chase view the View button goes on letting it go: held, the right stick up and down
+    // In the chase view the view button (the 'view' action's) goes on letting it go: held, the right stick up and down
     // zooms instead (game/cameraZoom.ts), and then letting go keeps the view.
     if (pad.pressed('view')) { if (this.viewZoom() === CHASE_ZOOM) { this.viewHeld = true; this.viewZoomed = false; } else this.onUi('view'); }
     if (this.viewHeld) {

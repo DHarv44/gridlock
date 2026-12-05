@@ -66,17 +66,18 @@ export function settingsScreen(f: Front): Screen {
           step: () => setAssistEveryView(!assistAll),
           detail: () => card('Steer assist in every view', [STEER_ASSIST_ABOUT]),
         },
+        // The camera zooms (game/cameraZoom.ts), the field of view and look sensitivities
+        // (game/viewSettings.ts): the pause menu's View and look group.
         {
-          label: 'Chase camera distance', value: CHASE_ZOOM.label,
-          step: CHASE_ZOOM.step, detail: () => card('Chase camera distance', [CHASE_ZOOM.about]),
+          group: 'View and look', label: 'Chase camera distance', value: CHASE_ZOOM.label,
+          step: (d) => CHASE_ZOOM.step(d), detail: () => card('Chase camera distance', [CHASE_ZOOM.about()]),
         },
         {
           label: 'Top camera height', value: TOP_ZOOM.label,
-          step: TOP_ZOOM.step, detail: () => card('Top camera height', [TOP_ZOOM.about]),
+          step: (d) => TOP_ZOOM.step(d), detail: () => card('Top camera height', [TOP_ZOOM.about()]),
         },
-        // The field of view and look sensitivities (game/viewSettings.ts), the pause menu's sliders.
         {
-          group: 'View and look', label: 'Field of view', value: fovLabel,
+          label: 'Field of view', value: fovLabel,
           step: (d) => setFov(Math.round(viewPrefs().fov) + d * 2), detail: () => card('Field of view', [VIEW_ABOUT.fov]),
         },
         ...([['look', 'Mouse look'], ['aim', 'Aiming'], ['pad', 'Controller look']] as const).map(([k, label]): Row => ({
