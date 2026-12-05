@@ -10,7 +10,7 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 341, date: '2026-12-04', title: 'Use your phone on the move', items: [
     'On foot, opening your phone brings out the mouse cursor until you put the phone away, so you can click through it while you keep walking. Clicking never fires your weapon while the phone is out.',
-    'With the phone out on foot, the arrow keys move through it, Enter chooses and Backspace goes back. The Controls screen lists them.',
+    'With the phone out on foot, the arrow keys move through it; the Controls screen lists the keys to choose and go back.',
     'Put the phone away and the mouse looks around just as it always did. Looking around never raises your gun, and Aim works as it always has.',
   ] },
   { id: 340, date: '2026-12-04', title: 'Swiftbox never drops your order', items: [
