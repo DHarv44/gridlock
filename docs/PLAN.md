@@ -610,6 +610,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **Horses out of scale** (the user's ask, 2026-12-04): in Redrock the horses aren't in proportion to the
+  people and the world around them. Size them against a rider and the doorways, hitching posts and wagons
+  (check the horse model's scale and the rider's seat height in src/universes/redrock/vehicles.ts and client.ts).
 - **Homeless camps look too organized** (the user's ask, 2026-12-04): the camps under the L read as neat
   rows. Make them messy: tents and tarps at odd angles and spacing, uneven clusters, clutter spilling
   between them (carts, bags, crates, bedding), nothing lined up. Scatter them about a bit; today it's all
