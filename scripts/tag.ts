@@ -36,8 +36,10 @@ killPed(w, w.peds.get(it.pid)!, w.peds.get(other.pid)!);
 check(r.it === it.id, 'killing "it" only slows them down');
 giveUp(w, it); // down, then WASTED (systems/revive.ts)
 secs(12); // respawn
-// "It" kills the other: they're it now.
+// "It" kills the other: once they're WASTED (not just down: they could be got up), they're it.
 killPed(w, w.peds.get(other.pid)!, w.peds.get(it.pid)!);
+check(r.it === it.id, 'downed by "it": not passed on yet');
+giveUp(w, other);
 check(r.it === other.id, 'a kill by "it" passes it on');
 
 // "It" leaves: someone else is.
