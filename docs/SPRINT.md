@@ -40,7 +40,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | READY 49b5de1c. QA CODE OK (both must-fixes and the 4 small ones). Tester re-check running. Takes PROTOCOL 49 at merge |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Done #327 (PROTOCOL 47; camps-look renumbers at merge) |
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Done #328 (2275d072, PROTOCOL 48). QA STAGING OK (title menu fits at 1280×800 and 1366×768). Tester's staging check after the camps. Tester MINOR (credit height measured once) → fixes/front-credit, Small, Worker A |
-| Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | READY cb4608c8 (Small: reload mark in the address, connection closed in gameGone): MERGE sent; staging check by the tester and QA |
+| Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | Done #330 (f2dc00e0). Staging check by the tester and QA |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | Done #329 (f416ba6d). Staging check by the tester and QA |
