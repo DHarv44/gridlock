@@ -17,6 +17,8 @@ export interface DamageOpts { fire?: boolean; blast?: boolean; melee?: boolean; 
 
 /** The share of fire damage armor takes (the rest burns through to health). */
 const FIRE_ARMOR = 0.5;
+/** The height (m) a blast is tested for walls at (`shielded`): over curbs, under most walls. */
+const BLAST_Z = 1;
 
 export function damagePed(w: World, v: Ped, amount: number, attackerId: number, opts: DamageOpts = {}): void {
   if (v.dead || amount <= 0 || v.player?.god) return;
@@ -243,7 +245,7 @@ export function explode(w: World, x: number, y: number, radius: number, dmg: num
   const attacker = w.peds.get(attackerId);
   if (attacker?.player) crime(w, attacker, 'explosion', x, y);
   w.pedsNear(x, y, radius, (p) => {
-    if (p.dead) return;
+    if (p.dead || shielded(w, x, y, p.body.x, p.body.y)) return;
     const d = dist(x, y, p.body.x, p.body.y);
     const k = Math.pow(1 - d / radius, 0.7);
     const dx = (p.body.x - x) / (d || 1), dy = (p.body.y - y) / (d || 1);
@@ -256,7 +258,7 @@ export function explode(w: World, x: number, y: number, radius: number, dmg: num
     if (v.id === skipVeh) return;
     const d = dist(x, y, v.body.x, v.body.y);
     const k = Math.max(0, 1 - Math.max(0, d - v.spec.length / 3) / radius);
-    if (k <= 0) return;
+    if (k <= 0 || shielded(w, x, y, v.body.x, v.body.y, v.spec.width / 2)) return;
     const push = (dmg * 60 * k) / v.spec.mass;
     v.body.vx += ((v.body.x - x) / (d || 1)) * push;
     v.body.vy += ((v.body.y - y) / (d || 1)) * push;
@@ -266,6 +268,16 @@ export function explode(w: World, x: number, y: number, radius: number, dmg: num
   if (w.rng.chance(0.35) && !w.map.isWater(x, y)) spawnFire(w, x, y, 2.5, 8, attackerId);
   onNoise(w, x, y, 70, attackerId, true);
   w.onExplosion(x, y, radius, attackerId);
+}
+
+/** A wall between a blast at (x, y) and what's at (tx, ty) takes it: both lines to either side of
+ *  them (`half` m out) meet a wall at waist height. Doors, open or shut, let it through, as a lamp
+ *  post or a sign (one line) doesn't stop it. */
+function shielded(w: World, x: number, y: number, tx: number, ty: number, half = 0.4): boolean {
+  const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
+  if (d < 0.8) return false;
+  const sx = (-dy / d) * half, sy = (dx / d) * half;
+  return !!w.statics.raycast(x, y, tx + sx, ty + sy, BLAST_Z, false) && !!w.statics.raycast(x, y, tx - sx, ty - sy, BLAST_Z, false);
 }
 
 export function spawnFire(w: World, x: number, y: number, r: number, life: number, owner: number): void {

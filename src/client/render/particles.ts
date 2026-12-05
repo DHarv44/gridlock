@@ -47,15 +47,21 @@ export class ParticleLayer {
   private s = new THREE.Vector3();
   private p = new THREE.Vector3();
 
-  /** `map`'s alpha shapes each quad (a soft round blob unless given). */
-  constructor(scene: THREE.Scene, private cap: number, additive: boolean, order: number, map: THREE.Texture = softTexture()) {
+  /** `map`'s alpha shapes each quad (a soft round blob unless given). `face`: each quad turned to the
+   *  camera (a blast's fire and smoke, round from the street as from above), not lying flat. */
+  constructor(scene: THREE.Scene, private cap: number, additive: boolean, order: number, map: THREE.Texture = softTexture(), face = false) {
     const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.color = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aColor', this.color);
+    const place = face
+      ? `vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+         c.xy += vec2(position.x, -position.z) * length(instanceMatrix[0].xyz);
+         gl_Position = projectionMatrix * c;`
+      : 'gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);';
     const mat = new THREE.ShaderMaterial({
       uniforms: { map: { value: map } },
       vertexShader: `attribute vec4 aColor; varying vec4 vC; varying vec2 vUv;
-        void main() { vC = aColor; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+        void main() { vC = aColor; vUv = uv; ${place} }`,
       fragmentShader: `uniform sampler2D map; varying vec4 vC; varying vec2 vUv;
         void main() { float a = texture2D(map, vUv).a * vC.a; if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb, a); }`,
       transparent: true,

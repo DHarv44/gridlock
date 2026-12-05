@@ -136,7 +136,8 @@ export class Hud {
       const spec = WEAPONS[held[0]];
       name = spec.name;
       // What's in the magazine, then what's carried besides; reloading while a fresh one goes in.
-      ammo = spec.clip === 0 ? '' : you.rl > 0 ? `<span class="reloading">Reloading</span><small> / ${held[1]}</small>` : `${held[2]}<small> / ${held[1]}</small>`;
+      // Thrown things are counted, one in hand and the rest (no magazine, no reload).
+      ammo = spec.clip === 0 ? '' : spec.kind === 'thrown' ? `× ${held[2] + held[1]}` : you.rl > 0 ? `<span class="reloading">Reloading</span><small> / ${held[1]}</small>` : `${held[2]}<small> / ${held[1]}</small>`;
     }
     this.put('weapon', name, (v) => { this.weapon.textContent = v; });
     this.put('ammo', ammo, (v) => { this.ammo.innerHTML = v; });

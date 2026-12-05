@@ -49,7 +49,7 @@ export const WEAPONS: WeaponSpec[] = [
   W({ id: 'lever_rifle', name: 'Lever-Action Rifle', kind: 'hitscan', slot: 4, damage: 42, rate: 2.2, range: 85, spread: 0.02, auto: false, clip: 12, reload: 3.4, vehicleMul: 0.7, price: 40, ammoPrice: 2, ammoBundle: 36, tracer: '#fff0b0', sound: 'rifle', hold: 'two', size: 0.95, driveBy: true }),
   W({ id: 'long_rifle', name: 'Buffalo Rifle', kind: 'hitscan', slot: 5, damage: 150, rate: 0.6, range: 170, spread: 0.004, auto: false, clip: 1, reload: 2.2, vehicleMul: 1, price: 75, ammoPrice: 2, ammoBundle: 10, tracer: '#ffffff', sound: 'sniper', hold: 'two', size: 1.15 }),
   W({ id: 'dynamite', name: 'Dynamite', kind: 'thrown', slot: 7, damage: 0, rate: 0.8, range: 30, spread: 0.05, auto: false, clip: 1, reload: 0.8, vehicleMul: 1, price: 6, ammoPrice: 4, ammoBundle: 2, tracer: '#fff', sound: 'throw', hold: 'throw', size: 0.2,
-    projectile: { speed: 17, fuse: 3, radius: 7, blast: 220, arc: true } }),
+    projectile: { speed: 17, fuse: 4.5, radius: 7, blast: 220, arc: true } }),
   W({ id: 'lamp_oil', name: 'Lamp Oil', kind: 'thrown', slot: 7, damage: 0, rate: 0.8, range: 26, spread: 0.05, auto: false, clip: 1, reload: 0.8, vehicleMul: 1, price: 2, ammoPrice: 1, ammoBundle: 2, tracer: '#fff', sound: 'throw', hold: 'throw', size: 0.2,
     projectile: { speed: 16, radius: 3.5, blast: 25, fire: true, arc: true } }),
 

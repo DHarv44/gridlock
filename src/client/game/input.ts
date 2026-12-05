@@ -67,6 +67,8 @@ export class Input {
   private freed = false;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
+  /** On foot with a throwable out (game/throwAim.ts): top-down, it goes toward the cursor. */
+  throwing = false;
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
   capture: ((code: string) => void) | null = null;
   onUi: (a: UiAction) => void = () => {};

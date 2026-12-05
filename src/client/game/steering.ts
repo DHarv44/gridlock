@@ -65,8 +65,9 @@ export class Steering {
     // directions, wherever you're moving or facing.
     const mouse = input.mouseAim();
     const stick = pad.rx || pad.ry ? Math.atan2(pad.ry, pad.rx) : null;
-    // In a vehicle the mouse aims all the time (where the crosshair is); on foot only with Aim held.
-    const pointed = mouse ?? stick ?? (inCar ? input.mouseDirection() : null);
+    // In a vehicle the mouse aims all the time (where the crosshair is); on foot only with Aim held,
+    // or readying a throw (it goes toward the cursor: game/throwAim.ts).
+    const pointed = mouse ?? stick ?? (inCar || (input.throwing && firing) ? input.mouseDirection() : null);
     input.aimingNow = mouse !== null || stick !== null;
     input.fireBlocked = false;
     input.driveHandbrake = false;
@@ -135,7 +136,8 @@ export class Steering {
     if (pointed !== null) this.facing = pointed;
     else if (!input.aimingNow && (mx || my)) this.facing = Math.atan2(my, mx);
     input.facingHint = this.facing;
-    const aim = firing ? assist(from.x, from.y, this.facing) ?? this.facing : this.facing;
+    // A throw goes where you point it, no auto-aim.
+    const aim = firing && !input.throwing ? assist(from.x, from.y, this.facing) ?? this.facing : this.facing;
     return { mx, my, throttle: 0, steer: 0, aim };
   }
 }

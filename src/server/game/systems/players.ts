@@ -138,6 +138,9 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     checkSeat(w, p, mx, my, (btn & BTN.jump) !== 0);
     if (p.sitAt) { holdSeat(p); tickWeapon(p, dt); tryFire(w, p); return; }
     p.ctl.mx = mx; p.ctl.my = my;
+    // On foot the gas slot carries how far you're aiming to throw, a share of its range (client
+    // game/throwAim.ts).
+    p.throwAt = Math.max(0, throttle);
     // GTA2 jump: a short hop at running speed; cars pass under you while airborne.
     p.jumpT = Math.max(0, p.jumpT - dt);
     if (btn & BTN.jump && p.jumpT === 0 && p.down <= 0) p.jumpT = JUMP_TIME;

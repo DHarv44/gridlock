@@ -46,6 +46,9 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         // A big one close by: its fireball hangs a moment.
         if (r > 3 && d < 45) fx.slowBeat(0.6);
         sound.play(r > 3 ? 'boom' : 'splash', x, y);
+        // Right by you, your ears ring: everything dull a moment, longer the closer.
+        const near = Math.hypot(x - sound.listenerX, y - sound.listenerY);
+        if (r > 3 && near < r * 1.5) sound.stun(1 + 2 * (1 - near / (r * 1.5)));
         break;
       }
       case FX.Blood: fx.blood(e[1], e[2]); break;
@@ -71,7 +74,8 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
       case FX.Swing: case FX.Throw: case FX.Horn: {
         const ent = store.all.get(e[1]);
         if (!ent) break;
-        if (e[0] === FX.Swing) moves?.swing(e[1]);
+        // A blow, or a throw: the arm comes through (render/weaponPose.ts).
+        if (e[0] !== FX.Horn) moves?.swing(e[1]);
         // A horn is the vehicle's own (pack field); vehicles without one stay quiet.
         const voice = e[0] === FX.Horn ? VEHICLES[ent.data[2]]?.horn : e[0] === FX.Throw ? 'throw' : 'swing';
         if (voice) sound.play(voice, ent.x, ent.y);

@@ -81,6 +81,14 @@ const BAT: Key[] = [
   [0.85, 0.2, 1.38, -0.25, -0.45, 0.5, -0.75, 0.65], // wrapped round over the left shoulder
   [1, 0.2, 1.38, -0.25, -0.45, 0.5, -0.75, 0.65],
 ];
+/** A throw: held cocked behind the shoulder while it's aimed, then over the top and through. */
+const THROW: Key[] = [
+  [0, -0.18, 1.72, 0.4, -0.3, 1, 0, -0.45],         // cocked behind the shoulder
+  [0.15, -0.18, 1.72, 0.4, -0.3, 1, 0, -0.45],
+  [0.45, 0.42, 1.68, 0.12, 1, 0.4, 0, 0.25],        // over the top, letting go
+  [0.8, 0.45, 1.05, -0.05, 0.6, -0.8, 0, 0.35],     // followed through low
+  [1, 0.45, 1.05, -0.05, 0.6, -0.8, 0, 0.35],
+];
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), da = new THREE.Vector3(), db = new THREE.Vector3();
 
 function sample(keys: Key[], u: number, out: Pose): Pose {
@@ -133,6 +141,11 @@ export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: nu
       return out;
     case 'blade':
       if (blow !== null) return sample(BLADE, blow, out);
+      break;
+    case 'throw':
+      // Aiming it (the trigger held: the server's aim flag), wound up; thrown, the arm comes through.
+      if (blow !== null) { out.left = false; return sample(THROW, blow, out); }
+      if (firing) { out.left = false; return sample(THROW, 0, out); }
       break;
     case 'stab':
       if (blow !== null) {

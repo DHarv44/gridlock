@@ -13,6 +13,7 @@ import type { Ped, Vehicle } from '../entities';
 import { crime } from '../systems/wanted';
 import type { World } from '../world';
 import { damagePed, damageVehicle, spawnFire } from './damage';
+import { lobStart, nextToHand, readyThrow } from './throwing';
 
 /** Blows on the same person closer together than this (s) count toward a combo. */
 const COMBO_GAP = 1.5;
@@ -96,11 +97,14 @@ export function activeWeapon(w: World, p: Ped): { spec: GunStats; index: number;
 export function tryFire(w: World, p: Ped): void {
   const prev = p.triggerPrev;
   p.triggerPrev = p.trigger;
-  if (!p.trigger || p.dead || p.down > 0 || (p.stagger ?? 0) > 0 || p.fireCd > 0) return;
+  // A player's throw goes on letting go of the trigger, held as long as they aimed (throwing.ts).
+  const held = p.player || p.cook ? readyThrow(w, p, prev, p.vehicle ? undefined : WEAPONS[p.weapons[p.wi]?.w]) : -1;
+  if (held === null) return;
+  if (!(p.trigger || held >= 0) || p.dead || p.down > 0 || (p.stagger ?? 0) > 0 || p.fireCd > 0) return;
   const aw = activeWeapon(w, p);
   if (!aw) return;
   const { spec, index, mounted } = aw;
-  if (!spec.auto && prev) return;
+  if (!spec.auto && prev && held < 0) return;
   // A hand weapon from a vehicle: not behind you (shared/sim/firingArc.ts; a little slack for the
   // heading moving on since the client aimed).
   if (!mounted && p.vehicle) {
@@ -114,7 +118,9 @@ export function tryFire(w: World, p: Ped): void {
     if (p.reloadT > 0) return;
     if (h.clip <= 0) { emptied(p, spec); return; }
     h.clip--;
-    if (h.clip === 0) emptied(p, spec);
+    // Thrown: the next one's straight to hand, no reload (throwing.ts).
+    if (spec.kind === 'thrown') { if (!nextToHand(p)) switchFromEmpty(p); }
+    else if (h.clip === 0) emptied(p, spec);
   }
   p.fireCd = 1 / spec.rate;
 
@@ -147,7 +153,7 @@ export function tryFire(w: World, p: Ped): void {
     }
     case 'flame': flame(w, p, origin.x, origin.y, aim, spec, index); break;
     case 'projectile':
-    case 'thrown': launch(w, p, origin.x, origin.y, origin.z, aim, spec, index); break;
+    case 'thrown': launch(w, p, origin.x, origin.y, origin.z, aim, spec, index, held); break;
   }
 }
 
@@ -298,18 +304,25 @@ function flame(w: World, p: Ped, x0: number, y0: number, aim: number, spec: Weap
   }
 }
 
-function launch(w: World, p: Ped, x: number, y: number, z: number, angle: number, spec: WeaponSpec, wIndex: number): void {
+/** `held`: a thrown one, how long it was readied (s; -1 thrown on the pull), off its fuse. */
+function launch(w: World, p: Ped, x: number, y: number, z: number, angle: number, spec: WeaponSpec, wIndex: number, held = -1): void {
   const pr = spec.projectile!;
   const id = w.id();
-  const arc = !!pr.arc;
-  // Thrown objects are lobbed to land around 80% of their range.
-  const flight = arc ? (spec.range * 0.8) / pr.speed : 0;
-  const isHeli = p.vehicle && flies(VEHICLES[w.vehicles.get(p.vehicle)!.type]);
-  const vz = arc ? (9.8 * flight) / 2 : isHeli ? -z / ((spec.range * 0.6) / pr.speed) : 0;
-  w.projectiles.set(id, {
-    id, kind: 'proj', weapon: wIndex, owner: p.id, x, y, z: arc ? 1.4 : z,
-    vx: Math.cos(angle) * pr.speed, vy: Math.sin(angle) * pr.speed, vz, angle,
-    life: Math.max(1, spec.range / pr.speed + 1.5), fuse: pr.fuse ?? 0,
-  });
+  if (spec.kind === 'thrown' && pr.arc) {
+    // Lobbed from the hand as far as was asked (throwing.ts, shared/sim/lob.ts); a molotov flies
+    // till it breaks, a grenade till its fuse runs out.
+    const s = lobStart(w, p, x, y, angle, spec, held);
+    w.projectiles.set(id, { id, kind: 'proj', weapon: wIndex, owner: p.id, ...s, angle, life: pr.fuse ? s.fuse + 1 : 8 });
+  } else {
+    // A launcher's lob lands around 80% of its range.
+    const flight = pr.arc ? (spec.range * 0.8) / pr.speed : 0;
+    const isHeli = p.vehicle && flies(VEHICLES[w.vehicles.get(p.vehicle)!.type]);
+    const vz = pr.arc ? (9.8 * flight) / 2 : isHeli ? -z / ((spec.range * 0.6) / pr.speed) : 0;
+    w.projectiles.set(id, {
+      id, kind: 'proj', weapon: wIndex, owner: p.id, x, y, z: pr.arc ? 1.4 : z,
+      vx: Math.cos(angle) * pr.speed, vy: Math.sin(angle) * pr.speed, vz, angle,
+      life: Math.max(1, spec.range / pr.speed + 1.5), fuse: pr.fuse ?? 0,
+    });
+  }
   w.emit(FX.Throw, p.id, wIndex);
 }
