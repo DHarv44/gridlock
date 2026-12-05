@@ -485,6 +485,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   good spot or a spawn); during the 8 s of shutting down after a crash the lobby still accepts joins
   and can reopen a room (a `closing` flag answering "The server is restarting"); no script checks
   that a crash really saves every game first (a server-edges case for it).
+- **Compass under the job card crowds the HUD** (tester, 2026-12-04, from compass-orders): at 375 wide
+  it crosses "LV 1", the level bar and the stars; at 800 wide it meets the bank line. At 375 the job
+  card also covers the clock and cash (probably pre-existing).
+- **Order refunds go to the bank** (tester, 2026-12-04): Swiftbox orders are paid in cash but every
+  refund lands in the bank, and leaving with an order out refunds silently (no text).
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
