@@ -17,10 +17,8 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 1. fixes/rc1-front (Small, folds into #328, no new id): What's new's detail pane runs
-  off the bottom of windows 761–880 px tall (1280×800) and the name card covers it (front.css:115);
-  plus "checcurboards" → "checkerboards" (changelog.ts:983). READY to the coordinator. 2. Stand by for
-  the tester on fixes/compass-orders d834f7be; fix only what comes back. Nothing else until sprint 2.
+- **Worker A:** fixes/rc1-front READY 5abce228. Stand by for the tester on fixes/compass-orders d834f7be;
+  fix only what comes back. Nothing else until sprint 2.
 - **Worker B:** saves-off-tick merged (#333). Stand by; nothing else until sprint 2.
 - **Artist:** street-props moved to sprint 2 (the user cut sprint 1 to the release). Push WIP, send findings, stand by.
 - **Tester:** 1. The rc-1 pass on e8f2c77d NOW (about 20 min regression smoke, including pop-in while
@@ -28,9 +26,9 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   1280×800, compass and Swiftbox on staging), not another full smoke.
 - **QA:** rc-1 review done. 1. Look at fixes/rc1-front when merged (rc-1.1 delta).
 - **Performance:** rc-1 PASS (save tick 22.5 ms). Stand by; nothing else until sprint 2.
-- **Integrator:** 1. Merge rc-1 (e8f2c77d) into main NOW (the user's order; QA and perf passed, CI
-  green). 2. fixes/rc1-front on READY (Small). 3. fixes/compass-orders on MERGE (PROTOCOL 50). 4. Patch
-  rc-1.1 to main once both are on staging and the tester and QA have looked. Code review stopped until sprint 2.
+- **Integrator:** rc-1 is on main (the coordinator pushed it). 1. MERGE fixes/rc1-front 5abce228 (Small,
+  folds into #328). 2. compass-orders on MERGE after the tester's re-check (PROTOCOL 50). The coordinator
+  pushes the rc-1.1 patch to main. Code review stopped until sprint 2.
 
 ## Sprint 1 (started 2026-12-04)
 
@@ -72,7 +70,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
-| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | QA: holds together; perf PASS (save tick 22.5 ms); CI green. GOING TO MAIN NOW (the user's order). Follow-up patch rc-1.1: What's new pane at 1280×800, one typo, compass/Swiftbox must-fixes |
+| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | QA: holds together; perf PASS (save tick 22.5 ms); CI green. ON MAIN (e8f2c77d, pushed by the coordinator). Follow-up patch rc-1.1: What's new pane at 1280×800, one typo, compass/Swiftbox must-fixes |
 
 ## Parked for sprint 2
 
