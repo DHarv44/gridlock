@@ -11,6 +11,7 @@ import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../game
 import { compassPrefs, compassRows } from '../game/compassSettings';
 import { CHASE_ZOOM, TOP_ZOOM } from '../game/cameraZoom';
 import { setInvert, VIEW_ABOUT, viewPrefs, viewSlider, viewSliders } from '../game/viewSettings';
+import { RADAR_ABOUT, RADAR_LABEL, radarNorthUp, setRadarNorthUp } from '../game/radarSettings';
 import type { Quality } from '../render/scene';
 import { openControls } from './controlsScreen';
 import { controlsSummary } from './controlsSummary';
@@ -114,6 +115,8 @@ export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
             onClick: () => { CHASE_ZOOM.step(); menu.refresh(); } },
           { name: `Top camera height · ${TOP_ZOOM.label()}`, sub: TOP_ZOOM.about, group: 'Camera',
             onClick: () => { TOP_ZOOM.step(); menu.refresh(); } },
+          { name: `${RADAR_LABEL} ${radarNorthUp() ? '· Off' : '· On'}`, sub: RADAR_ABOUT, group: 'Radar',
+            onClick: () => { setRadarNorthUp(!radarNorthUp()); menu.refresh(); } },
           // The compass bar, and what sits on it (game/compassSettings.ts); the markers only while it's on.
           ...compassRows().filter((r) => r.kind === null || compassPrefs().on).map((r) => ({
             name: `${r.label} ${r.on() ? '· On' : '· Off'}`, sub: r.about, group: 'Compass', onClick: () => { r.flip(); menu.refresh(); } })),

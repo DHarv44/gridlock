@@ -23,6 +23,7 @@ import { shownName } from '../professions';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 import { weatherWire } from './weather';
 import { carComing } from './carDelivery';
+import { orderComing } from './roverOrders';
 import { roverOpen } from './rovers';
 import { isAwake } from './roverMinds';
 import { SIGHT } from './sightLines';
@@ -254,10 +255,13 @@ function youTack(w: World, pl: Player, p: Ped | undefined, v: Vehicle | undefine
   return { ml, ...(t.mp ? { mp: t.mp } : {}), ...(t.hk !== undefined ? { hk: t.hk } : {}) };
 }
 
-/** Your car on its way, for the map. */
-function cc(w: World, pl: Player): Pick<YouState, 'cc'> {
-  const at = carComing(w, pl);
-  return at ? { cc: [Math.round(at.x), Math.round(at.y)] } : {};
+/** Your car on its way, and your order's robot, for the map. */
+function cc(w: World, pl: Player): Pick<YouState, 'cc' | 'oc'> {
+  const car = carComing(w, pl), robot = orderComing(w, pl);
+  return {
+    ...(car ? { cc: [Math.round(car.x), Math.round(car.y)] as [number, number] } : {}),
+    ...(robot ? { oc: [Math.round(robot.x), Math.round(robot.y)] as [number, number] } : {}),
+  };
 }
 
 /** [x, y] on the map, and the floor when it's upstairs ([x, y, f]: the arrow shows over it there). */

@@ -1,6 +1,7 @@
 import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // The city map (M): pan by dragging, zoom with the wheel, click to set a waypoint (click it again
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
+// Click another player and the waypoint follows them (hud/mapPlayers.ts).
 // A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the center.
 // By touch: drag, pinch to zoom, tap for the waypoint (hud/mapTouch.ts).
 import { DISTRICTS, FACTIONS, PROPERTIES, RULES } from '../../shared/packs';
@@ -24,6 +25,7 @@ import { MapLegend } from './mapLegend';
 import { phoneBlip } from './phoneIcon';
 import { BLIP_KIND, type PlacePin, placePins } from './placePins';
 import { attachMapTouch } from './mapTouch';
+import { drawMapPlayers, followed, playerAt } from './mapPlayers';
 import { drawPins, GROUP_BELOW, type Pin, type PinMark } from './mapClusters';
 
 const ZOOM_MIN = 0.3, ZOOM_MAX = 3;
@@ -66,6 +68,8 @@ export class BigMap {
   private padMode = false;
   private last: MapFrame | null = null;
   onWaypoint: (p: Pt | null) => void = () => {};
+  /** Another player picked: the waypoint follows them. */
+  onFollow: (p: PlayerInfo) => void = () => {};
 
   constructor(private root: HTMLElement, private canvas: HTMLCanvasElement, private map: CityMap) {
     this.baked = bakeCityMap(map, 1);
@@ -122,7 +126,7 @@ export class BigMap {
     else if (c === 'right') this.cx += step;
     else if (c === 'zoomIn') this.zoomAt(1.25);
     else if (c === 'zoomOut') this.zoomAt(1 / 1.25);
-    else if (c === 'ok') this.toggleWaypoint({ x: this.cx, y: this.cy });
+    else if (c === 'ok') this.pick(this.canvas.clientWidth / 2, this.canvas.clientHeight / 2);
   }
 
   private zoomAt(f: number, sx = this.canvas.clientWidth / 2, sy = this.canvas.clientHeight / 2): void {
@@ -144,7 +148,15 @@ export class BigMap {
     // A group of pins (zoomed out): zoom in on it instead.
     const g = this.pins.find((p) => p.group && Math.hypot(p.x - sx, p.y - sy) < 13);
     if (g) { this.zoomAt(Math.max(2, GROUP_BELOW / this.zoom * 1.05), g.x, g.y); return; }
-    this.toggleWaypoint(this.toWorld(sx, sy));
+    this.pick(sx, sy);
+  }
+
+  /** A player there: the waypoint follows them (picked again, it's cleared); else a waypoint there. */
+  private pick(sx: number, sy: number): void {
+    const f = this.last, p = f && !this.hidden.has('players') ? playerAt(f.players, f.meId, (x, y) => this.toScreen(x, y), sx, sy) : null;
+    if (!p) { this.toggleWaypoint(this.toWorld(sx, sy)); return; }
+    if (followed(f!.marks)?.follow === p.id) this.onWaypoint(null);
+    else this.onFollow(p);
   }
 
   private toggleWaypoint(p: Pt): void {
@@ -189,7 +201,9 @@ export class BigMap {
     this.blips(ctx, f.blips);
     if (!this.hidden.has('players')) this.people(ctx, f);
     if (this.padMode) crosshair(ctx, w / 2, h / 2);
-    if (this.mouse && !this.drag?.moved) tooltip(ctx, this.pins, this.mouse);
+    // A pad's crosshair names what it's on (a player: that A makes the waypoint follow them).
+    const at = this.padMode ? { x: w / 2, y: h / 2 } : this.mouse;
+    if (at && !this.drag?.moved) tooltip(ctx, this.pins, at);
   }
 
   private blips(ctx: CanvasRenderingContext2D, blips: Blip[]): void {
@@ -238,7 +252,8 @@ export class BigMap {
     }
     for (const m of f.marks) {
       const [x, y] = this.toScreen(m.point.x, m.point.y);
-      if (m.grave) graveMark(ctx, x, y, 1.5); else waypointPin(ctx, x, y, 1.3, m.color);
+      // A followed player is ringed instead (drawn with the players).
+      if (m.grave) graveMark(ctx, x, y, 1.5); else if (m.follow === undefined || this.hidden.has('players')) waypointPin(ctx, x, y, 1.3, m.color);
     }
   }
 
@@ -268,15 +283,7 @@ export class BigMap {
   }
 
   private people(ctx: CanvasRenderingContext2D, f: MapFrame): void {
-    ctx.font = `600 12px ${FONT}`;
-    ctx.textAlign = 'center';
-    for (const p of f.players) {
-      if (p.id === f.meId) continue;
-      const [px, py] = this.toScreen(p.x, p.y);
-      ctx.fillStyle = p.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      halo(ctx, p.name, px, py - 14, '#fff');
-    }
+    drawMapPlayers(ctx, f.players, f.meId, f.marks, (x, y) => this.toScreen(x, y), this.pins);
     const [mx, my] = this.toScreen(f.me.x, f.me.y);
     ctx.save(); ctx.translate(mx, my); ctx.rotate(f.me.angle);
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;

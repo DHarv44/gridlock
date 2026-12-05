@@ -27,7 +27,7 @@ import { gunShop } from '../hud/gunShop';
 import { Showroom } from '../hud/showroom';
 import { Gunsmith } from '../hud/gunsmith';
 import { verbOf } from '../../shared/verbs';
-import { OffscreenPlayers } from '../hud/offscreenPlayers';
+import { PlayerMarkers } from '../hud/playerMarkers';
 import { GRAVE_COLOR } from '../hud/graveIcon';
 import { burstHydrants } from './hydrants';
 import { ObjectiveBadge } from '../hud/objectiveBadge';
@@ -76,6 +76,7 @@ import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
+import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
@@ -131,6 +132,8 @@ import { playerFade } from '../render/playerFade';
 const STEP = 1 / TICK_HZ;
 /** Your called car's waypoint on the map as it drives up. */
 const CAR_COLOR = '#4fc3ff';
+/** Your delivery order's robot on the map as it comes. */
+const ORDER_COLOR = '#b6ff3a';
 /** Closer than this (m), how far to go is as the crow flies, not by road. */
 const CROW_M = 150;
 /** The keys the open phone takes on foot, game keys or not (hud/phone.ts onKey). */
@@ -158,6 +161,7 @@ export class Game {
   private selected: InspectionTarget | null = null;
   private inspectAfter = 0;
   private radar: Minimap;
+  private radarHeading = new RadarHeading();
   /** How far to your waypoint and your job's objective (m, by road where there's a route). */
   private heading: { waypoint: number | null; job: number | null } = { waypoint: null, job: null };
   /** Whether this game is public, and whether you're its host (server gameDirectory.ts). */
@@ -174,7 +178,7 @@ export class Game {
   private garage = new PaintGarage();
   private shop = new Showroom();
   private smith = new Gunsmith();
-  private offscreen: OffscreenPlayers;
+  private offscreen: PlayerMarkers;
   private objectiveBadge: ObjectiveBadge;
   /** The compass bar (hud/compass.ts), its markers as of the last HUD pass, and the city's places. */
   private compass: Compass;
@@ -290,7 +294,7 @@ export class Game {
     this.radar = new Minimap(this.map);
     this.jobs = new Jobs(this.stage.scene, this.hud.root, city);
     this.jobs.myId = myId;
-    this.offscreen = new OffscreenPlayers(this.hud.root);
+    this.offscreen = new PlayerMarkers(this.hud.root);
     this.objectiveBadge = new ObjectiveBadge(this.hud.root);
     this.compass = new Compass(this.hud.root);
     this.compassPins = compassPins(city);
@@ -387,6 +391,13 @@ export class Game {
       const o = this.ownState(1);
       this.waypoint.set(p, o);
       conn.send({ t: 'waypoint', at: p ? [p.x, p.y] : null });
+    };
+    // Another player picked on the map: the waypoint follows them till it's cleared.
+    this.bigMap.onFollow = (p) => {
+      const at = this.playerSpot(p);
+      this.waypoint.follow(p, at, this.ownState(1));
+      conn.send({ t: 'waypoint', at: [at.x, at.y] });
+      this.hud.notify(`Your waypoint follows ${p.name}`, 'info');
     };
     this.phone.sellow.mark = (x, y) => { this.bigMap.onWaypoint({ x, y }); this.hud.notify('Marked on your map', 'info'); };
     this.waypoint.onArrive = () => { this.hud.notify('Waypoint reached', 'info'); conn.send({ t: 'waypoint', at: null }); };
@@ -925,7 +936,8 @@ export class Game {
     if (eyes && own && up && !own.vid) {
       this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(this.aimAngle) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(this.aimAngle) * 30 }, this.input);
     } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
-    this.offscreen.update(this.stage.camera, this.players, this.myId, (p) => this.playerSpot(p), this.jobs.it);
+    this.offscreen.update(this.stage.camera, { players: this.players, meId: this.myId, at: (p) => this.playerSpot(p), me: up ?? null,
+      it: this.jobs.it, follow: this.waypoint.following?.id });
     // The compass bar in first and third person: the way the camera looks on foot, the vehicle's in one.
     const facing = own && disp && this.seatView.inside && this.you?.mode !== Mode.Dead ? (own.vid ? own.angle : cameraFacing(this.stage.camera)) : null;
     this.compass.update(facing, disp ?? { x: 0, y: 0 }, this.compassMarks);
@@ -993,9 +1005,12 @@ export class Game {
     return best;
   };
 
-  private playerSpot(p: PlayerInfo): { x: number; y: number } {
+  /** Where a player is (on the map, and the height of their feet `h`, upstairs or flying included). */
+  private playerSpot(p: PlayerInfo): { x: number; y: number; h: number } {
     const e = this.store.all.get(p.pid) ?? (p.vid ? this.store.all.get(p.vid) : undefined);
-    return e ? groundOf(e.x, e.y) : p;
+    if (!e) return { x: p.x, y: p.y, h: heightAt(p.x, p.y) };
+    const g = groundOf(e.x, e.y);
+    return { x: g.x, y: g.y, h: heightAt(e.x, e.y) + e.alt };
   }
 
   /** `own` where you really are (elevators, doors); `disp` where you are over the map (radar, map, route). */
@@ -1039,7 +1054,11 @@ export class Game {
     const range = own.vid ? 260 : 170;
     const hostiles = you.wl > 0 ? lawUnits(this.store) : [];
     const owned = new Set(this.profile.owned);
-    const wp = this.waypoint;
+    const wp = this.waypoint, fol = wp.following, fp = fol && this.players.find((p) => p.id === fol.id);
+    // A waypoint that follows a player moves with them; it's cleared if they leave the game.
+    const told = wp.track(fp ? this.playerSpot(fp) : null);
+    if (told === 'gone') { this.hud.notify(`${fol!.name} left the game: waypoint cleared`, 'info'); this.conn.send({ t: 'waypoint', at: null }); }
+    else if (told) this.conn.send({ t: 'waypoint', at: [told.x, told.y] });
     wp.update(disp);
     const job = this.jobRoute;
     job.update(you.mt ? { x: you.mt[0], y: you.mt[1] } : null, disp);
@@ -1053,6 +1072,7 @@ export class Game {
     const it = this.itSpot();
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
+    this.radar.heading = this.radarHeading.of(own); // on foot, the way you're going, not your aim
     this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor, this.bigMap.hidden);
     // How far you've to go (by road where there's a route; close by, as the crow flies, since the
     // route runs out to the middle of the street and back): the objective badge shows it.
@@ -1074,13 +1094,14 @@ export class Game {
   /** Routes to riders' waypoints, by player id (re-planned as you go). */
   private mateRoutes = new Map<number, JobRoute>();
   private graveRoute?: JobRoute;
-  private carRoute?: JobRoute;
+  /** Roads to things on their way to you: your called car, your delivery order's robot. */
+  private comingRoutes: JobRoute[] = [];
 
   /** Waypoints to draw: yours, and those of the other players riding in your vehicle, each in its
    *  owner's color with a road route from where you are. */
   private waypointMarks(wp: Waypoint, from: { x: number; y: number }, vid: number): Mark[] {
     const mine = this.players.find((p) => p.id === this.myId);
-    const marks: Mark[] = wp.point ? [{ point: wp.point, route: wp.route, color: mine?.color ?? '#ff4fd8' }] : [];
+    const marks: Mark[] = wp.point ? [{ point: wp.point, route: wp.route, color: mine?.color ?? '#ff4fd8', follow: wp.following?.id }] : [];
     const seen = new Set<number>();
     for (const p of this.players) {
       if (p.id === this.myId || !vid || p.vid !== vid || !p.wp) continue;
@@ -1097,11 +1118,13 @@ export class Game {
     const gr = this.graveRoute ??= new JobRoute(this.map.city);
     gr.update(g ? { x: g[0], y: g[1] } : null, from);
     if (g) marks.push({ point: { x: g[0], y: g[1] }, route: gr.route, color: GRAVE_COLOR, grave: true });
-    // Your called car driving up to you, and the road it's coming by.
-    const cc = this.you?.cc;
-    const cr = this.carRoute ??= new JobRoute(this.map.city);
-    cr.update(cc ? { x: cc[0], y: cc[1] } : null, from);
-    if (cc) marks.push({ point: { x: cc[0], y: cc[1] }, route: cr.route, color: CAR_COLOR });
+    // Things on their way to you, and the road each is coming by: your called car driving up, your
+    // delivery order's robot walking it over.
+    for (const [i, [at, color]] of ([[this.you?.cc, CAR_COLOR], [this.you?.oc, ORDER_COLOR]] as const).entries()) {
+      const r = this.comingRoutes[i] ??= new JobRoute(this.map.city);
+      r.update(at ? { x: at[0], y: at[1] } : null, from);
+      if (at) marks.push({ point: { x: at[0], y: at[1] }, route: r.route, color });
+    }
     return marks;
   }
 
