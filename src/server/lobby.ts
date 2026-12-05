@@ -108,7 +108,11 @@ export class Lobby {
       room = new WorkerRoom({ code, universe, mode });
     } else {
       if (universe !== UNIVERSE.id) return { error: 'This server has no such universe.' };
-      room = new LocalRoom(code, RULES.citySeed, mode);
+      // (A damaged save that can't be moved aside stops the room opening: persist.ts readSave.)
+      try { room = new LocalRoom(code, RULES.citySeed, mode); } catch (err) {
+        console.error(`[server] could not open ${code}:`, err);
+        return { error: `${code} couldn't be opened just now.` };
+      }
     }
     this.rooms.set(code, room);
     return room;
@@ -242,6 +246,15 @@ export class Lobby {
       room = null;
       seat = null;
     });
+  }
+
+  /** Every room saved and shut down (the server stopping: main.ts); one failing doesn't stop the
+   *  rest. */
+  async closeAll(): Promise<void> {
+    const rooms = [...this.rooms.entries()];
+    this.rooms.clear();
+    const done = await Promise.allSettled(rooms.map(async ([, r]) => r.close()));
+    done.forEach((d, k) => { if (d.status === 'rejected') console.warn(`[server] closing ${rooms[k][0]}:`, d.reason); });
   }
 
   private reap(): void {

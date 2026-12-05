@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'No more hiccup on the hour', items: [
+    'The game used to stall for a moment every in-game hour, and again every half minute, while the server saved the city. It saves in the background now.',
+    'It also saves every game when the server shuts down.',
+    'A damaged save no longer wipes the city: the game opens from the last good save instead, and keeps the damaged one.',
+  ] },
   { id: 332, date: '2026-12-04', title: 'Tents and burn barrels under the L', items: [
     'The camps under the L look lived in now. Behind each person\'s spot there\'s a tent, a tarp over a shopping cart, a cardboard or pallet shelter, or just a mattress, with bags, crates and loaded carts in between and bottles lying about.',
     'Tents, carts and shelters are solid, so you have to walk around them. The middle of the alley stays clear.',

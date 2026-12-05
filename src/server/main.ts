@@ -68,6 +68,18 @@ const wss = new WebSocketServer({
 });
 wss.on('connection', (ws) => lobby.attach(ws));
 
+// Stopping (Ctrl+C, or the host's stop): every room saves first, then the process ends (a room
+// otherwise loses up to its last 30 s autosave). A second signal ends it at once.
+let stopping = false;
+const stop = (code: number) => {
+  if (stopping) process.exit(code);
+  stopping = true;
+  console.log('Saving the rooms...');
+  void lobby.closeAll().catch((err) => console.warn('[server] saving on the way out:', err)).finally(() => process.exit(code));
+};
+process.on('SIGINT', () => stop(130));
+process.on('SIGTERM', () => stop(143));
+
 server.listen(PORT, () => {
   console.log(`GRIDLOCK server on http://localhost:${PORT}`);
   for (const { host, adapter } of lanAddresses()) console.log(`  LAN: http://${host}:${PORT} (${adapter})`);
