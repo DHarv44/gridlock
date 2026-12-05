@@ -23,6 +23,7 @@ const { orderRover } = await import('../src/server/game/systems/roverOrders');
 const { roverCargo } = await import('../src/server/game/systems/rovers');
 const { damagePed, killPed } = await import('../src/server/game/combat/damage');
 const { bust } = await import('../src/server/game/systems/players');
+const { giveUp } = await import('../src/server/game/systems/revive'); // killed: down, then WASTED at once
 const { carried, everything, isBought, stowItem } = await import('../src/server/game/items/gear');
 const { setTask } = await import('../src/server/game/ai/tasks');
 
@@ -144,7 +145,7 @@ if (fourth && car) {
 for (const how of ['killed', 'busted'] as const) {
   const robot = another();
   const was = self();
-  if (how === 'killed') killPed(w, was, null); else bust(w, pl, was);
+  if (how === 'killed') { killPed(w, was, null); giveUp(w, pl); } else bust(w, pl, was);
   let s = 0;
   for (; s < 30 && self() === was; s++) tick(1);
   const fresh = self(), held = has(item);
@@ -163,6 +164,7 @@ for (const how of ['killed', 'busted'] as const) {
   const was = self();
   if (robot) { robot.down = 3; setTask(robot, 'flee', was.id, was.body.x, was.body.y); }
   killPed(w, was, null);
+  giveUp(w, pl);
   let s = 0;
   for (; s < 30 && self() === was; s++) tick(1);
   const fresh = self();

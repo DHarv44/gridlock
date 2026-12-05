@@ -41,8 +41,9 @@ import { showCabin } from './cabinView';
 const POOLS = 160;
 
 export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number }
-/** `me`: your own character (drawn in your colors and look, never with a name over it). */
-export interface PlayerTag { name: string; color: string; look?: CharLook; me?: boolean }
+/** `me`: your own character (drawn in your colors and look, never with a name over it); `down`:
+ *  waiting to be got up (server systems/revive.ts), said on their tag. */
+export interface PlayerTag { name: string; color: string; look?: CharLook; me?: boolean; down?: boolean }
 
 /** Riders are drawn about 1.1x life, to sit a real-size bike or saddle, and people seated in a car
  *  0.9x, whatever size they're drawn on foot (WorldSpec.pedScale): scales on the ped model. */
@@ -87,7 +88,8 @@ export class WorldView {
     yield* this.objs.values();
   }
   private labels = new Map<number, THREE.Sprite>();
-  private tagged = new Set<number>();
+  /** Tagged players, and whether their tag says they're down (it's redrawn when that changes). */
+  private tagged = new Map<number, boolean>();
   private time = 0;
   /** Your floor (world/levels.ts); people on other upper floors aren't drawn. */
   private myF = 0;
@@ -268,6 +270,7 @@ export class WorldView {
     // A player's tag (color, saved look) can arrive after their ped first shows: rebuild then.
     const want = tag ? `${tag.color}:${tag.look ? JSON.stringify(tag.look) : ''}` : '';
     if (v && v.lookKey !== want) { v.dispose(); this.peds.delete(e.id); this.dropTag(e.id); v = undefined; }
+    if (tag && this.tagged.has(e.id) && this.tagged.get(e.id) !== !!tag.down) this.dropTag(e.id);
     if (!v) {
       v = makePed(d[10] || e.id, d[2], tag?.color ?? null, tag?.look);
       v.lookKey = want;
@@ -363,23 +366,25 @@ export class WorldView {
 
   /** Other players get a floating name in their color (no ground markers). */
   private addTag(id: number, v: PedView, tag: PlayerTag, isMe: boolean): void {
-    this.tagged.add(id);
+    this.tagged.set(id, !!tag.down);
     // Your own name never shows (alone in a game, no name tags at all), on foot or riding.
     if (isMe || tag.me) return;
     const c = document.createElement('canvas');
-    c.width = 256; c.height = 64;
+    c.width = 512; c.height = 64;
     const ctx = c.getContext('2d')!;
     ctx.font = 'bold 34px Bahnschrift, Segoe UI, sans-serif';
-    ctx.textAlign = 'center';
     ctx.lineWidth = 6;
     ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.strokeText(tag.name, 128, 44);
+    // Down: their name, then "· Down" in red (as on the eye-level marker, hud/playerMarkers.ts).
+    const tail = tag.down ? ' · Down' : '', wn = ctx.measureText(tag.name).width, x0 = 256 - (wn + ctx.measureText(tail).width) / 2;
+    ctx.strokeText(tag.name + tail, x0, 44);
     ctx.fillStyle = tag.color;
-    ctx.fillText(tag.name, 128, 44);
+    ctx.fillText(tag.name, x0, 44);
+    if (tail) { ctx.fillStyle = '#ff4a4a'; ctx.fillText(tail, x0 + wn, 44); }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-    s.scale.set(8, 2, 1);
+    s.scale.set(16, 2, 1);
     s.position.set(0, 4.5, 0);
     s.renderOrder = 10;
     v.root.add(s);

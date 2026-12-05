@@ -19,6 +19,7 @@ try {
   const { sanitizeCharacter, progressOf } = await import('../src/server/characters');
   const { spawnPed, spawnVehicle, giveWeapon } = await import('../src/server/game/factory');
   const { killPed } = await import('../src/server/game/combat/damage');
+  const { giveUp } = await import('../src/server/game/systems/revive');
   const G = await import('../src/server/game/items/gear');
   const { gunsIn } = await import('../src/server/game/items/gearGuns');
   const { loadGear, saveGear } = await import('../src/server/game/items/gearSave');
@@ -200,6 +201,7 @@ try {
   a.cash = 1000;
   const body = ped(a);
   killPed(w, body, null);
+  giveUp(w, a); // down, then WASTED: that's when things fall (systems/revive.ts)
   const kept = all(a).filter((t) => !G.isGun(t));
   assert(kept.every(G.isBought) && ['Day pack', 'Sandwich', 'Coffee to go'].every((n) => kept.some((t) => G.nameOf(t) === n)), 'bought things kept (the backpack too), the rest left');
   assert(gunsIn(a.gear).some((t) => t.h.w === pistol) && !gunsIn(a.gear).some((t) => t.h.w === smg), 'the bought pistol is kept, the found SMG not');

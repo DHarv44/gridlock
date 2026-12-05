@@ -105,7 +105,8 @@ export class Dispatch {
     const active = [...w.squads.values()].filter(s => s.key === 'medic' && s.incident);
     for (const p of w.peds.values()) {
       if (active.length >= call.maxActive) return;
-      if (!needsMedic(p) || p.deadT < 3) continue;
+      // A player down calls no ambulance of their own: one already at a scene gets them up (systems/revive.ts).
+      if (!needsMedic(p) || p.player || p.deadT < 3) continue;
       const { x, y } = p.body;
       if (active.some(s => dist2(x, y, s.incident!.x, s.incident!.y) <= MEDICAL_RADIUS ** 2)) continue;
       if (w.nearestPlayerDist2(x, y) > 150 * 150) continue;

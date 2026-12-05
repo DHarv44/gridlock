@@ -5,6 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 354, date: '2026-12-05', title: 'Get your friends back up', items: [
+    'When you\'re killed, you go down instead of straight to WASTED. You have 30 seconds for someone to get you up. While you\'re down, nothing can hurt you.',
+    'To get a friend up, stand over them and hold the button the prompt shows for a few seconds. They get back up with half their health and everything they had, as if nothing happened.',
+    'A paramedic already nearby can get you up too, for the hospital fee.',
+    'If nobody comes in time, or you choose to give up, it\'s WASTED as before: you drop some cash and what you found, and you respawn. If you drown, there\'s no waiting.',
+    'Players who are down have a red cross on their marker, the map and the radar, and "Down" next to their name.',
+    'Whoever puts a player down gets the kill only if that player ends up WASTED. Getting someone up and downing them again doesn\'t count twice.',
+    'On a One Life character, getting back up in time keeps your life. Only WASTED ends it.',
+  ] },
   { id: 353, date: '2026-12-05', title: 'Step away from a game and come back', items: [
     'At pool, darts and shuffleboard, walking away mid-match no longer forfeits it. Your seat is held: come back to the table and choose Sit back down to play on, or Forfeit if you\'re done.',
     'Every turn now has a one-minute clock, shown at the top of the table. A turn that runs out is passed over, not the match. Miss three turns in a row and you forfeit.',

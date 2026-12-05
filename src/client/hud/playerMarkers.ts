@@ -100,7 +100,8 @@ export class PlayerMarkers {
       if (pin.edge === 'b') pin = clearOfHotbar(pin);
       const it = who.some((q) => q.id === f.it), follow = who.some((q) => q.id === f.follow);
       const m = this.marks.get(key) ?? this.make(key);
-      const text = `${it ? 'IT · ' : ''}${who.map((q) => q.name).join(', ')}`;
+      const down = who.some((q) => q.down); // waiting for someone to get them up (systems/revive.ts)
+      const text = `${it ? 'IT · ' : ''}${who.map((q) => q.name).join(', ')}${down ? ' · Down' : ''}`;
       if (m.text !== text) m.name.textContent = m.text = text;
       const d = f.me ? Math.hypot(at.x - f.me.x, at.y - f.me.y) : 0;
       const far = f.me ? distanceText(d) : '';
@@ -109,6 +110,7 @@ export class PlayerMarkers {
       m.el.style.setProperty('--wp', wp);
       m.el.classList.toggle('it', it);
       m.el.classList.toggle('follow', follow);
+      m.el.classList.toggle('down', down);
       // In view at eye level: over their head, its point down at them, a little smaller far off.
       const k = pin.edge ? 1 : NEAR_K + (FAR_K - NEAR_K) * Math.min(1, d / FAR_M);
       const lift = pin.edge ? 0 : 15 * k;

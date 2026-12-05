@@ -12,6 +12,7 @@ const { killPed } = await import('../src/server/game/combat/damage');
 const { Mode } = await import('../src/shared/protocol');
 const { CHARACTER_LOOKS, RULES, SERVICES, UNARMED, UNIVERSE, weaponIndex } = await import('../src/shared/packs');
 const { bust } = await import('../src/server/game/systems/players');
+const { giveUp } = await import('../src/server/game/systems/revive');
 const { GAME_DAY_MS, sentenceDays, uniformLook } = await import('../src/shared/hardcore');
 const { jailsIn } = await import('../src/server/game/systems/jail');
 const { giveGun } = await import('../src/server/game/items/gearGuns');
@@ -32,9 +33,10 @@ const join = (c: ReturnType<typeof make>) => {
   const pl = room.join('x', { send: (s: string) => sent.push(JSON.parse(s)), close: () => { closed = true; room.leave(pl as never); } }, c);
   return { pl, sent, closed: () => closed };
 };
-/** Dies and lies there until their time's up. */
+/** Dies (down, and nobody comes: systems/revive.ts, scripts/revive.ts) and lies there until their time's up. */
 const die = (pl: Exclude<ReturnType<typeof join>['pl'], string>, by: Parameters<typeof killPed>[2] = null) => {
   killPed(w, w.peds.get(pl.pid)!, by);
+  giveUp(w, pl);
   for (let i = 0; i < 400 && w.players.has(pl.id) && pl.mode === Mode.Dead; i++) room.tick();
 };
 
