@@ -343,8 +343,6 @@ item reports before-and-after numbers measured the same way. The tester checks n
   room.ts and phone.ts are over the size limit (the split pass in "Returned to the backlog").
   Once this review is complete, the integrator also code-reviews every branch sent to it for merge,
   against the same standards (see docs/TEAM.md).
-- **Failing script: persistence.ts** "legacy room gains a persistent citywide census" fails on staging
-  (Worker A, 2026-12-04; not caused by the front-menus work).
 - **Industrial wall kit in one mesh per tile** (perf agent, 2026-12-04): #325's kit parts add an
   instanced mesh per tile per kind (+245 draws at eye level). Merging them per tile would cost about 50.
   Do it after the eye-level draw distance lands, if the guard still shows a cost.
@@ -596,9 +594,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - City stats checks: 6 buildings with no street front, and the dead end at 639,1499.
   - Failing checks (semi-recovery and stolen-vehicles were fixed in changelog 319). CI on staging
     6e936068 (run 47452766680) found six that fail. They are out of `npm test` until fixed, so CI
-    stays green; put each one back in package.json's `test` list in the change that fixes it:
-    - scripts/persistence.ts: an `assert.deepStrictEqual` fails (a reloaded save doesn't match
-      what was saved). Check it together with the corrupt-save fix in perf/saves-off-tick.
+    stays green; put each one back in package.json's `test` list in the change that fixes it.
+    (persistence.ts was fixed by perf/saves-off-tick, changelog 333, and is back in `npm test`.)
     - `scripts/universe.ts redrock shop-staff`: an `assert.strictEqual` expects 394, so the
       western's shop staff count or a hard-coded place id no longer matches its city.
     - scripts/heavy-tow.ts "inside of turn": the loaded bus swings into the queued sedan and the
@@ -776,8 +773,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
     responsibility, at a quiet time when no feature branch is touching them.
   - Nouns and verbs (QA/QC): the phone's protocol message type is the pack's app name, 'sellow'
     (hud/phone.ts, server/room.ts, protocol.ts). Rename it to a generic engine name such as 'listings'.
-  - Failing check scripts found on plain staging: scripts/persistence.ts ("legacy room gains a
-    persistent citywide census", zoo staff addresses) and scripts/rovers.ts ("it stops to talk").
+  - Failing check script found on plain staging: scripts/rovers.ts ("it stops to talk").
+    (persistence.ts was fixed in changelog 333.)
 
 - **Health conditions for every resident** (asked 2026-12-04; roadmap, not started). The user's
   idea: residents can be diagnosed with mental disorders and physical ailments, such as mild

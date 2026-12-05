@@ -5,7 +5,7 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'No more hiccup on the hour', items: [
+  { id: 333, date: '2026-12-04', title: 'No more hiccup on the hour', items: [
     'The game used to stall for a moment every in-game hour, and again every half minute, while the server saved the city. It saves in the background now.',
     'It also saves every game when the server shuts down.',
     'A damaged save no longer wipes the city: the game opens from the last good save instead, and keeps the damaged one.',
