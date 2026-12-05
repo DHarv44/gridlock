@@ -184,3 +184,33 @@ for (const [area, item] of [stack, turned].entries()) {
   }
 }
 console.log('Container detail, rotated stacks, tier colors, shadows and distance transitions passed.');
+
+const { StorefrontBatch } = await import('../src/client/render/storefrontBatch');
+const { buildingAt } = await import('../src/client/render/buildingPicking');
+const shops = new THREE.Scene(), signs = new StorefrontBatch(box, new THREE.MeshLambertMaterial());
+signs.add(101, '#ffffff', 4, 1, 10, 1, 2, 1, 0, 7);
+signs.add(102, '#bb4411', 8, 1, 10, 1, 2, 1);
+signs.add(103, '#ffffff', 12, 1, 10, 1, 2, 1, Math.PI / 2, 9);
+signs.add(104, '#ffffff', 500, 1, 10, 1, 2, 1, 0, 11);
+const [block, distantBlock] = signs.build(shops);
+shops.updateMatrixWorld(true);
+assert.equal(shops.children.length, 2);
+const pickShop = (x: number) => buildingAt(new THREE.Raycaster(new THREE.Vector3(x, 1, 15), new THREE.Vector3(0, 0, -1)), shops);
+assert.equal(pickShop(4), 101);
+const distantVersion = distantBlock.instanceMatrix.version;
+const shopOwners = new Map([[7, 'Buyer']]);
+signs.setOwners(shopOwners);
+assert.equal(block.count, 2); assert.equal(pickShop(4), undefined);
+assert.equal(pickShop(8), 102); assert.equal(pickShop(12), 103);
+block.getColorAt(0, actual); assert.equal(actual.getHex(), 0xbb4411);
+assert.equal(distantBlock.instanceMatrix.version, distantVersion);
+const shopVersion = block.instanceMatrix.version;
+signs.setOwners(shopOwners);
+assert.equal(block.instanceMatrix.version, shopVersion, 'repeated ownership snapshots leave buffers alone');
+shopOwners.set(11, 'Buyer');
+signs.setOwners(shopOwners);
+assert.equal(distantBlock.count, 0); assert.equal(pickShop(500), undefined);
+signs.setOwners(new Map());
+assert.equal(block.count, 3); assert.equal(pickShop(4), 101); assert.equal(pickShop(500), 104);
+block.visible = false; assert.equal(pickShop(4), undefined);
+console.log('Storefront batches preserve lot picking, colors and sale-board removal and restoration.');

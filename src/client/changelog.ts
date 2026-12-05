@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 367, date: '2026-12-05', title: 'Lighter storefronts on shopping streets', items: [
+    'Shop doorframes, garage-door trim and For Sale boards now draw in groups, reducing the work of looking down a shopping street on every graphics preset.',
+  ] },
   { id: 366, date: '2026-12-05', title: 'Lighter container yards', items: [
     'Distant shipping containers now use simpler models when you look toward the docks. Each stack keeps its shape and colors, and the detailed doors, rails and fittings appear as you get closer.',
   ] },
