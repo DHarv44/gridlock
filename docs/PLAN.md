@@ -521,6 +521,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   the room as Continue does.
 - **Sellow lists homes that aren't for sale** (tester, 2026-12-04, not yet checked on staging): buying
   home:2490 or home:2523 answers "That home isn't for sale."
+- **Dallas can't start** (the integrator's review section 4, 2026-12-04, must, also on main): Dallas
+  is in the lobby picker, but installUniverse throws "profession cabbie drives unknown vehicle taxi".
+  Fix the pack, or hide it from the picker until it works.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented

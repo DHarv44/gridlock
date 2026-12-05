@@ -17,8 +17,10 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** (server-safety-net merged, #334.) Stand by for QA and the tester on fixes/compass-orders d834f7be; fix only what
-  comes back. Nothing else until sprint 2.
+- **Worker A:** 1. NOW: why CI is red after the safety-net merge (run 47461820302, staging b82570cb):
+  stalker.ts "the bum is left be" and burnout.ts "drives straight, though hurt" fail in CI, pass
+  locally. Try them under CPU load on b82570cb and c879ccd2; fix on fixes/ci-red (Small) or make the
+  test deterministic. Blocks the rc-1 tag. 2. Stand by for the tester on compass-orders d834f7be.
 - **Worker B:** saves-off-tick merged (#333). Stand by; nothing else until sprint 2.
 - **Artist:** perf/street-props: bring eye-level CPU and GPU to or below its parent 1f4728a5
   (leads: BatchedMesh walks every instance per pass; check cullDetail). Not in rc-1.
@@ -31,7 +33,7 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
 - **Performance:** 1. Both guards on rc-1 when tagged (save capture tick 33 ms; if 33–40 on a
   busy machine, rerun once on a quiet one and report both). 2. The street-props A/B when the
   artist sends READY.
-- **Integrator:** 1. When CI on the newest staging is green, tag `rc-1`, push the tag, and message
+- **Integrator:** 1. CI is RED on b82570cb (Worker A diagnosing). When a run on the newest staging is green, tag `rc-1`, push the tag, and message
   the tester, QA and the perf agent directly to start the rc-1 pass (copy the coordinator). 2. The code
   review (universes) while CI runs and between merges. 3. fixes/compass-orders on MERGE (PROTOCOL 50).
 
