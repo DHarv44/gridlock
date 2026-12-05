@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { type CharLook, WEAPONS } from '../../shared/packs';
 import { FX } from '../../shared/protocol';
+import { gunStats } from '../../shared/weaponParts';
 import { FpRig } from './fpRig';
 import { dressOf } from './pedDress';
 
@@ -20,9 +21,10 @@ export interface FpState {
 
 /** The lens it's drawn through (degrees tall), and the lights' floor (indoors at night). */
 const FOV = 54, MIN_LIGHT = 0.55;
-/** Half a switch (s): the old weapon drops out, then the new one comes up. Also how quickly it
- *  comes up into view going into first person. */
-const HALF_SWAP = 0.13;
+/** Half a switch (s): the old weapon drops out, then the new one comes up, the whole of it the
+ *  0.25 s the server holds fire after a switch (server systems/players.ts RAISE_S). Also how
+ *  quickly it comes up into view going into first person. */
+const HALF_SWAP = 0.125;
 /** A shot's kick: how fast it settles (1/s), how far back toward you (m) and up (rad) at full. */
 const KICK_SETTLE = 13, KICK_BACK = 0.07, KICK_UP = 0.22;
 /** A muzzle flash lasts this long (s). */
@@ -142,7 +144,8 @@ export class FpWeapon {
     this.kick *= Math.exp(-dt * KICK_SETTLE);
     z += this.kick * KICK_BACK; pitch += this.kick * KICK_UP; yaw += this.kickSide * this.kick * 0.15;
     // Reloading: tipped in and down, the other hand off to fetch a magazine, and back up.
-    const reload = s && s.rl > 0 ? WEAPONS[s.wi]?.reload ?? 0 : 0;
+    // The reload's full length with the gun's parts (a fitted mag changes it: shared/weaponParts.ts).
+    const reload = s && s.rl > 0 && WEAPONS[s.wi] ? gunStats(s.wi, s.parts).reload : 0;
     const u = reload > 0 ? THREE.MathUtils.clamp(1 - s!.rl / reload, 0, 1) : 0;
     const dip = reload > 0 ? ease(Math.min(1, u / 0.2, (1 - u) / 0.2)) : 0;
     let drop = 0, show = true;
