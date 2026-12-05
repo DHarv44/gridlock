@@ -47,11 +47,14 @@ export class Input {
     if (v === this.on) return;
     this.on = v;
     if (!v && document.pointerLockElement) document.exitPointerLock();
-    else if (v && this.fp && this.lock && document.pointerLockElement !== this.lock) {
-      // Refused without a click when it was Esc that let it go: then a click takes it, as before.
-      Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => {});
-    }
+    // Refused without a click when it was Esc that let it go: then a click takes it, as before.
+    else if (v && this.fp && !this.wantsCursor()) this.takeMouse();
   }
+  /** Set by the game: the phone is open on foot. The mouse is let go and shows, in every view, so
+   *  the phone can be clicked; clicks on the game do nothing and the mouse doesn't turn you. */
+  wantsCursor: () => boolean = () => false;
+  /** The mouse was let go for the phone last frame (syncPointer). */
+  private freed = false;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
@@ -106,6 +109,9 @@ export class Input {
     window.addEventListener('mousedown', (e) => {
       if (fromTouch() && !this.capture) return;
       if (this.capture) { e.preventDefault(); this.takeCapture(`Mouse${e.button}`); return; }
+      // While the mouse is let go for the phone, a click on the game does nothing (one on the phone
+      // isn't on the game's canvas at all), so working the phone never fires.
+      if (this.freed && e.target === canvas) return;
       // First person: a click takes the mouse back (after Esc let it go), then the left button fires.
       if (this.fp && e.target === canvas && this.enabled) {
         if (document.pointerLockElement !== canvas) { this.lock = canvas; canvas.requestPointerLock(); return; }
@@ -138,8 +144,29 @@ export class Input {
     this.fp = on;
     if (on) {
       this.fpYaw = this.facingHint; this.fpPitch = 0;
-      if (this.lock && document.pointerLockElement !== this.lock) void this.lock.requestPointerLock();
+      if (!this.wantsCursor()) this.takeMouse();
     } else if (document.pointerLockElement) document.exitPointerLock();
+    this.syncPointer();
+  }
+
+  /** Locks the mouse to the game (refused without a click when Esc let it go: then a click takes
+   *  it, as ever). */
+  private takeMouse(): void {
+    if (!this.lock || document.pointerLockElement === this.lock) return;
+    Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => {});
+  }
+
+  /** Each frame: while the phone is open on foot the mouse is let go and shows over the game (in
+   *  every view); as it closes the mouse is taken back in first person and the chase view, and in
+   *  the top view the crosshair is the pointer again. */
+  syncPointer(): void {
+    const lock = this.lock;
+    if (!lock) return;
+    const free = this.wantsCursor();
+    if (free && document.pointerLockElement === lock) document.exitPointerLock();
+    else if (!free && this.freed && this.fp && this.on) this.takeMouse();
+    this.freed = free;
+    lock.style.cursor = free ? 'default' : 'none';
   }
 
   /** Turns your head in first person (rad across, rad down). */

@@ -1,6 +1,6 @@
 // Missions: payphone offers, kill-frenzy crates, gang respect, per-player job progress.
 import { dist } from '../../../shared/math';
-import { CALLS, faction, GANGS, MENTOR_CALLER, MISSIONS, RESPECT, RULES, weaponIndex, YOU } from '../../../shared/packs';
+import { CALLS, faction, GANG_CALLERS, GANGS, MENTOR_CALLER, MISSIONS, RESPECT, RULES, weaponIndex, YOU } from '../../../shared/packs';
 import { type MissionInfo, Mode, PK, type S2C } from '../../../shared/protocol';
 import { type Booth, type CrateSpot, gangSpots } from '../../../shared/world/gangSpots';
 import type { MissionState, Pickup, Ped, Player } from '../entities';
@@ -10,7 +10,7 @@ import type { World } from '../world';
 import { gainXp } from '../xp';
 import { factionName, fill, markName, release } from './helpers';
 import { KINDS, objectivePoint } from './kinds';
-import { briefCall, gangCaller, type Part, talk } from './talk';
+import { briefCall, canBrief, gangCaller, type Part, talk } from './talk';
 
 const clampR = (v: number) => Math.max(RESPECT.min, Math.min(RESPECT.max, v));
 
@@ -63,8 +63,9 @@ export class Missions {
     if (pl.mission || pl.storyRun) return 'Finish the job you have first.';
     if (this.respectOf(pl, booth.gang) < RESPECT.noWorkBelow) return `The ${factionName(booth.gang)} won't work with you.`;
     if ((pl.boothCd.get(boothId) ?? 0) > w.time) return 'Nobody on the line. Try again later.';
-    const pool = MISSIONS.map((m, i) => ({ m, i })).filter(({ m }) => m.giver === booth.gang || m.giver === 'gang');
-    const { i } = pool[Math.floor(w.rng.next() * pool.length)];
+    const pool = this.jobsFrom(booth.gang);
+    if (!pool.length) return 'Nobody on the line. Try again later.';
+    const i = pool[Math.floor(w.rng.next() * pool.length)];
     const rivals = faction(booth.gang).hostile.filter((f) => GANGS.includes(f));
     pl.boothCd.set(boothId, w.time + RESPECT.phoneCooldown);
     this.begin(pl, i, booth.gang, rivals[Math.floor(w.rng.next() * rivals.length)] ?? '', booth, 1, 'payphone', [[YOU, 'payphone']]);
@@ -85,14 +86,26 @@ export class Missions {
   /** A gang gives the player a job over the phone (missions/cell.ts), from where they stand.
    *  `lead`: what's said before the brief (you picking up, or asking for work). `face`: one of
    *  theirs gives it in person instead (systems/faceTalk.ts): who they speak as, and their ped. */
-  offer(pl: Player, gang: string, payMul: number, lead: Part[] = [], face?: Face): void {
+  offer(pl: Player, gang: string, payMul: number, lead: Part[] = [], face?: Face): boolean {
     const w = this.w;
     const p = w.peds.get(pl.pid);
-    if (!p || pl.mission || pl.storyRun) return;
-    const pool = MISSIONS.map((m, i) => ({ m, i })).filter(({ m }) => m.giver === gang || m.giver === 'gang');
-    const { i } = pool[Math.floor(w.rng.next() * pool.length)];
+    if (!p || pl.mission || pl.storyRun) return false;
+    const pool = this.jobsFrom(gang, face?.who);
+    if (!pool.length) return false;
+    const i = pool[Math.floor(w.rng.next() * pool.length)];
     const rivals = faction(gang).hostile.filter((f) => GANGS.includes(f));
     this.begin(pl, i, gang, rivals[Math.floor(w.rng.next() * rivals.length)] ?? '', w.pedPos(p), payMul, 'cell', lead, face);
+    return true;
+  }
+
+  /** The jobs a gang gives (its own and any gang's, by MISSIONS index), less those nobody would
+   *  brief: by phone, a kind none of its callers has lines for; in person, one `who` has none for.
+   *  A gang or speaker with no voice at all (a universe without calls) gives every job, unvoiced,
+   *  as ever. */
+  jobsFrom(gang: string, who?: string): number[] {
+    const voiced = who ? !!CALLS[who] : GANGS.includes(gang) && !!GANG_CALLERS[gang]?.length;
+    const briefs = (kind: (typeof MISSIONS)[number]['kind']) => !voiced || (who ? !!CALLS[who]?.[kind]?.length : canBrief(gang, kind));
+    return MISSIONS.flatMap((m, i) => (m.giver === gang || m.giver === 'gang') && briefs(m.kind) ? [i] : []);
   }
 
   /** `via`: how the job was given, if by phone: the giver's voice briefs you down that line

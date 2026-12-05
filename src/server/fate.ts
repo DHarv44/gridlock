@@ -14,6 +14,8 @@ interface Stored extends Fate { rules?: HardRules }
 
 const KIND = 'fate';
 const read = (id: string): Stored => readCharacterFile<Stored>(KIND, id) ?? {};
+/** What's become of a character of `universe` (the lobby asks, for any universe: server/startOver.ts). */
+export const fateOf = (id: string, universe?: string): Fate => readCharacterFile<Stored>(KIND, id, universe) ?? {};
 
 /** At the door: the character's rules (theirs as recorded, and any new ones they've brought, which
  *  are recorded now), what's become of them, and why they can't come in (dead). A prisoner comes in

@@ -46,7 +46,8 @@ function publicLots(w: World) {
   lotsByWorld.set(w, lots);
   return lots;
 }
-export interface Destination { urgentPickup?: boolean; publicLot?: PublicLot; fallback?: { pullOver: Point; parkingStreet?: Segment }; lot: number; entrance: Point; curb: Point; pullOver: Point; parkingStreet?: Segment; street: Segment; indoors: boolean }
+/** `via`: points walked through from the curb to the entrance (a camp's way: game/campLife.ts). */
+export interface Destination { via?: Point[]; urgentPickup?: boolean; publicLot?: PublicLot; fallback?: { pullOver: Point; parkingStreet?: Segment }; lot: number; entrance: Point; curb: Point; pullOver: Point; parkingStreet?: Segment; street: Segment; indoors: boolean }
 const routes = new WeakMap<Ped, { goal: Destination; steps: Waypoint[]; crossing: boolean; checkCrossingAt?: number }>();
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -229,6 +230,7 @@ function itinerary(w: World, start: Point, goal: Destination): Waypoint[] {
   }
   append(goal.curb);
   if (goal.indoors) for (const point of barAccess(w, roomAt(w, goal.entrance.x, goal.entrance.y), goal.entrance)) append(point);
+  for (const point of goal.via ?? []) append(point);
   append(goal.entrance);
   return steps;
 }

@@ -8,9 +8,9 @@
 // who broke it open was you: it's yours then). In a vehicle it can't hand over: it asks you to step
 // out, and after a while gives up and refunds you. Leave the game with it still out and you're
 // refunded on the way out. Stood stuck on its way (a parked car and a crowd across the sidewalk), it
-// steps aside and tries again from there; an order that still can't arrive (a spot it can't find its
-// way to, a cell) is given up and refunded after a while. One order at a time; the app is told while
-// one's out (S2C orderOut).
+// goes round, out to the side and on, and tries again from there; an order that still can't arrive
+// (a spot it can't find its way to, a cell) is given up and refunded after a while. One order at a
+// time; the app is told while one's out (S2C orderOut).
 import { dist } from '../../../shared/math';
 import { ITEMS, itemIndex, SERVICES } from '../../../shared/packs';
 import { Mode, type S2C } from '../../../shared/protocol';
@@ -37,7 +37,7 @@ const ASK = 25, CAR_WAIT = 180;
 const MAX_ORDER = 600, STUCK = 180, PROGRESS = 5;
 /** Free to come for you but standing this long (s) within STILL m of one spot (a car parked across
  *  the sidewalk and a crowd round it, say), it goes round, by the road if need be: out to the side up
- *  to SIDE m (further each time), then on up to AHEAD m, each leg for up to ASIDE s, then sets a new
+ *  to SIDE m (farther each time), then on up to AHEAD m, each leg for up to ASIDE s, then sets a new
  *  course from there. */
 const STALL = 12, STILL = 1.5, SIDE = 6, AHEAD = 12, ASIDE = 12;
 /** It reaches you with your pockets too full for the order: it says so once and stays with you, and
@@ -48,15 +48,15 @@ const FULL_WAIT = 90, KEEP_BY = 15;
  *  free to come since; `last`: the last tick it was looked at; `pid`: your ped then (a new one after
  *  a death or a bust), and `fresh`: you're back with a new one and it's to set off for you whatever
  *  it's doing; `car`: since when you've been in a vehicle (cleared on foot); `asked`: it's asked you
- *  out; `spot` where it's been standing and `idle` how long (s), `sides` how often it's stepped
- *  aside, `aside` till when it's on a leg of its way round now, `then` the second leg's end, and
- *  `round` where it stood: its next course is
- *  the way round (how near it's come counts from there, if it got away); `full`: since when it's been with you and the order
- *  hasn't fit on you. */
+ *  out; `spot` where it's been standing and `idle` how long (s), `sides` how often it's gone round,
+ *  `aside` till when it's on a leg of its way round now, `then` the second leg's end, and `round`
+ *  where it stood (its next course is the way round: how near it's come counts from there, if it got
+ *  away); `full`: since when it's been with you and the order hasn't fit on you. */
 interface Order {
   robot: number; item: string; price: number; to?: { x: number; y: number }; at: number;
   placed: number; best: number; stuck: number; last: number; pid: number; fresh?: boolean; car?: number; asked?: boolean;
-  spot?: { x: number; y: number }; idle: number; sides: number; aside?: number; then?: { x: number; y: number }; round?: { x: number; y: number }; full?: number;
+  spot?: { x: number; y: number }; idle: number; sides: number; aside?: number; then?: { x: number; y: number }; round?: { x: number; y: number };
+  full?: number;
 }
 /** Each world's orders, by who placed them: the player, not their ped, so an order follows them
  *  through a death or a bust (respawning gives them a new ped). */
@@ -83,6 +83,13 @@ function close(w: World, pl: Player, robot: Ped | undefined): void {
 function letGo(w: World, robot: Ped | undefined): void {
   if (robot?.dead) robot.persistent = false;
   else if (robot) endErrand(w, robot);
+}
+
+/** Where `pl`'s order's robot is while it's on its way (for their map, systems/snapshot.ts); null once
+ *  it's handed over, refunded or wrecked. */
+export function orderComing(w: World, pl: Player): { x: number; y: number } | null {
+  const o = ordersOf(w).get(pl), robot = o && w.peds.get(o.robot);
+  return robot && !robot.dead ? robot.body : null;
 }
 
 /** `pl` is leaving the game with an order still out: refunded to the bank before they're saved. */
@@ -150,7 +157,7 @@ function reach(w: World, robot: Ped, x: number, y: number, c: number, s: number,
 type Point = { x: number; y: number };
 /** It's stood stuck: off round what's in its way, by the road if need be, in two straight legs with
  *  room all the way (no car, nobody, no wall): out to one side, up to SIDE m for the `n`th time
- *  (further each time, up to three), then on the way it was headed (its aim) up to AHEAD m: the pair
+ *  (farther each time, up to three), then on the way it was headed (its aim) up to AHEAD m: the pair
  *  that gets it furthest on. Null if there's no way on at all. */
 function wayRound(w: World, robot: Ped, n: number): { first: Point; then: Point } | null {
   const b = robot.body, h = { x: Math.cos(robot.aim), y: Math.sin(robot.aim) }, out = SIDE * Math.min(n, 3);
@@ -209,7 +216,7 @@ export function runOrders(w: World): void {
     const at = w.pedPos(you), d = dist(at.x, at.y, robot.body.x, robot.body.y);
     if (d < HAND && !you.vehicle) {
       if (handOver(w, pl, robot, o)) { close(w, pl, undefined); continue; }
-      // Your pockets are full: it says so once, keeps it and stays with you till it fits.
+      // You don't have room for it: it says so once, keeps it and stays with you till it fits.
       if (o.full === undefined) {
         o.full = w.time;
         textTo(pl, shop.app, shop.makeRoom.replace('{robot}', robot.npcName ?? 'your robot').replace('{item}', nameOf(o.item)));

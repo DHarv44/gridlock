@@ -570,11 +570,172 @@ item reports before-and-after numbers measured the same way. The tester checks n
   startOver.ts; at open, also collect keys from registry owners, firms, zoos and housing (a character with
   holdings but no profile is only cleared on next join); firms.release should call onChange so other
   phones update; zoo release keeps ticket/today/yesterday, so a new owner sees the old owner's numbers.
-- **coop.ts flake** (CI run 47468367416): "first call: Nico's intro then the meet brief" failed once and
-  passed on the next run. A candidate for the deterministic mode.
+- **Voiced 'meet' briefs for the gang callers** (the integrator, 2026-12-04): no gang caller (Nico, Lupe,
+  Declan, Danny, Eleni) has lines for the Sit-Down (kind 'meet'), so phones can't offer it until they do.
+- **Red halo streak through lit signal lenses at night** (QA, 2026-12-04, pre-existing): a flat red halo
+  disc shows as a thin horizontal streak from street level.
 - **Tighten the draw guard's triangle limits** (perf agent, 2026-12-04): after street props, eye level draws
   about 2.5 M triangles against limits of 5.2 M (top) and 6.6 M (eye level); the agent offers about 10% over the
   new counts.
+- **Hold-to-confirm runs on frame count** (tester, 2026-12-04, pre-existing, menu.ts): it adds 1/60 s per
+  frame, so Delete and Start over take about 4.6 s at 20 fps and over 40 s in a busy tab. Count real time.
+- **A dev cheat to skip or finish the Swifty story** (tester, 2026-12-04): a new character's "Four Minutes"
+  blocks payphones, and every server restart resets the story, so payphone jobs can't be reached quickly in
+  testing.
+- **Capture the shared dev server's output** (coordinator, 2026-12-04): the :5228 tsx watch logs only to a
+  detached console, so a crash's stack trace is lost. Log to a file the team can read.
+- **input.ts is 438 lines** (Worker A, 2026-12-04): over the ~300-line ceiling; split it (pointer, keys,
+  pad) when it's next touched.
+- **Busts can't be tested in play** (tester, 2026-12-04): `cheat wanted 1` drops to 0 on the next tick unless
+  police see you (level 1 is exactly heat 10), and a nearby officer never engaged. Set heat a little above the
+  line and reset seenT; a bust/jail cheat would help.
+- **Character card shows "One Lif"** (tester, 2026-12-04, pre-existing): the Rules value is cut off at 1280×800.
+- **Start over gives no confirmation** (QA, 2026-12-04): for a character with little, the screen looks the
+  same after the reset; a short line such as "<name> is starting over." would confirm it.
+- **Street door leaves swing out through solid walls** (the user saw it, 2026-12-04; the artist diagnosed it;
+  on main too; the user put it in sprint 2): world/doors.ts gives each 1.6 m street gap two 0.8 m wooden leaves, but the building's outside
+  only paints a door on a solid wall, so when someone walks out the leaves swing through the wall (the
+  "Hogwarts doors" look), beside a house's painted door or in front of a flat's glass doors. Every street
+  door does it. Fix ideas: draw a street door's leaves only while you're inside, or open street doors inward
+  only. Notes: side-session-notes/doors-over-wall-diagnosis.md.
+- **Traffic pops in beside and behind fast drivers** (the user's ask, 2026-12-04): driving fast, cars appear
+  alongside or behind the player instead of further ahead. Spawn them sooner and further out (check the
+  server's spawn ring and the client's vehicle draw distance after #326; both count).
+- **Stray gamepads drive the avatar** (Worker A, 2026-12-04): on a PC with a DualShock 4 plus flight-sim
+  devices, the game read pad.rt = 1 and a left stick held fully right, so the avatar fired and walked on its
+  own whenever the window had focus. Check gamepad.ts: read only the real pad (mapping 'standard'), and add a
+  dead zone plus a "has this axis moved since connect" guard for triggers and sticks.
+- **A dropped bought item loses its "bought" flag when picked back up** (tester, 2026-12-04, possibly
+  pre-existing): it then counts as found, not bought, against the rule that bought gear is owned for good.
+  Check before sprint 3 work on items.
+- **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
+  item is just too big; "you don't have room for it" fits both.
+- **Rounded character forms rolled back** (the user, 2026-12-04): the user didn't like the Blender body
+  forms on people (b8f410ec, street audit P2) and asked for the blocky box pieces back. Don't reintroduce
+  rounded body forms without asking.
+- **On-foot combat pass, chase and first person** (the user's ask, 2026-12-05; sprint 3; the tester's assessment,
+  notes tester-combat-pass-staging-2026-12-05.md). In slices:
+  - **C1. Feel and feedback (client).** Recoil at eye level (a per-weapon kick that settles, spread growing with
+    sustained fire and movement); explosion shake at eye level by distance; taking hits (a red edge scaled to
+    damage, a direction arc, a flinch, a sound); landing hits (a crosshair tick, an X on a kill, a sound, the
+    target flinches); a readable crosshair (sized to the screen, outlined, shown whenever a gun is out); the
+    chase camera over the shoulder with a weapon out (a shoulder swap); your own health bar hidden at eye
+    level; no talk prompt over hostiles or with a weapon out; switch lower-and-raise and a reload ring;
+    kill notices keep names' capitals; a dropped gun isn't picked straight back up.
+  - **C2. Grenades.** Choose the distance (camera pitch at eye level, the cursor's distance top-down; hold to
+    aim, release to throw); a dotted arc and a landing ring with predicted bounces, red when you're inside;
+    a higher launch (35–45°); less bounce off walls; rolling friction; thrown from the hand with a wind-up and
+    a small spinning model; a proper explosion at eye level (shake, fireball, dust ring, debris, smoke,
+    muffled sound close); blasts blocked by walls (doors and windows let through); cooking (the fuse starts
+    when you aim, shown as a ring); the HUD shows a count, not a clip with "Reloading".
+  - **C3. First-person weapon in view.** A box-model weapon per class with sway, kick, a reload dip, a switch,
+    and an arm for throws and melee (blocky, to match the people).
+  - **C4. Fights.** Enemy AI: bursts with gaps, a wind-up on first sight, sidesteps, cover at a car or corner,
+    at most two firing at once; slower walking and tighter spread while aiming; light cover (aiming into a wall
+    or car hugs it, aiming leans out); pad aim help that slows near a target (the mouse stays raw); heavier
+    melee (a hit pause, a stronger flinch, an impact flash, a finisher); police at 2–3 stars fight rather than
+    walk up and cuff.
+  - **Bug (do first).** Molotov fire kills from full health in under a second through armor: six fire patches
+    each hit every quarter second. One fire hit per person per pulse, armor takes part of it, a clear on-fire cue.
+- **CI misses the delivery-robot checks** (the integrator, 2026-12-05): scripts/rover-orders.ts and scripts/rovers.ts
+  aren't in scripts/tests/manifest.mjs, so CI never runs them (the #349 map checks included). Add both (rover-orders
+  weight about 8, a longer timeout), covering the server's roverOrders, rovers and roverMinds systems.
+- **Downed players and the ambulance** (the tester, 2026-12-05, from the revive test): a downed player's body never
+  calls an ambulance (dispatch.ts:109), and station ambulances took 20–46 s or never came, so the 30 s down window
+  usually runs out before a medic can revive. Options: let a downed player call one, or hold the count while one is
+  on its way. The user's call.
+- **Card-table run-out wording** (QA, 2026-12-05): the away run-out notice has two colons (cardAway.ts:95). Suggested:
+  "Out of time at {table}. Your hand stands (Dealer wins). Miss 2 more and you're cashed out."
+- **Sellow needs work** (the user's ask, 2026-12-05): (1) a listing doesn't say which floor an apartment is
+  on (show the floor and unit, and the building); (2) every listing can be bought from the phone, without
+  having to go to the property (today door-bought places, ranches and zoos still close in person); (3) the
+  user couldn't work out how to buy an apartment at all: make the path obvious (find it in Sellow, buy it
+  there, "take me there" to your new door). Fold in the open bug "Sellow lists homes that aren't for sale".
+- **Track a Swifty delivery on the map** (the user's ask, 2026-12-05): like a vehicle delivery, a Swifty order
+  shows its robot on the map and radar on the way to you, with the dotted route line from it to you, until
+  it hands the order over.
+- **First-person field of view slider** (the user's ask, 2026-12-04): a slider in Settings (front Settings and
+  the pause menu, in the settings registry, stored on the device) for the first-person field of view, with a
+  sensible range and default. Applies on foot and in vehicles in first person.
+- **Mouse sensitivity settings** (the user's ask, 2026-12-04): sliders in Settings for mouse sensitivity
+  (looking in the chase and first-person views, and aiming), with an invert-vertical option and a matching
+  pad look sensitivity. In the settings registry, stored on the device.
+- **Walk styles** (the user's ask, 2026-12-04): players choose how their character walks, about ten styles,
+  and the character builder shows the walk as you pick it: some normal (casual, brisk, relaxed), some
+  street (a gangster swagger, a slow roll), some silly (a strut, a waddle, a bounce), and a limp. Walk and
+  run cycles both follow the style; it's part of the saved character and other players see it. Styles
+  are pack nouns (a list of gait parameters), the engine poses them.
+- **Zoom in and out in the chase view** (the user's ask, 2026-12-04): the third-person camera's distance
+  can be zoomed in and out (mouse wheel, a pad equivalent), within sensible limits, remembered per device.
+  While the phone is open the wheel scrolls the phone instead.
+- **Traffic fades in at the send edge** (artist, 2026-12-04, after traffic-popin): about 50 vehicles per 90 s
+  still appear at the 250 m send range. A short client-side fade-in (or a longer send range along the view)
+  would hide it.
+- **Far ground chunks: small leftovers** (QA, 2026-12-04, far-ground): far chunks also build their brush
+  (Redrock bush draws; skip it at FAR_PX, add on refine); eviction counts only texture bytes (add a chunk
+  cap); the land plane has no wet sheen.
+- **Default radio station** (the user's ask, 2026-12-04): a setting for the station the radio plays when you
+  get into a car, any station or Off. It lives in the settings registry (front Settings and the pause menu),
+  stored on the device. A car someone already tuned keeps its station.
+- **Tanks seat six** (the user's ask, 2026-12-04): a tank holds six people (driver plus five). Check how
+  riders show and get out (hatches), and that the seat count lives in the vehicle's pack entry.
+- **Drive through fences** (the user's ask, 2026-12-04): players can drive through fences. A car hitting
+  a fence at speed knocks that run down (panels and posts fall, with debris) instead of stopping dead, and
+  the car loses some speed and takes a little damage. Check which fences are solid today (yards, the zoo,
+  the airside fence, farm fences) and whether a few should stay solid (a prison or a heavy security fence).
+- **Locked cars, lockpicking and hot-wiring** (the user's ask, 2026-12-04): parked and driven cars can be
+  locked, and the dearer the car the likelier: the cheapest locked 35% of the time, the dearest 95%,
+  scaled by value between. Players can learn to pick locks and to hot-wire (a skill learned, not just
+  owned), and a lock pick gun is for sale. Today no car is ever locked. Open for planning: how a player
+  learns each skill (practice, the XP unlocks in xp.ts, a teacher), how long picking and hot-wiring take
+  and how they can fail, car alarms and witnesses calling the police, smashing a window as the crude way
+  in, and keys (an owner's car, a stolen key fob).
+- **O-Me: a cash-transfer app** (the user's ask, 2026-12-04): a phone app for sending money to other
+  players, in the style of the peer-to-payment apps but our own name (O-Me) and look. Pay a player
+  from your bank balance, request money from one, a feed of payments with a short note each. Today
+  the phone has no way to send cash. Open for planning: whether residents can be paid with it too,
+  limits, and whether the police can trace it (dirty money).
+- **First-person aim in any direction** (the user's ask, 2026-12-04): in first person, aiming is held to the
+  horizontal; the player should be able to aim anywhere, up and down too. The mouse already tips the view
+  (fpPitch); the aim, the shot and the hit check need the pitch as well (shots at people on stairs, roofs,
+  balconies, in cars below). Check how the server's shot and hit tests treat height first.
+- **Players revive players** (the user's ask, 2026-12-04; the user put it in sprint 3): any player can revive
+  another player, whether they're in the same crew or not. Today only paramedics revive, and only residents.
+  Decided by the user: a killed player goes down for a window before WASTED and is protected while down
+  (no further hit finishes them); the reviver gets no reward; in One Life a revive in time keeps the life.
+- **Minimap turns with the player** (the user's ask, 2026-12-04): by default the minimap rotates as the
+  player changes direction (heading up). Add a setting to switch it back to a fixed north-up map. The full
+  map stays as it is unless the user says otherwise.
+- **Street races across the city** (the user's ask, 2026-12-04; backlog, not sprint 3): race routes laid
+  through the city's streets, with start points scattered all over town, in the open-world style of big
+  crime sandboxes. A player starts a race and invites the others; whoever accepts is brought to the start
+  line. Open for planning: how a race is found and started in-world (no ground rings), checkpoints, cars
+  (your own or provided), stakes or prizes, traffic and police during a race, and which universes get it.
+- **Horses out of scale** (the user's ask, 2026-12-04): in Redrock the horses aren't in proportion to the
+  people and the world around them. Size them against a rider and the doorways, hitching posts and wagons
+  (check the horse model's scale and the rider's seat height in src/universes/redrock/vehicles.ts and client.ts).
+- **Homeless camps look too organized** (the user's ask, 2026-12-04): the camps under the L read as neat
+  rows. Make them messy: tents and tarps at odd angles and spacing, uneven clusters, clutter spilling
+  between them (carts, bags, crates, bedding), nothing lined up. Scatter them about a bit; today it's all
+  too uniform. The user set it for sprint 3.
+- **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
+  should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
+  the markers still work the top-down way. They need markers made for those views, readable at eye level
+  and at a distance (in-world, no ground rings). (3) Click a player on the map to set a waypoint that
+  follows that player around.
+- **Mouse cursor on foot, so keyboard-and-mouse players can use the phone** (the user's ask, 2026-12-04;
+  the user put it in sprint 2): today a keyboard-and-mouse player on foot can't work the phone because the cursor is
+  locked away. Give the cursor back while running around so the phone can be clicked. Keep the GTA2 feel:
+  no cursor aiming, right-mouse hold still turns the facing, left click still fires.
+- **Swiftbox robot stuck behind a crowd** (tester, 2026-12-04; sprint 3 candidate): a robot whose path is
+  blocked by a parked car and a crowd stands still for 180 s and refunds. WIP on fixes/rover-unstick a332caca
+  (Worker A): a repeatable case in rover-orders.ts (fails every time on the old code), a two-leg step aside
+  written but untested, and a stuck clock that restarts after a way round without freeing a pinned robot.
+- **Bar games: step away and come back** (the user's ask, 2026-12-04): in pool, darts and shuffleboard a
+  player can leave the table mid-match (to change the jukebox, say) and pick the match back up. Today
+  walking away forfeits (barGames.ts). Instead each turn gets a 60-second clock; if it runs out while the
+  player is away, that turn is skipped, not the match. Open for planning: whether the card tables work the
+  same way, and whether many missed turns in a row should still end in a forfeit.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
@@ -1219,6 +1380,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     the boatyard (owned for good) and moored at your berth. Commercial fishing: nets, longlines and
     lobster pots worked from the bigger boats, the hold filling, back to sell at the fish market at
     the day's prices. Crews of players can work one boat together.
+  - **Shrimp boats** (the user's ask, 2026-12-04). Shrimp trawlers you can buy and shrimp for a living:
+    outrigger booms, nets dragged on the shrimp grounds, the catch sorted and iced in the hold, sold at
+    the dock by the pound. A boat of its own in slice 4 and a trade of its own in slice 5.
   - **Selling.** Fish to the market, the cannery or a restaurant; licenses and size limits (a
     warden checks), with illegal catches sold on the side.
   Nouns (species, gear, boats, waters, prices) in the pack; the verbs (bites, the fight, the hold,

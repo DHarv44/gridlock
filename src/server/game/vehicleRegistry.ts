@@ -3,7 +3,7 @@ import { needsMultiple, parkingFootprint } from './ai/parkingFootprint';
 import { restrictedCurb } from '../../shared/world/driveway';
 // The room keeps the registration when a parked vehicle leaves an observer's simulation.
 import { nearestParking, occupiedParking, parkedAngle, parkingFits, vehicleBoxes } from './ai/parking';
-import { randomUUID } from 'node:crypto';
+import { uuid } from './determinism';
 import { rectContains, type Rect } from '../../shared/math';
 import type { Census } from './census';
 import { obstructsRoad } from './ai/roadObstruction';
@@ -37,7 +37,7 @@ export interface Registration {
    *  till it's whistled down the ramp. */
   boxedIn?: string;
 }
-export const newVin = () => randomUUID();
+export const newVin = () => uuid();
 export function keeper(p: Ped): string | undefined {
   if (p.player) return 'player:' + p.player.ownerKey;
   if (p.resident) return 'house:' + p.resident.household;
@@ -267,6 +267,13 @@ export class VehicleRegistry {
       this.records.delete(r.vin);
       this.byOwner.get(r.owner)?.delete(r);
     }
+  }
+  /** A record that's not out in the world, gone (a character started over: server/startOver.ts). */
+  forget(r: Registration): void {
+    if (this.live.has(r.vin)) return;
+    this.releaseSlot(r);
+    this.records.delete(r.vin);
+    this.byOwner.get(r.owner)?.delete(r);
   }
   save(): Registration[] {
     for (const [vin, v] of this.live) this.capture(v, this.records.get(vin)!);

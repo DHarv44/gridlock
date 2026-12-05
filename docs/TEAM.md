@@ -27,6 +27,15 @@ who finds a change bigger or riskier than its size says so before going on.
   takes one look, checks line endings and reports READY with the commit. The coordinator sends
   MERGE straight away. QA/QC and the tester see it in the next staging check, not as separate
   steps. No production build, no measurement runs, no extra scripts.
+- **Straight to the integrator (the user's rule, 2026-12-05).** When a builder judges that a finished
+  change doesn't need the tester or QA/QC (a color, wording, a label, a comment, a check script, a
+  one-line fix whose effect it has seen itself), it sends "READY TO MERGE: <branch> <sha>" straight
+  to the integrator (what changed, why it skips
+  testing, what it checked). The builder still runs tsc, the checks its change touches and the
+  line-ending check. The integrator reviews and merges as usual, tells the coordinator in its MERGED
+  report, and may send it back for testing
+  if it disagrees. Never for anything Medium or Large: saves, the server's rooms or economy,
+  netcode or protocol, controls and input feel, new gameplay, or render cost.
 - **Medium:** a normal feature or fix. The steps below, but QA/QC reads the code while the tester
   plays (in parallel, not one after the other), and only the builder runs the checks its change
   touches. QA/QC doesn't re-run tsc.

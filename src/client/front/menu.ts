@@ -68,8 +68,11 @@ export class Menu {
   private pad = new Pad();
   private repeat = 0;
   private heldDir = '';
+  /** When a held row was taken hold of (the frame's clock, ms; 0: none is), and by what. */
   private holding = 0;
-  private holdBy: 'key' | 'pad' | 'mouse' | '' = '';
+  private holdBy: 'key' | 'pad' | 'pointer' | '' = '';
+  /** The last frame's time (ms): steps go by real time, however fast the frames come. */
+  private last = 0;
   private ticker = 0;
   private raf = 0;
   /** The text box of the focused row, when it has one. */
@@ -90,7 +93,8 @@ export class Menu {
     this.list = root.appendChild(el('div', 'fr-rows'));
     window.addEventListener('keydown', (e) => this.key(e));
     window.addEventListener('keyup', (e) => { if (e.key === 'Enter' && this.holdBy === 'key') this.letGo(); });
-    window.addEventListener('mouseup', () => { if (this.holdBy === 'mouse') this.letGo(); });
+    // A mouse button or a finger: let go anywhere, or the browser takes the touch over (a scroll).
+    for (const ev of ['pointerup', 'pointercancel'] as const) window.addEventListener(ev, () => { if (this.holdBy === 'pointer') this.letGo(); });
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -157,7 +161,7 @@ export class Menu {
     this.box = null;
     this.rows.forEach((r, i) => {
       if (r.group) this.list.appendChild(el('div', 'fr-group', r.group));
-      const b = el('div', `fr-row${r.off ? ' off' : ''}${r.input ? ' entry' : ''}${r.back ? ' back' : ''}${r.text ? ' text' : ''}`);
+      const b = el('div', `fr-row${r.off ? ' off' : ''}${r.input ? ' entry' : ''}${r.back ? ' back' : ''}${r.text ? ' text' : ''}${r.hold ? ' hold' : ''}`);
       b.style.setProperty('--i', String(Math.min(i, 14))); // (a long list's rows past the first screenful come in together)
       const text = b.appendChild(el('div', 'fr-label'));
       text.appendChild(el(r.text ? 'p' : 'span', '', r.label));
@@ -185,7 +189,9 @@ export class Menu {
       }
       if (r.hold) b.appendChild(el('i', 'fr-fill'));
       b.addEventListener('mouseenter', () => { if (!this.paused && !r.off && top.sel !== i) { top.sel = i; this.focus(); this.sound('move'); } });
-      b.addEventListener('mousedown', (e) => { if (!this.paused && r.hold && !r.off && e.button === 0) { top.sel = i; this.focus(); this.grab('mouse'); } });
+      b.addEventListener('pointerdown', (e) => { if (!this.paused && r.hold && !r.off && e.button === 0) { top.sel = i; this.focus(); this.grab('pointer'); } });
+      // A long press on a phone would open the browser's menu over a held row instead.
+      if (r.hold) b.addEventListener('contextmenu', (e) => e.preventDefault());
       b.addEventListener('click', () => { if (!this.paused && !r.hold && !r.off) { top.sel = i; this.choose(); } });
       this.list.appendChild(b);
       this.els.push(b);
@@ -264,7 +270,7 @@ export class Menu {
     if (r.act) { if (!r.back) this.sound('choose'); r.act(); } else if (r.step) this.step(this.top!.sel, 1);
   }
 
-  private grab(by: 'key' | 'pad' | 'mouse'): void { this.holding = 0.0001; this.holdBy = by; }
+  private grab(by: 'key' | 'pad' | 'pointer'): void { this.holding = performance.now(); this.holdBy = by; }
   private letGo(): void { this.holding = 0; this.holdBy = ''; this.fill(0); }
   private fill(k: number): void {
     const f = this.els[this.top?.sel ?? -1]?.querySelector<HTMLElement>('.fr-fill');
@@ -293,7 +299,8 @@ export class Menu {
   }
 
   private frame = (now: number): void => {
-    const dt = 1 / 60;
+    const dt = this.last ? Math.min(0.25, (now - this.last) / 1000) : 1 / 60;
+    this.last = now;
     this.pad.poll();
     const p = this.pad;
     if (p.connected && !this.paused) {
@@ -310,9 +317,9 @@ export class Menu {
       if (panel && Math.abs(p.ry) > 0.25) panel.scrollTop += p.ry * 16;
     }
     if (this.holding > 0) {
-      this.holding += dt;
-      this.fill(Math.min(1, this.holding / HOLD_S));
-      if (this.holding >= HOLD_S) { this.letGo(); this.sound('choose'); this.rows[this.top!.sel]?.act?.(); }
+      const held = (now - this.holding) / 1000;
+      this.fill(Math.min(1, held / HOLD_S));
+      if (held >= HOLD_S) { this.letGo(); this.sound('choose'); this.rows[this.top!.sel]?.act?.(); }
     }
     if (now - this.ticker > 500) { this.ticker = now; if (this.screen?.tick?.()) this.draw(false); }
     if (this.active) this.raf = requestAnimationFrame(this.frame);

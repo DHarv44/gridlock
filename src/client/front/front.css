@@ -144,6 +144,8 @@ body.fr-title .fr-col { bottom: calc(var(--news-h, 0px) + 76px); }
 .fr-row.on .fr-label span { color: #fff; }
 .fr-row.on .fr-label small { color: rgba(236,240,245,0.8); }
 .fr-row.off { cursor: default; }
+/* A row held to choose: a long press on a phone mustn't select its text or pop up the browser's callout. */
+.fr-row.hold { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .fr-row.off .fr-label span { color: rgba(236,240,245,0.26); }
 
 .fr-value { display: flex; align-items: center; gap: 4px; flex: none; }

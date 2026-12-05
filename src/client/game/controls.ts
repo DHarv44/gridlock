@@ -51,7 +51,7 @@ export const ACTIONS: ActionDef[] = [
   A('turretLeft', 'Turret left', 'held', 'tank', 'Tank', ['Comma']),
   A('turretRight', 'Turret right', 'held', 'tank', 'Tank', ['Period']),
   A('fire', 'Fire / swing', 'held', 'any', 'Weapons', ['Mouse0', 'ControlLeft']),
-  A('aim', 'Aim (hold: the mouse turns you, crosshair, zoom in)', 'held', 'any', 'Weapons', ['Mouse2']),
+  A('aim', 'Aim (hold: crosshair, zoom in)', 'held', 'any', 'Weapons', ['Mouse2']),
   A('reload', 'Reload', 'edge', 'foot', 'Weapons', ['KeyR']),
   A('prevWeapon', 'Previous weapon (Snotify playing: previous song)', 'edge', 'any', 'Weapons', ['KeyZ']),
   A('nextWeapon', 'Next weapon (Snotify playing: next song)', 'edge', 'any', 'Weapons', ['KeyX']),
@@ -100,6 +100,7 @@ export const FIXED_KEYS: { group: string; input: string; use: string }[] = [
   { group: 'Weapons', input: '1–9, 0', use: 'Pick a weapon (your inventory\'s slots)' },
   { group: 'Weapons', input: 'Mouse wheel', use: 'Switch weapon' },
   { group: 'Weapons', input: 'Mouse', use: 'Point (in a vehicle, always; on foot, with Aim held)' },
+  { group: 'General', input: 'Arrow keys, Enter, Backspace', use: 'Phone open, on foot: move through it, choose, go back' },
   { group: 'General', input: 'Left click', use: 'Inspect what you click (when not aiming)' },
   { group: 'General', input: 'Esc', use: 'Pause menu; closes whatever\'s open' },
 ];

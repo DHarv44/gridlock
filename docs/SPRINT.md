@@ -17,30 +17,64 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 1. compass-orders death fix (carry-over; READY, then the tester re-checks the death case;
-  it ships to main as the rc-1 patch). 2. Test-only deterministic mode (Medium): a flag set only by
-  scripts that turns the AI's wall-clock budgets (brain.ts:41/87/104, footNavigation.ts:146,
-  junctionPass.ts:150, manoeuvres.ts:307/1485, wreckerManoeuvre.ts:170, residentPool.ts:64/399) into
-  fixed work counts and draws the think timer (factory.ts:16) from w.rng. Production tick time unchanged.
-  Then burnout.ts and stalker.ts run with passers-by again and rejoin npm test.
-- **Worker B:** 1. Reset fixes from QA/tester (whatsnew-focus is on staging). Built reset-a-character (Large, feature/reset-character). The user decided: places in others' games
-  go back on the market with no refund; dead or jailed characters can't reset; One Life / Jail Time
-  rules carry over; the safe deposit box goes. The coordinator decided: the games list clears, play time
-  stays, and callers introduce themselves again.
-- **Artist:** 1. Finish perf/street-props (212beb8f): the swapped control run, merge staging, the draw
-  guard, READY.
-- **Tester:** 1. Play reset-character 19d20f4f after QA's code read. 2. Swiftbox follow-ups when Worker A is READY.
-- **QA:** reset-character CODE OK. Stand by for the next item. 2. Staging look at the source link + every-update
-  list once merged. 3. Sprint 2 items as they come.
-- **Performance:** 1. The street-props A/B when the artist sends READY. 2. Server guard on
-  feature/deterministic-ai ea5a1ced vs staging (tick time unchanged).
-- **Integrator:** 1. compass-orders on MERGE (PROTOCOL 50). 2. Smarter tests, parts 1, 2 and 4: each
-  script declares what it covers and CI runs only those; the full suite nightly and on every release
-  candidate; parallel CI jobs; annotate failures from the first run. Also fix scripts that write into
-  the real ./data (smoke.ts and 8 others import Room before setting GRIDLOCK_DATA). 3. Merges come first.
-  The coordinator pushes main.
+- **Worker A:** 1. fixes/far-ground perf fixes (the user's urgent ask): evict/cap far chunks; draw the far ring as
+  one mesh so the 12.5 K objects guard passes. 2. chase-zoom: the wheel never switches weapons (the user's call);
+  chase = distance, top view = height, first person = nothing; merged up into view-settings (FOV slider + mouse
+  sensitivity, READY b008b0b8), one READY. 3. bar-step-away fixes batch (QA's two must-fixes, the tester's two
+  findings, card-table countdown). 4. fixes/stray-gamepads. 5. fixes/rover-unstick (a332caca).
+- **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
+  players made for the chase and first-person views (readable at eye level and at range, no ground rings);
+  click a player on the map to set a waypoint that follows them. 2. feature/minimap-heading (Small): the
+  minimap turns with the player by default (heading up), with a setting for north-up. 3. feature/player-revive (Medium/Large; a short plan to the coordinator
+  first): any player can revive another player, crewed or not. 4. feature/swifty-tracking (Small): a Swifty order shows its robot on the map and radar with the dotted route to you, like a vehicle delivery. 5. feature/sellow-pass (Medium): apartment listings show building, floor and unit; every listing can be bought from the phone; an obvious path to buy an apartment; Sellow listing homes not for sale. 6. (done) fixes/bought-flag (Small): a dropped
+  bought item keeps "bought" when picked back up; check whether it's real first. Fold in the Swiftbox
+  "pockets are full" wording ("you don't have room for it").
+- **Artist:** 1. feature/messy-camps (Small): camps scattered and messy, nothing lined up (tents and tarps at
+  odd angles and spacing, uneven clusters, clutter between). 2. fixes/traffic-popin (Medium): cars spawn sooner
+  and further out so fast drivers don't see them appear beside or behind; check the server's spawn ring and
+  the client's vehicle draw distance. 3. feature/tank-seats (Small): a tank seats six (driver plus five), riders shown, out by the hatches. 4. feature/radio-default (Small, from Worker A): a setting for the station a car plays when you get in, Off included.
+- **Worker C (new, the on-foot combat pass; the user chose all four slices for sprint 3):** 1. fixes/molotov-fire
+  (Small): one fire hit per person per pulse, armor takes part, an on-fire cue. 2. feature/grenades (C2, Medium):
+  choose the distance, arc and landing preview, 35-45 degree launch, less wall bounce, friction, thrown from the hand,
+  a real explosion, walls block blasts, cooking, HUD count. 3. feature/combat-feel (C1, Medium). 4. feature/fp-weapon
+  (C3, Medium, blocky boxes). 5. feature/combat-ai (C4, Medium). Details in PLAN.md O "On-foot combat pass".
+- **Tester:** plays each item when its builder is READY (Medium items in parallel with QA's code read).
+  Combat assessment done (handed to Worker C). Play holds in a visible window.
+- **QA:** code reads for the Medium items; a short look on staging for each Small item after merge.
+- **Performance:** guard fixes/traffic-popin and feature/find-players (draw cost) when READY. Otherwise stand by.
+- **Integrator:** fixes/phone-cursor first, the moment it is READY (patch to main). Merges on MERGE; tags rc-3 on the coordinator's go. The coordinator pushes main once,
+  when sprint 3 is finished.
 
-## Sprint 2 (started 2026-12-04)
+## Sprint 3 (started 2026-12-04)
+
+**Goal:** playing together. Find each other in every view, play bar games at your own pace, and streets
+that don't pop in around fast drivers. Ship it all to main as rc-3.
+
+**Scope rule:** this board holds only these items. A bug in one of them goes back on that item, not a
+new row. Anything else goes to the backlog unless the user says "this sprint".
+
+| Item | Why it's in the sprint | Owner | State |
+|---|---|---|---|
+| Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | Fixed (fa605025), carried by minimap-heading 0c94000c; tester PASS, perf PASS; QA and tester re-look |
+| Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | READY 1d8ce9ad (card tables too; protocol 51); QA code read and tester in parallel |
+| Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | 89e2c32c: QA OK, tester PASS, perf FAIL with fast drivers (+5.4 ms tick, p99 51.5 ms, +60 cars). Back to the artist: trim behind, count against the per-player cap, no parking intent for ahead cars; side-gap bays folded in |
+| Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | Done: #344 with the leavers fix and more scatter on main (daa8173b); camps.ts deterministic, CI green |
+| The blue band at eye level (ground past 80 m) | The user's ask: "what is this blue?? fix it" | Worker A | Perf fixes READY 753ec466: the far ring is one mesh, far chunks evicted (no growth over a 60 s drive), guard within limits in all views (first person 12.5 K). Perf re-guard after the pause |
+| Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
+| Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
+| Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | READY 0c94000c (with find-players); QA and tester re-look |
+| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | 2bae5be9: QA CODE OK, tester PASS. Two fixes before merge: a frag on every down (credit at WASTED only) and the Down mark on top-view name tags. One Life still to test with a builder character |
+| Default radio station setting (Off included) | The user put it in this sprint | Artist | Queued after tank seats (moved from Worker A to balance load) |
+| Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
+| On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Worker C | Assessment done; Worker C starts with the molotov bug, then grenades, feel, first-person gun, fights |
+| Zoom in and out in the chase view | The user put it in this sprint | Worker A | READY inside view-settings 879af519: the wheel zooms (chase distance, top-view height with its own Settings row), never switches weapons; first person does nothing. QA and tester after the pause |
+| First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | READY 879af519 (one READY with chase zoom). QA and tester after the pause |
+| Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | On main as #349 (daa8173b): QA STAGING OK, rover-orders checks pass. Follow-up on this item: the route color vs the job route on the radar (Worker B, after the revive fixes) |
+| Sellow: floor shown, buy anything from the phone, an obvious way to buy an apartment | The user put it in this sprint | Worker B | Queued after Swifty tracking |
+| A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
+| rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
+
+## Sprint 2 (closed 2026-12-04: rc-2 on main b50ca8f8)
 
 **Goal:** tests we can trust, and the user's own asks from sprint 1: the source-code link, the full
 changelog history and the reset-a-character design. Finish street props, which is nearly done. Ship it
@@ -51,13 +85,15 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 
 | Item | Why it's in the sprint | Owner | State |
 |---|---|---|---|
-| Swiftbox and compass must-fixes (carry-over) | QA must-fixes; deliveries after a death | Worker A | On main as #336 (99ad91fd, PROTOCOL 50; tester 2 of 3 death runs, the third refunded). Follow-up fixes/swiftbox-followups: a robot stuck at a crowded scene replans; a paid order that doesn't fit is never dropped |
+| Swiftbox and compass must-fixes (carry-over) | QA must-fixes; deliveries after a death | Worker A | Done: #336 on main; #340 "Swiftbox never drops your order" on staging, tester PASS. The stuck robot moved to sprint 3 |
 | Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | On staging (dbadd4de); the new workflow works (client-only pushes run 0 checks). Nightly starts once it's on main |
-| Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | READY ea5a1ced: QA code read + perf tick check; after smarter-tests merges, Worker A moves its 3 scripts into the manifest |
+| Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | On staging (29d38984): perf PASS, QA CODE OK; burnout, stalker and determinism are back in the checks. coop.ts red 1 in 8 is a real bug (a phoned Sit-Down has no brief): Worker B fixes it on fixes/payphone-meet |
 | Source-code link and full changelog history in the menus | The user's asks | Worker B | On main as #335 (99ad91fd). QA must-fix: choosing an update below an open one leaves the highlight on the wrong row (whatsNew.ts:31). Highlight fix on staging (f72afa53, folded into #335); goes to main with the next push |
-| Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | QA CODE OK; the tester plays the parts no script covers (firm, zoo, ranch, crew, cars); Worker B merges staging (dataDir, manifest, durable write) |
-| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | Perf A/B PASS (eye level at or below staging; triangles 6.0 M → 2.5 M); merging |
-| rc-2 to main | Milestone 2 | Coordinator | When the items above are on staging and cleared |
+| Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | On staging as #338 (d77c81c4). Follow-up: on a phone, the row must say it can't be undone |
+| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | On staging as #337 (ec79f322); QA STAGING OK |
+| Mouse cursor on foot so keyboard-and-mouse players can use the phone | The user put it in this sprint | Worker A | Done: #341 on main. The cursor is always shown on foot; a right-hold turns you without ever counting as aiming |
+| Street door leaves swing out through solid walls | The user put it in this sprint | Artist | Done: #342 on main (front doors open inward) |
+| rc-2 to main | Milestone 2 | Coordinator | Done: main fast-forwarded to b50ca8f8, tagged rc-2 (QA, tester, perf and CI passed) |
 
 ## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)
 
@@ -159,6 +195,16 @@ is planned, except to finish a step already in progress.
 - Smaller sprints, a written "done" checklist per item, QA's code read before the tester plays,
   a builder's checklist before READY, one slice per branch, load balanced across builders, and one
   consolidated order per agent (the coordinator's proposals).
+
+## Retro notes (sprint 2)
+
+- The scope rule held: the two items added mid-sprint (the foot cursor, street doors) were the user's
+  own "this sprint"; every other ask went to the backlog, and follow-up bugs went back on their items.
+- QA caught the first foot-cursor build turning "turn" into "aim" (hold-ups, scared people) before main.
+- A test written off as flaky was a real bug (a phoned job nobody could brief); steady AI in tests exposed it.
+- The changelog twice promised more than the code does; wording is checked against the code before merge.
+- The shared dev server restarted once with no file change; not reproduced, and its output isn't
+  captured (backlog).
 
 ## Retro notes (sprint 1)
 

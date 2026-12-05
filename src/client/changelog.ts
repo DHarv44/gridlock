@@ -5,10 +5,58 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'Swiftbox robots get round crowds, and never drop your order', items: [
-    'A Swiftbox robot blocked by a parked car or a crowd now steps around it, by the road if it has to, instead of waiting until your order is canceled.',
+  { id: 350, date: '2026-12-05', title: 'Ground all the way to the horizon', items: [
+    'At street level, the far end of a long street no longer shows a strip of dark blue sea along the horizon. The land now reads as ground all the way out.',
+    'In chase and first person, the ground ahead of you loads out to about 500 meters, nearest first, so the streets and lots you\'re looking down are drawn in the distance too.',
+  ] },
+  { id: 349, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
+    'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a dotted line along the streets from you to it, just like a car you\'ve called.',
+    'The pin and the line go away once it hands your order over, or if the order is refunded.',
+  ] },
+  { id: 348, date: '2026-12-05', title: 'The radar turns with you', items: [
+    'The radar now turns as you do, on foot or driving, so the way you\'re going is always at the top. On foot it follows the way you walk or run, not where you aim, and holds still while you stand. An N on its edge shows where north is.',
+    'Prefer north at the top? Turn off "Radar turns with you" in Settings. The big map always has north at the top.',
+  ] },
+  { id: 347, date: '2026-12-05', title: 'Find your friends', items: [
+    'Other players are bigger on the map and the radar.',
+    'Pick a player on the map and your waypoint follows them wherever they go. Click or tap them, or with a controller put the crosshair on them and select. Pick them again to stop following.',
+    'In first person and the chase view, every player has a marker over their head with their name and how far away they are, easy to read up close or across town. When they\'re out of view, even behind you, it sits at the edge of the screen and points the way to turn.',
+  ] },
+  { id: 346, date: '2026-12-04', title: 'Blocky people are back', items: [
+    'People are built from plain blocks again, the way they looked before the rounded heads and tapered limbs. Outfits, colors, hair and poses are unchanged.',
+  ] },
+  { id: 345, date: '2026-12-04', title: 'Long phone lists scroll', items: [
+    'On the phone, the arrow keys and the pad keep the row you\'re on in sight as you go down a long list, like Sellow\'s listings. A long message scrolls with up and down.',
+    'Every app opens at the top of its list, and a Sellow listing opens at the top of its page.',
+  ] },
+  { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
+    'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, spaced unevenly in clumps and gaps, some by the walls and some scattered out into the alley instead of two neat rows.',
+    'Carts, bags, crates and spare mattresses are heaped wherever there\'s room, often in little clusters, and more bottles lie around.',
+    'A winding path through each camp always stays clear, and every spot has a clear way out to it, so the people living there never get stuck coming home or heading out.',
+  ] },
+  { id: 343, date: '2026-12-04', title: 'Dropped gear stays bought', items: [
+    'Something you bought is still yours for good after you drop it and pick it back up. Before, dropping a bought gun or item turned it into a found one, so a death or a bust could take it.',
+    'When a Swiftbox robot arrives and you don\'t have room for your order, it now says so in those words.',
+  ] },
+  { id: 342, date: '2026-12-04', title: 'Front doors open inward', items: [
+    'A building\'s front door now always opens into the building. Before, when someone walked out, two big wooden doors could swing out through the wall beside the front door.',
+  ] },
+  { id: 341, date: '2026-12-04', title: 'Use your phone on the move', items: [
+    'On foot, opening your phone brings out the mouse cursor until you put the phone away, so you can click through it while you keep walking. Clicking never fires your weapon while the phone is out.',
+    'With the phone out on foot, the arrow keys move through it; the Controls screen lists the keys to choose and go back.',
+    'Put the phone away and the mouse looks around just as it always did. Looking around never raises your gun, and Aim works as it always has.',
+  ] },
+  { id: 340, date: '2026-12-04', title: 'Swiftbox never drops your order', items: [
     'If your pockets are too full for your order, the robot tells you once and waits beside you. Make room and it hands it over; if you don\'t, the order is canceled and refunded. It never leaves your order on the ground.',
     '"No room for..." now shows once while you stand on something that won\'t fit, not every few seconds.',
+  ] },
+  { id: 339, date: '2026-12-04', title: 'No more silent job calls', items: [
+    "A gang no longer hands you a job it can't explain. Before, answering a payphone could get you a Sit-Down job with no brief: you heard the boss introduce themselves, then nothing. Now every job that comes down the line is explained.",
+  ] },
+  { id: 338, date: '2026-12-04', title: 'Start a character over', items: [
+    "On the Characters screen, next to Delete, you can now start a character over. Like Delete, it asks you to confirm. They keep their name, look and voice.",
+    "Everything they've earned and bought goes, in every game: cash, bank, cars, record, level, gear, and every place they own along with what's kept there. Places go back on the market, and nothing is refunded.",
+    "One Life and Jail Time stay as they were. A character who has died under One Life, or who is still serving time, can't be started over.",
   ] },
   { id: 337, date: '2026-12-04', title: 'Smoother streets', items: [
     'Street lamps, trash cans and fire hydrants are lighter to draw, and the game no longer draws the ones across town you can\'t see. The frame rate should be steadier, most of all on laptops.',
@@ -557,9 +605,8 @@ export const CHANGELOG: ChangeEntry[] = [
     'The office shows the grounds from above, with the animals in their pens and the visitors walking the paths, and the day\'s books.',
     'Own it and you set the ticket price (it tells you roughly how many people a day that price brings) and collect the takings. Visitors come between 9am and 6pm and pay at the gate while you\'re in town; the animals\' feed comes out of the till at midnight.',
   ] },
-  { id: 234, date: '2026-12-04', title: 'People with shape', items: [
-    'People have rounded heads with a jaw, sloping shoulders, round tapered arms and legs, hands and shoes with a toe, in place of plain boxes.',
-    'Outfits, colors, hair and poses are the same as before, just shaped.',
+  { id: 234, date: '2026-12-04', title: 'People with shape (since rolled back)', items: [
+    'For a while people had rounded heads and tapered arms and legs. They\'re back to their plain blocky build now.',
   ] },
   { id: 233, date: '2026-12-04', title: 'Roads below the curb', items: [
     'The road now sits a curb\'s height below everything beside it. Sidewalks, yards, parks, parking lots and shop fronts are all level with each other, and the curb is the step down to the road.',
