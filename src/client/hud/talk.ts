@@ -21,6 +21,10 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /** Long enough to read a bubble with no voice to time it. */
 const readTime = (text: string) => 0.9 + text.length * 0.055;
 const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
+/** The HUD along the top that a bubble stays under (px; on a phone, screens narrower than NARROW,
+ *  measured: Talk.topHud), and how far a bubble's bottom is above its point (style.css `.talk .tb`
+ *  bottom). */
+const DESK_TOP = 64, NARROW = 700, BUBBLE_DROP = 46;
 
 function colorOf(who: string): string {
   const gang = Object.entries(GANG_CALLERS).find(([, crew]) => crew.includes(who))?.[0];
@@ -172,7 +176,34 @@ export class Talk {
     let sx = (this.v.x * 0.5 + 0.5) * w;
     sx = tb?.classList.contains('tb-you') ? Math.max(sx, room) : Math.min(sx, w - room);
     sx = Math.min(w - 40, Math.max(40, sx));
-    const sy = Math.min(h - 40, Math.max(160, (-this.v.y * 0.5 + 0.5) * h));
+    // A head off the top of the screen (close up in first person) leaves the bubble as high as it
+    // goes: all of it under the HUD along the top (deeper on a phone held upright: map, buttons,
+    // job, cash, clock and bars stack there, so measured: whatever's over the bubble's span). It
+    // hangs BUBBLE_DROP above the point.
+    let top = DESK_TOP;
+    if (w < NARROW && tb) {
+      const left = tb.classList.contains('tb-you') ? sx - 18 - tb.offsetWidth : sx + 18, right = left + tb.offsetWidth;
+      for (const e of this.topHud(h)) {
+        const r = e.getBoundingClientRect();
+        if (r.left < right && r.right > left) top = Math.max(top, r.bottom + 8);
+      }
+    }
+    const sy = Math.min(h - 40, Math.max(160, top + (tb?.offsetHeight ?? 0) + BUBBLE_DROP, (-this.v.y * 0.5 + 0.5) * h));
     this.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+  }
+
+  /** The HUD's pieces along the top of the screen: the HUD's own blocks, and each piece of the
+   *  right-hand column (clock, cash, stars, the respect bars: in touch play its top block is
+   *  display: contents, so measured piece by piece), that start in its top third and aren't a whole
+   *  side of it. */
+  private topHud(h: number): HTMLElement[] {
+    const hud = this.root.parentElement;
+    if (!hud) return [];
+    const blocks = [...hud.children, ...hud.querySelectorAll('.hud-right > *, .hud-tr > *')] as HTMLElement[];
+    return blocks.filter((e) => {
+      if (e === this.root) return false;
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.top < h / 3 && r.height < h / 2;
+    });
   }
 }

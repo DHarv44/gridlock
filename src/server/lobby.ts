@@ -5,13 +5,14 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { type IntervalHistogram, monitorEventLoopDelay } from 'node:perf_hooks';
 import type { WebSocket } from 'ws';
 import { DEFAULT_RULES } from '../shared/packs/defaults';
-import { cleanName, RULES, UNIVERSE, type Universe } from '../shared/packs';
+import { cleanName, MODES, RULES, UNIVERSE, type Universe } from '../shared/packs';
 import { type C2S, PROTOCOL_VERSION, type RoomListing, type S2C } from '../shared/protocol';
 import { codeTaken, savedUniverse } from './persist';
 import type { Conn } from './room';
 import { type JoinResult, LocalRoom, type RoomHost, type Seat } from './roomHost';
 import { WorkerRoom } from './workerRoom';
 import { GameDirectory, type Member } from './gameDirectory';
+import { cleanGameName } from '../shared/roomSettings';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const ROOM_IDLE_MS = 10 * 60 * 1000;
@@ -195,14 +196,18 @@ export class Lobby {
         // Continue: back into that room if it's running, or open it again under the same code.
         const resume = !!msg.resume && wanted.length === 4;
         const code = resume ? wanted : msg.create ? (wanted.length === 4 && !this.rooms.has(wanted) ? wanted : this.newCode()) : wanted;
-        const got = this.getRoom(code, !!msg.create || resume, universe, typeof msg.mode === 'string' ? msg.mode : undefined);
+        // Only a mode there is (every member keeps it with their list of games): anything else, none.
+        const mode = MODES.some((m) => m.id === msg.mode) ? msg.mode as string : undefined;
+        const got = this.getRoom(code, !!msg.create || resume, universe, mode);
         if ('error' in got) { reject(got.error, got.universe); return; }
         const host = got;
         const max = this.maxPlayers(universe);
         this.games.open(code, {
           public: !!msg.create && !resume && msg.public !== false,
-          mode: typeof msg.mode === 'string' ? msg.mode : 'free',
+          mode: mode ?? 'free',
           slots: Math.max(2, Math.min(max, Math.floor(Number(msg.slots) || max))),
+          // (No name: it goes by whoever hosts it, roomSettings.ts gameName.)
+          name: cleanGameName(msg.gameName),
         });
         if (this.games.full(code, host.size)) { reject('That game is full.'); return; }
         room = host;

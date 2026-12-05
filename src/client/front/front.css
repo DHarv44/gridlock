@@ -45,7 +45,6 @@ body.fr-title {
   --cw: max(220px, 100vw - var(--cl) - var(--cr));
   --sw: min(var(--cw), clamp(240px, 34vh, 420px));
 }
-body.fr-title .fr-col { bottom: 300px; }
 body.fr-title .fr-who { left: var(--cl); right: var(--cr); top: 50%; bottom: auto; transform: translateY(-50%); width: auto;
   justify-content: center; padding: 0; background: none; backdrop-filter: none; clip-path: none; box-shadow: none; animation: none; }
 body.fr-title .fr-who:hover { background: none; transform: translateY(-50%); }
@@ -100,14 +99,25 @@ body.fr-title .fr-news:not([hidden]) { display: flex; }
 .fr-news:hover { background: linear-gradient(100deg, rgba(26,24,16,0.9), rgba(14,14,12,0.72)); transform: translateY(-2px); }
 .fr-news-tag { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--dim); }
 .fr-news-tag i { font-style: normal; padding: 2px 7px; font-size: 10px; letter-spacing: 0.18em; color: #111; background: var(--accent); }
-.fr-news b { font-size: 24px; font-weight: 700; letter-spacing: 0.02em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Whole lines only, never cut off: the title wraps, and the menu above ends over however tall the
+   card is (--news-h, cards.ts drawNews). */
+.fr-news b { font-size: 24px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.15; color: #fff; overflow-wrap: anywhere; text-wrap: balance; }
 .fr-news ul { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.fr-news li { position: relative; padding-left: 14px; font-size: 14px; line-height: 1.4; color: rgba(236,240,245,0.74);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fr-news li { position: relative; padding-left: 14px; font-size: 14px; line-height: 1.4; color: rgba(236,240,245,0.74); }
 .fr-news li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 5px; height: 5px; background: var(--accent); }
+body.fr-title .fr-col { bottom: calc(var(--news-h, 0px) + 76px); }
 @media (max-width: 1100px) { body.fr-title .fr-news:not([hidden]) { display: none; } }
-/* Shorter windows: the update's first two lines, so the menu above keeps its room. */
-@media (max-height: 980px) { .fr-news li:nth-child(3) { display: none; } body.fr-title .fr-col { bottom: 250px; } }
+/* Shorter windows: the update's first line, so the menu above keeps its room. */
+@media (max-height: 980px) { .fr-news li:nth-child(2) { display: none; } }
+/* Laptop windows (1280×800, 1366×768): the title menu's rows all in view, an invite's too, with no
+   scroll to find (scripts/front-labels.ts): the news card down to its title and lower (the
+   character card with it, level), and the menu higher and a little tighter, 20px over the card. */
+@media (min-width: 761px) and (max-height: 880px) {
+  .fr-news ul { display: none; }
+  .fr-news, .fr-who { bottom: 36px; }
+  body.fr-title .fr-col { top: 144px; bottom: calc(var(--news-h, 0px) + 56px); }
+  body.fr-title .fr-col .fr-row { padding-top: 6px; padding-bottom: 6px; }
+}
 @keyframes fr-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 .fr-col { position: absolute; left: 64px; top: 196px; bottom: 72px; width: min(470px, 42vw); overflow: hidden auto; scrollbar-width: none; padding-right: 8px; }
@@ -125,9 +135,11 @@ body.fr-title .fr-news:not([hidden]) { display: flex; }
 .fr-row.on { background: linear-gradient(90deg, rgba(255,204,51,0.16), rgba(255,204,51,0.04) 70%, transparent); padding-left: 28px; }
 .fr-row.on::before { transform: scaleY(1); }
 .fr-label { flex: 1; min-width: 0; }
+/* Nothing's cut short: a label too long for the column wraps onto a second line (scripts/front-labels.ts
+   checks every screen keeps to two). */
 .fr-label span { display: block; font-size: 30px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.1;
-  color: rgba(236,240,245,0.66); transition: color 0.18s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fr-label small { display: block; margin-top: 2px; font-size: 14px; color: var(--dim); letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  color: rgba(236,240,245,0.66); transition: color 0.18s; overflow-wrap: anywhere; text-wrap: balance; }
+.fr-label small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--dim); letter-spacing: 0.03em; overflow-wrap: anywhere; }
 .fr-row.on .fr-label span { color: #fff; }
 .fr-row.on .fr-label small { color: rgba(236,240,245,0.8); }
 .fr-row.off { cursor: default; }
@@ -138,6 +150,19 @@ body.fr-title .fr-news:not([hidden]) { display: flex; }
 .fr-step { background: none; border: none; padding: 0 8px; font-size: 30px; line-height: 1; color: rgba(236,240,245,0.3); cursor: pointer; font-family: var(--font); }
 .fr-row.on .fr-step { color: var(--accent); }
 .fr-step:hover { color: #fff !important; }
+
+/* Past the title screen the rows are a list, the way settings and lobbies list things: smaller
+   type, tighter rows, the value beside the label. */
+.fr-col.sub .fr-row { padding-top: 7px; padding-bottom: 7px; gap: 4px 12px; flex-wrap: wrap; }
+/* Too narrow for the label and its value side by side (a phone, two keys bound): the value goes under it. */
+.fr-col.sub .fr-label { flex: 1 1 150px; }
+.fr-col.sub .fr-label span { font-size: 21px; letter-spacing: 0.04em; line-height: 1.15; }
+.fr-col.sub .fr-label small { font-size: 13px; }
+.fr-col.sub .fr-value span { min-width: 96px; font-size: 16px; letter-spacing: 0.06em; }
+.fr-col.sub .fr-step { font-size: 24px; padding: 0 6px; }
+/* Back, at the foot of every screen past the first. */
+.fr-row.back { margin-top: 14px; }
+.fr-col.sub .fr-row.back .fr-label span { font-size: 16px; letter-spacing: 0.18em; }
 
 .fr-box { width: 150px; flex: none; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.16); border-radius: 2px; color: #fff;
   padding: 8px 10px; font: 600 24px var(--font); letter-spacing: 0.42em; text-align: center; text-transform: uppercase; outline: none; }
@@ -186,7 +211,9 @@ body.fr-building .fr-shade { background:
 body.fr-building .fr-detail { top: 150px; bottom: auto; width: min(320px, 24vw); pointer-events: auto; }
 body.fr-building .fr-card { padding: 16px 18px 18px; }
 body.fr-building .fr-card h3 { font-size: 20px; }
-.fr-box.wide { width: 230px; letter-spacing: 0.04em; text-transform: none; text-align: left; font-size: 22px; }
+/* A game's name: as wide as the row has room for (on a line of its own under the label when it's
+   narrow), so the longest placeholder ("<16 letters>'s game") shows whole. */
+.fr-box.wide { width: auto; flex: 1 1 250px; min-width: 0; letter-spacing: 0.02em; text-transform: none; text-align: left; font-size: 18px; }
 .fr-chip { display: inline-block; width: 18px; height: 18px; margin-right: 10px; vertical-align: -3px; border: 1px solid rgba(255,255,255,0.35); }
 .fr-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; margin-top: 4px; }
 .fr-swatches button { aspect-ratio: 1; border: 1px solid rgba(255,255,255,0.18); padding: 0; cursor: pointer; transition: transform 0.12s; }
@@ -198,17 +225,30 @@ body.fr-building .fr-card h3 { font-size: 20px; }
 .fr-choices button:hover { color: #fff; background: rgba(255,255,255,0.05); }
 .fr-choices button.on { color: #fff; border-left-color: var(--accent); background: rgba(255,204,51,0.12); }
 
+/* A small window, not yet a phone (800 × 600): the lists in the phone's type, and the menu ends over
+   the character card, which it would otherwise reach. */
+@media (min-width: 761px) and (max-width: 880px) {
+  .fr-col.sub { width: 48vw; }
+  .fr-col.sub .fr-label span { font-size: 18px; }
+  .fr-col.sub .fr-label { flex-basis: 200px; }
+  body:not(.fr-title) .fr-col { bottom: 170px; }
+}
+
 @media (max-width: 760px) {
   .fr-top { top: 22px; left: 20px; right: 16px; }
   .fr-brand { font-size: 38px; }
   .fr-brand small { margin-top: 8px; font-size: 11px; }
-  .fr-col { left: 4px; right: 12px; width: auto; top: 120px; bottom: 100px; }
+  /* (Clear of the character card along the bottom.) */
+  .fr-col { left: 4px; right: 12px; width: auto; top: 120px; bottom: 120px; }
   .fr-label span { font-size: 24px; }
+  .fr-col.sub .fr-label span { font-size: 18px; }
+  .fr-col.sub .fr-label { flex-basis: 200px; }
   .fr-detail { display: none; }
   .fr-who { right: 12px; bottom: 12px; width: auto; max-width: calc(100% - 24px); padding: 10px 16px 11px 14px; }
   .fr-who b { font-size: 19px; }
   .fr-who-stats { gap: 14px; }
-  body.fr-title .fr-col { bottom: 100px; }
+  /* The title's menu ends over the credit, however tall the name made it (creditFit.ts). */
+  body.fr-title .fr-col { bottom: calc(var(--credit-h, 84px) + 32px); }
   body.fr-title .fr-who { left: auto; right: 16px; top: auto; bottom: 16px; transform: none; width: var(--cw); padding: 0; }
   body.fr-title .fr-who:hover { transform: none; }
   body.fr-title { --cw: min(280px, calc(100vw - 32px)); --sw: var(--cw); }

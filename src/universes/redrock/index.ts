@@ -37,6 +37,7 @@ import { WEAPONS } from './weapons';
 import { GUN_PARTS } from './gunParts';
 import { DISTRICTS, ZONES } from './zones';
 import { AMBIENCE } from './ambience';
+import { CHATTER } from './chatter';
 
 /** Paint (index = color id): horse coats first, then wagon paint. */
 const COLORS = ['#6b3e22', '#8a4a24', '#1c1a18', '#8f8f8a', '#e8e4d8', '#c9a05a', '#a88a5e', '#7a5a52',
@@ -116,6 +117,7 @@ export const REDROCK: Universe = {
   fixtures: FIXTURES,
   tables: TABLES,
   venues: VENUES,
+  chatter: CHATTER,
   cast: CAST,
   player: player as unknown as PlayerFile,
 };

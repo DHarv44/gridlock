@@ -7,7 +7,24 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-04', title: 'No more hiccup on the hour', items: [
     'The game used to stall for a moment every in-game hour, and again every half minute, while the server saved the city. It saves in the background now.',
-    'When the server is stopped, it saves every game first, so nothing from your last half minute is lost.',
+    'It also saves every game when the server shuts down.',
+  ] },
+  { id: 328, date: '2026-12-04', title: 'Your games, by name', items: [
+    'Name your game when you start it. Its name shows in Multiplayer and in everyone\'s list of their games. A game without a name goes by its host\'s.',
+    'Games lists the games your character has played in, last played first, with who\'s there now. Continue near the top of the menu takes you back into the last one, and a friend\'s invite link comes first.',
+    'Your character stands beside every menu, not just the first, and every menu has a Back row you can pick with a controller.',
+    'Long names in the menus wrap instead of being cut off, on a phone and in small windows too. The update card on the title screen shows whole lines.',
+  ] },
+  { id: 327, date: '2026-12-04', title: 'Talk to anyone', items: [
+    'Walk up to anyone on foot, face them and talk: they stop and answer you.',
+    'A small card beside them shows who they are, what they do, how they feel about you and whether they\'re working, off work, out of work or homeless.',
+    'How they greet you depends on how they feel about you. If you\'re wanted or have a gun out, they back off and run.',
+    'People remember you: after one chat they know you, and someone you scared stays wary of you.',
+    'Staff at a desk or post face you until the chat is over, and you can talk to someone standing in an open doorway.',
+    'Two jobs read as one title, like "Baker and security guard".',
+  ] },
+  { id: 326, date: '2026-12-04', title: 'Faster down in the streets', items: [
+    'On foot and driving, the game skips the small things far down the street you couldn\'t make out anyway, like bollards, vents and bushes, so the frame rate is higher. Buildings, roofs and the skyline look the same as before.',
   ] },
   { id: 325, date: '2026-12-04', title: 'Warehouses look lived in', items: [
     'Bigger warehouses have an office at one end of the front: a glass door under a small canopy and a row of windows, and an upstairs office on the tall ones. A few stay lit at night.',
@@ -54,8 +71,11 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 315, date: '2026-12-04', title: 'Homes for rent on Sellow', items: [
     'Sellow now lists homes for rent as well as for sale. Rent one and the first day comes out of your bank. You start there and keep your stash there, but it isn\'t yours to sell.',
-    'Rent is due each midnight from your bank. Fall behind and you get a text; three days behind and you\'re evicted.',
+    'Rent comes out of your bank once a day, only on days you\'re in town, so you won\'t come back from a break to find you\'ve been evicted. Fall behind and you get a text; three days behind and you\'re evicted.',
+    'Stay away from the game for two weeks and your lease ends.',
+    'Move out, get evicted, lose your lease, or sell a home or business, and you keep what was there: everything in its stash and everything you set down in its rooms goes into your safe deposit box, which you can open at any bank.',
     'Rent your own home out to another player at your own rent a day, and the rent goes to your bank.',
+    'If something happens to your place while you\'re away, like a tenant moving out, you get the text when you\'re next in town.',
   ] },
   { id: 314, date: '2026-12-04', title: 'Market days on the squares', items: [
     'Founders Square holds a market on Wednesday and Saturday mornings, from 7 a.m. to 2 p.m. Lantern Square has a farmers\' market on Sunday mornings.',
@@ -678,7 +698,7 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 194, date: '2026-12-04', title: 'Out of the car, facing ahead', items: [
     'Getting out of a vehicle you face the way it was pointing, in every view, wherever you\'d turned your head in the seat.',
-    'In first person, closing a game, a shop or the chat hands the mouse straight back to your head: no click needed to look round again.',
+    'In first person, closing a game, a shop or the chat hands the mouse straight back to your head: no click needed to look around again.',
   ] },
   { id: 193, date: '2026-12-04', title: 'Title credit fits any screen', items: [
     'Your name and stats on the title screen are now one block that scales with the window, from a laptop to an ultrawide.',
@@ -898,13 +918,13 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 145, date: '2026-12-04', title: 'First-person view (try it)', pinned: true, items: [
     'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
-    'The mouse is your head: move it to look round. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
+    'The mouse is your head: move it to look around. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',
     'On a controller, click the right stick to change the view; the left stick walks and sidesteps, the right stick turns you.',
     'It\'s in Controls under General, to put on another key.',
   ] },
   { id: 144, date: '2026-12-04', title: 'Look around from your seat', items: [
-    'Sat down, look round with the mouse: move it toward the edge of the screen and your head turns that way, over either shoulder, up or down.',
+    'Sat down, look around with the mouse: move it toward the edge of the screen and your head turns that way, over either shoulder, up or down.',
     'On a controller, the right stick turns your head while you hold it over, and lets go back to the front.',
   ] },
   { id: 143, date: '2026-12-04', title: 'Shops laid out properly', items: [

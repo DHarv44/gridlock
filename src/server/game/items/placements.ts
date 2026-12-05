@@ -9,7 +9,7 @@ import { roomAt } from '../ai/doors';
 import type { Ped, Player } from '../entities';
 import type { HousingMarket } from '../housing';
 import type { World } from '../world';
-import { carried, find, isGun, stowItem, takeOff } from './gear';
+import { carried, emptyGrids, find, isGun, newU, stowItem, type Thing, takeOff } from './gear';
 
 type PlaceMsg = Extract<C2S, { t: 'place' }>;
 /** A thing put down: whose (owner key), and whether it was bought. */
@@ -59,6 +59,25 @@ export class Placements {
     let n = 0;
     for (const p of this.list) if (this.w.city.interiors[p.k]?.place.lot === lot) n++;
     return n;
+  }
+
+  /** Picks up everything `owner` put down on a lot's rooms (and whatever stands on those), each thing
+   *  for whoever put it down: they've moved out (game/movingOut.ts). */
+  clearOn(owner: string, lot: number): { owner: string; t: Thing }[] {
+    const gone = new Set(this.list.filter((p) => p.owner === owner && this.w.city.interiors[p.k]?.place.lot === lot).map((p) => p.id));
+    for (let more = gone.size > 0; more;) {
+      more = false;
+      for (const p of this.list) if (p.on !== undefined && gone.has(p.on) && !gone.has(p.id)) { gone.add(p.id); more = true; }
+    }
+    if (!gone.size) return [];
+    const out = this.list.filter((p) => gone.has(p.id)).map((p) => {
+      const grids = emptyGrids(p.i);
+      return { owner: p.owner, t: { u: newU(), i: p.i, n: 1, ...(p.bought ? { bought: true as const } : {}), ...(grids ? { grids } : {}) } };
+    });
+    this.list = this.list.filter((p) => !gone.has(p.id));
+    this.solid();
+    this.sendAll();
+    return out;
   }
 
   /** The player's ped, on foot and alive, and the room they're standing in. */
