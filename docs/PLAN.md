@@ -615,6 +615,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   rounded body forms without asking.
 - **Grenade throwing needs to be better** (the user's ask, 2026-12-04): part of the on-foot combat pass in
   sprint 3; the tester's assessment lists what's wrong first.
+- **Sellow needs work** (the user's ask, 2026-12-05): (1) a listing doesn't say which floor an apartment is
+  on (show the floor and unit, and the building); (2) every listing can be bought from the phone, without
+  having to go to the property (today door-bought places, ranches and zoos still close in person); (3) the
+  user couldn't work out how to buy an apartment at all: make the path obvious (find it in Sellow, buy it
+  there, "take me there" to your new door). Fold in the open bug "Sellow lists homes that aren't for sale".
 - **Track a Swifty delivery on the map** (the user's ask, 2026-12-05): like a vehicle delivery, a Swifty order
   shows its robot on the map and radar on the way to you, with the dotted route line from it to you, until
   it hands the order over.
