@@ -17,6 +17,7 @@ import type { World } from '../world';
 import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/world/gangTurf';
 import { laneSpawn, pedSpawn } from './spawnPoints';
 import { inSight, SIGHT } from './sightLines';
+import { LET_GO, LOAD_IN, type Point, Watch } from './streamIn';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking, parkable } from '../householdParking';
 import { ServiceRoster, emergencyBehaviour, staffDuty } from '../serviceRoster';
@@ -59,6 +60,8 @@ export class Population {
   private guards: FixedGuard[] = [];
   private spotState = new Map<number, number>();   // parking spot -> vehicle id (0 = rolled empty)
   private spotBuckets = new Map<number, number[]>();
+  /** The bays parked() looked after last time. */
+  private watched = new Set<number>();
   private timer = 0;
   private restoringParked: boolean;
 
@@ -183,7 +186,7 @@ export class Population {
     if (this.timer > 0) {
       if (this.restoringParked) {
         this.w.traceStep?.('population', 'Restore parked vehicles');
-        this.parked();
+        this.parked(new Watch(this.w));
       }
       this.w.traceStep?.('population', 'Continue resident sweeps');
       this.residents?.continueSweeps(RESIDENT_SLICE_MS);
@@ -192,10 +195,11 @@ export class Population {
       return;
     }
     this.timer = 0.5;
+    const watch = new Watch(this.w);
     this.w.traceStep?.('population', 'Despawn');
-    this.despawn();
+    this.despawn(watch);
     this.w.traceStep?.('population', 'Vehicle registry');
-    this.w.registry.update();
+    this.w.registry.update((x, y) => watch.wants(x, y, RULES.spawnRadius[1]));
     this.w.traceStep?.('population', 'Resident routines');
     this.residents?.update(RESIDENT_SLICE_MS);
     this.w.traceStep?.('population', 'Resume walks');
@@ -216,13 +220,13 @@ export class Population {
       keepRovers(this.w, pos.x, pos.y);
       keepUnit(this.w, pos.x, pos.y);
       this.w.traceStep?.(pl.pid, 'Ambient traffic');
-      this.traffic(pos.x, pos.y);
+      this.traffic(pos.x, pos.y, watch.ahead.get(pl.pid));
     }
     this.w.traceStep?.('population', 'Rovers on their rounds');
     runRovers(this.w);
     runOrders(this.w);
     this.w.traceStep?.('population', 'Stream parked vehicles');
-    this.parked();
+    this.parked(watch);
     this.w.traceStep?.('population', 'Fixed spawns');
     this.fixedSpawns();
   }
@@ -298,16 +302,20 @@ export class Population {
     return civs.length ? pedIndex(this.w.rng.weighted(civs).id) : Math.max(0, pedWith('civilian'));
   }
 
-  private traffic(x: number, y: number): void {
+  /** `ahead`: driving fast, the point down the road they're headed for (streamIn.ts): the traffic's
+   *  made round there, out of their sight, and faster. */
+  private traffic(x: number, y: number, ahead?: Point): void {
     const w = this.w;
     const zi = w.map.zoneAt(x, y);
     if (zi < 0) return;
     const z = ZONES[zi];
     const want = Math.min(RULES.carCapPerPlayer, Math.max(4, z.trafficDensity * 18));
-    const have = this.countNear(x, y, 180).cars;
+    const at = ahead ?? { x, y };
+    const have = this.countNear(at.x, at.y, 180).cars;
     const cap = Math.min(RULES.carCap, RULES.carCapPerPlayer * w.players.size);
-    for (let k = 0; k < Math.min(2, want - have) && this.totals().cars < cap; k++) {
-      const s = laneSpawn(w, x, y, RULES.spawnRadius[0] + 10, RULES.spawnRadius[1]);
+    for (let k = 0; k < Math.min(ahead ? 4 : 2, want - have) && this.totals().cars < cap; k++) {
+      const s = ahead ? laneSpawn(w, at.x, at.y, 0, RULES.spawnRadius[1], undefined, RULES.spawnRadius[0])
+        : laneSpawn(w, x, y, RULES.spawnRadius[0] + 10, RULES.spawnRadius[1]);
       if (!s) continue;
       const sz = w.map.zoneAt(s.x, s.y);
       const zone = sz < 0 ? zi : sz;
@@ -357,16 +365,20 @@ export class Population {
     }
   }
 
-  private parked(): void {
+  /** Parked cars round every player and ahead of a fast one (out to `preload`), and down the street
+   *  where they can see (out to LOAD_IN), kept till `retain` (streamIn.ts). */
+  private parked(watch: Watch): void {
     const w = this.w;
     // Bucket membership is only a broad phase. Use actual ground distance to
     // every observer to decide preload priority and when to release a vehicle.
-    const preload = RULES.spawnRadius[1], retain = RULES.despawnRadius;
+    const preload = RULES.spawnRadius[1], retain = Math.max(RULES.despawnRadius, LET_GO);
     const distances = new Map<number, number>();
+    const centers: Point[] = [...watch.ahead.values()];
     for (const pl of w.players.values()) {
       const p = w.peds.get(pl.pid);
-      if (!p) continue;
-      const at = w.pedPos(p), pos = groundOf(at.x, at.y);
+      if (p) { const at = w.pedPos(p); centers.push(groundOf(at.x, at.y)); }
+    }
+    for (const pos of centers) {
       const i0 = Math.floor((pos.x - retain) / BUCKET), i1 = Math.floor((pos.x + retain) / BUCKET);
       const j0 = Math.floor((pos.y - retain) / BUCKET), j1 = Math.floor((pos.y + retain) / BUCKET);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -396,15 +408,23 @@ export class Population {
       return w.vehicles.size < RULES.vehicleCap;
     };
     let restored = 0;
-    const nearby = [...distances].filter(([,d]) => d <= preload ** 2).sort((a,b) => a[1] - b[1]);
-    for (const [si] of nearby) {
+    const nearby = [...distances].filter(([,d]) => d <= LOAD_IN ** 2).sort((a,b) => a[1] - b[1]);
+    // A bay already looked after last time that fills now (someone's just parked there, out of
+    // town) waits till nobody's looking; one just come in range (or on loading) fills at once.
+    const was = this.watched, inView = (si: number) => !this.restoringParked && was.has(si) && inSight(w, w.city.parking[si].x, w.city.parking[si].y);
+    this.watched = new Set();
+    for (const [si, d] of nearby) {
       const s = w.city.parking[si];
+      // Past the preload ring, only what a player can see down the street (and isn't made yet).
+      if (d > preload ** 2 && (this.spotState.has(si) || !watch.seen(s.x, s.y))) continue;
+      this.watched.add(si);
       const slot = 'parking:' + si;
       const saved = w.registry.atSlot(slot);
       if (saved) {
         if (saved.slot !== slot) continue; // Secondary space of a large vehicle.
         const spec = VEHICLES[vehicleIndex(saved.model)];
         const live = w.registry.liveVehicle(saved.vin);
+        if (!live && inView(si)) continue;
         if (!live) {
           // At a full fleet with nothing to unload, checking every parked
           // registration against every live vehicle cannot open a slot.
@@ -431,6 +451,7 @@ export class Population {
       // A persistent car should not accumulate in every bay as players revisit the block.
       const parkingRoll = new Rng(w.seed ^ Math.imul(si + 1, 0x85ebca6b));
       if (!parkingRoll.chance(chance)) { this.spotState.set(si, 0); continue; }
+      if (inView(si)) continue;
       if (!roomForCar()) continue;
       const type = vehicleIndex(w.rng.weighted(z.parked).id);
       if (s.lot === undefined && restrictedCurb(w.map, s.x, s.y, VEHICLES[type].length)) continue;
@@ -464,14 +485,15 @@ export class Population {
         if (v && near > 60 * 60 && !v.seats.some((s) => s)) { removeVehicle(w, v, true); f.veh = 0; }
         continue;
       }
+      // Made out past what's sent, so a player down the street doesn't watch it appear (streamIn.ts).
       const saved = !f.veh && w.registry.atSlot(slot);
-      if (saved && near < 240 * 240) {
+      if (saved && near < LOAD_IN * LOAD_IN) {
         const restored = w.registry.show(saved);
         restored.spot = -2;
         f.veh = restored.id;
         continue;
       }
-      if (!f.veh && near < 240 * 240 && near > 60 * 60 && w.time >= f.readyAt) {
+      if (!f.veh && near < LOAD_IN * LOAD_IN && near > 60 * 60 && w.time >= f.readyAt) {
         let blocked = false;
         w.vehiclesNear(f.x, f.y, 5, () => { blocked = true; });
         if (blocked) continue;
@@ -507,23 +529,27 @@ export class Population {
     }
   }
 
-  private despawn(): void {
+  private despawn(watch: Watch): void {
     const w = this.w;
     const approaching = approachingBusStops(w);
     const far2 = RULES.despawnRadius * RULES.despawnRadius;
-    // Past the despawn radius, cleared once no player can see it down the street (at eye level a
-    // straight road shows a long way, systems/sightLines.ts), and past what's sent at all, anyway.
-    const gone = (x: number, y: number, near: number) => near > far2 && (near > SIGHT * SIGHT || !inSight(w, x, y));
+    // Past the despawn radius (of the players, and the point ahead of a fast one), cleared once no
+    // player can see it down the street (at eye level a straight road shows a long way,
+    // systems/sightLines.ts), and past what's sent at all, anyway. One standing there was made as
+    // far out as LOAD_IN where it's seen, so it's kept a little further (streamIn.ts).
+    const gone = (v: { body: { x: number; y: number }; seats: number[] }) =>
+      watch.near2(v.body.x, v.body.y) > far2 && !watch.seen(v.body.x, v.body.y, v.seats[0] ? SIGHT : LET_GO);
     for (const v of w.vehicles.values()) {
       if (v.owner || v.persistent) continue;
       if (v.seats.some((s) => s && w.peds.get(s)?.player)) continue;
       const near = w.nearestPlayerDist2(v.body.x, v.body.y);
-      const unseen = near > RULES.spawnRadius[1] ** 2;
+      // (Down a street a player sees, it stays: it'd come straight back, streamIn.ts.)
+      const unseen = () => near > RULES.spawnRadius[1] ** 2 && !watch.seen(v.body.x, v.body.y, LET_GO);
       // Keep the wreck visible until all observers have left the area.
-      const wreckGone = v.wrecked && v.wreckT > 25 && unseen;
+      const wreckGone = v.wrecked && v.wreckT > 25 && unseen();
       // Abandoned or hopelessly stuck cars on the street clear once nobody's looking.
-      const stalled = v.spot < 0 && v.spot !== -2 && v.idleT > 25 && unseen;
-      if (wreckGone || stalled || (v.spot < 0 && v.spot !== -2 && gone(v.body.x, v.body.y, near))) removeVehicle(w, v, true);
+      const stalled = !wreckGone && v.spot < 0 && v.spot !== -2 && v.idleT > 25 && unseen();
+      if (wreckGone || stalled || (v.spot < 0 && v.spot !== -2 && gone(v))) removeVehicle(w, v, true);
     }
     for (const p of w.peds.values()) {
       if (p.player || p.persistent || p.vehicle) continue;
