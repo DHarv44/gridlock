@@ -601,6 +601,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Traffic pops in beside and behind fast drivers** (the user's ask, 2026-12-04): driving fast, cars appear
   alongside or behind the player instead of further ahead. Spawn them sooner and further out (check the
   server's spawn ring and the client's vehicle draw distance after #326; both count).
+- **Stray gamepads drive the avatar** (Worker A, 2026-12-04): on a PC with a DualShock 4 plus flight-sim
+  devices, the game read pad.rt = 1 and a left stick held fully right, so the avatar fired and walked on its
+  own whenever the window had focus. Check gamepad.ts: read only the real pad (mapping 'standard'), and add a
+  dead zone plus a "has this axis moved since connect" guard for triggers and sticks.
 - **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
   should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
   the markers still work the top-down way. They need markers made for those views, readable at eye level
