@@ -26,8 +26,12 @@ check(CAT >= 0 && VEHICLES[CAT].id === 'panther', `a big cat stalks the city (${
 check(VEHICLES[CAT].stalks!.every >= 900, `rare: about once in ${VEHICLES[CAT].stalks!.every} s near its prey`);
 check(!SERVICES.some((s) => s.exhibits?.some((e) => e.animal === 'panther')), 'not on show at the zoo');
 
-// No traffic: a car that hits it at a gallop kills it, which isn't what this checks.
+// No traffic: a car that hits it at a gallop kills it, which isn't what this checks. No passers-by
+// either: one in its way turns it aside at random (systems/stalker.ts away), and passers-by don't
+// move the same way twice (their think timers are random, their route planning runs on wall-clock
+// budgets), so whether the cat, running off, then crosses the bum changed from run to run.
 RULES.carCap = 0;
+RULES.pedCap = 0;
 const room = new Room('STALK', RULES.citySeed);
 room.stop();
 const joined = room.join('Watcher', { send: () => {}, close: () => {} });
