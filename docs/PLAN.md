@@ -593,7 +593,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Start over gives no confirmation** (QA, 2026-12-04): for a character with little, the screen looks the
   same after the reset; a short line such as "<name> is starting over." would confirm it.
 - **Street door leaves swing out through solid walls** (the user saw it, 2026-12-04; the artist diagnosed it;
-  on main too): world/doors.ts gives each 1.6 m street gap two 0.8 m wooden leaves, but the building's outside
+  on main too; the user put it in sprint 2): world/doors.ts gives each 1.6 m street gap two 0.8 m wooden leaves, but the building's outside
   only paints a door on a solid wall, so when someone walks out the leaves swing through the wall (the
   "Hogwarts doors" look), beside a house's painted door or in front of a flat's glass doors. Every street
   door does it. Fix ideas: draw a street door's leaves only while you're inside, or open street doors inward

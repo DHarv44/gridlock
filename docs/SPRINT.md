@@ -22,7 +22,8 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   stay; UI clicks never fire.
 - **Worker B:** 1. fixes/hold-rows (Small): pointer events and real elapsed time for held rows (Start over,
   Delete); Start over's line "Hold to start over: …"; American wording in business.ts:182 and faceTalk.ts:80.
-- **Artist:** sprint 2 work done (#337). Stand by.
+- **Artist:** 1. fixes/street-doors (the user's ask this sprint): no leaf swings through a solid wall; inward-only
+  first, else leaves drawn only from inside. READY with screenshots.
 - **Tester:** 1. Swiftbox follow-ups when Worker A is READY. 2. Short rc-2 smoke on staging after the last
   merges (Start over on a real hold, a payphone job, street props by night). Play holds in a visible window.
 - **QA:** rc-2 PASS on f71205b5. 1. Short look at the Swiftbox follow-ups and hold-rows when merged.
@@ -48,6 +49,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | On staging as #338 (d77c81c4). Follow-up: on a phone, the row must say it can't be undone |
 | Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | On staging as #337 (ec79f322); QA STAGING OK |
 | Mouse cursor on foot so keyboard-and-mouse players can use the phone | The user put it in this sprint | Worker A | READY 68504452, merging; QA code read + a real pointer-lock check |
+| Street door leaves swing out through solid walls | The user put it in this sprint | Artist | In progress (fixes/street-doors; inward-only first choice) |
 | rc-2 to main | Milestone 2 | Coordinator | No main push until the sprint is finished (the user's call). Perf PASS and QA PASS on staging f71205b5. Left: Swiftbox follow-ups, hold-rows, the tester's short smoke |
 
 ## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)
