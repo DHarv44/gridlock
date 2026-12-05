@@ -96,7 +96,7 @@ export class CampLife {
   /** Where they are at home: by day at their spot, facing the alley; at night lying down asleep
    *  (snapshot PF.lie: on their side, laid out toward their right), on the ground at their spot
    *  facing the alley (so along it, beside their shelter), or on their bed if their shelter is one
-   *  (campBed: a mattress), facing along the alley (so along the mattress, across it). */
+   *  (campBed: a mattress), facing across the mattress, so laid out along it however it lies. */
   rest(r: Resident): NonNullable<NonNullable<Ped['ai']>['post']> | undefined {
     const camp = this.campOf.get(r), spot = this.spot(r);
     if (!camp || !spot) return undefined;
@@ -104,7 +104,7 @@ export class CampLife {
     const says = CAMPS[camp.kind].says;
     if (!night) return { x: spot.x, y: spot.y, angle: spot.angle, doing: says.about };
     const bed = campBed(camp, spot);
-    return bed ? { x: bed.x, y: bed.y, angle: spot.angle + Math.PI / 2, doing: says.bedded, pose: 'lie' }
+    return bed ? { x: bed.x, y: bed.y, angle: bed.angle + Math.PI / 2, doing: says.bedded, pose: 'lie' }
       : { x: spot.x, y: spot.y, angle: spot.angle, doing: says.bedded, pose: 'lie' };
   }
 
