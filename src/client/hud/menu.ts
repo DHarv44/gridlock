@@ -9,6 +9,7 @@ import type { Input } from '../game/input';
 import type { QualityGovernor } from '../game/quality';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../game/steerAssist';
 import { compassPrefs, compassRows } from '../game/compassSettings';
+import { RADAR_ABOUT, RADAR_LABEL, radarNorthUp, setRadarNorthUp } from '../game/radarSettings';
 import type { Quality } from '../render/scene';
 import { openControls } from './controlsScreen';
 import { controlsSummary } from './controlsSummary';
@@ -105,6 +106,8 @@ export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
           { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics', onClick: () => d.performance.toggle() },
           { name: 'Steer assist in every view ' + (assistEveryView() ? '· On' : '· Off'), sub: STEER_ASSIST_ABOUT, group: 'Driving',
             onClick: () => { setAssistEveryView(!assistEveryView()); menu.refresh(); } },
+          { name: `${RADAR_LABEL} ${radarNorthUp() ? '· Off' : '· On'}`, sub: RADAR_ABOUT, group: 'Radar',
+            onClick: () => { setRadarNorthUp(!radarNorthUp()); menu.refresh(); } },
           // The compass bar, and what sits on it (game/compassSettings.ts); the markers only while it's on.
           ...compassRows().filter((r) => r.kind === null || compassPrefs().on).map((r) => ({
             name: `${r.label} ${r.on() ? '· On' : '· Off'}`, sub: r.about, group: 'Compass', onClick: () => { r.flip(); menu.refresh(); } })),

@@ -270,6 +270,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 .op-mark[data-edge='l'] .op-name { left: 16px; top: -10px; }
 .op-mark[data-edge='t'] .op-name { left: 0; top: 14px; transform: translateX(-50%); }
 .op-mark[data-edge='b'] .op-name { left: 0; bottom: 14px; transform: translateX(-50%); }
+/* At eye level, in view (hud/playerMarkers.ts): the name and distance over their head, the arrow
+   pointing down at them. The one your waypoint follows has a diamond in the waypoint's color. */
+.op-mark[data-edge='on'] .op-name { left: 0; bottom: 4px; transform: translateX(-50%); }
+.op-name b { font-weight: inherit; }
+.op-dist { margin-left: 6px; font: 700 12px Bahnschrift, "Segoe UI", sans-serif; font-style: normal; letter-spacing: 0.04em; color: #f4f1e8; font-variant-numeric: tabular-nums; }
+.op-mark.follow .op-name b::before { content: '\25C6'; margin-right: 5px; color: var(--wp); }
 /* Radio (radioDisplay.ts), stacked at the bottom center the old GTA way: waveform, Song — Artist,
    then the station in its own typeface with a heavy black outline. Bright on a change, then dim. */
 .radio-line { position: fixed; left: 50%; bottom: 16px; transform: translate(-50%, 8px); z-index: 6; pointer-events: none;
