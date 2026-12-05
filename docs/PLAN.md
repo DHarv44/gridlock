@@ -592,6 +592,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Character card shows "One Lif"** (tester, 2026-12-04, pre-existing): the Rules value is cut off at 1280×800.
 - **Start over gives no confirmation** (QA, 2026-12-04): for a character with little, the screen looks the
   same after the reset; a short line such as "<name> is starting over." would confirm it.
+- **Street door leaves swing out through solid walls** (the user saw it, 2026-12-04; the artist diagnosed it;
+  on main too): world/doors.ts gives each 1.6 m street gap two 0.8 m wooden leaves, but the building's outside
+  only paints a door on a solid wall, so when someone walks out the leaves swing through the wall (the
+  "Hogwarts doors" look), beside a house's painted door or in front of a flat's glass doors. Every street
+  door does it. Fix ideas: draw a street door's leaves only while you're inside, or open street doors inward
+  only. Notes: side-session-notes/doors-over-wall-diagnosis.md.
 - **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
   should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
   the markers still work the top-down way. They need markers made for those views, readable at eye level
