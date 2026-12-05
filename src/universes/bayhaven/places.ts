@@ -44,7 +44,9 @@ export const SERVICES: ServiceSpec[] = [
         lost: 'We\'re sorry, your {item} couldn\'t be delivered. You\'ve been refunded in full.',
         opened: 'Our records show you opened your {item} delivery yourself. Enjoy! No refund is due.',
         stepOut: 'It\'s {robot}, I\'m right here with your order! Step out of the vehicle so I can hand it over.',
-        waited: 'We couldn\'t hand over your {item} while you were in a vehicle. You\'ve been refunded in full.' } } },
+        waited: 'We couldn\'t hand over your {item} while you were in a vehicle. You\'ve been refunded in full.',
+        makeRoom: 'It\'s {robot}, I\'m right here with your {item}, but your pockets are full! Make some room and I\'ll hand it over.',
+        full: 'We couldn\'t hand over your {item}: there was no room on you. You\'ve been refunded in full.' } } },
   { id: 'gas', outing: 'errand', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },
   // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.
