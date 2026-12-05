@@ -11,9 +11,11 @@ const PROPS: CampPropSpec[] = [
   { id: 'camp_cardboard', role: 'shelter', depth: 2.0, width: 1.1, height: 0.9, solid: true, weight: 2 },
   { id: 'camp_pallet', role: 'shelter', depth: 2.4, width: 1.6, height: 1.4, solid: true, weight: 1 },
   { id: 'camp_mattress', role: 'shelter', depth: 1.9, width: 1.0, height: 0.25, weight: 2, bed: true },
+  // Gear and bedding between the shelters, `chance` how often each is the one picked.
   { id: 'camp_cart', role: 'gear', depth: 0.95, width: 0.55, height: 1.1, solid: true, chance: 0.3 },
   { id: 'camp_bags', role: 'gear', depth: 1.2, width: 0.9, height: 0.6, solid: true, chance: 0.35 },
   { id: 'camp_crates', role: 'gear', depth: 0.8, width: 0.4, height: 0.35, solid: true, chance: 0.25 },
+  { id: 'camp_mattress', role: 'gear', depth: 1.9, width: 1.0, height: 0.25, chance: 0.15 },
   { id: 'camp_bottles', role: 'litter', depth: 0.6, width: 0.5, height: 0.3, chance: 0.35 },
   { id: 'camp_barrel', role: 'fire', depth: 0.6, width: 0.6, height: 0.9, solid: true, flame: 0.9 },
 ];
