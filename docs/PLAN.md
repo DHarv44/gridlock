@@ -585,6 +585,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Character card shows "One Lif"** (tester, 2026-12-04, pre-existing): the Rules value is cut off at 1280×800.
 - **Start over gives no confirmation** (QA, 2026-12-04): for a character with little, the screen looks the
   same after the reset; a short line such as "<name> is starting over." would confirm it.
+- **Swiftbox robot stuck behind a crowd** (tester, 2026-12-04; sprint 3 candidate): a robot whose path is
+  blocked by a parked car and a crowd stands still for 180 s and refunds. WIP on fixes/rover-unstick a332caca
+  (Worker A): a repeatable case in rover-orders.ts (fails every time on the old code), a two-leg step aside
+  written but untested, and a stuck clock that restarts after a way round without freeing a pinned robot.
 - **Bar games: step away and come back** (the user's ask, 2026-12-04): in pool, darts and shuffleboard a
   player can leave the table mid-match (to change the jukebox, say) and pick the match back up. Today
   walking away forfeits (barGames.ts). Instead each turn gets a 60-second clock; if it runs out while the
