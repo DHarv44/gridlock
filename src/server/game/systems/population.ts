@@ -62,6 +62,15 @@ export class Population {
   private spotBuckets = new Map<number, number[]>();
   /** The bays parked() looked after last time. */
   private watched = new Set<number>();
+  /** parked()'s per-bay scratch: each bay's squared distance to the nearest center, valid where
+   *  its stamp is this pass's; each bay's registry slot; 1 where nothing's ever made unless a
+   *  car's registered there (an impound, a household's bay, a roll that came up empty), 2 where
+   *  one may be, 0 not known yet. */
+  private bayD2: Float64Array;
+  private bayStamp: Uint32Array;
+  private pass = 0;
+  private baySlot: string[];
+  private bayBare: Uint8Array;
   private timer = 0;
   private restoringParked: boolean;
 
@@ -90,6 +99,11 @@ export class Population {
       if (w.services) w.services.pool = this.residents;
       if (w.city.camps?.length) this.camps = new CampLife(w, census, this.residents);
     }
+    const bays = w.city.parking.length;
+    this.bayD2 = new Float64Array(bays);
+    this.bayStamp = new Uint32Array(bays);
+    this.bayBare = new Uint8Array(bays);
+    this.baySlot = w.city.parking.map((_, i) => 'parking:' + i);
     w.city.parking.forEach((s, i) => {
       const k = Math.floor(s.y / BUCKET) * 64 + Math.floor(s.x / BUCKET);
       let arr = this.spotBuckets.get(k);
@@ -378,22 +392,25 @@ export class Population {
     // Bucket membership is only a broad phase. Use actual ground distance to
     // every observer to decide preload priority and when to release a vehicle.
     const preload = RULES.spawnRadius[1], retain = Math.max(RULES.despawnRadius, LET_GO);
-    const distances = new Map<number, number>();
     const centers: Point[] = [...watch.ahead.values()];
     for (const pl of w.players.values()) {
       const p = w.peds.get(pl.pid);
       if (p) { const at = w.pedPos(p); centers.push(groundOf(at.x, at.y)); }
     }
+    const pass = ++this.pass, stamp = this.bayStamp, d2 = this.bayD2, inRange: number[] = [];
     for (const pos of centers) {
       const i0 = Math.floor((pos.x - retain) / BUCKET), i1 = Math.floor((pos.x + retain) / BUCKET);
       const j0 = Math.floor((pos.y - retain) / BUCKET), j1 = Math.floor((pos.y + retain) / BUCKET);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         for (const si of this.spotBuckets.get(j * 64 + i) ?? []) {
           const bay = w.city.parking[si], d = dist2(pos.x, pos.y, bay.x, bay.y);
-          if (d <= retain ** 2 && d < (distances.get(si) ?? Infinity)) distances.set(si, d);
+          if (d > retain ** 2) continue;
+          if (stamp[si] !== pass) { stamp[si] = pass; d2[si] = d; inRange.push(si); }
+          else if (d < d2[si]) d2[si] = d;
         }
       }
     }
+    const distanceOf = (si: number) => (stamp[si] === pass ? d2[si] : undefined);
     const release = (si: number, vid: number) => {
       this.spotState.delete(si);
       const v = w.vehicles.get(vid);
@@ -401,7 +418,7 @@ export class Population {
     };
     const fringe: [number, number][] = [];
     for (const [si, vid] of this.spotState) {
-      const d = distances.get(si), bay = w.city.parking[si];
+      const d = distanceOf(si), bay = w.city.parking[si];
       // A car in it: past the despawn ring only while a player sees it down the street; behind a
       // fast driver, out of sight, sooner (streamIn.ts). (One rolled empty has nothing to see.)
       if (d === undefined || (vid && (watch.behind(bay.x, bay.y) || (d > RULES.despawnRadius ** 2 && !watch.seen(bay.x, bay.y, LET_GO))))) release(si, vid);
@@ -410,37 +427,28 @@ export class Population {
         if (v?.spot === si && !v.seats.some(Boolean) && !v.persistent && !v.owner) fringe.push([si, vid]);
       }
     }
-    fringe.sort(([a], [b]) => distances.get(a)! - distances.get(b)!);
+    fringe.sort(([a], [b]) => d2[a] - d2[b]);
     const roomForCar = () => {
       while (w.vehicles.size >= RULES.vehicleCap && fringe.length) release(...fringe.pop()!);
       return w.vehicles.size < RULES.vehicleCap;
     };
     let restored = 0;
-    const nearby = [...distances].filter(([,d]) => d <= LOAD_IN ** 2).sort((a,b) => a[1] - b[1]);
+    const nearby = inRange.filter((si) => d2[si] <= LOAD_IN ** 2).sort((a, b) => d2[a] - d2[b]);
     // A bay already in range last time that fills now (someone's just parked there, out of town, or
     // it's come into view round a corner or through a gap) waits till nobody's looking; one just
     // come in range (or on loading) fills at once.
     const was = this.watched, inView = (si: number) => !this.restoringParked && was.has(si) && inSight(w, w.city.parking[si].x, w.city.parking[si].y);
     this.watched = new Set();
-    for (const [si, d] of nearby) {
+    for (const si of nearby) {
       const s = w.city.parking[si];
       this.watched.add(si);
-      const far = d > preload ** 2;
+      const far = d2[si] > preload ** 2;
       if (far && this.spotState.has(si)) continue;
-      const slot = 'parking:' + si;
+      const slot = this.baySlot[si];
       const saved = w.registry.atSlot(slot);
       if (saved && saved.slot !== slot) continue; // Secondary space of a large vehicle.
-      if (!saved) {
-        // Nothing to make here, seen or not: decided without looking.
-        if (impoundAt(w.city, s.lot)) continue;
-        if (this.parking && !w.registry.dealerAt(s.x, s.y)) continue;
-        if (this.spotState.has(si)) continue;
-        const z = ZONES[s.zone < 0 ? 0 : s.zone];
-        const chance = s.lot !== undefined ? 0.3 : z.parkedDensity * 0.16;
-        // A persistent car should not accumulate in every bay as players revisit the block.
-        const parkingRoll = new Rng(w.seed ^ Math.imul(si + 1, 0x85ebca6b));
-        if (!parkingRoll.chance(chance)) { this.spotState.set(si, 0); continue; }
-      }
+      // Nothing to make here, seen or not: decided without looking (and once).
+      if (!saved && (this.spotState.has(si) || this.bare(si))) continue;
       // Past the preload ring, only what a player can see down the street; never behind a fast
       // driver (streamIn.ts).
       if ((far && !watch.seen(s.x, s.y)) || watch.behind(s.x, s.y)) continue;
@@ -480,6 +488,21 @@ export class Population {
       this.spotState.set(si, v.id);
     }
     this.restoringParked = false;
+  }
+
+  /** Nothing's ever made in this bay unless a car's registered there: an impound's, a household's
+   *  (only dealers' bays fill at random then), or one whose roll came up empty (the same every time,
+   *  so a car doesn't build up in every bay as players come back to a block). Worked out once. */
+  private bare(si: number): boolean {
+    if (!this.bayBare[si]) {
+      const w = this.w, s = w.city.parking[si];
+      const z = ZONES[s.zone < 0 ? 0 : s.zone];
+      const chance = s.lot !== undefined ? 0.3 : z.parkedDensity * 0.16;
+      const none = !!impoundAt(w.city, s.lot) || (!!this.parking && !w.registry.dealerAt(s.x, s.y))
+        || !new Rng(w.seed ^ Math.imul(si + 1, 0x85ebca6b)).chance(chance);
+      this.bayBare[si] = none ? 1 : 2;
+    }
+    return this.bayBare[si] === 1;
   }
 
   private fixedSpawns(): void {
