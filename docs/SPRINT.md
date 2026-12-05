@@ -17,19 +17,22 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** stand by for the tester on fixes/compass-orders d834f7be (after the rc-1 pass); fix
-  only what comes back. Nothing else until sprint 2.
+- **Worker A:** 1. fixes/rc1-front (Small, folds into #328, no new id): What's new's detail pane runs
+  off the bottom of windows 761–880 px tall (1280×800) and the name card covers it (front.css:115);
+  plus "checcurboards" → "checkerboards" (changelog.ts:983). READY to the coordinator. 2. Stand by for
+  the tester on fixes/compass-orders d834f7be; fix only what comes back. Nothing else until sprint 2.
 - **Worker B:** saves-off-tick merged (#333). Stand by; nothing else until sprint 2.
 - **Artist:** perf/street-props: bring eye-level CPU and GPU to or below its parent 1f4728a5
   (leads: BatchedMesh walks every instance per pass; check cullDetail). Not in rc-1.
 - **Tester:** 1. The rc-1 pass on e8f2c77d NOW (about 20 min regression smoke, including pop-in while
-  driving fast). 2. fixes/compass-orders d834f7be after that (not in rc-1).
-- **QA:** 1. The rc-1 whole-build review on e8f2c77d NOW.
+  driving fast). 2. fixes/compass-orders d834f7be after that. 3. rc-2 deltas only (What's new pane at
+  1280×800, compass and Swiftbox on staging), not another full smoke.
+- **QA:** rc-1 review done (two Small fixes → rc-2). 1. Look at fixes/rc1-front when merged (rc-2 delta).
 - **Performance:** 1. Both guards on rc-1 e8f2c77d NOW (save capture tick 33 ms; if 33–40 on a busy
   machine, rerun once on a quiet one and report both). 2. The street-props A/B when the artist sends READY.
-- **Integrator:** 1. Collect the rc-1 verdicts (tester, QA, perf) with the coordinator; on the
-  coordinator's go, merge rc-1 into main. 2. The code review (scripts area, section 5). 3.
-  fixes/compass-orders on MERGE (PROTOCOL 50).
+- **Integrator:** main gets rc-2, not rc-1. 1. Report CI on b46cee75. 2. fixes/rc1-front on READY
+  (Small). 3. fixes/compass-orders on MERGE (PROTOCOL 50). 4. When both are in, tag rc-2 on the
+  coordinator's go; after the rc-2 deltas pass, merge rc-2 into main. Code review section 5 between.
 
 ## Sprint 1 (started 2026-12-04)
 
@@ -71,7 +74,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
-| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | rc-1 TAGGED at e8f2c77d (CI green; burnout.ts and stalker.ts moved out of npm test as timing-sensitive). Tester smoke, QA whole-build review and perf guards running |
+| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | rc-1 TAGGED at e8f2c77d (CI green; burnout.ts and stalker.ts moved out of npm test as timing-sensitive). QA review done: holds together; two Small fixes (What's new pane at 1280×800, one typo) plus the compass-orders must-fixes go in rc-2, which goes to main instead. Tester smoke and perf guards on rc-1 still running |
 
 ## Parked for sprint 2
 
