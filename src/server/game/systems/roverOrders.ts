@@ -73,6 +73,13 @@ function letGo(w: World, robot: Ped | undefined): void {
   else if (robot) endErrand(w, robot);
 }
 
+/** Where `pl`'s order's robot is while it's on its way (for their map, systems/snapshot.ts); null once
+ *  it's handed over, refunded or wrecked. */
+export function orderComing(w: World, pl: Player): { x: number; y: number } | null {
+  const o = ordersOf(w).get(pl), robot = o && w.peds.get(o.robot);
+  return robot && !robot.dead ? robot.body : null;
+}
+
 /** `pl` is leaving the game with an order still out: refunded to the bank before they're saved. */
 export function cancelOrder(w: World, pl: Player): void {
   const o = ordersOf(w).get(pl);

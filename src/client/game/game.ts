@@ -131,6 +131,8 @@ import { playerFade } from '../render/playerFade';
 const STEP = 1 / TICK_HZ;
 /** Your called car's waypoint on the map as it drives up. */
 const CAR_COLOR = '#4fc3ff';
+/** Your delivery order's robot on the map as it comes. */
+const ORDER_COLOR = '#b6ff3a';
 /** Closer than this (m), how far to go is as the crow flies, not by road. */
 const CROW_M = 150;
 /** The keys the open phone takes on foot, game keys or not (hud/phone.ts onKey). */
@@ -1084,7 +1086,8 @@ export class Game {
   /** Routes to riders' waypoints, by player id (re-planned as you go). */
   private mateRoutes = new Map<number, JobRoute>();
   private graveRoute?: JobRoute;
-  private carRoute?: JobRoute;
+  /** Roads to things on their way to you: your called car, your delivery order's robot. */
+  private comingRoutes: JobRoute[] = [];
 
   /** Waypoints to draw: yours, and those of the other players riding in your vehicle, each in its
    *  owner's color with a road route from where you are. */
@@ -1107,11 +1110,13 @@ export class Game {
     const gr = this.graveRoute ??= new JobRoute(this.map.city);
     gr.update(g ? { x: g[0], y: g[1] } : null, from);
     if (g) marks.push({ point: { x: g[0], y: g[1] }, route: gr.route, color: GRAVE_COLOR, grave: true });
-    // Your called car driving up to you, and the road it's coming by.
-    const cc = this.you?.cc;
-    const cr = this.carRoute ??= new JobRoute(this.map.city);
-    cr.update(cc ? { x: cc[0], y: cc[1] } : null, from);
-    if (cc) marks.push({ point: { x: cc[0], y: cc[1] }, route: cr.route, color: CAR_COLOR });
+    // Things on their way to you, and the road each is coming by: your called car driving up, your
+    // delivery order's robot walking it over.
+    for (const [i, [at, color]] of ([[this.you?.cc, CAR_COLOR], [this.you?.oc, ORDER_COLOR]] as const).entries()) {
+      const r = this.comingRoutes[i] ??= new JobRoute(this.map.city);
+      r.update(at ? { x: at[0], y: at[1] } : null, from);
+      if (at) marks.push({ point: { x: at[0], y: at[1] }, route: r.route, color });
+    }
     return marks;
   }
 

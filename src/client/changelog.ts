@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
+    'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a dotted line along the streets from you to it, just like a car you\'ve called.',
+    'The pin and the line go away once it hands your order over, or if the order is refunded.',
+  ] },
   { id: 348, date: '2026-12-05', title: 'The radar turns with you', items: [
     'The radar now turns as you do, on foot or driving, so the way you\'re going is always at the top. On foot it follows the way you walk or run, not where you aim, and holds still while you stand. An N on its edge shows where north is.',
     'Prefer north at the top? Turn off "Radar turns with you" in Settings. The big map always has north at the top.',
