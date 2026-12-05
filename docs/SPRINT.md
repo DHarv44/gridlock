@@ -17,14 +17,13 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** fixes/rc1-front READY 5abce228. Stand by for the tester on fixes/compass-orders d834f7be;
-  fix only what comes back. Nothing else until sprint 2.
+- **Worker A:** compass-orders tester FAIL (MAJOR): after a death in a fight the robot refunds instead of
+  delivering (2 of 3). Fix on the same branch (replan and restart the progress clock on respawn), extend
+  rover-orders.ts, READY. Then stand by until sprint 2.
 - **Worker B:** saves-off-tick merged (#333). Stand by; nothing else until sprint 2.
 - **Artist:** street-props moved to sprint 2 (the user cut sprint 1 to the release). Push WIP, send findings, stand by.
-- **Tester:** 1. The rc-1 pass on e8f2c77d NOW (about 20 min regression smoke, including pop-in while
-  driving fast). 2. fixes/compass-orders d834f7be after that. 3. rc-1.1 deltas only (What's new pane at
-  1280×800, compass and Swiftbox on staging), not another full smoke.
-- **QA:** rc-1 review done. 1. Look at fixes/rc1-front when merged (rc-1.1 delta).
+- **Tester:** rc-1 is on main. 1. Re-check only the death case on compass-orders when Worker A is READY.
+- **QA:** rc1-front STAGING OK (on main 92d8374b). Stand by.
 - **Performance:** rc-1 PASS (save tick 22.5 ms). Stand by; nothing else until sprint 2.
 - **Integrator:** rc-1 is on main (the coordinator pushed it). 1. MERGE fixes/rc1-front 5abce228 (Small,
   folds into #328). 2. compass-orders on MERGE after the tester's re-check (PROTOCOL 50). The coordinator

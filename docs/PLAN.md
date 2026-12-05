@@ -548,6 +548,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   with no shared harness. Fold into Smarter tests.
 - **What's new detail can't be scrolled with a controller** (Worker A, 2026-12-04): fixes/rc1-front made the
   detail pane scroll with the mouse wheel only; a pad player can't reach long entries' last lines.
+- **Hospital ambulance parks across the front door** (tester, 2026-12-04): a player who respawns inside and
+  waits for a Swiftbox order may get a refund because the robot can't get in.
+- **"No room for the burger meal." repeats every 6 s at the respawn spot** (tester, 2026-12-04): 10 times
+  in a row; not looked into.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
