@@ -610,6 +610,39 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **Rounded character forms rolled back** (the user, 2026-12-04): the user didn't like the Blender body
+  forms on people (b8f410ec, street audit P2) and asked for the blocky box pieces back. Don't reintroduce
+  rounded body forms without asking.
+- **Grenade throwing needs to be better** (the user's ask, 2026-12-04): part of the on-foot combat pass in
+  sprint 3; the tester's assessment lists what's wrong first.
+- **Track a Swifty delivery on the map** (the user's ask, 2026-12-05): like a vehicle delivery, a Swifty order
+  shows its robot on the map and radar on the way to you, with the dotted route line from it to you, until
+  it hands the order over.
+- **First-person field of view slider** (the user's ask, 2026-12-04): a slider in Settings (front Settings and
+  the pause menu, in the settings registry, stored on the device) for the first-person field of view, with a
+  sensible range and default. Applies on foot and in vehicles in first person.
+- **Mouse sensitivity settings** (the user's ask, 2026-12-04): sliders in Settings for mouse sensitivity
+  (looking in the chase and first-person views, and aiming), with an invert-vertical option and a matching
+  pad look sensitivity. In the settings registry, stored on the device.
+- **Walk styles** (the user's ask, 2026-12-04): players choose how their character walks, about ten styles,
+  and the character builder shows the walk as you pick it: some normal (casual, brisk, relaxed), some
+  street (a gangster swagger, a slow roll), some silly (a strut, a waddle, a bounce), and a limp. Walk and
+  run cycles both follow the style; it's part of the saved character and other players see it. Styles
+  are pack nouns (a list of gait parameters), the engine poses them.
+- **Zoom in and out in the chase view** (the user's ask, 2026-12-04): the third-person camera's distance
+  can be zoomed in and out (mouse wheel, a pad equivalent), within sensible limits, remembered per device.
+  While the phone is open the wheel scrolls the phone instead.
+- **Traffic fades in at the send edge** (artist, 2026-12-04, after traffic-popin): about 50 vehicles per 90 s
+  still appear at the 250 m send range. A short client-side fade-in (or a longer send range along the view)
+  would hide it.
+- **Far ground chunks: small leftovers** (QA, 2026-12-04, far-ground): far chunks also build their brush
+  (Redrock bush draws; skip it at FAR_PX, add on refine); eviction counts only texture bytes (add a chunk
+  cap); the land plane has no wet sheen.
+- **Default radio station** (the user's ask, 2026-12-04): a setting for the station the radio plays when you
+  get into a car, any station or Off. It lives in the settings registry (front Settings and the pause menu),
+  stored on the device. A car someone already tuned keeps its station.
+- **Tanks seat six** (the user's ask, 2026-12-04): a tank holds six people (driver plus five). Check how
+  riders show and get out (hatches), and that the seat count lives in the vehicle's pack entry.
 - **Drive through fences** (the user's ask, 2026-12-04): players can drive through fences. A car hitting
   a fence at speed knocks that run down (panels and posts fall, with debris) instead of stopping dead, and
   the car loses some speed and takes a little damage. Check which fences are solid today (yards, the zoo,
