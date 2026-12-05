@@ -14,16 +14,15 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** [limit, target] per view. Set 2026-12-04 at 752fec2 at 1024×768, quality high, 12:00 at Crown
- *  Center, about 10% over two runs' counts (top 479–499 calls, 4.6 M triangles; chase 1,941–1,944,
- *  7.1 M; first 1,865–1,875, 7.0 M; 10.8 K objects). Traffic moves the top-down count by ~20.
- *  TEMPORARY: the eye-level call limits are raised from 2,150 to 2,300 for #325's industrial wall
- *  parts (+245 draws: chase 2,165–2,188, first 2,102–2,128 at ee70667). Lower them when
- *  perf/draw-distance (fix 2) lands. */
+/** [limit, target] per view, at 1024×768, quality high, 12:00 at Crown Center. Set 2026-12-04 after
+ *  perf/draw-distance (fix 2) landed, from eight runs at 1f4728a5: top 501–518 calls, 4.6 M
+ *  triangles; chase 1,312–1,334 calls, 6.0 M; first 1,238–1,256, 6.0 M; 12.1–12.2 K objects. The
+ *  eye-level limits are ~10–15% over that (draw-distance took chase from ~2,190 draws to ~1,320).
+ *  Traffic moves the top-down count by ~20. */
 const BUDGET: Record<string, Record<'calls' | 'trisK' | 'objectsK', [number, number]>> = {
   top: { calls: [560, 400], trisK: [5200, 3000], objectsK: [12.5, 7] },
-  chase: { calls: [2300, 1000], trisK: [7900, 3000], objectsK: [12.5, 7] },
-  first: { calls: [2300, 1000], trisK: [7900, 3000], objectsK: [12.5, 7] },
+  chase: { calls: [1500, 1000], trisK: [6600, 3000], objectsK: [12.5, 7] },
+  first: { calls: [1500, 1000], trisK: [6600, 3000], objectsK: [12.5, 7] },
 };
 
 const args = process.argv.slice(2);
