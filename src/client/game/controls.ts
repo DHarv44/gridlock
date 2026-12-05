@@ -100,7 +100,7 @@ export const FIXED_KEYS: { group: string; input: string; use: string }[] = [
   { group: 'Weapons', input: '1–9, 0', use: 'Pick a weapon (your inventory\'s slots)' },
   { group: 'Weapons', input: 'Mouse wheel', use: 'Switch weapon' },
   { group: 'Weapons', input: 'Mouse', use: 'Point (in a vehicle, always; on foot, with Aim held)' },
-  { group: 'Weapons', input: 'Right mouse (held)', use: 'On foot in the chase or first-person view: turn. Left click as well to aim, again to fire' },
+  { group: 'General', input: 'Mouse', use: 'Look (chase or first-person view; on foot, hold it at the window\'s edge to keep turning)' },
   { group: 'General', input: 'Left click', use: 'Inspect what you click (when not aiming)' },
   { group: 'General', input: 'Esc', use: 'Pause menu; closes whatever\'s open' },
 ];
