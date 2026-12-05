@@ -11,6 +11,32 @@ Roles and the workflow are in docs/TEAM.md.
 and can't wait in the backlog. Everything else waits in "Parked for sprint 2" or the backlog, even
 when it's small or already started.
 
+## Queues (the source of truth for who does what next)
+
+Each agent's next items, top first. Read it with `git fetch -q && git show origin/staging:docs/SPRINT.md`
+before you report idle, and work the top item that isn't done. If a message and this list
+disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
+
+- **Worker A:** stand by for QA and the tester on fixes/compass-orders d834f7be; fix only what
+  comes back. Nothing else until sprint 2.
+- **Worker B:** stand by for the tester and QA on perf/saves-off-tick 70942c55; fix only what
+  comes back. Nothing else until sprint 2.
+- **Artist:** perf/street-props: bring eye-level CPU and GPU to or below its parent 1f4728a5
+  (leads: BatchedMesh walks every instance per pass; check cullDetail). Not in rc-1.
+- **Tester:** 1. perf/saves-off-tick 70942c55 (quits, kills, a save cut in half, `npm start`,
+  one mid-game hire). 2. fixes/server-safety-net 8f4be5f7 (happy path, server-edges.ts).
+  3. fixes/compass-orders d834f7be (death, bust, compass vs badge distance, an unreachable
+  order refunds). 4. Staging check of the camps (#331, #332). 5. The rc-1 pass when tagged.
+- **QA:** 1. fixes/compass-orders delta 04f3f4bd..d834f7be (the order cap). 2. perf/saves-off-tick
+  70942c55 after the tester (Large). 3. The rc-1 whole-build review when tagged.
+- **Performance:** 1. Both guards on rc-1 when tagged (save capture tick 33 ms; if 33–40 on a
+  busy machine, rerun once on a quiet one and report both). 2. The street-props A/B when the
+  artist sends READY.
+- **Integrator:** 1. On MERGE: perf/saves-off-tick, then perf/tools-yield ab69619c, then
+  fixes/server-safety-net (QA's 4 merge points); put persistence.ts back into npm test.
+  fixes/compass-orders takes PROTOCOL 50. 2. Tag rc-1 when the coordinator says. 3. Between
+  merges: the code review (universes area).
+
 ## Sprint 1 (started 2026-12-04)
 
 **Goal:** fix what players see broken, make the game faster (splash screen, a performance
