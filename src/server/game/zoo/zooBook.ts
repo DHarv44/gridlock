@@ -93,6 +93,14 @@ export class ZooBook {
     this.sendAll();
   }
 
+  /** A character started over (server/startOver.ts): their zoo is for sale again, its animals and
+   *  stands with it, its till emptied and its staff back to a new owner's. */
+  release(key: string): void {
+    const mine = this.books.filter((b) => b.owner === key);
+    for (const b of mine) { b.owner = null; b.till = 0; b.staff = startStaff(b.spec); this.crew.sync(b); }
+    if (mine.length) { this.onChange(); this.sendAll(); }
+  }
+
   save(): SavedZoo[] {
     return this.books.map(({ k, owner, ticket, till, today, yesterday, pens, staff, stands }) => ({ k, owner, ticket, till, today, yesterday, pens: savePens(pens), staff, stands }));
   }

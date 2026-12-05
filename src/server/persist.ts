@@ -27,7 +27,9 @@ export interface SavedProfile { name?: string; cash: number; bank?: number; gara
   /** Owed from a reset (server/reset.ts): paid into the bank when they next join, with `notes` told them. */
   refund?: number; notes?: string[];
   /** Texts sent while they were away ([from, body]), delivered when they next join (game/movingOut.ts). */
-  texts?: [string, string][] }
+  texts?: [string, string][];
+  /** When this game last cleared what they held, their character started over (server/startOver.ts). */
+  reset?: number }
 
 export interface RoomSave {
   census?: Census;
@@ -165,16 +167,20 @@ export function recordCrapsWallet(id: string, wallet: CrapsWallet): void {
   renameSync(tmp, path);
 }
 
+const characterPath = (kind: string, id: string, universe: string) =>
+  join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([universe, id])).digest('hex')}.json`);
+
 /** A character's own file kept beside the rooms (`kind`: what it holds; server/fate.ts), keyed like
- *  the craps wallet; undefined when there's none, or it can't be read. */
-export function readCharacterFile<T>(kind: string, id: string): T | undefined {
-  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+ *  the craps wallet (by this universe, unless `universe` says which: the lobby's thread serves
+ *  them all); undefined when there's none, or it can't be read. */
+export function readCharacterFile<T>(kind: string, id: string, universe = UNIVERSE.id): T | undefined {
+  const path = characterPath(kind, id, universe);
   try { return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : undefined; } catch { return undefined; }
 }
 
-export function writeCharacterFile(kind: string, id: string, data: unknown): void {
+export function writeCharacterFile(kind: string, id: string, data: unknown, universe = UNIVERSE.id): void {
   mkdirSync(DIR, { recursive: true });
-  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+  const path = characterPath(kind, id, universe);
   const tmp = `${path}.${randomUUID()}.tmp`;
   writeFileSync(tmp, JSON.stringify(data));
   renameSync(tmp, path);

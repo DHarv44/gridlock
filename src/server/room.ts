@@ -51,6 +51,7 @@ import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
 import { admit, endLife, sendDown, strikeOff } from './fate';
+import { clearHoldings, startedOverAt } from './startOver';
 import { jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
 import { outLine } from '../shared/hardcore';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
@@ -231,6 +232,7 @@ export class Room {
     this.rounds = new Rounds(save?.mode ?? mode);
     for (const [id, name] of save?.owners ?? []) this.econ.owners.set(id, name);
     this.econ.onChange = () => { this.sendOwners(); this.saveSoon(); for (const pl of w.players.values()) this.sendProfile(pl); };
+    this.clearStartedOver(new Set([...Object.keys(this.profiles), ...this.econ.owners.values()]));
     w.onKill = (killer, victim) => {
       this.missions.onKill(killer, victim);
       this.feelings.killed(victim, killer);
@@ -352,6 +354,7 @@ export class Room {
     for (const [id, owner] of this.econ.owners) {
       if (owner === legacyName) this.econ.owners.set(id, key);
     }
+    this.clearStartedOver([key]);
     const roomProf = this.profiles[key];
     const c = character;
     const prof: SavedProfile = c
@@ -742,8 +745,24 @@ export class Room {
     this.world.broadcast({ t: 'owners', list: this.econ.ownerList(key => this.ownerName(key)) } satisfies S2C);
   }
 
+  /** Characters started over since this game last cleared up after them (server/startOver.ts): what
+   *  they held here goes. */
+  private clearStartedOver(keys: Iterable<string>): void {
+    let any = false;
+    for (const key of keys) {
+      const at = key.startsWith('character:') ? startedOverAt(key.slice('character:'.length)) : 0;
+      if (at <= (this.profiles[key]?.reset ?? 0)) continue;
+      clearHoldings({ world: this.world, census: this.census, profiles: this.profiles, econ: this.econ, business: this.business, housing: this.housing,
+        rentals: this.rentals, firms: this.firms, zoos: this.zoos, owned: this.owned, deals: this.deals, crews: this.crews, placements: this.placements,
+        items: this.items, movingOut: this.movingOut }, key, at);
+      any = true;
+    }
+    if (any) { this.sendOwners(); this.saveSoon(); }
+  }
+
   private storeProfile(pl: Player): void {
-    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover,
+    const reset = this.profiles[pl.ownerKey]?.reset;
+    this.profiles[pl.ownerKey] = { ...(reset ? { reset } : {}), name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover,
       tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}) };
     this.sendSave(pl);
   }

@@ -89,6 +89,14 @@ export function charactersScreen(f: Front): Screen {
         act: () => f.menu.push(builderScreen(f, sel)),
         detail: () => card('Edit look', [`Change how ${sel.name} looks and sounds. Their cash, cars and record stay as they are.`]),
       }, {
+        // Everything earned and bought goes, in every game (server/startOver.ts); not while serving time.
+        label: `Start ${sel.name} over`, sub: inside(sel.fate) ? `Once ${sel.name} is out` : "Everything they've earned and bought goes, in every game", hold: true, off: inside(sel.fate),
+        onFocus: () => f.preview(null),
+        act: () => { void f.startOver(sel.id); },
+        detail: () => card(`Start ${sel.name} over`, [
+          "Everything they've earned and bought goes, in every game: cash, bank, cars, record, level, gear, and every place they own, with what's kept there.",
+          'Their name, look, voice and rules stay.', "This can't be undone."]),
+      }, {
         label: `Delete ${sel.name}`, sub: 'Hold to delete: their cash, cars and record go too', hold: true,
         onFocus: () => f.preview(null),
         act: () => f.remove(sel.id),

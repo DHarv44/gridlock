@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Start a character over', items: [
+    "On the Characters screen, next to Delete, you can now start a character over. Hold to confirm. They keep their name, look and voice.",
+    "Everything they've earned and bought goes, in every game: cash, bank, cars, record, level, gear, and every place they own along with what's kept there. Places go back on the market, and nothing is refunded.",
+    "One Life and Jail Time stay as they were. A character who has died under One Life, or who is still serving time, can't be started over.",
+  ] },
   { id: 334, date: '2026-12-04', title: 'A steadier server', items: [
     'The server no longer goes down on a bad message or a bad web address. It skips it and carries on.',
     'A fault in one part of a game no longer ends the whole game. That part is skipped and everyone keeps playing.',

@@ -16,7 +16,7 @@ import { mainScreen } from './front/screens/main';
 import { whatsNewScreen } from './front/screens/whatsNew';
 import { uiSound } from './front/uiSound';
 import { builderScreen } from './front/builder/builder';
-import { deleteCharacter, loadCharacters } from './lobby/characterStore';
+import { deleteCharacter, loadCharacters, startOverCharacter } from './lobby/characterStore';
 import { loadModels } from './render/models';
 
 // The Blender-built models load while you're in the menus: the city's scenery first (the backdrop
@@ -75,6 +75,22 @@ const f: Front = {
     deleteCharacter(id);
     drawWho();
     if (characters().length) menu.refresh(); else menu.home();
+    portrait.update();
+  },
+  async startOver(id) {
+    const c = characters().find((x) => x.id === id);
+    if (!c) return;
+    try {
+      const r = await fetch('/api/start-over', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, universe: c.universe }) });
+      const m = (await r.json().catch(() => ({}))) as { error?: string };
+      if (!r.ok) { showError(m.error ?? `${c.name} couldn't be started over just now.`); return; }
+    } catch {
+      showError(`${c.name} couldn't be started over: the server can't be reached.`);
+      return;
+    }
+    startOverCharacter(id);
+    drawWho();
+    menu.refresh();
     portrait.update();
   },
   error: showError,
