@@ -458,6 +458,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Save capture tick on an aged room** (the perf agent, 2026-12-04, after saves-off-tick): the
   capture (roomSaver begin, room.ts:943) is now the worst save tick, 23–29 ms on an 8-day room (a729a856). Encode
   the rest in slices too and copy the census in slices: about 23 → 5 ms.
+- **Saves follow-ups** (QA, 2026-12-04, from saves-off-tick): residentNow copies r.job but not r.side,
+  so a second job's change during encoding can mix moments (rare, harmless); setHabits/setOutings walk
+  all ~6,200 residents and spots(city) runs on each mid-game newcomer hire, on the tick; commitSave
+  doesn't fsync the directory after the renames (.bak covers it).
 - **The hourly hitch is now Activities and Population** (the perf agent, 2026-12-04): with saves off
   the tick, the hourly spikes are Activities (up to 128 ms) and Population (86 ms) on a fresh room.
   Needs its own profile first.
