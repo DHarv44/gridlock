@@ -25,7 +25,7 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   long phone lists scroll (Sellow first; check every app); also straight to main. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
   walk away mid-match and come back; each turn has a 60 s clock and a timed-out turn is skipped, not the
   match; three missed turns in a row forfeit (the coordinator's default until the user says otherwise).
-  1b. feature/radio-default (Small): a setting for the station a car plays when you get in, Off included. 2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
+  1a. feature/chase-zoom (Small): zoom the chase camera in and out (wheel; a pad equivalent), remembered per device; the wheel scrolls the phone while it's open. 1b. feature/radio-default (Small): a setting for the station a car plays when you get in, Off included. 2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
   connect" guard for triggers and sticks. 3. fixes/rover-unstick (Medium): finish the parked WIP (a332caca).
 - **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
   players made for the chase and first-person views (readable at eye level and at range, no ground rings);
@@ -68,6 +68,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Default radio station setting (Off included) | The user put it in this sprint | Worker A | Queued after the bar games fixes |
 | Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
 | On-foot combat pass, chase and first person (grenades too) | The user asked for it now | Tester (assessment), then a worker | Tester assessing |
+| Zoom in and out in the chase view | The user put it in this sprint | Worker A | Queued after the bar games fixes |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 
