@@ -9,9 +9,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'A building\'s front door now always opens into the building. Before, when someone walked out, two big wooden doors could swing out through the wall beside the front door.',
   ] },
   { id: 341, date: '2026-12-04', title: 'Use your phone on the move', items: [
-    'On foot, the cursor stays out so you can use your phone on the move. Using your phone never fires your weapon.',
-    'The mouse still turns you and moves the camera as it always did, with no button to hold. Keep the cursor at the left or right edge of the window to keep turning.',
-    'Looking around never raises your gun, so nobody takes it as a threat. Aim works as it always has.',
+    'On foot, opening your phone brings out the mouse cursor until you put the phone away, so you can click through it while you keep walking. Clicking never fires your weapon while the phone is out.',
+    'With the phone out on foot, the arrow keys move through it; the Controls screen lists the keys to choose and go back.',
+    'Put the phone away and the mouse looks around just as it always did. Looking around never raises your gun, and Aim works as it always has.',
   ] },
   { id: 340, date: '2026-12-04', title: 'Swiftbox never drops your order', items: [
     'If your pockets are too full for your order, the robot tells you once and waits beside you. Make room and it hands it over; if you don\'t, the order is canceled and refunded. It never leaves your order on the ground.',
