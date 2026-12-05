@@ -610,6 +610,15 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **O-Me: a cash-transfer app** (the user's ask, 2026-12-04): a phone app for sending money to other
+  players, in the style of the peer-to-payment apps but our own name (O-Me) and look. Pay a player
+  from your bank balance, request money from one, a feed of payments with a short note each. Today
+  the phone has no way to send cash. Open for planning: whether residents can be paid with it too,
+  limits, and whether the police can trace it (dirty money).
+- **First-person aim in any direction** (the user's ask, 2026-12-04): in first person, aiming is held to the
+  horizontal; the player should be able to aim anywhere, up and down too. The mouse already tips the view
+  (fpPitch); the aim, the shot and the hit check need the pitch as well (shots at people on stairs, roofs,
+  balconies, in cars below). Check how the server's shot and hit tests treat height first.
 - **Players revive players** (the user's ask, 2026-12-04; the user put it in sprint 3): any player can revive
   another player, whether they're in the same crew or not. Today only paramedics revive, and only residents.
 - **Minimap turns with the player** (the user's ask, 2026-12-04): by default the minimap rotates as the
@@ -1289,6 +1298,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     the boatyard (owned for good) and moored at your berth. Commercial fishing: nets, longlines and
     lobster pots worked from the bigger boats, the hold filling, back to sell at the fish market at
     the day's prices. Crews of players can work one boat together.
+  - **Shrimp boats** (the user's ask, 2026-12-04). Shrimp trawlers you can buy and shrimp for a living:
+    outrigger booms, nets dragged on the shrimp grounds, the catch sorted and iced in the hold, sold at
+    the dock by the pound. A boat of its own in slice 4 and a trade of its own in slice 5.
   - **Selling.** Fish to the market, the cannery or a restaurant; licenses and size limits (a
     warden checks), with illegal catches sold on the side.
   Nouns (species, gear, boats, waters, prices) in the pack; the verbs (bites, the fight, the hold,

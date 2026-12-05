@@ -151,7 +151,7 @@ export function runOrders(w: World): void {
     const at = w.pedPos(you), d = dist(at.x, at.y, robot.body.x, robot.body.y);
     if (d < HAND && !you.vehicle) {
       if (handOver(w, pl, robot, o)) { close(w, pl, undefined); continue; }
-      // Your pockets are full: it says so once, keeps it and stays with you till it fits.
+      // You don't have room for it: it says so once, keeps it and stays with you till it fits.
       if (o.full === undefined) {
         o.full = w.time;
         textTo(pl, shop.app, shop.makeRoom.replace('{robot}', robot.npcName ?? 'your robot').replace('{item}', nameOf(o.item)));

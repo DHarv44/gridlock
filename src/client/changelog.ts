@@ -14,6 +14,14 @@ export const CHANGELOG: ChangeEntry[] = [
     'Click a player on the map (or tap them, or press A on them with a controller) and your waypoint follows them wherever they go. Pick them again, or right-click the map, to clear it.',
     'In first person and the chase view, every player has a marker over their head with their name and how far away they are, easy to read up close or across town. When they\'re out of view, even behind you, it sits at the edge of the screen and points the way to turn.',
   ] },
+  { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
+    'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
+    'Carts, bags, crates and spare mattresses are piled between the shelters and spill out between the spots, and more bottles lie around. There\'s still a clear way down the middle of the alley.',
+  ] },
+  { id: 343, date: '2026-12-04', title: 'Dropped gear stays bought', items: [
+    'Something you bought is still yours for good after you drop it and pick it back up. Before, dropping a bought gun or item turned it into a found one, so a death or a bust could take it.',
+    'When a Swiftbox robot arrives and you don\'t have room for your order, it now says so in those words.',
+  ] },
   { id: 342, date: '2026-12-04', title: 'Front doors open inward', items: [
     'A building\'s front door now always opens into the building. Before, when someone walked out, two big wooden doors could swing out through the wall beside the front door.',
   ] },
