@@ -322,8 +322,8 @@ export class WorldView {
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);
-    // Hurt, anyone (players too): a health bar just above them (healthBars.ts).
-    this.hpBars.update(e.id, v.root, d[11] ?? 100, !!(flags & PF.dead));
+    // Hurt, anyone (players too): a health bar just above them (healthBars.ts); your own not at eye level.
+    this.hpBars.update(e.id, v.root, d[11] ?? 100, !!(flags & PF.dead), !!isMe);
   }
 
   private hpBars: HealthBars;

@@ -25,7 +25,7 @@ export const DEFAULT_KEYS: Record<Action, string[]> = {
   climb: ['Space'], descend: ['ShiftLeft'],
   // The mouse points the turret; these nudge it.
   turretLeft: ['BracketLeft'], turretRight: ['BracketRight'],
-  fire: ['Mouse0', 'ControlLeft'], aim: ['Mouse2'], reload: ['KeyR'], prevWeapon: ['KeyZ'], nextWeapon: ['KeyX'],
+  fire: ['Mouse0', 'ControlLeft'], aim: ['Mouse2'], reload: ['KeyR'], prevWeapon: ['KeyZ'], nextWeapon: ['KeyX'], shoulder: ['KeyQ'],
   action: ['KeyF', 'KeyE'], chat: ['KeyT', 'Enter'], map: ['KeyM'], scores: ['Tab'], phone: ['KeyP'], inventory: ['KeyI'],
   view: ['Backslash'],
 };

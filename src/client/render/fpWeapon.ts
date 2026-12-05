@@ -1,0 +1,208 @@
+// What you hold, in first person on foot (render/fpRig.ts builds it): it sways as you walk and turn,
+// kicks back with each shot, dips while you reload, drops out of view and comes back up with the next
+// weapon on a switch, punches, slashes and swings with a melee blow, and pulls back and throws.
+// Drawn over the world in its own little scene after the frame (its own lens and depth), so it never
+// pokes into a wall you're standing against, and aim's zoom doesn't blow it up.
+import * as THREE from 'three';
+import { type CharLook, WEAPONS } from '../../shared/packs';
+import { FX } from '../../shared/protocol';
+import { gunStats } from '../../shared/weaponParts';
+import { FpRig } from './fpRig';
+import { dressOf } from './pedDress';
+
+/** What the frame knows: the weapon in hand (`wi` its index, -1 none; `parts` fitted), reload time
+ *  left (s), walking speed (m/s), where you look (rad), aim held, the optic's zoom (0: none), and
+ *  who you are (your figure's look id, archetype, color and chosen look: your sleeves and skin). */
+export interface FpState {
+  wi: number; parts: readonly number[]; rl: number; speed: number;
+  yaw: number; pitch: number; aim: boolean; optic: number;
+  who: { id: number; arch: number; color: string | null; look?: CharLook };
+}
+
+/** The lens it's drawn through (degrees tall), and the lights' floor (indoors at night). */
+const FOV = 54, MIN_LIGHT = 0.55;
+/** Half a switch (s): the old weapon drops out, then the new one comes up, the whole of it the
+ *  0.25 s the server holds fire after a switch (server systems/players.ts RAISE_S). Also how
+ *  quickly it comes up into view going into first person. */
+const HALF_SWAP = 0.125;
+/** A shot's kick: how fast it settles (1/s), how far back toward you (m) and up (rad) at full. */
+const KICK_SETTLE = 13, KICK_BACK = 0.07, KICK_UP = 0.22;
+/** A muzzle flash lasts this long (s). */
+const FLASH_S = 0.05;
+/** Walking sway: the bob's pace (rad per m walked) and size (m) at a run. */
+const BOB_PACE = 1.9, BOB_X = 0.012, BOB_Y = 0.01;
+/** Turning, it lags behind your head this much (m per rad/s), at most this far, catching up at this rate (1/s). */
+const LAG = 0.011, LAG_MAX = 0.045, LAG_RATE = 10;
+/** Aim held: it comes in toward the middle at this pace (1/s), this share of the way (the rest of it
+ *  would hide what you're aiming at), the sights this far under the eye (m). */
+const AIM_RATE = 12, AIM_IN = 0.7, SIGHT_Y = -0.075;
+/** A throw: how long the arm takes to go through (s). */
+const THROW_S = 0.38;
+
+const ease = (t: number) => t * t * (3 - 2 * t);
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+export class FpWeapon {
+  private scene = new THREE.Scene();
+  private cam = new THREE.PerspectiveCamera(FOV, 1, 0.01, 6);
+  private rig = new FpRig();
+  private hemi = new THREE.HemisphereLight();
+  private sun = new THREE.DirectionalLight();
+  /** What's in hand now (`wi:parts`), and how far it's dropped out of view (0 up, 1 gone). */
+  private key = '';
+  private low = 1;
+  private kick = 0;
+  private kickSide = 0;
+  private flash = 0;
+  /** A melee blow or a throw under way: how far through (0..1, -1: none), which fist leads. */
+  private swing = -1;
+  private swingS = 0.3;
+  private throwT = -1;
+  private leftLead = false;
+  private bob = 0;
+  private lagX = 0;
+  private lagY = 0;
+  private aim = 0;
+  private last: { yaw: number; pitch: number } | null = null;
+  private t = 0;
+  private who: FpState['who'] | null = null;
+  /** A throw held back ready (0..1): the arm pulls back while a throw's aimed, until it goes. */
+  windUp = 0;
+
+  constructor() {
+    this.scene.add(this.rig.root, this.hemi, this.sun);
+    this.sun.position.set(0.6, 1, 0.5);
+    this.rig.root.visible = false;
+  }
+
+  /** Your own shots, blows and throws among a snapshot's effects (`me`: your figure's id). */
+  events(fx: number[][], me: number): void {
+    for (const e of fx) {
+      if (e[0] === FX.Shot && e[7] === me) this.shot(e[5]);
+      else if (e[0] === FX.Swing && e[1] === me) this.blow();
+      else if (e[0] === FX.Throw && e[1] === me) { this.throwT = 0; this.windUp = 0; }
+    }
+  }
+
+  private shot(wi: number): void {
+    const w = WEAPONS[wi];
+    if (!w) return;
+    const k = Math.min(1, 0.3 + (w.projectile ? 70 : w.damage * (w.pellets ?? 1)) / 90);
+    this.kick = Math.min(1.2, this.kick + k);
+    this.kickSide = (Math.random() - 0.5) * k;
+    this.flash = w.kind === 'hitscan' ? FLASH_S : 0;
+  }
+
+  private blow(): void {
+    const w = WEAPONS[this.wi()];
+    this.swingS = Math.max(0.2, Math.min(0.42, 0.8 / (w?.rate ?? 2)));
+    this.swing = 0;
+    this.leftLead = !this.leftLead;
+  }
+
+  private wi(): number { return Number(this.key.split(':')[0] || -1); }
+
+  /** Each frame: `s` while you're on foot in first person, null otherwise (it drops away). */
+  update(dt: number, s: FpState | null): void {
+    this.t += dt;
+    const want = s ? `${s.wi}:${s.parts.join(',')}` : this.key;
+    // A switch: down and out, then the new one up (and up into view coming into first person).
+    if (!s || want !== this.key) {
+      this.low = Math.min(1, this.low + dt / HALF_SWAP);
+      if (s && this.low >= 1) { this.key = want; this.rig.hold(s.wi, s.parts); this.swing = this.throwT = -1; }
+    } else this.low = Math.max(0, this.low - dt / HALF_SWAP);
+    this.rig.root.visible = !!s || this.low < 1;
+    if (!s) { this.last = null; if (!this.rig.root.visible) return; }
+    const was = this.who;
+    if (s && (!was || s.who.look !== was.look || s.who.id !== was.id || s.who.color !== was.color)) {
+      this.who = s.who;
+      this.rig.dress(dressOf(s.who.id, s.who.arch, s.who.color, s.who.look));
+    }
+    const rig = this.rig, p = rig.pose, grip = rig.grip, melee = grip === 'fists' || grip === 'blade' || grip === 'stab' || grip === 'bat';
+    // Aim: a gun comes in to the middle, its sights under your eye; with an optic it drops away
+    // (the scope's view takes over).
+    const aiming = !!s?.aim && !melee && grip !== 'throw';
+    this.aim += ((aiming ? 1 : 0) - this.aim) * Math.min(1, dt * AIM_RATE);
+    const steady = 1 - this.aim * 0.75;
+    // Sway: a bob as you walk, a breath standing, and lagging behind as you turn your head.
+    const run = Math.min(1, (s?.speed ?? 0) / 6);
+    this.bob += dt * (s?.speed ?? 0) * BOB_PACE;
+    if (s && this.last) {
+      const dy = wrap(s.yaw - this.last.yaw) / Math.max(dt, 1e-3), dp = (s.pitch - this.last.pitch) / Math.max(dt, 1e-3);
+      const r = Math.min(1, dt * LAG_RATE);
+      this.lagX += (THREE.MathUtils.clamp(-dy * LAG, -LAG_MAX, LAG_MAX) - this.lagX) * r;
+      this.lagY += (THREE.MathUtils.clamp(dp * LAG, -LAG_MAX, LAG_MAX) - this.lagY) * r;
+    }
+    if (s) this.last = { yaw: s.yaw, pitch: s.pitch };
+    const a = this.aim * AIM_IN;
+    let x = p.at[0] * (1 - a) + (Math.sin(this.bob) * BOB_X * run + this.lagX) * steady;
+    let y = p.at[1] + (SIGHT_Y - p.at[1]) * a + (-Math.abs(Math.cos(this.bob)) * BOB_Y * run + Math.sin(this.t * 1.7) * 0.003 + this.lagY) * steady;
+    let z = p.at[2] + 0.04 * a;
+    let pitch = p.pitch * (1 - a), yaw = p.yaw * (1 - a) + this.lagX * 2, roll = p.roll;
+    if (s?.optic && this.aim > 0) y -= 0.35 * this.aim;
+    // A shot kicks it back toward you and its nose up, settling fast.
+    this.kick *= Math.exp(-dt * KICK_SETTLE);
+    z += this.kick * KICK_BACK; pitch += this.kick * KICK_UP; yaw += this.kickSide * this.kick * 0.15;
+    // Reloading: tipped in and down, the other hand off to fetch a magazine, and back up.
+    // The reload's full length with the gun's parts (a fitted mag changes it: shared/weaponParts.ts).
+    const reload = s && s.rl > 0 && WEAPONS[s.wi] ? gunStats(s.wi, s.parts).reload : 0;
+    const u = reload > 0 ? THREE.MathUtils.clamp(1 - s!.rl / reload, 0, 1) : 0;
+    const dip = reload > 0 ? ease(Math.min(1, u / 0.2, (1 - u) / 0.2)) : 0;
+    let drop = 0, show = true;
+    if (grip === 'throw') { y -= 0.3 * dip; show = u > 0.5 || !reload; }
+    else if (dip > 0) { y -= 0.06 * dip; roll += 0.6 * dip; pitch += 0.08 * dip; x -= 0.02 * dip; drop = 0.16 * Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.15) / 0.6))); }
+    // A melee blow: fists jab out in turn; a blade slashes across; a bat swings through.
+    let leftAt = grip === 'fists' || grip === 'throw' || grip === 'blade' || grip === 'stab' ? FpRig.FIST_L.clone() : null;
+    if (this.swing >= 0) {
+      this.swing += dt / this.swingS;
+      const k = Math.min(1, this.swing), out = Math.sin(Math.PI * k), across = ease(k);
+      if (grip === 'fists' && this.leftLead && leftAt) leftAt.add(new THREE.Vector3(0.1 * out, 0.06 * out, -0.2 * out));
+      else if (grip === 'fists') { x -= 0.09 * out; y += 0.06 * out; z -= 0.2 * out; }
+      else if (melee) {
+        const big = grip === 'bat' ? 1.6 : 1;
+        x += (0.08 - 0.3 * across) * big * out; z -= 0.08 * out; y += 0.04 * out;
+        yaw += (0.5 - 1.5 * across) * big * out; pitch -= 0.7 * out; roll += 0.6 * out;
+      }
+      if (this.swing >= 1) this.swing = -1;
+    }
+    // A throw: pulled back while held, then the arm goes through and the hand comes back empty.
+    if (this.throwT >= 0) {
+      this.throwT += dt / THROW_S;
+      const k = Math.min(1, this.throwT), out = Math.sin(Math.PI * k);
+      z -= 0.28 * out; y += 0.1 * out - 0.05 * k; pitch -= 0.6 * out;
+      show = show && k < 0.35;
+      if (this.throwT >= 1) this.throwT = -1;
+    } else if (this.windUp > 0) {
+      const w = ease(Math.min(1, this.windUp));
+      x += 0.06 * w; y += 0.1 * w; z += 0.14 * w; pitch += 0.5 * w; roll -= 0.3 * w;
+    }
+    // Switching: down out of the bottom of the view, nose tipped down.
+    const l = ease(this.low);
+    y -= 0.32 * l; pitch -= 0.7 * l; x += 0.04 * l;
+    rig.hand.position.set(x, y, z);
+    rig.orient(pitch, yaw, roll);
+    rig.gun.visible = show;
+    if (leftAt) leftAt.y -= 0.32 * l;
+    rig.reach(leftAt, drop);
+    // The muzzle flash: a blink, turned each time.
+    this.flash = Math.max(0, this.flash - dt);
+    rig.flash.visible = this.flash > 0 && show;
+    if (rig.flash.visible) rig.flash.rotation.x = this.t * 37;
+  }
+
+  /** Draws it over the frame just rendered, lit like the world (`light`: the scene's sky and sun). */
+  draw(renderer: THREE.WebGLRenderer, main: THREE.PerspectiveCamera, light: { hemi: THREE.HemisphereLight; sun: THREE.DirectionalLight }): void {
+    if (!this.rig.root.visible) return;
+    this.hemi.color.copy(light.hemi.color);
+    this.hemi.groundColor.copy(light.hemi.groundColor);
+    this.hemi.intensity = Math.max(MIN_LIGHT, light.hemi.intensity);
+    this.sun.color.copy(light.sun.color);
+    this.sun.intensity = light.sun.intensity * 0.7;
+    if (this.cam.aspect !== main.aspect) { this.cam.aspect = main.aspect; this.cam.updateProjectionMatrix(); }
+    const auto = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.render(this.scene, this.cam);
+    renderer.autoClear = auto;
+  }
+}

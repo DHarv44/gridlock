@@ -5,6 +5,7 @@ import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { FX, HIT } from '../../../shared/protocol';
+import { bloomCool, bloomShot, bloomSpread, newBloom } from '../../../shared/sim/spreadBloom';
 import { rayAabb, rayCircle } from '../../../shared/world/collision';
 import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
 import { onNoise } from '../ai/reactions';
@@ -34,6 +35,7 @@ const vw = (id: string) => {
 /** Ticks cooldown and reload timers. */
 export function tickWeapon(p: Ped, dt: number): void {
   p.fireCd = Math.max(0, p.fireCd - dt);
+  if (p.bloom) bloomCool(p.bloom, dt);
   if (p.reloadT > 0) {
     p.reloadT -= dt;
     if (p.reloadT <= 0) {
@@ -132,7 +134,13 @@ export function tryFire(w: World, p: Ped): void {
   // A perfect shot (accuracy 1) is as good as a player.
   const miss = p.player ? 0 : 1 - p.spec.accuracy;
   const aim = origin.angle + (spec.kind === 'melee' ? 0 : (w.rng.next() - 0.5) * 2 * NPC_AIM_ERR * miss);
-  const npcSpread = 1 + NPC_SPREAD * miss;
+  // A player's own shots open up with sustained fire and on the move (shared/sim/spreadBloom.ts).
+  let npcSpread = 1 + NPC_SPREAD * miss;
+  if (p.player && !mounted && spec.kind === 'hitscan') {
+    const b = p.bloom ??= newBloom();
+    npcSpread *= bloomSpread(b, Math.hypot(p.body.vx, p.body.vy), p.spec.runSpeed);
+    bloomShot(b, spec.rate);
+  }
   switch (spec.kind) {
     case 'melee': melee(w, p, spec, aim); break;
     case 'hitscan': {
