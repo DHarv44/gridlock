@@ -41,7 +41,7 @@ export function propPieces(id: string): PropPiece[] | undefined {
 }
 
 /** The octagonal STOP face, red on the front (`face`, its picture in `material`) and a plain metal
- *  `back` (`metal`): the face drawn in one batch for the city, the back with its tile's props. */
+ *  `back` (`metal`). */
 export function stopSign() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;
@@ -67,5 +67,5 @@ export function stopSign() {
   map.colorSpace = THREE.SRGBColorSpace;
   const face = new THREE.CircleGeometry(0.5, 8, Math.PI / 8).translate(0, 0.5, 0);
   const back = face.clone().rotateY(Math.PI).translate(0, 0, -0.025);
-  return { face: face.toNonIndexed(), back, material: new THREE.MeshLambertMaterial({ map }), metal: new THREE.Color('#a6a7aa') };
+  return { face, back, material: new THREE.MeshLambertMaterial({ map }), metal: new THREE.Color('#a6a7aa') };
 }

@@ -3,7 +3,7 @@
 // all facing that traffic. The lenses face the driver (first person, chase view); the lit section's
 // visor carries its color on its top, so the overhead camera reads the light too. A knocked-over
 // post's heads go with it (the post and arm fall: render/breakables.ts). They are drawn in the
-// post's map tile's batches (render/tileBatches.ts), so they go with its other props when far off.
+// post's map tile (render/tileBatches.ts), so they go with its other props when far off.
 import * as THREE from 'three';
 import { STREET_PROPS } from '../../shared/packs';
 import type { SignalHeadSpec } from '../../shared/packs/types';
@@ -96,7 +96,7 @@ export class SignalHeads {
       this.parts[k] = parts; this.caps[k] = caps; this.lenses[k] = lenses;
     }
     this.shown = this.signals.map(() => -1);
-    batches.afterBuild(() => { for (const t of todo) { t.slot.mesh.setMatrixAt(t.slot.id, t.m); t.slot.mesh.setColorAt(t.slot.id, t.c); } });
+    batches.afterBuild(() => { for (const t of todo) { t.slot.setMatrix(t.m); t.slot.setColor(t.c); } });
   }
 
   /** Lights each head's lens for the time; returns the lit lenses of standing posts drawn in
@@ -109,11 +109,11 @@ export class SignalHeads {
       const st = lightState(s.node, s.axis, serverSeconds);
       if (st !== this.shown[k]) {
         this.shown[k] = st;
-        this.lenses[k].forEach((l, n) => l.mesh.setColorAt(l.id, n % 3 === st ? this.lit[st] : this.dark[n % 3]));
-        this.caps[k].forEach((c, n) => c.mesh.setColorAt(c.id, n % 3 === st ? this.lit[st] : this.capOff));
+        this.lenses[k].forEach((l, n) => l.setColor(n % 3 === st ? this.lit[st] : this.dark[n % 3]));
+        this.caps[k].forEach((c, n) => c.setColor(n % 3 === st ? this.lit[st] : this.capOff));
       }
       // Down, or its tile too far off to draw.
-      if (s.down || !this.lenses[k][0]?.mesh.visible) return;
+      if (s.down || !this.lenses[k][0]?.drawn) return;
       for (const hd of s.heads) if (hd.x >= view.x0 && hd.x <= view.x1 && hd.y >= view.y0 && hd.y <= view.y1) out.push({ x: hd.x + hd.fx * (D / 2 + 0.12), y: hd.y + hd.fy * (D / 2 + 0.12), z: hd.z + sec * (1 - st), state: st });
     });
     return out;
@@ -124,7 +124,7 @@ export class SignalHeads {
     const s = this.signals[k];
     if (!s || !!s.down === down) return;
     s.down = down;
-    for (const p of this.parts[k]) p.mesh.setVisibleAt(p.id, !down);
+    for (const p of this.parts[k]) p.setVisible(!down);
   }
 }
 

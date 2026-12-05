@@ -185,7 +185,7 @@ export class CityMeshes {
     this.fixtures = new FixturesView(scene, city);
     this.trees(scene, city, rng);
     yield;
-    // The street props' meshes, a few to a map tile (render/tileBatches.ts): the traffic lights'
+    // The street props' meshes, one per shape, drawn by map tile (render/tileBatches.ts): the traffic lights'
     // heads go in with their posts.
     const batches = new TileBatches();
     this.props = new StreetProps(scene, city, rng, batches);

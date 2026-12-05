@@ -10,7 +10,7 @@ import { groundAt } from '../../shared/world/terrain';
 import { byTile, TILE, UNIT } from './instancing';
 import { lampHeadMaterial } from './lampLight';
 import { propPieces, stopSign } from './propParts';
-import { batch, type BatchSlot, type TileBatches } from './tileBatches';
+import type { BatchSlot, TileBatches } from './tileBatches';
 
 /** How much of a street lamp's light a lamp on a wall gives (lampLight.ts `dim`). */
 const WALL_LAMP_DIM = 0.15;
@@ -22,9 +22,9 @@ const FALL_REACH = 10;
 const NEAR_DRAW = 240, FAR_DRAW = 450;
 
 /** One instance of a part: a box part (`part`), or a piece of a model (`turn`: its heading, rad);
- *  where it's drawn (its tile's batch, render/tileBatches.ts, or a tile's stop signs). */
+ *  where it's drawn (render/tileBatches.ts). */
 interface Slot { at: BatchSlot; part?: (typeof STREET_PROPS)[number]['parts'][number]; turn?: number; back?: boolean }
-/** What the distance cull switches: a tile's mesh, or some of the instances in a batch. */
+/** What the distance cull switches: a tile, or some of the instances in it. */
 interface Shown { visible: boolean }
 
 export class StreetPropsView {
@@ -41,7 +41,7 @@ export class StreetPropsView {
 
   /** Builds `batches` (render/tileBatches.ts) with the props in it, after what's already asked for a
    *  place there (render/signalHeads.ts: a traffic light's heads go in its post's tile). */
-  constructor(scene: THREE.Scene, readonly props: Breakables, batches: TileBatches) {
+  constructor(scene: THREE.Scene, readonly props: Breakables, private batches: TileBatches) {
     // Lamp heads are their own boxes, to glow at night (lampLight.ts).
     const kind = (part: (typeof STREET_PROPS)[number]['parts'][number]) => (part.lamp && part.shape === 'box' ? 'head' : part.shape);
     // A modeled prop's pieces (propParts.ts), shared by the kinds drawn with the same model.
@@ -51,13 +51,9 @@ export class StreetPropsView {
     // A modeled prop low to the ground (a hydrant, a bin) goes at the near distance; the poles and
     // everything built of boxes (posts, signals, lamp heads) at the far one.
     const low = (g: THREE.BufferGeometry) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).max.y < 3;
-    // The stop signs' faces, a picture on the front: one batch for the city, each shown with its tile.
-    const faceCount = props.list.reduce((n, p) => n + (piecesOf(p.kind) ? 0 : STREET_PROPS[p.kind].parts.filter((pt) => pt.shape === 'stopFace').length), 0);
-    const faces = stop && faceCount ? batch([stop.face], faceCount, stop.material) : undefined;
-    const face = faces ? faces.addGeometry(stop!.face) : -1;
     const shown: { slots: BatchSlot[]; x: number; y: number; far: number }[] = [];
     for (const ids of byTile(props.list.map((_, i) => i), (i) => [props.list[i].x, props.list[i].y]).values()) {
-      const p0 = props.list[ids[0]], nearHere: BatchSlot[] = [], facesHere: BatchSlot[] = [];
+      const p0 = props.list[ids[0]], nearHere: BatchSlot[] = [];
       for (const i of ids) {
         const p = props.list[i], slots: Slot[] = [], pieces = piecesOf(p.kind);
         // Its +x out toward the road.
@@ -68,20 +64,17 @@ export class StreetPropsView {
         } else for (const part of STREET_PROPS[p.kind].parts) {
           const k = kind(part);
           if (k === 'stopFace') {
-            const at = { mesh: faces!, id: faces!.addInstance(face) };
-            facesHere.push(at);
-            slots.push({ part, at }, { part, at: batches.add(p.x, p.y, 'solid', stop!.back), back: true });
+            // The face, a picture on the front, and a plain metal back.
+            slots.push({ part, at: batches.add(p.x, p.y, 'solid', stop!.face, stop!.material) }, { part, at: batches.add(p.x, p.y, 'solid', stop!.back), back: true });
           } else slots.push({ part, at: batches.add(p.x, p.y, k === 'head' ? 'lamp' : 'solid', k === 'cyl' ? unit.cyl : unit.box) });
         }
         this.slots[i] = slots;
       }
       if (nearHere.length) shown.push({ slots: nearHere, x: p0.x, y: p0.y, far: NEAR_DRAW });
-      if (facesHere.length) shown.push({ slots: facesHere, x: p0.x, y: p0.y, far: FAR_DRAW });
     }
-    if (faces) { faces.castShadow = faces.receiveShadow = true; scene.add(faces); }
     batches.build(scene);
     for (const slots of this.slots) {
-      for (const s of slots ?? []) if (s.part) s.at.mesh.setColorAt(s.at.id, this.col.set(s.part.color).multiply(s.back ? stop!.metal : WHITE));
+      for (const s of slots ?? []) if (s.part) s.at.setColor(this.col.set(s.part.color).multiply(s.back ? stop!.metal : WHITE));
     }
     props.list.forEach((p, i) => {
       for (const part of STREET_PROPS[p.kind].parts) {
@@ -93,14 +86,11 @@ export class StreetPropsView {
       }
       this.place(i);
     });
-    // Round a tile's props standing, and wide enough for one lying where it fell (the tallest, a lamp).
-    const round = (mesh: THREE.BatchedMesh) => { mesh.computeBoundingSphere(); mesh.boundingSphere!.radius += FALL_REACH; };
-    for (const t of batches.built) { round(t.mesh); this.follow([t.mesh], t.x, t.y, FAR_DRAW); }
-    if (faces) round(faces);
-    // A tile's low props in its batch, and its stop signs' faces in theirs: shown or not one by one.
+    for (const t of batches.built) this.follow([t.tile], t.x, t.y, FAR_DRAW);
+    // A tile's low props, nearer: shown or not one by one.
     for (const t of shown) {
       let on = true;
-      this.follow([{ get visible() { return on; }, set visible(v: boolean) { if (v !== on) { on = v; for (const a of t.slots) a.mesh.setVisibleAt(a.id, v); } } }], t.x, t.y, t.far);
+      this.follow([{ get visible() { return on; }, set visible(v: boolean) { if (v !== on) { on = v; for (const a of t.slots) a.setVisible(v); } } }], t.x, t.y, t.far);
     }
   }
 
@@ -166,12 +156,12 @@ export class StreetPropsView {
   /** Every frame: the tiles in reach of the camera (at `eye`), and props on their way down. */
   update(dt: number, eye: THREE.Vector3): void {
     this.cull(eye);
-    if (!this.falling.size) return;
     for (const [i, t] of this.falling) {
       const done = t + dt >= this.fallTime(i) + BOUNCE;
       if (done) this.falling.delete(i); else this.falling.set(i, t + dt);
       this.place(i);
     }
+    this.batches.flush();
   }
 
   /** Props falling: how long since they were hit (s). */
@@ -235,7 +225,7 @@ export class StreetPropsView {
   }
 
   private put(s: Slot, m: THREE.Matrix4): void {
-    s.at.mesh.setMatrixAt(s.at.id, m);
+    s.at.setMatrix(m);
   }
 
   /** A post with an arm out over the road (a lamp's, a traffic light's mast arm) turns on its foot as
