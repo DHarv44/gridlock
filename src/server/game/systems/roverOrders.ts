@@ -28,8 +28,10 @@ const ASK = 25, CAR_WAIT = 180;
 
 /** `car`: since when you've been in a vehicle (cleared on foot); `asked`: it's asked you out. */
 interface Order { robot: number; item: string; price: number; to?: { x: number; y: number }; at: number; car?: number; asked?: boolean }
-const books = new WeakMap<World, Map<number, Order>>();
-const ordersOf = (w: World): Map<number, Order> => {
+/** Each world's orders, by who placed them: the player, not their ped, so an order follows them
+ *  through a death or a bust (respawning gives them a new ped). */
+const books = new WeakMap<World, Map<Player, Order>>();
+const ordersOf = (w: World): Map<Player, Order> => {
   let m = books.get(w);
   if (!m) books.set(w, (m = new Map()));
   return m;
@@ -41,20 +43,25 @@ const nameOf = (id: string) => (ITEMS[itemIndex(id)]?.name ?? id).toLowerCase();
 const tellApp = (pl: Player, robot: string) => pl.send({ t: 'orderOut', robot } satisfies S2C);
 
 /** An order's over: off the book, its robot back on its rounds, the app free again. */
-function close(w: World, pl: Player, pid: number, robot: Ped | undefined): void {
-  ordersOf(w).delete(pid);
-  if (robot && !robot.dead) endErrand(w, robot);
+function close(w: World, pl: Player, robot: Ped | undefined): void {
+  ordersOf(w).delete(pl);
+  letGo(w, robot);
   tellApp(pl, '');
+}
+
+/** Its robot's off the errand: back on its rounds, or, wrecked, left to be cleared like any other. */
+function letGo(w: World, robot: Ped | undefined): void {
+  if (robot?.dead) robot.persistent = false;
+  else if (robot) endErrand(w, robot);
 }
 
 /** `pl` is leaving the game with an order still out: refunded to the bank before they're saved. */
 export function cancelOrder(w: World, pl: Player): void {
-  const o = ordersOf(w).get(pl.pid);
+  const o = ordersOf(w).get(pl);
   if (!o) return;
-  ordersOf(w).delete(pl.pid);
+  ordersOf(w).delete(pl);
   pl.bank += o.price;
-  const robot = w.peds.get(o.robot);
-  if (robot && !robot.dead) endErrand(w, robot);
+  letGo(w, w.peds.get(o.robot));
 }
 
 /** `pl` orders item `id` off the app. An error to show, or null. */
@@ -64,7 +71,7 @@ export function orderRover(w: World, pl: Player, id: string): string | null {
   if (!p || p.dead || pl.mode >= Mode.Dead) return 'Not now.';
   const spec = ITEMS[itemIndex(id)];
   if (!spec?.price || !shop.items.includes(id)) return 'Not on the app.';
-  if (ordersOf(w).has(pl.pid)) return 'You already have an order on its way.';
+  if (ordersOf(w).has(pl)) return 'You already have an order on its way.';
   const price = spec.price + shop.fee;
   if (pl.cash + pl.bank < price) return 'Not enough money.';
   const pos = w.pedPos(p);
@@ -74,7 +81,7 @@ export function orderRover(w: World, pl: Player, id: string): string | null {
   pl.cash -= fromCash;
   pl.bank -= price - fromCash;
   w.notify('money', `${shop.app} · ${spec.name} · -$${price}`, pl);
-  ordersOf(w).set(pl.pid, { robot: robot.id, item: id, price, at: -REPLAN });
+  ordersOf(w).set(pl, { robot: robot.id, item: id, price, at: -REPLAN });
   textTo(pl, shop.app, shop.placed.replace('{item}', nameOf(id)).replace('{robot}', robot.npcName ?? 'a robot'));
   tellApp(pl, robot.npcName ?? 'a robot');
   return null;
@@ -98,23 +105,23 @@ function steer(w: World, robot: Ped, to: { x: number; y: number }): void {
 export function runOrders(w: World): void {
   const book = ordersOf(w), shop = shopOf();
   if (!shop) return;
-  for (const [pid, o] of book) {
-    const pl = [...w.players.values()].find((q) => q.pid === pid);
+  for (const [pl, o] of book) {
     const robot = w.peds.get(o.robot);
     // (Gone without leaving properly: a leaving player's refunded on the way out, cancelOrder.)
-    if (!pl) { book.delete(pid); if (robot) endErrand(w, robot); continue; }
+    if (w.players.get(pl.id) !== pl) { book.delete(pl); letGo(w, robot); continue; }
     if (!robot || robot.dead || roverOpen(robot) || roverCargo(robot) !== o.item) {
       // Broken open by whoever ordered it: it's theirs already (out of its lid), so no refund.
-      const own = !!robot && roverOpen(robot) && roverOpenedBy(robot) === pid;
+      const own = !!robot && roverOpen(robot) && roverOpenedBy(robot) === pl.pid;
       if (!own) pl.bank += o.price;
       textTo(pl, shop.app, (own ? shop.opened : shop.lost).replace('{item}', nameOf(o.item)));
-      close(w, pl, pid, robot);
+      close(w, pl, robot);
       continue;
     }
+    // Their ped as it is now (a death or a bust gives them a new one).
     const you = w.peds.get(pl.pid);
     if (!you || you.dead || robot.down > 0) continue;
     const at = w.pedPos(you), d = dist(at.x, at.y, robot.body.x, robot.body.y);
-    if (d < HAND && !you.vehicle) { handOver(w, pl, robot, o); close(w, pl, pid, undefined); continue; }
+    if (d < HAND && !you.vehicle) { handOver(w, pl, robot, o); close(w, pl, undefined); continue; }
     // In a vehicle it can't hand over: once it's caught up it asks you out, and after long enough
     // in one it gives up and you're refunded.
     if (you.vehicle) {
@@ -123,7 +130,7 @@ export function runOrders(w: World): void {
       if (w.time - o.car >= CAR_WAIT) {
         pl.bank += o.price;
         textTo(pl, shop.app, shop.waited.replace('{item}', nameOf(o.item)));
-        close(w, pl, pid, robot);
+        close(w, pl, robot);
         continue;
       }
     } else delete o.car;

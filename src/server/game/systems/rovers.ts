@@ -187,6 +187,9 @@ export function launchErrand(w: World, x: number, y: number, cargo: string, pid:
   maybeWake(w, p);
   p.ai!.block = s.block.id;
   rounds.set(p, { fleet: f, leg: 'drop', cargo, for: pid });
+  // Kept while it's on the errand, however far it is from anyone (whoever ordered may have come
+  // back to life across town): endErrand lets it go again.
+  p.persistent = true;
   return p;
 }
 
@@ -195,6 +198,7 @@ export function endErrand(w: World, p: Ped): void {
   const r = roundOf(p);
   if (!r) return;
   delete r.for; delete r.cargo; delete r.lot;
+  p.persistent = false;
   r.leg = 'pickup';
   r.until = w.time + r.fleet.dwell / 2;
   interruptCommute(p);

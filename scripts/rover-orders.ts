@@ -2,8 +2,9 @@
 // order costs its price and the fee, a robot rolls out of sight with it, comes to where you stand
 // (and keeps after you if you move) and hands it over, bought; one order at a time; nothing off the
 // app; the app told while it's out; robbed on the way and you're texted and refunded, but not when
-// you broke it open yourself; in a car it asks you out, then gives up and refunds you; leaving the
-// game with one out refunds you before you're saved.
+// you broke it open yourself; in a car it asks you out, then gives up and refunds you; killed or
+// busted with one out, it's still yours when you're back (the robot kept, however far off you come
+// back); leaving the game with one out refunds you before you're saved.
 // `npx tsx scripts/rover-orders.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,7 +18,8 @@ const { Mode } = await import('../src/shared/protocol');
 const { seatPed, spawnPed, spawnVehicle, unseatPed } = await import('../src/server/game/factory');
 const { orderRover } = await import('../src/server/game/systems/roverOrders');
 const { roverCargo } = await import('../src/server/game/systems/rovers');
-const { damagePed } = await import('../src/server/game/combat/damage');
+const { damagePed, killPed } = await import('../src/server/game/combat/damage');
+const { bust } = await import('../src/server/game/systems/players');
 const { saveGear } = await import('../src/server/game/items/gearSave');
 
 let failures = 0;
@@ -35,10 +37,12 @@ const me = w.peds.get(pl.pid)!;
 const shop = SERVICES.find((s) => s.rovers?.shop)!.rovers!.shop!;
 const block = w.city.blocks.find((b) => b.zone === ZONES.findIndex((z) => z.id === 'residential'))!;
 me.body.x = (block.rect.x0 + block.rect.x1) / 2; me.body.y = block.rect.y0 + 1;
-const tick = (s: number) => { for (let k = 0; k < s * 30; k++) { pl.queue.push([0, 0, 0, 0, 0, me.aim, 0, -1]); room.tick(); } };
+/** Your ped as it is now (a death or a bust gives you a new one). */
+const self = () => w.peds.get(pl.pid) ?? me;
+const tick = (s: number) => { for (let k = 0; k < s * 30; k++) { pl.queue.push([0, 0, 0, 0, 0, self().aim, 0, -1]); room.tick(); } };
 /** The item in your pockets (bought), or lying at your feet (pockets full). */
 const has = (id: string) => (JSON.stringify(saveGear(pl.gear)).match(new RegExp(`"i":"${id}"[^}]*"b":1`, 'g')) ?? []).length
-  + [...w.pickups.values()].filter((k) => ITEMS[k.weapon]?.id === id && Math.hypot(k.x - me.body.x, k.y - me.body.y) < 4).length;
+  + [...w.pickups.values()].filter((k) => ITEMS[k.weapon]?.id === id && Math.hypot(k.x - self().body.x, k.y - self().body.y) < 4).length;
 tick(3);
 
 pl.cash = 200; pl.bank = 0;
@@ -67,7 +71,7 @@ for (; t < 240 && has(item) === before; t += 5) {
   }
 }
 check(has(item) === before + 1, `it finds you and hands it over, bought (${t} s)`);
-check(!!robot && roverCargo(robot) === undefined, 'its lid is empty after');
+check(!!robot && roverCargo(robot) === undefined && !robot.persistent, 'its lid is empty after, and it\'s an ordinary robot again');
 
 /** The app's told an order is out (with its robot's name), or that it's over (''). */
 const told = (robot: string) => sent.some((m) => m.includes('"t":"orderOut"') && m.includes(`"robot":"${robot}"`));
@@ -115,6 +119,23 @@ if (fourth && car) {
   unseatPed(w, me);
   pl.mode = Mode.Foot;
 } else check(false, `a fourth robot on its way and a car to sit in (${!!fourth}, ${!!car})`);
+
+// Killed, or busted, with an order out: the order's still yours once you're back on your feet (with
+// a new ped), and the robot hands it over when you're with it. (You're put beside it: how it finds
+// its way across town is the first check's business.)
+for (const how of ['killed', 'busted'] as const) {
+  const robot = another();
+  const was = self();
+  if (how === 'killed') killPed(w, was, null); else bust(w, pl, was);
+  let s = 0;
+  for (; s < 30 && self() === was; s++) tick(1);
+  const fresh = self(), held = has(item);
+  if (robot) { fresh.body.x = robot.body.x + 1; fresh.body.y = robot.body.y; }
+  for (; s < 60 && !told(''); s++) tick(1);
+  if (process.argv.includes('--why')) console.log(how, sent.filter((m) => m.includes('"t":"text"') || m.includes('orderOut')).map((m) => m.slice(0, 160)));
+  check(!!robot && fresh !== was && has(item) === held + 1 && !texted('refunded') && told('') && !robot.persistent,
+    `${how} with an order out: back on your feet it's still yours, and handed over (${s} s)`);
+}
 
 // Leaving the game with an order out: refunded before you're saved.
 const fifth = another();
