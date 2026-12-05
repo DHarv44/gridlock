@@ -23,7 +23,7 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   junctionPass.ts:150, manoeuvres.ts:307/1485, wreckerManoeuvre.ts:170, residentPool.ts:64/399) into
   fixed work counts and draws the think timer (factory.ts:16) from w.rng. Production tick time unchanged.
   Then burnout.ts and stalker.ts run with passers-by again and rejoin npm test.
-- **Worker B:** 1. fixes/whatsnew-focus (QA must-fix on #335, Small). 2. Reset fixes from QA/tester. Built reset-a-character (Large, feature/reset-character). The user decided: places in others' games
+- **Worker B:** 1. Reset fixes from QA/tester (whatsnew-focus is on staging). Built reset-a-character (Large, feature/reset-character). The user decided: places in others' games
   go back on the market with no refund; dead or jailed characters can't reset; One Life / Jail Time
   rules carry over; the safe deposit box goes. The coordinator decided: the games list clears, play time
   stays, and callers introduce themselves again.
@@ -52,9 +52,9 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Item | Why it's in the sprint | Owner | State |
 |---|---|---|---|
 | Swiftbox and compass must-fixes (carry-over) | QA must-fixes; deliveries after a death | Worker A | On main as #336 (99ad91fd, PROTOCOL 50; tester 2 of 3 death runs, the third refunded). Follow-up fixes/swiftbox-followups: a robot stuck at a crowded scene replans; a paid order that doesn't fit is never dropped |
-| Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | READY d888ff67; QA code read, then merge |
+| Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | On staging (dbadd4de); the new workflow works (client-only pushes run 0 checks). Nightly starts once it's on main |
 | Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | READY ea5a1ced: QA code read + perf tick check; after smarter-tests merges, Worker A moves its 3 scripts into the manifest |
-| Source-code link and full changelog history in the menus | The user's asks | Worker B | On main as #335 (99ad91fd). QA must-fix: choosing an update below an open one leaves the highlight on the wrong row (whatsNew.ts:31). Back to Worker B with the tester's findings |
+| Source-code link and full changelog history in the menus | The user's asks | Worker B | On main as #335 (99ad91fd). QA must-fix: choosing an update below an open one leaves the highlight on the wrong row (whatsNew.ts:31). Highlight fix on staging (f72afa53, folded into #335); goes to main with the next push |
 | Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | READY 19d20f4f (Large): QA code read, then the tester |
 | Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | READY 4822670f; perf A/B running |
 | rc-2 to main | Milestone 2 | Coordinator | When the items above are on staging and cleared |
