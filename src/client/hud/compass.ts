@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { compassPrefs } from '../game/compassSettings';
 import type { CompassMark } from './compassMarks';
+import { distanceText } from './distanceText';
 import { drawGlyph } from './mapGlyphs';
 
 const W = 560, H = 72;
@@ -18,6 +19,9 @@ const FONT = 'Bahnschrift, "Segoe UI", sans-serif';
 const LETTERS: Record<number, string> = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
 /** Within this many degrees of the middle a marker shows its distance. */
 const NEAR_DEG = 9;
+/** Beside the job card (px apart), narrowed down to no less than MIN_W; with less room than that,
+ *  under it. */
+const GAP = 12, MIN_W = 320;
 
 export class Compass {
   private canvas = document.createElement('canvas');
@@ -28,12 +32,30 @@ export class Compass {
     this.canvas.className = 'compass-bar';
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = W * dpr; this.canvas.height = H * dpr;
-    // Height follows the width, so a narrow screen (style.css max-width) shrinks it without squashing.
-    this.canvas.style.width = `${W}px`; this.canvas.style.height = 'auto';
+    // Height follows the width, so a narrow screen shrinks it without squashing.
+    this.canvas.style.height = 'auto';
     this.ctx = this.canvas.getContext('2d')!;
     this.ctx.scale(dpr, dpr);
     this.canvas.style.display = 'none';
     parent.appendChild(this.canvas);
+    // Clear of the job card at the top left (hud/missionHud.ts), fitted again whenever the card
+    // shows, hides or changes size, or the window does.
+    const card = parent.querySelector<HTMLElement>('.hud-mission');
+    const fit = () => this.fit(card);
+    fit();
+    addEventListener('resize', fit);
+    if (card) new ResizeObserver(fit).observe(card);
+  }
+
+  /** As wide as the window allows (92%, up to W); with the job card up, narrowed to stay as far from
+   *  the right edge as the card's right side is from the left (so still centered), or under the
+   *  card when that leaves too little. */
+  private fit(card: HTMLElement | null): void {
+    const vw = innerWidth, s = this.canvas.style, most = Math.min(W, vw * 0.92);
+    const r = card && !card.hidden ? card.getBoundingClientRect() : null;
+    const beside = r && r.width ? vw - 2 * (r.right + GAP) : Infinity;
+    s.width = `${Math.round(beside >= MIN_W ? Math.min(most, beside) : most)}px`;
+    s.top = beside >= MIN_W ? '' : `${Math.round(r!.bottom + GAP)}px`;
   }
 
   /** `heading`: the way you face (map radians, 0 along +x); null hides the bar (top-down, dead). */
@@ -80,7 +102,7 @@ export class Compass {
     // The marker nearest the middle says how far (and a player who).
     const mid = placed.filter((p) => Math.abs(p.off) < NEAR_DEG).sort((a, b) => Math.abs(a.off) - Math.abs(b.off))[0];
     if (mid) {
-      const x = W / 2 + mid.off * PX, far = distance(mid.m.far ?? mid.d);
+      const x = W / 2 + mid.off * PX, far = distanceText(mid.m.far ?? mid.d);
       text(g, mid.m.kind === 'players' && mid.m.label ? `${mid.m.label} · ${far}` : far, x, FAR_Y, 10.5, '#ffffff');
     }
   }
@@ -98,10 +120,6 @@ function bearing(dx: number, dy: number): number {
   return ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
 }
 const wrap = (d: number) => ((d + 540) % 360) - 180;
-
-function distance(m: number): string {
-  return m >= 1000 ? `${(m / 1000).toFixed(m >= 10000 ? 0 : 1)} km` : `${Math.max(1, Math.round(m / 5) * 5)} m`;
-}
 
 function line(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, w: number, color: string): void {
   g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = w + 2;

@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Fairer Swiftbox orders, and a compass that stays clear', items: [
+    'The Swiftbox app shows which robot your order is on its way with, and grays out the menu until it arrives.',
+    'Leave the game before your order arrives and you get your money back. Break open the robot carrying your own order and you keep what\'s inside, but there\'s no refund.',
+    'If you\'re in a vehicle when your order catches up, the robot texts you to step out. Stay in for a few minutes and the order is canceled and refunded.',
+    'The compass along the top stays clear of the job card: it narrows beside the card, or moves below it on smaller screens. The compass and the objective marker now round distances the same way.',
+  ] },
   { id: 330, date: '2026-12-04', title: 'No more stuck loading screen', items: [
     'If the game is updated while you sit on the title screen, joining no longer hangs on the loading screen. The page reloads once and offers the same game again.',
     'If the city behind the menus fails to load, the menus carry on over black and the game builds the city when you join.',

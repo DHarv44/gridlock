@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 48;
+export const PROTOCOL_VERSION = 49;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -335,6 +335,9 @@ export type S2C =
   | { t: 'call'; gang: string; state: 'ring' | 'missed' | 'end'; text?: string; name?: string; sub?: string }
   /** A text message to the phone. */
   | { t: 'text'; from: string; body: string }
+  /** Your phone order (systems/roverOrders.ts): on its way with `robot` (its name), or '' once it's
+   *  handed over, refunded or gone (the app's rows can be picked again). */
+  | { t: 'orderOut'; robot: string }
   /** A spoken exchange on the phone (packs/calls.ts): each part is [caller, situation, exchange
    *  index], played in order; `via` sets how it sounds (a payphone's line, or a cell's), or
    *  `face`: in person with `ped`, whose bubbles are drawn over them (systems/faceTalk.ts). */

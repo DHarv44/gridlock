@@ -1,7 +1,9 @@
 // Headless check of ordering by phone (ServiceSpec.rovers.shop; server systems/roverOrders.ts): an
 // order costs its price and the fee, a robot rolls out of sight with it, comes to where you stand
 // (and keeps after you if you move) and hands it over, bought; one order at a time; nothing off the
-// app; robbed on the way and you're texted and refunded.
+// app; the app told while it's out; robbed on the way and you're texted and refunded, but not when
+// you broke it open yourself; in a car it asks you out, then gives up and refunds you; leaving the
+// game with one out refunds you before you're saved.
 // `npx tsx scripts/rover-orders.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,7 +12,9 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-orders-'));
 process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
-const { ITEMS, itemIndex, RULES, SERVICES, ZONES } = await import('../src/shared/packs');
+const { ITEMS, itemIndex, PEDS, RULES, SERVICES, VEHICLES, ZONES } = await import('../src/shared/packs');
+const { Mode } = await import('../src/shared/protocol');
+const { seatPed, spawnPed, spawnVehicle, unseatPed } = await import('../src/server/game/factory');
 const { orderRover } = await import('../src/server/game/systems/roverOrders');
 const { roverCargo } = await import('../src/server/game/systems/rovers');
 const { damagePed } = await import('../src/server/game/combat/damage');
@@ -65,17 +69,59 @@ for (; t < 240 && has(item) === before; t += 5) {
 check(has(item) === before + 1, `it finds you and hands it over, bought (${t} s)`);
 check(!!robot && roverCargo(robot) === undefined, 'its lid is empty after');
 
-// Robbed on the way: texted and refunded.
-pl.cash = 200;
-sent.length = 0;
-const old = new Set(w.peds.keys());
-orderRover(w, pl, item);
-const second = newRobot(old);
+/** The app's told an order is out (with its robot's name), or that it's over (''). */
+const told = (robot: string) => sent.some((m) => m.includes('"t":"orderOut"') && m.includes(`"robot":"${robot}"`));
+check(!!robot && told(robot.npcName ?? 'a robot') && told(''), `the app was told it was out with ${robot?.npcName}, then that it was over`);
+const texted = (bit: string) => sent.some((m) => m.includes('"t":"text"') && m.includes(bit));
+/** A fresh order, and the robot that set out with it. */
+const another = () => {
+  pl.cash = 200; pl.bank = 0;
+  sent.length = 0;
+  const old = new Set(w.peds.keys());
+  orderRover(w, pl, item);
+  return newRobot(old);
+};
+/** Breaks a robot's lid with blows from `by`. */
+const smash = (r: NonNullable<typeof robot>, by: number) => { for (let k = 0; k < 6 && roverCargo(r); k++) damagePed(w, r, 5, by, { melee: true }); };
+
+// Robbed on the way by someone else: texted and refunded.
+const second = another();
+const thief = spawnPed(w, PEDS.findIndex((p) => p.behaviour === 'civilian'), me.body.x + 40, me.body.y);
 if (second) {
-  damagePed(w, second, 5, me.id, { melee: true }); damagePed(w, second, 5, me.id, { melee: true });
+  smash(second, thief.id);
   tick(4);
-  check(pl.cash + pl.bank === 200 && sent.some((m) => m.includes('"t":"text"') && m.includes('refunded')), `robbed on the way: texted and refunded ($${pl.cash + pl.bank})`);
+  check(pl.cash + pl.bank === 200 && texted('refunded') && told(''), `robbed on the way: texted and refunded ($${pl.cash + pl.bank})`);
 } else check(false, 'a second robot on its way');
+
+// Its lid broken open by the one who ordered it: they've got it, so no refund.
+const third = another();
+if (third) {
+  smash(third, me.id);
+  tick(4);
+  check(pl.cash + pl.bank === 200 - price && texted('yourself') && !texted('refunded') && told(''), `you broke your own order open: no refund ($${pl.cash + pl.bank})`);
+} else check(false, 'a third robot on its way');
+
+// In a car: it can't hand over, asks you out once it's caught up, and gives up after a while.
+const fourth = another();
+const carType = VEHICLES.findIndex((v) => v.movement === 'wheels' && !v.trailer);
+const car = carType >= 0 ? spawnVehicle(w, carType, me.body.x, me.body.y, 0) : undefined;
+if (fourth && car) {
+  seatPed(w, me, car, 0);
+  pl.mode = Mode.Driver;
+  let asked = -1, s = 0;
+  for (; s < 300 && pl.bank === 0; s += 5) { tick(5); if (asked < 0 && texted('Step out')) asked = s; }
+  check(asked >= 0 && fourth.ai?.task !== 'flee', `in a car it asks you to step out (${asked} s)`);
+  check(pl.cash + pl.bank === 200 && texted('in a vehicle') && told(''), `...and after a few minutes in it, you're refunded (${s} s, $${pl.cash + pl.bank})`);
+  unseatPed(w, me);
+  pl.mode = Mode.Foot;
+} else check(false, `a fourth robot on its way and a car to sit in (${!!fourth}, ${!!car})`);
+
+// Leaving the game with an order out: refunded before you're saved.
+const fifth = another();
+const key = pl.ownerKey;
+room.leave(pl);
+const saved = (room as unknown as { profiles: Record<string, { cash: number; bank: number }> }).profiles[key];
+check(!!fifth && saved.cash + saved.bank === 200, `leaving with an order out, you're refunded before you're saved ($${saved.cash + saved.bank})`);
 
 console.log(failures ? `${failures} check(s) failed` : 'all order checks passed');
 process.exit(failures ? 1 : 0);

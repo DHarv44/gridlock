@@ -3,10 +3,13 @@
 // robot rolls out of sight with it in its lid and comes to wherever you are on foot, the way anyone
 // walking would (ai/commute.ts), keeping after you if you move. Reach you and it hands it over: it's
 // yours, bought (kept through death and busts). Robbed or wrecked on the way, or gone, and the firm
-// texts you and refunds you. One order at a time.
+// texts you and refunds you (unless the one who broke it open was you: it's yours then). In a
+// vehicle it can't hand over: it asks you to step out, and after a while gives up and refunds you.
+// Leave the game with it still out and you're refunded on the way out. One order at a time; the app
+// is told while one's out (S2C orderOut).
 import { dist } from '../../../shared/math';
 import { ITEMS, itemIndex, SERVICES } from '../../../shared/packs';
-import { Mode, PK } from '../../../shared/protocol';
+import { Mode, PK, type S2C } from '../../../shared/protocol';
 import { footDestination, interruptCommute } from '../ai/commute';
 import { setTask } from '../ai/tasks';
 import type { Ped, Player } from '../entities';
@@ -14,13 +17,17 @@ import { carried, stowItem } from '../items/gear';
 import { textTo } from '../missions/cell';
 import type { World } from '../world';
 import { roverSays } from './roverTalk';
-import { doors, endErrand, launchErrand, roverCargo, roverOpen, stepOf } from './rovers';
+import { doors, endErrand, launchErrand, roverCargo, roverOpen, roverOpenedBy, stepOf } from './rovers';
 
 /** How near it hands over (m); how far you move before it's set a new course for you (m), and how
  *  often at most it does (s); how far off it looks for a door to head for first (m). */
 const HAND = 2.2, MOVED = 8, REPLAN = 3, NEAR_DOOR = 80;
+/** How near it's come before it asks you out of your vehicle (m); how long in one at a stretch
+ *  before it gives up (s). */
+const ASK = 25, CAR_WAIT = 180;
 
-interface Order { robot: number; item: string; price: number; to?: { x: number; y: number }; at: number }
+/** `car`: since when you've been in a vehicle (cleared on foot); `asked`: it's asked you out. */
+interface Order { robot: number; item: string; price: number; to?: { x: number; y: number }; at: number; car?: number; asked?: boolean }
 const books = new WeakMap<World, Map<number, Order>>();
 const ordersOf = (w: World): Map<number, Order> => {
   let m = books.get(w);
@@ -30,6 +37,25 @@ const ordersOf = (w: World): Map<number, Order> => {
 
 const shopOf = () => SERVICES.find((s) => s.rovers?.shop)?.rovers?.shop;
 const nameOf = (id: string) => (ITEMS[itemIndex(id)]?.name ?? id).toLowerCase();
+/** The app's told: an order's out with `robot`, or (''), it's over. */
+const tellApp = (pl: Player, robot: string) => pl.send({ t: 'orderOut', robot } satisfies S2C);
+
+/** An order's over: off the book, its robot back on its rounds, the app free again. */
+function close(w: World, pl: Player, pid: number, robot: Ped | undefined): void {
+  ordersOf(w).delete(pid);
+  if (robot && !robot.dead) endErrand(w, robot);
+  tellApp(pl, '');
+}
+
+/** `pl` is leaving the game with an order still out: refunded to the bank before they're saved. */
+export function cancelOrder(w: World, pl: Player): void {
+  const o = ordersOf(w).get(pl.pid);
+  if (!o) return;
+  ordersOf(w).delete(pl.pid);
+  pl.bank += o.price;
+  const robot = w.peds.get(o.robot);
+  if (robot && !robot.dead) endErrand(w, robot);
+}
 
 /** `pl` orders item `id` off the app. An error to show, or null. */
 export function orderRover(w: World, pl: Player, id: string): string | null {
@@ -50,6 +76,7 @@ export function orderRover(w: World, pl: Player, id: string): string | null {
   w.notify('money', `${shop.app} · ${spec.name} · -$${price}`, pl);
   ordersOf(w).set(pl.pid, { robot: robot.id, item: id, price, at: -REPLAN });
   textTo(pl, shop.app, shop.placed.replace('{item}', nameOf(id)).replace('{robot}', robot.npcName ?? 'a robot'));
+  tellApp(pl, robot.npcName ?? 'a robot');
   return null;
 }
 
@@ -74,18 +101,32 @@ export function runOrders(w: World): void {
   for (const [pid, o] of book) {
     const pl = [...w.players.values()].find((q) => q.pid === pid);
     const robot = w.peds.get(o.robot);
+    // (Gone without leaving properly: a leaving player's refunded on the way out, cancelOrder.)
     if (!pl) { book.delete(pid); if (robot) endErrand(w, robot); continue; }
     if (!robot || robot.dead || roverOpen(robot) || roverCargo(robot) !== o.item) {
-      book.delete(pid);
-      pl.bank += o.price;
-      textTo(pl, shop.app, shop.lost.replace('{item}', nameOf(o.item)));
-      if (robot && !robot.dead) endErrand(w, robot);
+      // Broken open by whoever ordered it: it's theirs already (out of its lid), so no refund.
+      const own = !!robot && roverOpen(robot) && roverOpenedBy(robot) === pid;
+      if (!own) pl.bank += o.price;
+      textTo(pl, shop.app, (own ? shop.opened : shop.lost).replace('{item}', nameOf(o.item)));
+      close(w, pl, pid, robot);
       continue;
     }
     const you = w.peds.get(pl.pid);
     if (!you || you.dead || robot.down > 0) continue;
     const at = w.pedPos(you), d = dist(at.x, at.y, robot.body.x, robot.body.y);
-    if (d < HAND && !you.vehicle) { handOver(w, pl, robot, o); book.delete(pid); continue; }
+    if (d < HAND && !you.vehicle) { handOver(w, pl, robot, o); close(w, pl, pid, undefined); continue; }
+    // In a vehicle it can't hand over: once it's caught up it asks you out, and after long enough
+    // in one it gives up and you're refunded.
+    if (you.vehicle) {
+      o.car ??= w.time;
+      if (!o.asked && d < ASK) { o.asked = true; textTo(pl, shop.app, shop.stepOut.replace('{robot}', robot.npcName ?? 'your robot')); }
+      if (w.time - o.car >= CAR_WAIT) {
+        pl.bank += o.price;
+        textTo(pl, shop.app, shop.waited.replace('{item}', nameOf(o.item)));
+        close(w, pl, pid, robot);
+        continue;
+      }
+    } else delete o.car;
     const busy = robot.ai?.task === 'flee' || robot.ai?.task === 'chat' || robot.ai?.task === 'attack';
     const moved = !o.to || dist(o.to.x, o.to.y, at.x, at.y) > MOVED || robot.ai?.task !== 'wander' || !robot.commute;
     if (!busy && moved && w.time - o.at >= REPLAN) {

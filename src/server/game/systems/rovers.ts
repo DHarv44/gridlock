@@ -33,9 +33,9 @@ type Fleet = NonNullable<ServiceSpec['rovers']> & { arch: number };
 
 /** A robot's order: what it's on its way to do (collect or drop), at which lot, what it's carrying,
  *  and till when it's waiting at the door it's at; the blows its lid's taken, and whether it's been
- *  broken open (it takes no more orders then, just rolls round). `for`: a player's order it's
- *  bringing them (systems/roverOrders.ts steers it then). */
-interface Round { fleet: Fleet; leg: 'pickup' | 'drop'; lot?: number; cargo?: string; until?: number; hits?: number; open?: boolean; for?: number }
+ *  broken open (it takes no more orders then, just rolls round) and by whom (their ped). `for`: a
+ *  player's order it's bringing them (systems/roverOrders.ts steers it then). */
+interface Round { fleet: Fleet; leg: 'pickup' | 'drop'; lot?: number; cargo?: string; until?: number; hits?: number; open?: boolean; openedBy?: number; for?: number }
 const rounds = new WeakMap<Ped, Round>();
 
 /** The fleets the packs run: the robot's archetype, how many round each player, the wait at a door,
@@ -233,6 +233,7 @@ function struck(w: World, p: Ped, a: Ped): void {
   r.hits = (r.hits ?? 0) + 1;
   if (r.hits < p.spec.rover!.lidHits && p.hp > 0) return;
   r.open = true;
+  r.openedBy = a.id;
   const cargo = r.cargo;
   delete r.cargo; delete r.lot; delete r.until;
   if (cargo) robbed(w, p, a, cargo);
@@ -240,6 +241,8 @@ function struck(w: World, p: Ped, a: Ped): void {
 
 /** Its lid's been broken open (snapshot PF.open). */
 export const roverOpen = (p: Ped): boolean => !!rounds.get(p)?.open;
+/** Whose blow broke its lid (their ped), if it's been broken. */
+export const roverOpenedBy = (p: Ped): number | undefined => rounds.get(p)?.openedBy;
 
 /** A robot's ways: on with its order whenever it's nothing else to do (after a chat, say); anyone
  *  going for it or a shot nearby and it makes off. */
