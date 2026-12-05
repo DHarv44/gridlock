@@ -2,6 +2,7 @@
 // No package: the Gamepad API is polled once per frame.
 import { type Context, overlaps } from './controls';
 import { DEFAULT_PAD, type Layout, layoutOf, setLayout } from './layouts';
+import { readPad } from './padGuard';
 
 const DPAD = ['D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'];
 const XBOX = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Left stick click', 'Right stick click', ...DPAD, 'Guide'];
@@ -194,24 +195,24 @@ export class Pad {
   /** Name of the pad being read, or '' when none. */
   name = '';
 
-  /** Reads the gamepad in use; call once per frame. Only standard-mapped pads count: flight
-   *  sticks, throttles, wheels and headsets also show up as "gamepads" with their own layouts.
-   *  With several pads, the most recently used one wins. While another window has the focus the
-   *  pad is someone else's (the browser still reports a pad driving another app): it reads as
-   *  untouched, so nothing fires or sticks, and it's read again the moment this window has it. */
+  /** Reads the gamepad in use; call once per frame. Which pad, and which of its sticks, triggers
+   *  and buttons to believe, is game/padGuard.ts's: only standard-mapped pads, the one last really
+   *  touched, and nothing that's sat held over since the pad turned up (a flight stick or throttle
+   *  posing as a pad). While another window has the focus the pad is someone else's (the browser
+   *  still reports a pad driving another app): it reads as untouched, so nothing fires or sticks,
+   *  and it's read again the moment this window has it. */
   poll(): void {
-    const all = [...(navigator.getGamepads?.() ?? [])].filter((p): p is Gamepad => !!p && p.connected && p.mapping === 'standard');
-    const gp = all.sort((a, b) => b.timestamp - a.timestamp)[0] ?? null;
+    const gp = readPad();
     this.connected = !!gp;
     if (gp && gp.id !== this.name) { this.name = gp.id; names = isPlayStation(gp.id) ? PLAYSTATION : XBOX; }
     if (!gp) this.name = '';
     this.prev = this.buttons;
     if (!gp || !focused()) { this.untouched(); return; }
-    this.buttons = gp.buttons.map((b) => b.pressed);
-    [this.lx, this.ly] = stick(gp.axes[0] ?? 0, gp.axes[1] ?? 0);
-    [this.rx, this.ry] = stick(gp.axes[2] ?? 0, gp.axes[3] ?? 0);
-    this.lt = trigger(gp.buttons[6]?.value ?? 0);
-    this.rt = trigger(gp.buttons[7]?.value ?? 0);
+    this.buttons = gp.buttons;
+    [this.lx, this.ly] = stick(gp.axes[0], gp.axes[1]);
+    [this.rx, this.ry] = stick(gp.axes[2], gp.axes[3]);
+    this.lt = trigger(gp.lt);
+    this.rt = trigger(gp.rt);
     if (this.buttons.some(Boolean) || this.lx || this.ly || this.rx || this.ry || this.lt || this.rt) this.active = true;
     if (this.capture) {
       const i = this.buttons.findIndex((b, k) => b && !this.prev[k]);
