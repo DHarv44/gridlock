@@ -10,6 +10,7 @@ import { createFirms, type Firm } from './firms';
 import { hauntAt } from './habits';
 import { outingAt } from './outings';
 import { assignJobs, professionOf } from './professions';
+import { addCampResidents, homeless } from './campCensus';
 
 export interface Address {
   lot: number;
@@ -26,6 +27,9 @@ export interface Household {
   from?: number;
   /** What it has to live on, 0 hard up .. 3 wealthy: its best earner's (ProfessionSpec.means). */
   means?: number;
+  /** Set up by someone out of a homeless camp (housing.ts takeHome): no car of their own, so they're
+   *  never handed one in traffic (residentPool.ts householdCar). */
+  carless?: boolean;
   /** The housing market (housing.ts): this family no longer lives here (a newer household has the
    *  home); the record stays for who was related to whom. */
   gone?: boolean;
@@ -43,6 +47,8 @@ export interface Household {
    *  game day they were in town (and paid for: rentals.ts), and the real time (ms) they were last in
    *  town (how long they've been away: rentals.ts). */
   tenant?: { key: string; rent: number; owed: number; in?: number; seen?: number };
+  /** Days behind with the rent, with nobody earning (homelessness.ts): evicted at evictDays. */
+  behind?: number;
 }
 
 /** A member's place in their household. */
@@ -180,6 +186,7 @@ export function createCensus(city: City, seed: number): Census {
   }
   const census: Census = { addresses, households, residents };
   census.firms = createFirms(city, census, seed);
+  addCampResidents(city, census, seed);
   return census;
 }
 
@@ -195,8 +202,8 @@ export function openJobSlots(census: Census): number[] {
 /** Out and about on their own: everyone but children (who are in the census, never on the street). */
 export const outAlone = (r: Resident): boolean => (r.age ?? ADULT) >= ADULT;
 
-/** Can take a job (working age, alive, not already working). */
-export const canWork = (r: Resident): boolean => !r.deceased && !r.job && (r.age ?? 30) >= ADULT && (r.age ?? 30) < 65;
+/** Can take a job (working age, alive, not already working, with an address). */
+export const canWork = (r: Resident): boolean => !r.deceased && !r.job && (r.age ?? 30) >= ADULT && (r.age ?? 30) < 65 && !homeless(r);
 
 /** Scheduled destination, including shifts spanning midnight. No offscreen tick is required. */
 export function scheduledLot(census: Census, resident: Resident, minutes: number): number {

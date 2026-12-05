@@ -29,6 +29,7 @@ import { HARBOUR_FIRMS, HARBOUR_PEDS, HARBOUR_PROFESSIONS } from './harbourWork'
 import { ITEMS } from './items';
 import { RADIO, STUDIOS } from './radio';
 import { SQUARES } from './squares';
+import { CAMPS } from './camps';
 import { CHEATS } from './cheats';
 import { CHATTER } from './chatter';
 import { STREET_PROPS } from './streetProps';
@@ -85,6 +86,7 @@ export const BAYHAVEN: Universe = {
   ambience: AMBIENCE,
   studios: STUDIOS,
   squares: SQUARES,
+  camps: CAMPS,
   cheats: CHEATS,
   palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL, shop: PAINT_SHOP },
   pedColors: { hair: HAIR, shoes: SHOES },

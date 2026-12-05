@@ -117,6 +117,6 @@ export const ZOO_ANIMALS: VehicleSpec[] = [
   { ...animal, id: 'penguin', name: 'Penguin', length: 0.5, width: 0.45, height: 0.75, mass: 30, hp: 25, ...nerve(0.4), ...G(0.4, 0.8, 1.2, 1.8, 1.5, 2.5, 2.0), colors: [1], stride: 0.3, model: penguin() },
   // Not on show: the one that got out. Now and then it jumps one of the city's bums (systems/stalker.ts).
   { ...animal, id: 'panther', name: 'Black Panther', length: 2.2, width: 0.5, height: 0.8, mass: 60, hp: 90, grazes: false,
-    ...G(1.1, 3, 8, 17, 9, 3.4, 1.8), colors: [1], stride: 0.7, model: panther(), stalks: { prey: ['bum'], every: 1800 } },
+    ...G(1.1, 3, 8, 17, 9, 3.4, 1.8), colors: [1], stride: 0.7, model: panther(), stalks: { prey: ['bum', 'bum_woman'], every: 1800 } },
   { ...animal, id: 'camel', name: 'Camel', length: 3.0, width: 0.9, height: 2.1, mass: 500, hp: 260, ...nerve(0.4), ...G(1.4, 3.5, 7, 12, 3, 1.8, 1.0), colors: [14], stride: 1.3, model: camel() },
 ];
