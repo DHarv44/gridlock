@@ -67,8 +67,8 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Default radio station setting (Off included) | The user put it in this sprint | Artist | Queued after tank seats (moved from Worker A to balance load) |
 | Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
 | On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Worker C | Assessment done; Worker C starts with the molotov bug, then grenades, feel, first-person gun, fights |
-| Zoom in and out in the chase view | The user put it in this sprint | Worker A | Queued after the bar games fixes |
-| First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | Queued after chase-zoom |
+| Zoom in and out in the chase view | The user put it in this sprint | Worker A | READY inside view-settings 879af519: the wheel zooms (chase distance, top-view height with its own Settings row), never switches weapons; first person does nothing. QA and tester after the pause |
+| First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | READY 879af519 (one READY with chase zoom). QA and tester after the pause |
 | Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | On staging as #349 (ed9e7a26): QA STAGING OK. Small follow-up on this item: the order route's lime is too close to the job route's yellow on the radar (colorblind too); a cooler green or a dotted dash. Main push after the pause |
 | Sellow: floor shown, buy anything from the phone, an obvious way to buy an apartment | The user put it in this sprint | Worker B | Queued after Swifty tracking |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
