@@ -325,3 +325,109 @@ not counted again. Paths are relative to `src/shared/`.
 | packs/index.ts:154 | `UNARMED` is "the first melee weapon priced 0", so a free knife listed first would become fists | nouns and verbs | nice | An explicit `unarmed` flag |
 | protocol.ts:35-37, 51-53, 151-169 | Doc comments detached from what they describe | other | nice | Move each onto its declaration |
 | packs/calls.ts:55 | A localStorage key (`MENTOR_REMINDER_DISMISSED`) lives in the pack registry, under another constant's doc | other | nice | Move it to the client |
+
+## 3. The client (staging `182044f0`)
+
+Two reviewers covered `src/client`: one did game/, render/ and audio/; the other did hud/, front/, lobby/, arcade/,
+story/ and the top-level files. The integrator rechecked the worst findings (✔). Paths are relative to `src/client/`.
+Findings already counted in sections 1-2 (the duplicate `'goods'`, vehicle slot 13, ambience.ts:101, phoneCover.ts:8) are
+not repeated.
+
+**No XSS found.** Every server or player string that reaches `innerHTML` (player names, chat, game names, Sellow
+listings, crew, texts, meet cards, poker seats) goes through an `esc()` or `textContent`, and the server strips names
+to `[\w \-.]`. Every localStorage `JSON.parse` is inside a try/catch. Window listeners and the AudioContext are never
+torn down, but leaving a game reloads the page (front/launch.ts:88), so they don't build up.
+
+**Counts.**
+
+| Sub-area | must | should | nice |
+|---|---|---|---|
+| Game, render and audio | 0 | 15 | 18 |
+| HUD, front, lobby and arcade | 1 | 8 | 21 |
+| **The client** | **1** | **23** | **39** |
+
+**Worst patterns here.**
+1. **GPU resources with no dispose path.** worldView's `dropVehicle` frees dents, wheels and tack, but newer add-ons (cargo
+   doors, windscreen wipers) never registered a disposer. Interior upper floors are only partly freed, and plain
+   buildings' rooms are kept for the whole session. A long session grows GPU memory.
+2. **Nouns and verbs leak into the client.** About 35 places compare a movement, verb or material name, name the pack id
+   `'wrecker'`, or print Bayhaven's names ("Bayhaven Vehicle Impound", "Bayhaven Mobile", "Harbor Trust") in every
+   universe. `hud/places.ts` is a switch over nine verbs.
+3. **Copied helpers, unguarded server ids and whole-DOM redraws.** There are 13 copies of `esc()` and 12 money formatters
+   that round differently. `weaponIndex`/`vehicleIndex` throw on a stale id inside renders. The phone's Bank screen
+   rebuilds its buttons every frame, which already breaks mouse clicks there.
+
+Doc drift: CLAUDE.md names `src/client/lobby/whatsNew.ts`; the file is `src/client/front/screens/whatsNew.ts`.
+
+### 3a. Game, render and audio
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| render/cargoDoors.ts:24, 31; render/windscreen.ts:67, 94, 96 | Each truck whose doors open makes 3 `BoxGeometry`s, and each car you sit in gets its own drops, blade and hub geometry. `dropVehicle` (worldView.ts:222) frees none of them | leak | should | Shared unit geometry scaled per vehicle, or register disposers that `dropVehicle` calls |
+| render/interiors.ts:290-295 ✔ | Leaving an upper floor disposes only materials. InstancedMesh buffers, floorShell's per-floor box (floorShell.ts:121) and textures cloned in `floorSlab` (interiorKit.ts:77) leak on every floor change, and the shared `GLASS` material (floorShell.ts:22) is disposed, forcing a recompile | leak | should | Dispose geometries, instanced meshes and maps; skip shared materials |
+| render/interiors.ts:275 | A plain building's room is built on first entry and kept in `rooms` for the session | unbounded cache | should | A small LRU, disposing the rest (as ground.ts `evict` does) |
+| game/game.ts:245 | When the backdrop's seed doesn't match, only `renderer.dispose()` runs: the old Stage's `resize` listener and the old city's buffers stay | leak | should | `built.stage.dispose()` and dispose the old scene |
+| render/particles.ts:76, 81 | `put()` and `spawn()` allocate an object per glow or particle every frame (up to about 900 glows per layer); at the cap `spawn` calls `list.shift()`, which is O(n) over 2,400 decals on every skid mark | per-frame alloc | should | A preallocated ring buffer |
+| render/particles.ts:74 vs 83 ✔ | `spawn()` maps upstairs coordinates (`LEVEL_BAND`) with `groundOf`; `put()` doesn't, so glows under upstairs pickups and fires (worldView.ts:594, 615, 622) land off the map | correctness | should | The same mapping in `put()` |
+| render/effects.ts:60, 64; render/worldView.ts:338, 344, 415, 509, 563; render/pedMesh.ts:179 | `WEAPONS[i]`, `VEHICLES[d[2]]` and `PEDS[arch].look` take the server's ids with no guard (fxRouter.ts:22 guards only the sound), so a version skew throws inside the frame loop | errors | should | Skip the row or effect when the spec is missing |
+| game/game.ts:1035 | `city.properties[id]` for ids from the server's `profile.trouble`; an unknown id throws in `updateHud` every other frame | errors | should | Skip missing properties |
+| render/vehicleMesh.ts:336 ✔ | `spec.id === 'wrecker'` names a pack id; another universe's tow truck gets no lift fork | nouns and verbs | should | A `wheelLift` field on the spec |
+| render/vehicleMesh.ts:64-71, 324; render/worldView.ts:344, 424, 477, 496; game/game.ts:796; game/carEye.ts:31, 67, 76, 95; render/airportView.ts:102 | Movement compared with `'rotor'`, `'boat'`, `'bike'`, `'tracks'`, `'wheels'`, `'jet'`, and material with `'flesh'` | nouns and verbs | should | `floats`, `flies`, `isJet`, `materialOf`, and new traits (`leansRider`, wheel style) in kinds.ts |
+| game/game.ts:1020-1021, 1109; render/gasStations.ts:49; render/lotPaint.ts:62 | Verbs compared by name (`'respray'`, `'mechanic'`, `'gunshop'`, `'gas'`, `'helipad'`) to pick panes and paint | nouns and verbs | should | Traits on the verbs.ts table |
+| game/ambient.ts:24-25 | `behaviour === 'police'`/`'military'` and roles starting `police` decide who shows on the radar as the law | nouns and verbs | should | A law trait on archetypes and roles |
+| render/worldView.ts:54, 262-317, 335, 414, 417, 563, 582, 619; game/game.ts:817, 1129, 1142, 1144; render/airportView.ts:101; game/fxRouter.ts:62 | Ped and vehicle rows read as bare `d[2]`, `d[6]`…`d[14]`; protocol.ts has no slot constants, only the EK/PF/VF flags | wire index | should | `PED.*` and `VEH.*` slot enums used on both ends (see 2b) |
+| game/game.ts (1,157 lines) | The constructor (242-411), `ui()`, `onMessage` (596-699), `frame()` (748-921), `updateHud` and the shop, table and paint openers in one class | monolith | should | gameMessages.ts, gameUi.ts, a frame pass and placeOpeners.ts |
+| render/worldView.ts (635 lines) | `vehicle()` (412-560) handles mesh lifecycle, riding, rotors, sirens, lights, smoke, fire, sparks and skids; labels, peds and pickups share the file | monolith | should | vehicleFx.ts and nameTags.ts |
+| render/vehicleMesh.ts (454), pedMesh.ts (399), game/input.ts (396), audio/radio.ts (382), render/interiors.ts (364), audio/sound.ts (306) | Over the ~300-line limit; `makeVehicle` (320-454) mixes the tow fork, trailer, tack, turret, rotors, sirens and shins | monolith | nice | Split by responsibility |
+| render/worldView.ts:124-135 vs 364-376 | The name-tag canvas sprite is built twice | duplication | nice | One `nameSprite(lines)` |
+| render/vehicleMesh.ts:49-52, 72-77, 117-121; render/roverView.ts:50-52 | The same vertex-color loop 4 times, allocating `[r,g,b]` per vertex | duplication | nice | Shared `paintVertices` |
+| audio/radio.ts:113, 287-307 vs audio/venueMusic.ts:102-124 | Both fetch `/api/radio` and repeat the broadcast join | duplication | nice | A shared listing cache and `joinBroadcast()` |
+| game/game.ts:210-215; audio/sound.ts:95 | `?mute` parsed 5 times | duplication | nice | One `MUTED` constant |
+| render/worldView.ts:303, 326, 483 | The seen-rect test written 3 times | duplication | nice | A `seen(x, y, edge)` method |
+| audio/radio.ts:144, 299 | While a track fails to load, `join()` retries every second and adds another `loadedmetadata` listener each time | errors | nice | Back off; drop the old listener first |
+| render/faceThumbs.ts:49 | The thumbnail renderer keeps an extra WebGL context all session (vehicleThumbs and weaponStage release theirs) | WebGL context | nice | Dispose and `forceContextLoss` after a batch |
+| render/worldView.ts:268, 307, 342 | `JSON.stringify(tag.look)` and `partsOf(d)` per ped per frame | per-frame alloc | nice | Cache the key on the view |
+| render/mirrorView.ts:42; camera.ts:111, 114; game/carEye.ts:91; render/effects.ts:46, 72; carLights.ts:105; game/ambient.ts:20; render/particles.ts:118 | Small per-frame or per-shot allocations (vectors, `new Color` per tracer, filters) | per-frame alloc | nice | Scratch objects; tracer colors cached per weapon |
+| render/roverView.ts:93 | `this.t` written every frame, never read | dead code | nice | Remove |
+| game/game.ts:441-443, 499, 967-968 | Doc comments on the wrong member or none | dead code | nice | Move or delete |
+| game/input.ts:269 | Pad buttons as magic numbers 10 and 11 | other | nice | `PAD.l3`, `PAD.r3` |
+| game/game.ts:462, 467, 472 | `TABLES[..].game` compared with `'jukebox'`, `'arcade'`, `'keno'` | nouns and verbs | nice | A per-kind table of screen openers |
+| game/ambient.ts:37, 51, 67 | `e.kind !== 1` instead of `EK.Veh` | wire index | nice | `EK.Veh` |
+| render/gasStations.ts:46-47 | The 'GAS & GO' brand text is in engine code | nouns and verbs | nice | The universe's client assets |
+| render/dashFace.ts:50, 72 | The dash reads `km/h` in an American-English game | other | nice | mph, or a WorldSpec unit |
+| audio/radio.ts:170 | "equaliser" in a comment | American English | nice | "equalizer" |
+
+### 3b. HUD, front, lobby and arcade
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| hud/phone.ts:243, 373-380 ✔ | While the Bank screen is open, `update()` (every frame, game.ts:778) calls `draw()`, which makes new row buttons. A mouse press and release land on different buttons, so clicking the Bank rows does nothing (keys and the pad still work). Found by reading; not clicked in game | bug | must | Redraw only when cash or bank changes (as `cover.tick()` does), or update the two numbers in place |
+| hud/impoundIcon.ts:28; hud/phone.ts:390, 422 | 'Bayhaven Heavy Recovery Yard', 'Bayhaven Vehicle Impound', 'Bayhaven Mobile' and 'Harbor Trust' show in every universe | nouns and verbs | should | Names from the services or universe rules |
+| hud/phone.ts:88; hud/dealerShop.ts:31; hud/places.ts:43-105, 84 | Movement compared with `'wheels'`/`'bike'`, material with `'flesh'`, and `serviceContent` is a switch over nine verb names | nouns and verbs | should | kinds.ts and materials.ts helpers; row builders keyed through the verbs table |
+| hud/inventory/view.ts:16, 27; hud/inventory/menu.ts:25, 106 | `weaponIndex` throws on an unknown id, so one stale gun id from the server crashes the whole inventory; the `?? t.id` fallback can never run | errors | should | A non-throwing lookup, as `itemIndex` is |
+| hud/places.ts:183 | `VEHICLES[vi].name` on `profile.garage` has no guard (phone.ts:88 and phoneCover.ts:27 do) | errors | should | `?.name ?? 'Vehicle'`, or skip it |
+| hud/gunShop.ts:74 | Weapon or ammo is chosen by the button's label (`o.label === 'Buy'`), so rewording the label breaks buying | bug risk | should | Carry the kind on the offer |
+| hud/phone.ts (456 lines) | Screen state, server messages, calls, keys and every built-in app's drawing in one class; `draw()` alone is 373-455 | monolith | should | Contacts, messages, bank and cars as app classes, like phoneCover |
+| hud/hud.ts:229, meetCard.ts:14, menu.ts:70, phone.ts:58, phoneCover.ts:11, phoneCrew.ts:11, phoneOrders.ts:10, phoneSellow.ts:13, phoneSellowActions.ts:14, snotify.ts:26, talk.ts:19, story/panels.ts:7 (tableFelt.ts:13 exports one) | 13 copies of the HTML escape, in two variants; safety depends on each author using their local copy | duplication | should | One shared `esc` |
+| hud/phone.ts:59, phoneCover.ts:12, phoneSellow.ts:14, phoneSellowActions.ts:15, places.ts:13, itemRows.ts:10, tackRows.ts:12, showroom.ts:33, tableFelt.ts:12, menu.ts:71, front/cards.ts:16, front/screens/characters.ts:13; inline at hud.ts:110, 112 and others | 12 money formatters that round differently (phone.ts doesn't round; phoneOrders.ts:51 has no thousands separator) | duplication | should | One shared `money()` |
+| hud/gunShop.ts:29; phone.ts:51; phone.ts:41, snotify.ts:264; places.ts:144-152 | `'verb:gunshop'`, the `'dancer:'` prefix and its color, the Snotify brand, and perks compared by name | nouns and verbs | nice | Build from the service; RULES names; a perk table |
+| hud/places.ts:53, 65, 72; gunShop.ts:34; dealerShop.ts:40; gunsmith.ts:215; hud.ts:136 | Other throwing lookups on stock and held ids | errors | nice | The same non-throwing lookup |
+| hud/phoneOrders.ts:32 | `OrdersApp.tick()` is never called | dead code | nice | Remove, or tick apps generically |
+| hud/snotify.ts:124-237; places.ts:39-112; tableRoom.ts:146-212 | One function per file covers 10 views, 9 verbs, or every part of the table screen | monolith | nice | One function per view; a verb table; HTML builders apart from diffing |
+| front/menu.ts (292), hud/bigMap.ts (287), arcade/screen.ts (283); changelog.ts (1,677) | At the limit; the changelog is data far over it | monolith | nice | Watch them; archive old changelog entries |
+| hud/phone.ts:375, phoneSellow.ts:130, phoneCover.ts:63, phoneOrders.ts:49, phoneCrew.ts:69, snotify.ts:268 | The same `ph-row` button builder 6 times | duplication | nice | Shared `phoneRow` |
+| hud/showroom.ts, gunsmith.ts, paintGarage.ts, tableRoom.ts | The fade, `.screen-fade` and WASD/E/Z/X key map copied into 4 panes; the hard-coded `KeyE`/`Space` ignore rebinding | duplication | nice | A shared fullscreen pane reading the bindings |
+| hud/places.ts:55, gunShop.ts:24 | The weapon slot names, including the double 'Heavy', written twice | duplication | nice | One constant, or in the pack |
+| front/builder/builder.ts:15, hud/seatCards.ts:18 | The optional-look keys written twice | duplication | nice | Mark optional looks in the looks data |
+| lobby.ts:35, front/screens/whatsNew.ts:7, 16 | `gridlock.changelogSeen` and its first-visit logic in two places | duplication | nice | One helper in whatsNew |
+| hud/tableRoom.ts:209 | Compares `innerHTML` with the escaped string; a `"` in a log line never matches, so the log rewrites and jumps every 250 ms | bug | nice | Keep the last string in a field |
+| hud/phoneCrew.ts:70 | The button style is chosen by its label text | other | nice | A tone on the choice |
+| hud/menuModal.ts:204; hud/hud.ts:220 | A raw `insertAdjacentHTML` sink (its caller escapes today); the room code goes into `innerHTML` unescaped | input safety | nice | Document trusted-only or take nodes; `esc(code)` |
+| hud/snotifyLibrary.ts:20 | A saved playlist whose `songs` isn't an array crashes snotify.ts:216 | errors | nice | Filter playlists by shape |
+| lobby/characterStore.ts:17 | The carried-over flag is set before the v2→v3 migration, so a failed parse loses v2 characters | save risk | nice | Set it after a successful write |
+| front/menu.ts:85-87; hud/tableRoom.ts:92-93; inventory/screen.ts:65; bigMap.ts:87 | Window listeners never removed (bounded: the page reloads after a game) | leak | nice | Remove in `stop()` or use an AbortController |
+| hud/showroom.ts:193; paintGarage.ts:176 | A double-click on a card or color buys at once, with no confirm | other | nice | Drop the double-click buy |
+| front/screens/main.ts:58 | 'Up to five characters' hard-coded | other | nice | `MAX_CHARACTERS` |
+| changelog.ts:732, 881 | 'panelling' and 'skirting boards' | American English | nice | 'paneling', 'baseboards' |
+| changelog.ts:219, 433, 593, 609, 658, 940, 1021, 1193-1200 (and #322, an older 'press Hitch') | Older entries name keys and inputs ('press E', 'Esc', 'right-click', 'Tab', 'click') | changelog wording | nice | Name the action instead |
+| hud/dartsCanvas.ts:206, pokerTable.ts:165, rouletteTable.ts:66, seatCards.ts:101, front/builder/parts.ts:43, arcade/racer/sprites.ts:6 | New identifiers spelled `colour`, `centre`, `tyre` (not player-visible) | American English | nice | American spelling in new code |
