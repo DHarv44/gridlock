@@ -508,6 +508,15 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Code review: client clean-ups** (the integrator's review, 2026-12-04): unguarded server ids throw
   in the frame loop and inventory (weaponIndex); 13 copies of esc() and 12 money formatters that round
   differently. CLAUDE.md names src/client/lobby/whatsNew.ts, now front/screens/whatsNew.ts.
+- **Zoo staff stick at the zoo's east fence** (tester, 2026-12-04, pre-existing, major): staff pin
+  against the fence near x≈946 in the keepers' yard for hours, some "Walking to work" all shift and
+  never home after it. Likely the walk heads for the lot's east street side, not the gate (874,1088);
+  route zoo staff through grounds.gate. Repeat: cheat money 900000, time 10:00, tp 939 1009, buy the zoo.
+- **Every newcomer hired at one place is the same person** (tester, 2026-12-04, pre-existing): same
+  surname, age and sex (serviceRoster.hire() uses 20+lot%30 and lot%2). Draw them from the Rng.
+- **A play link to a saved room that isn't open shows a black screen** (tester, 2026-12-04,
+  pre-existing): "No room called X." goes to the hidden #fr-error; show it on the title or reopen
+  the room as Continue does.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
