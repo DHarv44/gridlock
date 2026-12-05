@@ -68,7 +68,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Worker C | Assessment done; Worker C starts with the molotov bug, then grenades, feel, first-person gun, fights |
 | Zoom in and out in the chase view | The user put it in this sprint | Worker A | Queued after the bar games fixes |
 | First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | Queued after chase-zoom |
-| Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | Queued after revive |
+| Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | READY b8dd325c (lime pin + dotted route on map and radar); merging, then QA staging look |
 | Sellow: floor shown, buy anything from the phone, an obvious way to buy an apartment | The user put it in this sprint | Worker B | Queued after Swifty tracking |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
