@@ -570,8 +570,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   startOver.ts; at open, also collect keys from registry owners, firms, zoos and housing (a character with
   holdings but no profile is only cleared on next join); firms.release should call onChange so other
   phones update; zoo release keeps ticket/today/yesterday, so a new owner sees the old owner's numbers.
-- **coop.ts flake** (CI run 47468367416): "first call: Nico's intro then the meet brief" failed once and
-  passed on the next run. A candidate for the deterministic mode.
+- **Voiced 'meet' briefs for the gang callers** (the integrator, 2026-12-04): no gang caller (Nico, Lupe,
+  Declan, Danny, Eleni) has lines for the Sit-Down (kind 'meet'), so phones can't offer it until they do.
+- **Red halo streak through lit signal lenses at night** (QA, 2026-12-04, pre-existing): a flat red halo
+  disc shows as a thin horizontal streak from street level.
 - **Tighten the draw guard's triangle limits** (perf agent, 2026-12-04): after street props, eye level draws
   about 2.5 M triangles against limits of 5.2 M (top) and 6.6 M (eye level); the agent offers about 10% over the
   new counts.
