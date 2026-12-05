@@ -5,8 +5,8 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'Your controller stays yours', items: [
-    'Using your controller in another app or window no longer moves, shoots or talks in GRIDLOCK. The game only reads it while its window is in front, and picks it up again as soon as you click back in.',
+  { id: 329, date: '2026-12-04', title: 'Your controller stays yours', items: [
+    'Using your controller in another app or window no longer moves, shoots or talks in GRIDLOCK. The game only reads it while its window is in front, and picks it up again as soon as you come back to it.',
   ] },
   { id: 328, date: '2026-12-04', title: 'Your games, by name', items: [
     'Name your game when you start it. Its name shows in Multiplayer and in everyone\'s list of their games. A game without a name goes by its host\'s.',
