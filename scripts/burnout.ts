@@ -19,6 +19,11 @@ const { onRims: rimmed } = await import('../src/shared/sim/parts');
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
 
+// An empty street: traffic or a passer-by in the car's way bends its heading or stops it, and they
+// don't move the same way twice (random think timers, route planning on wall-clock budgets), so the
+// drives below changed from run to run.
+RULES.carCap = 0;
+RULES.pedCap = 0;
 const room = new Room('BURN', RULES.citySeed);
 room.stop();
 const joined = room.join('Driver', { send: () => {}, close: () => {} });
