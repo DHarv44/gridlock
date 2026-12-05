@@ -17,7 +17,8 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 00. NOW, the user's ask: fixes/far-ground: at eye level the ground beyond the streamed chunks shows
+- **Worker A:** 000. NOW, the user's ask: fixes/blocky-peds: roll the rounded Blender body forms (b8f410ec)
+  back to plain box pieces; straight to main. Then phone-scroll's wheel/touch check. 00. (READY) NOW, the user's ask: fixes/far-ground: at eye level the ground beyond the streamed chunks shows
   the blue sea plane along the horizon; ground must read as ground to the horizon. 0. (done) FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
   on foot while the phone is closed (the mouse works as before #341). Opening the phone shows the cursor until
   it closes, and the arrow keys navigate the phone while it's open (READY 859b33db, merging). 0b. fixes/phone-scroll:
@@ -38,6 +39,8 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   and further out so fast drivers don't see them appear beside or behind; check the server's spawn ring and
   the client's vehicle draw distance. 3. feature/tank-seats (Small): a tank seats six (driver plus five), riders shown, out by the hatches.
 - **Tester:** plays each item when its builder is READY (Medium items in parallel with QA's code read).
+  NEXT, the user's ask: an on-foot combat assessment pass in the chase and first-person views, grenades in depth;
+  a ranked list of problems and fixes to the coordinator.
   Play holds in a visible window.
 - **QA:** code reads for the Medium items; a short look on staging for each Small item after merge.
 - **Performance:** guard fixes/traffic-popin and feature/find-players (draw cost) when READY. Otherwise stand by.
@@ -64,6 +67,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Plan approved with the user's decisions; building |
 | Default radio station setting (Off included) | The user put it in this sprint | Worker A | Queued after the bar games fixes |
 | Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
+| On-foot combat pass, chase and first person (grenades too) | The user asked for it now | Tester (assessment), then a worker | Tester assessing |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 
