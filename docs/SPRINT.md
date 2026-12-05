@@ -56,7 +56,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | READY ea5a1ced: QA code read + perf tick check; after smarter-tests merges, Worker A moves its 3 scripts into the manifest |
 | Source-code link and full changelog history in the menus | The user's asks | Worker B | On main as #335 (99ad91fd). QA must-fix: choosing an update below an open one leaves the highlight on the wrong row (whatsNew.ts:31). Highlight fix on staging (f72afa53, folded into #335); goes to main with the next push |
 | Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | QA CODE OK; the tester plays the parts no script covers (firm, zoo, ranch, crew, cars); Worker B merges staging (dataDir, manifest, durable write) |
-| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | READY 4822670f; perf A/B running |
+| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | Perf A/B PASS (eye level at or below staging; triangles 6.0 M → 2.5 M); merging |
 | rc-2 to main | Milestone 2 | Coordinator | When the items above are on staging and cleared |
 
 ## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)

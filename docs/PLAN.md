@@ -572,6 +572,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   phones update; zoo release keeps ticket/today/yesterday, so a new owner sees the old owner's numbers.
 - **coop.ts flake** (CI run 47468367416): "first call: Nico's intro then the meet brief" failed once and
   passed on the next run. A candidate for the deterministic mode.
+- **Tighten the draw guard's triangle limits** (perf agent, 2026-12-04): after street props, eye level draws
+  about 2.5 M triangles against limits of 5.2 M (top) and 6.6 M (eye level); the agent offers about 10% over the
+  new counts.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
