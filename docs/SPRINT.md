@@ -17,22 +17,8 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 1. fixes/molotov-fire (Small, first): one fire hit per person per pulse, armor takes part, an
-  on-fire cue. 2. feature/grenades (C2, Medium): choose the distance, arc and landing preview, 35-45 degree launch,
-  less wall bounce, friction, thrown from the hand, a real explosion (calls Worker B's eye-level shake), walls block
-  blasts, cooking, HUD count.
-- **Worker B:** 1. feature/combat-feel (C1, Medium): recoil, shake, hit and landing feedback, crosshair, shoulder
-  camera, switch and reload ring, kill-notice capitals, dropped-gun pickup delay.
-- **Worker C (local_83dbc7a8-1419-4801-b61b-c99638c3a107):** 1. feature/fp-weapon (C3, Medium):
-  blocky box weapon per class in first person, sway, kick, reload dip, switch, an arm for throws and melee.
-- **Worker D (local_959b0b8c-0a2f-44ed-a899-59025eb9b0eb):** 1. feature/combat-ai (C4, Medium): enemy bursts, wind-up, sidesteps,
-  cover, two firing at most; aim slows walking; light cover; pad aim help; heavier melee; police fight at 2-3 stars.
-  Details for every slice in PLAN.md O "On-foot combat pass".
-- **Artist:** sprint 3 queue done. Stand by.
-- **Tester, QA, Performance:** stand by (the user's call, 2026-12-05: no QA/test/perf gates; builders self-check).
-- **Integrator:** merge each READY TO MERGE as it arrives, number the changelog, report the sha. When the combat
-  pass is merged and CI is green, the coordinator pushes everything to main and the sprint closes (the user's
-  call: push when sprint 3 is done, then plan sprint 4 with the user).
+- **Sprint 3 is closed (2026-12-05); everything is on main.** Workers A, B, C and D, the artist and the
+  integrator stand by until the user and the coordinator plan sprint 4. Tester, QA and performance stand by.
 
 ## Sprint 3 (started 2026-12-04)
 
@@ -55,13 +41,13 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Done, on main (#354) |
 | Default radio station setting (Off included) | The user put it in this sprint | Artist | Done, on main (#359) |
 | Tanks seat six | The user put it in this sprint | Artist | Done, on main (#355) |
-| On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Workers A-D | In progress: Worker A molotov then grenades, Worker B feel, Worker C first-person gun, Worker D fights |
+| On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Workers A-D | Done, on main (#364 molotov fire, #365 first-person gun, #366 combat feel, #367 grenades, #368 fights; PROTOCOL 53) |
 | Zoom in and out in the chase view | The user put it in this sprint | Worker A | Done, on main (#351) |
 | First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | Done, on main (#352) |
 | Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | Done, on main (#349) |
 | Sellow: floor shown, buy anything from the phone, an obvious way to buy an apartment | The user put it in this sprint | Worker B | Done, on main (#357) |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | Done, on main (#343) |
-| rc-3 to main | Milestone 3 | Coordinator | When the combat pass lands: push everything, then plan sprint 4 with the user |
+| rc-3 to main | Milestone 3 | Coordinator | Done: sprint 3 closed 2026-12-05, everything on main. Sprint 4 is planned with the user |
 
 ## Sprint 2 (closed 2026-12-04: rc-2 on main b50ca8f8)
 
