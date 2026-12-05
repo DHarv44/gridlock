@@ -447,6 +447,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   keeps the 76 px meant for the hidden news card, so Settings is cut and What's new is below the
   fold; at 1280×800 What's new needs a scroll with no hint. Also to decide: the news card is hidden
   below 1100 px wide (and on phones); should it show there?
+  Also (Worker A, 2026-12-04): at 375×812 the figure's head covers the Settings and What's new rows.
 - **Create character is below the window on a laptop** (QA, 2026-12-04, from front-menus): at
   1280×800 the character builder (a new player's first screen) has 752 px of rows in a 532 px
   column, so "Create character" sits below the window with the scrollbar hidden. Possible fix: a
