@@ -22,6 +22,7 @@ const { roverCargo } = await import('../src/server/game/systems/rovers');
 const { damagePed, killPed } = await import('../src/server/game/combat/damage');
 const { bust } = await import('../src/server/game/systems/players');
 const { saveGear } = await import('../src/server/game/items/gearSave');
+const { setTask } = await import('../src/server/game/ai/tasks');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -136,6 +137,30 @@ for (const how of ['killed', 'busted'] as const) {
   if (process.argv.includes('--why')) console.log(how, sent.filter((m) => m.includes('"t":"text"') || m.includes('orderOut')).map((m) => m.slice(0, 160)));
   check(!!robot && fresh !== was && has(item) === held + 1 && !texted('refunded') && told('') && !robot.persistent,
     `${how} with an order out: back on your feet it's still yours, and handed over (${s} s)`);
+}
+
+// Killed in a fight with it nearby: it's knocked down and running off when you die. Back on your
+// feet, it sets off for where you are now all the same; kept running off (the fight goes on) it
+// doesn't give up on you, since that time isn't it failing to get to you; then it hands it over.
+{
+  const robot = another();
+  const was = self();
+  if (robot) { robot.down = 3; setTask(robot, 'flee', was.id, was.body.x, was.body.y); }
+  killPed(w, was, null);
+  let s = 0;
+  for (; s < 30 && self() === was; s++) tick(1);
+  const fresh = self();
+  tick(5); s += 5;
+  const goal = robot?.commute?.entrance;
+  const headed = !!goal && Math.hypot(goal.x - fresh.body.x, goal.y - fresh.body.y) < 3;
+  check(!!robot && fresh !== was && headed && robot.ai?.task === 'wander',
+    `killed in a fight, it knocked down and running off: back on your feet it sets off for you (${goal ? Math.hypot(goal.x - fresh.body.x, goal.y - fresh.body.y).toFixed(1) : 'no goal'} m)`);
+  for (let k = 0; k < 200 && robot && !told(''); k++, s++) { tick(1); setTask(robot, 'flee', fresh.id, fresh.body.x, fresh.body.y); }
+  check(!told(''), `kept running off for 200 s, it doesn't give up on you (${s} s)`);
+  const held = has(item);
+  if (robot) { setTask(robot, 'none'); fresh.body.x = robot.body.x + 1; fresh.body.y = robot.body.y; }
+  for (let k = 0; k < 30 && !told(''); k++) tick(1);
+  check(has(item) === held + 1 && !texted('refunded') && told(''), '...and once it can, it hands it over');
 }
 
 // One that can't get to you (held where it is, as if it had no way through): it gives up after a

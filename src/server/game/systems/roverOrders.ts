@@ -26,15 +26,19 @@ const HAND = 2.2, MOVED = 8, REPLAN = 3, NEAR_DOOR = 80;
 /** How near it's come before it asks you out of your vehicle (m); how long in one at a stretch
  *  before it gives up (s). */
 const ASK = 25, CAR_WAIT = 180;
-/** It gives up and you're refunded: this long after the order however it's going (s), or this long
- *  on foot without getting PROGRESS m nearer you (s) (you moving off starts that over). */
+/** It gives up and you're refunded: this long after the order however it's going (s), or after this
+ *  long free to come for you (s) without getting PROGRESS m nearer (you moving off starts that over;
+ *  time it's fleeing, in a fight or knocked down, or you're dead or in a vehicle, doesn't count). */
 const MAX_ORDER = 600, STUCK = 180, PROGRESS = 5;
 
-/** `placed`: when it was ordered; `best`: the nearest it's come since `bestAt` (s); `car`: since
- *  when you've been in a vehicle (cleared on foot); `asked`: it's asked you out. */
+/** `placed`: when it was ordered; `best`: the nearest it's come, and `stuck` how long (s) it's been
+ *  free to come since; `last`: the last tick it was looked at; `pid`: your ped then (a new one after
+ *  a death or a bust), and `fresh`: you're back with a new one and it's to set off for you whatever
+ *  it's doing; `car`: since when you've been in a vehicle (cleared on foot); `asked`: it's asked you
+ *  out. */
 interface Order {
   robot: number; item: string; price: number; to?: { x: number; y: number }; at: number;
-  placed: number; best: number; bestAt: number; car?: number; asked?: boolean;
+  placed: number; best: number; stuck: number; last: number; pid: number; fresh?: boolean; car?: number; asked?: boolean;
 }
 /** Each world's orders, by who placed them: the player, not their ped, so an order follows them
  *  through a death or a bust (respawning gives them a new ped). */
@@ -89,7 +93,7 @@ export function orderRover(w: World, pl: Player, id: string): string | null {
   pl.cash -= fromCash;
   pl.bank -= price - fromCash;
   w.notify('money', `${shop.app} · ${spec.name} · -$${price}`, pl);
-  ordersOf(w).set(pl, { robot: robot.id, item: id, price, at: -REPLAN, placed: w.time, best: Infinity, bestAt: w.time });
+  ordersOf(w).set(pl, { robot: robot.id, item: id, price, at: -REPLAN, placed: w.time, best: Infinity, stuck: 0, last: w.time, pid: pl.pid });
   textTo(pl, shop.app, shop.placed.replace('{item}', nameOf(id)).replace('{robot}', robot.npcName ?? 'a robot'));
   tellApp(pl, robot.npcName ?? 'a robot');
   return null;
@@ -117,9 +121,11 @@ export function runOrders(w: World): void {
     const robot = w.peds.get(o.robot);
     // (Gone without leaving properly: a leaving player's refunded on the way out, cancelOrder.)
     if (w.players.get(pl.id) !== pl) { book.delete(pl); letGo(w, robot); continue; }
+    const dt = w.time - o.last;
+    o.last = w.time;
     // Out too long, or getting no nearer (it can't find its way to you, or you're in a cell): it
     // gives up, as if it were lost.
-    const gaveUp = w.time - o.placed >= MAX_ORDER || w.time - o.bestAt >= STUCK;
+    const gaveUp = w.time - o.placed >= MAX_ORDER || o.stuck >= STUCK;
     if (gaveUp || !robot || robot.dead || roverOpen(robot) || roverCargo(robot) !== o.item) {
       // Broken open by whoever ordered it: it's theirs already (out of its lid), so no refund.
       const own = !!robot && roverOpen(robot) && roverOpenedBy(robot) === pl.pid;
@@ -130,7 +136,11 @@ export function runOrders(w: World): void {
     }
     // Their ped as it is now (a death or a bust gives them a new one).
     const you = w.peds.get(pl.pid);
-    if (!you || you.dead || robot.down > 0) continue;
+    if (!you || you.dead) continue;
+    // Back from a death or a bust (a new ped, likely across town): it sets off for you afresh,
+    // whatever the fight left it doing, and how near it's come counts from here.
+    if (o.pid !== pl.pid) { o.pid = pl.pid; o.fresh = true; o.best = Infinity; o.stuck = 0; }
+    if (robot.down > 0) continue;
     const at = w.pedPos(you), d = dist(at.x, at.y, robot.body.x, robot.body.y);
     if (d < HAND && !you.vehicle) { handOver(w, pl, robot, o); close(w, pl, undefined); continue; }
     // In a vehicle it can't hand over: once it's caught up it asks you out, and after long enough
@@ -145,14 +155,17 @@ export function runOrders(w: World): void {
         continue;
       }
       // (The wait in a vehicle has its own limit: getting nearer counts from when you're out.)
-      o.best = d; o.bestAt = w.time;
+      o.best = d; o.stuck = 0;
     } else delete o.car;
-    if (d < o.best - PROGRESS) { o.best = d; o.bestAt = w.time; }
     const busy = robot.ai?.task === 'flee' || robot.ai?.task === 'chat' || robot.ai?.task === 'attack';
+    if (d < o.best - PROGRESS) { o.best = d; o.stuck = 0; }
+    else if (!busy && !you.vehicle) o.stuck += dt;
     const youMoved = !o.to || dist(o.to.x, o.to.y, at.x, at.y) > MOVED;
-    if (!busy && (youMoved || robot.ai?.task !== 'wander' || !robot.commute) && w.time - o.at >= REPLAN) {
+    const due = (youMoved || robot.ai?.task !== 'wander' || !robot.commute) && w.time - o.at >= REPLAN;
+    if (o.fresh || (!busy && due)) {
       // Somewhere new to get to: how near it's come counts from here.
-      if (youMoved) { o.best = d; o.bestAt = w.time; }
+      if (youMoved) { o.best = d; o.stuck = 0; }
+      delete o.fresh;
       o.to = { x: at.x, y: at.y };
       o.at = w.time;
       steer(w, robot, o.to);
