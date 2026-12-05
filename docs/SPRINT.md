@@ -53,7 +53,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 
 | Item | Why it's in the sprint | Owner | State |
 |---|---|---|---|
-| Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | Started |
+| Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | In test: 7fbfb4cd READY; tester, QA code read and perf guard in parallel |
 | Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | Started |
 | Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | Queued after the camps |
 | Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | Started |
@@ -61,7 +61,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
 | Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | Queued after finding players |
 | Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Queued after the minimap (plan first) |
-| A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | Queued (check first) |
+| A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | Real; fixed (6b57a816), merging; a new inventory check covers it |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 
 ## Sprint 2 (closed 2026-12-04: rc-2 on main b50ca8f8)
