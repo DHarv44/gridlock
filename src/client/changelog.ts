@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Zoom the chase camera', items: [
+    'In the third-person chase view, the mouse wheel moves the camera in closer or further back, on foot and in a vehicle. On a controller, hold the View button and push the right stick up or down. In the chase view the wheel no longer switches weapons; use the number keys or Z and X instead.',
+    'Where you leave it is kept on this device, and Settings has a Chase camera distance row to set it. While your phone is open, the wheel scrolls the phone instead.',
+  ] },
   { id: 345, date: '2026-12-04', title: 'Long phone lists scroll', items: [
     'On the phone, the arrow keys and the pad keep the row you\'re on in sight as you go down a long list, like Sellow\'s listings. A long message scrolls with up and down.',
     'Every app opens at the top of its list, and a Sellow listing opens at the top of its page.',

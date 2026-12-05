@@ -3,6 +3,7 @@
 // triggers are read by Steering straight from `pad`.
 import { BTN } from '../../shared/protocol';
 import { type Action, ACTIONS, Bindings } from './controls';
+import { zoomStick, zoomWheel } from './chaseZoom';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
 import { PadLook } from './padLook';
 import { assistEveryView } from './steerAssist';
@@ -53,6 +54,13 @@ export class Input {
   /** Set by the game: the phone is open on foot. The mouse is let go and shows, in every view, so
    *  the phone can be clicked; clicks on the game do nothing and the mouse doesn't turn you. */
   wantsCursor: () => boolean = () => false;
+  /** Set by the game: the view is the chase view, which the wheel zooms (game/chaseZoom.ts). */
+  chaseView: () => boolean = () => false;
+  /** Set by the game: a wheel turn (px) the open phone takes and scrolls by; true if it did. */
+  phoneWheel: (dy: number) => boolean = () => false;
+  /** The View button held in the chase view, and whether the right stick zoomed while it was. */
+  private viewHeld = false;
+  private viewZoomed = false;
   /** The mouse was let go for the phone last frame (syncPointer). */
   private freed = false;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
@@ -131,7 +139,13 @@ export class Input {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.lock = canvas;
     canvas.addEventListener('wheel', (e) => {
-      if (this.enabled) this.edges |= e.deltaY > 0 ? BTN.next : BTN.prev;
+      if (!this.enabled) return;
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; // lines (Firefox) as pixels
+      // The phone open: the wheel scrolls it, never the camera. The chase view: it zooms. Else the
+      // next or previous weapon.
+      if (this.phoneWheel(dy)) return;
+      if (this.chaseView()) { zoomWheel(dy); return; }
+      this.edges |= dy > 0 ? BTN.next : BTN.prev;
     }, { passive: true });
   }
 
@@ -266,6 +280,7 @@ export class Input {
     if (pad.pressed('menu')) { this.onUi('menu'); return; }
     if (pad.pressed('inventory')) { this.onUi('inventory'); return; }
     if (navMode) {
+      this.viewHeld = false;
       for (const [b, c] of NAV) if (pad.rawPressed(b)) this.onNav(c);
       // Holding the stick or D-pad scrolls through the list after a short delay.
       const dir = ly < -0.6 || pad.rawHeld(PAD.up) ? 'up' : ly > 0.6 || pad.rawHeld(PAD.down) ? 'down' : null;
@@ -285,10 +300,16 @@ export class Input {
     if (pad.pressed('map')) this.onUi('map');
     if (this.inVehicle && pad.pressed('radio')) this.onUi('radio');
     if (pad.pressed('phone')) this.onUi('phone');
-    if (pad.pressed('view')) this.onUi('view');
+    // In the chase view the View button goes on letting it go: held, the right stick up and down
+    // zooms instead (game/chaseZoom.ts), and then letting go keeps the view.
+    if (pad.pressed('view')) { if (this.chaseView()) { this.viewHeld = true; this.viewZoomed = false; } else this.onUi('view'); }
+    if (this.viewHeld) {
+      if (!pad.held('view')) { this.viewHeld = false; if (!this.viewZoomed) this.onUi('view'); }
+      else if (Math.abs(pad.ry) > 0.2) { this.viewZoomed = true; zoomStick(pad.ry, dt); }
+    }
     // First person (and the chase view): the right stick turns your head, every frame; in a
     // vehicle's seat too (game/carEye.ts).
-    if (this.fp && this.enabled) {
+    if (this.fp && this.enabled && !this.viewHeld) {
       const [dx, dy] = this.padLook.step(dt, pad.rx, pad.ry, this.scoped);
       if (dx || dy) this.turnHead(dx, dy);
     }

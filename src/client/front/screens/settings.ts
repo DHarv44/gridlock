@@ -5,6 +5,7 @@ import { QUALITY_KEY } from '../../game/quality';
 import { PERFORMANCE_KEY } from '../../hud/performancePanel';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../../game/steerAssist';
 import { compassPrefs, compassRows } from '../../game/compassSettings';
+import { CHASE_ZOOM_ABOUT, chaseZoomLabel, stepChaseZoom } from '../../game/chaseZoom';
 import { card, type Front } from '../context';
 import type { Row, Screen } from '../menu';
 import { controllerScreen, keyboardScreen } from './controls';
@@ -62,6 +63,10 @@ export function settingsScreen(f: Front): Screen {
           label: 'Steer assist in every view', value: () => (assistAll ? 'On' : 'Off'),
           step: () => setAssistEveryView(!assistAll),
           detail: () => card('Steer assist in every view', [STEER_ASSIST_ABOUT]),
+        },
+        {
+          label: 'Chase camera distance', value: chaseZoomLabel,
+          step: stepChaseZoom, detail: () => card('Chase camera distance', [CHASE_ZOOM_ABOUT]),
         },
         // The compass bar, and what sits on it (game/compassSettings.ts).
         ...compassRows().filter((r) => r.kind === null || compassPrefs().on).map((r, i): Row => ({

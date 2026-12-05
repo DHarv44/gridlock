@@ -311,6 +311,9 @@ export class Game {
     // where they're the game's keys; in a vehicle they stay the game's. The mouse is let go for it.
     this.phone.gameKey = (code) => (this.input.inVehicle || !PHONE_KEYS.has(code)) && this.input.bindings.actionsFor(code).length > 0;
     this.input.wantsCursor = () => this.phone.isOpen && !this.input.inVehicle;
+    // The wheel zooms the chase view (game/chaseZoom.ts), but while the phone's open it scrolls that.
+    this.input.chaseView = () => this.viewMode === 'chase';
+    this.input.phoneWheel = (dy) => this.phone.wheel(dy);
     this.phone.ring = () => this.sound.tune('ringtone');
     this.phone.textTone = () => this.sound.tune('text');
     this.phone.onText = (from) => this.hud.notify(`New message from ${from}`, 'info');

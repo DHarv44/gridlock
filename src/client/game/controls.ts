@@ -98,7 +98,7 @@ export function keyName(code: string): string {
 /** Inputs every layout has, not rebindable: what they do, by group. */
 export const FIXED_KEYS: { group: string; input: string; use: string }[] = [
   { group: 'Weapons', input: '1–9, 0', use: 'Pick a weapon (your inventory\'s slots)' },
-  { group: 'Weapons', input: 'Mouse wheel', use: 'Switch weapon' },
+  { group: 'Weapons', input: 'Mouse wheel', use: 'Switch weapon (in the chase view: zoom in and out; phone open: scroll it)' },
   { group: 'Weapons', input: 'Mouse', use: 'Point (in a vehicle, always; on foot, with Aim held)' },
   { group: 'General', input: 'Arrow keys, Enter, Backspace', use: 'Phone open, on foot: move through it, choose, go back' },
   { group: 'General', input: 'Left click', use: 'Inspect what you click (when not aiming)' },
