@@ -480,6 +480,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   stepping out and back in the robot doesn't text again before the 180 s refund; the 180 s in a
   vehicle starts while the robot is still far away, so a player driving to meet it may be refunded
   first (start it within 25 m instead).
+- **Server safety net follow-ups** (QA, 2026-12-04, from server-safety-net): a player whose own
+  position becomes NaN stays stuck and the same system fails every tick (put them back at their last
+  good spot or a spawn); during the 8 s of shutting down after a crash the lobby still accepts joins
+  and can reopen a room (a `closing` flag answering "The server is restarting"); no script checks
+  that a crash really saves every game first (a server-edges case for it).
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
