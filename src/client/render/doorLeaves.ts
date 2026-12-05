@@ -1,8 +1,10 @@
 // The doors (world/doors.ts) drawn round you, swinging as world/doorState.ts says: open quickly as
-// someone walks into one (away from them), shut more slowly after, settling on the latch. Their
-// sounds are recordings (audio/sound.ts door_*): the latch going as one opens, the leaf meeting
-// the frame as it shuts, a locked one rattling in its frame when a player tries it.
+// someone walks into one (away from them; a street door always inward), shut more slowly after,
+// settling on the latch. Their sounds are recordings (audio/sound.ts door_*): the latch going as
+// one opens, the leaf meeting the frame as it shuts, a locked one rattling in its frame when a
+// player tries it.
 import * as THREE from 'three';
+import type { Rect } from '../../shared/math';
 import type { City } from '../../shared/world/cityTypes';
 import type { Door } from '../../shared/world/doors';
 import { DoorWorld } from '../../shared/world/doorState';
@@ -15,8 +17,9 @@ import { leaf, lookOf, paintOf } from './doorStyle';
 const NEAR = 40, OPEN = Math.PI * 0.53, OPEN_RATE = 9, SHUT_RATE = 4.2, RATTLE = 0.35;
 const WALL = '#e8e4da';
 
-/** `t` how far open (0..1) and `v` how fast it's going; `side` the way it last swung. */
-interface Drawn { d: Door; root: THREE.Group; leaves: THREE.Group[]; t: number; v: number; shake: number; side: number }
+/** `t` how far open (0..1) and `v` how fast it's going; `side` the way it last swung. `inside`: for a
+ *  door in the building's outer wall (the street door), the way in (±1 along n), else 0. */
+interface Drawn { d: Door; root: THREE.Group; leaves: THREE.Group[]; t: number; v: number; shake: number; side: number; inside: number }
 
 export interface DoorSounds { play(voice: string, x: number | null, y: number | null): void }
 
@@ -44,7 +47,9 @@ export class DoorLeaves {
       leaves.push(pivot);
     }
     this.scene.add(root);
-    const out: Drawn = { d, root, leaves, t: this.doors.swing[d.id] ? 1 : 0, v: 0, shake: 0, side: this.doors.swing[d.id] || 1 };
+    const inside = outerWall(d, i.room);
+    const out: Drawn = { d, root, leaves, t: this.doors.swing[d.id] ? 1 : 0, v: 0, shake: 0, side: 1, inside };
+    out.side = this.way(out) || inside || 1;
     this.pose(out);
     return out;
   }
@@ -77,7 +82,7 @@ export class DoorLeaves {
       o.root.visible = false;
       // Off out of sight it just takes up the state it's in.
       o.t = this.doors.swing[id] ? 1 : 0; o.v = 0;
-      if (this.doors.swing[id]) o.side = this.doors.swing[id];
+      if (this.doors.swing[id]) o.side = this.way(o);
     }
     // A player walked into a locked door (world/doorState.ts): it rattles in its frame.
     const r = this.doors.rattled;
@@ -117,8 +122,16 @@ export class DoorLeaves {
     return hit >= 0;
   }
 
+  /** The way an open door swings (0 shut): the way the walker pushed it (world/doorState.ts), but a
+   *  door in the outer wall always opens into the building. The street side is a solid wall with the
+   *  door painted on (render/buildingStreetFloor.ts), so a leaf swung out would come through it. */
+  private way(o: Drawn): number {
+    const s = this.doors.swing[o.d.id];
+    return s && o.inside ? o.inside : s;
+  }
+
   private step(o: Drawn, dt: number): void {
-    const swing = this.doors.swing[o.d.id], open = swing !== 0, target = open ? 1 : 0, was = o.t;
+    const swing = this.way(o), open = swing !== 0, target = open ? 1 : 0, was = o.t;
     if (open && was === 0) this.sound.play('door_open', o.d.x, o.d.y);
     // Swung back the other way before it had shut: it goes through shut to the other side.
     if (open && swing !== o.side) { if (o.t > 0.05) { o.t = -o.t; o.v = -o.v; } o.side = swing; }
@@ -134,4 +147,13 @@ export class DoorLeaves {
     o.shake = Math.max(0, o.shake - dt);
     this.pose(o);
   }
+}
+
+/** A street-floor door with the room on one side only: the way in (±1 along n). Otherwise 0. */
+function outerWall(d: Door, room: Rect): number {
+  if (d.f !== 0 || d.roof) return 0;
+  const nx = -d.uy, ny = d.ux, k = Math.max(0.6, d.thick);
+  const at = (s: number) => d.x + nx * k * s > room.x0 && d.x + nx * k * s < room.x1 && d.y + ny * k * s > room.y0 && d.y + ny * k * s < room.y1;
+  const plus = at(1), minus = at(-1);
+  return plus === minus ? 0 : plus ? 1 : -1;
 }
