@@ -44,8 +44,10 @@ export function pedSpawn(w: World, cx: number, cy: number, minD: number, maxD: n
   return null;
 }
 
-/** A lane position on a road segment, heading toward (towardX, towardY) when given. */
-export function laneSpawn(w: World, cx: number, cy: number, minD: number, maxD: number, toward?: { x: number; y: number }): Spot | null {
+/** A lane position on a road segment, heading toward (towardX, towardY) when given; at least `away`
+ *  (m) from every player (out of their sight too, past 30 m). */
+export function laneSpawn(w: World, cx: number, cy: number, minD: number, maxD: number, toward?: { x: number; y: number },
+  away = minD * 0.85): Spot | null {
   for (let k = 0; k < 10; k++) {
     const a = w.rng.next() * Math.PI * 2, d = w.rng.range(minD, maxD);
     const px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d;
@@ -60,7 +62,7 @@ export function laneSpawn(w: World, cx: number, cy: number, minD: number, maxD: 
     const lane = seg.lanes > 1 && w.rng.chance(0.5) ? 1 : 0;
     const hx = seg.axis === 'h' ? dir : 0, hy = seg.axis === 'v' ? dir : 0;
     const x = bx - hy * (lane + 0.5) * LANE_W, y = by + hx * (lane + 0.5) * LANE_W;
-    if (!farFromPlayers(w, x, y, minD * 0.85) || w.map.isWater(x, y)) continue;
+    if (!farFromPlayers(w, x, y, away) || w.map.isWater(x, y)) continue;
     let blocked = false;
     w.vehiclesNear(x, y, 11, () => { blocked = true; });
     if (blocked) continue;

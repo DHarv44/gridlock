@@ -480,12 +480,14 @@ export class VehicleRegistry {
     this.live.set(v.vin, v);
     return v;
   }
-  update(): void {
+  /** `wants`: whether a car left at (x, y) is shown now (population.ts: round the players and ahead
+   *  of a fast one, and down the street they see). */
+  update(wants = (x: number, y: number) => this.w.nearestPlayerDist2(x, y) < RULES.spawnRadius[1] ** 2): void {
     const owners = new Map([...this.w.players.values()].map(pl => ['player:' + pl.ownerKey, pl.id]));
     for (const r of this.records.values()) {
       const v = this.live.get(r.vin);
       if (v && r.owner.startsWith('player:')) v.owner = owners.get(r.owner) ?? 0;
-      if (!r.stored && !r.slot && !v && this.w.nearestPlayerDist2(r.at.x, r.at.y) < RULES.spawnRadius[1] ** 2) this.showIfClear(r);
+      if (!r.stored && !r.slot && !v && wants(r.at.x, r.at.y)) this.showIfClear(r);
     }
     for (const p of this.w.peds.values()) this.checkSpot(p);
   }
