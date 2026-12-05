@@ -5,7 +5,7 @@ import { flies, floats, onRails } from '../../../shared/sim/kinds';
 import { busEnter, busLeave } from './buses';
 import { stationEnter, trainLeave } from './trains';
 import { BTN, EDGE_BUTTONS, type InputMsg, Mode, type S2C } from '../../../shared/protocol';
-import { SPRINT, stepVehicle, wearOf } from '../../../shared/sim/physics';
+import { footPace, stepVehicle, wearOf } from '../../../shared/sim/physics';
 import { damagePed, killPed, wallCrash } from '../combat/damage';
 import { climbStairs } from './lifts';
 import { callMount, canGallop } from './mounts';
@@ -99,6 +99,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   const [, mx, my, throttle, steer, aim, btn, wish] = inp;
   p.aim = aim;
   p.aimHeld = (btn & BTN.aim) !== 0;
+  p.steady = (btn & BTN.steady) !== 0;
   p.trigger = (btn & BTN.fire) !== 0;
   pl.actHeld = (btn & BTN.act) !== 0;
   // The action key: a door in front of you on foot (systems/doorways.ts), else in or out of a car;
@@ -144,7 +145,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     // GTA2 jump: a short hop at running speed; cars pass under you while airborne.
     p.jumpT = Math.max(0, p.jumpT - dt);
     if (btn & BTN.jump && p.jumpT === 0 && p.down <= 0) p.jumpT = JUMP_TIME;
-    stepPedBody(w, p, dt, p.spec.runSpeed * (btn & BTN.sprint ? SPRINT : 1));
+    stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady));
     p.body.angle = aim;
   }
   tickWeapon(p, dt);

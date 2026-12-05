@@ -2,7 +2,7 @@
 // (systems/contacts.ts); the client's prediction of its own car or ped (client/game/predict.ts) uses
 // `blockBy` to stop at other vehicles where they're drawn, instead of driving or walking into them
 // and being pulled back out by the server a moment later.
-import { obbVsCircle } from '../world/collision';
+import { obbVsCircle, rayAabb } from '../world/collision';
 import { contactImpulse, impactYaw } from './impact';
 import type { Body } from './physics';
 
@@ -10,6 +10,14 @@ import type { Body } from './physics';
  *  `vx`/`vy`/`heft`: how it's moving and its weight, for a bump (the client's obstacles). */
 export interface Obb { x: number; y: number; angle: number; hl: number; hw: number; id?: number; vx?: number; vy?: number; heft?: Heft }
 export interface Hit { nx: number; ny: number; depth: number }
+
+/** How far (0..1) along the segment (x0, y0) + (dx, dy) it first meets box `o`, or null. */
+export function rayObb(x0: number, y0: number, dx: number, dy: number, o: Obb): number | null {
+  const c = Math.cos(o.angle), s = Math.sin(o.angle);
+  const lx = (x0 - o.x) * c + (y0 - o.y) * s, ly = -(x0 - o.x) * s + (y0 - o.y) * c;
+  const h = rayAabb(lx, ly, dx * c + dy * s, -dx * s + dy * c, { x0: -o.hl, y0: -o.hw, x1: o.hl, y1: o.hw, h: 0 });
+  return h ? h.t : null;
+}
 
 /** Boolean separating-axis test for clearance checks that do not need a contact normal. */
 export function boxesOverlap(a: Obb, b: Obb): boolean {

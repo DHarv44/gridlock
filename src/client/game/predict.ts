@@ -1,7 +1,7 @@
 // Client-side prediction of the local avatar (on foot or driving) with server reconciliation.
 import { PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
-import { type Body, type Controls, copyBody, DT, emptyControls, newBody, PED_RADIUS, SPRINT, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
+import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
 import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
 import { flies, floats } from '../../shared/sim/kinds';
@@ -102,7 +102,7 @@ export class Predictor {
       this.trailer = spec.trailer ? stepTrailer(b, spec, this.trailer, DT) : b.angle;
     } else {
       const ox = b.x, oy = b.y;
-      stepFoot(b, c, PEDS[PLAYER_ARCHETYPE].runSpeed * (c.sprint ? SPRINT : 1), DT, this.world, false);
+      stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0), DT, this.world, false);
       blockBy(b, { r: PED_RADIUS }, this.obstacles);
       if (this.map.isWater(b.x, b.y) && !this.map.isWater(ox, oy)) { b.x = ox; b.y = oy; b.vx = 0; b.vy = 0; }
     }

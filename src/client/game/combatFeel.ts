@@ -73,8 +73,9 @@ export class CombatFeel {
   }
 
   /** Every frame: `me` where you are; `facing` the eye-level view's way, or null from above;
-   *  `speed` how fast you're moving. Returns whether a weapon's out (not fists) and a gun at that. */
-  frame(dt: number, you: YouState | null, me: { x: number; y: number } | null, facing: number | null, speed: number): { weapon: boolean; gun: boolean } {
+   *  `speed` how fast you're moving; `steady` aiming at eye level. Returns whether a weapon's out
+   *  (not fists) and a gun at that. */
+  frame(dt: number, you: YouState | null, me: { x: number; y: number } | null, facing: number | null, speed: number, steady = false): { weapon: boolean; gun: boolean } {
     if (me) { this.me.x = me.x; this.me.y = me.y; eyeKick.at.x = me.x; eyeKick.at.y = me.y; }
     bloomCool(this.bloom, dt);
     this.hurt.update(dt, me, facing);
@@ -83,7 +84,7 @@ export class CombatFeel {
     const spec = weapon ? gunStats(held![0], held!.slice(4)) : null;
     const gun = !!spec && spec.kind !== 'melee';
     if (spec && gun) {
-      this.crosshair.spread(spec.kind === 'hitscan' ? spec.spread * bloomSpread(this.bloom, speed, RUN) : spec.spread);
+      this.crosshair.spread(spec.kind === 'hitscan' ? spec.spread * bloomSpread(this.bloom, speed, RUN, steady) : spec.spread);
       this.crosshair.reloading(you!.rl > 0 && spec.reload > 0 ? 1 - you!.rl / spec.reload : -1);
     } else this.crosshair.reloading(-1);
     this.took(you, facing);

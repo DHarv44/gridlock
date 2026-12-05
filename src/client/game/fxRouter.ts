@@ -7,10 +7,15 @@ import type { ChaseCamera } from '../render/camera';
 import type { Effects } from '../render/effects';
 import { eyeKick } from '../render/eyeKick';
 import type { CombatFeel } from './combatFeel';
+import { meleeHit } from './meleeHit';
 
 /** How peds' bodies answer melee (render/worldView.ts): an arm swinging, flinching from a blow
  *  landing from (x, y), a boot stamping. */
-export interface MeleeMoves { swing(pid: number): void; flinch(pid: number, x: number, y: number): void; stomp(pid: number): void }
+export interface MeleeMoves {
+  swing(pid: number): void; flinch(pid: number, x: number, y: number, strength?: number): void; stomp(pid: number): void;
+  /** A hit pause: the body holds its pose `s` seconds. */
+  hold(pid: number, s: number): void;
+}
 
 /** `moves`: the bodies' melee animations; `myPid`: your own ped, whose blows landing (and blows
  *  landing on you) shake the camera. */
@@ -55,19 +60,25 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
       case FX.Splash: fx.splash(e[1], e[2]); sound.play('splash', e[1], e[2]); break;
       case FX.Spark: fx.spark(e[1], e[2]); sound.play('crash', e[1], e[2]); break;
       case FX.Rain: fx.rain(e[1], e[2], e[3], e[4] / 100, e[5], e[6]); break;
-      case FX.Hit: case FX.Stomp: {
-        // A blow landing: its thud where it lands, the one hit rocked away from it (a stomp: the
-        // boot coming down), and a jolt for you if you threw it or took it.
-        const [, by, on, wi] = e;
-        const victim = store.all.get(on), from = store.all.get(by);
+      case FX.Hit: {
+        // A blow landing (game/meleeHit.ts): a thud, a flash, a flinch, a hit pause.
+        const [, by, on, wi, finisher] = e;
+        const victim = store.all.get(on);
         if (!victim) break;
-        const stomp = e[0] === FX.Stomp, w = WEAPONS[wi];
-        sound.play(stomp ? 'stomp' : w?.hitSound ?? w?.sound ?? 'punch', victim.x, victim.y);
-        fx.impact(victim.x, victim.y, stomp ? 0.35 : 1.35);
-        if (stomp) moves?.stomp(by);
-        else if (from) moves?.flinch(on, from.x, from.y);
-        if (on === myPid) cam.addShake(stomp ? 0.45 : 0.35);
-        else if (by === myPid) { cam.addShake(stomp ? 0.28 : 0.2); eyeKick.shake(stomp ? 0.3 : 0.22); }
+        meleeHit(victim, store.all.get(by), by, on, wi, !!finisher, fx, sound, cam, moves, myPid);
+        feel?.blow(by, on); // the crosshair's tick, and who's fighting you (game/combatFeel.ts)
+        break;
+      }
+      case FX.Stomp: {
+        // The boot coming down: its thud, a puff off the ground, and a jolt for you if it's yours.
+        const [, by, on] = e;
+        const victim = store.all.get(on);
+        if (!victim) break;
+        sound.play('stomp', victim.x, victim.y);
+        fx.impact(victim.x, victim.y, 0.35);
+        moves?.stomp(by);
+        if (on === myPid) cam.addShake(0.45);
+        else if (by === myPid) { cam.addShake(0.28); eyeKick.shake(0.3); }
         feel?.blow(by, on);
         break;
       }

@@ -14,11 +14,12 @@ import { reachDist } from './doors';
 import { soldierHostile } from './soldiers';
 import { route } from '../systems/lifts';
 import { getUp } from '../systems/revive';
+import { gunfight } from './combat';
 
 export function setTask(p: Ped, task: TaskName, target = 0, tx = 0, ty = 0): void {
   const ai = p.ai!;
   resetFootRoute(p);
-  ai.task = task; ai.t = 0; ai.target = target; ai.tx = tx; ai.ty = ty; ai.workT = 0;
+  ai.task = task; ai.t = 0; ai.target = target; ai.tx = tx; ai.ty = ty; ai.workT = 0; ai.fight = undefined;
   if (task !== 'wander') ai.crossing = 'none';
 }
 
@@ -175,6 +176,8 @@ export function attack(w: World, p: Ped, dt: number): boolean {
   if (!t || t.dead || (t.player && t.player.mode >= Mode.Dead)) { p.trigger = false; return true; }
   // Soldiers stand down once a player is off the base, not wanted enough and not fighting them.
   if (p.spec.behaviour === 'military' && !soldierHostile(w, p, t)) { p.trigger = false; return true; }
+  // The police stop once a player's no longer wanted.
+  if (p.spec.behaviour === 'police' && t.player && t.player.wanted === 0) { p.trigger = false; return true; }
   armBest(p);
   const pos = w.pedPos(t);
   // On another floor: as far as the way round through the building, and out of sight.
@@ -196,40 +199,17 @@ export function attack(w: World, p: Ped, dt: number): boolean {
     return false;
   }
   ai.workT = 0;
+  // A gun: bursts, cover and turns at firing (ai/combat.ts).
+  if (!toDoor && spec.kind !== 'melee') { gunfight(w, p, t, pos, d, los, range, spec, dt); return false; }
   if (d > range || !los) {
     moveToward(w, p, pos.x, pos.y, p.spec.runSpeed, dt);
-    p.aim = want;
-    p.trigger = los && spec.kind !== 'melee' && d < spec.range && w.rng.chance(0.5) ? !p.triggerPrev || spec.auto : false;
+    p.aim = want; p.trigger = false;
     return false;
   }
   stop(p);
   p.aim = p.aim + angleDiff(p.aim, want) * Math.min(1, dt * 10);
   const aligned = Math.abs(angleDiff(p.aim, want)) < 0.2;
   p.trigger = aligned && (spec.auto || !p.triggerPrev);
-  return false;
-}
-
-export function arrest(w: World, p: Ped, dt: number): boolean {
-  const ai = p.ai!;
-  const t = w.peds.get(ai.target);
-  const pl = t?.player;
-  if (!t || !pl || t.dead || pl.wanted === 0 || pl.mode >= Mode.Dead) return true;
-  const pos = w.pedPos(t);
-  const { d, sameFloor } = reachDist(p.body.x, p.body.y, pos.x, pos.y);
-  p.trigger = false;
-  if (d > 100) return true;
-  const reach = t.vehicle ? (w.vehicles.get(t.vehicle)?.spec.width ?? 2) / 2 + 1.6 : 1.5;
-  if (d > reach || !sameFloor || w.statics.raycast(p.body.x, p.body.y, pos.x, pos.y, 1.2)) { moveToward(w, p, pos.x, pos.y, p.spec.runSpeed, dt); return false; }
-  stop(p);
-  p.aim = Math.atan2(pos.y - p.body.y, pos.x - p.body.x);
-  const tv = t.vehicle ? w.vehicles.get(t.vehicle) : undefined;
-  const slow = tv ? stopped(tv) : Math.hypot(t.body.vx, t.body.vy) < 2.6;
-  if (!slow) { ai.workT = 0; return false; }
-  // At the door of a car that's stopped: drag them out onto the road (ai/dragOut.ts), then cuff
-  // them there. One they can't be got out of: wait them out.
-  const car = draggable(w, t);
-  if (car) { dragOut(w, p, t, car, dt); return false; }
-  pl.bustT += dt * 2; // decays at 1x in the player system
   return false;
 }
 

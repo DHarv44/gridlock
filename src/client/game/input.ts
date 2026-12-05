@@ -6,6 +6,7 @@ import { type Action, ACTIONS, Bindings } from './controls';
 import { CHASE_ZOOM, type CameraZoom } from './cameraZoom';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
 import { PadLook } from './padLook';
+import { type FindTarget, PadAim } from './padAim';
 import { assistEveryView } from './steerAssist';
 import { fromTouch, type TouchControls } from './touch';
 import { lookUpDown, mouseLook, padLookScale } from './viewSettings';
@@ -262,6 +263,9 @@ export class Input {
   /** Sprint on a stick click: clicked, you run until the left stick's let go (or clicked again). */
   private padRun = false;
   private padLook = new PadLook();
+  private padAim = new PadAim();
+  /** Who's near the crosshair, for the controller's aim help (set by the game: game/aimAssist.ts). */
+  findTarget: FindTarget | null = null;
 
   /** Polls the controller once per frame: buttons become actions (or menu navigation). */
   /** `callMode`: a call is ringing. The phone takes the D-pad, A and B to pick Answer or Decline
@@ -318,7 +322,12 @@ export class Input {
     // vehicle's seat too (game/carEye.ts).
     if (this.fp && this.enabled && !this.viewHeld) {
       const [dx, dy] = this.padLook.step(dt, pad.rx, pad.ry, this.scoped), k = padLookScale(this.scoped);
-      if (dx || dy) this.turnHead(dx * k, dy * k * lookUpDown());
+      // Aim help on foot, aiming or firing: slower over someone, a gentle snap as Aim comes up
+      // (game/padAim.ts).
+      const helped = pad.active && !this.inVehicle && !!this.findTarget && (this.scoped || this.held('fire'));
+      const help = this.padAim.step(this.fpYaw, helped && this.scoped, helped ? this.findTarget : null);
+      this.fpYaw += help.snap;
+      if (dx || dy) this.turnHead(dx * k * help.slow, dy * k * help.slow * lookUpDown());
     }
     const click = pad.buttonFor('sprint');
     if (click !== 10 && click !== 11 || !this.enabled || this.inVehicle || Math.hypot(pad.lx, pad.ly) < 0.25) this.padRun = false;
@@ -375,6 +384,7 @@ export class Input {
     if (this.held('descend')) b |= BTN.down;
     if (this.held('action')) b |= BTN.act; // held over a downed player: getting them up (systems/revive.ts)
     if (this.aimingNow && this.enabled) b |= BTN.aim;
+    if (this.fp && this.scoped) b |= BTN.steady; // aiming at eye level: a slower walk, a steadier gun
     if (!this.fp || assistEveryView()) b |= BTN.assist;
     this.mouseFireTap = false;
     this.pressed.clear();

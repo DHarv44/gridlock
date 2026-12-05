@@ -405,13 +405,19 @@ export class WorldView {
     if (v) { v.swingT = SWING_TIME; v.swingSide = -(v.swingSide ?? 1); }
   }
 
-  /** A blow landed on `pid` from (x, y): they flinch away from it. */
-  flinch(pid: number, x: number, y: number): void {
+  /** A blow landed on `pid` from (x, y): they flinch away from it, `strength` times a punch's. */
+  flinch(pid: number, x: number, y: number, strength = 1): void {
     const v = this.peds.get(pid);
     if (!v) return;
     // The way the blow travels, in their own frame (they face +x, turned by -angle about y).
     const r = Math.atan2(v.root.position.z - y, v.root.position.x - x) + v.root.rotation.y;
-    v.flinchT = FLINCH_TIME; v.flinchX = Math.cos(r); v.flinchZ = Math.sin(r);
+    v.flinchT = FLINCH_TIME; v.flinchX = Math.cos(r); v.flinchZ = Math.sin(r); v.flinchK = strength;
+  }
+
+  /** A hit pause: `pid`'s body holds its pose `s` seconds. */
+  hold(pid: number, s: number): void {
+    const v = this.peds.get(pid);
+    if (v) v.holdT = Math.max(v.holdT ?? 0, s);
   }
 
   /** `pid` stamps on someone down. */

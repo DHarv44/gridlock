@@ -6,7 +6,8 @@ import { doorOf } from '../src/server/game/ai/doors';
 import { mayEnter } from '../src/server/game/ai/junctions';
 import { onNoise } from '../src/server/game/ai/reactions';
 import { laneOf } from '../src/server/game/ai/route';
-import { arrest, revive, setTask } from '../src/server/game/ai/tasks';
+import { revive, setTask } from '../src/server/game/ai/tasks';
+import { arrest } from '../src/server/game/ai/arrest';
 import { seatPed, spawnPed, spawnVehicle } from '../src/server/game/factory';
 import { Room } from '../src/server/room';
 

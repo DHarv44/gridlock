@@ -1,4 +1,5 @@
-// A gun's spread grows as you keep firing and as you move, and settles back once you stop: the
+// A gun's spread grows as you keep firing and as you move, and settles back once you stop (aiming
+// at eye level tightens it): the
 // server widens a player's shots by it (server combat/fire.ts), and the client opens the crosshair
 // by the same amount (hud/crosshair.ts). `heat` is 0..1.
 
@@ -27,8 +28,14 @@ export function bloomCool(b: Bloom, dt: number): void {
   if (b.since > HOLD) b.heat = Math.max(0, b.heat - COOL * dt);
 }
 
+/** Aiming at eye level (BTN.steady): the spread's this share, standing still; on the move, this. */
+const STEADY_STILL = 0.5, STEADY_MOVING = 0.75;
+/** Slower than this (m/s) is standing still. */
+const STILL = 0.3;
+
 /** How many times the weapon's own spread a shot gets: `speed` how fast you're moving (m/s), `run`
- *  your running pace. */
-export function bloomSpread(b: Bloom, speed: number, run: number): number {
-  return (1 + HOT * b.heat) * (1 + MOVING * Math.min(1, speed / Math.max(1, run)));
+ *  your running pace, `steady` aiming at eye level (a steadier gun). */
+export function bloomSpread(b: Bloom, speed: number, run: number, steady = false): number {
+  const aimed = !steady ? 1 : speed < STILL ? STEADY_STILL : STEADY_MOVING;
+  return (1 + HOT * b.heat) * (1 + MOVING * Math.min(1, speed / Math.max(1, run))) * aimed;
 }
