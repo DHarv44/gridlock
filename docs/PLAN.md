@@ -538,6 +538,13 @@ item reports before-and-after numbers measured the same way. The tester checks n
   agent should look at it. burnout.ts and stalker.ts were made deterministic on an empty street (b46cee75).
 - **Continue's pane names the owner twice** (QA, 2026-12-04): "Back into Madison Zhang's game (code
   KACC), where Madison Zhang left off" reads better as "where you left off".
+- **Code review section 5, scripts and CI** (the integrator, 2026-12-04; docs/CODE-REVIEW.md §5, 3 must
+  / 20 should / 10 nice): (1) service-shifts.ts runs its handoff block only in Bayhaven, and CI runs only
+  redrock, so shift handoff, relief and the recovery operator's return have no CI coverage. (2) bums.ts:
+  flagsOf returns -1 for a missing row, so "he's peeing" passes even when the bum is absent. (3) smoke.ts
+  and 8 other scripts import Room before setting GRIDLOCK_DATA, so `npm run smoke` writes room-SMKE.json
+  into the real ./data (4 CI scripts read ./data the same way). Also: the check helper is copied 106 times
+  with no shared harness. Fold into Smarter tests.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
