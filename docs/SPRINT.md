@@ -37,19 +37,21 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Done: merged into #315 (c51d9027) |
-| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Tester PASS on 9ea8738. QA CHANGES: walk-home flip-flop, Bayhaven text in engine code, + 4 small; Pose: tester PASS and ART OK. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | READY 49b5de1c. QA CODE OK (both must-fixes and the 4 small ones). Tester re-check running. Takes PROTOCOL 49 at merge |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Done #327 (PROTOCOL 47; camps-look renumbers at merge) |
-| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Last fixes in (0b9934d8, Small); MERGE sent; staging check by QA and the tester |
-| Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | QA PASS; 2 bugs the branch caused (endless reload with blocked storage, player left in the room) back to Worker A, then the tester |
+| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Done #328 (2275d072, PROTOCOL 48). QA STAGING OK (title menu fits at 1280×800 and 1366×768). Tester's staging check after the camps. Tester MINOR (credit height measured once) → fixes/front-credit READY a77635ae (Small): MERGE sent |
+| Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | Done #330 (f2dc00e0). Staging check by the tester and QA |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
-| Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | To do, after the front-menu fixes |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | Tester PASS (nothing lost on quit, Ctrl+C, double Ctrl+C or kill; no hitch on the hour). QA CHANGES: line endings, Railway shutdown window, a save can mix moments, + 2 small. Worker B after camps |
-| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Reworked (7d1f3cd): one BatchedMesh per tile, draws at or below staging, objects 12.3 K. Perf A/B (first in its queue), then a short QA look. The night signal glow is a backlog idea |
+| Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | Done #329 (f416ba6d). Staging check by the tester and QA |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels; now also holds the save-wipe fix | Worker B | Tester PASS and perf PASS on a1210dea (worst save tick 245 → 23 ms on an aged room). Worker B: QA's 5 must-fixes + persist→saveSoon + the corrupt-save fix (the user approved it before rc-1: never overwrite an unreadable save, keep a .bak). Then the tester and QA re-check (Large). Gates rc-1 |
+| Server safety net (fixes/server-safety-net) | The user approved it before rc-1: one bad message, address or console word can crash the server or a room (code review 1a) | Worker A | To do, first in Worker A's queue. Medium. Gates rc-1. Rate limits, room cap and cheat access stay in the backlog |
+| Perf guard yields between ticks (perf/tools-yield) | rc-1's guard run gave invalid save numbers: the async save never landed | Performance | To do, after the street-props A/B. Small, tools only |
+| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | QA PASS on 7d1f3cd (nice-to-haves to the backlog). Waiting on the perf A/B; then MERGE |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
-| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
+| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | To do, once camps-look, server-safety-net and saves-off-tick land |
 
 ## Parked for sprint 2
 

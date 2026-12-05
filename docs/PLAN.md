@@ -371,9 +371,17 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Game mode checked per universe** (QA, 2026-12-04): server/lobby.ts:200 checks a hello's mode
   against the lobby's installed universe's MODES, not the room's universe. The ids match today; a
   mode only Redrock has would become free roam. Use the room universe's modes.
-- **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow. The cause
-  isn't known yet; the performance agent profiles a cabinet (the frame time with the cabinet open,
-  whether the city keeps rendering behind it, the game's own step and draw) before anyone fixes it.
+- **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow.
+  The perf agent's profile (2026-12-04, notes: side-session-notes/perf-arcade.md): the slowness is
+  the arcade room, not the cabinet games. Inside it the game runs at 14–16 fps (52–59 on the street);
+  on a weak machine the game clock also slows. Causes, ranked: (1) render/arcadeFace.ts:110 redraws
+  and re-uploads about 22 live cabinet screens 10 times a second (about 225 texture uploads a second,
+  50–54 ms GPU a frame). Fix: tick only near, in-view screens a few at a time, one shared canvas per
+  room, stop while a box is open. About 15 → 55 fps. (2) The city still renders behind the game box
+  (12–14 ms CPU); render it once on open, then rarely. How it looks behind the box is the user's
+  call. (3) arcade/screen.ts:132 clamps a frame at 0.1 s, so slow frames lose game time; clamp at
+  0.25 s (one line). (4) Two-player lockstep runs at the slower machine's pace; 1–3 fix it. Low:
+  cache Holeshot's per-frame rectangles (moto.ts:67). The cabinet games themselves cost under 1.2 ms.
 - **Arcade screen too small** (the user, 2026-12-04): a cabinet's game opens in the bar games' box
   (hud/tableRoom.ts) and uses too little of the screen. Use the space: the game as large as the
   window allows, at its own aspect ratio, on desktop and phone.
@@ -407,6 +415,52 @@ item reports before-and-after numbers measured the same way. The tester checks n
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
   additive flame mesh (crossed quads or a cone, flickered) shown at eye level only. About half a day.
+- **Code review: no safety net at the server's edges** (the integrator's review, 2026-12-04, high; IN SPRINT 1 before rc-1 by the user's call, Worker A, except rate limits and the room cap;
+  docs/CODE-REVIEW.md section 1): no try/catch at the socket, HTTP, worker dispatch or tick, and no
+  process handler, so one bad input crashes the server or a room. Verified cases: a `null` message
+  (lobby.ts:162), `GET /%` (main.ts:48), `constructor` typed at the console (console.ts:54),
+  `{t:'in',i:5}` (room.ts:453). Also no rate limits and no cap on room creation.
+- **Code review: a corrupt or older save loads as empty and is then overwritten** (the integrator's
+  review, 2026-12-04, high, progress loss): persist.ts:78 and :104. The corrupt-save case is IN SPRINT 1
+  before rc-1 by the user's call (Worker B, on perf/saves-off-tick). The older-version case is intended:
+  before release, a save version bump wipes saves. Stash and zoo changes also wait for the 30 s autosave.
+- **Code review: progress comes from the browser** (the integrator's review, 2026-12-04): cash,
+  garage, gear and fate ids are read from browser storage, so they can be edited; saveProgress drops
+  tack (characterStore.ts:120).
+- **Code review: copied money logic** (the integrator's review, 2026-12-04, should): "charge cash
+  then bank" about 11 times, 4 payrolls, 3 ways to pay later; one money module would replace them.
+  A reset loses held Sellow offers.
+- **Code review: tow-truck ids in the engine** (the integrator's review, 2026-12-04, should):
+  'towtruck', 'wrecker' and 'yardtractor' are named in 6 engine files, and about 1,000 lines of tow
+  code sit in the generic driving AI (nouns and verbs).
+- **Code review: the cheat console is open to every player** (the integrator's review, 2026-12-04,
+  high): consoleAccess returns true (console.ts:15), and commands can target other players. Who
+  should have it (host only, dev builds only) is the user's call.
+- **Code review: chopping another player's car is a money farm** (the integrator's review,
+  2026-12-04, high): the chop pays out while the owner's garage still re-delivers the car
+  (economy.ts:262).
+- **Street props: piece looks** (QA, 2026-12-04, from perf/street-props): `vertexColored` and
+  `PropPiece.material` are now only a lamp marker (breakables.ts:65). Possible fix: a
+  `look: 'solid' | 'lamp'` field and drop the unused material.
+- **Stop-sign face batch never culls** (QA, 2026-12-04): it spans the whole city, so it costs one
+  draw in every shadow pass. Small; leave it unless profiling flags it.
+- **Title menu at small windows** (tester, 2026-12-04, after #328): at 800×600 the title column
+  keeps the 76 px meant for the hidden news card, so Settings is cut and What's new is below the
+  fold; at 1280×800 What's new needs a scroll with no hint. Also to decide: the news card is hidden
+  below 1100 px wide (and on phones); should it show there?
+  Also (Worker A, 2026-12-04): at 375×812 the figure's head covers the Settings and What's new rows.
+- **Create character is below the window on a laptop** (QA, 2026-12-04, from front-menus): at
+  1280×800 the character builder (a new player's first screen) has 752 px of rows in a 532 px
+  column, so "Create character" sits below the window with the scrollbar hidden. Possible fix: a
+  fade or arrow at the column's bottom when it overflows, or tighter builder rows at max-height 880.
+- **A Bayhaven word in an engine comment** (QA, 2026-12-04, from camps-look): ai/commute.ts:56 says
+  "A camp under the L"; make it "A camp (world/camps.ts)".
+- **Save capture tick on an aged room** (the perf agent, 2026-12-04, after saves-off-tick): the
+  capture (roomSaver begin, room.ts:943) is now the worst save tick, 23 ms on an 8-day room. Encode
+  the rest in slices too and copy the census in slices: about 23 → 5 ms.
+- **The hourly hitch is now Activities and Population** (the perf agent, 2026-12-04): with saves off
+  the tick, the hourly spikes are Activities (up to 128 ms) and Population (86 ms) on a fresh room.
+  Needs its own profile first.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
@@ -482,17 +536,24 @@ item reports before-and-after numbers measured the same way. The tester checks n
     - Seen only headless: hostile awake robots attacking, and the fleeing attitude.
   - Blender dumpster model.
   - City stats checks: 6 buildings with no street front, and the dead end at 639,1499.
-  - Failing checks (semi-recovery and stolen-vehicles were fixed in changelog 319):
+  - Failing checks (semi-recovery and stolen-vehicles were fixed in changelog 319). CI on staging
+    6e936068 (run 47452766680) found six that fail. They are out of `npm test` until fixed, so CI
+    stays green; put each one back in package.json's `test` list in the change that fixes it:
+    - scripts/persistence.ts: an `assert.deepStrictEqual` fails (a reloaded save doesn't match
+      what was saved). Check it together with the corrupt-save fix in perf/saves-off-tick.
+    - `scripts/universe.ts redrock shop-staff`: an `assert.strictEqual` expects 394, so the
+      western's shop staff count or a hard-coded place id no longer matches its city.
     - scripts/heavy-tow.ts "inside of turn": the loaded bus swings into the queued sedan and the
       escape search (driving.ts clearTowRoad) wipes the route. Bisected to e365f17 (handbrake
       turn rate and scrub retuned); the wheel-lift rig needs retuning to the new handbrake.
-    - scripts/npc-tow.ts:1195: in the blocked-exit case the flatbed sits "waiting for signal"
+    - scripts/npc-tow.ts (CI: `strictEqual` expects 'parking:1552', a hard-coded place) and
+      :1195: in the blocked-exit case the flatbed sits "waiting for signal"
       about 90 s near the wedged junction while hauling, and misses the 180 s delivery.
     - scripts/tow-yards.ts:232: a returning flatbed waits forever behind an occupied bus stopped
       in the middle of a junction. It needs to back off and reroute.
     - scripts/service-shifts.ts:138: an outgoing recovery operator doesn't reach their next
       place in ten minutes. This is new on staging (it passed in changelog 276).
-    - scripts/placing.ts: "a pot down (You can only put things down in a room of yours.)".
+    - scripts/placing.ts (never in `npm test`): "a pot down (You can only put things down in a room of yours.)".
       Suspects: server/reset.ts settle clearing owners, owned places in Profile.places, the room.ts merge.
     - The tow scripts still hard-code places in some scenarios (heavy-tow's recorded curb and
       junction scenes, npc-tow, tow-yards). The next layout change will break them again unless

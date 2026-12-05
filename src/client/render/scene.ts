@@ -95,7 +95,16 @@ export class Stage {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', this.resized);
+  }
+
+  private resized = (): void => this.resize();
+
+  /** Lets the renderer's graphics go and stops following the window: a city that failed to build
+   *  (front/backdrop.ts). The canvas keeps its context for whatever renders on it next. */
+  dispose(): void {
+    window.removeEventListener('resize', this.resized);
+    this.renderer.dispose();
   }
 
   quality: Quality = 'high';

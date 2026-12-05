@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { Building } from '../../shared/world/cityTypes';
 import { cityBuild, type CityScene, type CityView, finishBuild } from '../render/cityScene';
+import type { Stage } from '../render/scene';
 
 /** Lets the page get on with anything waiting (input, the menus) before the next piece of work. */
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -61,6 +62,24 @@ export class Backdrop {
    *  rolls the camera as soon as there's something to see; once `all` the models are in (the rooms'
    *  furniture), builds the rest between frames. */
   async start(seed: number, all: Promise<unknown>): Promise<void> {
+    try { await this.run(seed, all); } catch (e) { this.fail(e); }
+  }
+
+  /** The stage being drawn on, once there's a view. */
+  private stage: Stage | null = null;
+
+  /** The city failed to build: the menus go on over black, nothing is left on the canvas (the build
+   *  takes its stage with it; anything after that, here), and joining a game builds the city anew. */
+  private fail(e: unknown): void {
+    console.error('The backdrop city failed to build', e);
+    this.gone = true;
+    cancelAnimationFrame(this.raf);
+    this.veil.style.opacity = '1';
+    this.stage?.dispose();
+    this.stage = null; this.cs = null; this.whole = null; this.build = null; this.aside = [];
+  }
+
+  private async run(seed: number, all: Promise<unknown>): Promise<void> {
     await pause(60);
     if (this.gone) return;
     const build = this.build = cityBuild(seed, this.canvas);
@@ -71,6 +90,7 @@ export class Backdrop {
       view = step.value;
       if (!view) { await pause(0); if (this.gone) return; }
     }
+    this.stage = view.stage;
     this.towers = view.city.buildings.filter((b) => !b.obb && b.h > 14).sort((a, b) => b.h - a.h).slice(0, 60);
     this.cut();
     this.pose(view, 0);
@@ -129,7 +149,7 @@ export class Backdrop {
     const scene = (this.whole ?? this.cs)?.stage.scene;
     if (scene) this.putBack(scene);
     const cs = this.whole ?? (this.build ? finishBuild(this.build) : undefined);
-    this.cs = null; this.whole = null; this.build = null;
+    this.cs = null; this.whole = null; this.build = null; this.stage = null;
     cs?.stage.camera.up.set(0, 0, -1);
     return cs;
   }
@@ -139,8 +159,7 @@ export class Backdrop {
     if (!cs) return;
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    this.pose(cs, dt);
-    cs.stage.render();
+    try { this.pose(cs, dt); cs.stage.render(); } catch (e) { this.fail(e); return; }
     if (!this.drawn) { this.drawn = true; performance.mark('front:city'); }
     this.raf = requestAnimationFrame(this.frame);
   };

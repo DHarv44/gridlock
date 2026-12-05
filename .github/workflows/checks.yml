@@ -9,9 +9,11 @@ on:
     paths-ignore: ['docs/**', '**/*.md', 'art/**/*.md']
 permissions:
   contents: read
+# Every staging and main commit gets its own run (the integrator watches each merge's); only a pull request's older
+# runs are cancelled when it's pushed again.
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -33,6 +35,6 @@ jobs:
           node -e "for (const c of require('./package.json').scripts.test.split('&&').map((s) => s.trim())) console.log(c)" |
           while read -r cmd; do
             out=$(timeout 600 bash -c "$cmd" 2>&1 < /dev/null) && continue
-            msg=$(printf '%s' "$out" | tail -n 6 | tr '\r\n' '  ' | sed 's/%/%25/g' | cut -c1-900)
+            msg=$( (printf '%s\n' "$out" | grep -m 6 -E 'Error|FAIL|fail|actual|expected|at file' ; printf '%s\n' "$out" | tail -n 3) | tr '\r\n' '  ' | sed 's/%/%25/g' | cut -c1-1500)
             echo "::error title=${cmd##*import tsx }::$msg"
           done
