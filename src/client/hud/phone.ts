@@ -275,6 +275,8 @@ export class Phone {
     if (s === 'orders') this.orders.reset();
     if (s === 'sellow') this.sellow.open();
     this.draw();
+    // A screen opens at its top, not wherever the last long list was left.
+    this.screenEl.scrollTop = 0;
   }
 
   private count(): number {
@@ -290,7 +292,26 @@ export class Phone {
     }
   }
 
+  /** A pad button or a key (arrows, Enter, Backspace) works the phone; a long list scrolls to keep
+   *  the chosen row in sight, and a screen without rows (a long message) scrolls up and down. */
   nav(c: NavCmd): void {
+    const was = this.screen, rows = this.screenEl.querySelectorAll('.ph-row').length;
+    this.step(c);
+    if (!this.isOpen) return;
+    // Choosing something that opens a page in the same app (a Sellow listing) starts at its top.
+    if (c === 'ok' && this.screen === was) { if (this.screenEl.querySelectorAll('.ph-row').length !== rows) this.screenEl.scrollTop = 0; return; }
+    this.showSel(c, this.screen === was);
+  }
+
+  private showSel(c: NavCmd, same: boolean): void {
+    const box = this.screenEl, on = box.querySelector<HTMLElement>('.ph-row.on');
+    if (!on) { if (same && (c === 'up' || c === 'down')) box.scrollTop += c === 'down' ? 60 : -60; return; }
+    const b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop -= b.top - r.top + 8;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 8;
+  }
+
+  private step(c: NavCmd): void {
     const n = this.count();
     if (c === 'zoomOut') { this.close(); return; } // LB: the phone button puts it away
     if (this.screen === 'keypad' && this.keypad.nav(c)) { this.draw(); return; }

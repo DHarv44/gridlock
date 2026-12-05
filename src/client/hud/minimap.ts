@@ -1,6 +1,8 @@
 import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // Radar: the baked city map around you, place pins, players, hostiles, job blips, and waypoint
 // routes as dashed lines in their owners' colors (markers cling to the edge when out of range).
+// It turns with you, the way you're facing at the top (an N on the rim marks north), unless the
+// setting holds it north-up (game/radarSettings.ts); the pins and labels stay upright either way.
 import { PROPERTIES } from '../../shared/packs';
 import { drawTransit } from './transitMap';
 import type { YouState, PlayerInfo } from '../../shared/protocol';
@@ -15,12 +17,16 @@ import { graveMark } from './graveIcon';
 import { MAP_COLORS, bakeCityMap } from './mapArt';
 import { drawGlyph } from './mapGlyphs';
 import { iconKey } from './mapPlaces';
+import { followed, followRing, playerDot, RADAR_PLAYER_R } from './mapPlayers';
+import { radarNorthUp } from '../game/radarSettings';
 import { phoneBlip } from './phoneIcon';
 import { type PlacePin, placePins } from './placePins';
 
 const SCALE = 0.5; // px per meter in the baked image
 const JOB_COLOR = '#ffd21f';
 const FONT = 'Bahnschrift, "Segoe UI", sans-serif';
+/** How fast the turned radar catches up with you (1/s: about 60% of the way in 1/15 s). */
+const TURN_RATE = 14;
 
 /** A small round pin with its glyph (the big map's, shrunk); `ring` marks it yours. */
 function smallPin(ctx: CanvasRenderingContext2D, px: number, py: number, color: string, glyph: string, r = 5.5, ring = '#000'): void {
@@ -34,6 +40,12 @@ export class Minimap {
   /** A round radar (the HUD's); false: square to the edges (the car's dash screen). */
   round = true;
   private places: PlacePin[];
+  /** How far the radar's turned (radians, eased toward `heading`; 0: north-up), and when it last was (ms). */
+  private turn = 0;
+  private turnedAt = 0;
+  /** The way the radar turns to put at the top (radians from east; game/radarSettings.ts RadarHeading:
+   *  on foot the way you're going, not where you aim). Unset, it's the `angle` you're drawn facing. */
+  heading?: number;
 
   /** `baked`: another radar's city image to share. */
   constructor(private map: CityMap, baked?: HTMLCanvasElement) {
@@ -57,9 +69,24 @@ export class Minimap {
     ctx.fillStyle = MAP_COLORS.water;
     ctx.fillRect(0, 0, size, size);
     ctx.imageSmoothingEnabled = true;
-    const src = range * 2 * SCALE;
-    ctx.drawImage(this.baked, (x - range) * SCALE, (y - range) * SCALE, src, src, 0, 0, size, size);
-    const to = (wx: number, wy: number) => [size / 2 + (wx - x) * k, size / 2 + (wy - y) * k] as const;
+    // Turned so the way you're heading points up; eased, so a quick turn doesn't jerk it (the same
+    // ease at any frame rate, and from where it was after a pause).
+    const north = radarNorthUp();
+    const want = north ? 0 : -(this.heading ?? angle) - Math.PI / 2;
+    const swing = Math.atan2(Math.sin(want - this.turn), Math.cos(want - this.turn));
+    const now = performance.now(), dt = Math.min(0.25, Math.max(0, (now - this.turnedAt) / 1000));
+    this.turnedAt = now;
+    this.turn = Math.abs(swing) < 1e-3 ? want : this.turn + swing * (1 - Math.exp(-dt * TURN_RATE));
+    const rot = this.turn, cos = Math.cos(rot), sin = Math.sin(rot), c = size / 2;
+    // Turned, the corners reach farther than the edge: the image covers range × √2.
+    const reach = rot ? range * Math.SQRT2 : range, src = reach * 2 * SCALE;
+    ctx.save(); ctx.translate(c, c); ctx.rotate(rot);
+    ctx.drawImage(this.baked, (x - reach) * SCALE, (y - reach) * SCALE, src, src, -reach * k, -reach * k, reach * 2 * k, reach * 2 * k);
+    ctx.restore();
+    const to = (wx: number, wy: number) => {
+      const dx = (wx - x) * k, dy = (wy - y) * k;
+      return [c + dx * cos - dy * sin, c + dx * sin + dy * cos] as const;
+    };
     drawTransit(ctx, this.map.city, transit, to, true, hidden);
     if (!hidden.has('impound')) drawYard(ctx,this.map.city,to,true);
     if (!hidden.has('heavyYard')) drawYard(ctx,this.map.city,to,true,undefined,true);
@@ -123,6 +150,7 @@ export class Minimap {
     for (const m of marks) {
       const [px, py] = clampEdge(...to(m.point.x, m.point.y));
       if (m.grave) { graveMark(ctx, px, py); continue; }
+      if (m.follow !== undefined && !hidden.has('players')) continue; // the player it follows is ringed (below)
       ctx.fillStyle = m.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
@@ -132,15 +160,23 @@ export class Minimap {
       ctx.fillStyle = Math.floor(performance.now() / 250) % 2 ? '#ff3b30' : '#3b6bff';
       ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
     }
+    const fm = followed(marks);
     if (!hidden.has('players')) for (const p of players) {
       if (p.id === meId) continue;
       const [px, py] = clampEdge(...to(p.x, p.y));
-      ctx.fillStyle = p.color; ctx.strokeStyle = '#000';
-      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (fm?.follow === p.id) followRing(ctx, px, py, RADAR_PLAYER_R + 4, fm.color);
+      playerDot(ctx, px, py, RADAR_PLAYER_R, p.color);
+    }
+    // Turned with you: an N on the rim where north is (facing due north too, or it would blink).
+    if (!north) {
+      const m = c - 11, nx = c + m * sin, ny = c - m * cos;
+      ctx.fillStyle = 'rgba(11,13,16,0.85)'; ctx.beginPath(); ctx.arc(nx, ny, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff'; ctx.fillText('N', nx, ny + 0.5);
     }
     // Self arrow.
     ctx.translate(size / 2, size / 2);
-    ctx.rotate(angle);
+    ctx.rotate(angle + rot);
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000';
     ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, 5.5); ctx.lineTo(-3, 0); ctx.lineTo(-6, -5.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();

@@ -332,8 +332,6 @@ PALETTE = {
     "fs_gull_tip": ((0.06, 0.06, 0.07), 0.00, 0.80, "fixed"),
     "fs_beak":     ((0.90, 0.72, 0.12), 0.00, 0.60, "fixed"),
     "fs_gull_leg": ((0.82, 0.58, 0.52), 0.00, 0.70, "fixed"),
-    # people's body forms (people.py): colored per piece by the client
-    "pp_form":     ((1.00, 1.00, 1.00), 0.00, 0.80, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
     "w_steel":    ((0.44, 0.46, 0.48), 0.80, 0.38, "steel"),
     "w_black":    ((0.12, 0.125, 0.135), 0.50, 0.50, "black"),

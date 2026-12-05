@@ -17,28 +17,29 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 00. NOW, the user's ask: fixes/far-ground: at eye level the ground beyond the streamed chunks shows
-  the blue sea plane along the horizon; ground must read as ground to the horizon. 0. (done) FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
-  on foot while the phone is closed (the mouse works as before #341). Opening the phone shows the cursor until
-  it closes, and the arrow keys navigate the phone while it's open (READY 859b33db, merging). 0b. fixes/phone-scroll:
-  long phone lists scroll (Sellow first; check every app); also straight to main. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
-  walk away mid-match and come back; each turn has a 60 s clock and a timed-out turn is skipped, not the
-  match; three missed turns in a row forfeit (the coordinator's default until the user says otherwise).
-  1b. feature/radio-default (Small): a setting for the station a car plays when you get in, Off included. 2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
-  connect" guard for triggers and sticks. 3. fixes/rover-unstick (Medium): finish the parked WIP (a332caca).
+- **Worker A:** 1. fixes/far-ground perf fixes (the user's urgent ask): evict/cap far chunks; draw the far ring as
+  one mesh so the 12.5 K objects guard passes. 2. chase-zoom: the wheel never switches weapons (the user's call);
+  chase = distance, top view = height, first person = nothing; merged up into view-settings (FOV slider + mouse
+  sensitivity, READY b008b0b8), one READY. 3. bar-step-away fixes batch (QA's two must-fixes, the tester's two
+  findings, card-table countdown). 4. fixes/stray-gamepads. 5. fixes/rover-unstick (a332caca).
 - **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
   players made for the chase and first-person views (readable at eye level and at range, no ground rings);
   click a player on the map to set a waypoint that follows them. 2. feature/minimap-heading (Small): the
   minimap turns with the player by default (heading up), with a setting for north-up. 3. feature/player-revive (Medium/Large; a short plan to the coordinator
-  first): any player can revive another player, crewed or not. 4. fixes/bought-flag (Small): a dropped
+  first): any player can revive another player, crewed or not. 4. feature/swifty-tracking (Small): a Swifty order shows its robot on the map and radar with the dotted route to you, like a vehicle delivery. 5. feature/sellow-pass (Medium): apartment listings show building, floor and unit; every listing can be bought from the phone; an obvious path to buy an apartment; Sellow listing homes not for sale. 6. (done) fixes/bought-flag (Small): a dropped
   bought item keeps "bought" when picked back up; check whether it's real first. Fold in the Swiftbox
   "pockets are full" wording ("you don't have room for it").
 - **Artist:** 1. feature/messy-camps (Small): camps scattered and messy, nothing lined up (tents and tarps at
   odd angles and spacing, uneven clusters, clutter between). 2. fixes/traffic-popin (Medium): cars spawn sooner
   and further out so fast drivers don't see them appear beside or behind; check the server's spawn ring and
-  the client's vehicle draw distance. 3. feature/tank-seats (Small): a tank seats six (driver plus five), riders shown, out by the hatches.
+  the client's vehicle draw distance. 3. feature/tank-seats (Small): a tank seats six (driver plus five), riders shown, out by the hatches. 4. feature/radio-default (Small, from Worker A): a setting for the station a car plays when you get in, Off included.
+- **Worker C (new, the on-foot combat pass; the user chose all four slices for sprint 3):** 1. fixes/molotov-fire
+  (Small): one fire hit per person per pulse, armor takes part, an on-fire cue. 2. feature/grenades (C2, Medium):
+  choose the distance, arc and landing preview, 35-45 degree launch, less wall bounce, friction, thrown from the hand,
+  a real explosion, walls block blasts, cooking, HUD count. 3. feature/combat-feel (C1, Medium). 4. feature/fp-weapon
+  (C3, Medium, blocky boxes). 5. feature/combat-ai (C4, Medium). Details in PLAN.md O "On-foot combat pass".
 - **Tester:** plays each item when its builder is READY (Medium items in parallel with QA's code read).
-  Play holds in a visible window.
+  Combat assessment done (handed to Worker C). Play holds in a visible window.
 - **QA:** code reads for the Medium items; a short look on staging for each Small item after merge.
 - **Performance:** guard fixes/traffic-popin and feature/find-players (draw cost) when READY. Otherwise stand by.
 - **Integrator:** fixes/phone-cursor first, the moment it is READY (patch to main). Merges on MERGE; tags rc-3 on the coordinator's go. The coordinator pushes main once,
@@ -56,14 +57,19 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 |---|---|---|---|
 | Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | Fixed (fa605025), carried by minimap-heading 0c94000c; tester PASS, perf PASS; QA and tester re-look |
 | Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | READY 1d8ce9ad (card tables too; protocol 51); QA code read and tester in parallel |
-| Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | Queued after the camps |
-| Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | On staging as #344 (f52a4704); QA and tester staging look |
+| Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | 89e2c32c: QA OK, tester PASS, perf FAIL with fast drivers (+5.4 ms tick, p99 51.5 ms, +60 cars). Back to the artist: trim behind, count against the per-player cap, no parking intent for ahead cars; side-gap bays folded in |
+| Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | #344 on main; leavers fix + more scatter READY 038c0a80 (winding alley way, 48/50 live, 8/8 deterministic); merge after the pause |
 | Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
 | Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
 | Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | READY 0c94000c (with find-players); QA and tester re-look |
 | Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Plan approved with the user's decisions; building |
-| Default radio station setting (Off included) | The user put it in this sprint | Worker A | Queued after the bar games fixes |
+| Default radio station setting (Off included) | The user put it in this sprint | Artist | Queued after tank seats (moved from Worker A to balance load) |
 | Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
+| On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Worker C | Assessment done; Worker C starts with the molotov bug, then grenades, feel, first-person gun, fights |
+| Zoom in and out in the chase view | The user put it in this sprint | Worker A | Queued after the bar games fixes |
+| First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | Queued after chase-zoom |
+| Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | On staging as #349 (ed9e7a26): QA STAGING OK. Small follow-up on this item: the order route's lime is too close to the job route's yellow on the radar (colorblind too); a cooler green or a dotted dash. Main push after the pause |
+| Sellow: floor shown, buy anything from the phone, an obvious way to buy an apartment | The user put it in this sprint | Worker B | Queued after Swifty tracking |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 

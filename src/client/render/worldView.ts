@@ -136,6 +136,7 @@ export class WorldView {
     }
     if (l.sprite.parent !== root) root.add(l.sprite);
     l.sprite.position.set(0, height + 2.2 + l.sprite.scale.y / 2, 0);
+    l.sprite.visible = !atEyeLevel(); // at eye level the HUD marks them (hud/playerMarkers.ts)
   }
 
   private dropCarLabel(id: number): void {
@@ -273,6 +274,10 @@ export class WorldView {
       this.peds.set(e.id, v);
       this.scene.add(v.root);
     }
+    // At eye level the HUD marks players instead (hud/playerMarkers.ts): a tag this size reads from
+    // above. Set before a rider's early return, so a mounted player's tag follows the view too.
+    const label = tag && this.labels.get(e.id);
+    if (label) label.visible = !atEyeLevel();
     if (this.ride(e, v, tags)) {
       // Your own rider isn't drawn from your own eyes (the camera sits in its head), as on foot.
       if (this.firstPerson && own && own.pid === e.id) v.root.visible = false;
