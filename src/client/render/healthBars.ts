@@ -38,10 +38,10 @@ export class HealthBars {
   constructor(private scene: THREE.Scene) {}
 
   /** Each frame per ped: `root` the ped's model (wherever it is: on foot or in a saddle), `pct` its
-   *  health (0..100). */
-  update(id: number, root: THREE.Object3D, pct: number, dead: boolean): void {
+   *  health (0..100). `mine`: your own, which the HUD's bar shows at eye level (none over your head). */
+  update(id: number, root: THREE.Object3D, pct: number, dead: boolean, mine = false): void {
     let bar = this.bars.get(id);
-    if (pct >= 100 || dead) { if (bar) this.drop(id); return; }
+    if (pct >= 100 || dead || (mine && atEyeLevel())) { if (bar) this.drop(id); return; }
     if (!bar) { bar = make(); this.bars.set(id, bar); this.scene.add(bar.group); }
     root.getWorldPosition(at);
     const cam = atEyeLevel() ? eyeCamera() : null;

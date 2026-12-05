@@ -6,6 +6,7 @@ import { CALLERS, CALLS, FACTIONS, PEDS } from '../../shared/packs';
 import { EK, PF } from '../../shared/protocol';
 import type { Talk } from '../hud/talk';
 import type { EntityStore, ViewEntity } from '../net/entities';
+import { isFoe } from './foes';
 
 /** A little inside the server's reach (TALK_REACH), so a press it accepts. */
 const REACH = 2.6;
@@ -52,6 +53,8 @@ export class FaceTalk {
       const arch = PEDS[e.data[2]];
       // A robot on its side you can help up; anyone else down, not.
       if (e.data[6] & (PF.dead | PF.player | (arch?.rover ? 0 : PF.down))) continue;
+      // Nobody aiming at you or fighting you is up for a chat.
+      if (e.data[6] & PF.aim || isFoe(e.id)) continue;
       if (arch?.rain) { best = e; bd = d; continue; }
       // Anyone else you talk to close up and facing them (right on top of them, whichever way);
       // at a door you're facing, the door comes first unless they've something to say.
