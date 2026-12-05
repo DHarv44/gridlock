@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 335, date: '2026-12-04', title: 'Every update, and the source code', items: [
+    "What's new now ends with Every update, which lists every update the game has had, back to the first.",
+    'Choose an update to open its lines right there in the list. That way you can read a long one on a phone, or with a controller or the keyboard.',
+    'A long list in the menus jumps a page at a time, or straight to its top or bottom, from the keyboard or a controller.',
+    "Source code, also in What's new, opens the game's code on GitHub in a new tab.",
+  ] },
   { id: 334, date: '2026-12-04', title: 'A steadier server', items: [
     'The server no longer goes down on a bad message or a bad web address. It skips it and carries on.',
     'A fault in one part of a game no longer ends the whole game. That part is skipped and everyone keeps playing.',
@@ -997,7 +1003,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Warehouse racking holds pallets of boxes, wrapped loads and drums. Counters have tills, diners sauces and a pie case.',
     'Offices have screens, keyboards and chairs at the desks; homes have made beds, a sink and stovetop, and plates on the table.',
   ] },
-  { id: 135, date: '2026-12-04', title: 'Rematch at the bar games, darts match dropdowns, pool racks', items: [
+  { id: 135, date: '2026-12-04', title: 'Rematches, darts dropdowns and pool racks', items: [
     'After pool, darts or shuffleboard, everyone at the table gets a Rematch. Against a regular, it\'s the same regular again.',
     'A darts match is set with two number dropdowns: legs and sets to win, both starting at 1 (one game). Up to 11 legs and 7 sets.',
     'Pool: the table shows eight-ball\'s triangle or nine-ball\'s diamond as you pick the game, before it starts.',

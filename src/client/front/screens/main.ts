@@ -64,7 +64,7 @@ export function mainScreen(f: Front): Screen {
         },
         {
           label: 'What\'s new', sub: fresh ? `${fresh} new update${fresh === 1 ? '' : 's'}` : NEWS[0]?.title ?? '',
-          act: () => f.menu.push(whatsNewScreen()),
+          act: () => f.menu.push(whatsNewScreen(f.menu)),
           detail: () => card('What\'s new', NEWS.slice(0, 3).map((e) => `${e.title} · ${e.pinned ? 'pinned' : e.date}`)),
         },
       ];
