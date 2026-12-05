@@ -24,7 +24,7 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   long phone lists scroll (Sellow first; check every app); also straight to main. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
   walk away mid-match and come back; each turn has a 60 s clock and a timed-out turn is skipped, not the
   match; three missed turns in a row forfeit (the coordinator's default until the user says otherwise).
-  2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
+  1b. feature/radio-default (Small): a setting for the station a car plays when you get in, Off included. 2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
   connect" guard for triggers and sticks. 3. fixes/rover-unstick (Medium): finish the parked WIP (a332caca).
 - **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
   players made for the chase and first-person views (readable at eye level and at range, no ground rings);
@@ -36,7 +36,7 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
 - **Artist:** 1. feature/messy-camps (Small): camps scattered and messy, nothing lined up (tents and tarps at
   odd angles and spacing, uneven clusters, clutter between). 2. fixes/traffic-popin (Medium): cars spawn sooner
   and further out so fast drivers don't see them appear beside or behind; check the server's spawn ring and
-  the client's vehicle draw distance.
+  the client's vehicle draw distance. 3. feature/tank-seats (Small): a tank seats six (driver plus five), riders shown, out by the hatches.
 - **Tester:** plays each item when its builder is READY (Medium items in parallel with QA's code read).
   Play holds in a visible window.
 - **QA:** code reads for the Medium items; a short look on staging for each Small item after merge.
@@ -62,6 +62,8 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
 | Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | READY 0c94000c (with find-players); QA and tester re-look |
 | Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Plan approved with the user's decisions; building |
+| Default radio station setting (Off included) | The user put it in this sprint | Worker A | Queued after the bar games fixes |
+| Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 
