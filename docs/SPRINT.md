@@ -63,7 +63,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
 | Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
 | Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | READY 0c94000c (with find-players); QA and tester re-look |
-| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Plan approved with the user's decisions; building |
+| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | 2bae5be9: QA CODE OK, tester PASS. Two fixes before merge: a frag on every down (credit at WASTED only) and the Down mark on top-view name tags. One Life still to test with a builder character |
 | Default radio station setting (Off included) | The user put it in this sprint | Artist | Queued after tank seats (moved from Worker A to balance load) |
 | Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
 | On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Worker C | Assessment done; Worker C starts with the molotov bug, then grenades, feel, first-person gun, fights |
