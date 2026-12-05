@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 50;
+export const PROTOCOL_VERSION = 51;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -391,8 +391,9 @@ export type S2C =
   /** A character's hardcore rules and fate as the server keeps them (server/fate.ts), to save with
    *  it: on joining, and when One Life ends them (the connection's cut after) or they're sent down. */
   | { t: 'fate'; id: string; rules?: import('./hardcore').HardRules; fate?: import('./hardcore').Fate }
-  /** The table you're playing at, as you see it (null: you've left it). */
-  | { t: 'table'; v: TableView | null }
+  /** A table you're playing at, as you see it (null: you've left table `id`; a seat can be held at a
+   *  bar game while you play at another table, so there can be two). */
+  | { t: 'table'; v: TableView | null; id?: number }
   /** A bar's jukebox (server systems/jukebox.ts), to everyone when it changes. */
   | { t: 'jukebox'; table: number; now: JukeboxNow | null; queue: JukeboxPick[] }
   /** An arcade cabinet's high-score table (server systems/arcade.ts): to everyone when it changes,
@@ -460,6 +461,10 @@ export interface TableView {
   chips: number;
   /** What's been happening, newest last. */
   log: string[];
+  /** A card table: you've stepped away mid-hand, your seat held (server systems/cardAway.ts), and
+   *  the seconds left on your move (counted down from when this came; none: nothing's on you). */
+  away?: boolean;
+  clock?: number;
   poker?: {
     street: string; board: number[]; pot: number; toCall: number; minTo: number; maxTo: number; yourTurn: boolean;
     you: number; dealer: number; acting: number;
@@ -508,7 +513,11 @@ export interface BarMatchView { names: string[]; you: number; stake: number; pot
   /** Your knack at this game (shared/games/barSkill.ts): level, XP, the cue or darts you play with. */
   knack?: import('./games/barSkill').Knack;
   /** Each side's card: their look (players with a character) and their level at this game. */
-  seats?: BarSeat[] }
+  seats?: BarSeat[];
+  /** Mid-match, the sides stepped away from the table (their seats held; server systems/barClock.ts). */
+  away?: boolean[];
+  /** Seconds left on the turn now, when sent (a player's turn, nothing moving). */
+  clock?: number }
 export interface BarSeat { look?: CharLook; rating: number }
 /** The game (games/poolGames.ts), the balls as [number, x, y] in meters (on the table only); `call`:
  *  this shot calls its pocket (the 8); `push`: nine-ball's push out ('may' this shot, 'choose' take it

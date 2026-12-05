@@ -142,10 +142,12 @@ send(ps[1], { op: 'start' }); tick();
 check(ps[1].view()?.bar?.waiting === true, 'only the host starts it');
 send(ps[0], { op: 'start' }); tick();
 check(ps.every((p) => p.pl.cash === 450) && ps[0].view()?.bar?.pot === 200, `started: $50 each in, pot ${ps[0].view()?.bar?.pot}`);
-// Cy walks away mid-game; the rest play on.
+// Cy steps away mid-game (the seat's held), then forfeits; the rest play on.
 send(ps[2], { op: 'leave' }); tick();
+check(ps[0].view()?.bar?.away?.[2] === true && !ps[0].view()?.darts?.players[2]?.out, 'Cy steps away: still in, the seat held');
+send(ps[2], { op: 'forfeit' }); tick();
 const mid = ps[0].view();
-check(!!mid?.darts?.players[2]?.out && mid.bar?.names[2] === 'Cy (gone)' && !mid.bar.over, `Cy walks away: out, the game goes on (${mid?.bar?.names.join(', ')})`);
+check(!!mid?.darts?.players[2]?.out && mid.bar?.names[2] === 'Cy (gone)' && !mid.bar.over, `Cy forfeits: out, the game goes on (${mid?.bar?.names.join(', ')})`);
 const rng = new Rng(4);
 let guard = 0;
 while (!ps[0].view()?.bar?.over && guard++ < 80000) {

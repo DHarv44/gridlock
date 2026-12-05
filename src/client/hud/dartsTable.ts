@@ -11,6 +11,7 @@ import { cashLine, type ScreenIn, type TableScreen, type TGroup } from './cardTa
 import { DARTS_FELT, dartsIdle, dartsSync, dartsUi, myThrow, throwDart } from './dartsCanvas';
 import { poolUi } from './poolCanvas';
 import { money as $, type TableSend } from './tableFelt';
+import { awayScreen, stepAwayText, turnClock } from './barAway';
 
 /** The game, rules and match picked on the way to the board (kept while you're about). */
 export const dartsPick = { mode: '501' as DartsMode, opts: null as DartsOpt[] | null, format: { ...ONE_LEG } as DartsFormat };
@@ -53,7 +54,7 @@ export function dartsBar(i: ScreenIn): TableScreen {
   const base = {
     title: i.title, sub: `${b.variant ?? 'Darts'}${b.practice ? ' · practice' : ` · ${$(b.stake)} each`}${b.pot ? ` · pot ${$(b.pot)}` : ''}`,
     money: cashLine(you), cash: you.cash, log: v.log, felt: DARTS_FELT,
-    ...(!b.waiting && !b.over && b.pot ? { leaveWarn: `Walking away forfeits your stake in the ${$(b.pot)} pot` } : {}),
+    ...stepAwayText(b), ...turnClock(b),
   };
   const can = you.cash + you.bank, n = b.names.length;
   if (b.waiting) {
@@ -74,6 +75,8 @@ export function dartsBar(i: ScreenIn): TableScreen {
     } };
   }
   dartsUi.again = false;
+  const away = awayScreen(base, b, send);
+  if (away) return away;
   if (myThrow()) return { ...base, groups: [], primary: { text: dartsUi.meter ? 'Let go' : 'Throw', act: throwDart, key: 'Space' } };
   return { ...base, groups: [], primary: { text: b.busy ? '…' : `${b.names[b.turn]}'s throw`, off: true, act: () => {} } };
 }

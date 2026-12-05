@@ -119,7 +119,8 @@ export function pokerScreen(i: ScreenIn): TableScreen {
   return {
     // (What you're worth at the table: your cash and your chips, so a pot won shows as a win.)
     title: i.title, sub: i.sub, money: cashLine(you, v.chips), felt: felt(v, a), groups, bar, primary, log: v.log, cash: you.cash + v.chips,
-    ...(inHand ? { leaveWarn: 'Leave mid-hand? You fold' } : {}),
+    // Mid-hand, getting up steps away: the seat's held (server systems/cardAway.ts).
+    ...(inHand ? { leaveText: 'Step away' } : {}),
   };
 }
 

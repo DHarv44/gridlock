@@ -113,6 +113,16 @@ export function dartsStep(w: World, m: BarMatch): boolean {
   return true;
 }
 
+/** Out of time (systems/barClock.ts): the turn's darts not thrown go wide, misses, and it passes on. */
+export function dartsTimeOut(w: World, m: BarMatch): void {
+  const s = m.darts!;
+  while (!turnDone(s)) throwDart(s, 0, 1000, names(m));
+  tally(w, m);
+  m.log.push(s.said);
+  m.busyUntil = w.time + 1.8;
+  m.dirty = true;
+}
+
 /** A player gone from the game mid-way: out of it (the last one left wins). */
 export function dartsDrop(m: BarMatch, seat: number): void {
   if (m.darts) dropOut(m.darts, seat, names(m));

@@ -1,6 +1,7 @@
 // The play of a bar match (systems/barGames.ts runs the table): a fresh game, a player's move (a pool
 // shot, placing the cue ball, taking or handing back a push out; darts are in barDarts.ts,
-// shuffleboard in barShuffle.ts), the regular's turn, and what each player's screen is sent.
+// shuffleboard in barShuffle.ts), the regular's turn, a turn out of time passed over, and what each
+// player's screen is sent.
 import type { DartsFormat, DartsTally } from '../../../shared/games/dartsMatch';
 import type { DartsGame, DartsMode, DartsOpt } from '../../../shared/games/dartsTypes';
 import { placeable, POCKETS, simulate, strike } from '../../../shared/games/pool';
@@ -15,13 +16,14 @@ import type { World } from '../world';
 import type { ShuffleGame } from '../../../shared/games/shuffleRules';
 import { poolSpin } from '../../../shared/games/barSkill';
 import { gainSkill, knack, XP } from './barSkill';
-import { dartsMove, dartsStep, dartsWinner, newDartsMatch } from './barDarts';
-import { newShuffleGame, shuffleMove, shuffleStep } from './barShuffle';
+import { dartsMove, dartsStep, dartsTimeOut, dartsWinner, newDartsMatch } from './barDarts';
+import { newShuffleGame, shuffleMove, shuffleStep, shuffleTimeOut } from './barShuffle';
 
 export type BarGame = 'pool' | 'darts' | 'shuffleboard';
 /** A side of the table: a player, or a regular (their ped across the table, how good they are);
- *  `gone`: walked away mid-game (darts: out of it, the game going on without them). */
-export interface BarSide { pl?: number; ped?: number; name: string; skill: number; gone?: boolean }
+ *  `gone`: out of the game (darts: the game going on without them); `away`: stepped away mid-match,
+ *  their seat held; `missed`: turns in a row their clock ran out on (systems/barClock.ts). */
+export interface BarSide { pl?: number; ped?: number; name: string; skill: number; gone?: boolean; away?: boolean; missed?: number }
 export interface BarMatch {
   spot: TableSpot; spec: TableSpec; game: BarGame;
   /** Pool: which game the one who sat down first chose. Darts: the mode, its rules, the match's legs
@@ -45,6 +47,8 @@ export interface BarMatch {
   log: string[];
   /** Who's said yes to another game. */
   again: Set<number>;
+  /** The turn clock (systems/barClock.ts): whose turn it's running for, and since when (world time). */
+  clockTurn?: number; clockAt?: number;
 }
 
 const names = (m: BarMatch): [string, string] => [m.sides[0]?.name ?? '', m.sides[1]?.name ?? ''];
@@ -147,6 +151,26 @@ export function stepAi(w: World, m: BarMatch): boolean {
     return true;
   }
   return false;
+}
+
+/** A turn out of time (systems/barClock.ts) is passed over, not lost: pool hands the table on as it
+ *  lies (ball in hand if the cue ball's down; the break, if it was one), darts throws the turn's darts
+ *  wide, shuffleboard lets the weight go dead short of the line. */
+export function skipTurn(w: World, m: BarMatch): void {
+  if (m.darts) { dartsTimeOut(w, m); return; }
+  if (m.shuffle) { shuffleTimeOut(w, m); return; }
+  const s = m.pool;
+  if (!s) return;
+  const nm = names(m), cue = s.balls.find((b) => b.n === 0)!;
+  if (s.push === 'choose') choosePush(s, false, nm);
+  else {
+    s.turn = 1 - s.turn; s.push = '';
+    if (!cue.on) s.hand = s.breakShot ? 'kitchen' : 'anywhere';
+    else if (!s.breakShot) s.hand = '';
+    s.said = `${nm[1 - s.turn]}'s out of time. ${nm[s.turn]} to ${s.breakShot ? 'break' : 'shoot'}.`;
+  }
+  m.aiPlaced = false;
+  m.dirty = true;
 }
 
 export function poolView(m: BarMatch): PoolView {

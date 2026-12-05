@@ -644,6 +644,13 @@ item reports before-and-after numbers measured the same way. The tester checks n
   calls an ambulance (dispatch.ts:109), and station ambulances took 20–46 s or never came, so the 30 s down window
   usually runs out before a medic can revive. Options: let a downed player call one, or hold the count while one is
   on its way. The user's call.
+- **Card-table run-out wording** (QA, 2026-12-05): the away run-out notice has two colons (cardAway.ts:95). Suggested:
+  "Out of time at {table}. Your hand stands (Dealer wins). Miss 2 more and you're cashed out."
+- **A click through a closing screen may fire a shot** (Worker A saw it, 2026-12-05; the tester couldn't repeat it):
+  after clicking Cash out at blackjack the pistol showed 14/45. Suspect input.ts:116-118: a first-person canvas mousedown
+  fires once pointer lock is retaken as a screen closes. Untested with the mouse locked.
+- **Stray-pad help names** (QA, 2026-12-05): before any pad is touched, Pad.name comes from the first standard device,
+  maybe a stray, so the help may show the wrong family's button names until the real pad is touched.
 - **Sellow needs work** (the user's ask, 2026-12-05): (1) a listing doesn't say which floor an apartment is
   on (show the floor and unit, and the building); (2) every listing can be bought from the phone, without
   having to go to the property (today door-bought places, ranches and zoos still close in person); (3) the
