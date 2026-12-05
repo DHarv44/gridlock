@@ -254,7 +254,7 @@ export class Game {
   constructor(private conn: Connection, private myId: number, private code: string, seed: number, private onLeave: () => void, built?: CityScene) {
     conn.report = () => this.net.report(conn.rtt, this.store.delay);
     const canvas = document.getElementById('view') as HTMLCanvasElement;
-    if (built && built.seed !== seed) { built.stage.renderer.dispose(); built = undefined; }
+    if (built && built.seed !== seed) { built.ground.far.stopWorker(); built.stage.renderer.dispose(); built = undefined; }
     const cs = built ?? buildCityScene(seed, canvas);
     if (built) cs.stage.resize(); // back to the game's lens
     const city = cs.city;
@@ -262,6 +262,7 @@ export class Game {
     this.ambience = new Ambience(this.map);
     const statics = this.statics = cs.statics;
     this.stage = cs.stage;
+    this.stage.renderer.info.autoReset = false; // Count all passes in one gameplay frame.
     this.cam = new ChaseCamera(this.stage.camera);
     this.seatView = new SeatView(this.stage.camera, this.stage.scene);
     this.seatView.blocker = (x0, y0, x1, y1, z) => statics.raycast(x0, y0, x1, y1, z)?.t ?? null;
@@ -284,9 +285,10 @@ export class Game {
     this.input.setFirstPerson(this.viewMode !== 'top');
     this.input.onInspect = (x, y) => {
       if (!this.running || !this.you) return;
-      const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
-      const screenY = this.input.anchorY + (y - this.input.anchorY) / this.cam.scope;
-      this.selected = this.view.inspectAt(this.stage.camera, screenX, screenY);
+      const top = this.viewMode === 'top';
+      const screenX = top ? this.input.anchorX + (x - this.input.anchorX) / this.cam.scope : x;
+      const screenY = top ? this.input.anchorY + (y - this.input.anchorY) / this.cam.scope : y;
+      this.selected = this.view.inspectAt(this.stage.camera, screenX, screenY, top ? undefined : this.you);
       this.inspector.show(null);
       this.inspectAfter = 0;
       this.refreshInspection();
@@ -797,6 +799,7 @@ export class Game {
    *  whole world shimmered while your car looked still. */
   private frame(ts = performance.now()): void {
     if (!this.running) return;
+    this.stage.renderer.info.reset();
     requestAnimationFrame((t) => this.frame(t));
     const now = ts;
     const dt = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
@@ -1219,6 +1222,7 @@ export class Game {
 
   private leave(): void {
     this.performancePanel.remove();
+    this.ground.far.stopWorker();
     this.view.dispose();
     this.inspector.remove();
     this.running = false;

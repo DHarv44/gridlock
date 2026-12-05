@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 364, date: '2026-12-05', title: 'Smoother camera turns and safer saves', items: [
+    'In first person and chase view, distant streets and hills paint in the background as you turn. In the driver’s seat, mirrors update less often to leave more time to draw the road ahead.',
+    'Safe deposit boxes keep every stored item when a room reopens, including boxes holding more than 300 items.',
+    'When a world update resets a room, you get your outstanding Sellow offers back on your next visit. Unpaid rent and refunds also reach your bank.',
+    'Market stalls bring vendors on duty over several ticks, easing the pause at opening time.',
+    'Left click inspects under the crosshair in first person and chase, just as it does under the pointer in top view. Hold right click and left click to fire.',
+    'The Performance panel counts draws and triangles for the whole frame, including mirrors and effects.',
+  ] },
   { id: 363, date: '2026-12-05', title: 'No cars appearing ahead at the highest camera', items: [
     'With the top view\'s camera set to High or Highest, it no longer rises so far at speed that you could see new cars appear on the road ahead. Standing still or driving slowly, it\'s as high as before.',
   ] },

@@ -1,3 +1,4 @@
+import { type PaintContext } from './paintCanvas';
 // An airport's paving on the ground canvas (groundPaint.ts calls this; the layout: world/airportLots.ts):
 // the apron in concrete slabs, the taxiways in asphalt with their yellow centerlines, and the runway:
 // its edge lines and centerline dashes, the threshold bars, the end's number to be read on the way in,
@@ -9,11 +10,11 @@ import type { Airport } from '../../shared/world/airportLots';
 
 const APRON = '#9b9a94', TAXI = '#3f4247', RUNWAY = '#35383c', WHITE = '#ecebe6', YELLOW = '#e2b93b';
 
-export function paintAirports(ctx: CanvasRenderingContext2D, city: City, inView: (x0: number, y0: number, x1: number, y1: number) => boolean): void {
+export function paintAirports(ctx: PaintContext, city: City, inView: (x0: number, y0: number, x1: number, y1: number) => boolean): void {
   for (const a of city.airports ?? []) if (inView(a.site.x0, a.site.y0, a.site.x1, a.site.y1)) paintAirport(ctx, a, inView);
 }
 
-function paintAirport(ctx: CanvasRenderingContext2D, a: Airport, inView: (x0: number, y0: number, x1: number, y1: number) => boolean): void {
+function paintAirport(ctx: PaintContext, a: Airport, inView: (x0: number, y0: number, x1: number, y1: number) => boolean): void {
   const fill = (r: Rect, c: string) => { if (inView(r.x0, r.y0, r.x1, r.y1)) { ctx.fillStyle = c; ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); } };
   // The apron's slabs, 7.5 m square.
   fill(a.apron, APRON);
@@ -37,7 +38,7 @@ function paintAirport(ctx: CanvasRenderingContext2D, a: Airport, inView: (x0: nu
 
 /** Half the runway's markings, in a frame from one end (x inland along it, y across): its half of the
  *  edge lines and centerline, and that end's threshold, number and aiming point. `sea`: the blast pad. */
-function runway(ctx: CanvasRenderingContext2D, e: Airport['ends'][0], len: number, w: number, sea: boolean): void {
+function runway(ctx: PaintContext, e: Airport['ends'][0], len: number, w: number, sea: boolean): void {
   ctx.save();
   ctx.translate(e.x, e.y);
   ctx.rotate(Math.atan2(e.fy, e.fx));
@@ -66,7 +67,7 @@ function runway(ctx: CanvasRenderingContext2D, e: Airport['ends'][0], len: numbe
 }
 
 /** Each stand's lead-in line off the taxiway, its stop bar at the nose and its number beside it. */
-function stands(ctx: CanvasRenderingContext2D, a: Airport): void {
+function stands(ctx: PaintContext, a: Airport): void {
   const depth = a.axis === 'ns' ? a.apron.x1 - a.apron.x0 : a.apron.y1 - a.apron.y0;
   for (const s of a.stands) {
     ctx.save();

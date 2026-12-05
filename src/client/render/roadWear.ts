@@ -1,3 +1,4 @@
+import { type PaintContext } from './paintCanvas';
 // A city street's years, painted onto the ground canvas (groundPaint.ts) per road segment from its
 // own seed, so neighboring chunks agree: worn wheel paths, patches and utility cuts, cracks, oil
 // down the lanes, manholes, and a gutter along each curb with a drain now and then and the litter
@@ -7,7 +8,7 @@ import { LANE_W, type Segment } from '../../shared/world/cityTypes';
 
 type InView = (x0: number, y0: number, x1: number, y1: number) => boolean;
 
-export function roadWear(ctx: CanvasRenderingContext2D, s: Segment, inView: InView): void {
+export function roadWear(ctx: PaintContext, s: Segment, inView: InView): void {
   const hw = s.width / 2;
   if (!inView(Math.min(s.x0, s.x1) - hw, Math.min(s.y0, s.y1) - hw, Math.max(s.x0, s.x1) + hw, Math.max(s.y0, s.y1) + hw)) return;
   const rng = new Rng(s.id * 7919 + 13);
@@ -82,7 +83,7 @@ export function roadWear(ctx: CanvasRenderingContext2D, s: Segment, inView: InVi
 }
 
 /** Along each curb: a band darker with what runs off, a drain grate every so often, and litter. */
-function gutters(ctx: CanvasRenderingContext2D, s: Segment, rng: Rng, len: number, hw: number,
+function gutters(ctx: PaintContext, s: Segment, rng: Rng, len: number, hw: number,
   at: (along: number, across: number) => [number, number], box: (along: number, across: number, a: number, b: number) => void): void {
   for (const side of [-1, 1]) {
     const edge = side * (hw - 0.25);
