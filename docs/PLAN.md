@@ -615,6 +615,15 @@ item reports before-and-after numbers measured the same way. The tester checks n
   rounded body forms without asking.
 - **Grenade throwing needs to be better** (the user's ask, 2026-12-04): part of the on-foot combat pass in
   sprint 3; the tester's assessment lists what's wrong first.
+- **Zoom in and out in the chase view** (the user's ask, 2026-12-04): the third-person camera's distance
+  can be zoomed in and out (mouse wheel, a pad equivalent), within sensible limits, remembered per device.
+  While the phone is open the wheel scrolls the phone instead.
+- **Traffic fades in at the send edge** (artist, 2026-12-04, after traffic-popin): about 50 vehicles per 90 s
+  still appear at the 250 m send range. A short client-side fade-in (or a longer send range along the view)
+  would hide it.
+- **Far ground chunks: small leftovers** (QA, 2026-12-04, far-ground): far chunks also build their brush
+  (Redrock bush draws; skip it at FAR_PX, add on refine); eviction counts only texture bytes (add a chunk
+  cap); the land plane has no wet sheen.
 - **Default radio station** (the user's ask, 2026-12-04): a setting for the station the radio plays when you
   get into a car, any station or Off. It lives in the settings registry (front Settings and the pause menu),
   stored on the device. A car someone already tuned keeps its station.
