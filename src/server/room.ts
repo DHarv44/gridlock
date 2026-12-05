@@ -37,7 +37,7 @@ import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
 import { coverOp, devWreck, loadCover, tickInsurance } from './game/systems/insurance';
-import { orderRover } from './game/systems/roverOrders';
+import { cancelOrder, orderRover } from './game/systems/roverOrders';
 import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelivery';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
@@ -446,6 +446,7 @@ export class Room {
     this.tables.leave(pl); // cashed out first, so it's saved
     this.barGames.leave(pl);
     this.arcade.leave(pl);
+    cancelOrder(w, pl); // a phone order still on its way: refunded, so it's saved
     this.storeProfile(pl);
     this.items.forget(pl);
     this.missions.drop(pl);

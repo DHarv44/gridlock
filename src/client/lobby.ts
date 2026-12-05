@@ -120,7 +120,7 @@ if (guest) {
   drawWho();
   drawNews();
   who.addEventListener('click', () => { if (menu.screen?.title !== 'Characters') menu.push(charactersScreen(f)); });
-  news.addEventListener('click', () => { menu.push(whatsNewScreen()); drawNews(); });
+  news.addEventListener('click', () => { menu.push(whatsNewScreen(menu)); drawNews(); });
   menu.push(mainScreen(f));
   // Load-time marks (scripts/front-load.ts, docs/PLAN.md "Performance pass"): the menus are up,
   // the city's scenery models are in, the city's first frame (front/backdrop.ts).
