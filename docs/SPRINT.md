@@ -22,8 +22,11 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
 - **Worker B:** saves-off-tick passed and is merging. Stand by; nothing else until sprint 2.
 - **Artist:** perf/street-props: bring eye-level CPU and GPU to or below its parent 1f4728a5
   (leads: BatchedMesh walks every instance per pass; check cullDetail). Not in rc-1.
-- **Tester:** (done: saves-off-tick and server-safety-net PASS.) 3. fixes/compass-orders d834f7be (death, bust, compass vs badge distance, an unreachable
-  order refunds). 4. Staging check of the camps (#331, #332). 5. The rc-1 pass when tagged.
+- **Tester:** (done: saves-off-tick, server-safety-net, camps staging check.) 1. fixes/compass-orders
+  d834f7be NOW, ready since Worker A's fixes landed: die and get busted with an order out (the app
+  clears, the robot still delivers), compass vs badge distance at a new Swifty job's start (both
+  1.1 km), and an order the robot can't reach refunds after about 3 minutes. 2. The rc-1 pass when
+  tagged.
 - **QA:** (done: saves-off-tick CODE OK.) 1. The rc-1 whole-build review when tagged.
 - **Performance:** 1. Both guards on rc-1 when tagged (save capture tick 33 ms; if 33–40 on a
   busy machine, rerun once on a quiet one and report both). 2. The street-props A/B when the
@@ -59,7 +62,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Done: merged into #315 (c51d9027) |
-| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Done #331 + #332 (36ef5b04, PROTOCOL 49, SAVE_VERSION 15). Tester staging check queued after compass-orders |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Done #331 + #332 (36ef5b04, PROTOCOL 49, SAVE_VERSION 15). Tester STAGING OK (reset keeps cash and gear; sleepers bedded at night) |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Done #327 (PROTOCOL 47; camps-look renumbers at merge) |
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Done #328 (2275d072, PROTOCOL 48). STAGING OK from QA and the tester. Goes to main with rc-1. Tester MINOR (credit height measured once) → fixes/front-credit merged 6e936068 (folded into #328, no new id), tester STAGING OK |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | Done #330 (f2dc00e0). Tester STAGING OK; QA's look folds into the rc-1 review |
