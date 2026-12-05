@@ -577,6 +577,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Tighten the draw guard's triangle limits** (perf agent, 2026-12-04): after street props, eye level draws
   about 2.5 M triangles against limits of 5.2 M (top) and 6.6 M (eye level); the agent offers about 10% over the
   new counts.
+- **Hold-to-confirm runs on frame count** (tester, 2026-12-04, pre-existing, menu.ts): it adds 1/60 s per
+  frame, so Delete and Start over take about 4.6 s at 20 fps and over 40 s in a busy tab. Count real time.
+- **Busts can't be tested in play** (tester, 2026-12-04): `cheat wanted 1` drops to 0 on the next tick unless
+  police see you (level 1 is exactly heat 10), and a nearby officer never engaged. Set heat a little above the
+  line and reset seenT; a bust/jail cheat would help.
+- **Character card shows "One Lif"** (tester, 2026-12-04, pre-existing): the Rules value is cut off at 1280×800.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
