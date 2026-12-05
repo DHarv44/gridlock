@@ -54,6 +54,9 @@ class Group {
   private order!: Int32Array;
   private start!: Int32Array;
   dirty = true;
+  /** The instances changed since the last `flush` (from `lo` up to `hi`), in the mesh. */
+  private lo = Infinity;
+  private hi = -1;
 
   constructor(readonly geo: THREE.BufferGeometry, readonly mat: THREE.Material, readonly shadow: boolean) {}
 
@@ -85,19 +88,25 @@ class Group {
   setMatrix(i: number, m: THREE.Matrix4): void {
     m.toArray(this.matrices, i * 16);
     const p = this.packed[i];
-    if (p < 0) return;
-    const a = this.mesh.instanceMatrix;
-    m.toArray(a.array, p * 16);
-    a.addUpdateRange(p * 16, 16); a.needsUpdate = true;
+    if (p >= 0) { m.toArray(this.mesh.instanceMatrix.array, p * 16); this.touch(p); }
   }
 
   setColor(i: number, c: THREE.Color): void {
     c.toArray(this.colors, i * 3);
     const p = this.packed[i];
-    if (p < 0) return;
-    const a = this.mesh.instanceColor!;
-    c.toArray(a.array, p * 3);
-    a.addUpdateRange(p * 3, 3); a.needsUpdate = true;
+    if (p >= 0) { c.toArray(this.mesh.instanceColor!.array, p * 3); this.touch(p); }
+  }
+
+  private touch(p: number): void { if (p < this.lo) this.lo = p; if (p > this.hi) this.hi = p; }
+
+  /** Sends what changed to the GPU: packed again, or the instances changed in place. */
+  flush(tiles: Tile[], all: boolean): void {
+    if (all || this.dirty) { this.pack(tiles); return; }
+    if (this.hi < 0) return;
+    const n = this.hi - this.lo + 1, am = this.mesh.instanceMatrix, ac = this.mesh.instanceColor!;
+    am.addUpdateRange(this.lo * 16, n * 16); ac.addUpdateRange(this.lo * 3, n * 3);
+    am.needsUpdate = ac.needsUpdate = true;
+    this.lo = Infinity; this.hi = -1;
   }
 
   setHidden(i: number, hide: boolean): void {
@@ -105,8 +114,9 @@ class Group {
   }
 
   /** Copies the drawn instances to the front of the mesh. */
-  pack(tiles: Tile[]): void {
+  private pack(tiles: Tile[]): void {
     this.dirty = false;
+    this.lo = Infinity; this.hi = -1;
     this.packed.fill(-1);
     const am = this.mesh.instanceMatrix, ac = this.mesh.instanceColor!;
     const ma = am.array as Float32Array, ca = ac.array as Float32Array;
@@ -175,11 +185,12 @@ export class TileBatches {
     this.flush();
   }
 
-  /** Packs the meshes again where a tile or an instance came or went (each frame, after the cull). */
+  /** Packs the meshes again where a tile or an instance came or went, and sends the instances that
+   *  moved or changed color (each frame, after the cull). */
   flush(): void {
     const all = this.dirty;
     this.dirty = false;
-    for (const byMat of this.groups.values()) for (const g of byMat.values()) if (all || g.dirty) g.pack(this.tiles);
+    for (const byMat of this.groups.values()) for (const g of byMat.values()) g.flush(this.tiles, all);
   }
 }
 
