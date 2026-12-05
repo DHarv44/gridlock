@@ -458,6 +458,8 @@ export interface TableView {
   chips: number;
   /** What's been happening, newest last. */
   log: string[];
+  /** A card table: you've stepped away mid-hand, your seat held (server systems/cardAway.ts). */
+  away?: boolean;
   poker?: {
     street: string; board: number[]; pot: number; toCall: number; minTo: number; maxTo: number; yourTurn: boolean;
     you: number; dealer: number; acting: number;

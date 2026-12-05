@@ -2,7 +2,8 @@
 // (client hud/cardTable.ts). House games bet straight from your cash (then the bank), poker plays
 // out of the chips you buy in with (systems/cardPoker.ts). Who may sit: anyone at the house's
 // tables; a gang's back-room game once it's invited you (systems/cardInvites.ts), then any time;
-// a friend's while their game's on. Walk away and you're cashed out.
+// a friend's while their game's on. Walk away mid-hand at poker or blackjack and your seat's held
+// (systems/cardAway.ts); otherwise, or away too long, you're cashed out.
 import { counterClosed } from '../../../shared/shopHours';
 import { randomUUID } from 'node:crypto';
 import { recordCrapsWallet } from '../../persist';
@@ -22,6 +23,7 @@ import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 import { callOut, cheat, cheatsOpen, endPoker, type PokerGame, pokerMove, shoot, startPoker, tickPoker } from './cardPoker';
 import { friendGameOn } from './cardInvites';
+import { comeBackCard, REACH, stepAwayCard, tickAway } from './cardAway';
 
 interface Session {
   spot: TableSpot;
@@ -40,10 +42,11 @@ interface Session {
   /** The dealer at a house table (a ped). */
   dealer?: number;
   dirty: boolean;
+  /** Stepped away mid-hand, the seat held (systems/cardAway.ts): turns in a row played for you, the
+   *  clock on the one now (since when, world time; and whether it was your move). */
+  away?: boolean; missed?: number; clockAt?: number; clockMine?: boolean;
 }
-
-/** How far you can wander from your seat before you've left the table. */
-const REACH = 2.6;
+export type { Session as CardSession };
 
 export class CardTables {
   private sessions = new Map<number, Session>();
@@ -58,7 +61,10 @@ export class CardTables {
     if (m.op === 'sit') { const err = this.sit(pl, Number(m.table), Number(m.n ?? 0)); if (err) this.w.notify('warn', err, pl); return; }
     const s = this.sessions.get(pl.id);
     if (!s) return;
-    if (m.op === 'leave') { this.leave(pl); return; }
+    if (m.op === 'leave') { if (!stepAwayCard(this.w, pl, s)) this.leave(pl); return; }
+    if (m.op === 'forfeit') { this.leave(pl); return; }
+    if (m.op === 'back') { comeBackCard(this.w, pl, s); return; }
+    if (s.away) return;
     const err = s.poker ? this.pokerOp(pl, s, m) : this.houseOp(pl, s, m);
     if (err) say(err);
     s.dirty = true;
@@ -176,7 +182,9 @@ export class CardTables {
       const pl = this.w.players.get(id);
       const p = pl ? this.w.peds.get(pl.pid) : undefined;
       if (!pl) { this.sessions.delete(id); if (s.poker) endPoker(this.w, s.poker); continue; }
-      if (!p || p.dead || p.vehicle || Math.hypot(p.body.x - s.spot.at.x, p.body.y - s.spot.at.y) > REACH + 1.5) { this.leave(pl); continue; }
+      const off = !p || p.dead || p.vehicle || Math.hypot(p.body.x - s.spot.at.x, p.body.y - s.spot.at.y) > REACH + 1.5;
+      if ((off || s.away) && !stepAwayCard(this.w, pl, s)) { this.leave(pl); continue; }
+      if (tickAway(this.w, pl, s)) { this.leave(pl, 'Away from the table too long: you\'re cashed out.'); continue; }
       if (s.poker && tickPoker(this.w, s.poker, dt, (t) => s.log.push(t))) s.dirty = true;
       if (s.dirty) { this.save(pl); s.dirty = false; pl.send({ t: 'table', v: this.view(s) } satisfies S2C); }
     }
@@ -381,7 +389,7 @@ export class CardTables {
 
   private view(s: Session): TableView {
     const spec = s.spec;
-    const v: TableView = { id: s.spot.id, name: s.spot.name, game: spec.game, stakes: spec.stakes, chips: 0, log: s.log.slice(-30) };
+    const v: TableView = { id: s.spot.id, name: s.spot.name, game: spec.game, stakes: spec.stakes, chips: 0, log: s.log.slice(-30), ...(s.away ? { away: true } : {}) };
     if (s.poker) {
       const g = s.poker, t = g.t, o = t.toAct === 0 ? options(t, 0) : null;
       const between = t.street === 'show' || t.street === 'idle';

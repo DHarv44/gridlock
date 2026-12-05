@@ -108,10 +108,21 @@ export function joinScreen(spot: TableSpot, you: YouState, met: (key: string) =>
   return { ...base, groups: [], primary: { text: spec.prop === 'slots' ? 'Play this machine' : 'Take a seat', act: () => send({ op: 'sit', table: spot.id }) } };
 }
 
-/** At the table. */
+/** At the table. Stepped away from a card game mid-hand: sit back down, or cash out. */
 export function tableScreen(spot: TableSpot, v: TableView, you: YouState, send: TableSend, a: Act): TableScreen {
   const base = { title: tableTitle(spot), sub: stakesOf(spot), you, send, a, spot, v };
   if (v.bar) return barScreen(base);
+  if (v.away) {
+    const s = gameScreen(base);
+    return { ...s, bar: undefined, leaveWarn: undefined, leaveText: 'Step away',
+      groups: [{ name: 'Stepped away · your seat\'s held', chips: true, btns: [{ text: 'Cash out', act: () => send({ op: 'forfeit' }) }] }],
+      primary: { text: 'Sit back down', act: () => send({ op: 'back' }), key: 'Enter' } };
+  }
+  return gameScreen(base);
+}
+
+function gameScreen(base: ScreenIn): TableScreen {
+  const { v } = base;
   if (v.poker) return pokerScreen(base);
   if (v.roulette) return rouletteScreen(base);
   if (v.craps) return crapsScreen(base);

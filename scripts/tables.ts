@@ -30,6 +30,9 @@ const ticks = (n: number) => { for (let i = 0; i < n; i++) { goToSeat(); room.ti
 let seat: (typeof tables)[number] | null = null;
 const goToSeat = () => { if (seat) { me.body.x = seat.at.x; me.body.y = seat.at.y; } };
 const view = () => [...msgs].reverse().find((m) => m.t === 'table')?.v ?? null;
+// Where you came into the city: somewhere safe to wander off to, away from a table.
+const home = { x: me.body.x, y: me.body.y };
+const wander = (until: () => boolean, most = 30 * 200) => { for (let i = 0; i < most && !until(); i++) { me.body.x = home.x; me.body.y = home.y; me.body.vx = me.body.vy = 0; room.tick(); } };
 
 check(['slots', 'roulette', 'craps', 'blackjack', 'holdem'].every((g) => tables.some((t) => TABLES[t.spec].game === g && t.host === 'house')), 'the casino has slots, roulette, craps, blackjack and hold\'em');
 check(tables.filter((t) => t.host === 'gang').length >= 2 && tables.filter((t) => t.host === 'friend').length >= 2, `gangs' back rooms (${tables.filter((t) => t.host === 'gang').length}) and friends' games (${tables.filter((t) => t.host === 'friend').length})`);
@@ -53,6 +56,15 @@ send({ op: 'deal', n: 100 }); ticks(1);
 if (view()?.bj?.phase === 'play') { send({ op: 'stand' }); ticks(1); }
 const bj = view()?.bj;
 check(!!bj && bj.phase === 'done' && [c1 - 100, c1, c1 + 100, c1 + 150].includes(pl.cash), `blackjack: ${bj?.outcome.join(' ')} (${c1} → ${pl.cash})`);
+// Step away mid-hand: the hand's held; away too long, it stands for you and the hand's settled.
+for (let k = 0; k < 10 && view()?.bj?.phase !== 'play'; k++) { send({ op: 'deal', n: 100 }); ticks(1); }
+const c2 = pl.cash;
+send({ op: 'leave' }); ticks(1);
+check(view()?.away === true && view()?.bj?.phase === 'play', 'blackjack: stepping away mid-hand holds the hand');
+wander(() => view() === null);
+check(view() === null && [c2, c2 + 100, c2 + 200, c2 + 250].includes(pl.cash) && msgs.some((m) => m.t === 'table' && m.v?.log.some((l) => l.startsWith('Out of time'))), `away a minute, it stands for you and settles (${c2} → ${pl.cash})`);
+seat = find('blackjack'); goTo(seat);
+send({ op: 'sit', table: seat.id }); ticks(1);
 send({ op: 'leave' }); ticks(1);
 
 // Slots.
@@ -80,10 +92,21 @@ for (let i = 0; i < 30 * 120 && hands < 4; i++) {
   if (v.yourTurn) send({ op: v.toCall ? 'call' : 'check' });
 }
 check(hands >= 3, `${hands} hands played at a human pace`);
-ticks(2); // (the last move's view arrives on the next tick)
-const onTable = view()?.chips ?? 0, inPocket = pl.cash;
+// Mid-hand, getting up steps away: the seat's held; back, you play on.
+for (let i = 0; i < 30 * 60 && !view()?.poker?.yourTurn; i++) ticks(1);
 send({ op: 'leave' }); ticks(1);
-check(pl.cash === inPocket + onTable, `leaving cashes your chips out ($${onTable.toLocaleString('en-US')})`);
+check(view()?.away === true && !!view()?.poker?.yourTurn, 'hold\'em: stepping away mid-hand holds your seat and your cards');
+send({ op: 'call' }); ticks(1);
+check(!!view()?.poker?.yourTurn, 'while away, your moves wait for you to sit back down');
+send({ op: 'back' }); ticks(1);
+check(view()?.away === undefined, 'back at the table, you sit down again');
+// Away for good: each move's played for you after a minute; three in a row and you're cashed out.
+for (let i = 0; i < 30 * 60 && !view()?.poker?.yourTurn; i++) ticks(1);
+send({ op: 'leave' }); ticks(1);
+const inPocket = pl.cash;
+let onTable = view()?.chips ?? 0;
+wander(() => { const v = view(); if (v) onTable = v.chips; return v === null; }, 30 * 60 * 12);
+check(view() === null && pl.cash === inPocket + onTable && msgs.some((m) => m.text?.includes('cashed out')), `away three turns, you're cashed out ($${onTable.toLocaleString('en-US')})`);
 void sat;
 
 // A gang's game: no invite, no seat; respect brings a text; then you're in.
