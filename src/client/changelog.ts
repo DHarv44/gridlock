@@ -8,8 +8,16 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-05', title: 'Sellow: buy anything from your phone', items: [
     'Every apartment on Sellow now says which building it\'s in, which floor, and its number on the door, like "Apt 3A, 3rd floor, Marlowe Arms".',
     'Everything for sale on Sellow can be bought right in the app: homes, businesses, bars, clubs and shops, the ranch and the zoo. No more going to the door first.',
-    'Buying an apartment is simple now. Find one under Apartments, open it and buy it. Its page then opens on your new home, ready to set a route to your front door. You get a text saying exactly where it is.',
+    'Buying an apartment is simple now. Find one on Sellow, open it and buy it. Its page then opens on your new home, ready to set a route to your front door. You get a text saying exactly where it is.',
     'Sellow no longer shows homes that have already sold. The list keeps itself up to date while you look, and if someone beats you to a home, you\'re told so plainly.',
+  ] },
+  { id: 350, date: '2026-12-05', title: 'Ground all the way to the horizon', items: [
+    'At street level, the far end of a long street no longer shows a strip of dark blue sea along the horizon. The land now reads as ground all the way out.',
+    'In chase and first person, the ground ahead of you loads out to about 500 meters, nearest first, so the streets and lots you\'re looking down are drawn in the distance too.',
+  ] },
+  { id: 349, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
+    'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a dotted line along the streets from you to it, just like a car you\'ve called.',
+    'The pin and the line go away once it hands your order over, or if the order is refunded.',
   ] },
   { id: 348, date: '2026-12-05', title: 'The radar turns with you', items: [
     'The radar now turns as you do, on foot or driving, so the way you\'re going is always at the top. On foot it follows the way you walk or run, not where you aim, and holds still while you stand. An N on its edge shows where north is.',
@@ -28,8 +36,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'Every app opens at the top of its list, and a Sellow listing opens at the top of its page.',
   ] },
   { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
-    'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
-    'Carts, bags, crates and spare mattresses are piled between the shelters and spill out between the spots, and more bottles lie around. There\'s still a clear way down the middle of the alley.',
+    'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, spaced unevenly in clumps and gaps, some by the walls and some scattered out into the alley instead of two neat rows.',
+    'Carts, bags, crates and spare mattresses are heaped wherever there\'s room, often in little clusters, and more bottles lie around.',
+    'A winding path through each camp always stays clear, and every spot has a clear way out to it, so the people living there never get stuck coming home or heading out.',
   ] },
   { id: 343, date: '2026-12-04', title: 'Dropped gear stays bought', items: [
     'Something you bought is still yours for good after you drop it and pick it back up. Before, dropping a bought gun or item turned it into a found one, so a death or a bust could take it.',

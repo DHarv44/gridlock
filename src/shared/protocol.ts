@@ -202,6 +202,8 @@ export interface YouState {
   transit?: { buses: [number, number][]; trains: [number, number][] };
   /** Your called car on its way to you (server systems/valet.ts): where it is. */
   cc?: [number, number];
+  /** Your delivery app order's robot on its way to you (server systems/roverOrders.ts): where it is. */
+  oc?: [number, number];
   fellowPassengers?: number; // other passengers on this transit service
   vhp: number;             // vehicle health fraction
   vparts?: number[];       // its parts (sim/parts.ts packParts); absent: all as new

@@ -58,17 +58,18 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Finding other players (map icons, chase/first-person markers, follow waypoint) | The user's ask; top of sprint 3 | Worker B | Fixed (fa605025), carried by minimap-heading 0c94000c; tester PASS, perf PASS; QA and tester re-look |
 | Bar games: step away and come back, 60 s turn clock | The user's ask; high priority for sprint 3 | Worker A | READY 1d8ce9ad (card tables too; protocol 51); QA code read and tester in parallel |
 | Traffic pops in beside and behind fast drivers | The user's ask; the user set it for sprint 3 | Artist | 89e2c32c: QA OK, tester PASS, perf FAIL with fast drivers (+5.4 ms tick, p99 51.5 ms, +60 cars). Back to the artist: trim behind, count against the per-player cap, no parking intent for ahead cars; side-gap bays folded in |
-| Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | On staging as #344 (f52a4704); QA and tester staging look |
+| Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | Done: #344 with the leavers fix and more scatter on main (daa8173b); camps.ts deterministic, CI green |
+| The blue band at eye level (ground past 80 m) | The user's ask: "what is this blue?? fix it" | Worker A | Perf fixes READY 753ec466: the far ring is one mesh, far chunks evicted (no growth over a 60 s drive), guard within limits in all views (first person 12.5 K). Perf re-guard after the pause |
 | Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
 | Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
 | Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | READY 0c94000c (with find-players); QA and tester re-look |
-| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Plan approved with the user's decisions; building |
+| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | 2bae5be9: QA CODE OK, tester PASS. Two fixes before merge: a frag on every down (credit at WASTED only) and the Down mark on top-view name tags. One Life still to test with a builder character |
 | Default radio station setting (Off included) | The user put it in this sprint | Artist | Queued after tank seats (moved from Worker A to balance load) |
 | Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
 | On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Worker C | Assessment done; Worker C starts with the molotov bug, then grenades, feel, first-person gun, fights |
-| Zoom in and out in the chase view | The user put it in this sprint | Worker A | Queued after the bar games fixes |
-| First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | Queued after chase-zoom |
-| Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | Queued after revive |
+| Zoom in and out in the chase view | The user put it in this sprint | Worker A | READY inside view-settings 879af519: the wheel zooms (chase distance, top-view height with its own Settings row), never switches weapons; first person does nothing. QA and tester after the pause |
+| First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | READY 879af519 (one READY with chase zoom). QA and tester after the pause |
+| Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | On main as #349 (daa8173b): QA STAGING OK, rover-orders checks pass. Follow-up on this item: the route color vs the job route on the radar (Worker B, after the revive fixes) |
 | Sellow: floor shown, buy anything from the phone, an obvious way to buy an apartment | The user put it in this sprint | Worker B | Queued after Swifty tracking |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | On staging as #343 (1b671ac0); QA staging look |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |

@@ -637,6 +637,15 @@ item reports before-and-after numbers measured the same way. The tester checks n
     walk up and cuff.
   - **Bug (do first).** Molotov fire kills from full health in under a second through armor: six fire patches
     each hit every quarter second. One fire hit per person per pulse, armor takes part of it, a clear on-fire cue.
+- **CI misses the delivery-robot checks** (the integrator, 2026-12-05): scripts/rover-orders.ts and scripts/rovers.ts
+  aren't in scripts/tests/manifest.mjs, so CI never runs them (the #349 map checks included). Add both (rover-orders
+  weight about 8, a longer timeout), covering the server's roverOrders, rovers and roverMinds systems.
+- **Downed players and the ambulance** (the tester, 2026-12-05, from the revive test): a downed player's body never
+  calls an ambulance (dispatch.ts:109), and station ambulances took 20–46 s or never came, so the 30 s down window
+  usually runs out before a medic can revive. Options: let a downed player call one, or hold the count while one is
+  on its way. The user's call.
+- **Card-table run-out wording** (QA, 2026-12-05): the away run-out notice has two colons (cardAway.ts:95). Suggested:
+  "Out of time at {table}. Your hand stands (Dealer wins). Miss 2 more and you're cashed out."
 - **Sellow needs work** (the user's ask, 2026-12-05): (1) a listing doesn't say which floor an apartment is
   on (show the floor and unit, and the building); (2) every listing can be bought from the phone, without
   having to go to the property (today door-bought places, ranches and zoos still close in person); (3) the
