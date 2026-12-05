@@ -78,6 +78,8 @@ export class TouchControls {
   fire = false;
   handbrake = false;
   sprint = false;
+  /** A finger on the action chip (held: getting a downed player up, systems/revive.ts). */
+  action = false;
   private left: Thumb | null = null;
   private right: Thumb | null = null;
   private rings: { left: HTMLElement; right: HTMLElement };
@@ -101,7 +103,9 @@ export class TouchControls {
     // Chips answer on touchstart (and cancel it) so the browser never sends the mouse events a tap
     // would otherwise make, which the game would read as a mouse being used.
     const tap = (e: HTMLElement, go: () => void) => e.addEventListener('touchstart', (ev) => { ev.preventDefault(); ev.stopPropagation(); go(); }, { passive: false });
-    tap(this.chip, () => this.hooks.action());
+    tap(this.chip, () => { this.action = true; this.hooks.action(); });
+    // Held as well as tapped: the finger's on it until it lifts.
+    for (const t of ['touchend', 'touchcancel']) this.chip.addEventListener(t, (ev) => { ev.preventDefault(); this.action = false; }, { passive: false });
     tap(this.pause, () => this.hooks.menu());
     // The cell phone (P on a keyboard): a handset beside the pause button.
     this.phone = el('div', 'touch-btn touch-phone', layer);
@@ -134,6 +138,7 @@ export class TouchControls {
   /** Lets go of both thumbs (a menu opened, the game lost focus). */
   release(): void {
     this.left = this.right = null;
+    this.action = false;
     this.rings.left.hidden = this.rings.right.hidden = true;
     this.compute();
   }

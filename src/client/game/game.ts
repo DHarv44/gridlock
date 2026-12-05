@@ -77,6 +77,7 @@ import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
+import { downedInReach, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
@@ -227,6 +228,8 @@ export class Game {
   private ambience: Ambience;
   private you: YouState | null = null;
   private players: PlayerInfo[] = [];
+  /** A downed player you're standing over: the action key held gets them up (hud/revivePrompt.ts). */
+  private downNear: PlayerInfo | null = null;
   private owners = new Map<number, string>();
   private profile: Profile = { garage: [], owned: [] };
   /** Your inventory as the server last sent it (server game/items), and its screen (hud/inventory). */
@@ -549,6 +552,10 @@ export class Game {
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
         // otherwise get into the nearest car or out of this one.
         if (this.pane.isOpen) { this.pane.close(); break; }
+        // Down: giving up (WASTED now), once the first moments are past so a key still being mashed
+        // from the fight doesn't throw the wait away (systems/revive.ts).
+        if (this.you?.down) { if (this.you.down < RULES.revive.window - 2) this.conn.send({ t: 'giveUp' }); break; }
+        if (this.downNear) break; // held, it's getting them up (input.ts sends it held)
         if (this.builder.active) { this.builder.place(); break; }
         if (this.builder.pickUp && !this.interact.current) { this.conn.send({ t: 'place', op: 'take', id: this.builder.pickUp.id }); break; }
         // Seated: E makes it rain (or talks) if there's someone to, else gets you up. By a free seat it
@@ -986,7 +993,7 @@ export class Game {
 
   private tags(): Map<number, PlayerTag> {
     const m = new Map<number, PlayerTag>();
-    for (const p of this.players) m.set(p.pid, { name: p.name, color: p.color, look: p.look });
+    for (const p of this.players) m.set(p.pid, { name: p.name, color: p.color, look: p.look, ...(p.down ? { down: true } : {}) });
     const me = this.players.find((p) => p.id === this.myId);
     if (this.you && me) m.set(this.you.pid, { name: me.name, color: me.color, look: me.look, me: true });
     return m;
@@ -1054,16 +1061,20 @@ export class Game {
     // Build mode, or a thing of yours to pick up (game/build.ts).
     const aim = this.viewMode === 'top' && this.input.mouseActive ? this.cam.screenToWorld(this.input.crosshair().x, this.input.crosshair().y) : null;
     const build = this.builder.prompt(own, aim, this.interiors.openIndex,this.profile.build ?? [], you.mode === Mode.Foot && !spot && !chat && !seat);
+    this.downNear = downedInReach(you, own, this.players, this.myId, (p) => this.store.all.get(p.pid) ?? p);
     const prompt = this.pane.isOpen ? null
+      : this.downNear ? revivePrompt(this.downNear, you)
       : this.builder.active ? build
       : this.seats.verb === 'stand' ? chat ?? seat
       : this.seats.verb === 'sit' && !spot && (!chat || this.faceTalk.rain) ? seat
       : this.interact.promptText(spot, this.owners, this.profile) ?? chat ?? seat ?? build;
     this.hud.setPrompt(prompt);
     // Touch: one chip for whatever the action would do now (the E prompt's place without its
-    // district, someone to talk to, or getting in/out). Hidden while the phone has the screen.
+    // district, someone to talk to, or getting in/out). Hidden while the phone has the screen. Down,
+    // giving up, once it works (the action case).
     const riding = you.mode === Mode.Driver || you.mode === Mode.Passenger;
-    this.touchLabel = this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
+    this.touchLabel = you.down ? (you.down < RULES.revive.window - 2 ? 'Give up' : null)
+      : this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
       : you.mode !== Mode.Foot ? null : prompt?.split(', ')[0] ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
     this.touch.update();
     this.interact.tick(own.x, own.y);

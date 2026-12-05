@@ -6,6 +6,7 @@ process.env.GRIDLOCK_DATA = 'data-smoke/bank';
 const { sanitizeCharacter, progressOf } = await import('../src/server/characters');
 const { Room } = await import('../src/server/room');
 const { killPed } = await import('../src/server/game/combat/damage');
+const { giveUp } = await import('../src/server/game/systems/revive');
 const { PROPERTIES, RULES, SERVICES } = await import('../src/shared/packs');
 
 let failures = 0;
@@ -54,7 +55,8 @@ check(econ.buy(pl, 'armor', '', shop.id) !== null && pl.bank === 10, 'not enough
 // Death costs carried cash, never the bank.
 pl.cash = 1000; pl.bank = 5000;
 killPed(w, me, null);
-check(pl.cash === 1000 - Math.floor(1000 * RULES.deathCashLoss) && pl.bank === 5000, 'dying drops some cash; the bank is untouched');
+giveUp(w, pl); // down, then WASTED: that's when it falls (systems/revive.ts)
+check(pl.cash === 1000 -Math.floor(1000 * RULES.deathCashLoss) && pl.bank === 5000, 'dying drops some cash; the bank is untouched');
 
 // Business income: whatever's in the safes at midnight goes to the bank (less the armored-car fee).
 const biz = w.city.properties.find((p) => PROPERTIES[p.spec].kind === 'business' && PROPERTIES[p.spec].income > 0)!;

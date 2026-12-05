@@ -165,7 +165,7 @@ export class Minimap {
       if (p.id === meId) continue;
       const [px, py] = clampEdge(...to(p.x, p.y));
       if (fm?.follow === p.id) followRing(ctx, px, py, RADAR_PLAYER_R + 4, fm.color);
-      playerDot(ctx, px, py, RADAR_PLAYER_R, p.color);
+      playerDot(ctx, px, py, RADAR_PLAYER_R, p.color, !!p.down);
     }
     // Turned with you: an N on the rim where north is (facing due north too, or it would blink).
     if (!north) {
