@@ -47,11 +47,13 @@ export class Input {
     if (v === this.on) return;
     this.on = v;
     if (!v && document.pointerLockElement) document.exitPointerLock();
-    else if (v && this.fp && this.inVehicle && this.lock && document.pointerLockElement !== this.lock) {
-      // Refused without a click when it was Esc that let it go: then a click takes it, as before.
-      Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => {});
-    }
+    else if (v && this.fp && this.inVehicle) this.takeMouse();
   }
+  /** On foot in first person or the chase view, the right button is held on the game: the mouse is
+   *  locked and turns you. On its own that's never aiming (footButton). */
+  private turning = false;
+  /** Your gun raised with the mouse on foot: the left button pressed while turning (footButton). */
+  private raised = false;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
@@ -81,8 +83,8 @@ export class Input {
   facingHint = 0;
   /** First person and the chase view (\, render/seatView.ts): W/S walk the way you look and A/D
    *  sidestep, the left button fires, and the mouse, locked to the game, turns you and tips your
-   *  head. On foot it's locked only while Aim's mouse button is held: otherwise it's free, for the
-   *  phone and the rest of the screen. In a vehicle it's the game's all the time. */
+   *  head. On foot it's locked only while the right button is held: otherwise it's free, for the
+   *  phone and the HUD. In a vehicle it's the game's all the time. */
   fp = false;
   /** Where you look in first person: the way (rad, as facings go) and how far down (rad, - up). */
   fpYaw = 0;
@@ -99,8 +101,8 @@ export class Input {
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.mouseSeen = true;
-      // On foot, holding Aim's button turns you even if the browser refused the pointer lock.
-      const turns = document.pointerLockElement === canvas || (!this.inVehicle && this.turning());
+      // On foot the held right button turns you even if the browser refused the pointer lock.
+      const turns = document.pointerLockElement === canvas || (!this.inVehicle && this.turning);
       if (this.fp && this.enabled && turns) this.turnHead(e.movementX * FP_MOUSE, e.movementY * FP_MOUSE);
       // Moving the mouse is back on keyboard and mouse (the crosshair shows again).
       if (e.movementX || e.movementY) this.pad.active = false;
@@ -110,15 +112,13 @@ export class Input {
     window.addEventListener('mousedown', (e) => {
       if (fromTouch() && !this.capture) return;
       if (this.capture) { e.preventDefault(); this.takeCapture(`Mouse${e.button}`); return; }
-      // First person and the chase view: in a vehicle a click takes the mouse back (after Esc let it
-      // go), then the left button fires. On foot the left button fires at once, and Aim's button
-      // takes the mouse while it's held, to turn you. (A click on the phone or the HUD isn't on the
-      // game's canvas, so it never reaches the gun.)
+      // First person and the chase view. On foot the mouse is free (footButton). In a vehicle a click
+      // takes the mouse (after Esc let it go), then the left button fires. A click on the phone or
+      // the HUD isn't on the game's canvas, so it never reaches the gun.
       if (this.fp && e.target === canvas && this.enabled) {
-        if (this.inVehicle && document.pointerLockElement !== canvas) { this.lock = canvas; canvas.requestPointerLock(); return; }
-        if (!this.inVehicle && this.turnsYou(`Mouse${e.button}`) && document.pointerLockElement !== canvas) this.takeMouse();
+        if (!this.inVehicle) { this.footButton(e.button, true); return; }
+        if (document.pointerLockElement !== canvas) { this.lock = canvas; canvas.requestPointerLock(); return; }
         this.press(`Mouse${e.button}`, true);
-        this.syncPointer();
         return;
       }
       if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2')) {
@@ -128,9 +128,9 @@ export class Input {
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);
     });
     window.addEventListener('mouseup', (e) => {
+      if (e.button === 2 && this.turning) { this.footButton(2, false); return; }
       if (e.button === 2) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
       this.press(`Mouse${e.button}`, false);
-      this.syncPointer();
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.lock = canvas;
@@ -153,35 +153,49 @@ export class Input {
     this.syncPointer();
   }
 
-  /** Locks the mouse to the game (refused without a click: then a click takes it, as ever). */
+  /** A mouse button on the game, on foot in first person or the chase view. The right button held
+   *  locks the mouse and turns you; on its own it's never Aim (Aim warns people and starts hold-ups).
+   *  When Aim is on the right button, the left one pressed while turning raises your gun instead of
+   *  firing; raised, the left button fires, and letting go of the right lowers it. Anything else on
+   *  the right button works as usual, and with Aim on a key that key aims. */
+  private footButton(button: number, isDown: boolean): void {
+    const code = `Mouse${button}`;
+    if (button === 2) {
+      this.turning = isDown;
+      if (isDown) this.takeMouse();
+      else if (this.raised) { this.raised = false; this.stopAim(); }
+      this.press(code, isDown, 'aim');
+      this.syncPointer();
+      return;
+    }
+    if (button === 0 && isDown && this.turning && !this.raised && this.bindings.actionsFor('Mouse2').includes('aim')) {
+      this.raised = true;
+      this.startAim();
+      return;
+    }
+    this.press(code, isDown);
+  }
+
+  /** Locks the mouse to the game (refused without a click when Esc let it go: then a click takes
+   *  it, as ever). */
   private takeMouse(): void {
     if (!this.lock || document.pointerLockElement === this.lock) return;
     Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => {});
   }
 
-  /** `code` is a mouse button that Aim is bound to: on foot, held, it turns you. */
-  private turnsYou(code: string): boolean {
-    return code.startsWith('Mouse') && this.bindings.actionsFor(code).includes('aim');
-  }
-
-  /** Aim's mouse button is held. */
-  private turning(): boolean {
-    return [...this.down].some((c) => this.turnsYou(c));
-  }
-
   private wasInVehicle = false;
-  /** Each frame (and on a mouse button let go), in first person and the chase view: on foot the
-   *  mouse is free and shows over the game unless Aim's mouse button is held; in a vehicle it's the
-   *  game's (taken as you get in). In the top view nothing changes: the crosshair is the pointer. */
+  /** Each frame (and as the right button goes down or up), in first person and the chase view: on
+   *  foot the mouse is free and shows over the game, except while the right button turns you; in a
+   *  vehicle it's the game's (taken as you get in). In the top view nothing changes: the crosshair
+   *  is the pointer. */
   syncPointer(): void {
     const lock = this.lock;
     if (!lock) return;
-    const foot = this.fp && !this.inVehicle;
     if (this.fp && this.inVehicle && !this.wasInVehicle && this.on) this.takeMouse();
     this.wasInVehicle = this.inVehicle;
-    const turning = this.turning();
-    if (foot && !turning && document.pointerLockElement === lock) document.exitPointerLock();
-    lock.style.cursor = foot && !turning ? 'default' : 'none';
+    const free = this.fp && !this.inVehicle && !this.turning;
+    if (free && document.pointerLockElement === lock) document.exitPointerLock();
+    lock.style.cursor = free ? 'default' : 'none';
   }
 
   /** Turns your head in first person (rad across, rad down). */
@@ -214,9 +228,11 @@ export class Input {
     this.press(code, isDown);
   }
 
-  private press(code: string, isDown: boolean): void {
+  /** A key or button goes down or up: its actions, less `skip`. */
+  private press(code: string, isDown: boolean, skip?: Action): void {
     if (isDown) this.down.add(code); else this.down.delete(code);
     for (const a of this.bindings.actionsFor(code)) {
+      if (a === skip) continue;
       const kind = KIND.get(a);
       if (a === 'scores') { this.onUi(isDown ? 'scoreOn' : 'scoreOff'); continue; }
       if (a === 'aim') { if (isDown && this.enabled) this.startAim(); else if (!isDown) this.stopAim(); continue; }
@@ -380,6 +396,8 @@ export class Input {
 
   release(): void {
     this.mouseFireTap = false;
+    this.turning = false;
+    this.raised = false;
     this.down.clear();
     this.pressed.clear();
     this.stopAim();
