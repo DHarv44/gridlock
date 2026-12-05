@@ -610,6 +610,13 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **Locked cars, lockpicking and hot-wiring** (the user's ask, 2026-12-04): parked and driven cars can be
+  locked, and the dearer the car the likelier: the cheapest locked 35% of the time, the dearest 95%,
+  scaled by value between. Players can learn to pick locks and to hot-wire (a skill learned, not just
+  owned), and a lock pick gun is for sale. Today no car is ever locked. Open for planning: how a player
+  learns each skill (practice, the XP unlocks in xp.ts, a teacher), how long picking and hot-wiring take
+  and how they can fail, car alarms and witnesses calling the police, smashing a window as the crude way
+  in, and keys (an owner's car, a stolen key fob).
 - **O-Me: a cash-transfer app** (the user's ask, 2026-12-04): a phone app for sending money to other
   players, in the style of the peer-to-payment apps but our own name (O-Me) and look. Pay a player
   from your bank balance, request money from one, a feed of payments with a short note each. Today
