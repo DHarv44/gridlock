@@ -9,6 +9,26 @@ export const CHANGELOG: ChangeEntry[] = [
     'The camps under the L no longer line up along the two walls. Tents, tarps and gear piles are scattered out into the alley too, some in little clusters.',
     'A winding path through each camp always stays clear, and every spot has a clear way out to it, so people living there no longer get stuck coming home or heading out.',
   ] },
+  { id: 349, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
+    'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a dotted line along the streets from you to it, just like a car you\'ve called.',
+    'The pin and the line go away once it hands your order over, or if the order is refunded.',
+  ] },
+  { id: 348, date: '2026-12-05', title: 'The radar turns with you', items: [
+    'The radar now turns as you do, on foot or driving, so the way you\'re going is always at the top. On foot it follows the way you walk or run, not where you aim, and holds still while you stand. An N on its edge shows where north is.',
+    'Prefer north at the top? Turn off "Radar turns with you" in Settings. The big map always has north at the top.',
+  ] },
+  { id: 347, date: '2026-12-05', title: 'Find your friends', items: [
+    'Other players are bigger on the map and the radar.',
+    'Pick a player on the map and your waypoint follows them wherever they go. Click or tap them, or with a controller put the crosshair on them and select. Pick them again to stop following.',
+    'In first person and the chase view, every player has a marker over their head with their name and how far away they are, easy to read up close or across town. When they\'re out of view, even behind you, it sits at the edge of the screen and points the way to turn.',
+  ] },
+  { id: 346, date: '2026-12-04', title: 'Blocky people are back', items: [
+    'People are built from plain blocks again, the way they looked before the rounded heads and tapered limbs. Outfits, colors, hair and poses are unchanged.',
+  ] },
+  { id: 345, date: '2026-12-04', title: 'Long phone lists scroll', items: [
+    'On the phone, the arrow keys and the pad keep the row you\'re on in sight as you go down a long list, like Sellow\'s listings. A long message scrolls with up and down.',
+    'Every app opens at the top of its list, and a Sellow listing opens at the top of its page.',
+  ] },
   { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
     'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
     'Carts, bags, crates and spare mattresses are piled between the shelters and spill out between the spots, and more bottles lie around. There\'s still a clear way down the middle of the alley.',
@@ -584,9 +604,8 @@ export const CHANGELOG: ChangeEntry[] = [
     'The office shows the grounds from above, with the animals in their pens and the visitors walking the paths, and the day\'s books.',
     'Own it and you set the ticket price (it tells you roughly how many people a day that price brings) and collect the takings. Visitors come between 9am and 6pm and pay at the gate while you\'re in town; the animals\' feed comes out of the till at midnight.',
   ] },
-  { id: 234, date: '2026-12-04', title: 'People with shape', items: [
-    'People have rounded heads with a jaw, sloping shoulders, round tapered arms and legs, hands and shoes with a toe, in place of plain boxes.',
-    'Outfits, colors, hair and poses are the same as before, just shaped.',
+  { id: 234, date: '2026-12-04', title: 'People with shape (since rolled back)', items: [
+    'For a while people had rounded heads and tapered arms and legs. They\'re back to their plain blocky build now.',
   ] },
   { id: 233, date: '2026-12-04', title: 'Roads below the curb', items: [
     'The road now sits a curb\'s height below everything beside it. Sidewalks, yards, parks, parking lots and shop fronts are all level with each other, and the curb is the step down to the road.',
