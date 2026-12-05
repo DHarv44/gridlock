@@ -89,7 +89,7 @@ try {
   if (ranch) assert.ok(room.owned.listings().find(o => o.place === Number(ranch.key.split(':')[1]))!.staff > 0, 'the ranch bought on the phone has its staff');
   if (zoo) {
     const book = room.zoos.save().find(z => z.k === Number(zoo.key.split(':')[1]))!;
-    assert.ok(book.owner === pl.ownerKey && Object.values(book.staff).some(n => n > 0), 'the zoo bought on the phone starts its staff');
+    assert.ok(book.owner === pl.ownerKey && Object.values(book.staff ?? {}).some(n => n > 0), 'the zoo bought on the phone starts its staff');
   }
   // Two players buying the same listing in the same moment: one owner, one refusal, one payment.
   const q = room.join('Rival', { send: (s: string) => sent2.push(JSON.parse(s)), close() {} });
