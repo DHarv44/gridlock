@@ -6,7 +6,8 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 
 export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-05', title: 'Other devices no longer play for you', items: [
-    'With a flight stick, throttle, wheel or other controller plugged in beside your gamepad, your character no longer walks or fires on their own. The game only listens to a stick, trigger or button once it has actually moved or been let go since the device was plugged in.',
+    'With a flight stick, throttle, wheel or other controller plugged in beside your gamepad, your character no longer walks or fires on their own. A stick, trigger or button that stays held exactly where it was when the device turned up stops counting after a moment, until it moves or is let go.',
+    'The first button you press on your gamepad still counts, even right after the page loads.',
     'With more than one gamepad, the one you last used is the one that plays.',
   ] },
   { id: 350, date: '2026-12-05', title: 'Ground all the way to the horizon', items: [
