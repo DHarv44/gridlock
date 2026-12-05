@@ -76,6 +76,7 @@ import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
+import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
@@ -157,6 +158,7 @@ export class Game {
   private selected: InspectionTarget | null = null;
   private inspectAfter = 0;
   private radar: Minimap;
+  private radarHeading = new RadarHeading();
   /** How far to your waypoint and your job's objective (m, by road where there's a route). */
   private heading: { waypoint: number | null; job: number | null } = { waypoint: null, job: null };
   /** Whether this game is public, and whether you're its host (server gameDirectory.ts). */
@@ -1060,6 +1062,7 @@ export class Game {
     const it = this.itSpot();
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
+    this.radar.heading = this.radarHeading.of(own); // on foot, the way you're going, not your aim
     this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor, this.bigMap.hidden);
     // How far you've to go (by road where there's a route; close by, as the crow flies, since the
     // route runs out to the middle of the street and back): the objective badge shows it.

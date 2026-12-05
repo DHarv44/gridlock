@@ -25,6 +25,8 @@ import { type PlacePin, placePins } from './placePins';
 const SCALE = 0.5; // px per meter in the baked image
 const JOB_COLOR = '#ffd21f';
 const FONT = 'Bahnschrift, "Segoe UI", sans-serif';
+/** How fast the turned radar catches up with you (1/s: about 60% of the way in 1/15 s). */
+const TURN_RATE = 14;
 
 /** A small round pin with its glyph (the big map's, shrunk); `ring` marks it yours. */
 function smallPin(ctx: CanvasRenderingContext2D, px: number, py: number, color: string, glyph: string, r = 5.5, ring = '#000'): void {
@@ -38,8 +40,12 @@ export class Minimap {
   /** A round radar (the HUD's); false: square to the edges (the car's dash screen). */
   round = true;
   private places: PlacePin[];
-  /** How far the radar's turned (radians, eased toward the way you face; 0: north-up). */
+  /** How far the radar's turned (radians, eased toward `heading`; 0: north-up), and when it last was (ms). */
   private turn = 0;
+  private turnedAt = 0;
+  /** The way the radar turns to put at the top (radians from east; game/radarSettings.ts RadarHeading:
+   *  on foot the way you're going, not where you aim). Unset, it's the `angle` you're drawn facing. */
+  heading?: number;
 
   /** `baked`: another radar's city image to share. */
   constructor(private map: CityMap, baked?: HTMLCanvasElement) {
@@ -63,10 +69,14 @@ export class Minimap {
     ctx.fillStyle = MAP_COLORS.water;
     ctx.fillRect(0, 0, size, size);
     ctx.imageSmoothingEnabled = true;
-    // Turned so the way you face (`angle`, from east) points up; eased, so a quick turn doesn't jerk it.
-    const want = radarNorthUp() ? 0 : -angle - Math.PI / 2;
+    // Turned so the way you're heading points up; eased, so a quick turn doesn't jerk it (the same
+    // ease at any frame rate, and from where it was after a pause).
+    const north = radarNorthUp();
+    const want = north ? 0 : -(this.heading ?? angle) - Math.PI / 2;
     const swing = Math.atan2(Math.sin(want - this.turn), Math.cos(want - this.turn));
-    this.turn = Math.abs(swing) < 1e-3 ? want : this.turn + swing * 0.4;
+    const now = performance.now(), dt = Math.min(0.25, Math.max(0, (now - this.turnedAt) / 1000));
+    this.turnedAt = now;
+    this.turn = Math.abs(swing) < 1e-3 ? want : this.turn + swing * (1 - Math.exp(-dt * TURN_RATE));
     const rot = this.turn, cos = Math.cos(rot), sin = Math.sin(rot), c = size / 2;
     // Turned, the corners reach farther than the edge: the image covers range × √2.
     const reach = rot ? range * Math.SQRT2 : range, src = reach * 2 * SCALE;
@@ -157,8 +167,8 @@ export class Minimap {
       if (fm?.follow === p.id) followRing(ctx, px, py, RADAR_PLAYER_R + 4, fm.color);
       playerDot(ctx, px, py, RADAR_PLAYER_R, p.color);
     }
-    // Turned with you: an N on the rim where north is.
-    if (rot) {
+    // Turned with you: an N on the rim where north is (facing due north too, or it would blink).
+    if (!north) {
       const m = c - 11, nx = c + m * sin, ny = c - m * cos;
       ctx.fillStyle = 'rgba(11,13,16,0.85)'; ctx.beginPath(); ctx.arc(nx, ny, 8, 0, Math.PI * 2); ctx.fill();
       ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
