@@ -531,6 +531,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   files read performance.now() or Date.now(), including the AI brain, foot navigation and manoeuvres),
   plus a check that keeps it out; that ends machine-speed flakes like burnout.ts and stalker.ts.
   (4) Split CI scripts across parallel jobs. Integrator builds 1, 2 and 4; Worker A does 3.
+  Worker A's finding (2026-12-04): population think timers use Math.random (factory.ts:16) on top of the
+  wall-clock AI budgets, so every script that depends on passers-by or traffic is nondeterministic; seed
+  them from the room's Rng as part of (3).
+- **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
+  cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented

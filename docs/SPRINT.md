@@ -17,11 +17,8 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 1. Make burnout.ts and stalker.ts deterministic (CI-red cause; they're out of npm test,
-  rc-1 is tagged) (run 47461820302, staging b82570cb):
-  stalker.ts "the bum is left be" and burnout.ts "drives straight, though hurt" fail in CI, pass
-  locally. Try them under CPU load on b82570cb and c879ccd2; fix on fixes/ci-red (Small) or make the
-  test deterministic. Blocks the rc-1 tag. 2. Stand by for the tester on compass-orders d834f7be.
+- **Worker A:** stand by for the tester on fixes/compass-orders d834f7be (after the rc-1 pass); fix
+  only what comes back. Nothing else until sprint 2.
 - **Worker B:** saves-off-tick merged (#333). Stand by; nothing else until sprint 2.
 - **Artist:** perf/street-props: bring eye-level CPU and GPU to or below its parent 1f4728a5
   (leads: BatchedMesh walks every instance per pass; check cullDetail). Not in rc-1.
