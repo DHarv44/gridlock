@@ -483,3 +483,71 @@ feeds generation, Redrock's tack and colors fit the bit limits, and the radio ma
 
 Open questions for the coordinator: professions using guard or vagrant archetypes (types.ts:1366 says civilian),
 Bayhaven weapon slots 8 and 9 past the "0 melee .. 7 heavy" comment (types.ts:243), and Dallas's `modern: true`.
+
+## 5. Scripts and CI (staging `b46cee75`)
+
+One reviewer read `scripts/`, package.json's scripts and `.github/workflows/checks.yml` without running anything; the
+integrator rechecked the musts (✔). The scripts PLAN O lists as failing or parked are not reported as failing.
+
+**Counts.**
+
+| Sub-area | must | should | nice |
+|---|---|---|---|
+| **Scripts and CI** | **3** | **20** | **10** |
+
+**Worst patterns here.**
+1. **`GRIDLOCK_DATA` set too late.** Static imports run persist.ts, which reads the data folder once, before the
+   script's own env line, so at least 13 scripts (four in CI) use the real `./data`, and the ones that tick write saves
+   there. About 120 scripts set the env by hand and about 75 use fixed `data-smoke` folders nobody wipes, so local runs
+   aren't hermetic.
+2. **Checks that pass on nothing.** `if (found) check`, `.every()` on lists that may be empty, `-1` sentinels and
+   `UNIVERSE.id === 'bayhaven'` gates. With only the Redrock variant of some scripts in CI, shipped features have no CI
+   coverage.
+3. **Layout and engine internals baked into checks, and no shared harness.** Hard-coded coordinates and Bayhaven counts
+   (the pattern that broke the tow scripts), copied engine constants, private-field casts; the `check` helper is copied
+   into 106 files and `new Room(` appears at 143 sites. Unseeded `Math.random` in every ped's AI (factory.ts:16) makes
+   sim checks vary run to run.
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| scripts/service-shifts.ts:90, 122 ✔ | The truck count and the whole handoff block (122-143) run only `if (UNIVERSE.id === 'bayhaven')`, and CI runs only `universe.ts redrock service-shifts` (the Bayhaven run is parked), so CI never checks the shift handoff, relief or recovery-operator return | vacuous check | must | Gate on what the city has (trucks, stations), not the universe id; meanwhile note in PLAN O that the handoff has no CI coverage |
+| scripts/bums.ts:35-42, 89 ✔ | `flagsOf` returns `-1` when the bum isn't in any snapshot, and `(-1 & PF.pee) !== 0` is true, so "the snapshot says he's peeing" passes on a missing row; bums.ts is in `npm test` | vacuous check | must | Return `null` and check it |
+| scripts/smoke.ts:6-8 ✔ (also traffic.ts, netcode.ts, missions.ts, military.ts, gta2check.ts, indoor-jobs.ts, sit-down.ts, stash.ts); src/server/persist.ts:69 | `Room` is imported statically, so persist.ts fixes its folder (`GRIDLOCK_DATA ?? ./data`) before line 8 sets it. These scripts tick past the 30 s autosave, so they write and reload `room-SMKE.json` and the like in the real save folder; a real room with that code is loaded, changed and saved over | save risk | must | Set the env before a dynamic `await import`, or have persist read it lazily, or one `--import` preload for every script |
+| scripts/witnesses.ts:8, 10; npc-driving.ts:26, 28; npc-interactions.ts:11, 13; ped-crossings.ts:11, 14 | The same import-order bug in four CI scripts: no write, but `new Room` loads a leftover local `./data` save, so a local result can differ | test reliability | should | As above |
+| scripts/npc-services.ts:17; service-shifts.ts:19; building-inspection.ts:55 | Works only because Room happens to be imported dynamically; one new static import sends their saves to `./data` | test reliability | should | One shared env preload |
+| scripts/coop.ts:6; melee.ts:6; redrock.ts:6; netstats.ts:6; about 70 more | Fixed `data-smoke/<x>` folders are never wiped; coop and redrock save and reload, so a second local run differs from CI; terrain.ts shares redrock's folder; rooms.ts and tables.ts wipe theirs, so parallel runs clobber | test reliability | should | A temp folder per run, removed on exit, from one helper |
+| src/server/game/factory.ts:16 | `newAi()` sets `think: Math.random() * 0.5`, so every ped's AI phase is unseeded and sim checks vary run to run (the cause, with wall-clock AI budgets, of the burnout and stalker flakes) | test reliability | should | Draw it from `w.rng` or the ped id |
+| scripts/rooms.ts:132-135; netstats.ts:78-79 | Fixed sleeps (300 ms, 1.5 s, 1.3 s) before asserting a worker's save or a perf sample | wall-clock | should | Poll to a deadline, or await the event |
+| scripts/semi-recovery.ts:195; npc-driving.ts:38-39; npc-bus.ts:82; vehicle-streaming.ts:19; dragout.ts:27; traffic.ts:20 | Hard-coded junctions, road segments, coordinates, node indices and the city size, in CI scripts; the next layout change breaks them as it broke the tow scripts | layout baked in | should | Find places by shape, as semi-recovery.ts:125 already does; assert the precondition |
+| scripts/redrock.ts:76, 90; bums.ts:62-70; shop-staff.ts:43-48, 65-70; service-shifts.ts:39, 92 | Level crossing, corral, drifter, roster, ATM, post and truck checks sit inside `if (...)` or loop over lists never checked non-empty, so they pass silently on nothing | vacuous check | should | Assert the precondition, then check unconditionally |
+| scripts/dragout.ts:66, 71; tables.ts:116 | "Nobody drags you out of a tank" passes if the cop never tried; `view() === null` passes for any refusal | weak assert | should | Assert the attempt; assert the refusal message as line 96 does |
+| scripts/smoke.ts:50-61 | The NaN count is printed but never fails the soak, though CLAUDE.md sells it as NaN checks | weak assert | should | Exit 1 on any NaN |
+| scripts/perf-guard.ts:57, 63; perf-tick.ts:50, 71 | `cheat tp <district>` replies are dropped; a renamed district leaves players at spawn and the guard passes on a lighter load | vacuous check | should | Assert each player moved |
+| scripts/perf-guard.ts:29 | The save-capture limit (33 ms) sits about 4% over the observed 31.5-31.8 ms, on wall time | wall-clock | should | More headroom, or gate on CPU time |
+| scripts/ped-crossings.ts:26; npc-interactions.ts:84, 87 | Copies of engine internals (the signal offset formula, panic timers 3 and 6) | brittle | should | Import the engine's own functions and constants |
+| scripts/server-edges.ts:18, 31, 52, 90 | A fixed port from `GRIDLOCK_PORT` (shared with dev.mjs); on an error the child server is orphaned and the temp folder leaks, so the next run can't start | ports, hang | should | Port 0 or its own variable; try/finally that kills the child |
+| scripts/perf-guard-draws.ts:87, 104; scripts/dev.mjs:10, 16 | The draw guard arms its watchdog only after the DevTools socket opens, so it can hang with Chrome and the server alive; on Windows `p.kill()` kills only cmd.exe, so `tsx watch` and the server keep port 5228 | hang | should | Arm the watchdog first; spawn with `process.execPath` or `taskkill /T` |
+| .github/workflows/checks.yml:31-38 | The "name each failing test" step runs on any failure (after a failed `npm ci` it names all scripts; after a build-only failure it reruns the suite); a per-script `timeout 600` times about 35 reruns can outlast the 30-minute job; a load-dependent failure that passes on the rerun names nothing | CI | should | Run only when the test step failed; better, one runner that runs each script once, keeps going and annotates from that run |
+| package.json:16 | The `&&` chain stops at the first failure, which is why CI reruns everything to find the others | CI | should | A `scripts/test-all.ts` runner (as above) |
+| package.json:16 | 32 of about 150 check scripts run in CI; nothing runs save-off-tick (changelog 333), server-edges (1a's fixes) or pad-focus (329) | coverage | should | Add the cheap deterministic ones (part of the smarter-tests plan) |
+| package.json:16; semi-recovery.ts:143, 211, 251, 291 | semi-recovery runs four full scenarios (about 72k ticks) in one CI script, likely among the slowest | CI time | should | One scenario per script, each capped to what it needs |
+| scripts/*.ts | No shared harness: `check` copied into 106 files, `let failures = 0` 105, `process.exit(failures…)` 104, `new Room(` 143 sites in 121 files, `GRIDLOCK_DATA` set by hand in about 120, a tick helper in 44; bums.ts:6-32 and camps.ts:5-38 are line for line the same; about 105 count failures and 37 throw | duplication | should | `scripts/lib/harness.ts`: temp data folder, `makeRoom`, `tick`, `check`/`done`, a teleport helper that returns the reply |
+| scripts/npc-tow.ts (1,285 lines), npc-driving.ts (1,226) | Far over the line limit, many scenarios each | monolith | should | One scenario per file on the shared harness |
+| scripts/heavy-tow.ts (467), npc-commute.ts (381), story.ts (347), inventory.ts (342), redrock.ts (307), semi-recovery.ts (302) | Over the ~300-line limit | monolith | nice | Split per scenario |
+| scripts/npc-services.ts:45-46; semi-recovery.ts:228; npc-bus.ts:28, 74 | Exact Bayhaven counts (6 patrols, 3 stations, 4 bays, 2 buses) | brittle | nice | `>=` what the scenario needs, or derive from the city |
+| scripts/camps.ts:126-127, 137; family-names.ts:17, 26 | `.every()` and name loops pass on empty lists | vacuous check | nice | Assert lengths |
+| scripts/camps.ts:36, 94, 140, 167, 176; bums.ts:59; rooms.ts:116 | `(room as unknown as …)` casts into private fields; a rename breaks them at run time, unseen by tsc | brittle | nice | Test accessors on Room |
+| scripts/service-shifts.ts:94, 101; building-inspection.ts:86, 101 | Run on Redrock too, yet hard-code Bayhaven-shaped values (shift hours, `'civilian'`, vehicle 0) | nouns and verbs | nice | Read them from the shift tables, pick by role |
+| scripts/universe.ts:10-11 | Doesn't check the target script exists, and target scripts can defeat it with universe-id gates | CI design | nice | Validate the path; no universe-id gates in scripts it runs |
+| scripts/redrock.ts:228; perf-days.ts:11; performance.ts:40-56; hear.ts:35-41; npc-driving.ts:662-679 | A room interval left running, temp folders leaked on a throw, a Python failure exiting 0, a `performance.now` mock restored without try/finally | resources | nice | `room.stop()`, try/finally, exit codes |
+| scripts/traffic.ts | Referenced by nothing, never fails, writes to `./data` | dead code | nice | Delete it, or give it a threshold |
+| .github/workflows/checks.yml:6, 8 | `art/**/*.md` is already covered by `**/*.md` | CI | nice | Drop it |
+| scripts/family-names.ts:21; tables.ts:3, 65; melee.ts:76; redrock.ts:104, 107; camps.ts:96; npc-rail.ts:1, 68; stash.ts:52 | "flatmate", "sat round", "half eleven", "carriage", km/h, `neighbours` in strings and comments | American English | nice | "roommate", "seated around", "11:30 PM", "car", mph, `neighbors` |
+
+Unsure: per-script CI times weren't measured (the slow calls come from tick counts); if branch protection ever requires
+"Gridlock checks", `paths-ignore` would leave docs-only pull requests waiting forever.
+
+## The review is complete
+
+Areas 1-5 (server, shared, client, universes, scripts) total **28 must, 119 should and 102 nice**. From here the
+integrator also reviews each branch sent for merge against the same standards, answering CODE OK or CODE CHANGES.
