@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Molotov fire no longer kills in a blink', items: [
+    'Standing in a molotov\'s flames hurts once at a time, however many patches of fire overlap you, so you have a few seconds to get out instead of dying in under one.',
+    'Armor now soaks up part of fire damage.',
+    'When you\'re on fire, flames flicker up the edges of the screen with a "You\'re on fire!" warning until it goes out. Get clear of the flames, or into water.',
+  ] },
   { id: 363, date: '2026-12-05', title: 'No cars appearing ahead at the highest camera', items: [
     'With the top view\'s camera set to High or Highest, it no longer rises so far at speed that you could see new cars appear on the road ahead. Standing still or driving slowly, it\'s as high as before.',
   ] },
