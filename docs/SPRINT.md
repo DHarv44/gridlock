@@ -24,8 +24,10 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   fixed work counts and draws the think timer (factory.ts:16) from w.rng. Production tick time unchanged.
   Then burnout.ts and stalker.ts run with passers-by again and rejoin npm test.
 - **Worker B:** 1. Source-code link and the full changelog history in the front menus (Small–Medium).
-  2. The reset-a-character design: one page of what goes, what stays and owned places in others'
-  games, with the open questions for the user. No code until the user decides.
+  2. Build reset-a-character (Large, feature/reset-character). The user decided: places in others' games
+  go back on the market with no refund; dead or jailed characters can't reset; One Life / Jail Time
+  rules carry over; the safe deposit box goes. The coordinator decided: the games list clears, play time
+  stays, and callers introduce themselves again.
 - **Artist:** 1. Finish perf/street-props (212beb8f): the swapped control run, merge staging, the draw
   guard, READY.
 - **Tester:** 1. The compass-orders death case when Worker A is READY. 2. Sprint 2 items as they come.
@@ -53,7 +55,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | To do |
 | Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | To do (after the compass fix) |
 | Source-code link and full changelog history in the menus | The user's asks | Worker B | To do |
-| Reset a character's progress: design and the user's decisions | The user's ask; the user chose sprint 2 | Worker B | To do |
+| Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | Design decided; build next (Large) |
 | Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | Finishing |
 | rc-2 to main | Milestone 2 | Coordinator | When the items above are on staging and cleared |
 
