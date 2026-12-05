@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Grenades you can aim', items: [
+    'Hold the trigger to aim a grenade, molotov or dynamite and let go to throw. Look up or down to throw farther or shorter in the chase and first-person views; in the top view it lands where your cursor is.',
+    'While you aim, a dotted arc shows the path, bounces and all, and a ring shows where it\'ll go off and how wide the blast is. The ring turns red if you\'re standing inside it.',
+    'The fuse starts when you start aiming, shown running down in the ring. Hold on too long and it goes off in your hand.',
+    'Thrown things fly in a higher arc, bounce less off walls and roll to a stop. You see the grenade tumble through the air and your arm wind up and throw.',
+    'Explosions are bigger up close: a white flash, a fireball, dust racing out along the ground, debris and a column of smoke, and the sound goes dull for a moment if you\'re near.',
+    'Walls now shield you from a blast; an open doorway doesn\'t. The bar shows how many you have left instead of a clip, and there\'s no reload.',
+  ] },
   { id: 366, date: '2026-12-05', title: 'Gunfights that hit back', items: [
     'In the chase and first-person views your gun kicks the view up with each shot and settles, and explosions shake it, harder the closer they are.',
     'Keep firing or shoot on the move and your shots spread wider, and the crosshair opens to show it. Stop for a moment and it tightens up again.',

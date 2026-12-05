@@ -44,10 +44,11 @@ for (let k = 0; k < 4000 && !field; k++) {
 if (!field) throw new Error('no open ground for the throws');
 
 let seq = 0;
-/** Ticks for `s` seconds aiming east `at` m away, the trigger held or not; `each` after every tick. */
+/** Ticks for `s` seconds aiming east `at` m away, the trigger held or not; `each` after every tick.
+ *  As the client sends it: the distance as a share of the range, in the gas slot. */
 const tick = (s: number, fire: boolean, at = 0, each?: () => void) => {
   for (let k = 0; k < Math.round(s * 30); k++) {
-    pl.queue.push([++seq, 0, 0, at, 0, 0, fire ? BTN.fire : 0, -1]);
+    room.onMessage(pl, { t: 'in', i: [[++seq, 0, 0, at / WEAPONS[GRENADE].range, 0, 0, fire ? BTN.fire : 0, -1]] });
     room.tick();
     each?.();
   }

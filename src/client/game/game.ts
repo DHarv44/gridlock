@@ -801,9 +801,9 @@ export class Game {
     if (!this.you || !own) return;
     const c = this.steering.step(inp, this.you, own.angle, STEP, own, this.autoAim);
     this.aimAngle = c.aim;
-    // On foot the gas slot carries how far you're aiming a throw (game/throwAim.ts).
+    // On foot the gas slot carries how far you're aiming a throw, a share of its range (game/throwAim.ts).
     const msg: InputMsg = [
-      ++this.seq, c.mx, c.my, this.you.mode === Mode.Foot ? this.throwAim.distance : c.throttle, c.steer,
+      ++this.seq, c.mx, c.my, this.you.mode === Mode.Foot ? this.throwAim.share : c.throttle, c.steer,
       Math.round(c.aim * 1000) / 1000,
       inp.takeButtons(),
       inp.takeWeaponWish(),

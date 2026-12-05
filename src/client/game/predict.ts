@@ -65,8 +65,7 @@ export class Predictor {
   private step(inp: InputMsg): void {
     const [, mx, my, throttle, steer, , btn] = inp;
     const c = this.ctl;
-    // (On foot the gas slot carries a throw's distance: game/throwAim.ts. Driving it's -1..1.)
-    c.mx = mx; c.my = my; c.throttle = Math.max(-1, Math.min(1, throttle)); c.steer = steer;
+    c.mx = mx; c.my = my; c.throttle = throttle; c.steer = steer;
     c.handbrake = (btn & BTN.handbrake) !== 0;
     // On a mount, Sprint gallops only while it has the wind (the server's word, you.st).
     c.sprint = (btn & BTN.sprint) !== 0 && (this.mode !== Mode.Driver || this.wind !== 0);

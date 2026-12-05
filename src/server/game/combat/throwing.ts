@@ -49,7 +49,7 @@ export function lobStart(w: World, p: Ped, x: number, y: number, angle: number, 
   const hand = p.vehicle ? { x, y } : handAt(x, y, angle);
   const from = w.statics.raycast(x, y, hand.x, hand.y, HAND_Z) ? { x, y } : hand;
   const target = p.player || !p.ai ? undefined : (w.peds.get(p.ai.target) ?? w.vehicles.get(p.ai.target))?.body;
-  const asked = p.player ? p.throwAt ?? 0 : target ? Math.hypot(target.x - x, target.y - y) : 0;
+  const asked = p.player ? (p.throwAt ?? 0) * spec.range : target ? Math.hypot(target.x - x, target.y - y) : 0;
   const fuse = pr.fuse ? Math.max(0, pr.fuse - Math.max(0, held)) : 0;
   const v = pr.fuse && fuse <= 0 ? { vx: 0, vy: 0, vz: 0 } : launchLob(angle, asked, spec.range);
   return { ...from, z: HAND_Z, ...v, fuse };

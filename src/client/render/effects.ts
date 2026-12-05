@@ -18,6 +18,9 @@ export class Effects {
   readonly glow: ParticleLayer;    // night lights pooled on the ground, rebuilt each frame
   readonly beams: ParticleLayer;   // headlight beams on the road, rebuilt each frame
   readonly bills: ParticleLayer;   // banknotes thrown at a dancer, lying where they fall
+  /** A blast's fire and its smoke and dust, turned to face you (render/blast.ts). */
+  readonly blastFire: ParticleLayer;
+  readonly blastSmoke: ParticleLayer;
   private flashes: { light: THREE.PointLight; t: number; max: number; i: number }[] = [];
 
   constructor(scene: THREE.Scene, private lights: THREE.PointLight[]) {
@@ -27,6 +30,8 @@ export class Effects {
     this.alpha = new ParticleLayer(scene, 900, false, 3);
     this.add = new ParticleLayer(scene, 1400, true, 4);
     this.bills = new ParticleLayer(scene, 700, false, 2, billTexture());
+    this.blastSmoke = new ParticleLayer(scene, 400, false, 3, undefined, true);
+    this.blastFire = new ParticleLayer(scene, 200, true, 4, undefined, true);
   }
 
   /** Seconds left of a big blast's slow beat: its fire and smoke (only the effects: the game, shared
@@ -40,6 +45,8 @@ export class Effects {
     this.bills.update(dt);
     this.alpha.update(dt);
     this.decals.update(dt);
+    this.blastFire.update(dt);
+    this.blastSmoke.update(dt);
     for (const f of this.flashes) {
       f.t += dt;
       f.light.intensity = f.i * Math.max(0, 1 - f.t / f.max);
@@ -105,7 +112,7 @@ export class Effects {
     }
     this.add.spawn({ x, y, z: g + 1, size: radius * 3.5, max: 0.18, r: 1, g: 0.9, b: 0.7, a: 1 });
     if (big) this.decals.spawn({ x, y, z: g + 0.03, size: radius * 1.4, max: 60, r: 0.05, g: 0.05, b: 0.05, a: 0.75 });
-    if (big) blastExtras(this.add, this.alpha, x, y, g, radius);
+    if (big) blastExtras(this.blastFire, this.blastSmoke, x, y, g, radius);
     this.flash(x, y, g + 6, big ? 60 : 15, big ? 0.5 : 0.25);
   }
 

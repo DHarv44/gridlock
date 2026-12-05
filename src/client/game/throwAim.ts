@@ -25,8 +25,10 @@ const PITCH_NEAR = 0.6, PITCH_FAR = -0.2;
 const STICK_DEAD = 0.25;
 
 export class ThrowAim {
-  /** How far you're aiming to throw (m, a tenth at a time; 0: none asked). */
+  /** How far you're aiming to throw (m; 0: none asked). */
   distance = 0;
+  /** The same as a share of the weapon's range, as the input carries it (every slot's within -1..1). */
+  share = 0;
   private since = -1;
   private preview: ThrowPreview;
 
@@ -40,17 +42,20 @@ export class ThrowAim {
     const spec = held ? WEAPONS[held[0]] : undefined;
     const on = !!you && !!own && you.mode === Mode.Foot && spec?.kind === 'thrown' && !!spec.projectile?.arc;
     input.throwing = on;
-    if (!on || !spec || !own) { this.since = -1; this.distance = 0; this.preview.hide(); return; }
+    if (!on || !spec || !own) { this.since = -1; this.distance = this.share = 0; this.preview.hide(); return; }
     const firing = input.held('fire');
     // The fuse starts when the trigger goes down with one in hand (as the server starts it).
     if (firing && this.since < 0 && (held![2] ?? 0) > 0) this.since = performance.now();
     if (!firing) this.since = -1;
-    this.distance = Math.round(this.ask(view, input, cam, own, spec.range) * 10) / 10;
+    this.distance = this.ask(view, input, cam, own, spec.range);
+    this.share = Math.round((this.distance / spec.range) * 1000) / 1000;
     if (!(firing || input.aimingNow) || upstairs) { this.preview.hide(); return; }
     const p = spec.projectile!, fuse = p.fuse ?? 0;
     const gone = this.since < 0 ? 0 : (performance.now() - this.since) / 1000;
+    // Held past its fuse it's gone off in your hand: nothing to aim till you let go.
+    if (fuse && gone >= fuse) { this.preview.hide(); return; }
     this.preview.show({
-      x: own.x, y: own.y, angle: aim, dist: this.distance, range: spec.range, radius: p.radius,
+      x: own.x, y: own.y, angle: aim, dist: this.distance, range: spec.range, radius: p.radius, dot: view === 'top' ? 0.5 : 0.22,
       breaks: !!p.fire, fuse, left: Math.max(0, fuse - gone),
     }, this.statics, own);
   }

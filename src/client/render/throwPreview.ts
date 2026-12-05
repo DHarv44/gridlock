@@ -8,10 +8,25 @@ import { groundAt } from '../../shared/world/terrain';
 const DOTS = 90, STEP = 1 / 30, EVERY = 2, SEG = 64, LIFT = 0.06;
 const SAFE = new THREE.Color('#f4f1e8'), DANGER = new THREE.Color('#ff3b30'), FUSE = new THREE.Color('#ffb02e');
 
+/** A round dot with a dark rim, tinted by the material's color (white path, red when you're inside). */
+let dotTex: THREE.Texture | null = null;
+function dotTexture(): THREE.Texture {
+  if (dotTex) return dotTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const ctx = c.getContext('2d')!;
+  ctx.beginPath(); ctx.arc(16, 16, 13, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke();
+  return (dotTex = new THREE.CanvasTexture(c));
+}
+
 export interface ThrowShot {
   x: number; y: number; angle: number; dist: number; range: number;
   /** Blast radius (m). */
   radius: number;
+  /** How big the path's dots are (m): bigger seen from high up. */
+  dot: number;
   /** Breaks on the first thing it strikes (a molotov). */
   breaks: boolean;
   /** Seconds left on its fuse, and its whole fuse (0: none). */
@@ -27,7 +42,7 @@ export class ThrowPreview {
   constructor(scene: THREE.Scene) {
     const dotGeo = new THREE.BufferGeometry();
     dotGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DOTS * 3), 3));
-    this.dots = new THREE.Points(dotGeo, new THREE.PointsMaterial({ color: SAFE, size: 0.16, sizeAttenuation: true, depthTest: false, transparent: true, opacity: 0.9 }));
+    this.dots = new THREE.Points(dotGeo, new THREE.PointsMaterial({ color: SAFE, map: dotTexture(), size: 0.12, sizeAttenuation: true, depthTest: false, transparent: true, alphaTest: 0.3 }));
     const ringGeo = new THREE.BufferGeometry();
     ringGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SEG * 3), 3));
     this.ring = new THREE.LineLoop(ringGeo, new THREE.LineBasicMaterial({ color: SAFE, depthTest: false, transparent: true, opacity: 0.9 }));
@@ -58,7 +73,9 @@ export class ThrowPreview {
     this.dots.geometry.setDrawRange(0, n);
     const inside = Math.hypot(you.x - b.x, you.y - b.y) < s.radius;
     const color = inside ? DANGER : SAFE;
-    (this.dots.material as THREE.PointsMaterial).color.copy(color);
+    const dm = this.dots.material as THREE.PointsMaterial;
+    dm.color.copy(color);
+    dm.size = s.dot;
     (this.ring.material as THREE.LineBasicMaterial).color.copy(color);
     this.circle(this.ring, b.x, b.y, s.radius, 1, false);
     this.dots.visible = this.ring.visible = true;
