@@ -22,17 +22,15 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   plus "checcurboards" → "checkerboards" (changelog.ts:983). READY to the coordinator. 2. Stand by for
   the tester on fixes/compass-orders d834f7be; fix only what comes back. Nothing else until sprint 2.
 - **Worker B:** saves-off-tick merged (#333). Stand by; nothing else until sprint 2.
-- **Artist:** perf/street-props: bring eye-level CPU and GPU to or below its parent 1f4728a5
-  (leads: BatchedMesh walks every instance per pass; check cullDetail). Not in rc-1.
+- **Artist:** street-props moved to sprint 2 (the user cut sprint 1 to the release). Push WIP, send findings, stand by.
 - **Tester:** 1. The rc-1 pass on e8f2c77d NOW (about 20 min regression smoke, including pop-in while
-  driving fast). 2. fixes/compass-orders d834f7be after that. 3. rc-2 deltas only (What's new pane at
+  driving fast). 2. fixes/compass-orders d834f7be after that. 3. rc-1.1 deltas only (What's new pane at
   1280×800, compass and Swiftbox on staging), not another full smoke.
-- **QA:** rc-1 review done (two Small fixes → rc-2). 1. Look at fixes/rc1-front when merged (rc-2 delta).
-- **Performance:** 1. Both guards on rc-1 e8f2c77d NOW (save capture tick 33 ms; if 33–40 on a busy
-  machine, rerun once on a quiet one and report both). 2. The street-props A/B when the artist sends READY.
-- **Integrator:** main gets rc-2, not rc-1. 1. Report CI on b46cee75. 2. fixes/rc1-front on READY
-  (Small). 3. fixes/compass-orders on MERGE (PROTOCOL 50). 4. When both are in, tag rc-2 on the
-  coordinator's go; after the rc-2 deltas pass, merge rc-2 into main. Code review section 5 between.
+- **QA:** rc-1 review done. 1. Look at fixes/rc1-front when merged (rc-1.1 delta).
+- **Performance:** rc-1 PASS (save tick 22.5 ms). Stand by; nothing else until sprint 2.
+- **Integrator:** 1. Merge rc-1 (e8f2c77d) into main NOW (the user's order; QA and perf passed, CI
+  green). 2. fixes/rc1-front on READY (Small). 3. fixes/compass-orders on MERGE (PROTOCOL 50). 4. Patch
+  rc-1.1 to main once both are on staging and the tester and QA have looked. Code review stopped until sprint 2.
 
 ## Sprint 1 (started 2026-12-04)
 
@@ -70,16 +68,18 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels; now also holds the save-wipe fix | Worker B | Done #333 (94cfb0a7). Guard on staging: save capture tick 29.6 ms (limit 33) |
 | Server safety net (fixes/server-safety-net) | The user approved it before rc-1: one bad message, address or console word can crash the server or a room (code review 1a) | Worker A | Done #334 (05de4766) |
 | Perf guard yields between ticks (perf/tools-yield) | rc-1's guard run gave invalid save numbers: the async save never landed | Performance | Merged (c879ccd2), tools only |
-| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | QA PASS but perf A/B FAIL on 7d1f3cd: eye level still +1.3 ms CPU / +0.9 ms GPU vs its parent (half the old cost). Back to the artist (BatchedMesh walks every instance per pass; check cullDetail). No longer in rc-1; if not solved by the tag, moves to sprint 2. Draw-distance limits merged separately (perf/limits-draw-distance) |
+| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Moved to sprint 2 (the user cut sprint 1 to the release); A/B still slower at eye level |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
-| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | rc-1 TAGGED at e8f2c77d (CI green; burnout.ts and stalker.ts moved out of npm test as timing-sensitive). QA review done: holds together; two Small fixes (What's new pane at 1280×800, one typo) plus the compass-orders must-fixes go in rc-2, which goes to main instead. Tester smoke and perf guards on rc-1 still running |
+| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | QA: holds together; perf PASS (save tick 22.5 ms); CI green. GOING TO MAIN NOW (the user's order). Follow-up patch rc-1.1: What's new pane at 1280×800, one typo, compass/Swiftbox must-fixes |
 
 ## Parked for sprint 2
 
 - Smarter tests (the user's call: after rc-1 ships): tests chosen by what changed, the full suite nightly
   and on release candidates, game time instead of the wall clock, parallel CI jobs. PLAN O.
+- Full code review, section 5 (scripts): never sprint work; sections 1–4 are done and in PLAN O.
+- Perf fix 4: street props (the artist's WIP on perf/street-props; eye level still slower than its parent).
 
 Started or asked for, but not important to this sprint's goal. Nobody works on these until sprint 2
 is planned, except to finish a step already in progress.
