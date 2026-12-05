@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 330, date: '2026-12-04', title: 'No more stuck loading screen', items: [
+    'If the game is updated while you sit on the title screen, joining no longer hangs on the loading screen. The page reloads once and offers the same game again.',
+    'If the city behind the menus fails to load, the menus carry on over black and the game builds the city when you join.',
+  ] },
   { id: 329, date: '2026-12-04', title: 'Your controller stays yours', items: [
     'Using your controller in another app or window no longer moves, shoots or talks in GRIDLOCK. The game only reads it while its window is in front, and picks it up again as soon as you come back to it.',
   ] },
