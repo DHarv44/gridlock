@@ -66,7 +66,7 @@ import { TickGuard } from './game/systems/tickGuard';
 import { createCensus, type Census } from './game/census';
 import { HousingMarket, homeDoor } from './game/housing';
 import { FirmBook } from './game/firmBook';
-import { type Market, sellowAct, sellowList } from './game/sellow';
+import { boughtKey, type Market, sellowAct, sellowList } from './game/sellow';
 import { Sellestimate } from './game/sellestimate';
 import { DEAL_OPS, type DealOp, SellowDeals } from './game/sellowDeals';
 import { homeArea, RENT_OPS, type RentOp, Rentals } from './game/rentals';
@@ -690,9 +690,10 @@ export class Room {
         const err = msg.op === 'buy' || msg.op === 'sell' ? sellowAct(market, pl, msg.op, key)
           : DEAL_OPS.includes(msg.op) ? this.deals.act(pl, msg.op as DealOp, key, msg.amount, msg.id)
           : RENT_OPS.includes(msg.op) ? (key.startsWith('home:') && this.rentals ? this.rentals.act(pl, msg.op as RentOp, Number(key.slice(5)), msg.amount) : 'Only homes are rented.') : null;
-        if (err) { pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C); break; }
+        // Failed, the list is fresh again (someone may have bought it first); bought, it opens on yours.
+        if (err) { pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C); this.sendSellow(pl); break; }
         if (msg.op === 'buy' || msg.op === 'sell') { this.sendProfile(pl); this.sendSave(pl); }
-        this.sendSellow(pl);
+        this.sendSellow(pl, msg.op === 'buy' ? boughtKey(market, pl, key) : undefined);
         break;
       }
       case 'waypoint': {
@@ -733,6 +734,7 @@ export class Room {
   private get market(): Market {
     return { housing: this.housing, firms: this.firms, owners: this.econ.owners, owned: this.owned, zoos: this.zoos, ownerName: (k) => this.ownerName(k),
       estimates: this.estimates, items: (lot) => this.placements.countOn(lot), deals: this.deals,
+      buyProperty: (pl, id) => this.econ.buyProperty(pl, id),
       moveProperty: (id, to) => {
         const from = this.econ.owners.get(id);
         this.econ.owners.set(id, to);
@@ -746,8 +748,8 @@ export class Room {
       } };
   }
 
-  private sendSellow(pl: Player): void {
-    pl.send({ t: 'sellow', list: sellowList(this.world, this.market, pl), trends: this.estimates.trends() } satisfies S2C);
+  private sendSellow(pl: Player, open?: string): void {
+    pl.send({ t: 'sellow', list: sellowList(this.world, this.market, pl), trends: this.estimates.trends(), ...(open ? { open } : {}) } satisfies S2C);
   }
 
   private sendOwners(): void {

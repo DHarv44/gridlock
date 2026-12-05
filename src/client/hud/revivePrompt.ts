@@ -3,20 +3,25 @@
 import { RULES } from '../../shared/packs';
 import { Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
 
-/** A little past the server's reach, so the prompt doesn't flicker on the edge of it with lag. */
+/** The prompt shows only inside the server's reach (where holding works); once up, it stays until
+ *  this much past it, so it doesn't flicker on the edge with lag. */
 const SLACK = 0.3;
+/** Who the prompt is up for (player id; 0: nobody). */
+let shown = 0;
 
-/** The downed player nearest you, if they're close enough to get up (you on foot). */
+/** The downed player nearest you, if they're close enough to get up (you on foot). Called once a frame. */
 export function downedInReach(you: YouState, me: { x: number; y: number }, players: readonly PlayerInfo[], myId: number,
   at: (p: PlayerInfo) => { x: number; y: number }): PlayerInfo | null {
-  if (you.mode !== Mode.Foot) return null;
-  let best: PlayerInfo | null = null, bd = RULES.revive.reach + SLACK;
-  for (const p of players) {
-    if (!p.down || p.id === myId) continue;
-    const s = at(p);
-    const d = Math.hypot(s.x - me.x, s.y - me.y);
-    if (d <= bd) { bd = d; best = p; }
+  let best: PlayerInfo | null = null, bd = Infinity;
+  if (you.mode === Mode.Foot) {
+    for (const p of players) {
+      if (!p.down || p.id === myId) continue;
+      const s = at(p);
+      const d = Math.hypot(s.x - me.x, s.y - me.y);
+      if (d <= RULES.revive.reach + (p.id === shown ? SLACK : 0) && d < bd) { bd = d; best = p; }
+    }
   }
+  shown = best?.id ?? 0;
   return best;
 }
 

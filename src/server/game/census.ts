@@ -139,7 +139,7 @@ export interface Census {
 
 /** Homes in an apartment building: one per RULES.flatArea of floor space, so a wide block holds more
  *  than a narrow one of the same height. */
-function flatsOf(b: Building): number {
+export function flatsOf(b: Building): number {
   const area = b.obb ? 4 * b.obb.hl * b.obb.hw : (b.rect.x1 - b.rect.x0) * (b.rect.y1 - b.rect.y0);
   return Math.max(1, Math.round((area * Math.max(1, Math.floor(b.h / FLOOR_H))) / RULES.flatArea));
 }

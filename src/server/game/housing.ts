@@ -5,7 +5,7 @@
 // market's thin, families sell up slower and now and then one moves out of town. Some of the
 // market's empty homes are up for rent instead (rentals.ts), taken by a family the same way. Players
 // buy homes on the phone and sell them back to the market. Everything is kept on the census (saved).
-import { RULES, ZONES } from '../../shared/packs';
+import { DISTRICTS, RULES, ZONES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
 import type { HomeListing } from '../../shared/protocol';
@@ -13,6 +13,8 @@ import type { Census, Household, Resident } from './census';
 import { canWork, openJobSlots, outAlone } from './census';
 import type { Player } from './entities';
 import { family } from './families';
+import { flatLabel, flatPlace } from './flats';
+import { textTo } from './missions/cell';
 import { assignFamilyNames } from './familyNames';
 import { assignJobs, professionOf } from './professions';
 import { setTravelTimes } from './transit';
@@ -258,14 +260,21 @@ export class HousingMarket {
   /** A player buys a listed home: from the bank first, then cash on hand. Error or null. */
   buy(pl: Player, id: number): string | null {
     const h = this.census.households[id - 1];
-    if (!h || h.gone || !h.sale) return 'That home isn\'t for sale.';
+    if (!h) return 'That home isn\'t for sale.';
+    // Sold while the list was on your phone: a family moved in, or another player bought it.
+    if (h.gone) return 'Someone else just bought that home.';
+    if (!h.sale) return 'That home isn\'t for sale anymore.';
     const price = h.sale.price;
     if (pl.bank + pl.cash < price) return `You need $${price.toLocaleString('en-US')}.`;
     const fromBank = Math.min(pl.bank, price);
     pl.bank -= fromBank; pl.cash -= price - fromBank;
     const home = this.takeOver(h);
     home.owner = pl.ownerKey; home.paid = price;
-    this.w.notify('money', `Bought a home in ${ZONES[this.w.city.lots[h.lot].zone]?.name ?? 'the city'}: -$${price.toLocaleString('en-US')}`, pl);
+    // Where it is, said in full: an apartment's number, floor, building and district; a house's district.
+    const city = this.w.city, flat = flatPlace(city, h.lot, h.unit);
+    const district = DISTRICTS[city.blocks[city.lots[h.lot].block]?.district]?.name ?? 'the city';
+    this.w.notify('money', `Bought ${flat ? flatLabel(flat) : `a house in ${district}`}: -$${price.toLocaleString('en-US')}`, pl);
+    textTo(pl, RULES.listings.name, `${flat ? flatLabel(flat) : `Your house in ${district}`} is yours. Its front door is pinned on your map, and its listing can take you there.`);
     this.onChange();
     return null;
   }

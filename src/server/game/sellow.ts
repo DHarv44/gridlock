@@ -5,12 +5,14 @@
 // - the properties bought at their doors (systems/economy.ts `owners`): houses and apartments with a
 //   garage, the bars, clubs and shops;
 // - the grounds: a ranch (ownedServices.ts), a zoo (zoo/zooBook.ts).
-// Homes and firms are bought, and yours sold, in the app; the rest close in person at the property,
-// and the app takes you there. Who owns what stays with each source (and is saved there). Each
-// listing carries its Sellestimate (sellestimate.ts, slice 2), listed or not.
+// Everything for sale is bought in the app, through the same purchase its own door or counter makes
+// (minus being there, and the counter's hours); homes and firms are sold back in it. Who owns what
+// stays with each source (and is saved there). Each listing carries its Sellestimate (sellestimate.ts,
+// slice 2), listed or not.
 import { DISTRICTS, PROPERTIES, RULES, SERVICES } from '../../shared/packs';
 import type { SellowKind, SellowListing } from '../../shared/protocol';
 import type { Player } from './entities';
+import { flatPlace } from './flats';
 import type { FirmBook } from './firmBook';
 import type { HousingMarket } from './housing';
 import type { OwnedServices } from './ownedServices';
@@ -33,6 +35,8 @@ export interface Market {
   items: (lot: number) => number;
   /** A property bought at its door changes hands (economy `owners`, players' `owned`). */
   moveProperty: (id: number, to: string) => void;
+  /** Buys a property as its door does (economy.ts buyProperty). Error or null. */
+  buyProperty: (pl: Player, id: number) => string | null;
   /** Players selling to players (sellowDeals.ts). */
   deals?: SellowDeals;
 }
@@ -85,7 +89,9 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
   // The housing market: homes for sale or rent, players' (yours to sell back or let), and rented.
   for (const h of m.housing?.homes() ?? []) {
     const kind = homeKind(w, h.lot), mine = h.key === pl.ownerKey, t = h.tenant, renting = t?.key === pl.ownerKey;
+    const flat = kind === 'flat' ? flatPlace(w.city, h.lot, h.unit) : null;
     out.push({ key: 'home:' + h.id, kind, name: homeName(kind, h.area), what: h.zone, x: h.x, y: h.y, ...worth(h.lot, m.housing!.worth(h.id), 0, true),
+      ...(flat ? { building: flat.building, floor: flat.floor, apt: flat.apt } : {}),
       price: h.price, area: h.area, rooms: roomsIn(h.area), ...owner(h.key), close: !h.key && h.forSale ? 'app' : '',
       ...(mine ? { sell: Math.round(h.price * RULES.homeSellBack) } : {}),
       ...(h.rent !== undefined ? { rent: h.rent } : {}),
@@ -106,7 +112,7 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
     const area = home ? floorOf(w, p.lot) : undefined, key = m.owners.get(p.id), takings = !home && spec.income ? spec.income * 24 : 0;
     out.push({ key: 'prop:' + p.id, kind, name: p.name || spec.name, what: spec.name, x: p.x, y: p.y, price: spec.price, ...worth(p.lot, spec.price, takings),
       ...(area ? { area, rooms: roomsIn(area) } : {}), ...(home && spec.garage ? { garage: spec.garage } : {}),
-      ...(takings ? { takings } : {}), ...owner(key), close: key ? '' : 'visit' });
+      ...(takings ? { takings } : {}), ...owner(key), close: key ? '' : 'app' });
   }
   // The grounds: zoos, and the services bought at their counters (a ranch).
   for (const z of m.zoos.listings()) {
@@ -114,14 +120,14 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
     if (!p || seen.has(p.id)) continue;
     seen.add(p.id);
     out.push({ key: 'zoo:' + z.k, kind: 'grounds', name: p.name, what: SERVICES[p.spec].name, x: p.x, y: p.y, price: z.price, ...worth(p.lot, z.price, z.takings),
-      ...(z.takings ? { takings: z.takings } : {}), ...owner(z.owner), close: z.owner ? '' : 'visit' });
+      ...(z.takings ? { takings: z.takings } : {}), ...owner(z.owner), close: z.owner ? '' : 'app' });
   }
   for (const o of m.owned.listings()) {
     const p = w.city.services[o.place];
     if (!p || seen.has(p.id)) continue;
     seen.add(p.id);
     out.push({ key: 'owned:' + o.place, kind: 'grounds', name: p.name, what: SERVICES[p.spec].name, x: p.x, y: p.y, price: o.price,
-      ...worth(p.lot, o.price, o.owner ? o.income * 24 : 0), takings: o.income * 24, staff: o.staff, ...owner(o.owner), close: o.owner ? '' : 'visit' });
+      ...worth(p.lot, o.price, o.owner ? o.income * 24 : 0), takings: o.income * 24, staff: o.staff, ...owner(o.owner), close: o.owner ? '' : 'app' });
   }
   // Players' own listings: their price, and the offers (the owner's to see, or your own).
   for (const l of m.deals ? out : []) {
@@ -139,11 +145,24 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
   return out;
 }
 
-/** Buys a listing sold in the app, or sells one of yours. Error or null. */
+/** Buys a listing, or sells one of yours (homes and firms; the rest are listed for other players).
+ *  Error or null. */
 export function sellowAct(m: Market, pl: Player, op: 'buy' | 'sell', key: string): string | null {
   const [from, raw] = key.split(':'), id = Number(raw);
   if (!Number.isInteger(id)) return 'No such listing.';
   if (from === 'home') return !m.housing ? 'No homes here.' : op === 'sell' ? m.housing.sell(pl, id) : m.housing.buy(pl, id);
   if (from === 'firm') return op === 'sell' ? m.firms.sell(pl, id) : m.firms.buy(pl, id);
-  return 'That one closes in person, at the property.';
+  if (op === 'sell') return 'List it for other players instead.';
+  if (from === 'prop') return m.buyProperty(pl, id);
+  if (from === 'owned') return m.owned.act(pl, 'own', id);
+  if (from === 'zoo') return m.zoos.buy(pl, id);
+  return 'No such listing.';
+}
+
+/** The listing a buy ends on, to open after it: a home bought is a new household (housing.ts
+ *  takeOver), the newest of yours; the rest keep their key. */
+export function boughtKey(m: Market, pl: Player, key: string): string {
+  if (!key.startsWith('home:')) return key;
+  const newest = (m.housing?.owned(pl.ownerKey) ?? []).reduce<{ id: number } | null>((a, h) => (!a || h.id > a.id ? h : a), null);
+  return newest ? 'home:' + newest.id : key;
 }
