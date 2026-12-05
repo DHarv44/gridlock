@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 365, date: '2026-12-05', title: 'Lighter streets and optional mirror reflections', items: [
+    'Street props such as lamp posts, traffic lights and hydrants now draw in groups that each camera can see. This cuts the work of looking down a busy street or checking your mirrors.',
+    'Turn off Mirror reflections in Settings to disable the rearview and both door mirrors at any graphics quality. You can switch them during a drive from the pause menu. The game remembers your choice on this device.',
+  ] },
   { id: 364, date: '2026-12-05', title: 'Smoother camera turns and safer saves', items: [
     'In first person and chase view, distant streets and hills paint in the background as you turn. In the driver’s seat, mirrors update less often to leave more time to draw the road ahead.',
     'Safe deposit boxes keep every stored item when a room reopens, including boxes holding more than 300 items.',

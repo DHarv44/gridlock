@@ -74,3 +74,71 @@ for (const hz of [30, 60, 144]) for (const high of [false, true]) {
   targets.forEach((tex, i) => assert.equal(tex, mirrors.material(order[i % order.length]).map));
 }
 console.log('Far tile delivery, cancellation, eviction, worker failure and mirror cadence passed.');
+
+// Both menus use this preference. Even a request queued before switching off must skip
+// the draw. On returning to the seat, cloned glass materials must also lose the old image.
+const { mirrorReflections, setMirrorReflections } = await import('../src/client/game/mirrorSettings');
+const saved = new Map<string, string>();
+Object.assign(globalThis, { localStorage: { setItem: (key: string, value: string) => saved.set(key, value) } });
+for (const k of ['rear', 'left', 'right'] as const) glass[k].material = mirrors.material(k).clone();
+const unused = { shadowMap: {}, getRenderTarget: () => { throw Error('disabled mirror pass'); } } as unknown as THREE.WebGLRenderer;
+mirrors.want(car, glass);
+setMirrorReflections(false);
+mirrors.draw(unused, scene, true);
+for (const high of [false, true]) {
+  mirrors.want(car, glass);
+  mirrors.draw(unused, scene, high);
+  for (const k of ['rear', 'left', 'right'] as const) assert.notEqual((glass[k].material as THREE.MeshBasicMaterial).map, mirrors.material(k).map);
+}
+assert.equal(saved.get('gridlock.mirrorReflections'), 'off');
+setMirrorReflections(true);
+assert.equal(mirrorReflections(), true);
+mirrors.want(car, glass);
+for (const k of ['rear', 'left', 'right'] as const) assert.equal((glass[k].material as THREE.MeshBasicMaterial).map, mirrors.material(k).map);
+
+const { TileBatches } = await import('../src/client/render/tileBatches');
+const batches = new TileBatches(), street = new THREE.Scene(), box = new THREE.BoxGeometry();
+const east = batches.add(200, 0, 'solid', box), west = batches.add(-200, 0, 'solid', box);
+batches.build(street);
+const matrix = new THREE.Matrix4();
+east.setMatrix(matrix.makeTranslation(200, 0, 0));
+west.setMatrix(matrix.makeTranslation(-200, 0, 0));
+batches.flush();
+const cameraAt = (x: number) => {
+  const c = new THREE.PerspectiveCamera(60, 1, 1, 100);
+  c.position.set(x, 0, 20); c.lookAt(x, 0, 0); c.updateMatrixWorld();
+  return c;
+};
+const front = cameraAt(200), rear = cameraAt(-200);
+const shadow = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(rear.projectionMatrix, rear.matrixWorldInverse));
+const visibleMeshes = () => street.children.filter(o => o.visible) as THREE.InstancedMesh[];
+batches.prepare(street, front, true, shadow);
+const head = visibleMeshes().find(o => !o.castShadow)!;
+const caster = visibleMeshes().find(o => o.castShadow)!;
+const drawGroup = new THREE.Group();
+assert.equal(head.count, 1);
+head.getMatrixAt(0, matrix); assert.equal(matrix.elements[12], 200);
+assert.equal(caster.count, 0);
+caster.onBeforeShadow(unused, street, front, rear, box, caster.material as THREE.Material, drawGroup);
+assert.equal(caster.count, 1);
+caster.getMatrixAt(0, matrix); assert.equal(matrix.elements[12], -200);
+caster.onAfterShadow(unused, street, front, rear, box, caster.material as THREE.Material, drawGroup);
+assert.equal(caster.count, 0);
+const version = head.instanceMatrix.version;
+batches.prepare(street, rear, false, null);
+assert.equal(head.visible, false);
+assert.equal(caster.visible, false);
+visibleMeshes()[0].getMatrixAt(0, matrix); assert.equal(matrix.elements[12], -200);
+batches.prepare(street, front, true, null);
+assert.equal(head.instanceMatrix.version, version, 'returning from a mirror reuses the main view');
+east.setColor(new THREE.Color(0x123456));
+east.setMatrix(matrix.makeTranslation(202, 1, 0));
+batches.flush(); batches.prepare(street, front, true, null);
+const actual = new THREE.Color();
+head.getColorAt(0, actual); assert.equal(actual.getHex(), 0x123456);
+head.getMatrixAt(0, matrix); assert.equal(matrix.elements[12], 202);
+east.setVisible(false); batches.flush(); batches.prepare(street, front, true, null);
+assert.equal(visibleMeshes().length, 0);
+east.setVisible(true); batches.flush(); batches.prepare(street, front, true, null);
+assert.equal(head.count, 1);
+console.log('Mirror toggle, per-camera prop packing, offscreen shadows and live prop edits passed.');

@@ -4,6 +4,11 @@
 // right like a real one (the uvs do that, render/cabinView.ts). Drawn only while you're in the seat
 // in first person. The rear-view gets half the updates on High and the doors share the rest.
 import * as THREE from 'three';
+import { mirrorReflections } from '../game/mirrorSettings';
+
+// A flat glass face in place of a stale road image, including on tinted material copies.
+const blank = new THREE.DataTexture(new Uint8Array([34, 40, 44, 255]), 1, 1);
+blank.needsUpdate = true;
 
 export type MirrorKind = 'rear' | 'left' | 'right';
 
@@ -63,15 +68,20 @@ class Mirrors {
   /** Each frame you're in the seat: the car (its heading turns the views) and its mirrors' glass,
    *  before the scene's drawn. */
   want(car: THREE.Object3D, glass: Partial<Record<MirrorKind, THREE.Mesh>>): void {
-    this.car = car;
-    for (const k of Object.keys(this.all) as MirrorKind[]) this.all[k].glass = glass[k] ?? null;
+    const enabled = mirrorReflections();
+    this.car = enabled ? car : null;
+    for (const k of Object.keys(this.all) as MirrorKind[]) {
+      const mirror = this.all[k], pane = glass[k];
+      mirror.glass = pane ?? null;
+      if (pane?.material instanceof THREE.MeshBasicMaterial) pane.material.map = enabled ? mirror.target.texture : blank;
+    }
   }
 
   /** Drawn just before the frame, if a cabin asked; the door mirrors only if `sides` (high quality). */
   draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sides: boolean): void {
     const car = this.car;
     this.car = null;
-    if (!car) { this.lastCar = -1; return; }
+    if (!car || !mirrorReflections()) { this.lastCar = -1; return; }
     if (car.id !== this.lastCar) {
       this.lastCar = car.id;
       this.slot = 0; this.nextUpdate = 0; this.skipRear = false;
