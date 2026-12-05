@@ -399,7 +399,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   scenery, the week ending on Sunday, the results card, sound) in about 600 lines over 2 slices,
   keeping our own look and rules, because its route game is itself a tribute to a specific arcade
   game. A one-sided street and the angled look are the user's call.
-- **Reset a character's progress** (the user's ask, 2026-12-04; the user put it in sprint 2): a player can start a character over
+- **Reset a character's progress** (the user's ask, 2026-12-04; the user put it in sprint 2; DECIDED 2026-12-04: owned places in
+  others' games go back on the market with no refund, dead or jailed characters can't reset, One Life /
+  Jail Time rules carry over, the safe deposit box goes, the games list clears but play time stays, and
+  callers re-introduce themselves; building in sprint 2): a player can start a character over
   and keep its name and look. Today the Characters screen only offers to delete a character
   (characters.ts:84, hold to delete). A reset would sit beside it: hold to confirm, with a card saying
   what goes. To settle in the design: what goes (cash, bank, cars, record, skills, wanted level,
