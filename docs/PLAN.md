@@ -651,6 +651,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   fires once pointer lock is retaken as a screen closes. Untested with the mouse locked.
 - **Stray-pad help names** (QA, 2026-12-05): before any pad is touched, Pad.name comes from the first standard device,
   maybe a stray, so the help may show the wrong family's button names until the real pad is touched.
+- **Top camera at Normal sees past the no-spawn ring at speed** (Worker A, 2026-12-05): above about 30 m/s on 16:9,
+  and sooner on ultrawide, the top view's leading edge passes the 85 m spawn ring, so cars can appear on screen.
+  High and Highest are capped (#363); Normal isn't, because that would change the GTA2 camera.
 - **Sellow needs work** (the user's ask, 2026-12-05): (1) a listing doesn't say which floor an apartment is
   on (show the floor and unit, and the building); (2) every listing can be bought from the phone, without
   having to go to the property (today door-bought places, ranches and zoos still close in person); (3) the
