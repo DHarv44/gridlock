@@ -5,6 +5,7 @@ import { type CharLook, PEDS, VEHICLES, WEAPONS } from '../../shared/packs';
 import { EK, PF, PK, VF } from '../../shared/protocol';
 import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
+import { poseThrown, thrownModel } from './thrownView';
 import { materialOf } from '../../shared/materials';
 import type { EntityStore, ViewEntity } from '../net/entities';
 import { floorOf, groundOf, isWayStrip } from '../../shared/world/levels';
@@ -573,14 +574,17 @@ export class WorldView {
     const spec = WEAPONS[e.data[2]];
     let o = this.objs.get(e.id);
     if (!o) {
-      o = new THREE.Mesh(spec.projectile?.arc ? grenadeGeo : projGeo, darkMat);
+      // A thrown one: its own little model, tumbling (render/thrownView.ts).
+      o = thrownModel(spec) ?? new THREE.Mesh(spec.projectile?.arc ? grenadeGeo : projGeo, darkMat);
       this.objs.set(e.id, o);
       this.scene.add(o);
     }
     const g = groundOf(e.x, e.y);
-    o.position.set(g.x, Math.max(0.15, e.alt) + heightAt(e.x, e.y), g.y);
+    const model = !(o as THREE.Mesh).isMesh;
+    o.position.set(g.x, (model ? Math.max(0.08, e.alt) : Math.max(0.15, e.alt)) + heightAt(e.x, e.y), g.y);
     o.visible = this.shows(g.f);
     o.rotation.y = -e.angle;
+    if (model) poseThrown(o, e.alt, this.time, e.id);
     if (!spec.projectile?.arc) {
       this.fx.alpha.spawn({ x: e.x, y: e.y, z: e.alt, size: 0.6, grow: 2.5, max: 1.2, r: 0.75, g: 0.75, b: 0.72, a: 0.5, drag: 1 });
       this.fx.add.spawn({ x: e.x, y: e.y, z: e.alt, size: 0.9, max: 0.05, r: 1, g: 0.7, b: 0.3 });

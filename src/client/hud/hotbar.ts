@@ -62,7 +62,8 @@ export class Hotbar {
       if (!t) return { lit, empty: true, pic: '', name: i === 3 ? 'Fists' : '', ammo: '' };
       const w = t.gun ? weaponIndex(t.id) : -1, held = w >= 0 ? you.w.find((h) => h[0] === w) : undefined;
       const spec = w >= 0 ? WEAPONS[w] : undefined;
-      const ammo = !spec || spec.clip === 0 ? (t.n > 1 ? `×${t.n}` : '') : held ? `${held[2]} / ${held[1]}` : '';
+      const ammo = !spec || spec.clip === 0 ? (t.n > 1 ? `×${t.n}` : '') : !held ? ''
+        : spec.kind === 'thrown' ? `×${held[2] + held[1]}` : `${held[2]} / ${held[1]}`;
       return { lit, empty: false, pic: pics(t), name: specOf(t).name, ammo };
     });
     const key = JSON.stringify(rows);

@@ -74,6 +74,8 @@ const urlOf = (name: string) => FILES[`../sfx/${name}.ogg`];
 export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** Everything goes through it: wide open, till a blast close by dulls it a moment (`stun`). */
+  private dull: BiquadFilterNode | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private lastPlay = new Map<string, number>();
   private playing = 0;
@@ -115,6 +117,17 @@ export class Sound {
     if (this.master) this.master.gain.value = this.muted ? 0 : this.volume * 0.6;
   }
 
+  /** A blast right by you: just after its bang, every sound goes dull, coming back over about `s` s. */
+  stun(s: number): void {
+    const f = this.dull, ctx = this.ctx;
+    if (!f || !ctx) return;
+    const now = ctx.currentTime, t = now + 0.1;
+    f.frequency.cancelScheduledValues(now);
+    f.frequency.setValueAtTime(f.frequency.value, now);
+    f.frequency.exponentialRampToValueAtTime(320, t);
+    f.frequency.setTargetAtTime(20000, t + s * 0.3, s * 0.3);
+  }
+
   setMusic(p: number): void {
     this.music = percent(p, 70);
     safeSet(VOLUME.music.key, String(this.music));
@@ -128,7 +141,10 @@ export class Sound {
       this.master = ctx.createGain();
       this.master.gain.value = this.muted ? 0 : this.volume * 0.6;
       const comp = ctx.createDynamicsCompressor();
-      this.master.connect(comp).connect(ctx.destination);
+      this.dull = ctx.createBiquadFilter();
+      this.dull.type = 'lowpass';
+      this.dull.frequency.value = 20000;
+      this.master.connect(this.dull).connect(comp).connect(ctx.destination);
       const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'hydrant', ...Object.keys(ENGINES)]);
       for (const name of names) this.load(name);
     } catch { this.ctx = null; }

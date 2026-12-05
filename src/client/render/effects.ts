@@ -7,6 +7,7 @@ import { groundAt } from '../../shared/world/terrain';
 import { beamTexture } from './carLights';
 import { groundSpans } from './groundSpans';
 import { ParticleLayer } from './particles';
+import { blastExtras } from './blast';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -104,6 +105,7 @@ export class Effects {
     }
     this.add.spawn({ x, y, z: g + 1, size: radius * 3.5, max: 0.18, r: 1, g: 0.9, b: 0.7, a: 1 });
     if (big) this.decals.spawn({ x, y, z: g + 0.03, size: radius * 1.4, max: 60, r: 0.05, g: 0.05, b: 0.05, a: 0.75 });
+    if (big) blastExtras(this.add, this.alpha, x, y, g, radius);
     this.flash(x, y, g + 6, big ? 60 : 15, big ? 0.5 : 0.25);
   }
 

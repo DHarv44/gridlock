@@ -115,7 +115,8 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   if (btn & BTN.reload && !(v && p.seat === 0)) reload(w, p);
   if (v) {
     if (p.seat === 0) {
-      v.ctl.throttle = throttle; v.ctl.steer = steer;
+      // (Within -1..1: an input sent on foot, carrying a throw's distance, may land as you get in.)
+      v.ctl.throttle = Math.max(-1, Math.min(1, throttle)); v.ctl.steer = steer;
       v.ctl.handbrake = (btn & BTN.handbrake) !== 0;
       // A mount gallops on Sprint while it has the wind (systems/mounts.ts spends and restores it).
       v.ctl.sprint = (btn & BTN.sprint) !== 0 && canGallop(v);
@@ -138,6 +139,8 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     checkSeat(w, p, mx, my, (btn & BTN.jump) !== 0);
     if (p.sitAt) { holdSeat(p); tickWeapon(p, dt); tryFire(w, p); return; }
     p.ctl.mx = mx; p.ctl.my = my;
+    // On foot the gas slot carries how far you're aiming to throw (m; client game/throwAim.ts).
+    p.throwAt = Number.isFinite(throttle) ? Math.max(0, Math.min(200, throttle)) : 0;
     // GTA2 jump: a short hop at running speed; cars pass under you while airborne.
     p.jumpT = Math.max(0, p.jumpT - dt);
     if (btn & BTN.jump && p.jumpT === 0 && p.down <= 0) p.jumpT = JUMP_TIME;

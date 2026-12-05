@@ -80,6 +80,7 @@ import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { downedInReach, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
+import { ThrowAim } from './throwAim';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
 import { PerformancePanel } from '../hud/performancePanel';
@@ -294,6 +295,7 @@ export class Game {
       this.refreshInspection();
     };
     this.predict = new Predictor(statics, this.map);
+    this.throwAim = new ThrowAim(this.stage.scene, statics);
     this.furniture = meshes.furniture;
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
@@ -772,6 +774,7 @@ export class Game {
   private aimAngle = 0;
   private hudFrame = 0;
   private steering = new Steering();
+  private throwAim: ThrowAim;
   private autoAim = makeAimAssist(this.store, () => this.you?.pid ?? 0, () => this.you?.w[this.you.wi]?.[0] ?? -1);
 
   private tick(own: OwnState | null): void {
@@ -779,8 +782,9 @@ export class Game {
     if (!this.you || !own) return;
     const c = this.steering.step(inp, this.you, own.angle, STEP, own, this.autoAim);
     this.aimAngle = c.aim;
+    // On foot the gas slot carries how far you're aiming a throw (game/throwAim.ts).
     const msg: InputMsg = [
-      ++this.seq, c.mx, c.my, c.throttle, c.steer,
+      ++this.seq, c.mx, c.my, this.you.mode === Mode.Foot ? this.throwAim.distance : c.throttle, c.steer,
       Math.round(c.aim * 1000) / 1000,
       inp.takeButtons(),
       inp.takeWeaponWish(),
@@ -888,6 +892,7 @@ export class Game {
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
+    this.throwAim.frame(shot || sat ? null : this.you, own, this.viewMode, this.input, this.cam, this.aimAngle, !!up && up.f !== 0);
     // A listing photo's taken before the frame's own lighting and render, which put everything back.
     this.photos.pump();
     const vr = this.cam.viewRect();

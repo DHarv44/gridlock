@@ -94,6 +94,11 @@ export interface Ped {
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
+  /** Players with a thrown weapon out: how far they're aiming to throw (m; 0 none asked), and while
+   *  the trigger's held, the weapon (`wi`) being readied and since when (world time), its fuse
+   *  running all the while (combat/throwing.ts). */
+  throwAt?: number;
+  cook?: { wi: number; since: number };
   busTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   railTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   commute?: import('./ai/commute').Destination;

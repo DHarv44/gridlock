@@ -6,49 +6,31 @@ import { damagePed, damageVehicle, explode, spawnFire } from '../combat/damage';
 import { rayVehicle } from '../combat/fire';
 import type { Projectile } from '../entities';
 import type { World } from '../world';
-
-const G = 9.8;
+import { stepLob } from '../../../shared/sim/lob';
 
 export function updateProjectiles(w: World, dt: number): void {
   for (const pr of w.projectiles.values()) {
     const spec = WEAPONS[pr.weapon];
     const p = spec.projectile!;
     pr.life -= dt;
-    const arc = !!p.arc;
-    const nx = pr.x + pr.vx * dt, ny = pr.y + pr.vy * dt;
-    if (arc) pr.vz -= G * dt;
-    // z is above the ground under it. A lob is carried over the rise or fall of the land (world/
-    // terrain.ts), so a throw down a slope carries on and one up it lands short; a straight shot
-    // keeps its height over the ground, as a bullet's line does (aim is flat on the map).
-    let nz = pr.z + pr.vz * dt + (arc ? w.statics.groundAt(pr.x, pr.y) - w.statics.groundAt(nx, ny) : 0);
-
-    const wall = w.statics.raycast(pr.x, pr.y, nx, ny, Math.max(0.3, nz));
-    if (wall) {
-      if (arc) {
-        // Bounce off walls.
-        const hx = pr.x + (nx - pr.x) * wall.t, hy = pr.y + (ny - pr.y) * wall.t;
-        if (wall.nx) pr.vx = -pr.vx * 0.4; else pr.vy = -pr.vy * 0.4;
-        pr.x = hx + wall.nx * 0.2; pr.y = hy + wall.ny * 0.2;
-        if (p.fire) { detonate(w, pr); continue; }
-      } else {
-        detonate(w, pr, pr.x + (nx - pr.x) * wall.t, pr.y + (ny - pr.y) * wall.t);
-        continue;
-      }
+    if (p.arc) {
+      // A lob (shared/sim/lob.ts, as the thrower's aim preview draws it): a molotov breaks on what it
+      // strikes; a grenade bounces, rolls and waits for its fuse.
+      const struck = stepLob(pr, dt, w.statics);
+      if (pr.z === 0 && w.map.isWater(pr.x, pr.y)) { w.emit(FX.Splash, Math.round(pr.x), Math.round(pr.y)); w.projectiles.delete(pr.id); continue; }
+      if (struck && p.fire) { detonate(w, pr); continue; }
     } else {
-      pr.x = nx; pr.y = ny;
+      // A straight shot keeps its height over the ground, as a bullet's line does (aim is flat on the map).
+      const nx = pr.x + pr.vx * dt, ny = pr.y + pr.vy * dt, nz = pr.z + pr.vz * dt;
+      const wall = w.statics.raycast(pr.x, pr.y, nx, ny, Math.max(0.3, nz));
+      if (wall) { detonate(w, pr, pr.x + (nx - pr.x) * wall.t, pr.y + (ny - pr.y) * wall.t); continue; }
+      pr.x = nx; pr.y = ny; pr.z = nz;
+      if (nz <= 0) {
+        if (w.map.isWater(pr.x, pr.y)) { w.emit(FX.Splash, Math.round(pr.x), Math.round(pr.y)); w.projectiles.delete(pr.id); continue; }
+        detonate(w, pr); continue;
+      }
+      if (contact(w, pr)) { detonate(w, pr); continue; }
     }
-
-    if (nz <= 0) {
-      if (w.map.isWater(pr.x, pr.y)) { w.emit(FX.Splash, Math.round(pr.x), Math.round(pr.y)); w.projectiles.delete(pr.id); continue; }
-      if (p.fire || !arc) { detonate(w, pr); continue; }
-      nz = 0;
-      pr.vz = -pr.vz * 0.35;
-      pr.vx *= 0.55; pr.vy *= 0.55;
-      if (Math.abs(pr.vz) < 1) pr.vz = 0;
-    }
-    pr.z = nz;
-
-    if (!arc && contact(w, pr)) { detonate(w, pr); continue; }
     if (p.fuse) {
       pr.fuse -= dt;
       if (pr.fuse <= 0) { detonate(w, pr); continue; }
