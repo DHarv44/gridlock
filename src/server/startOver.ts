@@ -25,7 +25,9 @@ import type { Economy } from './game/systems/economy';
 import type { World } from './game/world';
 import type { ZooBook } from './game/zoo/zooBook';
 import { fateOf } from './fate';
-import { readCharacterFile, type SavedProfile, writeCharacterFile } from './persist';
+import { mkdirSync, renameSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { characterPath, readCharacterFile, type SavedProfile, writeDurably } from './persist';
 
 const KIND = 'reset';
 
@@ -38,7 +40,12 @@ export function startOver(id: string, universe: string, now = Date.now()): strin
   const fate = fateOf(id, universe);
   if (lockedBy(fate) === 'dead') return 'They\'re dead, and One Life is for good.';
   if (inside(fate, now)) return 'They\'re serving time. They can start over once they\'re out.';
-  writeCharacterFile(KIND, id, { at: now }, universe);
+  // On the disk itself before the browser's told (and clears its copy): a crash right after can't
+  // lose the reset (persist.ts writeDurably).
+  const path = characterPath(KIND, id, universe), tmp = `${path}.${process.pid}.${now}.tmp`;
+  mkdirSync(dirname(path), { recursive: true });
+  writeDurably(tmp, JSON.stringify({ at: now }));
+  renameSync(tmp, path);
   return null;
 }
 

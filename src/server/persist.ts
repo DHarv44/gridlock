@@ -68,10 +68,12 @@ export interface RoomSave {
   profiles: Record<string, SavedProfile>;
 }
 
-const DIR = process.env.GRIDLOCK_DATA ?? join(process.cwd(), 'data');
+/** The save folder, read each time rather than once at load: a check script sets GRIDLOCK_DATA after
+ *  its static imports have run, and must still never touch the real ./data. */
+const dataDir = (): string => process.env.GRIDLOCK_DATA ?? join(process.cwd(), 'data');
 
 /** Where a room's save is kept. */
-export const roomFile = (code: string) => join(DIR, `room-${code.replace(/[^A-Z0-9]/gi, '')}.json`);
+export const roomFile = (code: string) => join(dataDir(), `room-${code.replace(/[^A-Z0-9]/gi, '')}.json`);
 const file = roomFile;
 
 /** A room's save as it reads from disk: its file or, when that's damaged (cut short, garbled), the
@@ -141,7 +143,7 @@ export function saveRoom(code: string, save: RoomSave, mark?: (phase: string) =>
   try {
     const json = JSON.stringify(save);
     mark?.('Save encoding');
-    mkdirSync(DIR, { recursive: true });
+    mkdirSync(dataDir(), { recursive: true });
     writeDurably(tmp, json);
     commitSave(f, tmp);
     mark?.('Save write');
@@ -156,19 +158,20 @@ interface CrapsWallet { receipt: string; cash: number; bank: number }
 /** One replaceable checkpoint per character, shared by all room workers on the save volume. */
 function walletPath(id: string): string {
   const key = createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex');
-  return join(DIR, `craps-${key}.json`);
+  return join(dataDir(), `craps-${key}.json`);
 }
 
 export function recordCrapsWallet(id: string, wallet: CrapsWallet): void {
-  mkdirSync(DIR, { recursive: true });
+  mkdirSync(dataDir(), { recursive: true });
   const path = walletPath(id);
   const tmp = `${path}.${randomUUID()}.tmp`;
   writeFileSync(tmp, JSON.stringify(wallet));
   renameSync(tmp, path);
 }
 
-const characterPath = (kind: string, id: string, universe: string) =>
-  join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([universe, id])).digest('hex')}.json`);
+/** Where a character's own file of `kind` is kept. */
+export const characterPath = (kind: string, id: string, universe: string) =>
+  join(dataDir(), `${kind}-${createHash('sha256').update(JSON.stringify([universe, id])).digest('hex')}.json`);
 
 /** A character's own file kept beside the rooms (`kind`: what it holds; server/fate.ts), keyed like
  *  the craps wallet (by this universe, unless `universe` says which: the lobby's thread serves
@@ -179,7 +182,7 @@ export function readCharacterFile<T>(kind: string, id: string, universe = UNIVER
 }
 
 export function writeCharacterFile(kind: string, id: string, data: unknown, universe = UNIVERSE.id): void {
-  mkdirSync(DIR, { recursive: true });
+  mkdirSync(dataDir(), { recursive: true });
   const path = characterPath(kind, id, universe);
   const tmp = `${path}.${randomUUID()}.tmp`;
   writeFileSync(tmp, JSON.stringify(data));

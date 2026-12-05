@@ -28,7 +28,9 @@ function updates(menu: Menu, entries: ChangeEntry[], before: number): Screen['ro
     const detail = () => card(e.title, [e.date], list(e.items));
     const row: Row = {
       label: e.title, sub: `${e.pinned ? 'Pinned · ' : ''}${e.date}${before && e.id > before ? ' · new' : ''}`, detail,
-      act: () => { open = open === e ? null : e; menu.refresh(); },
+      // The highlight stays on this update, wherever closing another moved it (with this one open or
+      // none, it's at its place in the list).
+      act: () => { open = open === e ? null : e; menu.refresh(); menu.select(entries.indexOf(e)); },
     };
     return open === e ? [row, ...e.items.map((t): Row => ({ label: t, text: true, detail }))] : [row];
   });

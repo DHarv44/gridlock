@@ -203,7 +203,8 @@ Run one with `npx tsx scripts/<name>.ts`. They are headless, build their own roo
 Long simulations. Run in the background, one at a time, and only when the change calls for it:
 `smoke [seconds]` (`npm run smoke`, six bots: tick time, NaN, message sizes), `performance` (`npm run perf`),
 `traffic [seconds]`, `signals [seconds]`, `npc-driving`, `npc-commute`, `npc-tow`, `heavy-tow`,
-`tow-yards`, `semi-recovery`. `npm test` chains dozens of checks; don't use it for one feature.
+`tow-yards`, `semi-recovery`. `npm test` runs every CI check; for a branch, `npm run test:changed`
+runs only those its changes need, and `node scripts/test-all.mjs <name>` runs one.
 
 ### Already failing or flaky
 
