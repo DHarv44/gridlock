@@ -62,7 +62,8 @@ export class LifeEvents {
 
   /** Children left with no grown-up: to their grandparents, other kin, or a family nearby. */
   private takeIn(h: Household, kids: Resident[]): void {
-    const grown = (id: number) => { const o = this.census.households[id - 1]; return !o.gone && !o.owner && this.members(id).some(m => (m.age ?? ADULT) >= ADULT); };
+    // (Never to a camp: world/camps.ts.)
+    const grown = (id: number) => { const o = this.census.households[id - 1]; return !o.gone && !o.owner && this.w.city.lots[o.lot].use !== 'camp' && this.members(id).some(m => (m.age ?? ADULT) >= ADULT); };
     const kin = [h.from, ...this.census.households.filter(o => o.from === h.id || (h.from && o.from === h.from)).map(o => o.id)];
     let home = kin.find(id => id && id !== h.id && grown(id));
     const where = home ? 'went to live with family' : 'were taken in by a family nearby';

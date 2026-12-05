@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 48;
+export const PROTOCOL_VERSION = 49;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -151,8 +151,9 @@ export const WORN_PACK = 1024;
 /** `roof`: up on a roof (body.alt), drawn at the roof's height under them. `pole`: dancing on a
  *  pole (packs PostPose). */
 /** `lap`: a dancer giving someone a lap dance (server systems/lapDances.ts). `carry`: a box held in
- *  both arms (a story delivery: server game/story/verbs/deliver.ts). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072 } as const;
+ *  both arms (a story delivery: server game/story/verbs/deliver.ts). `lie`: lying down asleep on the
+ *  ground (packs PostPose: someone bedded down in a camp, server game/campLife.ts). */
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144 } as const;
 /** `open`: a sidewalk robot's lid broken open (server systems/rovers.ts): the client draws it hanging open.
  *  `awake`: a robot that's woken up (server systems/roverMinds.ts): its light flashes green twice. */
 /** `pee`: stood at a wall peeing on it (server ai/relief.ts): the client draws the stream and puddle.
