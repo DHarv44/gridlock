@@ -5,8 +5,11 @@
 //     when it runs through it;
 //   - its `covers` globs: the feature it checks, reached through Room rather than imported;
 //   - for engine checks (all but `engine: false`), the ENGINE files every room runs on, and the content
-//     of the universe it runs in (UNIVERSE_CONTENT), less the browser-only files (CLIENT_ONLY).
+//     of the universe it runs in (UNIVERSE_CONTENT), less the browser-only files (CLIENT_ONLY);
+//   - for engine checks too, any file a room or the city generator reaches by imports (from
+//     ENGINE_ROOTS) that no list here names: a change to it runs every engine check, never none.
 // Any change to ALWAYS runs every check. When unsure, cover more: a missed check waits for the nightly.
+// (The nightly run starts only once checks.yml is on main: GitHub runs schedules from the default branch.)
 // `skip` parks a check (named in PLAN O "Failing checks"): no run picks it until it's fixed and the
 // skip is removed. `weight` is a rough run time (1 = a typical check), used to balance CI's jobs.
 
@@ -29,6 +32,9 @@ export const ENGINE = [
   'src/shared/world/{city,cityTypes,mapTypes,worldSpec,layoutCtx,roadgen,lotgen,placegen,railgen,collision,shapes,levels,traffic}.ts',
   'src/universes/index.ts',
 ];
+
+/** Where a room's code starts: whatever these reach by imports and no list names counts as ENGINE. */
+export const ENGINE_ROOTS = ['src/server/room.ts', 'src/shared/world/city.ts', 'src/universes/index.ts'];
 
 /** Each universe's own content (its index, rules, places, peds, vehicles and the content folder). */
 export const UNIVERSE_CONTENT = {

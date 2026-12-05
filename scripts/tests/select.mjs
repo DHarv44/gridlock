@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ALWAYS, CHECKS, CLIENT_ONLY, ENGINE, UNIVERSE_CONTENT, nameOf } from './manifest.mjs';
+import { ALWAYS, CHECKS, CLIENT_ONLY, ENGINE, ENGINE_ROOTS, UNIVERSE_CONTENT, nameOf } from './manifest.mjs';
 
 /** A glob as a regular expression: `**` any depth, `*` within one folder, `{a,b}` either. */
 export function globRe(glob) {
@@ -33,37 +33,67 @@ const matches = (globs, file) => globs.some((g) => {
   return re.test(file);
 });
 
-/** The repo files a script imports directly (`from '../src/x'`, `import('./y')`), as repo paths. */
-export function importsOf(script, root = process.cwd()) {
-  const path = `scripts/${script}.ts`;
+/** The repo files a file imports directly (`from '../src/x'`, `import('./y')`, `import './z'`), as
+ *  repo paths; none when it doesn't exist. */
+export function importsOf(path, root = process.cwd()) {
   if (!existsSync(posix.join(root, path))) return [];
   const text = readFileSync(posix.join(root, path), 'utf8');
   const out = new Set();
-  for (const m of text.matchAll(/(?:from\s+|import\s*\(\s*)['"](\.{1,2}\/[^'"`]+)['"]/g)) {
-    const base = posix.normalize(posix.join('scripts', m[1]));
-    for (const p of [base, `${base}.ts`, `${base}/index.ts`]) {
+  for (const m of text.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|^\s*import\s+)['"](\.{1,2}\/[^'"`]+)['"]/gm)) {
+    const base = posix.normalize(posix.join(posix.dirname(path), m[1]));
+    for (const p of [base, `${base}.ts`, `${base}/index.ts`, base.replace(/\.js$/, '.ts')]) {
       if (/\.(m?[jt]s|json)$/.test(p) && existsSync(posix.join(root, p))) { out.add(p); break; }
     }
   }
   return [...out];
 }
 
-/** The files a check covers outright (its script, its direct imports, the universe runner). */
-export function ownFiles(check, root) {
-  return [`scripts/${check.script}.ts`, ...importsOf(check.script, root), ...(check.via ? ['scripts/universe.ts'] : [])];
+/** Every repo file reached by imports from `entries`. */
+export function reach(entries, root = process.cwd()) {
+  const seen = new Set();
+  const stack = [...entries];
+  while (stack.length) {
+    const f = stack.pop();
+    if (seen.has(f)) continue;
+    seen.add(f);
+    stack.push(...importsOf(f, root));
+  }
+  return seen;
 }
 
-/** Whether a change to `file` needs `check` run. */
-export function needs(check, file, own) {
+/** The files a check covers outright (its script, its direct imports, the universe runner). */
+export function ownFiles(check, root) {
+  const script = `scripts/${check.script}.ts`;
+  return [script, ...importsOf(script, root), ...(check.via ? ['scripts/universe.ts'] : [])];
+}
+
+/** Whether a change to `file` needs `check` run. `unmapped`: the file is code a room runs that no
+ *  list names (no check's own files or covers, not ENGINE, no universe's content), so it runs every
+ *  engine check: a file nobody listed must never run nothing. */
+export function needs(check, file, own, unmapped = false) {
   if (matches(ALWAYS, file) || own.includes(file) || matches(check.covers ?? [], file)) return true;
   if (check.engine === false || matches(CLIENT_ONLY, file)) return false;
   const universe = check.universe ?? check.via ?? 'bayhaven';
-  return matches(ENGINE, file) || matches(UNIVERSE_CONTENT[universe] ?? [], file);
+  return unmapped || matches(ENGINE, file) || matches(UNIVERSE_CONTENT[universe] ?? [], file);
+}
+
+/** Whether some list names `file` (a running check's own files or covers, ENGINE, a universe's
+ *  content, or CLIENT_ONLY). A parked check's files don't count: nothing would run for them. */
+function mapped(file, owns) {
+  return matches(ENGINE, file) || matches(CLIENT_ONLY, file) || matches(Object.values(UNIVERSE_CONTENT).flat(), file)
+    || CHECKS.some((c, i) => !c.skip && (owns[i].includes(file) || matches(c.covers ?? [], file)));
 }
 
 /** The checks to run (unparked unless `parked`), for these changed files; all of them when `files` is null. */
 export function select(files, { parked = false, root = process.cwd() } = {}) {
-  return CHECKS.filter((c) => (parked || !c.skip) && (!files || files.some((f) => needs(c, f, ownFiles(c, root)))));
+  const owns = CHECKS.map((c) => ownFiles(c, root));
+  let reached = null;
+  const unmapped = new Set((files ?? []).filter((f) => {
+    if (mapped(f, owns)) return false;
+    reached ??= reach(ENGINE_ROOTS, root);
+    return reached.has(f);
+  }));
+  return CHECKS.filter((c, i) => (parked || !c.skip) && (!files || files.some((f) => needs(c, f, owns[i], unmapped.has(f)))));
 }
 
 /** The files changed since `ref` (from where this branch left it, when git can tell), with the
