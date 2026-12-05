@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Camps spread across the alley', items: [
+    'The camps under the L no longer line up along the two walls. Tents, tarps and gear piles are scattered out into the alley too, some in little clusters.',
+    'A winding path through each camp always stays clear, and every spot has a clear way out to it, so people living there no longer get stuck coming home or heading out.',
+  ] },
   { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
     'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
     'Carts, bags, crates and spare mattresses are piled between the shelters and spill out between the spots, and more bottles lie around. There\'s still a clear way down the middle of the alley.',
