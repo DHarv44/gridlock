@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 365, date: '2026-12-05', title: 'See your gun in first person', items: [
+    'In first person on foot you now see what you\'re holding, in your own sleeves: the gun with any parts you\'ve fitted, a knife, a bat, a grenade, or your fists.',
+    'It sways as you walk and turn, kicks back with every shot, tips down while you reload, and drops out of view and comes back up when you switch.',
+    'Melee shows the blow: fists jab, blades slash and a bat swings. A throw sends your arm through.',
+  ] },
   { id: 364, date: '2026-12-05', title: 'Molotov fire no longer kills in a blink', items: [
     'Standing in a molotov\'s flames hurts you a little at a time, however many patches of fire overlap you, so you have a few seconds to get out instead of dying in under one.',
     'Armor now soaks up part of fire damage.',

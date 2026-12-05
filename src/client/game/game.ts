@@ -113,6 +113,7 @@ import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
+import { FpWeapon, type FpState } from '../render/fpWeapon';
 import { type ViewMode, viewSpot } from './viewMode';
 import { CHASE_ZOOM, TOP_ZOOM } from './cameraZoom';
 import { nextAllowedView, pickView } from './viewChoice';
@@ -198,6 +199,8 @@ export class Game {
   private meetCard: MeetCard;
   private seats: SeatPrompt;
   private seatView: SeatView;
+  /** What you hold, in view in first person on foot (render/fpWeapon.ts). */
+  private fpWeapon = new FpWeapon();
   /** \ or L3 steps through the views: top-down, first person, chase (game/viewMode.ts). */
   private viewMode: ViewMode = pickView(null);
   private weather: WeatherView;
@@ -674,6 +677,7 @@ export class Game {
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
         routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.view.muzzle(pid));
+        this.fpWeapon.events(m.fx, m.you.pid);
         break;
       case 'players': this.players = m.list; this.jobs.players = m.list; break;
       case 'props': this.furniture.setDown(m.down); break;
@@ -888,6 +892,8 @@ export class Game {
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
+    // On foot in your eyes, what you hold is in view (render/fpWeapon.ts).
+    this.fpWeapon.update(dt, this.view.firstPerson && !sat && own && !own.vid ? this.fpState(own) : null);
     // A listing photo's taken before the frame's own lighting and render, which put everything back.
     this.photos.pump();
     const vr = this.cam.viewRect();
@@ -959,6 +965,7 @@ export class Game {
     this.venueStation = venue ? this.barTune(venue) : null;
     this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel, this.snotify.playing);
     this.stage.render();
+    this.fpWeapon.draw(this.stage.renderer, this.stage.camera, this.stage);
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
     this.meetCard.update(this.stage.camera, own);
@@ -984,6 +991,17 @@ export class Game {
     if (!amount || !own) return;
     const up = groundOf(own.x, own.y);
     (this.cashPops ??= new CashPops(this.hud.root, this.stage.camera)).pop(amount, up.x, up.y, heightAt(own.x, own.y) + own.alt + 3);
+  }
+
+  /** What the first-person weapon needs this frame: the held weapon (its row: [weapon, ammo, clip,
+   *  bought, ...parts]), the reload, your pace and look, and your look for your sleeves. */
+  private fpState(own: OwnState): FpState | null {
+    const you = this.you, held = you?.w[you.wi], ent = you ? this.store.all.get(you.pid) : undefined;
+    if (!you || you.mode === Mode.Dead || !ent) return null;
+    const me = this.players.find((p) => p.id === this.myId);
+    return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, speed: Math.hypot(own.vx, own.vy),
+      yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, optic: this.seatView.optic,
+      who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look } };
   }
 
   /** Tag: where whoever's it is now (their smooth on-screen position when known). */
