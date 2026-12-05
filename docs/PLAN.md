@@ -533,7 +533,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   (4) Split CI scripts across parallel jobs. Integrator builds 1, 2 and 4; Worker A does 3.
   Worker A's finding (2026-12-04): population think timers use Math.random (factory.ts:16) on top of the
   wall-clock AI budgets, so every script that depends on passers-by or traffic is nondeterministic; seed
-  them from the room's Rng as part of (3).
+  them from the room's Rng as part of (3). Worker A's option: a test-only deterministic mode (fixed work
+  counts instead of the wall-clock budgets, think timers from w.rng), set only by scripts; the perf
+  agent should look at it. burnout.ts and stalker.ts were made deterministic on an empty street (b46cee75).
+- **Continue's pane names the owner twice** (QA, 2026-12-04): "Back into Madison Zhang's game (code
+  KACC), where Madison Zhang left off" reads better as "where you left off".
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
