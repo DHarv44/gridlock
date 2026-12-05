@@ -6,6 +6,7 @@ import { PERFORMANCE_KEY } from '../../hud/performancePanel';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../../game/steerAssist';
 import { compassPrefs, compassRows } from '../../game/compassSettings';
 import { CHASE_ZOOM_ABOUT, chaseZoomLabel, stepChaseZoom } from '../../game/chaseZoom';
+import { fovLabel, setFov, setInvert, setSens, VIEW_ABOUT, viewPrefs } from '../../game/viewSettings';
 import { card, type Front } from '../context';
 import type { Row, Screen } from '../menu';
 import { controllerScreen, keyboardScreen } from './controls';
@@ -67,6 +68,19 @@ export function settingsScreen(f: Front): Screen {
         {
           label: 'Chase camera distance', value: chaseZoomLabel,
           step: stepChaseZoom, detail: () => card('Chase camera distance', [CHASE_ZOOM_ABOUT]),
+        },
+        // The field of view and look sensitivities (game/viewSettings.ts), the pause menu's sliders.
+        {
+          group: 'View and look', label: 'Field of view', value: fovLabel,
+          step: (d) => setFov(Math.round(viewPrefs().fov) + d * 2), detail: () => card('Field of view', [VIEW_ABOUT.fov]),
+        },
+        ...([['look', 'Mouse look'], ['aim', 'Aiming'], ['pad', 'Controller look']] as const).map(([k, label]): Row => ({
+          label, value: () => `${viewPrefs()[k]}%`,
+          step: (d) => setSens(k, Math.round(viewPrefs()[k] / 10) * 10 + d * 10), detail: () => card(label, [VIEW_ABOUT[k]]),
+        })),
+        {
+          label: 'Invert up and down', value: () => (viewPrefs().invert ? 'On' : 'Off'),
+          step: () => setInvert(!viewPrefs().invert), detail: () => card('Invert up and down', [VIEW_ABOUT.invert]),
         },
         // The compass bar, and what sits on it (game/compassSettings.ts).
         ...compassRows().filter((r) => r.kind === null || compassPrefs().on).map((r, i): Row => ({

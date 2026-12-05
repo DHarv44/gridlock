@@ -8,6 +8,7 @@ import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
 import { PadLook } from './padLook';
 import { assistEveryView } from './steerAssist';
 import { fromTouch, type TouchControls } from './touch';
+import { lookUpDown, mouseLook, padLookScale } from './viewSettings';
 
 export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view';
 /** `use` (X / Square) and `turn` (Y / Triangle): the inventory's use and rotate. */
@@ -108,7 +109,11 @@ export class Input {
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.mouseSeen = true;
-      if (this.fp && this.enabled && document.pointerLockElement === canvas) this.turnHead(e.movementX * FP_MOUSE, e.movementY * FP_MOUSE);
+      // Turned as far as the look (or, Aim held, the aiming) sensitivity says (game/viewSettings.ts).
+      if (this.fp && this.enabled && document.pointerLockElement === canvas) {
+        const k = FP_MOUSE * mouseLook(this.scoped);
+        this.turnHead(e.movementX * k, e.movementY * k * lookUpDown());
+      }
       // Moving the mouse is back on keyboard and mouse (the crosshair shows again).
       if (e.movementX || e.movementY) this.pad.active = false;
     });
@@ -310,8 +315,8 @@ export class Input {
     // First person (and the chase view): the right stick turns your head, every frame; in a
     // vehicle's seat too (game/carEye.ts).
     if (this.fp && this.enabled && !this.viewHeld) {
-      const [dx, dy] = this.padLook.step(dt, pad.rx, pad.ry, this.scoped);
-      if (dx || dy) this.turnHead(dx, dy);
+      const [dx, dy] = this.padLook.step(dt, pad.rx, pad.ry, this.scoped), k = padLookScale(this.scoped);
+      if (dx || dy) this.turnHead(dx * k, dy * k * lookUpDown());
     }
     const click = pad.buttonFor('sprint');
     if (click !== 10 && click !== 11 || !this.enabled || this.inVehicle || Math.hypot(pad.lx, pad.ly) < 0.25) this.padRun = false;
