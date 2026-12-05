@@ -4,7 +4,8 @@
 // app; the app told while it's out; robbed on the way and you're texted and refunded, but not when
 // you broke it open yourself; in a car it asks you out, then gives up and refunds you; killed or
 // busted with one out, it's still yours when you're back (the robot kept, however far off you come
-// back); leaving the game with one out refunds you before you're saved.
+// back); one that can't get to you gives up and refunds you; leaving the game with one out refunds
+// you before you're saved.
 // `npx tsx scripts/rover-orders.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -136,6 +137,17 @@ for (const how of ['killed', 'busted'] as const) {
   check(!!robot && fresh !== was && has(item) === held + 1 && !texted('refunded') && told('') && !robot.persistent,
     `${how} with an order out: back on your feet it's still yours, and handed over (${s} s)`);
 }
+
+// One that can't get to you (held where it is, as if it had no way through): it gives up after a
+// few minutes of getting no nearer, and you're texted and refunded.
+const stuck = another();
+if (stuck) {
+  const spot = { x: stuck.body.x, y: stuck.body.y };
+  let s = 0;
+  for (; s < 400 && !told(''); s++) { tick(1); stuck.body.x = spot.x; stuck.body.y = spot.y; }
+  check(s >= 175 && s <= 200 && pl.cash + pl.bank === 200 && texted('refunded') && !stuck.persistent,
+    `a robot that can't reach you gives up and you're refunded (${s} s, $${pl.cash + pl.bank})`);
+} else check(false, 'a robot on its way that can\'t reach you');
 
 // Leaving the game with an order out: refunded before you're saved.
 const fifth = another();
