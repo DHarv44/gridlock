@@ -55,9 +55,9 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | On staging (dbadd4de); the new workflow works (client-only pushes run 0 checks). Nightly starts once it's on main |
 | Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | On staging (29d38984): perf PASS, QA CODE OK; burnout, stalker and determinism are back in the checks. coop.ts red 1 in 8 is a real bug (a phoned Sit-Down has no brief): Worker B fixes it on fixes/payphone-meet |
 | Source-code link and full changelog history in the menus | The user's asks | Worker B | On main as #335 (99ad91fd). QA must-fix: choosing an update below an open one leaves the highlight on the wrong row (whatsNew.ts:31). Highlight fix on staging (f72afa53, folded into #335); goes to main with the next push |
-| Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | QA CODE OK, tester PASS (no blockers); merging 7ff7636c. Follow-up: on a phone, the row must say it can't be undone |
-| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | Perf A/B PASS (eye level at or below staging; triangles 6.0 M → 2.5 M); merging |
-| rc-2 to main | Milestone 2 | Coordinator | When the items above are on staging and cleared |
+| Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | On staging as #338 (d77c81c4). Follow-up: on a phone, the row must say it can't be undone |
+| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | On staging as #337 (ec79f322); QA STAGING OK |
+| rc-2 to main | Milestone 2 | Coordinator | No main push until the sprint is finished (the user's call). Left: Swiftbox follow-ups, payphone-meet merge, the reset's phone line |
 
 ## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)
 
