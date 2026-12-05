@@ -57,13 +57,13 @@ const A = a.pl, B = b.pl;
 // Somewhere dry to fall: wherever Alice came in.
 body(B).body.x = body(A).body.x + 1; body(B).body.y = body(A).body.y;
 
-// 1. Killed: down, not WASTED; nothing lost yet; the killer's frag counts now.
+// 1. Killed: down, not WASTED; nothing lost yet, and no frag to the killer yet.
 A.cash = 1000;
 const gear0 = carried(A.gear).length, deaths0 = A.deaths, frags0 = B.frags;
 killPed(w, body(A), body(B));
 check(A.mode === Mode.Dead && (A.down ?? 0) > RULES.revive.window - 0.1 && A.deaths === deaths0, `killed: down for ${A.down?.toFixed(1)} s, no death counted yet`);
 check(A.cash === 1000 && carried(A.gear).length === gear0, 'down: the cash and the gear are still theirs');
-check(B.frags === frags0 + 1, 'the killer gets the frag at the downing');
+check(B.frags === frags0, 'no frag for a downing: not till WASTED');
 B.wanted = 0; B.pending = {}; // (or the police would be at Bob all through)
 const you = () => [...a.sent].reverse().find((m) => m.t === 's')?.you as { down?: number } | undefined;
 run(0.5);
@@ -104,12 +104,16 @@ check(Math.abs(pa.hp - pa.spec.hp * RULES.revive.hp) < 1, `with ${pa.hp.toFixed(
 check(A.cash === 1000 && carried(A.gear).length === gear0 && A.deaths === deaths0, 'with all their cash and gear, no death counted');
 check(B.cash >= 0 && !b.sent.some((m) => m.t === 'cash'), 'the helper gets nothing for it');
 
-// 5. Nobody comes: the window runs out, WASTED, and the death costs what it always did.
+// 5. Downed again by Bob, and nobody comes: the window runs out, WASTED, the death costs what it
+// always did, and Bob's frag counts, once for both downings.
 A.cash = 1000;
-killPed(w, body(A), null);
+killPed(w, body(A), body(B));
+B.wanted = 0; B.pending = {};
+body(B).body.x += 30;
 run(RULES.revive.window + 0.5);
 check(A.deaths === deaths0 + 1 && !A.down, `the window ran out: WASTED, the death counted (${A.deaths})`);
 check(A.cash === 1000 - Math.floor(1000 * RULES.deathCashLoss), `the cash fell ($${A.cash})`);
+check(B.frags === frags0 + 1, `downed twice, got up once, WASTED once: one frag to the downer (${B.frags - frags0})`);
 run(6);
 check(A.mode === Mode.Foot && body(A) !== pa, 'and they respawn as ever');
 

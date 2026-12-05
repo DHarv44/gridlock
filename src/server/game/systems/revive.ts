@@ -19,17 +19,22 @@ const HIT_BREAKS = 0.25;
 
 /** WASTED: what a death costs, then the respawn countdown. */
 export function wasted(w: World, pl: Player, p: Ped): void {
+  const by = pl.downBy ?? null;
   pl.down = 0;
+  pl.downBy = undefined;
   deathDrops(w, p);
   pl.deaths++;
   pl.respawnT = WASTED_S;
   w.notify('kill', `${pl.name} got wasted`);
   w.onWasted(pl);
+  // The kill goes to whoever put them down last (frags, the round's score, a job's target): once a life.
+  w.onKill(by, p);
 }
 
 /** Up again where they lay, with what they had (`fee`: a medic's doing, paid as at the hospital). */
 export function getUp(w: World, pl: Player, p: Ped, fee: boolean): void {
   pl.down = 0;
+  pl.downBy = undefined;
   pl.mode = Mode.Foot;
   pl.respawnT = 0;
   p.dead = false;

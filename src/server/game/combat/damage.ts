@@ -85,7 +85,10 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
     w.notify('kill', `${kp.name} took out a ${v.spec.name.toLowerCase()}`, kp);
   }
   onNoise(w, pos.x, pos.y, 25, killer?.id ?? 0, true);
-  w.onKill(killer, v);
+  // Down, the kill isn't theirs yet: it's credited at WASTED (systems/revive.ts), so a player got up
+  // and downed again counts once.
+  if (down) v.player!.downBy = killer;
+  else w.onKill(killer, v);
 }
 
 const rand = (w: World) => w.rng.range(-0.8, 0.8);

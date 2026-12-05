@@ -290,6 +290,8 @@ export interface Player {
   respawnT: number;
   /** Down, not out (systems/revive.ts): seconds left to be got up before WASTED (0: not down). */
   down?: number;
+  /** Who put them down (null: nobody): theirs is the kill if it comes to WASTED, once a life. */
+  downBy?: Ped | null;
   /** The action key held (BTN.act): what getting someone up takes; and the one being got up, how
    *  long so far (s). */
   actHeld?: boolean;
