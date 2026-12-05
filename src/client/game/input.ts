@@ -47,11 +47,14 @@ export class Input {
     if (v === this.on) return;
     this.on = v;
     if (!v && document.pointerLockElement) document.exitPointerLock();
-    else if (v && this.fp && this.inVehicle && this.lock && document.pointerLockElement !== this.lock) {
-      // Refused without a click when it was Esc that let it go: then a click takes it, as before.
-      Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => {});
-    }
+    else if (v && this.fp && !this.wantsCursor()) this.takeMouse();
   }
+  /** Set by the game: a pane you click is open (the phone, the big map, a slide-in pane). In first
+   *  person and the chase view the mouse is let go for it while you keep moving, and taken back as
+   *  it closes. */
+  wantsCursor: () => boolean = () => false;
+  /** The mouse was let go for a pane last frame (syncPointer). */
+  private freed = false;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
@@ -79,10 +82,9 @@ export class Input {
   private aiming = false;
   /** Current facing, kept by Steering so a new aim starts where you already face. */
   facingHint = 0;
-  /** First person and the chase view (\, render/seatView.ts): W/S walk the way you look and A/D
-   *  sidestep, the left button fires, and the mouse, locked to the game, turns you and tips your
-   *  head. On foot it's locked only while Aim's mouse button is held: otherwise it's free, for the
-   *  phone and the rest of the screen. In a vehicle it's the game's all the time. */
+  /** First person and the chase view (\, render/seatView.ts): the mouse (locked to the game) turns
+   *  you and tips your head, W/S walk the way you look and A/D sidestep, the left button fires.
+   *  While the phone or another pane you click is open, the mouse is let go (wantsCursor). */
   fp = false;
   /** Where you look in first person: the way (rad, as facings go) and how far down (rad, - up). */
   fpYaw = 0;
@@ -99,9 +101,7 @@ export class Input {
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.mouseSeen = true;
-      // On foot, holding Aim's button turns you even if the browser refused the pointer lock.
-      const turns = document.pointerLockElement === canvas || (!this.inVehicle && this.turning());
-      if (this.fp && this.enabled && turns) this.turnHead(e.movementX * FP_MOUSE, e.movementY * FP_MOUSE);
+      if (this.fp && this.enabled && document.pointerLockElement === canvas) this.turnHead(e.movementX * FP_MOUSE, e.movementY * FP_MOUSE);
       // Moving the mouse is back on keyboard and mouse (the crosshair shows again).
       if (e.movementX || e.movementY) this.pad.active = false;
     });
@@ -110,15 +110,13 @@ export class Input {
     window.addEventListener('mousedown', (e) => {
       if (fromTouch() && !this.capture) return;
       if (this.capture) { e.preventDefault(); this.takeCapture(`Mouse${e.button}`); return; }
-      // First person and the chase view: in a vehicle a click takes the mouse back (after Esc let it
-      // go), then the left button fires. On foot the left button fires at once, and Aim's button
-      // takes the mouse while it's held, to turn you. (A click on the phone or the HUD isn't on the
-      // game's canvas, so it never reaches the gun.)
+      // First person: a click takes the mouse back (after Esc let it go), then the left button fires.
+      // While the mouse is let go for the phone or a pane, a click on the game does nothing, so a
+      // click that misses the phone never fires (one on the phone isn't on the canvas at all).
       if (this.fp && e.target === canvas && this.enabled) {
-        if (this.inVehicle && document.pointerLockElement !== canvas) { this.lock = canvas; canvas.requestPointerLock(); return; }
-        if (!this.inVehicle && this.turnsYou(`Mouse${e.button}`) && document.pointerLockElement !== canvas) this.takeMouse();
+        if (this.freed) return;
+        if (document.pointerLockElement !== canvas) { this.lock = canvas; canvas.requestPointerLock(); return; }
         this.press(`Mouse${e.button}`, true);
-        this.syncPointer();
         return;
       }
       if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2')) {
@@ -130,7 +128,6 @@ export class Input {
     window.addEventListener('mouseup', (e) => {
       if (e.button === 2) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
       this.press(`Mouse${e.button}`, false);
-      this.syncPointer();
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.lock = canvas;
@@ -148,40 +145,29 @@ export class Input {
     this.fp = on;
     if (on) {
       this.fpYaw = this.facingHint; this.fpPitch = 0;
-      if (this.inVehicle) this.takeMouse();
+      if (!this.wantsCursor()) this.takeMouse();
     } else if (document.pointerLockElement) document.exitPointerLock();
     this.syncPointer();
   }
 
-  /** Locks the mouse to the game (refused without a click: then a click takes it, as ever). */
+  /** Locks the mouse to the game (refused without a click when Esc let it go: then a click takes
+   *  it, as ever). */
   private takeMouse(): void {
     if (!this.lock || document.pointerLockElement === this.lock) return;
     Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => {});
   }
 
-  /** `code` is a mouse button that Aim is bound to: on foot, held, it turns you. */
-  private turnsYou(code: string): boolean {
-    return code.startsWith('Mouse') && this.bindings.actionsFor(code).includes('aim');
-  }
-
-  /** Aim's mouse button is held. */
-  private turning(): boolean {
-    return [...this.down].some((c) => this.turnsYou(c));
-  }
-
-  private wasInVehicle = false;
-  /** Each frame (and on a mouse button let go), in first person and the chase view: on foot the
-   *  mouse is free and shows over the game unless Aim's mouse button is held; in a vehicle it's the
-   *  game's (taken as you get in). In the top view nothing changes: the crosshair is the pointer. */
+  /** Each frame, in first person and the chase view: while the phone or another pane you click is
+   *  open the mouse is let go and shows over the game; as the last one closes it's taken back. In
+   *  the top view nothing changes: the crosshair is the pointer. */
   syncPointer(): void {
     const lock = this.lock;
     if (!lock) return;
-    const foot = this.fp && !this.inVehicle;
-    if (this.fp && this.inVehicle && !this.wasInVehicle && this.on) this.takeMouse();
-    this.wasInVehicle = this.inVehicle;
-    const turning = this.turning();
-    if (foot && !turning && document.pointerLockElement === lock) document.exitPointerLock();
-    lock.style.cursor = foot && !turning ? 'default' : 'none';
+    const free = this.fp && this.wantsCursor();
+    if (free && document.pointerLockElement === lock) document.exitPointerLock();
+    else if (!free && this.freed && this.fp && this.on) this.takeMouse();
+    this.freed = free;
+    lock.style.cursor = free ? 'default' : 'none';
   }
 
   /** Turns your head in first person (rad across, rad down). */

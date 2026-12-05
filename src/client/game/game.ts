@@ -343,6 +343,8 @@ export class Game {
       send: (line, words) => conn.send({ t: 'console', line, ...(words ? { words } : {}) }),
       opened: () => { this.input.enabled = false; this.input.release(); }, closed: () => { this.input.enabled = true; },
     });
+    // First person and the chase view let the mouse go while you work one of these (game/input.ts).
+    this.input.wantsCursor = () => this.phone.isOpen || this.bigMap.isOpen || this.pane.isOpen;
     this.phone.openBag = () => this.ui('inventory');
     this.phone.garage = () => this.profile.garage;
     this.phone.coverOf = () => this.profile.cover;

@@ -6,9 +6,8 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 
 export const CHANGELOG: ChangeEntry[] = [
   { id: 341, date: '2026-12-04', title: 'Use your phone on the move', items: [
-    'On foot with a keyboard and mouse, the mouse pointer now stays on screen, so you can tap the phone, its apps and the rest of the screen while you keep running.',
-    'Clicking the phone or anything else on screen never fires your weapon. Click the street to shoot, as before.',
-    'To turn on foot, hold the aim button and move the mouse; let go and the pointer is back. Driving and controllers work as they did.',
+    'Open your phone on the move and click through it while you run. With a keyboard and mouse, the pointer shows while the phone or the big map is open, and clicking through it never fires your weapon.',
+    'Put the phone away and the mouse turns you again, as before.',
   ] },
   { id: 340, date: '2026-12-04', title: 'Swiftbox never drops your order', items: [
     'If your pockets are too full for your order, the robot tells you once and waits beside you. Make room and it hands it over; if you don\'t, the order is canceled and refunded. It never leaves your order on the ground.',
