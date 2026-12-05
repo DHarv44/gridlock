@@ -5,18 +5,18 @@ import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { FX, HIT } from '../../../shared/protocol';
-import { rayAabb, rayCircle } from '../../../shared/world/collision';
+import { rayCircle } from '../../../shared/world/collision';
+import { rayObb } from '../../../shared/sim/dynamic';
 import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
 import { onNoise } from '../ai/reactions';
 import type { Ped, Vehicle } from '../entities';
 import { crime } from '../systems/wanted';
 import type { World } from '../world';
 import { damagePed, damageVehicle, spawnFire } from './damage';
+import { spreadMul } from './spread';
+import { leanOf } from './lean';
+import { melee } from './melee';
 
-/** Blows on the same person closer together than this (s) count toward a combo. */
-const COMBO_GAP = 1.5;
-/** Stomped on, someone down stays down at least this long (s) more. */
-const STOMP_HOLD = 0.7;
 /** How an NPC's missing share (1 - accuracy) spoils a shot: it widens the weapon's spread by up to
  *  this many times over, and aims each shot up to this far off (rad). */
 const NPC_SPREAD = 2, NPC_AIM_ERR = 0.06;
@@ -126,13 +126,14 @@ export function tryFire(w: World, p: Ped): void {
   // A perfect shot (accuracy 1) is as good as a player.
   const miss = p.player ? 0 : 1 - p.spec.accuracy;
   const aim = origin.angle + (spec.kind === 'melee' ? 0 : (w.rng.next() - 0.5) * 2 * NPC_AIM_ERR * miss);
-  const npcSpread = 1 + NPC_SPREAD * miss;
+  // How they're moving and aiming tightens or widens it as well (combat/spread.ts).
+  const wide = (1 + NPC_SPREAD * miss) * spreadMul(p);
   switch (spec.kind) {
     case 'melee': melee(w, p, spec, aim); break;
     case 'hitscan': {
       const pellets = spec.pellets ?? 1;
       for (let k = 0; k < pellets; k++) {
-        const a = aim + (w.rng.next() - 0.5) * 2 * spec.spread * npcSpread;
+        const a = aim + (w.rng.next() - 0.5) * 2 * spec.spread * wide;
         hitscan(w, p, origin.x, origin.y, origin.z, a, spec, index, mounted?.id ?? p.vehicle);
       }
       break;
@@ -165,59 +166,16 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
     return { x: b.x - Math.sin(b.angle) * off * side, y: b.y + Math.cos(b.angle) * off * side, z: Math.max(1.2, b.alt), angle: p.aim };
   }
   const reach = 0.4 + spec.size * 0.6;
+  // Leaning out past a wall or a car you're up against (combat/lean.ts): from out there.
+  const lean = spec.kind === 'melee' ? 0 : leanOf(w, p).side;
+  const x = p.body.x - Math.sin(p.aim) * lean, y = p.body.y + Math.cos(p.aim) * lean;
   // Up on a roof, from the roof (over its parapet, and walls lower than it).
-  return { x: p.body.x + Math.cos(p.aim) * reach, y: p.body.y + Math.sin(p.aim) * reach, z: p.body.alt + 1.2, angle: p.aim };
-}
-
-function melee(w: World, p: Ped, spec: WeaponSpec, aim: number): void {
-  let best: Ped | null = null, bestD = Infinity;
-  w.pedsNear(p.body.x, p.body.y, spec.range + 0.5, (o) => {
-    if (o === p || o.dead) return;
-    const d = Math.hypot(o.body.x - p.body.x, o.body.y - p.body.y);
-    const ang = Math.atan2(o.body.y - p.body.y, o.body.x - p.body.x);
-    if (Math.abs(angleDiff(aim, ang)) > spec.spread || d >= bestD) return;
-    best = o; bestD = d;
-  });
-  const target = best as Ped | null;
-  // Someone lying in front of you (fists): a boot comes down on them instead of a punch.
-  if (target && target.down > 0 && spec.stomp) {
-    target.down = Math.max(target.down, STOMP_HOLD);
-    w.emit(FX.Stomp, p.id, target.id);
-    damagePed(w, target, spec.stomp, p.id, { melee: true });
-    return;
-  }
-  w.emit(FX.Swing, p.id);
-  if (target) {
-    const o = target;
-    // The blow lands: a shove they reel from (no control while they slide), and a thud.
-    const push = spec.knockback ?? 3;
-    o.body.vx = Math.cos(aim) * push; o.body.vy = Math.sin(aim) * push;
-    o.stagger = Math.max(o.stagger ?? 0, spec.stagger ?? 0.3);
-    // Three in a row on the same person floors them; heavy weapons can on their own (players
-    // only to the big ones, and rarely).
-    const c = p.combo && p.combo.target === o.id && w.time - p.combo.t < COMBO_GAP ? p.combo : { target: o.id, hits: 0, t: 0 };
-    c.hits++; c.t = w.time;
-    p.combo = c;
-    const heavy = o.player ? spec.damage >= 40 && w.rng.chance(0.35) : spec.damage > 30 || w.rng.chance(0.15);
-    if (c.hits >= 3 || heavy) { o.down = Math.max(o.down, 1.0); c.hits = 0; }
-    w.emit(FX.Hit, p.id, o.id, WEAPONS.indexOf(spec));
-    damagePed(w, o, spec.damage, p.id, { melee: true });
-    return;
-  }
-  w.vehiclesNear(p.body.x, p.body.y, spec.range + 3, (v) => {
-    if (v.id === p.vehicle) return;
-    const hit = rayVehicle(p.body.x, p.body.y, Math.cos(aim) * (spec.range + 0.5), Math.sin(aim) * (spec.range + 0.5), v);
-    if (hit !== null) damageVehicle(w, v, spec.damage * spec.vehicleMul, p.id, p.body);
-  });
+  return { x: x + Math.cos(p.aim) * reach, y: y + Math.sin(p.aim) * reach, z: p.body.alt + 1.2, angle: p.aim };
 }
 
 export function rayVehicle(x0: number, y0: number, dx: number, dy: number, v: Vehicle): number | null {
-  const b = v.body, c = Math.cos(b.angle), s = Math.sin(b.angle);
-  const lx = (x0 - b.x) * c + (y0 - b.y) * s, ly = -(x0 - b.x) * s + (y0 - b.y) * c;
-  const ldx = dx * c + dy * s, ldy = -dx * s + dy * c;
-  const hl = v.spec.length / 2, hw = v.spec.width / 2;
-  const h = rayAabb(lx, ly, ldx, ldy, { x0: -hl, y0: -hw, x1: hl, y1: hw, h: 0 });
-  return h ? h.t : null;
+  const b = v.body;
+  return rayObb(x0, y0, dx, dy, { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2, hw: v.spec.width / 2 });
 }
 
 function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: number, spec: WeaponSpec, wIndex: number, ownVeh: number): void {

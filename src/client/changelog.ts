@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 364, date: '2026-12-05', title: 'Tougher fights on foot', items: [
+    'Gang members and the police fight smarter. They take a moment to bring their guns up when they first see you, fire in short bursts with pauses, step to the side between bursts, and duck behind a parked car or around a corner when one is close, coming out to shoot. Only two fire at you at once; the rest move up.',
+    'Police at two stars and up come in shooting instead of walking up to cuff you, and so does an officer you point a gun at.',
+    'In the chase and first-person views, holding Aim slows you to a walk and steadies your gun. In any view, your shots go wider while you run.',
+    'Aiming up against a wall or a car, you hug it and lean out past its edge to shoot, and your shots go from there.',
+    'On a controller, your aim slows down as it passes over someone, and bringing Aim up eases it onto whoever is nearest the crosshair. The mouse stays as it was.',
+    'Melee hits land harder. Each blow has a brief pause and a bigger flinch, and the third in a row is a finisher that knocks them flat for extra damage.',
+  ] },
   { id: 363, date: '2026-12-05', title: 'No cars appearing ahead at the highest camera', items: [
     'With the top view\'s camera set to High or Highest, it no longer rises so far at speed that you could see new cars appear on the road ahead. Standing still or driving slowly, it\'s as high as before.',
   ] },

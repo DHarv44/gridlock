@@ -89,6 +89,10 @@ export interface PedView {
    *  forward x, sideways z). */
   flinchT?: number;
   flinchX?: number; flinchZ?: number;
+  /** How hard the flinch rocks them (1 a punch's; a heavy blow or a finisher more). */
+  flinchK?: number;
+  /** A hit pause: seconds left with the body held still in its pose (a heavy blow landing). */
+  holdT?: number;
   /** Stamping on someone down: seconds left of the stomp. */
   stompT?: number;
   /** Seconds into a dance, the move it's blending out of and which way round it turns into the
@@ -326,6 +330,8 @@ function punch(v: PedView, u: number): void {
 export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false,
   pose: 'dance' | 'pole' | 'sit' | 'lap' | 'lie' | 'carry' | 'pee' | null = null): void {
   const b = v.body;
+  // A hit pause: the blow and the one it landed on hang a beat before going on.
+  if (v.holdT) { v.holdT = Math.max(0, v.holdT - dt); dt = 0; }
   relax(v.armL, v.foreL); relax(v.armR, v.foreR);
   holdBox(v, pose === 'carry' && !dead && !down, S);
   if (dead || down) {
@@ -393,7 +399,7 @@ function stomping(v: PedView, u: number): void {
 
 /** Rocked by a blow: snapped away the way it came, then back upright. */
 function flinching(v: PedView, u: number): void {
-  const k = (u < 0.18 ? u / 0.18 : 1 - (u - 0.18) / 0.82) * 0.42;
+  const k = (u < 0.18 ? u / 0.18 : 1 - (u - 0.18) / 0.82) * 0.42 * (v.flinchK ?? 1);
   v.body.rotation.z -= (v.flinchX ?? 0) * k;
   v.body.rotation.x += (v.flinchZ ?? 0) * k;
 }

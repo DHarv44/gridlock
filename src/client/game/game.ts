@@ -130,6 +130,7 @@ import { Predictor } from './predict';
 import { hookPropHits } from './propHits';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
+import { CoverView } from './coverView';
 
 const STEP = 1 / TICK_HZ;
 /** Your called car's waypoint on the map as it drives up. */
@@ -212,6 +213,7 @@ export class Game {
   /** The doors round you, swinging (render/doorLeaves.ts); your eyes up and down stairs. */
   private doorLeaves!: DoorLeaves;
   private stairEye = new StairEye();
+  private cover = new CoverView();
   private interact: Interact;
   private jobs: Jobs;
   private sound = new Sound();
@@ -264,6 +266,7 @@ export class Game {
     this.stage = cs.stage;
     this.cam = new ChaseCamera(this.stage.camera);
     this.seatView = new SeatView(this.stage.camera, this.stage.scene);
+    this.seatView.lean = this.cover;
     this.seatView.blocker = (x0, y0, x1, y1, z) => statics.raycast(x0, y0, x1, y1, z)?.t ?? null;
     this.seatView.pushOut = (p, z) => eyeClear(this.store, statics, p, z);
     this.ground = cs.ground;
@@ -282,6 +285,11 @@ export class Game {
     // The prompt's key: the controller's action button if that's what was used last, else its key.
     this.hud.actionKey = () => (this.input.pad.active ? padButtonName(this.input.pad.buttonFor('action')) : keyName(this.input.bindings.keys('action')[0] ?? 'KeyE'));
     this.input.setFirstPerson(this.viewMode !== 'top');
+    // The controller's aim help at eye level looks for people the way the auto-aim does (game/padAim.ts).
+    this.input.findTarget = (yaw, cone) => {
+      const own = this.you ? this.ownState(1) : null;
+      return own ? this.autoAim(own.x, own.y, yaw, cone) : null;
+    };
     this.input.onInspect = (x, y) => {
       if (!this.running || !this.you) return;
       const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
@@ -883,6 +891,9 @@ export class Game {
       eyes.floor = ride.z + own.alt;
       if (eyes.back === undefined) eyes.pitch = (eyes.pitch ?? 0) - ride.p;
     }
+    // Aiming at eye level up against a wall or a car: hug it, lean out past its edge (game/coverView.ts).
+    const leaning = !!eyes && !!own && !own.vid && this.input.fp && this.input.scoped;
+    this.cover.step(dt, leaning, own?.x ?? 0, own?.y ?? 0, upH + (own?.alt ?? 0), this.input.fpYaw, this.statics, this.predict.obstacles);
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');

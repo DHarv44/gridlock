@@ -70,6 +70,8 @@ export interface Ai {
   workT: number;
   /** Peeing (ai/relief.ts): the way to face, at the wall. */
   face?: number;
+  /** In a gun fight (ai/combat.ts): bursts, cover, the wind-up. */
+  fight?: import('./ai/combat').Fight;
 }
 
 export interface Ped {
@@ -94,6 +96,8 @@ export interface Ped {
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
+  /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (combat/spread.ts). */
+  steady?: boolean;
   busTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   railTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   commute?: import('./ai/commute').Destination;

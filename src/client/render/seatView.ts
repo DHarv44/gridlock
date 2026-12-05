@@ -30,6 +30,8 @@ const SWING = 4;
  *  out to the side (m), this share of the way in, and only a little zoom (you stay in shot). */
 const AIM_ZOOM = 0.5, AIM_RATE = 8;
 const SHOULDER = 0.6, SHOULDER_IN = 0.35, SHOULDER_ZOOM = 0.12;
+/** Hugging cover, the view comes down this far (m). */
+const HUG_DROP = 0.22;
 
 /** Where you sit; the room round you, to put its ceiling back on (top-down play has it off). */
 /** `eye`: the eye (or the chase camera's pivot) above the floor. `pitch`: the look down, set outright
@@ -64,6 +66,8 @@ export class SeatView {
   private aim = 0;
   /** The aim zoom of the optic on the gun in your hands (shared/weaponParts.ts gunStats; 0: none). */
   optic = 0;
+  /** Up against cover, aiming: the lean out (m, + right) and the hug (0..1), eased (game/coverView.ts). */
+  lean = { side: 0, hug: 0 };
   private spot: SeatSpot | null = null;
   private near: number;
   private from = new THREE.Vector3();
@@ -121,7 +125,8 @@ export class SeatView {
     // `back` behind that point, looking along the same line.
     const head = this.heading, h = head + this.yaw, p = TILT + this.pitch, chase = !!this.spot.back;
     let back = (this.spot.back ?? 0) * (1 - SHOULDER_IN * this.aim);
-    const side = chase ? SHOULDER * this.aim : this.spot.side ?? 0;
+    // Up against cover, the view leans out past its edge and comes down a little (game/coverView.ts).
+    const side = (chase ? SHOULDER * this.aim : this.spot.side ?? 0) + this.lean.side;
     const dx = Math.cos(h) * Math.cos(p), dy = -Math.sin(p), dz = Math.sin(h) * Math.cos(p);
     const fwd = chase ? 0 : this.spot.fwd ?? EYE_FWD;
     if (chase) back = this.clearBack(x, y, back, dx, dz, side, head, this.spot.eye ?? EYE_H, dt);
@@ -129,7 +134,7 @@ export class SeatView {
     // Your right is a quarter turn clockwise from the way you face (y runs south).
     this.eye.set(
       x + Math.cos(head) * fwd - dx * back - Math.sin(head) * side,
-      floor + (this.spot.eye ?? EYE_H) - dy * back,
+      floor + (this.spot.eye ?? EYE_H) - dy * back - HUG_DROP * this.lean.hug,
       y + Math.sin(head) * fwd - dz * back + Math.cos(head) * side,
     );
     // On foot, a van parked against you or a container you're pressed to mustn't swallow your eyes.
