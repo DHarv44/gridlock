@@ -482,7 +482,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   vehicle starts while the robot is still far away, so a player driving to meet it may be refunded
   first (start it within 25 m instead).
   Also (Worker A, 2026-12-04): from some spots the robot stalls short of the player (38 m off behind lot
-  buildings for 300+ s), and on foot there's no timeout, so the order never ends.
+  buildings for 300+ s); fixed on fixes/compass-orders by a 10-minute / 3-minute-no-progress cap. Edge
+  (QA): on the tick the cap hits, a robot already within handing distance refunds instead of handing
+  over; check the handover before the give-up.
 - **Server safety net follow-ups** (QA, 2026-12-04, from server-safety-net): a player whose own
   position becomes NaN stays stuck and the same system fails every tick (put them back at their last
   good spot or a spawn); during the 8 s of shutting down after a crash the lobby still accepts joins

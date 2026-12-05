@@ -27,8 +27,8 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   one mid-game hire). 2. fixes/server-safety-net 8f4be5f7 (happy path, server-edges.ts).
   3. fixes/compass-orders d834f7be (death, bust, compass vs badge distance, an unreachable
   order refunds). 4. Staging check of the camps (#331, #332). 5. The rc-1 pass when tagged.
-- **QA:** 1. fixes/compass-orders delta 04f3f4bd..d834f7be (the order cap). 2. perf/saves-off-tick
-  70942c55 after the tester (Large). 3. The rc-1 whole-build review when tagged.
+- **QA:** 1. perf/saves-off-tick 70942c55 after the tester (Large). 2. The rc-1 whole-build review
+  when tagged.
 - **Performance:** 1. Both guards on rc-1 when tagged (save capture tick 33 ms; if 33–40 on a
   busy machine, rerun once on a quiet one and report both). 2. The street-props A/B when the
   artist sends READY.
@@ -67,7 +67,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Done #327 (PROTOCOL 47; camps-look renumbers at merge) |
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Done #328 (2275d072, PROTOCOL 48). STAGING OK from QA and the tester. Goes to main with rc-1. Tester MINOR (credit height measured once) → fixes/front-credit merged 6e936068 (folded into #328, no new id), tester STAGING OK |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | Done #330 (f2dc00e0). Tester STAGING OK; QA's look folds into the rc-1 review |
-| Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | d834f7be: all fixes in (respawn, distance, a cap on unreachable orders: 10 min total or 3 min with no progress). QA reads the last delta; the tester re-checks after the rc-1 items. PROTOCOL 50 at merge |
+| Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | d834f7be: QA CODE OK on every delta. Waiting on the tester's re-check (death, bust, distance, an unreachable order). PROTOCOL 50 at merge |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | Done #329 (f416ba6d). Tester STAGING OK; QA's look folds into the rc-1 review |
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels; now also holds the save-wipe fix | Worker B | READY 70942c55 (QA's 5 must-fixes, persist→saveSoon, corrupt-save fix, direct node start, drainingSeconds 15, and the persistence.ts root cause: mid-game hires now get habits and their home indexed live; persistence.ts passes and returns to npm test at merge). Perf PASS on a729a856. Tester re-check, then QA (Large). Gates rc-1 |
