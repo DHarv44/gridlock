@@ -2,6 +2,9 @@
 // meter, all drawn as ONE mesh (one scene object, one draw call) from a texture array, a layer a chunk.
 // A far chunk goes once it's been out of the view a while, when there are too many (twice what the
 // view wants), and when the full chunk is built in its place.
+// The mesh is one set of buffers with room to spare: a chunk that comes in is written on the end, one
+// that goes is folded away where it lies (its triangles collapsed to a point), each sending only its
+// own part to the GPU. Only once half of it is folded away, or it's full, is it all laid out afresh.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
 import { CHUNK, paintChunk } from './groundPaint';
@@ -14,12 +17,16 @@ const SIDE = CHUNK * FAR_PX;
 const LAYERS = 128;
 /** Frames out of the view before a far chunk's dropped. */
 const UNUSED = 300;
-/** Frames between rebuilds of the mesh for chunks that came in (one dropped rebuilds it at once, so
- *  it never shows through the full chunk built in its place). */
-const REBUILD_EVERY = 8;
+/** Over the cap, only chunks out of the view this many frames go (one wanted every other frame, at
+ *  the edge of the view, stays), and enough of them that it's this many under. */
+const RECENT = 30, SLACK = 8;
+/** Room laid out past what's needed (x), and the least folded away (vertices) worth laying it all
+ *  out afresh for. */
+const SPARE = 1.5, WASTE = 20000;
 
-/** `geo`: its bent surface out in the hills (terrainMesh.ts), else the shared flat square. */
-interface Far { layer: number; used: number; geo: THREE.BufferGeometry | null; x: number; z: number }
+/** `geo`: its bent surface out in the hills (terrainMesh.ts), else the shared flat square; `at`/`n`:
+ *  its vertices in the mesh's buffers, `iAt`/`ni` its indices (-1: not in them yet). */
+interface Far { layer: number; used: number; geo: THREE.BufferGeometry | null; x: number; z: number; at: number; n: number; iAt: number; ni: number }
 
 export class FarGround {
   private chunks = new Map<number, Far>();
@@ -29,10 +36,12 @@ export class FarGround {
   readonly material: THREE.MeshLambertMaterial;
   private canvas = document.createElement('canvas');
   private flat = new THREE.PlaneGeometry(CHUNK, CHUNK).rotateX(-Math.PI / 2);
-  /** Chunks came in since the last rebuild; one went (rebuild now). */
-  private dirty = false;
-  private gone = false;
-  private built = -REBUILD_EVERY;
+  /** Built and waiting to go into the mesh (at the next update). */
+  private pending: Far[] = [];
+  /** Vertices and indices in use in the buffers (live or folded away), and vertices folded away. */
+  private vUsed = 0;
+  private iUsed = 0;
+  private waste = 0;
 
   constructor(scene: THREE.Scene, private map: CityMap, renderer: THREE.WebGLRenderer) {
     for (let l = LAYERS - 1; l >= 0; l--) this.free.push(l);
@@ -54,7 +63,7 @@ export class FarGround {
     };
     mat.customProgramCacheKey = () => 'farGround';
     this.material = mat;
-    this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    this.mesh = new THREE.Mesh(this.buffers(0, 0), mat);
     this.mesh.frustumCulled = false; // (it's round the camera: always partly in view)
     this.mesh.matrixAutoUpdate = false;
     this.mesh.visible = false;
@@ -62,11 +71,14 @@ export class FarGround {
   }
 
   has(k: number): boolean { return this.chunks.has(k); }
+  /** No layer free: nothing more can be built till some go. */
+  get full(): boolean { return !this.free.length; }
   /** Wanted this frame (out along the view, or under the full chunk still being built). */
   touch(k: number, frame: number): void { const c = this.chunks.get(k); if (c) c.used = frame; }
 
   /** A far chunk built over frames (a job, ground.ts): its land's shape, then its paint. */
   *build(k: number, i: number, j: number, frame: number): Generator<void> {
+    if (this.full) return;
     const hills = yield* terrainGeo(i * CHUNK, j * CHUNK, CHUNK);
     yield* paintChunk(this.map, i, j, this.canvas, FAR_PX);
     const layer = this.free.pop();
@@ -77,64 +89,90 @@ export class FarGround {
     for (let r = 0; r < SIDE; r++) data.set(px.subarray((SIDE - 1 - r) * row, (SIDE - r) * row), base + r * row);
     this.tex.addLayerUpdate(layer);
     this.tex.needsUpdate = true;
-    this.chunks.set(k, { layer, used: frame, geo: hills, x: (i + 0.5) * CHUNK, z: (j + 0.5) * CHUNK });
-    this.dirty = true;
+    const c: Far = { layer, used: frame, geo: hills, x: (i + 0.5) * CHUNK, z: (j + 0.5) * CHUNK, at: -1, n: 0, iAt: -1, ni: 0 };
+    this.chunks.set(k, c);
+    this.pending.push(c);
   }
 
-  /** The full chunk's built here (or the far one isn't wanted): it goes. */
+  /** The full chunk's built here (or the far one isn't wanted): it goes, folded away at once (so it
+   *  never shows through the full chunk built in its place). */
   drop(k: number): void {
     const c = this.chunks.get(k);
     if (!c) return;
+    if (c.iAt >= 0) {
+      const idx = this.mesh.geometry.index!;
+      (idx.array as Uint32Array).fill(c.at, c.iAt, c.iAt + c.ni);
+      idx.addUpdateRange(c.iAt, c.ni);
+      idx.needsUpdate = true;
+      this.waste += c.n;
+    } else this.pending = this.pending.filter((p) => p !== c);
     c.geo?.dispose();
     this.free.push(c.layer);
     this.chunks.delete(k);
-    this.gone = true;
   }
 
-  /** Once a frame, after the builds: drop what's not wanted (out of the view UNUSED frames, or the
-   *  oldest over twice what the view wants), then rebuild the mesh if it changed. */
+  /** Once a frame, after the builds: drop what's not wanted (out of the view UNUSED frames, or, over
+   *  twice what the view wants, the longest out of it), then put the new ones in the mesh. */
   update(frame: number, inView: number): void {
     for (const [k, c] of this.chunks) if (frame - c.used > UNUSED) this.drop(k);
     const cap = Math.min(LAYERS - 1, Math.max(24, inView * 2));
     if (this.chunks.size > cap) {
-      const old = [...this.chunks.entries()].filter(([, c]) => c.used !== frame).sort((a, b) => a[1].used - b[1].used);
-      for (const [k] of old.slice(0, this.chunks.size - cap)) this.drop(k);
+      const old = [...this.chunks.entries()].filter(([, c]) => frame - c.used >= RECENT).sort((a, b) => a[1].used - b[1].used);
+      for (const [k] of old.slice(0, this.chunks.size - (cap - SLACK))) this.drop(k);
     }
-    if (this.gone || (this.dirty && frame - this.built >= REBUILD_EVERY)) this.rebuild(frame);
+    if (this.waste > Math.max(WASTE, this.vUsed / 2)) this.layOut();
+    while (this.pending.length && this.place(this.pending[0])) this.pending.shift();
+    if (this.pending.length) this.layOut();
+    this.mesh.visible = this.chunks.size > 0;
   }
 
-  /** All the far chunks merged into the one mesh, each with its texture layer. */
-  private rebuild(frame: number): void {
-    this.gone = this.dirty = false;
-    this.built = frame;
+  /** Empty buffers with room for `nv` vertices and `ni` indices, drawn up to what's used. */
+  private buffers(nv: number, ni: number): THREE.BufferGeometry {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
+    geo.setAttribute('farLayer', new THREE.BufferAttribute(new Float32Array(nv), 1));
+    geo.setIndex(new THREE.BufferAttribute(new Uint32Array(ni), 1));
+    geo.setDrawRange(0, 0);
+    return geo;
+  }
+
+  /** `c` written on the end of the buffers (only its part sent to the GPU); false if there's no room. */
+  private place(c: Far): boolean {
+    const geo = this.mesh.geometry, g = c.geo ?? this.flat, cnt = g.attributes.position.count, ix = g.index!.array;
+    const P = geo.attributes.position as THREE.BufferAttribute, N = geo.attributes.normal as THREE.BufferAttribute;
+    const U = geo.attributes.uv as THREE.BufferAttribute, L = geo.attributes.farLayer as THREE.BufferAttribute, I = geo.index!;
+    if (this.vUsed + cnt > L.count || this.iUsed + ix.length > I.count) return false;
+    const v = this.vUsed, n = this.iUsed, pos = P.array as Float32Array, p = g.attributes.position.array, idx = I.array as Uint32Array;
+    for (let q = 0; q < cnt; q++) {
+      pos[(v + q) * 3] = p[q * 3] + c.x;
+      pos[(v + q) * 3 + 1] = p[q * 3 + 1];
+      pos[(v + q) * 3 + 2] = p[q * 3 + 2] + c.z;
+    }
+    (N.array as Float32Array).set(g.attributes.normal.array, v * 3);
+    (U.array as Float32Array).set(g.attributes.uv.array, v * 2);
+    (L.array as Float32Array).fill(c.layer, v, v + cnt);
+    for (let q = 0; q < ix.length; q++) idx[n + q] = ix[q] + v;
+    for (const [a, size] of [[P, 3], [N, 3], [U, 2], [L, 1]] as const) { a.addUpdateRange(v * size, cnt * size); a.needsUpdate = true; }
+    I.addUpdateRange(n, ix.length);
+    I.needsUpdate = true;
+    c.at = v; c.n = cnt; c.iAt = n; c.ni = ix.length;
+    this.vUsed += cnt;
+    this.iUsed += ix.length;
+    geo.setDrawRange(0, this.iUsed);
+    return true;
+  }
+
+  /** Every far chunk laid out afresh in new buffers, with room to spare (what's folded away gone). */
+  private layOut(): void {
     let nv = 0, ni = 0;
     for (const c of this.chunks.values()) { const g = c.geo ?? this.flat; nv += g.attributes.position.count; ni += g.index!.count; }
-    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), lay = new Float32Array(nv);
-    const idx = new Uint32Array(ni);
-    let v = 0, n = 0;
-    for (const c of this.chunks.values()) {
-      const g = c.geo ?? this.flat, p = g.attributes.position.array, cnt = g.attributes.position.count, ix = g.index!.array;
-      for (let q = 0; q < cnt; q++) {
-        pos[(v + q) * 3] = p[q * 3] + c.x;
-        pos[(v + q) * 3 + 1] = p[q * 3 + 1];
-        pos[(v + q) * 3 + 2] = p[q * 3 + 2] + c.z;
-      }
-      nor.set(g.attributes.normal.array, v * 3);
-      uv.set(g.attributes.uv.array, v * 2);
-      lay.fill(c.layer, v, v + cnt);
-      for (let q = 0; q < ix.length; q++) idx[n + q] = ix[q] + v;
-      v += cnt;
-      n += ix.length;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geo.setAttribute('farLayer', new THREE.BufferAttribute(lay, 1));
-    geo.setIndex(new THREE.BufferAttribute(idx, 1));
     this.mesh.geometry.dispose();
-    this.mesh.geometry = geo;
-    this.mesh.visible = nv > 0;
+    this.mesh.geometry = this.buffers(Math.ceil(nv * SPARE) + 4, Math.ceil(ni * SPARE) + 6);
+    this.vUsed = this.iUsed = this.waste = 0;
+    this.pending = [];
+    for (const c of this.chunks.values()) this.place(c);
   }
 
   /** How many far chunks are kept (the perf checks read it). */

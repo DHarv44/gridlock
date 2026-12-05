@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 362, date: '2026-12-05', title: 'Smooth riding through the hills', items: [
+    'Riding or driving through Redrock\'s hills in chase or first person no longer stutters as the distant land comes and goes at the edge of the view.',
+  ] },
   { id: 361, date: '2026-12-05', title: 'Steadier streets when you circle the block', items: [
     'Driving around and around the same few streets, the parked cars stay where they are lap after lap, instead of being cleared and made again out of sight each time around.',
   ] },

@@ -130,7 +130,7 @@ export class Ground {
     while (performance.now() - t0 < BUILD_BUDGET_MS) {
       if (!this.job) {
         const next = missing.find(([i, j]) => !this.chunks.has(j * N + i));
-        const out = next ? undefined : far.find(([i, j]) => !this.chunks.has(j * N + i) && !this.far.has(j * N + i));
+        const out = next || this.far.full ? undefined : far.find(([i, j]) => !this.chunks.has(j * N + i) && !this.far.has(j * N + i));
         const tile = next ?? out ?? previews[0];
         if (!tile) break;
         const [i, j] = tile, k = j * N + i;
