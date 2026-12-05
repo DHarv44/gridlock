@@ -58,7 +58,7 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
 /** The fixed stick and trigger layout per group, named for the pad in use. */
 export const padAxes = (): { group: string; input: string; use: string }[] => [
   { group: 'On foot', input: 'Left stick', use: 'Move (any direction; push further to run)' },
-  { group: 'On foot', input: 'Right stick', use: 'Aim' },
+  { group: 'On foot', input: 'Right stick', use: `Aim (chase view, ${viewButtonName()} held: zoom in and out)` },
   { group: 'On foot', input: padButtonName(7), use: 'Fire' },
   { group: 'On foot', input: padButtonName(6), use: 'Aim (hold: closes in, crosshair; in every view)' },
   { group: 'Car', input: 'Left stick', use: 'Steer' },
@@ -90,6 +90,9 @@ function stick(x: number, y: number): [number, number] {
 }
 
 const trigger = (v: number) => (v < 0.06 ? 0 : Math.min(1, (v - 0.06) / 0.9));
+
+/** The button the view's changed with, as the player's layout has it (for help text). */
+export const viewButtonName = (): string => padButtonName(new Pad().buttonFor('view'));
 
 /** This window has the focus (the pad is ours to read). */
 export const focused = (): boolean => typeof document === 'undefined' || document.hasFocus();

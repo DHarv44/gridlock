@@ -241,13 +241,14 @@ export class BigMap {
   }
 
   private route(ctx: CanvasRenderingContext2D, f: MapFrame): void {
-    for (const [r, color] of [[f.jobRoute, JOB_COLOR] as const, ...f.marks.map((m) => [m.route, m.color] as const)]) {
+    for (const [r, color, dots] of [[f.jobRoute, JOB_COLOR, false] as const, ...f.marks.map((m) => [m.route, m.color, !!m.dots] as const)]) {
       if (r.length < 2) continue;
       ctx.beginPath();
       r.forEach((p, i) => { const [x, y] = this.toScreen(p.x, p.y); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       ctx.setLineDash([]); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.stroke();
-      ctx.setLineDash([12, 8]); ctx.lineWidth = 3.5; ctx.strokeStyle = color; ctx.stroke();
+      // A mark's `dots` (a delivery robot's) in short dots, apart from the job's dashed yellow.
+      ctx.setLineDash(dots ? [0.1, 8] : [12, 8]); ctx.lineWidth = dots ? 4.5 : 3.5; ctx.strokeStyle = color; ctx.stroke();
       ctx.setLineDash([]);
     }
     for (const m of f.marks) {

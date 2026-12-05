@@ -10,12 +10,29 @@ export const CHANGELOG: ChangeEntry[] = [
     'The first button you press on your gamepad still counts, even right after the page loads.',
     'With more than one gamepad, the one you last used is the one that plays.',
   ] },
+  { id: 353, date: '2026-12-05', title: 'Step away from a game and come back', items: [
+    'At pool, darts and shuffleboard, walking away mid-match no longer forfeits it. Your seat is held: come back to the table and choose Sit back down to play on, or Forfeit if you\'re done.',
+    'Every turn now has a one-minute clock, shown at the top of the table. A turn that runs out is passed over, not the match. Miss three turns in a row and you forfeit.',
+    'At poker and blackjack, stepping away mid-hand holds your seat and your cards too, with your move\'s clock on the screen. A move that runs out of time is played for you (check or fold, stand), and you\'re told what was played. Your seat stays held between hands until you miss three in a row or cash out.',
+    'Cashing out while you\'re away mid-hand at blackjack stands your hand and pays it, instead of losing the bet.',
+    'While you\'re away from a pool, darts or shuffleboard match, you can play cards or slots in the same bar and your seat stays held. Sitting down at a different bar game forfeits the first match, and you\'re told so.',
+  ] },
+  { id: 352, date: '2026-12-05', title: 'Field of view and look sensitivity', items: [
+    'Settings and the pause menu have a new View and look section. Field of view sets how wide you see in first person, on foot and in a vehicle, from 60° to 110°, and changes as you drag it.',
+    'Mouse look sets how fast the mouse turns your head in first person and the chase view, Aiming sets it while you hold Aim, and Controller look does the same for the right stick. Invert up and down flips the mouse and the stick. All of them are kept on this device.',
+  ] },
+  { id: 351, date: '2026-12-05', title: 'The mouse wheel zooms the camera', items: [
+    'In the third-person chase view, the mouse wheel moves the camera in closer or farther back, on foot and in a vehicle. On a controller, hold the button you change views with and push the right stick up or down.',
+    'In the top-down view, the wheel takes the camera higher or lower. It starts at the usual height.',
+    'The wheel no longer switches weapons in any view. Weapons stay on their own keys.',
+    'Where you leave each one is kept on this device, and Settings has Chase camera distance and Top camera height rows under View and look. While your phone is open, the wheel scrolls the phone instead.',
+  ] },
   { id: 350, date: '2026-12-05', title: 'Ground all the way to the horizon', items: [
     'At street level, the far end of a long street no longer shows a strip of dark blue sea along the horizon. The land now reads as ground all the way out.',
     'In chase and first person, the ground ahead of you loads out to about 500 meters, nearest first, so the streets and lots you\'re looking down are drawn in the distance too.',
   ] },
   { id: 349, date: '2026-12-05', title: 'Watch your Swiftbox order come', items: [
-    'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a dotted line along the streets from you to it, just like a car you\'ve called.',
+    'While a Swiftbox robot is bringing your order, it shows on the map and the radar as a green pin, with a line of dots along the streets from you to it, the way a car you\'ve called shows. The dots and the green are easy to tell apart from a job\'s yellow dashed route.',
     'The pin and the line go away once it hands your order over, or if the order is refunded.',
   ] },
   { id: 348, date: '2026-12-05', title: 'The radar turns with you', items: [

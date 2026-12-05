@@ -4,6 +4,23 @@ Several Claude sessions work on GRIDLOCK at once, each in its own role. This pag
 rulebook. Read it with CLAUDE.md, docs/PLAN.md (the roadmap; section O is the queue),
 docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style guide).
 
+## The flow now (the user's call, 2026-12-05: this overrides the steps below)
+
+The user found the QA, tester and performance rounds too slow ("this is taking way too long") and
+dropped them. Workers do the work:
+
+1. The coordinator assigns an item to a worker or the artist.
+2. The builder builds it on its branch and checks its own work: tsc, `npm run test:changed` plus
+   any script its change touches, a muted look in the browser, and its own perf harness run if the
+   change could cost frames or ticks.
+3. The builder sends "READY TO MERGE: <branch> <sha>" straight to the integrator, with a one-line
+   copy to the coordinator.
+4. The integrator merges, numbers the changelog, deletes the branch and reports the sha.
+5. CI green on staging is the gate. The coordinator pushes main.
+
+The tester, QA/QC and performance sessions stand by and take no part unless the user asks for
+them. The "Change sizes" and "The life of a feature" sections below are history.
+
 ## Roles
 
 | Role | Does | Never does |

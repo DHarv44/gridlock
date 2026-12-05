@@ -67,6 +67,12 @@ function throwIt(w: World, m: BarMatch, y: number, angle: number, power: number,
   m.dirty = true;
 }
 
+/** Out of time (systems/barClock.ts): the weight's let go of with no push, dead short of the line,
+ *  and the throw passes on. */
+export function shuffleTimeOut(w: World, m: BarMatch): void {
+  if (!frameDone(m.shuffle!)) throwIt(w, m, 0, 0, 0.02);
+}
+
 /** Once nothing's going on: the next frame, or the regular's throw. True when something changed. */
 export function shuffleStep(w: World, m: BarMatch): boolean {
   const s = m.shuffle!;

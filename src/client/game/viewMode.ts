@@ -9,6 +9,7 @@ import type { SeatSpot } from '../render/seatView';
 import type { Input } from './input';
 import { eyePoint, HeadLook, HeadSway, restPitch } from './carEye';
 import { ChaseOrbit } from './chaseOrbit';
+import { CHASE_ZOOM } from './cameraZoom';
 
 export type ViewMode = 'top' | 'first' | 'chase';
 
@@ -50,12 +51,14 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
   if (mode === 'top' || !chase || !own.vid) orbit.off();
   if (mode === 'top') return null;
   const base = { x: at.x, y: at.y, floor, ...(room && !own.vid ? { room } : {}) };
+  // The chase view's distance, zoomed in or out by the wheel or the stick (game/cameraZoom.ts).
+  const zoom = chase ? CHASE_ZOOM.now() : 1;
   if (own.vid) {
     if (chase) {
       // The right stick or the mouse swings it round the vehicle (game/chaseOrbit.ts).
-      const cap = ceilingPitch(ceil, CHASE_CAR_H, CHASE_CAR) - CHASE_CAR_TILT;
+      const back = CHASE_CAR * zoom, cap = ceilingPitch(ceil, CHASE_CAR_H, back) - CHASE_CAR_TILT;
       const o = orbit.step(input, Math.hypot(own.vx, own.vy), cap);
-      return { ...base, angle: own.angle, eye: CHASE_CAR_H, back: CHASE_CAR, turn: o.yaw, pitch: CHASE_CAR_TILT + o.pitch, smooth: true };
+      return { ...base, angle: own.angle, eye: CHASE_CAR_H, back, turn: o.yaw, pitch: CHASE_CAR_TILT + o.pitch, smooth: true };
     }
     const e = riding ? eyePoint(riding, seat) : { x: 0.12, y: 0, z: 1.3 };
     const look = head.step(input, riding ? restPitch(riding) : 0);
@@ -65,6 +68,7 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
   }
   // Behind you indoors, looking down swings the camera up only until it's under the ceiling: the look
   // stops there, so the camera never goes into the floor above.
-  if (chase) input.fpPitch = Math.min(input.fpPitch, ceilingPitch(ceil, CHASE_FOOT_H, CHASE_FOOT));
-  return { ...base, angle: input.fpYaw, pitch: input.fpPitch, ...(chase ? { eye: CHASE_FOOT_H, back: CHASE_FOOT } : { eye: EYE_FOOT, clear: !room }) };
+  const back = CHASE_FOOT * zoom;
+  if (chase) input.fpPitch = Math.min(input.fpPitch, ceilingPitch(ceil, CHASE_FOOT_H, back));
+  return { ...base, angle: input.fpYaw, pitch: input.fpPitch, ...(chase ? { eye: CHASE_FOOT_H, back } : { eye: EYE_FOOT, clear: !room }) };
 }

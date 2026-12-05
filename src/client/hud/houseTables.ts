@@ -53,7 +53,7 @@ export function bjScreen(i: ScreenIn): TableScreen {
       off: amount < lo || can < amount, act: () => { tableUi.bjLast = amount; tableUi.bjBet = 0; send({ op: 'deal', n: amount }); }, key: 'Space', tone: 'go' };
   }
   return { title: i.title, sub: `${i.sub} · ${v.game === 'blackjack' ? 'blackjack pays 3 to 2, six decks' : 'one deck, no splitting'}`, money: cashLine(you), cash: you.cash, log: v.log, felt: bjFelt(v), groups, bar, primary,
-    ...(b.phase === 'play' ? { leaveWarn: 'Leave mid-hand? Your bet\'s lost' } : {}) };
+    ...(b.phase === 'play' ? { leaveText: 'Step away' } : {}) };
 }
 
 function bjFelt(v: TableView): string {
