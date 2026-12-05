@@ -553,6 +553,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   detail pane scroll with the mouse wheel only; a pad player can't reach long entries' last lines.
 - **Hospital ambulance parks across the front door** (tester, 2026-12-04): a player who respawns inside and
   waits for a Swiftbox order may get a refund because the robot can't get in.
+- **Menu polish from #335** (QA and the integrator, 2026-12-04): Enter/A on an opened update line could
+  close it; the "Every update" subtitle could read "335 updates since Dec 2"; with the mouse resting over a
+  list, a key jump hands focus to the row that slides under the cursor (ignore hover until the mouse
+  moves); the right-stick panel scroll speed depends on frame rate; text rows take focus but do nothing.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
