@@ -2,8 +2,10 @@
 // barPlay.ts; world/barLayout.ts): the table's physics keep the balls on it and apart; a straight
 // pot drops; eight-ball's fouls and win; two regulars play a game out, the better one winning most;
 // darts score and bust; Bayhaven's bars have pool tables and dartboards; you play a regular for
-// money; two players play each other, and walking out forfeits the pot. The rules of eight-ball and
-// nine-ball in detail, and english: scripts/pool-rules.ts. `npx tsx scripts/bar-games.ts`
+// money; two players play each other: stepping away holds the seat, a turn out of time is passed over
+// (pool, darts, shuffleboard), coming back plays on, and three missed turns in a row forfeit the pot.
+// The rules of eight-ball and nine-ball in detail, and english: scripts/pool-rules.ts.
+// `npx tsx scripts/bar-games.ts`
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/bar-games';
 const { simulate, strike, rack, L, W, R, POCKETS, HEAD_X } = await import('../src/shared/games/pool');
@@ -120,6 +122,8 @@ const join = (name: string) => {
 };
 const a = join('Shark'), b = join('Mark');
 room.stop();
+// Where Mark came into the city: somewhere safe to wander off to.
+const markHome = { x: w.peds.get(b.pl.pid)!.body.x, y: w.peds.get(b.pl.pid)!.body.y };
 const send = (who: typeof a, m: object) => room.onMessage(who.pl, { t: 'table', ...m } as never);
 const stand = (who: typeof a, x: number, y: number) => { const p = w.peds.get(who.pl.pid)!; p.body.x = x; p.body.y = y; p.body.vx = p.body.vy = 0; };
 const table = pools[0], spot = table.at, other = table.seats[0];
@@ -152,7 +156,9 @@ check((a.pl.skills.pool ?? 0) >= 5 && a.view()?.bar?.knack?.xp === a.pl.skills.p
 send(a, { op: 'leave' }); room.tick();
 check(a.view() === null,'leaving the table closes it');
 
-// Player against player: Shark waits, Mark challenges, the stakes go in; Mark walks, Shark takes the pot.
+// Player against player: Shark waits, Mark challenges, the stakes go in. Mark steps away and walks off:
+// his seat's held while Shark taps the cue ball about and Mark's turns run out, passed over; he comes
+// back and plays on; away again, three missed turns in a row forfeit, and Shark takes the pot.
 a.pl.cash = 500; b.pl.cash = 500;
 stand(a, spot.x, spot.y);
 send(a, { op: 'sit', table: table.id, n: 100 }); room.tick();
@@ -160,7 +166,73 @@ stand(b, other.x, other.y);
 send(b, { op: 'sit', table: table.id }); tick(2);
 check(a.pl.cash === 400 && b.pl.cash === 400 && a.view()?.bar?.pot === 200 && !a.view()?.bar?.waiting, `a challenge: $100 a side, pot ${a.view()?.bar?.pot}`);
 send(b, { op: 'leave' }); tick(1);
-check(a.pl.cash === 600 && b.pl.cash === 400 && a.view()?.bar?.waiting === true, `walking out forfeits: Shark ${a.pl.cash}, Mark ${b.pl.cash}; Shark waits on`);
+check(a.view()?.bar?.away?.[1] === true && b.view()?.bar?.away?.[1] === true && !a.view()?.bar?.waiting && a.pl.cash === 400, `Mark steps away: his seat's held (${a.view()?.log.at(-1)})`);
+const tap = () => {
+  const v = a.view();
+  if (!v?.bar || !v.pool || v.bar.busy || v.bar.over || v.bar.turn !== v.bar.you) return;
+  if (v.pool.push === 'choose') { send(a, { op: 'take', n: 1 }); return; }
+  if (v.pool.hand) {
+    const s = newPoolGame(v.pool.kind, v.pool.balls.map(([n, x, y]) => ({ n, x, y, on: true })), v.bar.you);
+    Object.assign(s, { hand: v.pool.hand, breakShot: v.pool.breakShot });
+    const at = aiPlace(s, rand);
+    send(a, { op: 'place', n: Math.round(at.x * 1000), m: Math.round(at.y * 1000) });
+  }
+  send(a, { op: 'shot', n: Math.round(rand() * 62831), m: 40 });
+};
+const passed = (n: number) => a.view()?.log.some((l) => l.startsWith(`Mark's turn is passed over (${n} of`));
+const away = (until: () => boolean, most = 30 * 60 * 8) => { for (let i = 0; i < most && !until(); i++) { stand(a, spot.x, spot.y); stand(b, markHome.x, markHome.y); tap(); room.tick(); } };
+away(() => !!passed(2));
+const clock = [...b.msgs].reverse().find((m) => m.t === 'table' && m.v?.bar?.clock !== undefined)?.v?.bar?.clock;
+check(!!passed(2) && !!a.view()?.bar && !a.view()?.bar?.over && b.pl.cash === 400, `away from the table, Mark's turns run out and are passed over, twice; the match plays on`);
+stand(b, other.x, other.y);
+send(b, { op: 'back' }); tick(1);
+check(a.view()?.bar?.away === undefined && b.view()?.bar?.you === 1, `Mark comes back and sits down (${a.view()?.log.at(-1)})`);
+check(clock !== undefined && clock > 0 && clock <= 60, `the turn clock on the screen: ${clock ?? 'not running'} s`);
+send(b, { op: 'leave' }); tick(1);
+away(() => !a.view()?.bar || !!a.view()?.bar?.waiting);
+check(a.pl.cash === 600 && b.pl.cash === 400 && a.view()?.bar?.waiting === true && b.view() === null, `away again, three missed turns forfeit: Shark ${a.pl.cash}, Mark ${b.pl.cash}; Shark waits on`);
+
+// Stepped away, Mark plays a slot machine: his seat at the pool table stays held. Then he steps up to a
+// dartboard: that forfeits the pool match, and he's told so.
+{
+  const slot = w.city.tables.find((t) => TABLES[t.spec].game === 'slots')!, board = boards[0];
+  stand(b, other.x, other.y);
+  send(b, { op: 'sit', table: table.id }); tick(2);
+  send(b, { op: 'leave', table: table.id }); tick(1);
+  const held = () => a.view()?.bar?.away?.[1] === true && !a.view()?.bar?.over && !a.view()?.bar?.waiting;
+  check(held() && a.pl.cash === 500 && b.pl.cash === 300, 'a second challenge, and Mark steps away');
+  const atSlot = (n: number) => { for (let i = 0; i < n; i++) { stand(a, spot.x, spot.y); stand(b, slot.at.x, slot.at.y); room.tick(); } };
+  stand(b, slot.at.x, slot.at.y);
+  send(b, { op: 'sit', table: slot.id }); atSlot(1);
+  send(b, { op: 'pull', table: slot.id, n: 5 }); atSlot(1);
+  check(!!b.view()?.slots?.reels && b.view()?.id === slot.id && held(), 'Mark plays a slot machine: his pool seat\'s still held');
+  send(b, { op: 'leave', table: slot.id }); atSlot(1);
+  check(held(), 'and still held when he gets up from it');
+  const n0 = b.msgs.length;
+  stand(b, board.at.x, board.at.y);
+  send(b, { op: 'sit', table: board.id, n: 20 }); room.tick();
+  const said = b.msgs.slice(n0).find((m) => m.text?.startsWith('You forfeit your pool match'))?.text;
+  check(!!said && a.pl.cash === 700 && b.view()?.id === board.id && !!b.view()?.bar, `Mark steps up to a dartboard: "${said}" (Shark ${a.pl.cash})`);
+  send(b, { op: 'leave', table: board.id }); room.tick();
+}
+
+// A turn out of time at darts and shuffleboard: the darts go wide, the weight dies short of the line.
+{
+  const { skipTurn } = await import('../src/server/game/systems/barPlay');
+  const { newShuffleGame } = await import('../src/server/game/systems/barShuffle');
+  const { newDartsMatch } = await import('../src/server/game/systems/barDarts');
+  type BM = import('../src/server/game/systems/barPlay').BarMatch;
+  const bare = (game: string): BM => ({ game, sides: [{ name: 'A', skill: 0 }, { name: 'B', skill: 0 }], log: [], shotId: 0, busyUntil: 0, dirty: false, wins: [], again: new Set(), dartsMode: '501', dartsOpts: [], dartsFormat: { legs: 1, sets: 1 } }) as unknown as BM;
+  const sm = bare('shuffleboard');
+  newShuffleGame(sm, 0);
+  skipTurn(w, sm);
+  check(sm.shuffle!.thrown === 1 && sm.shuffle!.turn === 1 && sm.shuffle!.score.every((x) => x === 0), `shuffleboard: ${sm.shuffle!.said}`);
+  const dm = bare('darts');
+  newDartsMatch(w, dm, 0);
+  skipTurn(w, dm);
+  const g = dm.darts!;
+  check(g.darts.length === 3 && g.darts.every((d) => d.hit.label === 'Miss') && g.score[0] === 501 && turnDone(g), `darts: three wide, ${g.said}`);
+}
 
 // Three players in one bar at 3 AM, its counter long shut: the tables still play. Shark takes on a
 // regular; Mark asks for that table and gets the free one; Ray asks for it too and takes Mark on.

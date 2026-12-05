@@ -135,6 +135,14 @@ export class Phone {
 
   get isOpen(): boolean { return this.root.classList.contains('open'); }
 
+  /** A wheel turn over the game (px) while the phone's open scrolls it (one over the phone itself
+   *  scrolls it already); true if it was open. */
+  wheel(dy: number): boolean {
+    if (!this.isOpen) return false;
+    this.screenEl.scrollTop += dy;
+    return true;
+  }
+
   /** Texts not read or voicemails not heard yet (the touch phone button shows a dot). */
   get unread(): boolean { return this.texts.some((t) => !t.read) || this.voicemails.some((v) => !v.heard); }
 

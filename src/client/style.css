@@ -276,6 +276,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .op-name b { font-weight: inherit; }
 .op-dist { margin-left: 6px; font: 700 12px Bahnschrift, "Segoe UI", sans-serif; font-style: normal; letter-spacing: 0.04em; color: #f4f1e8; font-variant-numeric: tabular-nums; }
 .op-mark.follow .op-name b::before { content: '\25C6'; margin-right: 5px; color: var(--wp); }
+.op-mark.down .op-name b::before { content: '\271A'; margin-right: 5px; color: #ff3b30; text-shadow: 0 0 2px #fff; }
 /* Radio (radioDisplay.ts), stacked at the bottom center the old GTA way: waveform, Song — Artist,
    then the station in its own typeface with a heavy black outline. Bright on a change, then dim. */
 .radio-line { position: fixed; left: 50%; bottom: 16px; transform: translate(-50%, 8px); z-index: 6; pointer-events: none;
@@ -420,6 +421,10 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .hud-big { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 700; letter-spacing: 0.1em; text-shadow: 0 4px 0 #000, 0 0 40px rgba(0,0,0,0.8); }
 .hud-big.wasted { color: #e8433a; background: radial-gradient(ellipse, rgba(80, 0, 0, 0.25), rgba(0, 0, 0, 0.55)); }
 .hud-big.busted { color: #5aa8ff; background: radial-gradient(ellipse, rgba(0, 20, 80, 0.25), rgba(0, 0, 0, 0.55)); }
+.hud-big.down { color: #e8433a; background: radial-gradient(ellipse, rgba(80, 0, 0, 0.15), rgba(0, 0, 0, 0.35)); }
+.hud-big-stack { display: grid; justify-items: center; gap: 12px; }
+.hud-big-line { font-size: 18px; font-weight: 600; letter-spacing: 0.04em; color: #ddd; text-shadow: 0 2px 0 #000; }
+.hud-big-line kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid var(--dim); border-radius: 3px; font-family: inherit; text-align: center; }
 
 .hud-score { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 14px 18px; min-width: 420px; }
 .hud-score table { width: 100%; border-collapse: collapse; font-size: 16px; }

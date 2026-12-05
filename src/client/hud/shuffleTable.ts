@@ -7,6 +7,7 @@ import { cashLine, type ScreenIn, type TableScreen } from './cardTable';
 import { poolUi } from './poolCanvas';
 import { myThrow, replaying, SHUFFLE_FELT, shuffleIdle, shuffleSync, shuffleUi } from './shuffleCanvas';
 import { money as $, type TableSend } from './tableFelt';
+import { awayScreen, stepAwayText, turnClock } from './barAway';
 
 export function shuffleJoin(spot: TableSpot, you: YouState, send: TableSend, lo: number, top: number): TableScreen {
   shuffleIdle();
@@ -26,7 +27,7 @@ export function shuffleBar(i: ScreenIn): TableScreen {
     // (What a slide did waits for its replay to finish.)
     log: replaying() ? v.log.slice(0, -1) : v.log,
     felt: SHUFFLE_FELT,
-    ...(!b.waiting && !b.over && b.pot ? { leaveWarn: `Walking away forfeits the ${$(b.pot)} pot` } : {}),
+    ...stepAwayText(b), ...turnClock(b),
   };
   const can = you.cash + you.bank;
   if (b.waiting) {
@@ -38,6 +39,8 @@ export function shuffleBar(i: ScreenIn): TableScreen {
     return { ...base, groups: [], primary: { text: said ? `Waiting on ${b.names[1 - b.you]}` : 'Rematch', price: $(b.stake), off: said || can < b.stake, act: () => { send({ op: 'again' }); shuffleUi.again = true; }, key: 'Enter' } };
   }
   shuffleUi.again = false;
+  const away = awayScreen(base, b, send);
+  if (away) return away;
   // The throw's all mouse, on the board.
   const text = myThrow() ? 'Your throw' : b.busy || replaying() ? '…' : `${b.names[b.turn]}'s throw`;
   return { ...base, groups: [], primary: { text, off: true, act: () => {} } };

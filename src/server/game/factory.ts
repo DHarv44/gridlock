@@ -104,7 +104,7 @@ export function unseatPed(w: World, p: Ped, place = true): void {
     const curbExit = p.seat === 0 && !!v.parkingTarget;
     if (p.seat === 0) { delete v.parkingTarget; delete v.departureBay; }
     if (v.seats[p.seat] === p.id) v.seats[p.seat] = 0;
-    if (place) placeBeside(w, p, v, p.seat % 2 === 0 && !curbExit ? -1 : 1);
+    if (place) placeBeside(w, p, v, p.seat % 2 === 0 && !curbExit ? -1 : 1, v.spec.saddles?.[p.seat]?.x ?? 0);
     // Out facing the way the vehicle was.
     p.body.angle = v.body.angle;
   }
@@ -112,7 +112,9 @@ export function unseatPed(w: World, p: Ped, place = true): void {
   p.seat = -1;
 }
 
-function placeBeside(w: World, p: Ped, v: Vehicle, side: number): void {
+/** Out on `side` (-1 left), level with `at` (m forward of the middle: where they sat, on a saddle),
+ *  else the other side, else behind (or ahead, off a roof). */
+function placeBeside(w: World, p: Ped, v: Vehicle, side: number, at = 0): void {
   const b = v.body;
   // A helicopter set down on a roof: you step out onto the roof, clear of its edge.
   // (The roof it's resting on: under it, or, by a taller block, the height it's at.)
@@ -121,7 +123,7 @@ function placeBeside(w: World, p: Ped, v: Vehicle, side: number): void {
   const fits = (x: number, y: number) => !roof || onRoof(w.statics, x, y, roof);
   const off = v.spec.width / 2 + 0.7, back = v.spec.length / 2 + 1;
   const c = Math.cos(b.angle), s = Math.sin(b.angle);
-  const spots = [[0, side * off], [0, -side * off], [-back, 0], [back, 0]];
+  const spots = [[at, side * off], [at, -side * off], [-back, 0], [back, 0]];
   for (const [along, across] of roof ? spots : spots.slice(0, 2)) {
     const x = b.x + c * along - s * across, y = b.y + s * along + c * across;
     if (!w.statics.resolveCircle({ x, y }, 0.35, roof) && !w.map.isWater(x, y) && fits(x, y)) {
