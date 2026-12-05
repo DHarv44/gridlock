@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'See your gun in first person', items: [
+    'In first person on foot you now see what you\'re holding, in your own sleeves: the gun with any parts you\'ve fitted, a knife, a bat, a grenade, or your fists.',
+    'It sways as you walk and turn, kicks back with every shot, tips down while you reload, and drops out of view and comes back up when you switch.',
+    'Melee shows the blow: fists jab, blades slash and a bat swings. A throw sends your arm through.',
+  ] },
   { id: 363, date: '2026-12-05', title: 'No cars appearing ahead at the highest camera', items: [
     'With the top view\'s camera set to High or Highest, it no longer rises so far at speed that you could see new cars appear on the road ahead. Standing still or driving slowly, it\'s as high as before.',
   ] },
