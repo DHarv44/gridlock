@@ -23,11 +23,10 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   blasts, cooking, HUD count.
 - **Worker B:** 1. feature/combat-feel (C1, Medium): recoil, shake, hit and landing feedback, crosshair, shoulder
   camera, switch and reload ring, kill-notice capitals, dropped-gun pickup delay.
-- **Worker C (new, waiting on the user to trust the repo for the new session):** 1. feature/fp-weapon (C3, Medium):
+- **Worker C (local_83dbc7a8-1419-4801-b61b-c99638c3a107):** 1. feature/fp-weapon (C3, Medium):
   blocky box weapon per class in first person, sway, kick, reload dip, switch, an arm for throws and melee.
-- **Worker D (new, waiting on the same trust):** 1. feature/combat-ai (C4, Medium): enemy bursts, wind-up, sidesteps,
+- **Worker D (local_959b0b8c-0a2f-44ed-a899-59025eb9b0eb):** 1. feature/combat-ai (C4, Medium): enemy bursts, wind-up, sidesteps,
   cover, two firing at most; aim slows walking; light cover; pad aim help; heavier melee; police fight at 2-3 stars.
-  If C or D can't start, C3 goes back to Worker A and C4 to Worker B.
   Details for every slice in PLAN.md O "On-foot combat pass".
 - **Artist:** sprint 3 queue done. Stand by.
 - **Tester, QA, Performance:** stand by (the user's call, 2026-12-05: no QA/test/perf gates; builders self-check).
