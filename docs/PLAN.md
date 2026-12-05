@@ -612,7 +612,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   item is just too big; "you don't have room for it" fits both.
 - **Homeless camps look too organized** (the user's ask, 2026-12-04): the camps under the L read as neat
   rows. Make them messy: tents and tarps at odd angles and spacing, uneven clusters, clutter spilling
-  between them (carts, bags, crates, bedding), nothing lined up.
+  between them (carts, bags, crates, bedding), nothing lined up. Scatter them about a bit; today it's all
+  too uniform. The user set it for sprint 3.
 - **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
   should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
   the markers still work the top-down way. They need markers made for those views, readable at eye level
