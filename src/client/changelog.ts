@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Steadier streets when you circle the block', items: [
+    'Driving round and round the same few streets, the parked cars stay where they are lap after lap, instead of being cleared and made again out of sight each time round.',
+  ] },
   { id: 360, date: '2026-12-05', title: 'Swiftbox robots find a way around', items: [
     'A Swiftbox robot bringing your order no longer stands stuck when a parked car and a crowd block the sidewalk. After a few seconds it steps out to the side, into the road if it has to, goes on past, and carries on to you the way it was going.',
   ] },
