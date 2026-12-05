@@ -188,6 +188,7 @@ export class Phone {
       return true;
     }
     if (m.t === 'sellow') { this.sellow.setList(m.list, m.trends); if (this.isOpen && this.screen === 'sellow') this.draw(); return true; }
+    if (m.t === 'orderOut') { this.orders.out = m.robot; if (this.isOpen && this.screen === 'orders') this.draw(); return true; }
     if (m.t === 'people') { this.people = m.ids; if (this.isOpen && this.screen === 'contacts') this.draw(); return true; }
     if (m.t === 'crew') { this.crew.set(m.list); if (this.isOpen && (this.screen === 'contacts' || this.screen === 'player')) this.draw(); return true; }
     if (m.t === 'crewAsk') {

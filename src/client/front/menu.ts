@@ -2,6 +2,8 @@
 // in (each slides in from the left; back slides it away), and beside the column a panel on whatever
 // row has focus. Mouse, keyboard and a pad all drive it: up / down between rows, left / right to
 // change an option, Enter / A to choose, Esc / B to go back. A row that destroys something is held.
+// A long list pages: PageUp / PageDown and LB / RB a page of rows, Home / End to either end; the
+// right stick scrolls a long panel.
 import { Pad, PAD } from '../game/gamepad';
 
 export interface Row {
@@ -31,6 +33,8 @@ export interface Row {
   detail?: () => HTMLElement | null;
   /** The Back row the menu adds at the foot of every screen but the first. */
   back?: boolean;
+  /** A line to read (an update's), not a choice: plain type, as long as it runs. */
+  text?: boolean;
 }
 
 export interface Screen {
@@ -50,6 +54,8 @@ export interface Screen {
 }
 
 const HOLD_S = 0.9;
+/** Rows a page (PageUp / PageDown, LB / RB) moves. */
+const PAGE = 8;
 const el = (tag: string, cls: string, text = '') => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
 
 export class Menu {
@@ -144,10 +150,10 @@ export class Menu {
     this.box = null;
     this.rows.forEach((r, i) => {
       if (r.group) this.list.appendChild(el('div', 'fr-group', r.group));
-      const b = el('div', `fr-row${r.off ? ' off' : ''}${r.input ? ' entry' : ''}${r.back ? ' back' : ''}`);
-      b.style.setProperty('--i', String(i));
+      const b = el('div', `fr-row${r.off ? ' off' : ''}${r.input ? ' entry' : ''}${r.back ? ' back' : ''}${r.text ? ' text' : ''}`);
+      b.style.setProperty('--i', String(Math.min(i, 14))); // (a long list's rows past the first screenful come in together)
       const text = b.appendChild(el('div', 'fr-label'));
-      text.appendChild(el('span', '', r.label));
+      text.appendChild(el(r.text ? 'p' : 'span', '', r.label));
       const sub = typeof r.sub === 'function' ? r.sub() : r.sub;
       if (sub) text.appendChild(el('small', '', sub));
       if (r.value) {
@@ -220,6 +226,20 @@ export class Menu {
     if (top.sel !== was) this.sound('move');
   }
 
+  /** A page of rows up or down (to the first or last, `by` past either end), never wrapping round. */
+  private jump(by: number): void {
+    const top = this.top, dir = by < 0 ? -1 : 1;
+    if (!top || !this.rows.length) return;
+    const was = top.sel, to = Math.max(0, Math.min(this.rows.length - 1, top.sel + by));
+    let j = to;
+    while (this.rows[j]?.off) j += dir;
+    if (!this.rows[j]) for (j = to; this.rows[j]?.off; j -= dir);
+    if (!this.rows[j]) return;
+    top.sel = j;
+    this.focus();
+    if (top.sel !== was) this.sound('move');
+  }
+
   private step(i: number, dir: -1 | 1): void {
     const r = this.rows[i];
     if (!r?.step || r.off) return;
@@ -253,6 +273,10 @@ export class Menu {
       case 'ArrowDown': this.move(1); break;
       case 'ArrowLeft': if (typing) return; this.step(this.top?.sel ?? -1, -1); break;
       case 'ArrowRight': if (typing) return; this.step(this.top?.sel ?? -1, 1); break;
+      case 'PageUp': this.jump(-PAGE); break;
+      case 'PageDown': this.jump(PAGE); break;
+      case 'Home': if (typing) return; this.jump(-Infinity); break;
+      case 'End': if (typing) return; this.jump(Infinity); break;
       case 'Enter': if (r?.hold) this.grab('key'); else this.choose(); break;
       case 'Escape': this.back(); break;
       case 'Backspace': if (typing) return; this.back(); break;
@@ -273,6 +297,10 @@ export class Menu {
       if (p.rawPressed(PAD.a)) { if (this.rows[this.top?.sel ?? -1]?.hold) this.grab('pad'); else this.choose(true); }
       if (p.rawReleased(PAD.a) && this.holdBy === 'pad') this.letGo();
       if (p.rawPressed(PAD.b)) this.back();
+      if (p.rawPressed(PAD.lb)) this.jump(-PAGE);
+      if (p.rawPressed(PAD.rb)) this.jump(PAGE);
+      const panel = this.detail.querySelector<HTMLElement>('.fr-card');
+      if (panel && Math.abs(p.ry) > 0.25) panel.scrollTop += p.ry * 16;
     }
     if (this.holding > 0) {
       this.holding += dt;
