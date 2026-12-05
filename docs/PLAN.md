@@ -610,6 +610,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **Default radio station** (the user's ask, 2026-12-04): a setting for the station the radio plays when you
+  get into a car, any station or Off. It lives in the settings registry (front Settings and the pause menu),
+  stored on the device. A car someone already tuned keeps its station.
+- **Tanks seat six** (the user's ask, 2026-12-04): a tank holds six people (driver plus five). Check how
+  riders show and get out (hatches), and that the seat count lives in the vehicle's pack entry.
 - **Drive through fences** (the user's ask, 2026-12-04): players can drive through fences. A car hitting
   a fence at speed knocks that run down (panels and posts fall, with debris) instead of stopping dead, and
   the car loses some speed and takes a little damage. Check which fences are solid today (yards, the zoo,
