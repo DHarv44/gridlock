@@ -371,9 +371,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Game mode checked per universe** (QA, 2026-12-04): server/lobby.ts:200 checks a hello's mode
   against the lobby's installed universe's MODES, not the room's universe. The ids match today; a
   mode only Redrock has would become free roam. Use the room universe's modes.
-- **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow. The cause
-  isn't known yet; the performance agent profiles a cabinet (the frame time with the cabinet open,
-  whether the city keeps rendering behind it, the game's own step and draw) before anyone fixes it.
+- **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow.
   The perf agent's profile (2026-12-04, notes: side-session-notes/perf-arcade.md): the slowness is
   the arcade room, not the cabinet games. Inside it the game runs at 14–16 fps (52–59 on the street);
   on a weak machine the game clock also slows. Causes, ranked: (1) render/arcadeFace.ts:110 redraws
