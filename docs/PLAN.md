@@ -491,6 +491,19 @@ item reports before-and-after numbers measured the same way. The tester checks n
   card also covers the clock and cash (probably pre-existing).
 - **Order refunds go to the bank** (tester, 2026-12-04): Swiftbox orders are paid in cash but every
   refund lands in the bank, and leaving with an order out refunds silently (no text).
+- **Code review: Bank screen loses mouse clicks** (the integrator's review section 3, 2026-12-04, must,
+  found by reading): while the phone's Bank screen is open, draw() runs every frame and rebuilds the
+  row buttons (hud/phone.ts:243, 373-380), so clicks are lost; keys and pad work. Redraw only when
+  cash or bank changes.
+- **Code review: GPU memory grows over a session** (the integrator's review, 2026-12-04, should):
+  dropVehicle never frees the cargo-door and windscreen geometry; upper floors free only materials and
+  dispose the shared GLASS material (interiors.ts:294); plain buildings' rooms are kept forever.
+- **Code review: pack names in the client** (the integrator's review, 2026-12-04, should): about 35
+  sites, e.g. 'wrecker' in vehicleMesh.ts:336 (other universes' tow trucks get no lift fork), and
+  "Bayhaven Vehicle Impound", "Bayhaven Mobile" and "Harbor Trust" shown in every universe.
+- **Code review: client clean-ups** (the integrator's review, 2026-12-04): unguarded server ids throw
+  in the frame loop and inventory (weaponIndex); 13 copies of esc() and 12 money formatters that round
+  differently. CLAUDE.md names src/client/lobby/whatsNew.ts, now front/screens/whatsNew.ts.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
