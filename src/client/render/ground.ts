@@ -2,7 +2,8 @@
 // the camera. A chunk takes 10-20 ms to paint and shape, too long for one frame: one coming into
 // the margin round the view is built as a job spread over frames, a few milliseconds each; only a
 // chunk already on screen (arriving, a jump across the map) is built at once. At eye level the view
-// runs on to the fog: coarse chunks out along it after those, and plain ground under them all.
+// runs on to the fog: coarse chunks out along it after those (farGround.ts, one mesh), and plain
+// ground under them all.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
 import { LAND0, LAND1, MAP_SIZE } from '../../shared/world/cityTypes';
@@ -16,6 +17,7 @@ import { KERB_H, raisedPavements } from '../../shared/world/pavement';
 import { groundSheen, groundWet, withGroundDetail } from './groundDetail';
 import { strataOf, terrainGeo, terrainMaterial } from './terrainMesh';
 import { atEyeLevel, eyeCamera } from './eyeLevel';
+import { FarGround } from './farGround';
 
 /** `brush`: its bushes (brush.ts), built and dropped with it. */
 interface Chunk { mesh: THREE.Mesh; tex: THREE.CanvasTexture; used: number; brush: THREE.InstancedMesh[] }
@@ -28,10 +30,8 @@ const URGENT_PER_FRAME = 3;
 const BUILD_BUDGET_MS = 3;
 /** The margin the camera's view rect has round what's on screen (render/camera.ts viewRect). */
 const VIEW_MARGIN = 40;
-/** At eye level, the ground out along the view: pixels per meter of a far chunk (it's sharpened once
- *  it's near), and the farthest it's streamed (m; past it, deep in the fog, the plain ground under
- *  the chunks: each far chunk's a draw call, about 0.5 ms a frame for the 36 or so out to 500 m). */
-const FAR_PX = 1;
+/** At eye level, the farthest the ground's streamed out along the view (m; past it, deep in the fog,
+ *  the plain ground under the chunks). */
 const FAR_MAX = 500;
 const eyeAt = new THREE.Vector3(), eyeDir = new THREE.Vector3();
 const N = Math.ceil(MAP_SIZE / CHUNK);
@@ -46,6 +46,8 @@ export class Ground {
   private sea: THREE.Mesh;
   /** Plain ground over the land, under the chunks: what's seen past them. */
   private land: THREE.Mesh;
+  /** Coarse chunks out along the view at eye level, until the full one's built in their place. */
+  readonly far: FarGround;
   private frame = 0;
   private lastX = 0;
   private lastY = 0;
@@ -75,6 +77,7 @@ export class Ground {
       scene.add(m);
     }
     buildRoadMarkings(scene, map);
+    this.far = new FarGround(scene, map, renderer);
   }
 
   update(view: { x0: number; y0: number; x1: number; y1: number }): void {
@@ -94,19 +97,20 @@ export class Ground {
         if (c) {
           c.used = this.frame;
           if (c.tex.image.width === CHUNK * GROUND_PX) continue;
-        }
+        } else this.far.touch(j * N + i, this.frame); // (shown until the full chunk's built)
         const d = ((i + 0.5) * CHUNK - aheadX) ** 2 + ((j + 0.5) * CHUNK - aheadY) ** 2;
         (c ? previews : missing).push([i, j, d]);
       }
     }
     missing.sort((a, b) => a[2] - b[2]);
     previews.sort((a, b) => a[2] - b[2]);
-    // On screen: built now, whole (finishing it if it's the job under way). Nearest first.
+    // On screen: built now, whole (finishing it if it's the job under way). Nearest first. One the far
+    // ground covers already waits for the job in the margin.
     const onScreen = (i: number, j: number) => (i + 1) * CHUNK > view.x0 + VIEW_MARGIN && i * CHUNK < view.x1 - VIEW_MARGIN
       && (j + 1) * CHUNK > view.y0 + VIEW_MARGIN && j * CHUNK < view.y1 - VIEW_MARGIN;
     let urgent = 0;
     for (const [i, j] of missing) {
-      if (urgent >= URGENT_PER_FRAME || !onScreen(i, j)) continue;
+      if (urgent >= URGENT_PER_FRAME || !onScreen(i, j) || this.far.has(j * N + i)) continue;
       const k = j * N + i;
       const steps = this.job?.k === k ? this.job.steps : this.build(i, j, PREVIEW_PX);
       if (this.job?.k === k) this.job = null;
@@ -126,11 +130,11 @@ export class Ground {
     while (performance.now() - t0 < BUILD_BUDGET_MS) {
       if (!this.job) {
         const next = missing.find(([i, j]) => !this.chunks.has(j * N + i));
-        const out = next ? undefined : far.find(([i, j]) => !this.chunks.has(j * N + i));
+        const out = next ? undefined : far.find(([i, j]) => !this.chunks.has(j * N + i) && !this.far.has(j * N + i));
         const tile = next ?? out ?? previews[0];
         if (!tile) break;
-        const [i, j] = tile;
-        this.job = { k: j * N + i, steps: next ? this.build(i, j, GROUND_PX) : out ? this.build(i, j, FAR_PX) : this.refine(i, j) };
+        const [i, j] = tile, k = j * N + i;
+        this.job = { k, steps: next ? this.build(i, j, GROUND_PX) : out ? this.far.build(k, i, j, this.frame) : this.refine(i, j) };
       }
       if (this.job.steps.next().done) {
         this.job = null;
@@ -138,6 +142,7 @@ export class Ground {
       }
     }
     this.evict();
+    this.far.update(this.frame, far.length);
   }
 
   /** At eye level (chase and first person, eyeLevel.ts) the view runs far past the camera's rect
@@ -166,6 +171,7 @@ export class Ground {
         if (d > r && off > half + Math.asin(Math.min(1, r / d))) continue;
         const c = this.chunks.get(j * N + i);
         if (c) c.used = this.frame;
+        this.far.touch(j * N + i, this.frame);
         out.push([i, j, d]);
       }
     }
@@ -229,6 +235,7 @@ export class Ground {
     this.scene.add(mesh);
     const brush = hasWild() ? buildBrush(this.scene, this.map, i * CHUNK, j * CHUNK, CHUNK) : [];
     this.chunks.set(j * N + i, { mesh, tex, used: this.frame, brush });
+    this.far.drop(j * N + i); // (the coarse one it replaces)
     (mat as THREE.MeshLambertMaterial).color.setScalar(this.shade);
   }
 
@@ -243,6 +250,7 @@ export class Ground {
     if (Math.abs(shade - this.shade) < 0.005) return;
     this.shade = shade;
     for (const c of this.chunks.values()) (c.mesh.material as THREE.MeshLambertMaterial).color.setScalar(shade);
+    this.far.material.color.setScalar(shade);
     (this.land.material as THREE.MeshLambertMaterial).color.set(WORLD.ground).multiplyScalar(shade);
   }
 
