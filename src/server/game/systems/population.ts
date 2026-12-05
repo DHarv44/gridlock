@@ -199,7 +199,7 @@ export class Population {
     this.w.traceStep?.('population', 'Despawn');
     this.despawn(watch);
     this.w.traceStep?.('population', 'Vehicle registry');
-    this.w.registry.update((x, y) => watch.wants(x, y, RULES.spawnRadius[1]));
+    this.w.registry.update((x, y) => watch.wants(x, y, RULES.spawnRadius[1]) && !watch.behind(x, y));
     this.w.traceStep?.('population', 'Resident routines');
     this.residents?.update(RESIDENT_SLICE_MS);
     this.w.traceStep?.('population', 'Resume walks');
@@ -231,11 +231,15 @@ export class Population {
     this.fixedSpawns();
   }
 
-  private countNear(x: number, y: number, r: number): { peds: number; cars: number } {
+  /** Who's within `r` (m) of (x, y), or of `also` (a fast driver's point ahead: streamIn.ts). */
+  private countNear(x: number, y: number, r: number, also?: Point): { peds: number; cars: number } {
     let peds = 0, cars = 0;
     const r2 = r * r;
     // Measured over the ground: riders on a train's viaduct are round here too.
-    const d2 = (bx: number, by: number) => { const g = groundOf(bx, by); return dist2(x, y, g.x, g.y); };
+    const d2 = (bx: number, by: number) => {
+      const g = groundOf(bx, by), d = dist2(x, y, g.x, g.y);
+      return also ? Math.min(d, dist2(also.x, also.y, g.x, g.y)) : d;
+    };
     for (const p of this.w.peds.values()) {
       // Robots on their rounds (systems/rovers.ts) are kept apart: they don't stand in for people.
       if (!p.player && !p.persistent && !p.dead && !p.vehicle && !p.spec.rover && d2(p.body.x, p.body.y) < r2) peds++;
@@ -303,7 +307,8 @@ export class Population {
   }
 
   /** `ahead`: driving fast, the point down the road they're headed for (streamIn.ts): the traffic's
-   *  made round there, out of their sight, and faster. */
+   *  made round there, out of their sight, and faster; counted with what's round them against the
+   *  player's share, and passing through (nobody from round there on their way to park). */
   private traffic(x: number, y: number, ahead?: Point): void {
     const w = this.w;
     const zi = w.map.zoneAt(x, y);
@@ -311,7 +316,7 @@ export class Population {
     const z = ZONES[zi];
     const want = Math.min(RULES.carCapPerPlayer, Math.max(4, z.trafficDensity * 18));
     const at = ahead ?? { x, y };
-    const have = this.countNear(at.x, at.y, 180).cars;
+    const have = this.countNear(x, y, 180, ahead).cars;
     const cap = Math.min(RULES.carCap, RULES.carCapPerPlayer * w.players.size);
     for (let k = 0; k < Math.min(ahead ? 4 : 2, want - have) && this.totals().cars < cap; k++) {
       const s = ahead ? laneSpawn(w, at.x, at.y, 0, RULES.spawnRadius[1], undefined, RULES.spawnRadius[0])
@@ -332,14 +337,14 @@ export class Population {
       const civil = !roleCrew(type) && PEDS[driver].behaviour === 'civilian';
       // A resident in their own car: what their household runs to (or their trade's), if they have one.
       let resident: Resident | undefined, own: string | null | undefined;
-      for (let tries = 0; civil && this.residents && tries < 3; tries++) {
+      for (let tries = 0; civil && this.residents && !ahead && tries < 3; tries++) {
         resident = this.residents.nearby(s.x, s.y, r => !w.registry.owned('house:' + r.household)?.size);
         if (!resident) break;
         own = this.residents.householdCar(resident, w.rng, parkable);
         if (own !== null) break; // undefined: no professions here, any of the zone's cars will do
         resident = undefined;
       }
-      if (this.residents && civil && !resident) continue;
+      if (this.residents && civil && !resident && !ahead) continue;
       if (own && sp.movement === 'wheels') { type = vehicleIndex(own); sp = VEHICLES[type]; }
       const v = spawnVehicle(w, type, s.x, s.y, s.angle, gangRide ? gangCarColor(gang) ?? -1 : -1,
         { owner: resident && 'house:' + resident.household, publicService: roleCrew(type)?.firm });
@@ -366,7 +371,8 @@ export class Population {
   }
 
   /** Parked cars round every player and ahead of a fast one (out to `preload`), and down the street
-   *  where they can see (out to LOAD_IN), kept till `retain` (streamIn.ts). */
+   *  where they can see (out to LOAD_IN), kept to the despawn ring, or `retain` while seen; not
+   *  behind a fast driver (streamIn.ts). */
   private parked(watch: Watch): void {
     const w = this.w;
     // Bucket membership is only a broad phase. Use actual ground distance to
@@ -395,8 +401,10 @@ export class Population {
     };
     const fringe: [number, number][] = [];
     for (const [si, vid] of this.spotState) {
-      const d = distances.get(si);
-      if (d === undefined) release(si, vid);
+      const d = distances.get(si), bay = w.city.parking[si];
+      // Past the despawn ring only while a player sees it down the street; behind a fast driver,
+      // out of sight, sooner (streamIn.ts).
+      if (d === undefined || watch.behind(bay.x, bay.y) || (d > RULES.despawnRadius ** 2 && !watch.seen(bay.x, bay.y, LET_GO))) release(si, vid);
       else if (vid && d > preload ** 2) {
         const v = w.vehicles.get(vid);
         if (v?.spot === si && !v.seats.some(Boolean) && !v.persistent && !v.owner) fringe.push([si, vid]);
@@ -418,6 +426,7 @@ export class Population {
       // Past the preload ring, only what a player can see down the street (and isn't made yet).
       if (d > preload ** 2 && (this.spotState.has(si) || !watch.seen(s.x, s.y))) continue;
       this.watched.add(si);
+      if (watch.behind(s.x, s.y)) continue;
       const slot = 'parking:' + si;
       const saved = w.registry.atSlot(slot);
       if (saved) {
@@ -536,9 +545,10 @@ export class Population {
     // Past the despawn radius (of the players, and the point ahead of a fast one), cleared once no
     // player can see it down the street (at eye level a straight road shows a long way,
     // systems/sightLines.ts), and past what's sent at all, anyway. One standing there was made as
-    // far out as LOAD_IN where it's seen, so it's kept a little further (streamIn.ts).
-    const gone = (v: { body: { x: number; y: number }; seats: number[] }) =>
-      watch.near2(v.body.x, v.body.y) > far2 && !watch.seen(v.body.x, v.body.y, v.seats[0] ? SIGHT : LET_GO);
+    // far out as LOAD_IN where it's seen, so it's kept a little further (streamIn.ts). One a fast
+    // driver's left behind, out of sight, goes sooner: the road ahead is filled instead.
+    const gone = (v: { body: { x: number; y: number }; seats: number[] }) => watch.behind(v.body.x, v.body.y) ||
+      (watch.near2(v.body.x, v.body.y) > far2 && !watch.seen(v.body.x, v.body.y, v.seats[0] ? SIGHT : LET_GO));
     for (const v of w.vehicles.values()) {
       if (v.owner || v.persistent) continue;
       if (v.seats.some((s) => s && w.peds.get(s)?.player)) continue;
