@@ -8,6 +8,7 @@ import { Vector3 } from 'three';
 import { MarkKind } from '../../shared/marks';
 import type { YouState } from '../../shared/protocol';
 import { FLOOR_H } from '../../shared/world/levels';
+import { distanceText } from './distanceText';
 import { MARK_ICON, markColor } from './markIcons';
 
 /** Over the spot on screen (px); fully faded by NEAR m, starting at FADE m. */
@@ -15,8 +16,6 @@ const LIFT = 46, NEAR = 10, FADE = 26;
 /** The job panel's height at the top left (px): the badge pins below it along the top. */
 const TOP_CLEAR = 96;
 const v = new Vector3();
-
-const metresText = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(10, Math.round(m / 10) * 10)} m`);
 
 export class ObjectiveBadge {
   private el = document.createElement('div');
@@ -85,7 +84,7 @@ export class ObjectiveBadge {
     this.dir.style.transform = `rotate(${this.angle.toFixed(3)}rad)`;
     this.el.dataset.side = side;
     const up = tf !== floor ? (tf > floor ? 'Upstairs · ' : 'Downstairs · ') : '';
-    const text = metres === null ? up.replace(' · ', '') : up + metresText(m);
+    const text = metres === null ? up.replace(' · ', '') : up + distanceText(m);
     if (this.dist.textContent !== text) this.dist.textContent = text;
   }
 
