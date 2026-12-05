@@ -14,7 +14,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'On a One Life character, getting back up in time keeps your life. Only WASTED ends it.',
   ] },
   { id: 0, date: '2026-12-04', title: 'The radar turns with you', items: [
-    'The radar now turns as you do, on foot or driving, so the way you\'re facing is always at the top. An N on its edge shows where north is.',
+    'The radar now turns as you do, on foot or driving, so the way you\'re going is always at the top. On foot it follows the way you walk or run, not where you aim, and holds still while you stand. An N on its edge shows where north is.',
     'Prefer north at the top? Turn off "Radar turns with you" in Settings. The big map always has north at the top.',
   ] },
   { id: 0, date: '2026-12-04', title: 'Find your friends', items: [
