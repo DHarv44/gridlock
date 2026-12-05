@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 342, date: '2026-12-04', title: 'Front doors open inward', items: [
+    'A building\'s front door now always opens into the building. Before, when someone walked out, two big wooden doors could swing out through the wall beside the front door.',
+  ] },
   { id: 341, date: '2026-12-04', title: 'Use your phone on the move', items: [
     'On foot with a keyboard and mouse, the mouse pointer now stays on screen, so you can tap the phone, its apps and the rest of the screen while you keep running.',
     'Clicking the phone or anything else on screen never fires your weapon. Click the street to shoot, as before.',
