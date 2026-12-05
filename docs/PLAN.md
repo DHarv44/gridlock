@@ -407,9 +407,23 @@ item reports before-and-after numbers measured the same way. The tester checks n
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
   additive flame mesh (crossed quads or a cone, flickered) shown at eye level only. About half a day.
-- **Code review: a client can crash the server** (the integrator's review, 2026-12-04, high): any
-  client sending the WebSocket message `null` takes down the whole server (lobby.ts:162-164 parses
-  it and reads `msg.t` with no guard or catch). A few lines: guard the parsed value and catch.
+- **Code review: no safety net at the server's edges** (the integrator's review, 2026-12-04, high;
+  docs/CODE-REVIEW.md section 1): no try/catch at the socket, HTTP, worker dispatch or tick, and no
+  process handler, so one bad input crashes the server or a room. Verified cases: a `null` message
+  (lobby.ts:162), `GET /%` (main.ts:48), `constructor` typed at the console (console.ts:54),
+  `{t:'in',i:5}` (room.ts:453). Also no rate limits and no cap on room creation.
+- **Code review: a corrupt or older save loads as empty and is then overwritten** (the integrator's
+  review, 2026-12-04, high, progress loss): persist.ts:78 and :104. Stash and zoo changes also wait
+  for the 30 s autosave.
+- **Code review: progress comes from the browser** (the integrator's review, 2026-12-04): cash,
+  garage, gear and fate ids are read from browser storage, so they can be edited; saveProgress drops
+  tack (characterStore.ts:120).
+- **Code review: copied money logic** (the integrator's review, 2026-12-04, should): "charge cash
+  then bank" about 11 times, 4 payrolls, 3 ways to pay later; one money module would replace them.
+  A reset loses held Sellow offers.
+- **Code review: tow-truck ids in the engine** (the integrator's review, 2026-12-04, should):
+  'towtruck', 'wrecker' and 'yardtractor' are named in 6 engine files, and about 1,000 lines of tow
+  code sit in the generic driving AI (nouns and verbs).
 - **Code review: the cheat console is open to every player** (the integrator's review, 2026-12-04,
   high): consoleAccess returns true (console.ts:15), and commands can target other players. Who
   should have it (host only, dev builds only) is the user's call.
