@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'No more silent job calls', items: [
+    "A gang no longer hands you a job it can't explain. Before, answering a payphone could get you a Sit-Down job with no brief: you heard the boss introduce themselves, then nothing. Now every job that comes down the line is explained.",
+  ] },
   { id: 337, date: '2026-12-04', title: 'Smoother streets', items: [
     'Street lamps, trash cans and fire hydrants are lighter to draw, and the game no longer draws the ones across town you can\'t see. The frame rate should be steadier, most of all on laptops.',
   ] },

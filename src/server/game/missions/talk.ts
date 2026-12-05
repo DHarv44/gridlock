@@ -21,6 +21,13 @@ export function gangCaller(w: World, pl: Player, gang: string, situation: CallSi
   return able.length ? able[Math.floor(w.rng.next() * able.length)] : null;
 }
 
+/** Who at a gang has lines for a situation. */
+const ableAt = (gang: string, situation: CallSituation): string[] => (GANG_CALLERS[gang] ?? []).filter((c) => !!CALLS[c]?.[situation]?.length);
+
+/** Whether anyone at a gang can brief a job of this kind down the phone (a kind nobody has lines
+ *  for would be a call with no brief in it: missions/engine.ts doesn't offer it). */
+export const canBrief = (gang: string, kind: CallSituation): boolean => ableAt(gang, kind).length > 0;
+
 /** Picks which of their exchanges each part plays; parts with no lines are dropped. A caller's
  *  `intro` marks them met. */
 export function pickParts(w: World, pl: Player, parts: Part[]): [string, string, number][] {
@@ -46,8 +53,10 @@ export function briefCall(w: World, pl: Player, gang: string, kind: CallSituatio
   const boss = GANG_CALLERS[gang]?.[0];
   const parts: Part[] = [];
   if (boss && !pl.met.has(boss) && CALLS[boss]?.intro) parts.push([boss, 'intro']);
-  // Whoever introduced themselves gives the brief too; otherwise anyone at the gang.
-  const who = parts.length ? boss! : gangCaller(w, pl, gang, kind);
+  // Whoever introduced themselves gives the brief too, if they've lines for it; otherwise anyone at
+  // the gang who has.
+  const able = ableAt(gang, kind);
+  const who = parts.length ? (able.includes(boss!) ? boss! : able[Math.floor(w.rng.next() * able.length)]) : gangCaller(w, pl, gang, kind);
   if (who) parts.push([who, kind]);
   if (parts.length) talk(w, pl, via, [...lead, ...parts]);
 }
