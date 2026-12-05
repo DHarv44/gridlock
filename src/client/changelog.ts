@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Your controller stays yours', items: [
+    'Using your controller in another app or window no longer moves, shoots or talks in GRIDLOCK. The game only reads it while its window is in front, and picks it up again as soon as you click back in.',
+  ] },
   { id: 327, date: '2026-12-04', title: 'Talk to anyone', items: [
     'Walk up to anyone on foot, face them and talk: they stop and answer you.',
     'A small card beside them shows who they are, what they do, how they feel about you and whether they\'re working, off work, out of work or homeless.',
