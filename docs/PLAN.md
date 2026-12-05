@@ -439,6 +439,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
   keeps the 76 px meant for the hidden news card, so Settings is cut and What's new is below the
   fold; at 1280×800 What's new needs a scroll with no hint. Also to decide: the news card is hidden
   below 1100 px wide (and on phones); should it show there?
+- **Create character is below the window on a laptop** (QA, 2026-12-04, from front-menus): at
+  1280×800 the character builder (a new player's first screen) has 752 px of rows in a 532 px
+  column, so "Create character" sits below the window with the scrollbar hidden. Possible fix: a
+  fade or arrow at the column's bottom when it overflows, or tighter builder rows at max-height 880.
+- **A Bayhaven word in an engine comment** (QA, 2026-12-04, from camps-look): ai/commute.ts:56 says
+  "A camp under the L"; make it "A camp (world/camps.ts)".
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
