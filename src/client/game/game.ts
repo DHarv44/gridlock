@@ -920,7 +920,9 @@ export class Game {
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
     this.throwAim.frame(shot || sat ? null : this.you, own, this.viewMode, this.input, this.cam, this.aimAngle, !!up && up.f !== 0);
-    // On foot in your eyes, what you hold is in view (render/fpWeapon.ts).
+    // On foot in your eyes, what you hold is in view (render/fpWeapon.ts), the arm drawn back while a
+    // throw's held ready.
+    this.fpWeapon.windUp = this.throwAim.windUp;
     this.fpWeapon.update(dt, this.view.firstPerson && !sat && own && !own.vid ? this.fpState(own) : null);
     // A listing photo's taken before the frame's own lighting and render, which put everything back.
     this.photos.pump();
