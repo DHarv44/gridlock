@@ -1,6 +1,6 @@
 // HTTP + WebSocket entry point. Serves the built client from dist/ and the game on /ws.
 import { createReadStream, existsSync, statSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { loadAllUniverses } from '../universes';
@@ -23,7 +23,34 @@ const UNIVERSES = await loadAllUniverses();
 const lobby = new Lobby({ universes: UNIVERSES });
 const invites = new InviteHost();
 
+// The last net. A promise nobody caught is logged and the server carries on. Anything else thrown
+// that nothing caught leaves the process in a state nobody planned for: every room saves, then the
+// process exits with a failure, which the host restarts (railway.json: restartPolicyType ON_FAILURE).
+process.on('unhandledRejection', (e) => console.error('[server] unhandled rejection:', e));
+// Both ways down (a crash here, a stop signal below) share one flag and one save of the rooms, so
+// neither starts a second save on a lobby the first has already emptied.
+let stopping: 'crash' | 'signal' | null = null;
+let saving: Promise<void> | null = null;
+const saveRooms = (): Promise<void> =>
+  (saving ??= lobby.closeAll().catch((err) => console.warn('[server] saving on the way out:', err)));
+process.on('uncaughtException', (e) => {
+  console.error('[server] uncaught exception; saving the rooms and exiting:', e);
+  if (stopping) return;
+  stopping = 'crash';
+  setTimeout(() => process.exit(1), 8000).unref();
+  void saveRooms().finally(() => process.exit(1));
+});
+
+// One bad request (a path that won't decode, a file that vanished) answers 400 and nothing else.
 const server = createServer((req, res) => {
+  try { serve(req, res); } catch (e) {
+    console.error(`[http] ${req.method} ${req.url}:`, e);
+    if (!res.headersSent) res.writeHead(400);
+    res.end();
+  }
+});
+
+function serve(req: IncomingMessage, res: ServerResponse): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (url.pathname === '/api/invites') {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -58,8 +85,8 @@ const server = createServer((req, res) => {
     'content-type': MIME[ext] ?? 'application/octet-stream',
     'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
   });
-  createReadStream(file).pipe(res);
-});
+  createReadStream(file).on('error', () => res.destroy()).pipe(res);
+}
 
 const wss = new WebSocketServer({
   server, path: '/ws', maxPayload: 64 * 1024,
@@ -67,6 +94,19 @@ const wss = new WebSocketServer({
   perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: false },
 });
 wss.on('connection', (ws) => lobby.attach(ws));
+
+// Stopping (Ctrl+C, or the host's stop): every room saves first, then the process ends (a room
+// otherwise loses up to its last 30 s autosave). A second signal ends it at once; a signal during a
+// crash's save leaves that save to finish (the crash path exits when it has).
+const stop = (code: number) => {
+  if (stopping === 'signal') process.exit(code);
+  if (stopping === 'crash') return;
+  stopping = 'signal';
+  console.log('Saving the rooms...');
+  void saveRooms().finally(() => process.exit(code));
+};
+process.on('SIGINT', () => stop(130));
+process.on('SIGTERM', () => stop(143));
 
 server.listen(PORT, () => {
   console.log(`GRIDLOCK server on http://localhost:${PORT}`);

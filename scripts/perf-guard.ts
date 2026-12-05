@@ -23,7 +23,10 @@ const BUDGET = {
   'worst hour tick': [500, 33], // 189–341 (finding 1: saves on the hour)
   'worst midnight tick': [300, 33], // 87–184
   'census records/day': [60, 0], // 43–44 (finding 5: nothing is pruned)
-  'save (persist)': [90, 33], // 20–36, best of three
+  // The most one tick spent saving (its "Save ..." phases). With saves off the tick (perf fix 1)
+  // that's the capture: 31.5–31.8 ms here at 70942c55 (23–29 ms in an 8-day room). A whole save
+  // on one tick, before the fix, is 55 ms here. Lower it when the capture is sliced too.
+  'save capture tick': [33, 16],
   'save size KiB': [4300, 3800], // 3,723–3,775 after two days
 } as const;
 type Check = keyof typeof BUDGET;
@@ -62,24 +65,34 @@ try {
   }
 
   // Steady play: the players wander slowly; population fills in during the warm-up.
-  let seq = 0, k = 0;
+  let seq = 0, k = 0, worstSave = 0;
   const input = (i: number): InputMsg => [++seq, Math.sin(k / 90 + i) * 0.5, Math.cos(k / 90 + i) * 0.5, 0, 0, k / 90, 0, -1];
-  const run = (ticks: number) => {
+  // Each tick's save phases, from the room's own marks.
+  let last = 0, saving = 0;
+  const mark = (phase: string) => { const now = performance.now(); if (phase.startsWith('Save')) saving += now - last; last = now; };
+  // Between ticks the event loop runs, as on the server: an async save write lands (without it the
+  // saver stays busy and no save after the first one happens).
+  const yieldLoop = () => new Promise((r) => setImmediate(r));
+  const run = async (ticks: number) => {
     const wall: number[] = [];
     let c = 0;
     for (let n = 0; n < ticks; n++, k++) {
       for (const [i, pl] of players.entries()) pl.queue.push(input(i));
       const s = performance.now(), cs = cpu();
-      room.tick();
+      last = s; saving = 0;
+      room.tick(mark);
       wall.push(performance.now() - s);
       c += cpu() - cs;
+      worstSave = Math.max(worstSave, saving);
+      await yieldLoop();
     }
     return { wall, cpuMean: c / ticks };
   };
-  run(WARM_S * TICK_HZ);
+  await run(WARM_S * TICK_HZ);
   // The steady tick in four segments; the cheapest segment's CPU is the least disturbed by
   // whatever else the machine is doing.
-  const segs = [0, 1, 2, 3].map(() => run((MEASURE_S / 4) * TICK_HZ));
+  const segs = [];
+  for (let i = 0; i < 4; i++) segs.push(await run((MEASURE_S / 4) * TICK_HZ));
   const wall = segs.flatMap((s) => s.wall).sort((a, b) => a - b);
   record('tick cpu mean', Math.min(...segs.map((s) => s.cpuMean)));
   record('tick wall p99', wall[Math.ceil(wall.length * 0.99) - 1]);
@@ -96,7 +109,7 @@ try {
     const from = Math.floor(w.gameMinutes / 60) % 24;
     for (let h = from; h < 24; h++) {
       w.gameMinutes = (h + 1) * 60 - 0.5;
-      const worst = Math.max(...run(30).wall);
+      const worst = Math.max(...(await run(30)).wall);
       if (h === 23) { worstMidnight = Math.max(worstMidnight, worst); break; }
       worstHour = Math.max(worstHour, worst);
     }
@@ -106,10 +119,10 @@ try {
   record('worst midnight tick', worstMidnight);
   record('census records/day', (records() - after1) / Math.max(1, DAYS - 1));
 
-  // Saves of the aged room: the synchronous persist() and the file it writes.
-  const saver = room as unknown as { persist(): void };
-  const save = () => { const s = performance.now(); saver.persist(); return performance.now() - s; };
-  record('save (persist)', Math.min(save(), save(), save()));
+  // The aged room's save: the worst tick any save took above, and the file (written now, at once,
+  // as a closing room does, so it's this room's latest).
+  record('save capture tick', worstSave);
+  (room as unknown as { persist(): void }).persist();
   record('save size KiB', statSync(join(dir, 'room-GARD.json')).size / 1024);
 } finally {
   rmSync(dir, { recursive: true, force: true });

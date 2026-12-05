@@ -182,6 +182,23 @@ below it never show as new. An entry not yet on main may be reworded or merged i
   the shared :5229.
 - See docs/PLAYTEST.md for how to play, the debug hooks and cheats, and known testing traps.
 
+## Agent queues
+
+Messages between sessions wait until the receiver finishes its current turn, so quick items often
+finish before the next message lands, and replies cross. To stop that:
+
+- **The queue is the source of truth.** Each agent's next items live in docs/SPRINT.md "Queues",
+  top first. The coordinator keeps them current at every hand-off.
+- **Re-read before idle.** Before reporting idle, run `git fetch -q && git show
+  origin/staging:docs/SPRINT.md` and work the top item in your queue that isn't done.
+- **Messages point at the queue.** A coordinator message names what changed in your queue. If a
+  message and the queue disagree, the queue wins; ask if unsure.
+- **READY means standing by.** Don't send a separate "idle" message after READY.
+- **One batch of fixes.** For a Medium item, the coordinator waits for both QA and the tester and
+  sends back one combined list, not each finding as it arrives.
+- **No resends.** The coordinator doesn't resend a brief; if one seems lost, it checks the
+  session's activity instead.
+
 ## Standing rules
 
 - **American English** in everything a person reads: curb, tire, color, center, gray, license,

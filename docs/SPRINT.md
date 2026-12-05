@@ -11,7 +11,53 @@ Roles and the workflow are in docs/TEAM.md.
 and can't wait in the backlog. Everything else waits in "Parked for sprint 2" or the backlog, even
 when it's small or already started.
 
-## Sprint 1 (started 2026-12-04)
+## Queues (the source of truth for who does what next)
+
+Each agent's next items, top first. Read it with `git fetch -q && git show origin/staging:docs/SPRINT.md`
+before you report idle, and work the top item that isn't done. If a message and this list
+disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
+
+- **Worker A:** 1. compass-orders death fix (carry-over; READY, then the tester re-checks the death case;
+  it ships to main as the rc-1 patch). 2. Test-only deterministic mode (Medium): a flag set only by
+  scripts that turns the AI's wall-clock budgets (brain.ts:41/87/104, footNavigation.ts:146,
+  junctionPass.ts:150, manoeuvres.ts:307/1485, wreckerManoeuvre.ts:170, residentPool.ts:64/399) into
+  fixed work counts and draws the think timer (factory.ts:16) from w.rng. Production tick time unchanged.
+  Then burnout.ts and stalker.ts run with passers-by again and rejoin npm test.
+- **Worker B:** 1. Source-code link and the full changelog history in the front menus (Small–Medium).
+  2. The reset-a-character design: one page of what goes, what stays and owned places in others'
+  games, with the open questions for the user. No code until the user decides.
+- **Artist:** 1. Finish perf/street-props (212beb8f): the swapped control run, merge staging, the draw
+  guard, READY.
+- **Tester:** 1. The compass-orders death case when Worker A is READY. 2. Sprint 2 items as they come.
+- **QA:** 1. Code read of each sprint 2 item as it comes (Medium items before the tester plays).
+- **Performance:** 1. The street-props A/B when the artist sends READY. 2. Check that Worker A's
+  deterministic mode leaves production tick time unchanged.
+- **Integrator:** 1. compass-orders on MERGE (PROTOCOL 50). 2. Smarter tests, parts 1, 2 and 4: each
+  script declares what it covers and CI runs only those; the full suite nightly and on every release
+  candidate; parallel CI jobs; annotate failures from the first run. Also fix scripts that write into
+  the real ./data (smoke.ts and 8 others import Room before setting GRIDLOCK_DATA). 3. Merges come first.
+  The coordinator pushes main.
+
+## Sprint 2 (started 2026-12-04)
+
+**Goal:** tests we can trust, and the user's own asks from sprint 1: the source-code link, the full
+changelog history and the reset-a-character design. Finish street props, which is nearly done. Ship it
+all to main as rc-2.
+
+**Scope rule:** this board holds only these items. A bug in one of them goes back on that item, not a
+new row. Anything else goes to the backlog unless the user says "this sprint".
+
+| Item | Why it's in the sprint | Owner | State |
+|---|---|---|---|
+| Swiftbox and compass must-fixes (carry-over) | QA must-fixes; deliveries after a death | Worker A | Death-case fix in progress |
+| Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | To do |
+| Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | To do (after the compass fix) |
+| Source-code link and full changelog history in the menus | The user's asks | Worker B | To do |
+| Reset a character's progress: design and the user's decisions | The user's ask; the user chose sprint 2 | Worker B | To do |
+| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | Finishing |
+| rc-2 to main | Milestone 2 | Coordinator | When the items above are on staging and cleared |
+
+## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)
 
 **Goal:** fix what players see broken, make the game faster (splash screen, a performance
 baseline and the fixes for the stutter and the frame rate players feel most), ship the homeless
@@ -37,23 +83,31 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Done: merged into #315 (c51d9027) |
-| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Done #331 + #332 (36ef5b04, PROTOCOL 49, SAVE_VERSION 15). Tester staging check queued after compass-orders |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Done #331 + #332 (36ef5b04, PROTOCOL 49, SAVE_VERSION 15). Tester STAGING OK (reset keeps cash and gear; sleepers bedded at night) |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Done #327 (PROTOCOL 47; camps-look renumbers at merge) |
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Done #328 (2275d072, PROTOCOL 48). STAGING OK from QA and the tester. Goes to main with rc-1. Tester MINOR (credit height measured once) → fixes/front-credit merged 6e936068 (folded into #328, no new id), tester STAGING OK |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | Done #330 (f2dc00e0). Tester STAGING OK; QA's look folds into the rc-1 review |
-| Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | READY 01750a3e. QA CHANGES: 1 must-fix the branch caused (after a death or bust the Swiftbox app stays grayed, and the order is dropped with no refund; the book is keyed by ped id). Back to Worker A before the safety net; QA re-reads the delta. Tester playing 01750a3e. PROTOCOL 50 at merge |
+| Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | d834f7be: QA CODE OK on every delta. Waiting on the tester's re-check (death, bust, distance, an unreachable order). PROTOCOL 50 at merge |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | Done #329 (f416ba6d). Tester STAGING OK; QA's look folds into the rc-1 review |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels; now also holds the save-wipe fix | Worker B | READY a729a856: QA's 5 must-fixes, persist→saveSoon, the corrupt-save fix (a damaged save is moved aside, the .bak loads; fsync before rename), node started directly on Railway (drainingSeconds 15). Tester re-check after compass play, then QA (Large). Worker B diagnosing the failing persistence.ts. Gates rc-1 |
-| Server safety net (fixes/server-safety-net) | The user approved it before rc-1: one bad message, address or console word can crash the server or a room (code review 1a) | Worker A | READY 8f4be5f7 (Medium): bad messages, addresses and console words caught; every tick system guarded; a crash saves every room before exit; scripts/server-edges.ts. QA code read now; the tester after saves; perf server guard for the tick cost. Gates rc-1 |
-| Perf guard yields between ticks (perf/tools-yield) | rc-1's guard run gave invalid save numbers: the async save never landed | Performance | To do, after the street-props A/B. Small, tools only |
-| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | QA PASS but perf A/B FAIL on 7d1f3cd: eye level still +1.3 ms CPU / +0.9 ms GPU vs its parent (half the old cost). Back to the artist (BatchedMesh walks every instance per pass; check cullDetail). No longer in rc-1; if not solved by the tag, moves to sprint 2. Draw-distance limits merged separately (perf/limits-draw-distance) |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels; now also holds the save-wipe fix | Worker B | Done #333 (94cfb0a7). Guard on staging: save capture tick 29.6 ms (limit 33) |
+| Server safety net (fixes/server-safety-net) | The user approved it before rc-1: one bad message, address or console word can crash the server or a room (code review 1a) | Worker A | Done #334 (05de4766) |
+| Perf guard yields between ticks (perf/tools-yield) | rc-1's guard run gave invalid save numbers: the async save never landed | Performance | Merged (c879ccd2), tools only |
+| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Moved to sprint 2 (the user cut sprint 1 to the release); A/B still slower at eye level |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
-| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | To do, once camps-look, server-safety-net and saves-off-tick land |
+| Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | QA: holds together; perf PASS (save tick 22.5 ms); CI green. ON MAIN (e8f2c77d, pushed by the coordinator). Follow-up patch rc-1.1: What's new pane at 1280×800, one typo, compass/Swiftbox must-fixes |
 
 ## Parked for sprint 2
+
+- Smarter tests (the user's call: after rc-1 ships): tests chosen by what changed, the full suite nightly
+  and on release candidates, game time instead of the wall clock, parallel CI jobs. PLAN O.
+- Full code review, section 5 (scripts): never sprint work; sections 1–4 are done and in PLAN O.
+- Perf fix 4: street props. WIP 212beb8f on perf/street-props. The cause was Chrome's Direct3D path
+  having no multi-draw (about 6,000 real draws a pass). Now one InstancedMesh per shape: chase -0.8 ms CPU
+  / -0.7 GPU, first person level within noise. Left: the swapped control run, merge staging, draw guard.
+  Notes in side-session-notes/street-props-perf-handover.md.
 
 Started or asked for, but not important to this sprint's goal. Nobody works on these until sprint 2
 is planned, except to finish a step already in progress.
@@ -103,6 +157,15 @@ is planned, except to finish a step already in progress.
 - Smaller sprints, a written "done" checklist per item, QA's code read before the tester plays,
   a builder's checklist before READY, one slice per branch, load balanced across builders, and one
   consolidated order per agent (the coordinator's proposals).
+
+## Retro notes (sprint 1)
+
+- Scope crept from 17 planned items to 32: perf-dive fixes under a vague goal, a new row for every
+  follow-up bug, agents' finds and idle-time work went onto the board. Fixed: the board holds only
+  commitments; bugs go back on their parent item.
+- Shipping waited on a second release candidate for small fixes. Fixed: a build that passes goes to main
+  and small fixes follow as a patch. The coordinator pushes main.
+- The coordinator's docs pushes raced the integrator's merges. Fixed: fewer, batched docs pushes.
 
 ## Retro notes (sprint 0, the nine-session day)
 

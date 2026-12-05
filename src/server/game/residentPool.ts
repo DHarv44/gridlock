@@ -700,8 +700,12 @@ export class ResidentPool {
 
   trackOccupant(r: Resident): void { this.occupants.add(r); }
 
-  indexHire(r: Resident, lot: number): void {
+  indexHire(r: Resident, lot: number, newcomer = false): void {
     this.index(r, lot);
+    // Someone new to town: their home, and where their haunt and outings take them (as rehome).
+    if (newcomer) this.index(r, this.census.households[r.household - 1].lot);
+    if (newcomer && r.haunt) this.index(r, r.haunt.lot);
+    if (newcomer) for (const o of r.outings ?? []) this.index(r, o.lot);
     if (r.occupiedLot !== undefined) this.occupants.add(r);
   }
 

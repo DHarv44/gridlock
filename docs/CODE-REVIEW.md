@@ -325,3 +325,229 @@ not counted again. Paths are relative to `src/shared/`.
 | packs/index.ts:154 | `UNARMED` is "the first melee weapon priced 0", so a free knife listed first would become fists | nouns and verbs | nice | An explicit `unarmed` flag |
 | protocol.ts:35-37, 51-53, 151-169 | Doc comments detached from what they describe | other | nice | Move each onto its declaration |
 | packs/calls.ts:55 | A localStorage key (`MENTOR_REMINDER_DISMISSED`) lives in the pack registry, under another constant's doc | other | nice | Move it to the client |
+
+## 3. The client (staging `182044f0`)
+
+Two reviewers covered `src/client`: one did game/, render/ and audio/; the other did hud/, front/, lobby/, arcade/,
+story/ and the top-level files. The integrator rechecked the worst findings (✔). Paths are relative to `src/client/`.
+Findings already counted in sections 1-2 (the duplicate `'goods'`, vehicle slot 13, ambience.ts:101, phoneCover.ts:8) are
+not repeated.
+
+**No XSS found.** Every server or player string that reaches `innerHTML` (player names, chat, game names, Sellow
+listings, crew, texts, meet cards, poker seats) goes through an `esc()` or `textContent`, and the server strips names
+to `[\w \-.]`. Every localStorage `JSON.parse` is inside a try/catch. Window listeners and the AudioContext are never
+torn down, but leaving a game reloads the page (front/launch.ts:88), so they don't build up.
+
+**Counts.**
+
+| Sub-area | must | should | nice |
+|---|---|---|---|
+| Game, render and audio | 0 | 15 | 18 |
+| HUD, front, lobby and arcade | 1 | 8 | 21 |
+| **The client** | **1** | **23** | **39** |
+
+**Worst patterns here.**
+1. **GPU resources with no dispose path.** worldView's `dropVehicle` frees dents, wheels and tack, but newer add-ons (cargo
+   doors, windscreen wipers) never registered a disposer. Interior upper floors are only partly freed, and plain
+   buildings' rooms are kept for the whole session. A long session grows GPU memory.
+2. **Nouns and verbs leak into the client.** About 35 places compare a movement, verb or material name, name the pack id
+   `'wrecker'`, or print Bayhaven's names ("Bayhaven Vehicle Impound", "Bayhaven Mobile", "Harbor Trust") in every
+   universe. `hud/places.ts` is a switch over nine verbs.
+3. **Copied helpers, unguarded server ids and whole-DOM redraws.** There are 13 copies of `esc()` and 12 money formatters
+   that round differently. `weaponIndex`/`vehicleIndex` throw on a stale id inside renders. The phone's Bank screen
+   rebuilds its buttons every frame, which already breaks mouse clicks there.
+
+Doc drift: CLAUDE.md names `src/client/lobby/whatsNew.ts`; the file is `src/client/front/screens/whatsNew.ts`.
+
+### 3a. Game, render and audio
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| render/cargoDoors.ts:24, 31; render/windscreen.ts:67, 94, 96 | Each truck whose doors open makes 3 `BoxGeometry`s, and each car you sit in gets its own drops, blade and hub geometry. `dropVehicle` (worldView.ts:222) frees none of them | leak | should | Shared unit geometry scaled per vehicle, or register disposers that `dropVehicle` calls |
+| render/interiors.ts:290-295 ✔ | Leaving an upper floor disposes only materials. InstancedMesh buffers, floorShell's per-floor box (floorShell.ts:121) and textures cloned in `floorSlab` (interiorKit.ts:77) leak on every floor change, and the shared `GLASS` material (floorShell.ts:22) is disposed, forcing a recompile | leak | should | Dispose geometries, instanced meshes and maps; skip shared materials |
+| render/interiors.ts:275 | A plain building's room is built on first entry and kept in `rooms` for the session | unbounded cache | should | A small LRU, disposing the rest (as ground.ts `evict` does) |
+| game/game.ts:245 | When the backdrop's seed doesn't match, only `renderer.dispose()` runs: the old Stage's `resize` listener and the old city's buffers stay | leak | should | `built.stage.dispose()` and dispose the old scene |
+| render/particles.ts:76, 81 | `put()` and `spawn()` allocate an object per glow or particle every frame (up to about 900 glows per layer); at the cap `spawn` calls `list.shift()`, which is O(n) over 2,400 decals on every skid mark | per-frame alloc | should | A preallocated ring buffer |
+| render/particles.ts:74 vs 83 ✔ | `spawn()` maps upstairs coordinates (`LEVEL_BAND`) with `groundOf`; `put()` doesn't, so glows under upstairs pickups and fires (worldView.ts:594, 615, 622) land off the map | correctness | should | The same mapping in `put()` |
+| render/effects.ts:60, 64; render/worldView.ts:338, 344, 415, 509, 563; render/pedMesh.ts:179 | `WEAPONS[i]`, `VEHICLES[d[2]]` and `PEDS[arch].look` take the server's ids with no guard (fxRouter.ts:22 guards only the sound), so a version skew throws inside the frame loop | errors | should | Skip the row or effect when the spec is missing |
+| game/game.ts:1035 | `city.properties[id]` for ids from the server's `profile.trouble`; an unknown id throws in `updateHud` every other frame | errors | should | Skip missing properties |
+| render/vehicleMesh.ts:336 ✔ | `spec.id === 'wrecker'` names a pack id; another universe's tow truck gets no lift fork | nouns and verbs | should | A `wheelLift` field on the spec |
+| render/vehicleMesh.ts:64-71, 324; render/worldView.ts:344, 424, 477, 496; game/game.ts:796; game/carEye.ts:31, 67, 76, 95; render/airportView.ts:102 | Movement compared with `'rotor'`, `'boat'`, `'bike'`, `'tracks'`, `'wheels'`, `'jet'`, and material with `'flesh'` | nouns and verbs | should | `floats`, `flies`, `isJet`, `materialOf`, and new traits (`leansRider`, wheel style) in kinds.ts |
+| game/game.ts:1020-1021, 1109; render/gasStations.ts:49; render/lotPaint.ts:62 | Verbs compared by name (`'respray'`, `'mechanic'`, `'gunshop'`, `'gas'`, `'helipad'`) to pick panes and paint | nouns and verbs | should | Traits on the verbs.ts table |
+| game/ambient.ts:24-25 | `behaviour === 'police'`/`'military'` and roles starting `police` decide who shows on the radar as the law | nouns and verbs | should | A law trait on archetypes and roles |
+| render/worldView.ts:54, 262-317, 335, 414, 417, 563, 582, 619; game/game.ts:817, 1129, 1142, 1144; render/airportView.ts:101; game/fxRouter.ts:62 | Ped and vehicle rows read as bare `d[2]`, `d[6]`…`d[14]`; protocol.ts has no slot constants, only the EK/PF/VF flags | wire index | should | `PED.*` and `VEH.*` slot enums used on both ends (see 2b) |
+| game/game.ts (1,157 lines) | The constructor (242-411), `ui()`, `onMessage` (596-699), `frame()` (748-921), `updateHud` and the shop, table and paint openers in one class | monolith | should | gameMessages.ts, gameUi.ts, a frame pass and placeOpeners.ts |
+| render/worldView.ts (635 lines) | `vehicle()` (412-560) handles mesh lifecycle, riding, rotors, sirens, lights, smoke, fire, sparks and skids; labels, peds and pickups share the file | monolith | should | vehicleFx.ts and nameTags.ts |
+| render/vehicleMesh.ts (454), pedMesh.ts (399), game/input.ts (396), audio/radio.ts (382), render/interiors.ts (364), audio/sound.ts (306) | Over the ~300-line limit; `makeVehicle` (320-454) mixes the tow fork, trailer, tack, turret, rotors, sirens and shins | monolith | nice | Split by responsibility |
+| render/worldView.ts:124-135 vs 364-376 | The name-tag canvas sprite is built twice | duplication | nice | One `nameSprite(lines)` |
+| render/vehicleMesh.ts:49-52, 72-77, 117-121; render/roverView.ts:50-52 | The same vertex-color loop 4 times, allocating `[r,g,b]` per vertex | duplication | nice | Shared `paintVertices` |
+| audio/radio.ts:113, 287-307 vs audio/venueMusic.ts:102-124 | Both fetch `/api/radio` and repeat the broadcast join | duplication | nice | A shared listing cache and `joinBroadcast()` |
+| game/game.ts:210-215; audio/sound.ts:95 | `?mute` parsed 5 times | duplication | nice | One `MUTED` constant |
+| render/worldView.ts:303, 326, 483 | The seen-rect test written 3 times | duplication | nice | A `seen(x, y, edge)` method |
+| audio/radio.ts:144, 299 | While a track fails to load, `join()` retries every second and adds another `loadedmetadata` listener each time | errors | nice | Back off; drop the old listener first |
+| render/faceThumbs.ts:49 | The thumbnail renderer keeps an extra WebGL context all session (vehicleThumbs and weaponStage release theirs) | WebGL context | nice | Dispose and `forceContextLoss` after a batch |
+| render/worldView.ts:268, 307, 342 | `JSON.stringify(tag.look)` and `partsOf(d)` per ped per frame | per-frame alloc | nice | Cache the key on the view |
+| render/mirrorView.ts:42; camera.ts:111, 114; game/carEye.ts:91; render/effects.ts:46, 72; carLights.ts:105; game/ambient.ts:20; render/particles.ts:118 | Small per-frame or per-shot allocations (vectors, `new Color` per tracer, filters) | per-frame alloc | nice | Scratch objects; tracer colors cached per weapon |
+| render/roverView.ts:93 | `this.t` written every frame, never read | dead code | nice | Remove |
+| game/game.ts:441-443, 499, 967-968 | Doc comments on the wrong member or none | dead code | nice | Move or delete |
+| game/input.ts:269 | Pad buttons as magic numbers 10 and 11 | other | nice | `PAD.l3`, `PAD.r3` |
+| game/game.ts:462, 467, 472 | `TABLES[..].game` compared with `'jukebox'`, `'arcade'`, `'keno'` | nouns and verbs | nice | A per-kind table of screen openers |
+| game/ambient.ts:37, 51, 67 | `e.kind !== 1` instead of `EK.Veh` | wire index | nice | `EK.Veh` |
+| render/gasStations.ts:46-47 | The 'GAS & GO' brand text is in engine code | nouns and verbs | nice | The universe's client assets |
+| render/dashFace.ts:50, 72 | The dash reads `km/h` in an American-English game | other | nice | mph, or a WorldSpec unit |
+| audio/radio.ts:170 | "equaliser" in a comment | American English | nice | "equalizer" |
+
+### 3b. HUD, front, lobby and arcade
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| hud/phone.ts:243, 373-380 ✔ | While the Bank screen is open, `update()` (every frame, game.ts:778) calls `draw()`, which makes new row buttons. A mouse press and release land on different buttons, so clicking the Bank rows does nothing (keys and the pad still work). Found by reading; not clicked in game | bug | must | Redraw only when cash or bank changes (as `cover.tick()` does), or update the two numbers in place |
+| hud/impoundIcon.ts:28; hud/phone.ts:390, 422 | 'Bayhaven Heavy Recovery Yard', 'Bayhaven Vehicle Impound', 'Bayhaven Mobile' and 'Harbor Trust' show in every universe | nouns and verbs | should | Names from the services or universe rules |
+| hud/phone.ts:88; hud/dealerShop.ts:31; hud/places.ts:43-105, 84 | Movement compared with `'wheels'`/`'bike'`, material with `'flesh'`, and `serviceContent` is a switch over nine verb names | nouns and verbs | should | kinds.ts and materials.ts helpers; row builders keyed through the verbs table |
+| hud/inventory/view.ts:16, 27; hud/inventory/menu.ts:25, 106 | `weaponIndex` throws on an unknown id, so one stale gun id from the server crashes the whole inventory; the `?? t.id` fallback can never run | errors | should | A non-throwing lookup, as `itemIndex` is |
+| hud/places.ts:183 | `VEHICLES[vi].name` on `profile.garage` has no guard (phone.ts:88 and phoneCover.ts:27 do) | errors | should | `?.name ?? 'Vehicle'`, or skip it |
+| hud/gunShop.ts:74 | Weapon or ammo is chosen by the button's label (`o.label === 'Buy'`), so rewording the label breaks buying | bug risk | should | Carry the kind on the offer |
+| hud/phone.ts (456 lines) | Screen state, server messages, calls, keys and every built-in app's drawing in one class; `draw()` alone is 373-455 | monolith | should | Contacts, messages, bank and cars as app classes, like phoneCover |
+| hud/hud.ts:229, meetCard.ts:14, menu.ts:70, phone.ts:58, phoneCover.ts:11, phoneCrew.ts:11, phoneOrders.ts:10, phoneSellow.ts:13, phoneSellowActions.ts:14, snotify.ts:26, talk.ts:19, story/panels.ts:7 (tableFelt.ts:13 exports one) | 13 copies of the HTML escape, in two variants; safety depends on each author using their local copy | duplication | should | One shared `esc` |
+| hud/phone.ts:59, phoneCover.ts:12, phoneSellow.ts:14, phoneSellowActions.ts:15, places.ts:13, itemRows.ts:10, tackRows.ts:12, showroom.ts:33, tableFelt.ts:12, menu.ts:71, front/cards.ts:16, front/screens/characters.ts:13; inline at hud.ts:110, 112 and others | 12 money formatters that round differently (phone.ts doesn't round; phoneOrders.ts:51 has no thousands separator) | duplication | should | One shared `money()` |
+| hud/gunShop.ts:29; phone.ts:51; phone.ts:41, snotify.ts:264; places.ts:144-152 | `'verb:gunshop'`, the `'dancer:'` prefix and its color, the Snotify brand, and perks compared by name | nouns and verbs | nice | Build from the service; RULES names; a perk table |
+| hud/places.ts:53, 65, 72; gunShop.ts:34; dealerShop.ts:40; gunsmith.ts:215; hud.ts:136 | Other throwing lookups on stock and held ids | errors | nice | The same non-throwing lookup |
+| hud/phoneOrders.ts:32 | `OrdersApp.tick()` is never called | dead code | nice | Remove, or tick apps generically |
+| hud/snotify.ts:124-237; places.ts:39-112; tableRoom.ts:146-212 | One function per file covers 10 views, 9 verbs, or every part of the table screen | monolith | nice | One function per view; a verb table; HTML builders apart from diffing |
+| front/menu.ts (292), hud/bigMap.ts (287), arcade/screen.ts (283); changelog.ts (1,677) | At the limit; the changelog is data far over it | monolith | nice | Watch them; archive old changelog entries |
+| hud/phone.ts:375, phoneSellow.ts:130, phoneCover.ts:63, phoneOrders.ts:49, phoneCrew.ts:69, snotify.ts:268 | The same `ph-row` button builder 6 times | duplication | nice | Shared `phoneRow` |
+| hud/showroom.ts, gunsmith.ts, paintGarage.ts, tableRoom.ts | The fade, `.screen-fade` and WASD/E/Z/X key map copied into 4 panes; the hard-coded `KeyE`/`Space` ignore rebinding | duplication | nice | A shared fullscreen pane reading the bindings |
+| hud/places.ts:55, gunShop.ts:24 | The weapon slot names, including the double 'Heavy', written twice | duplication | nice | One constant, or in the pack |
+| front/builder/builder.ts:15, hud/seatCards.ts:18 | The optional-look keys written twice | duplication | nice | Mark optional looks in the looks data |
+| lobby.ts:35, front/screens/whatsNew.ts:7, 16 | `gridlock.changelogSeen` and its first-visit logic in two places | duplication | nice | One helper in whatsNew |
+| hud/tableRoom.ts:209 | Compares `innerHTML` with the escaped string; a `"` in a log line never matches, so the log rewrites and jumps every 250 ms | bug | nice | Keep the last string in a field |
+| hud/phoneCrew.ts:70 | The button style is chosen by its label text | other | nice | A tone on the choice |
+| hud/menuModal.ts:204; hud/hud.ts:220 | A raw `insertAdjacentHTML` sink (its caller escapes today); the room code goes into `innerHTML` unescaped | input safety | nice | Document trusted-only or take nodes; `esc(code)` |
+| hud/snotifyLibrary.ts:20 | A saved playlist whose `songs` isn't an array crashes snotify.ts:216 | errors | nice | Filter playlists by shape |
+| lobby/characterStore.ts:17 | The carried-over flag is set before the v2→v3 migration, so a failed parse loses v2 characters | save risk | nice | Set it after a successful write |
+| front/menu.ts:85-87; hud/tableRoom.ts:92-93; inventory/screen.ts:65; bigMap.ts:87 | Window listeners never removed (bounded: the page reloads after a game) | leak | nice | Remove in `stop()` or use an AbortController |
+| hud/showroom.ts:193; paintGarage.ts:176 | A double-click on a card or color buys at once, with no confirm | other | nice | Drop the double-click buy |
+| front/screens/main.ts:58 | 'Up to five characters' hard-coded | other | nice | `MAX_CHARACTERS` |
+| changelog.ts:732, 881 | 'panelling' and 'skirting boards' | American English | nice | 'paneling', 'baseboards' |
+| changelog.ts:219, 433, 593, 609, 658, 940, 1021, 1193-1200 (and #322, an older 'press Hitch') | Older entries name keys and inputs ('press E', 'Esc', 'right-click', 'Tab', 'click') | changelog wording | nice | Name the action instead |
+| hud/dartsCanvas.ts:206, pokerTable.ts:165, rouletteTable.ts:66, seatCards.ts:101, front/builder/parts.ts:43, arcade/racer/sprites.ts:6 | New identifiers spelled `colour`, `centre`, `tyre` (not player-visible) | American English | nice | American spelling in new code |
+
+## 4. Universes and content (staging `b82570cb`)
+
+One reviewer read `src/universes/` (Bayhaven 52 files, Redrock 16, Dallas 6) and the tracked JSON under `content/`;
+the integrator rechecked the musts (✔). Clean: no universe file is over 300 lines, no `Math.random`, `Date` or trig
+feeds generation, Redrock's tack and colors fit the bit limits, and the radio manifests match their folders.
+
+**Counts.**
+
+| Sub-area | must | should | nice |
+|---|---|---|---|
+| **Universes and content** | **2** | **10** | **12** |
+
+**Worst patterns here.**
+1. **A universe built by spreading another.** Dallas is `...BAYHAVEN` with its own 9 vehicles, so every pack it doesn't
+   override still names Bayhaven ids. Install checks only professions and `carsByMeans`, so Dallas fails to start,
+   and the rest would fail later (showroom, story, fences, shops).
+2. **Copies between universes.** Interior plans, horse models, `gunSlots`/`W()`, the model-part helpers and the
+   universe blurbs are copied; the copies drift (Redrock's plans name Bayhaven's peds and professions), and Dallas
+   imports Bayhaven's internals.
+3. **Bayhaven-tuned defaults.** Dollar thresholds, the `fenceAt` verbs and the story's `'dog'` fallback assume
+   Bayhaven, so a second universe silently gets wrong prices or dead loops.
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| src/universes/dallas/index.ts:27 (+ bayhaven/professions.ts:41-42) ✔ | Dallas spreads `...BAYHAVEN`, so it inherits professions driving cars it doesn't have: `installUniverse` throws "profession cabbie drives unknown vehicle taxi". Dallas is in the lobby's picker (universes/index.ts:22), so picking it gives a room that can't start. Main is the same (since the living-city work, 5f428cc2), so rc-1 doesn't cause it | parity | must | Give Dallas its own professions and `carsByMeans` (or none), or take it out of the picker until it's built |
+| src/universes/bayhaven/places.ts:14 via dallas/map.ts:52; src/client/hud/dealerShop.ts:40 | With that fixed, Dallas's dealer stocks Bayhaven vehicle ids and `vehicleIndex` throws when the showroom opens | cross-reference | must | Dallas's own services and stock; check service stock ids at install |
+| src/universes/dallas/index.ts:27; bayhaven/peds.ts:15 | Also inherited and broken in Dallas: service zones, Swiftbox rounds and rovers, items' `sold` tags, professions' and firms' `at` tags, studios (its radio is empty), squares, cheats, zoo and ranch exhibits, story vehicles and zones, and the 'Bayhaven PD' faction | parity | should | Build Dallas from the engine defaults, not Bayhaven; check every id-bearing field at install |
+| src/universes/bayhaven/peds.ts:20 | `carColor 18` is out of range for Dallas's 14-color palette (dallas/vehicles.ts:82-85) | cross-reference | should | Check car colors against the palette at install |
+| src/universes/dallas/vehicles.ts:7 | Imports `b`, `p` and `pair` from `../bayhaven/modelParts`: one universe depends on another's internals | duplication | should | Model-part helpers in shared client code |
+| src/universes/dallas/map.ts:45-57; dallas/mapKit.ts:1-70 | Procedural layout code (ribbons, rows, a 9,000-try tree scatter, parking scatter) lives in the universe; it is deterministic | logic in content | should | An authored-map toolkit in `src/shared/world`; only the layout data in Dallas |
+| src/universes/redrock/index.ts:50-53 ✔ | `PLANS` copies all of Bayhaven's interior plans, remapping only cop → deputy; the jail, vet, strip clubs, courthouse, city hall, post office, newsroom, bail bonds and law office still name peds and professions Redrock lacks | parity, duplication | should | Redrock authors its own plans; check plan ids at install |
+| src/universes/redrock/rules.ts:47-64 ✔; src/shared/packs/defaults.ts:138 | No `fenceAt`, so the default chop shop and pawnshop verbs apply, which Redrock lacks: nothing buys the gun parts (redrock/gunParts.ts:25-28) | parity | should | Set `fenceAt` to a Redrock verb (general store, blacksmith) |
+| src/shared/packs/defaults.ts:83, 108 vs redrock/rules.ts:47-64 | Redrock keeps Bayhaven-scale dollar defaults (listing estimates, `homeMeansCeiling`, `firmMinPrice` 15,000, repair range, wages) against frontier prices of $300-$4,000 | parity | should | Override them, or derive defaults from the universe's price scale |
+| src/universes/redrock/vehicles.ts:7-111 vs bayhaven/horses.ts:12-36; bayhaven/zooAnimals.ts:9-21 | The horse model code is copied verbatim, and the box helpers again | duplication | should | One shared horse and animal builder |
+| bayhaven/gunParts.ts:48, 55 vs redrock/gunParts.ts:25, 31; bayhaven/weapons.ts:16 vs redrock/weapons.ts:39 | `gunSlots()`, the gun-part mapping and the `W()` wrapper copied | duplication | should | A shared packs helper |
+| content/story/act1/1.3.json:47 | The dog step has no `model` and relies on the engine falling back to `'dog'` (server story/verbs/guard.ts:39), a content id in the engine | nouns and verbs | should | Make `model` required, or default from the universe |
+| src/universes/redrock/missions.ts:14-15 | "The Coach" targets `'buckboard'`; `'stagecoach'` was probably meant | data | nice | Target the stagecoach |
+| src/universes/redrock/vehicles.ts:164 | The stagecoach is in traffic at `price: 0`, so stealing or fencing it pays nothing | data | nice | Give it a price |
+| src/universes/bayhaven/zones.ts:126, 139, 146 | Premises id `'net_loft'` three times; a lookup by id finds the first | data | nice | Unique ids |
+| src/universes/bayhaven/vehicles.ts:109 | `'chopper'` isn't in any zone, stock or cheat (only dashes.ts:123) | dead content | nice | Use it or drop it |
+| content/player/player.json:34 | The line `whats_in_it_for_you` is never used | dead content | nice | Wire it up or drop it |
+| src/universes/index.ts:21-22 | Redrock's and Dallas's names and blurbs are repeated from their own index files | duplication | nice | Derive the picker info from each universe |
+| src/universes/client.ts:42-45 | No Dallas entry in `LOADERS` (it falls back to no voices), though CLAUDE.md says to list each universe | parity | nice | Add one |
+| content/story/act1/1.3.json:13 | The cast names the station "103.3 Linda Live", repeating bayhaven/radio.ts:23 | duplication | nice | Refer to the station by id |
+| src/universes/bayhaven/weapons.ts:29 | 'Sawn-off' | American English | nice | 'Sawed-off' (keep the `sawnoff` id) |
+| src/universes/bayhaven/firms.ts:15, 34-35 | 'Harbor Assurance', 'Haulage firm', '{surname} Haulage' | American English | nice | 'Harbor Insurance', 'Trucking company', '{surname} Trucking' |
+| src/universes/bayhaven/glueWorks.ts:15 | 'Lovely animal. Shame, really.' reads British | American English | nice | 'Nice animal. Shame, really.' |
+| bayhaven/airportFood.ts:2, tables.ts:25, harbourWork.ts:14, 33; dallas/map.ts:45 | Comments say 'a pint dearer', 'jump the queue', 'guernsey', 'peaked cap'; a new id `blockCentre` | American English | nice | American words; `blockCenter` |
+
+Open questions for the coordinator: professions using guard or vagrant archetypes (types.ts:1366 says civilian),
+Bayhaven weapon slots 8 and 9 past the "0 melee .. 7 heavy" comment (types.ts:243), and Dallas's `modern: true`.
+
+## 5. Scripts and CI (staging `b46cee75`)
+
+One reviewer read `scripts/`, package.json's scripts and `.github/workflows/checks.yml` without running anything; the
+integrator rechecked the musts (✔). The scripts PLAN O lists as failing or parked are not reported as failing.
+
+**Counts.**
+
+| Sub-area | must | should | nice |
+|---|---|---|---|
+| **Scripts and CI** | **3** | **20** | **10** |
+
+**Worst patterns here.**
+1. **`GRIDLOCK_DATA` set too late.** Static imports run persist.ts, which reads the data folder once, before the
+   script's own env line, so at least 13 scripts (four in CI) use the real `./data`, and the ones that tick write saves
+   there. About 120 scripts set the env by hand and about 75 use fixed `data-smoke` folders nobody wipes, so local runs
+   aren't hermetic.
+2. **Checks that pass on nothing.** `if (found) check`, `.every()` on lists that may be empty, `-1` sentinels and
+   `UNIVERSE.id === 'bayhaven'` gates. With only the Redrock variant of some scripts in CI, shipped features have no CI
+   coverage.
+3. **Layout and engine internals baked into checks, and no shared harness.** Hard-coded coordinates and Bayhaven counts
+   (the pattern that broke the tow scripts), copied engine constants, private-field casts; the `check` helper is copied
+   into 106 files and `new Room(` appears at 143 sites. Unseeded `Math.random` in every ped's AI (factory.ts:16) makes
+   sim checks vary run to run.
+
+| file:line | Finding | Category | Severity | Possible fix |
+|---|---|---|---|---|
+| scripts/service-shifts.ts:90, 122 ✔ | The truck count and the whole handoff block (122-143) run only `if (UNIVERSE.id === 'bayhaven')`, and CI runs only `universe.ts redrock service-shifts` (the Bayhaven run is parked), so CI never checks the shift handoff, relief or recovery-operator return | vacuous check | must | Gate on what the city has (trucks, stations), not the universe id; meanwhile note in PLAN O that the handoff has no CI coverage |
+| scripts/bums.ts:35-42, 89 ✔ | `flagsOf` returns `-1` when the bum isn't in any snapshot, and `(-1 & PF.pee) !== 0` is true, so "the snapshot says he's peeing" passes on a missing row; bums.ts is in `npm test` | vacuous check | must | Return `null` and check it |
+| scripts/smoke.ts:6-8 ✔ (also traffic.ts, netcode.ts, missions.ts, military.ts, gta2check.ts, indoor-jobs.ts, sit-down.ts, stash.ts); src/server/persist.ts:69 | `Room` is imported statically, so persist.ts fixes its folder (`GRIDLOCK_DATA ?? ./data`) before line 8 sets it. These scripts tick past the 30 s autosave, so they write and reload `room-SMKE.json` and the like in the real save folder; a real room with that code is loaded, changed and saved over | save risk | must | Set the env before a dynamic `await import`, or have persist read it lazily, or one `--import` preload for every script |
+| scripts/witnesses.ts:8, 10; npc-driving.ts:26, 28; npc-interactions.ts:11, 13; ped-crossings.ts:11, 14 | The same import-order bug in four CI scripts: no write, but `new Room` loads a leftover local `./data` save, so a local result can differ | test reliability | should | As above |
+| scripts/npc-services.ts:17; service-shifts.ts:19; building-inspection.ts:55 | Works only because Room happens to be imported dynamically; one new static import sends their saves to `./data` | test reliability | should | One shared env preload |
+| scripts/coop.ts:6; melee.ts:6; redrock.ts:6; netstats.ts:6; about 70 more | Fixed `data-smoke/<x>` folders are never wiped; coop and redrock save and reload, so a second local run differs from CI; terrain.ts shares redrock's folder; rooms.ts and tables.ts wipe theirs, so parallel runs clobber | test reliability | should | A temp folder per run, removed on exit, from one helper |
+| src/server/game/factory.ts:16 | `newAi()` sets `think: Math.random() * 0.5`, so every ped's AI phase is unseeded and sim checks vary run to run (the cause, with wall-clock AI budgets, of the burnout and stalker flakes) | test reliability | should | Draw it from `w.rng` or the ped id |
+| scripts/rooms.ts:132-135; netstats.ts:78-79 | Fixed sleeps (300 ms, 1.5 s, 1.3 s) before asserting a worker's save or a perf sample | wall-clock | should | Poll to a deadline, or await the event |
+| scripts/semi-recovery.ts:195; npc-driving.ts:38-39; npc-bus.ts:82; vehicle-streaming.ts:19; dragout.ts:27; traffic.ts:20 | Hard-coded junctions, road segments, coordinates, node indices and the city size, in CI scripts; the next layout change breaks them as it broke the tow scripts | layout baked in | should | Find places by shape, as semi-recovery.ts:125 already does; assert the precondition |
+| scripts/redrock.ts:76, 90; bums.ts:62-70; shop-staff.ts:43-48, 65-70; service-shifts.ts:39, 92 | Level crossing, corral, drifter, roster, ATM, post and truck checks sit inside `if (...)` or loop over lists never checked non-empty, so they pass silently on nothing | vacuous check | should | Assert the precondition, then check unconditionally |
+| scripts/dragout.ts:66, 71; tables.ts:116 | "Nobody drags you out of a tank" passes if the cop never tried; `view() === null` passes for any refusal | weak assert | should | Assert the attempt; assert the refusal message as line 96 does |
+| scripts/smoke.ts:50-61 | The NaN count is printed but never fails the soak, though CLAUDE.md sells it as NaN checks | weak assert | should | Exit 1 on any NaN |
+| scripts/perf-guard.ts:57, 63; perf-tick.ts:50, 71 | `cheat tp <district>` replies are dropped; a renamed district leaves players at spawn and the guard passes on a lighter load | vacuous check | should | Assert each player moved |
+| scripts/perf-guard.ts:29 | The save-capture limit (33 ms) sits about 4% over the observed 31.5-31.8 ms, on wall time | wall-clock | should | More headroom, or gate on CPU time |
+| scripts/ped-crossings.ts:26; npc-interactions.ts:84, 87 | Copies of engine internals (the signal offset formula, panic timers 3 and 6) | brittle | should | Import the engine's own functions and constants |
+| scripts/server-edges.ts:18, 31, 52, 90 | A fixed port from `GRIDLOCK_PORT` (shared with dev.mjs); on an error the child server is orphaned and the temp folder leaks, so the next run can't start | ports, hang | should | Port 0 or its own variable; try/finally that kills the child |
+| scripts/perf-guard-draws.ts:87, 104; scripts/dev.mjs:10, 16 | The draw guard arms its watchdog only after the DevTools socket opens, so it can hang with Chrome and the server alive; on Windows `p.kill()` kills only cmd.exe, so `tsx watch` and the server keep port 5228 | hang | should | Arm the watchdog first; spawn with `process.execPath` or `taskkill /T` |
+| .github/workflows/checks.yml:31-38 | The "name each failing test" step runs on any failure (after a failed `npm ci` it names all scripts; after a build-only failure it reruns the suite); a per-script `timeout 600` times about 35 reruns can outlast the 30-minute job; a load-dependent failure that passes on the rerun names nothing | CI | should | Run only when the test step failed; better, one runner that runs each script once, keeps going and annotates from that run |
+| package.json:16 | The `&&` chain stops at the first failure, which is why CI reruns everything to find the others | CI | should | A `scripts/test-all.ts` runner (as above) |
+| package.json:16 | 32 of about 150 check scripts run in CI; nothing runs save-off-tick (changelog 333), server-edges (1a's fixes) or pad-focus (329) | coverage | should | Add the cheap deterministic ones (part of the smarter-tests plan) |
+| package.json:16; semi-recovery.ts:143, 211, 251, 291 | semi-recovery runs four full scenarios (about 72k ticks) in one CI script, likely among the slowest | CI time | should | One scenario per script, each capped to what it needs |
+| scripts/*.ts | No shared harness: `check` copied into 106 files, `let failures = 0` 105, `process.exit(failures…)` 104, `new Room(` 143 sites in 121 files, `GRIDLOCK_DATA` set by hand in about 120, a tick helper in 44; bums.ts:6-32 and camps.ts:5-38 are line for line the same; about 105 count failures and 37 throw | duplication | should | `scripts/lib/harness.ts`: temp data folder, `makeRoom`, `tick`, `check`/`done`, a teleport helper that returns the reply |
+| scripts/npc-tow.ts (1,285 lines), npc-driving.ts (1,226) | Far over the line limit, many scenarios each | monolith | should | One scenario per file on the shared harness |
+| scripts/heavy-tow.ts (467), npc-commute.ts (381), story.ts (347), inventory.ts (342), redrock.ts (307), semi-recovery.ts (302) | Over the ~300-line limit | monolith | nice | Split per scenario |
+| scripts/npc-services.ts:45-46; semi-recovery.ts:228; npc-bus.ts:28, 74 | Exact Bayhaven counts (6 patrols, 3 stations, 4 bays, 2 buses) | brittle | nice | `>=` what the scenario needs, or derive from the city |
+| scripts/camps.ts:126-127, 137; family-names.ts:17, 26 | `.every()` and name loops pass on empty lists | vacuous check | nice | Assert lengths |
+| scripts/camps.ts:36, 94, 140, 167, 176; bums.ts:59; rooms.ts:116 | `(room as unknown as …)` casts into private fields; a rename breaks them at run time, unseen by tsc | brittle | nice | Test accessors on Room |
+| scripts/service-shifts.ts:94, 101; building-inspection.ts:86, 101 | Run on Redrock too, yet hard-code Bayhaven-shaped values (shift hours, `'civilian'`, vehicle 0) | nouns and verbs | nice | Read them from the shift tables, pick by role |
+| scripts/universe.ts:10-11 | Doesn't check the target script exists, and target scripts can defeat it with universe-id gates | CI design | nice | Validate the path; no universe-id gates in scripts it runs |
+| scripts/redrock.ts:228; perf-days.ts:11; performance.ts:40-56; hear.ts:35-41; npc-driving.ts:662-679 | A room interval left running, temp folders leaked on a throw, a Python failure exiting 0, a `performance.now` mock restored without try/finally | resources | nice | `room.stop()`, try/finally, exit codes |
+| scripts/traffic.ts | Referenced by nothing, never fails, writes to `./data` | dead code | nice | Delete it, or give it a threshold |
+| .github/workflows/checks.yml:6, 8 | `art/**/*.md` is already covered by `**/*.md` | CI | nice | Drop it |
+| scripts/family-names.ts:21; tables.ts:3, 65; melee.ts:76; redrock.ts:104, 107; camps.ts:96; npc-rail.ts:1, 68; stash.ts:52 | "flatmate", "sat round", "half eleven", "carriage", km/h, `neighbours` in strings and comments | American English | nice | "roommate", "seated around", "11:30 PM", "car", mph, `neighbors` |
+
+Unsure: per-script CI times weren't measured (the slow calls come from tick counts); if branch protection ever requires
+"Gridlock checks", `paths-ignore` would leave docs-only pull requests waiting forever.
+
+## The review is complete
+
+Areas 1-5 (server, shared, client, universes, scripts) total **28 must, 119 should and 102 nice**. From here the
+integrator also reviews each branch sent for merge against the same standards, answering CODE OK or CODE CHANGES.

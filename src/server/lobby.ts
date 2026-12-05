@@ -108,7 +108,11 @@ export class Lobby {
       room = new WorkerRoom({ code, universe, mode });
     } else {
       if (universe !== UNIVERSE.id) return { error: 'This server has no such universe.' };
-      room = new LocalRoom(code, RULES.citySeed, mode);
+      // (A damaged save that can't be moved aside stops the room opening: persist.ts readSave.)
+      try { room = new LocalRoom(code, RULES.citySeed, mode); } catch (err) {
+        console.error(`[server] could not open ${code}:`, err);
+        return { error: `${code} couldn't be opened just now.` };
+      }
     }
     this.rooms.set(code, room);
     return room;
@@ -158,9 +162,15 @@ export class Lobby {
       alive = false;
       ws.ping();
     }, 15_000);
+    // A message that isn't an object with a string `t` (`null`, a number) is dropped; one that
+    // throws anyway is logged and dropped, and the server and the socket carry on.
     ws.on('message', (raw) => {
       let msg: C2S;
       try { msg = JSON.parse(String(raw)) as C2S; } catch { return; }
+      if (!msg || typeof msg !== 'object' || typeof (msg as { t?: unknown }).t !== 'string') return;
+      try { receive(msg); } catch (e) { console.error(`[lobby] message ${String(msg.t).slice(0, 24)} failed:`, e); }
+    });
+    const receive = (msg: C2S) => {
       if (seat === null) {
         if (room || msg.t !== 'hello') return; // still joining, or not a hello
         if (msg.v !== PROTOCOL_VERSION) { send({ t: 'reject', reason: 'Version mismatch: refresh the page.' }); return; }
@@ -232,7 +242,7 @@ export class Lobby {
       // A console line goes with whether its sender hosts (whatever the client claimed).
       if (msg.t === 'console') { room!.onMessage(seat, { ...msg, host: !!(member && this.games.isHost(joined, member)) }); return; }
       room!.onMessage(seat, msg);
-    });
+    };
     ws.on('close', () => {
       clearInterval(heartbeat);
       closed = true;
@@ -242,6 +252,15 @@ export class Lobby {
       room = null;
       seat = null;
     });
+  }
+
+  /** Every room saved and shut down (the server stopping, or a crash: main.ts); one failing doesn't
+   *  stop the rest. Resolves when they all have. */
+  async closeAll(): Promise<void> {
+    const rooms = [...this.rooms.entries()];
+    this.rooms.clear();
+    const done = await Promise.allSettled(rooms.map(async ([, r]) => r.close()));
+    done.forEach((d, k) => { if (d.status === 'rejected') console.warn(`[server] closing ${rooms[k][0]}:`, d.reason); });
   }
 
   private reap(): void {

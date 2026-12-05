@@ -319,7 +319,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   only on change (fix 13). Load time (the perf agent's table L2–L5): generateCity plus ground, water
   and rail in a Web Worker (L2); the first frame's uploads and shadow programs warmed behind the
   veil (L3); the game chunk evaluated when idle or split (L4); three.js in a chunk of its own (L5).
-  Also: the warm menu appears 50–110 ms later since the splash work. And the menus still hitch for
+  (Closed 2026-12-04: the warm menu's 50–110 ms "regression" was the previous page's unload in the
+  measuring tool, not the game; front-load.ts now settles on about:blank.) The menus still hitch for
   260–440 ms a few times after the city appears: the unsliced pieces in render/cityScene.ts:78–97
   (StaticWorld, GameTables, Interiors, the view block) could get steps() too. (The GLBs are already Draco.)
 - **Police sweeps of the homeless camps** (idea, 2026-12-04; the user thinks it could be
@@ -342,8 +343,6 @@ item reports before-and-after numbers measured the same way. The tester checks n
   room.ts and phone.ts are over the size limit (the split pass in "Returned to the backlog").
   Once this review is complete, the integrator also code-reviews every branch sent to it for merge,
   against the same standards (see docs/TEAM.md).
-- **Failing script: persistence.ts** "legacy room gains a persistent citywide census" fails on staging
-  (Worker A, 2026-12-04; not caused by the front-menus work).
 - **Industrial wall kit in one mesh per tile** (perf agent, 2026-12-04): #325's kit parts add an
   instanced mesh per tile per kind (+245 draws at eye level). Merging them per tile would cost about 50.
   Do it after the eye-level draw distance lands, if the guard still shows a cost.
@@ -455,8 +454,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **A Bayhaven word in an engine comment** (QA, 2026-12-04, from camps-look): ai/commute.ts:56 says
   "A camp under the L"; make it "A camp (world/camps.ts)".
 - **Save capture tick on an aged room** (the perf agent, 2026-12-04, after saves-off-tick): the
-  capture (roomSaver begin, room.ts:943) is now the worst save tick, 23 ms on an 8-day room. Encode
+  capture (roomSaver begin, room.ts:943) is now the worst save tick, 23–29 ms on an 8-day room (a729a856). Encode
   the rest in slices too and copy the census in slices: about 23 → 5 ms.
+- **Saves follow-ups** (QA, 2026-12-04, from saves-off-tick): residentNow copies r.job but not r.side,
+  so a second job's change during encoding can mix moments (rare, harmless); setHabits/setOutings walk
+  all ~6,200 residents and spots(city) runs on each mid-game newcomer hire, on the tick; commitSave
+  doesn't fsync the directory after the renames (.bak covers it).
 - **The hourly hitch is now Activities and Population** (the perf agent, 2026-12-04): with saves off
   the tick, the hourly spikes are Activities (up to 128 ms) and Population (86 ms) on a fresh room.
   Needs its own profile first.
@@ -480,6 +483,77 @@ item reports before-and-after numbers measured the same way. The tester checks n
   stepping out and back in the robot doesn't text again before the 180 s refund; the 180 s in a
   vehicle starts while the robot is still far away, so a player driving to meet it may be refunded
   first (start it within 25 m instead).
+  Also (Worker A, 2026-12-04): from some spots the robot stalls short of the player (38 m off behind lot
+  buildings for 300+ s); fixed on fixes/compass-orders by a 10-minute / 3-minute-no-progress cap. Edge
+  (QA): on the tick the cap hits, a robot already within handing distance refunds instead of handing
+  over; check the handover before the give-up.
+- **Server safety net follow-ups** (QA, 2026-12-04, from server-safety-net): a player whose own
+  position becomes NaN stays stuck and the same system fails every tick (put them back at their last
+  good spot or a spawn); during the 8 s of shutting down after a crash the lobby still accepts joins
+  and can reopen a room (a `closing` flag answering "The server is restarting"); no script checks
+  that a crash really saves every game first (a server-edges case for it).
+- **Compass under the job card crowds the HUD** (tester, 2026-12-04, from compass-orders): at 375 wide
+  it crosses "LV 1", the level bar and the stars; at 800 wide it meets the bank line. At 375 the job
+  card also covers the clock and cash (probably pre-existing).
+- **Order refunds go to the bank** (tester, 2026-12-04): Swiftbox orders are paid in cash but every
+  refund lands in the bank, and leaving with an order out refunds silently (no text).
+- **Code review: Bank screen loses mouse clicks** (the integrator's review section 3, 2026-12-04, must,
+  found by reading): while the phone's Bank screen is open, draw() runs every frame and rebuilds the
+  row buttons (hud/phone.ts:243, 373-380), so clicks are lost; keys and pad work. Redraw only when
+  cash or bank changes.
+- **Code review: GPU memory grows over a session** (the integrator's review, 2026-12-04, should):
+  dropVehicle never frees the cargo-door and windscreen geometry; upper floors free only materials and
+  dispose the shared GLASS material (interiors.ts:294); plain buildings' rooms are kept forever.
+- **Code review: pack names in the client** (the integrator's review, 2026-12-04, should): about 35
+  sites, e.g. 'wrecker' in vehicleMesh.ts:336 (other universes' tow trucks get no lift fork), and
+  "Bayhaven Vehicle Impound", "Bayhaven Mobile" and "Harbor Trust" shown in every universe.
+- **Code review: client clean-ups** (the integrator's review, 2026-12-04): unguarded server ids throw
+  in the frame loop and inventory (weaponIndex); 13 copies of esc() and 12 money formatters that round
+  differently. CLAUDE.md names src/client/lobby/whatsNew.ts, now front/screens/whatsNew.ts.
+- **Zoo staff stick at the zoo's east fence** (tester, 2026-12-04, pre-existing, major): staff pin
+  against the fence near x≈946 in the keepers' yard for hours, some "Walking to work" all shift and
+  never home after it. Likely the walk heads for the lot's east street side, not the gate (874,1088);
+  route zoo staff through grounds.gate. Repeat: cheat money 900000, time 10:00, tp 939 1009, buy the zoo.
+- **Every newcomer hired at one place is the same person** (tester, 2026-12-04, pre-existing): same
+  surname, age and sex (serviceRoster.hire() uses 20+lot%30 and lot%2). Draw them from the Rng.
+- **A play link to a saved room that isn't open shows a black screen** (tester, 2026-12-04,
+  pre-existing): "No room called X." goes to the hidden #fr-error; show it on the title or reopen
+  the room as Continue does.
+- **Sellow lists homes that aren't for sale** (tester, 2026-12-04, not yet checked on staging): buying
+  home:2490 or home:2523 answers "That home isn't for sale."
+- **Dallas can't start** (the integrator's review section 4, 2026-12-04, must, also on main): Dallas
+  is in the lobby picker, but installUniverse throws "profession cabbie drives unknown vehicle taxi".
+  Fix the pack, or hide it from the picker until it works.
+- **Smarter tests** (the user, 2026-12-04; after rc-1 ships, the user's call): stop running every
+  script on every push. (1) Each test script declares the code it covers (a manifest); CI and builders
+  run only the scripts whose covered files changed. (2) The full suite runs nightly and on every
+  release candidate before main. (3) Game code uses game time, never the wall clock (12 server game
+  files read performance.now() or Date.now(), including the AI brain, foot navigation and manoeuvres),
+  plus a check that keeps it out; that ends machine-speed flakes like burnout.ts and stalker.ts.
+  (4) Split CI scripts across parallel jobs. Integrator builds 1, 2 and 4; Worker A does 3.
+  Worker A's finding (2026-12-04): population think timers use Math.random (factory.ts:16) on top of the
+  wall-clock AI budgets, so every script that depends on passers-by or traffic is nondeterministic; seed
+  them from the room's Rng as part of (3). Another load-dependent flake is still in npm test: run 47464385284 on b46cee75
+  failed, and the per-script rerun reproduced nothing, so no script is named. Annotate from the first run. Worker A's option: a test-only deterministic mode (fixed work
+  counts instead of the wall-clock budgets, think timers from w.rng), set only by scripts; the perf
+  agent should look at it. burnout.ts and stalker.ts were made deterministic on an empty street (b46cee75).
+- **Continue's pane names the owner twice** (QA, 2026-12-04): "Back into Madison Zhang's game (code
+  KACC), where Madison Zhang left off" reads better as "where you left off".
+- **Code review section 5, scripts and CI** (the integrator, 2026-12-04; docs/CODE-REVIEW.md §5, 3 must
+  / 20 should / 10 nice): (1) service-shifts.ts runs its handoff block only in Bayhaven, and CI runs only
+  redrock, so shift handoff, relief and the recovery operator's return have no CI coverage. (2) bums.ts:
+  flagsOf returns -1 for a missing row, so "he's peeing" passes even when the bum is absent. (3) smoke.ts
+  and 8 other scripts import Room before setting GRIDLOCK_DATA, so `npm run smoke` writes room-SMKE.json
+  into the real ./data (4 CI scripts read ./data the same way). Also: the check helper is copied 106 times
+  with no shared harness. Fold into Smarter tests.
+- **What's new detail can't be scrolled with a controller** (Worker A, 2026-12-04): fixes/rc1-front made the
+  detail pane scroll with the mouse wheel only; a pad player can't reach long entries' last lines.
+- **Hospital ambulance parks across the front door** (tester, 2026-12-04): a player who respawns inside and
+  waits for a Swiftbox order may get a refund because the robot can't get in.
+- **"No room for the burger meal." repeats every 6 s at the respawn spot** (tester, 2026-12-04): 10 times
+  in a row; not looked into.
+- **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
+  cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
@@ -500,7 +574,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
   "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
   keydown and blur. Check input.isConnected before remove().
-- **Rejoining hands out the starter kit again** (tester, 2026-12-04, pre-existing; sprint 2,
+- **Rejoining hands out the starter kit again** (tester, 2026-12-04, pre-existing; confirmed again on
+  the safety-net branch: every join adds 60 pistol rounds, 645 → 705 → 765 → 825, and the save keeps
+  them; equipStart runs on every join (room.ts:370); sprint 2,
   high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
   keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
   profiles or to players with no sidearm.
@@ -559,9 +635,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - City stats checks: 6 buildings with no street front, and the dead end at 639,1499.
   - Failing checks (semi-recovery and stolen-vehicles were fixed in changelog 319). CI on staging
     6e936068 (run 47452766680) found six that fail. They are out of `npm test` until fixed, so CI
-    stays green; put each one back in package.json's `test` list in the change that fixes it:
-    - scripts/persistence.ts: an `assert.deepStrictEqual` fails (a reloaded save doesn't match
-      what was saved). Check it together with the corrupt-save fix in perf/saves-off-tick.
+    stays green; put each one back in package.json's `test` list in the change that fixes it.
+    (persistence.ts was fixed by perf/saves-off-tick, changelog 333, and is back in `npm test`.)
+    - scripts/burnout.ts and scripts/stalker.ts: deterministic now (5234ee4c); left out of
+      every-push CI by the user's call; they join the AI set when the smarter-tests plan lands.
+      (They had failed CI on b82570cb because of the random population: Math.random think timers
+      and wall-clock AI budgets. They now run on an empty street.)
     - `scripts/universe.ts redrock shop-staff`: an `assert.strictEqual` expects 394, so the
       western's shop staff count or a hard-coded place id no longer matches its city.
     - scripts/heavy-tow.ts "inside of turn": the loaded bus swings into the queued sedan and the
@@ -739,8 +818,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
     responsibility, at a quiet time when no feature branch is touching them.
   - Nouns and verbs (QA/QC): the phone's protocol message type is the pack's app name, 'sellow'
     (hud/phone.ts, server/room.ts, protocol.ts). Rename it to a generic engine name such as 'listings'.
-  - Failing check scripts found on plain staging: scripts/persistence.ts ("legacy room gains a
-    persistent citywide census", zoo staff addresses) and scripts/rovers.ts ("it stops to talk").
+  - Failing check script found on plain staging: scripts/rovers.ts ("it stops to talk").
+    (persistence.ts was fixed in changelog 333.)
 
 - **Health conditions for every resident** (asked 2026-12-04; roadmap, not started). The user's
   idea: residents can be diagnosed with mental disorders and physical ailments, such as mild

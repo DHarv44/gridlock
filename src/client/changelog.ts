@@ -8,6 +8,16 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-04', title: 'Smoother streets', items: [
     'Street lamps, trash cans and fire hydrants are lighter to draw, and the game no longer draws the ones across town you can\'t see. The frame rate should be steadier, most of all on laptops.',
   ] },
+  { id: 334, date: '2026-12-04', title: 'A steadier server', items: [
+    'The server no longer goes down on a bad message or a bad web address. It skips it and carries on.',
+    'A fault in one part of a game no longer ends the whole game. That part is skipped and everyone keeps playing.',
+    'If the server ever does have to restart, it saves every game first.',
+  ] },
+  { id: 333, date: '2026-12-04', title: 'No more hiccup on the hour', items: [
+    'The game used to stall for a moment every in-game hour, and again every half minute, while the server saved the city. It saves in the background now.',
+    'It also saves every game when the server shuts down.',
+    'A damaged save no longer wipes the city: the game opens from the last good save instead, and keeps the damaged one.',
+  ] },
   { id: 332, date: '2026-12-04', title: 'Tents and burn barrels under the L', items: [
     'The camps under the L look lived in now. Behind each person\'s spot there\'s a tent, a tarp over a shopping cart, a cardboard or pallet shelter, or just a mattress, with bags, crates and loaded carts in between and bottles lying about.',
     'Tents, carts and shelters are solid, so you have to walk around them. The middle of the alley stays clear.',
@@ -973,7 +983,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'A forklift is parked out of the way, and oil stains mark warehouse and workshop floors.',
   ] },
   { id: 138, date: '2026-12-04', title: 'Nightclubs light up', items: [
-    'Club dance floors are lit glass tiles that change on the beat: flashing checcurboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
+    'Club dance floors are lit glass tiles that change on the beat: flashing checkerboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
     'Colored spotlights roam the floor, and the DJ works decks in a booth facing the dancers.',
     'The wall behind the club bar is lined with bottles.',
   ] },

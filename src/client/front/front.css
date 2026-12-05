@@ -117,6 +117,7 @@ body.fr-title .fr-col { bottom: calc(var(--news-h, 0px) + 76px); }
   .fr-news, .fr-who { bottom: 36px; }
   body.fr-title .fr-col { top: 144px; bottom: calc(var(--news-h, 0px) + 56px); }
   body.fr-title .fr-col .fr-row { padding-top: 6px; padding-bottom: 6px; }
+  body .fr-detail { bottom: calc(36px + var(--who-h) + 16px); }
 }
 @keyframes fr-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
@@ -175,8 +176,12 @@ body.fr-title .fr-col { bottom: calc(var(--news-h, 0px) + 76px); }
 .fr-col.in .fr-row, .fr-col.in .fr-group { animation: fr-in 0.4s cubic-bezier(0.2,0.8,0.2,1) both; animation-delay: calc(var(--i, 0) * 32ms + 40ms); }
 @keyframes fr-in { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 
-/* The panel on the focused row, top right: smoked glass, an accent edge, one corner cut. */
-.fr-detail { position: absolute; right: 56px; top: 44px; width: min(380px, 28vw); pointer-events: none; }
+/* The panel on the focused row, top right: smoked glass, an accent edge, one corner cut. It stops
+   above the character card (52px up, about 116px tall; 36px up in short windows, above), and a long
+   one (a What's new entry) scrolls with the wheel past that. */
+.fr-detail { --who-h: 116px; position: absolute; right: 56px; top: 44px; bottom: calc(52px + var(--who-h) + 16px); width: min(380px, 28vw);
+  display: flex; flex-direction: column; pointer-events: none; }
+.fr-detail .fr-card { min-height: 0; overflow-y: auto; scrollbar-width: thin; pointer-events: auto; }
 .fr-detail.in { animation: fr-side 0.32s cubic-bezier(0.2,0.8,0.2,1) both; }
 @keyframes fr-side { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 .fr-card { position: relative; padding: 20px 24px 22px 26px;
