@@ -17,28 +17,17 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 1. compass-orders death fix (carry-over; READY, then the tester re-checks the death case;
-  it ships to main as the rc-1 patch). 2. Test-only deterministic mode (Medium): a flag set only by
-  scripts that turns the AI's wall-clock budgets (brain.ts:41/87/104, footNavigation.ts:146,
-  junctionPass.ts:150, manoeuvres.ts:307/1485, wreckerManoeuvre.ts:170, residentPool.ts:64/399) into
-  fixed work counts and draws the think timer (factory.ts:16) from w.rng. Production tick time unchanged.
-  Then burnout.ts and stalker.ts run with passers-by again and rejoin npm test.
-- **Worker B:** 1. fixes/payphone-meet (Small): callers offer only job kinds they have briefs for; coop.ts walks every kind. 2. Reset fixes from the tester. Built reset-a-character (Large, feature/reset-character). The user decided: places in others' games
-  go back on the market with no refund; dead or jailed characters can't reset; One Life / Jail Time
-  rules carry over; the safe deposit box goes. The coordinator decided: the games list clears, play time
-  stays, and callers introduce themselves again.
-- **Artist:** 1. Finish perf/street-props (212beb8f): the swapped control run, merge staging, the draw
-  guard, READY.
-- **Tester:** 1. Swiftbox follow-ups when Worker A is READY.
-- **QA:** reset-character CODE OK. Stand by for the next item. 2. Staging look at the source link + every-update
-  list once merged. 3. Sprint 2 items as they come.
-- **Performance:** 1. The street-props A/B when the artist sends READY. 2. Server guard on
-  feature/deterministic-ai ea5a1ced vs staging (tick time unchanged).
-- **Integrator:** 1. compass-orders on MERGE (PROTOCOL 50). 2. Smarter tests, parts 1, 2 and 4: each
-  script declares what it covers and CI runs only those; the full suite nightly and on every release
-  candidate; parallel CI jobs; annotate failures from the first run. Also fix scripts that write into
-  the real ./data (smoke.ts and 8 others import Room before setting GRIDLOCK_DATA). 3. Merges come first.
-  The coordinator pushes main.
+- **Worker A:** 1. fixes/swiftbox-followups: a robot stuck at a crowded scene replans; a paid order that
+  doesn't fit is never dropped (and the 6 s message repeat stops). READY to the coordinator.
+- **Worker B:** 1. fixes/hold-rows (Small): pointer events and real elapsed time for held rows (Start over,
+  Delete); Start over's line "Hold to start over: …"; American wording in business.ts:182 and faceTalk.ts:80.
+- **Artist:** sprint 2 work done (#337). Stand by.
+- **Tester:** 1. Swiftbox follow-ups when Worker A is READY. 2. Short rc-2 smoke on staging after the last
+  merges (Start over on a real hold, a payphone job, street props by night). Play holds in a visible window.
+- **QA:** rc-2 PASS on f71205b5. 1. Short look at the Swiftbox follow-ups and hold-rows when merged.
+- **Performance:** rc-2 guards PASS on f71205b5. Stand by.
+- **Integrator:** 1. Merges on MERGE: swiftbox-followups, hold-rows. 2. Tag rc-2 on the coordinator's go.
+  The coordinator pushes main, once, when the sprint is finished.
 
 ## Sprint 2 (started 2026-12-04)
 
@@ -57,7 +46,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Source-code link and full changelog history in the menus | The user's asks | Worker B | On main as #335 (99ad91fd). QA must-fix: choosing an update below an open one leaves the highlight on the wrong row (whatsNew.ts:31). Highlight fix on staging (f72afa53, folded into #335); goes to main with the next push |
 | Reset a character's progress | The user's ask; the user chose sprint 2 | Worker B | On staging as #338 (d77c81c4). Follow-up: on a phone, the row must say it can't be undone |
 | Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | On staging as #337 (ec79f322); QA STAGING OK |
-| rc-2 to main | Milestone 2 | Coordinator | No main push until the sprint is finished (the user's call). Left: Swiftbox follow-ups, payphone-meet merge, the reset's phone line |
+| rc-2 to main | Milestone 2 | Coordinator | No main push until the sprint is finished (the user's call). Perf PASS and QA PASS on staging f71205b5. Left: Swiftbox follow-ups, hold-rows, the tester's short smoke |
 
 ## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)
 
