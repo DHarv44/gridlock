@@ -2,8 +2,8 @@
 // shuffleboard: shuffleTable.ts): the table on its own canvas (poolCanvas.ts), the moves along the
 // foot. Before you sit: the stake and the game (eight-ball or nine-ball). Sat on your own: take on one
 // of the regulars, or wait for another player to walk up and challenge you. Playing: aim and power for
-// a shot (english on the cue ball's face on the table), a push out after the nine-ball break. Won or
-// lost: again, or leave.
+// a shot (english on the cue ball's face on the table), a push out after the nine-ball break; step
+// away and back (barAway.ts). Won or lost: again, or leave.
 import { POOL_KINDS, POOL_RULES } from '../../shared/games/poolGames';
 import { TABLES } from '../../shared/packs';
 import type { YouState } from '../../shared/protocol';
@@ -13,6 +13,7 @@ import { dartsBar, dartsJoin } from './dartsTable';
 import { myShot, myTurn, POOL_FELT, poolIdle, poolSync, poolUi, replaying, shoot } from './poolCanvas';
 import { money as $, type TableSend } from './tableFelt';
 import { shuffleBar, shuffleJoin } from './shuffleTable';
+import { awayScreen, stepAwayText, turnClock } from './barAway';
 
 export const isBarGame = (game: string) => game === 'pool' || game === 'darts' || game === 'shuffleboard';
 export const barStakes = (spot: TableSpot) => { const [lo, hi] = TABLES[spot.spec].stakes; return `${$(lo)} to ${$(hi)} a game`; };
@@ -47,7 +48,7 @@ export function barScreen(i: ScreenIn): TableScreen {
     title: i.title, sub: `${b.variant ? `${b.variant} · ` : ''}${$(b.stake)} a side${b.pot ? ` · pot ${$(b.pot)}` : ''}`, money: cashLine(you), cash: you.cash,
     log: replaying() ? v.log.slice(0, -1) : v.log,
     felt: POOL_FELT,
-    ...(!b.waiting && !b.over && b.pot ? { leaveWarn: `Walking away forfeits the ${$(b.pot)} pot` } : {}),
+    ...stepAwayText(b), ...turnClock(b),
   };
   const can = you.cash + you.bank;
   if (b.waiting) {
@@ -60,7 +61,9 @@ export function barScreen(i: ScreenIn): TableScreen {
     return { ...base, groups: [], primary: { text: said ? `Waiting on ${b.names[1 - b.you]}` : 'Rematch', price: $(b.stake), off: said || can < b.stake, act: again, key: 'Enter' } };
   }
   poolUi.again = false;
-  const theirs = { text: b.busy ? '…' : `${b.names[b.turn]}'s shot`, off: true, act: () => {} };
+  const away = awayScreen(base, b, send);
+  if (away) return away;
+  const theirs ={ text: b.busy ? '…' : `${b.names[b.turn]}'s shot`, off: true, act: () => {} };
   // After the other side's push out: take the table as it lies, or hand it back.
   if (myTurn() && v.pool?.push === 'choose') {
     return { ...base, groups: [{ name: 'Push out', chips: true, btns: [{ text: 'Hand it back', act: () => send({ op: 'take', n: 0 }) }] }],

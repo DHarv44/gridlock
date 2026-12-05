@@ -8,10 +8,11 @@ import { heightAt } from '../../shared/world/ways';
 import type { RailwayView } from '../render/railway';
 import { buildCityScene, type CityScene } from '../render/cityScene';
 import { joinScreen, tableScreen, type TableSend } from '../hud/cardTable';
+import { barSeen } from '../hud/barAway';
 import { TableRoom } from '../hud/tableRoom';
 import { autoAct } from '../hud/pokerTable';
 import { knownVenues } from '../hud/cardMarks';
-import { type CardVenue, cardVenues } from '../../shared/world/tables';
+import { type CardVenue, cardVenues, type TableSpot } from '../../shared/world/tables';
 import { Radio } from '../audio/radio';
 import { Snotify } from '../audio/snotify';
 import { SnotifyApp } from '../hud/snotify';
@@ -435,8 +436,10 @@ export class Game {
   private railway: RailwayView;
   private photos: ListingPhotos;
   private buildingUniforms: { uNight: { value: number } };
-  /** The table you're sat at, as the server shows it; friends whose number you have. */
-  private tableView: TableView | null = null;
+  /** The tables you're at, as the server shows them, by table (a seat held at a bar game while you
+   *  play cards is two); the one the open table screen shows; friends whose number you have. */
+  private tableViews = new Map<number, TableView>();
+  private shownTable = -1;
   private friends = new Set<string>();
   /** Gangs whose back-room game you've been asked to; the card games on the maps. */
   private gangGames = new Set<string>();
@@ -476,10 +479,13 @@ export class Game {
   private openTable(id: number): void {
     const spot = this.map.city.tables[id];
     if (!spot || !this.you || this.tables.isOpen) return;
-    const send: TableSend = (m) => this.conn.send({ t: 'table', ...m });
+    // Every message names its table: a seat held at a bar game while you play cards, the server
+    // tells the two apart by it (systems/barGames.ts wants()).
+    const send: TableSend = (m) => this.conn.send({ t: 'table', table: id, ...m });
     this.input.enabled = false;
     this.input.release();
     this.tableSeated = false;
+    this.shownTable = -1;
     // A jukebox: no seat, just its screen; pick songs and pay.
     if (TABLES[spot.spec].game === 'jukebox') {
       this.tables.open({ screen: (a) => jukeboxScreen(spot, this.you!, this.players.find((p) => p.id === this.myId)?.name ?? '', this.ownsBarOf(spot), send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
@@ -498,13 +504,21 @@ export class Game {
     this.tables.open({
       // Seated at this table, or (a bar's pool table being busy) put on another in the same room.
       screen: (a) => {
-        const at = this.tableView ? this.map.city.tables[this.tableView.id] : undefined;
-        return at && (at === spot || (at.interior !== undefined && at.interior === spot.interior))
-          ? tableScreen(at, this.tableView!, this.you!, send, a)
-          : joinScreen(spot, this.you!, (k) => this.friends.has(k), send);
+        const v = this.viewAt(spot), at = v && this.map.city.tables[v.id];
+        this.shownTable = v?.id ?? -1;
+        return v && at ? tableScreen(at, v, this.you!, send, a) : joinScreen(spot, this.you!, (k) => this.friends.has(k), send);
       },
-      leave: () => { if (this.tableView) send({ op: 'leave' }); },
+      leave: () => { if (this.viewAt(spot)) send({ op: 'leave' }); },
       close: () => { this.input.enabled = true; this.tableSeated = false; },
+    });
+  }
+  /** Your view at this table, or (a bar's pool table being busy) at another of the same game in the
+   *  same room, where you were put. */
+  private viewAt(spot: TableSpot): TableView | undefined {
+    const game = TABLES[spot.spec].game;
+    return this.tableViews.get(spot.id) ?? [...this.tableViews.values()].find((v) => {
+      const at = this.map.city.tables[v.id];
+      return at && at.interior !== undefined && at.interior === spot.interior && TABLES[at.spec].game === game;
     });
   }
   private tables = new TableRoom();
@@ -690,11 +704,17 @@ export class Game {
         arcadeInput(m.table, m.seat, m.n, m.s, m.gone);
         break;
       case 'table':
-        this.tableView = m.v;
+        if (m.v) this.tableViews.set(m.v.id, m.v);
+        else if (m.id !== undefined) this.tableViews.delete(m.id);
+        else this.tableViews.clear();
+        if (m.v?.bar) barSeen(m.v.bar); // (its turn clock counts down from now)
+        if (m.v?.clock !== undefined) barSeen(m.v); // (a card table's while you're away)
         if (m.v) this.tableSeated = true;
-        else if (this.tableSeated && this.tables.isOpen) this.tables.leave(false); // thrown out, or shot
+        // Put out of the table on screen (thrown out, or shot): it closes. Another table going (a held
+        // bar seat forfeit while you're at the jukebox) leaves the screen you're at alone.
+        else if (this.tableSeated && this.tables.isOpen && (m.id === undefined || m.id === this.shownTable)) this.tables.leave(false);
         // Poker: what you ticked to do when it came round to you (hud/pokerTable.ts).
-        if (m.v) autoAct(m.v, (msg) => this.conn.send({ t: 'table', ...msg }));
+        if (m.v) { const id = m.v.id; autoAct(m.v, (msg) => this.conn.send({ t: 'table', table: id, ...msg })); }
         this.tables.refresh();
         break;
       case 'friends':
