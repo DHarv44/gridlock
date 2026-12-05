@@ -4,7 +4,9 @@
 // app; the app told while it's out; robbed on the way and you're texted and refunded, but not when
 // you broke it open yourself; in a car it asks you out, then gives up and refunds you; killed or
 // busted with one out, it's still yours when you're back (the robot kept, however far off you come
-// back); one that can't get to you gives up and refunds you; leaving the game with one out refunds
+// back); one that can't get to you gives up and refunds you; your pockets too full, it's never
+// dropped: it says so once and waits, hands it over once there's room, or gives up and refunds you;
+// standing on something there's no room for, you're told once; leaving the game with one out refunds
 // you before you're saved.
 // `npx tsx scripts/rover-orders.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -15,13 +17,13 @@ process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
 const { ITEMS, itemIndex, PEDS, RULES, SERVICES, VEHICLES, ZONES } = await import('../src/shared/packs');
-const { Mode } = await import('../src/shared/protocol');
+const { Mode, PK } = await import('../src/shared/protocol');
 const { seatPed, spawnPed, spawnVehicle, unseatPed } = await import('../src/server/game/factory');
 const { orderRover } = await import('../src/server/game/systems/roverOrders');
 const { roverCargo } = await import('../src/server/game/systems/rovers');
 const { damagePed, killPed } = await import('../src/server/game/combat/damage');
 const { bust } = await import('../src/server/game/systems/players');
-const { saveGear } = await import('../src/server/game/items/gearSave');
+const { carried, everything, isBought, stowItem } = await import('../src/server/game/items/gear');
 const { setTask } = await import('../src/server/game/ai/tasks');
 
 let failures = 0;
@@ -42,10 +44,15 @@ me.body.x = (block.rect.x0 + block.rect.x1) / 2; me.body.y = block.rect.y0 + 1;
 /** Your ped as it is now (a death or a bust gives you a new one). */
 const self = () => w.peds.get(pl.pid) ?? me;
 const tick = (s: number) => { for (let k = 0; k < s * 30; k++) { pl.queue.push([0, 0, 0, 0, 0, self().aim, 0, -1]); room.tick(); } };
-/** The item in your pockets (bought), or lying at your feet (pockets full). */
-const has = (id: string) => (JSON.stringify(saveGear(pl.gear)).match(new RegExp(`"i":"${id}"[^}]*"b":1`, 'g')) ?? []).length
-  + [...w.pickups.values()].filter((k) => ITEMS[k.weapon]?.id === id && Math.hypot(k.x - self().body.x, k.y - self().body.y) < 4).length;
+/** How many of the item you've got on you, bought. */
+const has = (id: string) => { let n = 0; for (const { t } of everything(pl.gear)) if (!('h' in t) && ITEMS[t.i].id === id && isBought(t)) n += t.n; return n; };
+/** How many of it lie near your feet. */
+const dropped = (id: string) => [...w.pickups.values()].filter((k) => ITEMS[k.weapon]?.id === id && Math.hypot(k.x - self().body.x, k.y - self().body.y) < 6).length;
 tick(3);
+// A day pack on your back: a meal doesn't fit in bare pockets (that case comes later). It holds a
+// meal for each case up to then.
+stowItem(carried(pl.gear), itemIndex('daypack'), 1, { gear: pl.gear });
+const pack = pl.gear.slots.backpack;
 
 pl.cash = 200; pl.bank = 0;
 const item = shop.items[0], price = ITEMS[itemIndex(item)].price! + shop.fee;
@@ -173,6 +180,45 @@ if (stuck) {
   check(s >= 175 && s <= 200 && pl.cash + pl.bank === 200 && texted('refunded') && !stuck.persistent,
     `a robot that can't reach you gives up and you're refunded (${s} s, $${pl.cash + pl.bank})`);
 } else check(false, 'a robot on its way that can\'t reach you');
+
+// Your pockets too full for it: it's never dropped. It says so once and stays with you, and hands
+// it over once you've made room; or, if you don't, gives up and refunds you.
+const roomTexts = () => sent.filter((m) => m.includes('"t":"text"') && m.includes('Make some room')).length;
+for (const room of [true, false]) {
+  delete pl.gear.slots.backpack;
+  const robot = another();
+  const held = has(item);
+  let s = 0;
+  for (; s < 30 && roomTexts() === 0; s++) { if (robot) { self().body.x = robot.body.x + 1; self().body.y = robot.body.y; } tick(1); }
+  for (let k = 0; k < 20; k++, s++) tick(1);
+  check(roomTexts() === 1 && !told('') && dropped(item) === 0 && has(item) === held,
+    `pockets too full: it says so once, keeps it and waits with you (${roomTexts()} text(s) in ${s} s, ${dropped(item)} dropped)`);
+  if (room) {
+    // (A fresh pack on: the first one's full of earlier orders.)
+    stowItem(carried(pl.gear), itemIndex('daypack'), 1, { gear: pl.gear });
+    for (let k = 0; k < 10 && !told(''); k++) tick(1);
+    check(has(item) === held + 1 && !texted('refunded'), '...and once you\'ve made room, it hands it over');
+  } else {
+    pl.cash = 0; pl.bank = 0;
+    for (; s < 200 && !told(''); s++) tick(1);
+    check(s >= 85 && s <= 120 && pl.bank === price && texted('no room on you') && dropped(item) === 0 && has(item) === held && !!robot && !robot.persistent,
+      `...or, with no room made, it gives up and you're refunded ($${pl.bank} in ${s} s)`);
+  }
+}
+pl.gear.slots.backpack = pack;
+
+// Standing on something there's no room for: told once, not over and over.
+{
+  delete pl.gear.slots.backpack;
+  const id = w.id();
+  w.pickups.set(id, { id, kind: 'pickup', type: PK.item, x: self().body.x, y: self().body.y, value: 1, weapon: itemIndex(item), life: 240 });
+  const before = sent.filter((m) => m.includes('No room for the')).length;
+  tick(20);
+  const said = sent.filter((m) => m.includes('No room for the')).length - before;
+  check(said === 1, `standing on a ${item} there's no room for: told once in 20 s (${said})`);
+  w.pickups.delete(id);
+  pl.gear.slots.backpack = pack;
+}
 
 // Leaving the game with an order out: refunded before you're saved.
 const fifth = another();

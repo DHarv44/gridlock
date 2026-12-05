@@ -330,9 +330,13 @@ export interface RoverPersona {
  *  the app's name, the `items` (item ids) on it at their price plus a delivery `fee`, and the texts
  *  the firm sends: `placed` ({item}, {robot}), `lost` ({item}: it couldn't be delivered, refunded),
  *  `opened` ({item}: you broke the robot's lid yourself, so it's yours, no refund), `stepOut`
- *  ({robot}: it's caught up but you're in a vehicle) and `waited` ({item}: you stayed in one too long,
- *  refunded). */
-export interface RoverShop { app: string; items: string[]; fee: number; placed: string; lost: string; opened: string; stepOut: string; waited: string }
+ *  ({robot}: it's caught up but you're in a vehicle), `waited` ({item}: you stayed in one too long,
+ *  refunded), `makeRoom` ({robot}, {item}: it's with you but your pockets are too full for it) and
+ *  `full` ({item}: you didn't make room in time, refunded). */
+export interface RoverShop {
+  app: string; items: string[]; fee: number; placed: string; lost: string; opened: string; stepOut: string; waited: string;
+  makeRoom: string; full: string;
+}
 
 /** How a sidewalk robot treats a player once it's awake, by the player's robot kill count. */
 export type RoverAttitude = 'friendly' | 'wary' | 'hostile' | 'fleeing';

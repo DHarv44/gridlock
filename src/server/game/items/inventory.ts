@@ -36,7 +36,9 @@ export class Inventory {
   private sent = new Map<number, string>();
   private nextLook = 0;
   private nextStreet = 0;
-  private fullT = new Map<number, number>();
+  /** Each player's pickups underfoot they've been told there's no room for (told once while they
+   *  stay on it). */
+  private toldFull = new Map<number, Set<number>>();
 
   constructor(private w: World, saved?: ConstructorParameters<typeof Stashes>[1]) {
     this.stashes = new Stashes(w, saved);
@@ -149,7 +151,7 @@ export class Inventory {
     pl.sendRaw(json);
   }
 
-  forget(pl: Player): void { this.sent.delete(pl.id); this.fullT.delete(pl.id); }
+  forget(pl: Player): void { this.sent.delete(pl.id); this.toldFull.delete(pl.id); }
 
   update(): void {
     const w = this.w;
@@ -170,13 +172,16 @@ export class Inventory {
     const w = this.w;
     for (const pl of w.players.values()) {
       const p = this.ped(pl);
-      if (!p || p.vehicle) continue;
+      if (!p || p.vehicle) { this.toldFull.delete(pl.id); continue; }
+      const told = this.toldFull.get(pl.id), still = new Set<number>();
       for (const pk of w.pickups.values()) {
         if (pk.type !== PK.item || Math.abs(pk.x - p.body.x) > 1.4 || Math.abs(pk.y - p.body.y) > 1.4) continue;
         const inside = pk.inside && ITEMS[pk.weapon].container ? this.unpack(pk) : undefined;
         const got = stowItem(carried(pl.gear), pk.weapon, pk.value, { vin: pk.vin, gear: pl.gear, inside });
         if (!got) {
-          if (w.time >= (this.fullT.get(pl.id) ?? 0)) { this.fullT.set(pl.id, w.time + 6); w.notify('warn', `No room for the ${ITEMS[pk.weapon].name.toLowerCase()}.`, pl); }
+          // Said once while you stand on it, not over and over.
+          if (!told?.has(pk.id)) w.notify('warn', `No room for the ${ITEMS[pk.weapon].name.toLowerCase()}.`, pl);
+          still.add(pk.id);
           continue;
         }
         w.notify('info', `Picked up ${ITEMS[pk.weapon].name}${got > 1 ? ' ×' + got : ''}`, pl);
@@ -184,6 +189,7 @@ export class Inventory {
         if (pk.value <= 0) w.pickups.delete(pk.id);
         this.changed(pl);
       }
+      if (still.size) this.toldFull.set(pl.id, still); else this.toldFull.delete(pl.id);
     }
   }
 
