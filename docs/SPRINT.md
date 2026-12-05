@@ -33,10 +33,13 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
   odd angles and spacing, uneven clusters, clutter between). 2. fixes/traffic-popin (Medium): cars spawn sooner
   and further out so fast drivers don't see them appear beside or behind; check the server's spawn ring and
   the client's vehicle draw distance. 3. feature/tank-seats (Small): a tank seats six (driver plus five), riders shown, out by the hatches. 4. feature/radio-default (Small, from Worker A): a setting for the station a car plays when you get in, Off included.
+- **Worker C (new, the on-foot combat pass; the user chose all four slices for sprint 3):** 1. fixes/molotov-fire
+  (Small): one fire hit per person per pulse, armor takes part, an on-fire cue. 2. feature/grenades (C2, Medium):
+  choose the distance, arc and landing preview, 35-45 degree launch, less wall bounce, friction, thrown from the hand,
+  a real explosion, walls block blasts, cooking, HUD count. 3. feature/combat-feel (C1, Medium). 4. feature/fp-weapon
+  (C3, Medium, blocky boxes). 5. feature/combat-ai (C4, Medium). Details in PLAN.md O "On-foot combat pass".
 - **Tester:** plays each item when its builder is READY (Medium items in parallel with QA's code read).
-  NEXT, the user's ask: an on-foot combat assessment pass in the chase and first-person views, grenades in depth;
-  a ranked list of problems and fixes to the coordinator.
-  Play holds in a visible window.
+  Combat assessment done (handed to Worker C). Play holds in a visible window.
 - **QA:** code reads for the Medium items; a short look on staging for each Small item after merge.
 - **Performance:** guard fixes/traffic-popin and feature/find-players (draw cost) when READY. Otherwise stand by.
 - **Integrator:** fixes/phone-cursor first, the moment it is READY (patch to main). Merges on MERGE; tags rc-3 on the coordinator's go. The coordinator pushes main once,
@@ -62,7 +65,7 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Plan approved with the user's decisions; building |
 | Default radio station setting (Off included) | The user put it in this sprint | Artist | Queued after tank seats (moved from Worker A to balance load) |
 | Tanks seat six | The user put it in this sprint | Artist | Queued after traffic pop-in |
-| On-foot combat pass, chase and first person (grenades too) | The user asked for it now | Tester (assessment), then a worker | Tester assessing |
+| On-foot combat pass, chase and first person (grenades too) | The user asked for it now; all four slices | Worker C | Assessment done; Worker C starts with the molotov bug, then grenades, feel, first-person gun, fights |
 | Zoom in and out in the chase view | The user put it in this sprint | Worker A | Queued after the bar games fixes |
 | First-person field of view slider and mouse sensitivity settings | The user put them in this sprint | Worker A | Queued after chase-zoom |
 | Track a Swifty delivery on the map (robot + dotted route) | The user put it in this sprint | Worker B | Queued after revive |
