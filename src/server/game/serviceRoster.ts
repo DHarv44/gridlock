@@ -6,6 +6,7 @@ import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours'
 import { heavyImpound, impound } from '../../shared/world/impound';
 import { harbourCrew } from '../../shared/world/harbourCrew';
 import { assignFamilyNames } from './familyNames';
+import { setHabits } from './habits';
 import { canWork, scheduledLot, shiftsClash, type Census, type Job, type Resident } from './census';
 import type { Ped } from './entities';
 import { footDestination } from './ai/commute';
@@ -134,15 +135,23 @@ export class ServiceRoster {
       this.add(heavy.lot, 'heavy', 'Heavy wrecker operator', civilian);
       this.add(heavy.lot, 'tractor', 'Yard tractor operator', civilian);
     }
+    this.countJobs();
+    this.assignBeats();
+  }
+
+  /** Each workplace's address counts the jobs there (at least as many as are held: `lots`, or
+   *  everywhere), so a post made since (addPost) is in it as it will be when the room's reloaded. */
+  private countJobs(lots?: ReadonlySet<number>) {
     const counts = new Map<number, number>();
-    for (const r of census.residents) for (const job of [r.job, r.side]) if (job && !r.deceased) counts.set(job.lot, (counts.get(job.lot) ?? 0) + 1);
-    const addresses = new Map(census.addresses.map(a => [a.lot, a]));
+    for (const r of this.census.residents) for (const job of [r.job, r.side]) {
+      if (job && !r.deceased && (!lots || lots.has(job.lot))) counts.set(job.lot, (counts.get(job.lot) ?? 0) + 1);
+    }
+    const addresses = new Map(this.census.addresses.map(a => [a.lot, a]));
     for (const [lot, employed] of counts) {
       const address = addresses.get(lot);
       if (address) address.jobs = Math.max(address.jobs, employed);
-      else census.addresses.push({lot, homes: 0, jobs: employed});
+      else this.census.addresses.push({lot, homes: 0, jobs: employed});
     }
-    this.assignBeats();
   }
 
   /** A trade's post (ServiceSpec.staff, PremisesSpec.staff): dressed, titled and on shift as the
@@ -174,7 +183,7 @@ export class ServiceRoster {
     const had = this.posts.get(lot + '/' + key);
     if (had) return had;
     this.spread = spread;
-    try { return this.add(lot, key, spec.title, spec.arch, second, starts, profession); } finally { this.spread = undefined; }
+    try { return this.add(lot, key, spec.title, spec.arch, second, starts, profession); } finally { this.spread = undefined; this.countJobs(new Set([lot])); }
   }
 
   /** A post done away with: whoever's on duty there goes home, and its holders lose the job (out
@@ -270,7 +279,9 @@ export class ServiceRoster {
       h.means = Math.max(h.means ?? 0, trade.means);
     }
     r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
-    this.pool?.indexHire(r, post.lot);
+    // Someone new to town: their haunts and outings, as everyone's (and as a reload would give them).
+    if (nearest < 0) setHabits(this.w.city, this.census);
+    this.pool?.indexHire(r, post.lot, nearest < 0);
     return r;
   }
 

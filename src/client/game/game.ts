@@ -104,6 +104,7 @@ import { syncMarket } from './marketState';
 import { setOwned } from './ownedState';
 import { setTackRoom } from './tackState';
 import { worksSteam } from '../render/worksSteam';
+import { CampFires } from '../render/campView';
 import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
 import { SeatPrompt } from './seats';
@@ -142,6 +143,7 @@ export class Game {
   private gulls: Gulls;
   private view: WorldView;
   private fx: Effects;
+  private campFires: CampFires;
   private input: Input;
   private touch: TouchControls;
   private touchLabel: string | null = null;
@@ -257,6 +259,7 @@ export class Game {
     this.gulls = cs.gulls;
     const meshes = cs.meshes;
     this.fx = new Effects(this.stage.scene, this.stage.flash);
+    this.campFires = new CampFires(this.stage.scene, city);
     this.railway = cs.railway;
     this.water = cs.water;
     this.jetBridges = cs.jetBridges;
@@ -870,13 +873,15 @@ export class Game {
     this.interiors.putGlows(this.fx.glow, lit);
     this.placed.show(this.interiors.openIndex);
     this.placed.putGlows(this.fx.glow);
+    // The camps' burn barrels, alight from dusk (render/campView.ts).
+    this.campFires.update(this.fx, this.fx.glow, disp ?? { x: this.cam.x, y: this.cam.y }, night, dt);
     this.view.carTags = this.carTags();
     this.view.myAim = this.input.scoped;
     this.view.sync(this.store, dt, own, this.tags(), lit, vr);
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
     this.fx.update(dt);
-    this.furniture.update(dt);
+    this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);

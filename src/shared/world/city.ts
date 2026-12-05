@@ -19,6 +19,7 @@ import { floorOf, LEVEL_BAND } from './levels';
 import { PlaceBuilder } from './placegen';
 import { genGraph, genLayout } from './roadgen';
 import { buildRailway } from './railgen';
+import { placeCamps } from './camps';
 import { placeTables } from './tables';
 import { buildTerrain, clearLand } from './terrainGen';
 import { groundOf } from './terrain';
@@ -129,6 +130,9 @@ export function generateCity(seed: number): City {
   city.beaches = placeBeaches(city, (x, y) => map.zoneAt(x, y));
   city.obstacles.push(...groynes(city), ...harbourObstacles(city, seed), ...stallObstacles(city));
   city.trees = city.trees.filter(tree => !map.shore.walks.some(w => rectContains(w, tree.x, tree.y, 0.5)));
+  // Homeless camps under the L (world/camps.ts): lots of their own, after every block's.
+  const camps = placeCamps(city, (x, y) => map.zoneAt(x, y), (x, y) => map.blockAt(x, y), (x, y) => map.isWater(x, y));
+  if (camps.length) city.camps = camps;
   // The ground's height in open country (world/terrain.ts), when the universe has hills: nothing
   // left standing on a cliff face or in a river.
   const terrain = buildTerrain(city, map);

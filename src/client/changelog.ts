@@ -10,11 +10,45 @@ export const CHANGELOG: ChangeEntry[] = [
     'If your pockets are too full for your order, the robot tells you once and waits beside you. Make room and it hands it over; if you don\'t, the order is canceled and refunded. It never leaves your order on the ground.',
     '"No room for..." now shows once while you stand on something that won\'t fit, not every few seconds.',
   ] },
-  { id: 0, date: '2026-12-04', title: 'Fairer Swiftbox orders, and a compass that stays clear', items: [
+  { id: 337, date: '2026-12-04', title: 'Smoother streets', items: [
+    'Street lamps, trash cans and fire hydrants are lighter to draw, and the game no longer draws the ones across town you can\'t see. The frame rate should be steadier, most of all on laptops.',
+  ] },
+  { id: 336, date: '2026-12-04', title: 'Fairer Swiftbox orders, and a compass that stays clear', items: [
     'The Swiftbox app shows which robot your order is on its way with, and grays out the menu until it arrives.',
     'Leave the game before your order arrives and you get your money back. Break open the robot carrying your own order and you keep what\'s inside, but there\'s no refund.',
     'If you\'re in a vehicle when your order catches up, the robot texts you to step out. Stay in for a few minutes and the order is canceled and refunded.',
     'The compass along the top stays clear of the job card: it narrows beside the card, or moves below it on smaller screens. The compass and the objective marker now round distances the same way.',
+  ] },
+  { id: 335, date: '2026-12-04', title: 'Every update, and the source code', items: [
+    "What's new now ends with Every update, which lists every update the game has had, back to the first.",
+    'Choose an update to open its lines right there in the list. That way you can read a long one on a phone, or with a controller or the keyboard.',
+    'A long list in the menus jumps a page at a time, or straight to its top or bottom, from the keyboard or a controller.',
+    "Source code, also in What's new, opens the game's code on GitHub in a new tab.",
+  ] },
+  { id: 334, date: '2026-12-04', title: 'A steadier server', items: [
+    'The server no longer goes down on a bad message or a bad web address. It skips it and carries on.',
+    'A fault in one part of a game no longer ends the whole game. That part is skipped and everyone keeps playing.',
+    'If the server ever does have to restart, it saves every game first.',
+  ] },
+  { id: 333, date: '2026-12-04', title: 'No more hiccup on the hour', items: [
+    'The game used to stall for a moment every in-game hour, and again every half minute, while the server saved the city. It saves in the background now.',
+    'It also saves every game when the server shuts down.',
+    'A damaged save no longer wipes the city: the game opens from the last good save instead, and keeps the damaged one.',
+  ] },
+  { id: 332, date: '2026-12-04', title: 'Tents and burn barrels under the L', items: [
+    'The camps under the L look lived in now. Behind each person\'s spot there\'s a tent, a tarp over a shopping cart, a cardboard or pallet shelter, or just a mattress, with bags, crates and loaded carts in between and bottles lying about.',
+    'Tents, carts and shelters are solid, so you have to walk around them. The middle of the alley stays clear.',
+    'Every camp has a burn barrel at its far end. From dusk it\'s alight, with flames over the rim and a warm glow on the ground around it.',
+    'At night the people in the camps curl up on their sides to sleep, on their mattress if that\'s their shelter or on the ground beside it, and get up again in the morning.',
+  ] },
+  { id: 331, date: '2026-12-04', title: 'Camps under the L', items: [
+    'Homeless camps have sprung up in the alley under the L, in a few stretches between the cross streets. Most are in the rough end of town, and none are by a station.',
+    'The people living there are real people, men and women. Look at one to see their name, "No fixed address", and which camp they live in.',
+    'At night they sleep in camp. In the morning most head up the alley and out onto the streets, and they walk back down it in the evening. A few stay in camp all day.',
+    'The bums you meet in the street near a camp are these same people, out for the day. Farther from the camps, drifters still turn up.',
+    'A household where nobody has a job or a pension can fall behind on the rent. Fall far enough behind and they\'re evicted. Grown-ups who lose their home move into a camp; a family with children leaves town instead.',
+    'People in the camps sometimes find work. When they do, they move into the cheapest place they can afford and leave the camp behind.',
+    'This update starts every game\'s city afresh. You keep your cash, cars, record and everything you carry, places you\'d bought are refunded into your bank, and things you kept in them wait in a safe deposit box at any bank.',
   ] },
   { id: 330, date: '2026-12-04', title: 'No more stuck loading screen', items: [
     'If the game is updated while you sit on the title screen, joining no longer hangs on the loading screen. The page reloads once and offers the same game again.',
@@ -966,7 +1000,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'A forklift is parked out of the way, and oil stains mark warehouse and workshop floors.',
   ] },
   { id: 138, date: '2026-12-04', title: 'Nightclubs light up', items: [
-    'Club dance floors are lit glass tiles that change on the beat: flashing checcurboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
+    'Club dance floors are lit glass tiles that change on the beat: flashing checkerboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
     'Colored spotlights roam the floor, and the DJ works decks in a booth facing the dancers.',
     'The wall behind the club bar is lined with bottles.',
   ] },
@@ -983,7 +1017,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Warehouse racking holds pallets of boxes, wrapped loads and drums. Counters have tills, diners sauces and a pie case.',
     'Offices have screens, keyboards and chairs at the desks; homes have made beds, a sink and stovetop, and plates on the table.',
   ] },
-  { id: 135, date: '2026-12-04', title: 'Rematch at the bar games, darts match dropdowns, pool racks', items: [
+  { id: 135, date: '2026-12-04', title: 'Rematches, darts dropdowns and pool racks', items: [
     'After pool, darts or shuffleboard, everyone at the table gets a Rematch. Against a regular, it\'s the same regular again.',
     'A darts match is set with two number dropdowns: legs and sets to win, both starting at 1 (one game). Up to 11 legs and 7 sets.',
     'Pool: the table shows eight-ball\'s triangle or nine-ball\'s diamond as you pick the game, before it starts.',

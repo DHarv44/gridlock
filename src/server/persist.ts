@@ -3,7 +3,7 @@
 // On a hosted server, point GRIDLOCK_DATA at a persistent volume so rooms outlive redeploys.
 import type { Census } from './game/census';
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
 
@@ -14,9 +14,10 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  with ages, professions and means; v10: every lot along a street, world/frontage.ts; v11: the
  *  fishing harbor's district and its premises; v12: back alleys through the deep blocks,
  *  world/alleys.ts; v13: town squares, world/squares.ts; v14: the civic offices facing them, the bank
- *  and a diner there too, world/placegen.ts); older saves are left unread (what players bought is
+ *  and a diner there too, world/placegen.ts; v15: homeless camps under the L and their people,
+ *  world/camps.ts, game/campCensus.ts); older saves are left unread (what players bought is
  *  settled into their profiles: server/reset.ts). */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
   /** A horse owner's spare tack and grooming kit (server systems/tackStore.ts). */
@@ -65,61 +66,87 @@ export interface RoomSave {
   profiles: Record<string, SavedProfile>;
 }
 
-const DIR = process.env.GRIDLOCK_DATA ?? join(process.cwd(), 'data');
+/** The save folder, read each time rather than once at load: a check script sets GRIDLOCK_DATA after
+ *  its static imports have run, and must still never touch the real ./data. */
+const dataDir = (): string => process.env.GRIDLOCK_DATA ?? join(process.cwd(), 'data');
 
-const file = (code: string) => join(DIR, `room-${code.replace(/[^A-Z0-9]/gi, '')}.json`);
+/** Where a room's save is kept. */
+export const roomFile = (code: string) => join(dataDir(), `room-${code.replace(/[^A-Z0-9]/gi, '')}.json`);
+const file = roomFile;
 
-export function loadRoom(code: string): RoomSave | null {
-  try {
-    const f = file(code);
-    if (!existsSync(f)) return null;
-    const data = JSON.parse(readFileSync(f, 'utf8')) as RoomSave;
-    return data.version === SAVE_VERSION && data.universe === UNIVERSE.id ? data : null;
-  } catch (err) {
-    console.warn(`[persist] could not load ${code}:`, err);
-    return null;
+/** A room's save as it reads from disk: its file or, when that's damaged (cut short, garbled), the
+ *  last good save kept beside it (`.bak`: every write keeps the one it replaces). A file that can't be
+ *  read is never written over: it's moved aside (`.corrupt-<time>`) and kept, loudly; if it can't
+ *  even be moved, this throws, so no room opens empty and saves over it. Null: no save at all (or
+ *  neither could be read). */
+function readSave(code: string): Partial<RoomSave> | null {
+  const f = file(code);
+  for (const at of [f, `${f}.bak`]) {
+    if (!existsSync(at)) continue;
+    try {
+      return JSON.parse(readFileSync(at, 'utf8')) as Partial<RoomSave>;
+    } catch (err) {
+      const aside = `${at}.corrupt-${Date.now()}`;
+      renameSync(at, aside);
+      console.error(`[persist] DAMAGED SAVE: ${at} could not be read (${(err as Error).message}). Kept as ${aside}; ${at === f ? 'trying the last good save' : 'starting the room afresh'}.`);
+    }
   }
+  return null;
+}
+
+/** The room's save, if it's of this save version and universe. Throws only when a damaged save
+ *  can't be moved aside (readSave). */
+export function loadRoom(code: string): RoomSave | null {
+  const data = readSave(code);
+  return data && data.version === SAVE_VERSION && data.universe === UNIVERSE.id ? data as RoomSave : null;
 }
 
 /** A room save that can't be loaded (an older save version, another city's layout) as it was, for
  *  what players had in it to be settled (server/reset.ts); null if there's none of this universe. */
 export function staleRoom(code: string): Partial<RoomSave> | null {
-  try {
-    const f = file(code);
-    if (!existsSync(f)) return null;
-    const data = JSON.parse(readFileSync(f, 'utf8')) as Partial<RoomSave>;
-    return data.universe === undefined || data.universe === UNIVERSE.id ? data : null;
-  } catch {
-    return null;
-  }
+  const data = readSave(code);
+  return data && (data.universe === undefined || data.universe === UNIVERSE.id) ? data : null;
 }
 
 /** The universe a room's save belongs to (any universe; null when there's no readable save of
  *  this version). The lobby reads it before choosing where the room runs. */
 export function savedUniverse(code: string): string | null {
   try {
-    const f = file(code);
-    if (!existsSync(f)) return null;
-    const data = JSON.parse(readFileSync(f, 'utf8')) as Partial<RoomSave>;
-    return data.version === SAVE_VERSION && typeof data.universe === 'string' ? data.universe : null;
+    const data = readSave(code);
+    return data?.version === SAVE_VERSION && typeof data.universe === 'string' ? data.universe : null;
   } catch {
     return null;
   }
 }
 
 /** Whether any save file uses this code (so a new room never takes it). */
-export const codeTaken = (code: string): boolean => existsSync(file(code));
+export const codeTaken = (code: string): boolean => existsSync(file(code)) || existsSync(`${file(code)}.bak`);
+
+/** Writes `data` to `tmp` and onto the disk itself (fsync: a crash or power cut right after can't
+ *  leave the save renamed over its predecessor but never written). */
+export function writeDurably(tmp: string, data: string): void {
+  const fd = openSync(tmp, 'w');
+  try { writeSync(fd, data); fsyncSync(fd); } finally { closeSync(fd); }
+}
+
+/** Puts a written save (`tmp`) in place as `f`, keeping the save it replaces as the last good one
+ *  (`.bak`: readSave falls back on it). */
+export function commitSave(f: string, tmp: string): void {
+  if (existsSync(f)) renameSync(f, `${f}.bak`);
+  renameSync(tmp, f);
+}
 
 export function saveRoom(code: string, save: RoomSave, mark?: (phase: string) => void): void {
+  const f = file(code), tmp = `${f}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
   try {
     const json = JSON.stringify(save);
     mark?.('Save encoding');
-    mkdirSync(DIR, { recursive: true });
-    const f = file(code);
-    writeFileSync(`${f}.tmp`, json);
-    renameSync(`${f}.tmp`, f);
+    mkdirSync(dataDir(), { recursive: true });
+    writeDurably(tmp, json);
+    commitSave(f, tmp);
     mark?.('Save write');
   } catch (err) {
+    rmSync(tmp, { force: true });
     console.warn(`[persist] could not save ${code}:`, err);
   }
 }
@@ -129,11 +156,11 @@ interface CrapsWallet { receipt: string; cash: number; bank: number }
 /** One replaceable checkpoint per character, shared by all room workers on the save volume. */
 function walletPath(id: string): string {
   const key = createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex');
-  return join(DIR, `craps-${key}.json`);
+  return join(dataDir(), `craps-${key}.json`);
 }
 
 export function recordCrapsWallet(id: string, wallet: CrapsWallet): void {
-  mkdirSync(DIR, { recursive: true });
+  mkdirSync(dataDir(), { recursive: true });
   const path = walletPath(id);
   const tmp = `${path}.${randomUUID()}.tmp`;
   writeFileSync(tmp, JSON.stringify(wallet));
@@ -143,13 +170,13 @@ export function recordCrapsWallet(id: string, wallet: CrapsWallet): void {
 /** A character's own file kept beside the rooms (`kind`: what it holds; server/fate.ts), keyed like
  *  the craps wallet; undefined when there's none, or it can't be read. */
 export function readCharacterFile<T>(kind: string, id: string): T | undefined {
-  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+  const path = join(dataDir(), `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
   try { return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : undefined; } catch { return undefined; }
 }
 
 export function writeCharacterFile(kind: string, id: string, data: unknown): void {
-  mkdirSync(DIR, { recursive: true });
-  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+  mkdirSync(dataDir(), { recursive: true });
+  const path = join(dataDir(), `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
   const tmp = `${path}.${randomUUID()}.tmp`;
   writeFileSync(tmp, JSON.stringify(data));
   renameSync(tmp, path);

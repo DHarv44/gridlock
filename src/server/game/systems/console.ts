@@ -17,7 +17,7 @@ export const consoleAccess = (_c: ConsoleCtx): boolean => true;
 const COMMANDS: Record<string, Command> = {
   help: { args: '[command]', about: 'The commands, or one in full.', run: (_c, [name]) => {
     if (name?.toLowerCase() === 'cheat') return ['cheat <cheat> [args] [player]: on you, or on the player named at the end.', ...cheatList().map((l) => `  ${l}`)];
-    const c = name ? COMMANDS[name.toLowerCase()] : undefined;
+    const c = name ? command(name.toLowerCase()) : undefined;
     const line = (k: string, c: Command) => `${k}${c.args ? ` ${c.args}` : ''}: ${c.about}`;
     if (c) return [line(name.toLowerCase(), c)];
     return Object.entries(COMMANDS).map(([k, c]) => line(k, c));
@@ -37,6 +37,8 @@ const COMMANDS: Record<string, Command> = {
     return [cheat(w, pl, a.join(' '))];
   } },
 };
+/** A command by its word; only the registry's own (a typed `constructor` is no command). */
+const command = (word: string): Command | undefined => (Object.hasOwn(COMMANDS, word) ? COMMANDS[word] : undefined);
 
 /** What Tab completes at the console (client hud/devConsole.ts): the commands (''), and after each
  *  command the words its first argument can be. */
@@ -51,7 +53,7 @@ export function runConsole(c: ConsoleCtx, line: string): string[] {
   if (!consoleAccess(c)) return ['The console is locked.'];
   const [word = '', ...args] = line.trim().split(/\s+/);
   if (!word) return [];
-  const cmd = COMMANDS[word === '?' ? 'help' : word.toLowerCase()];
+  const cmd = command(word === '?' ? 'help' : word.toLowerCase());
   if (!cmd) return [`Unknown command "${word}". Type help.`];
   return cmd.run(c, args);
 }

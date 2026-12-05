@@ -136,7 +136,7 @@ function districtName(L: RoadLayout, p: { x: number; y: number }): string {
 }
 
 /** Physical deck ends include the terminal platforms and a short run-out. */
-function viaductExtent(r: Railway) {
+export function viaductExtent(r: Railway) {
   const first = r.stations[0], last = r.stations[r.stations.length - 1];
   return { a0: first.a - first.half - 8, a1: last.a + last.half + 8 };
 }

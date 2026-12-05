@@ -308,7 +308,7 @@ export class WorldView {
     setPedGear(v, d[12] || (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && this.myAim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
-      flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null);
+      flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null);
     pedShadowLod(v, !!own && (x - own.x) ** 2 + (y - own.y) ** 2 > SHADOW_NEAR ** 2);
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);

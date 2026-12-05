@@ -26,7 +26,7 @@ is today (facts checked against the code); the rest says what new art must do.
   authored roughness (section 4).
 - **Measured triangle counts** (glb accessors, December 2026): cars 4.0–6.8k, bus 9.7k, bikes
   2.1–2.6k, helicopters 2.3–2.8k; weapons 0.3–1.5k; horses 6.6–8.9k; zoo animals 3.2–7.4k (zebra
-  5.9k); trees 450–800; street props 260–980; furniture 56–4.2k (dartboard 4.2k); whole grounds
+  5.9k); trees 450–800; street props 138–168 (lamp 146, bin 138, hydrant 168); furniture 56–4.2k (dartboard 4.2k); whole grounds
   buildings 0.8–6k (glue works 6k, horse barn 5.9k); a full ped about 1.2k from people.glb's forms;
   Redrock wagons with their team 13.5k.
 
@@ -128,7 +128,7 @@ InstancedMesh in each 160 m tile.
 | Person (all body forms) | 1.5k | about 1.2k today |
 | Weapon | 1.5k | seen close in first person |
 | Tree species | 900 | instanced in thousands |
-| Street prop (lamp, bin, hydrant) | 600 | bin 980 is over |
+| Street prop (lamp, bin, hydrant) | 600 | lamp 146, bin 138, hydrant 168 |
 | Furniture | 1.5k; a hero piece seen close 2.5k | |
 | Grounds building (barn, gate, works) | 6k per piece | roof and loft as pieces of their own, for cutaways (horse_barn) |
 | Shipping container, dumpster, crate | 600 | |

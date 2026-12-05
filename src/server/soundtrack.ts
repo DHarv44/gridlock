@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import type { Universe } from '../shared/packs';
 import type { SoundtrackListing, SoundtrackSong } from '../shared/soundtrack';
-import { lengthOf, serveAudio, tracks } from './radio';
+import { decodePart, lengthOf, serveAudio, tracks } from './radio';
 
 const dirOf = (u: Pick<Universe, 'contentDir'>) => resolve(process.cwd(), u.contentDir, 'soundtrack');
 
@@ -41,7 +41,7 @@ export function soundtrackRoutes(req: IncomingMessage, res: ServerResponse, url:
   if (!path.startsWith('/soundtrack/')) return false;
   const parts = path.split('/');
   const u = universes.get(parts[2] ?? '');
-  const file = basename(decodeURIComponent(parts[3] ?? ''));
+  const file = basename(decodePart(parts[3] ?? ''));
   // Only files the listing would show: nothing outside the folder.
   if (!u || parts.length !== 4 || !tracks(dirOf(u)).includes(file)) { res.writeHead(404).end(); return true; }
   serveAudio(req, res, join(dirOf(u), file));

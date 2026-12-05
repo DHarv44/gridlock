@@ -127,6 +127,13 @@ Impact × effort. Gains are measured A/Bs unless marked "est.". **Code** goes to
 - **Gain.** −2.1 M triangles a frame from tiling (more from the models); GPU −4 ms here, more on
   laptops and integrated GPUs.
 - **Risk.** Low. Prop knock-down and the lamp glows read `slots`/`lamps`; keep their indexes.
+- **Done (perf/street-props).** Lighter lamp, bin and hydrant; each shape is one InstancedMesh for
+  the city that holds only the instances of tiles within reach, packed at its front
+  (render/tileBatches.ts). Tried and dropped: a three.js BatchedMesh per tile. Chrome on Windows
+  runs WebGL on ANGLE over Direct3D 11, which has no native multi-draw, so ANGLE draws a batch one
+  instance at a time. Downtown that was about 6,000 draws a pass, though `renderer.info` counted 27,
+  and eye level came out 1–2 ms slower than the city-wide meshes. Avoid BatchedMesh for
+  many small instances.
 
 ### 5. The census only grows
 
@@ -434,9 +441,25 @@ builds on `npm start`'s server, `?mute`, a first visit (the character builder).
   macrotask, and `requestIdleCallback`. That keeps the page live, but the wall time to the first
   frame barely moves on a loaded machine (six other sessions running). The page is responsive the
   whole time, which is what matters.
-- **Regression to look at.** The warm menu comes up 50–110 ms later: medians 166–257 ms after,
-  112–149 before, in all three sets. Cold it is no worse. No long task explains it; I didn't trace
-  the cause. It is well inside a second, so it isn't a blocker.
+- **Not a regression (corrected 2026-12-04).** The warm menu above (166–257 ms after, 112–149
+  before) came out of the tool, not the game.
+  - `front-load.ts` went straight from one load to the next. The page it left was still building
+    the city and evaluating the preloaded game chunk, so its unload (`unloadEventEnd`, 12–393 ms)
+    landed in the next load's time.
+  - Worker A found it. Page boot to the menu itself is 16–28 ms warm.
+  - `front-load.ts` now goes through a settled `about:blank` between loads and prints an `unload`
+    column, 0 for every load.
+
+  On staging 8646e10c, alternating the old loop and the new one, 2 rounds × 5 warm loads each:
+
+  | | unload | paint (warm median) | menu (warm median) | first warm load's menu |
+  |---|---|---|---|---|
+  | old loop | (not shown) | 188–212 | 204–225 | 543–593 |
+  | settled on about:blank | 0 | 44–48 | 168–182 | 168–172 |
+
+  The before/after table above used the old loop for both builds. Its warm times include up to
+  ~400 ms of the previous page's unload, and the warm menu difference between the builds is that
+  noise. The other comparisons (longest task, blocking time, JS size) aren't affected.
 - `front-load.ts`'s "ready" column isn't comparable between the two. It chains every long task
   that starts within 1 s of the last. Before, that was one 2.6 s task. After, it is a run of
   100–400 ms tasks with input served between them.

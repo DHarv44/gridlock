@@ -35,8 +35,9 @@ who finds a change bigger or riskier than its size says so before going on.
   steps below, one after the other.
 
 Checks are done once: the builder runs tsc and the scripts its change touches, the integrator runs
-tsc at merge, and GitHub CI (npm test and the production build) runs on every push to staging and
-main. Nobody else repeats them.
+tsc at merge, and GitHub CI (typecheck, the production build and the check scripts the change
+needs) runs on every push to staging and main. Nobody else repeats them. `npm run test:changed`
+runs the checks a branch needs (those whose covered files changed since origin/staging).
 
 ## The life of a feature
 
@@ -116,9 +117,12 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
      a player's things or progress. Anything found becomes a fix on staging and a new `rc-<n+1>`;
      the re-check covers only what changed. Then the integrator merges the tag into main and the
      coordinator tells the user.
-- **CI is the full check.** GitHub CI (.github/workflows/checks.yml) runs typecheck, the test
-  scripts and a production build on pushes to staging and main and on pull requests, skipping
-  docs-only pushes. Feature branches don't run it: the integrator's local tsc at merge covers them,
+- **CI is the full check.** GitHub CI (.github/workflows/checks.yml) runs typecheck and a
+  production build on pushes to staging and main and on pull requests, skipping docs-only pushes,
+  plus the check scripts whose covered files changed (scripts/tests/manifest.mjs), split across
+  parallel jobs; each failure is annotated from its first run. Every check runs nightly on staging
+  and on every `rc-*` tag. A new check script goes in the manifest with the files it covers; a
+  parked one keeps its `skip` until it's fixed. Feature branches don't run it: the integrator's local tsc at merge covers them,
   and the integrator no longer runs the production build locally (CI's build counts as the
   "production build" in the steps above). After each merge to staging, the integrator watches that
   commit's CI run; if it goes red, it tells the coordinator at once, and the item that broke it is
@@ -181,6 +185,23 @@ below it never show as new. An entry not yet on main may be reworded or merged i
   integrator and coordinator use
   the shared :5229.
 - See docs/PLAYTEST.md for how to play, the debug hooks and cheats, and known testing traps.
+
+## Agent queues
+
+Messages between sessions wait until the receiver finishes its current turn, so quick items often
+finish before the next message lands, and replies cross. To stop that:
+
+- **The queue is the source of truth.** Each agent's next items live in docs/SPRINT.md "Queues",
+  top first. The coordinator keeps them current at every hand-off.
+- **Re-read before idle.** Before reporting idle, run `git fetch -q && git show
+  origin/staging:docs/SPRINT.md` and work the top item in your queue that isn't done.
+- **Messages point at the queue.** A coordinator message names what changed in your queue. If a
+  message and the queue disagree, the queue wins; ask if unsure.
+- **READY means standing by.** Don't send a separate "idle" message after READY.
+- **One batch of fixes.** For a Medium item, the coordinator waits for both QA and the tester and
+  sends back one combined list, not each finding as it arrives.
+- **No resends.** The coordinator doesn't resend a brief; if one seems lost, it checks the
+  session's activity instead.
 
 ## Standing rules
 

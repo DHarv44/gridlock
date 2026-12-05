@@ -4,7 +4,7 @@
 // then takes the order on to a door with no trade of its own and waits while it's taken out. It
 // goes the way anyone walking would (ai/commute.ts: along the sidewalk, over at the crossings when
 // it's safe, down the curb cuts). With nowhere to collect from near, it's loaded off the van.
-// Kept topped up out of sight one at a time, like the drifters (systems/drifters.ts); the usual
+// Kept topped up out of sight one at a time, like a camp's people out for the day (game/campLife.ts); the usual
 // despawn takes them away once nobody can see them. Names, moods and lines: systems/roverTalk.ts.
 import { dist } from '../../../shared/math';
 import { pedIndex, PEDS, RULES, SERVICES } from '../../../shared/packs';
