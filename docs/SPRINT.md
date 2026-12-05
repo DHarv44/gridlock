@@ -81,6 +81,9 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 
 ## Parked for sprint 2
 
+- Smarter tests (the user's call: after rc-1 ships): tests chosen by what changed, the full suite nightly
+  and on release candidates, game time instead of the wall clock, parallel CI jobs. PLAN O.
+
 Started or asked for, but not important to this sprint's goal. Nobody works on these until sprint 2
 is planned, except to finish a step already in progress.
 
