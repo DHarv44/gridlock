@@ -8,6 +8,8 @@ const ARRIVE_M = 18;
 /** A followed waypoint goes to the server (for whoever rides with you) at most this often, once it's
  *  moved this far (s, m). */
 const TELL_S = 1, TELL_M = 10;
+/** How long (s) a followed player must be missing from the player list to have left the game. */
+const GONE_S = 2;
 
 export class Waypoint {
   point: Pt | null = null;
@@ -17,6 +19,8 @@ export class Waypoint {
   private router: Router;
   private t = 0;
   private told = { x: 0, y: 0, t: 0 };
+  /** When the followed player went missing from the list (null: they're there). */
+  private missing: number | null = null;
   onArrive: () => void = () => {};
 
   constructor(city: City) {
@@ -34,16 +38,25 @@ export class Waypoint {
   follow(who: { id: number; name: string }, at: Pt, from: Pt | null): void {
     this.set(at, from);
     this.following = { id: who.id, name: who.name };
+    this.missing = null;
     this.told = { ...at, t: this.t };
   }
 
-  /** Following: the point moves to where they are (`at`; null once they've left the game, and the
-   *  waypoint's cleared: 'gone'). Returns the spot to tell the server when it's time to, else null. */
+  /** Following: the point moves to where they are (`at`; null while they're not in the player list:
+   *  after GONE_S of that they've left the game, and the waypoint's cleared: 'gone'; a blink in the
+   *  list, a reconnect, keeps it where they were). Returns the spot to tell the server when it's
+   *  time to, else null. */
   track(at: Pt | null): Pt | 'gone' | null {
     if (!this.following) return null;
-    if (!at) { this.set(null, null); return 'gone'; }
-    this.point = at;
     const now = performance.now() / 1000;
+    if (!at) {
+      this.missing ??= now;
+      if (now - this.missing < GONE_S) return null;
+      this.set(null, null);
+      return 'gone';
+    }
+    this.missing = null;
+    this.point = at;
     if (now - this.told.t < TELL_S || Math.hypot(at.x - this.told.x, at.y - this.told.y) < TELL_M) return null;
     this.told = { ...at, t: now };
     return at;

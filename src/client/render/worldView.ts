@@ -274,6 +274,10 @@ export class WorldView {
       this.peds.set(e.id, v);
       this.scene.add(v.root);
     }
+    // At eye level the HUD marks players instead (hud/playerMarkers.ts): a tag this size reads from
+    // above. Set before a rider's early return, so a mounted player's tag follows the view too.
+    const label = tag && this.labels.get(e.id);
+    if (label) label.visible = !atEyeLevel();
     if (this.ride(e, v, tags)) {
       // Your own rider isn't drawn from your own eyes (the camera sits in its head), as on foot.
       if (this.firstPerson && own && own.pid === e.id) v.root.visible = false;
@@ -314,9 +318,6 @@ export class WorldView {
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);
-    // At eye level the HUD marks players instead (hud/playerMarkers.ts): a tag this size reads from above.
-    const label = tag && this.labels.get(e.id);
-    if (label) label.visible = !atEyeLevel();
     // Hurt, anyone (players too): a health bar just above them (healthBars.ts).
     this.hpBars.update(e.id, v.root, d[11] ?? 100, !!(flags & PF.dead));
   }

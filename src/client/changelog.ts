@@ -7,7 +7,7 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-04', title: 'Find your friends', items: [
     'Other players are bigger on the map and the radar.',
-    'Click a player on the map (or tap them, or press A on them with a controller) and your waypoint follows them wherever they go. Pick them again, or right-click the map, to clear it.',
+    'Pick a player on the map and your waypoint follows them wherever they go. Click or tap them, or with a controller put the crosshair on them and select. Pick them again to stop following.',
     'In first person and the chase view, every player has a marker over their head with their name and how far away they are, easy to read up close or across town. When they\'re out of view, even behind you, it sits at the edge of the screen and points the way to turn.',
   ] },
   { id: 342, date: '2026-12-04', title: 'Front doors open inward', items: [
