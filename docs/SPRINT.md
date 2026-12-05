@@ -19,14 +19,17 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
 
 - **Worker A:** 0. FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
   on foot while the phone is closed (the mouse works as before #341). Opening the phone shows the cursor until
-  it closes, and the arrow keys navigate the phone while it's open. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
+  it closes, and the arrow keys navigate the phone while it's open (READY 859b33db, merging). 0b. fixes/phone-scroll:
+  long phone lists scroll (Sellow first; check every app); also straight to main. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
   walk away mid-match and come back; each turn has a 60 s clock and a timed-out turn is skipped, not the
   match; three missed turns in a row forfeit (the coordinator's default until the user says otherwise).
   2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
   connect" guard for triggers and sticks. 3. fixes/rover-unstick (Medium): finish the parked WIP (a332caca).
 - **Worker B:** 1. feature/find-players (Medium): larger player icons on the map; in-world markers for other
   players made for the chase and first-person views (readable at eye level and at range, no ground rings);
-  click a player on the map to set a waypoint that follows them. 2. fixes/bought-flag (Small): a dropped
+  click a player on the map to set a waypoint that follows them. 2. feature/minimap-heading (Small): the
+  minimap turns with the player by default (heading up), with a setting for north-up. 3. feature/player-revive (Medium/Large; a short plan to the coordinator
+  first): any player can revive another player, crewed or not. 4. fixes/bought-flag (Small): a dropped
   bought item keeps "bought" when picked back up; check whether it's real first. Fold in the Swiftbox
   "pockets are full" wording ("you don't have room for it").
 - **Artist:** 1. feature/messy-camps (Small): camps scattered and messy, nothing lined up (tents and tarps at
@@ -56,6 +59,8 @@ new row. Anything else goes to the backlog unless the user says "this sprint".
 | Homeless camps too organized | The user's ask; the user set it for sprint 3 | Artist | Started |
 | Swiftbox robot stuck behind a crowd | Carry-over from sprint 2 (a delivery that never arrives) | Worker A | Queued |
 | Stray gamepads drive the avatar | Players with extra devices can't play (walks and fires on its own) | Worker A | Queued |
+| Minimap turns with the player (setting for north-up) | The user put it in this sprint | Worker B | Queued after finding players |
+| Any player can revive another player, crew or not | The user put it in this sprint | Worker B | Queued after the minimap (plan first) |
 | A dropped bought item loses "bought" | Breaks the rule that bought gear is owned for good | Worker B | Queued (check first) |
 | rc-3 to main | Milestone 3 | Coordinator | When the sprint is finished |
 
