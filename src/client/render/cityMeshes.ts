@@ -30,6 +30,7 @@ import { buildHarbours } from './harbourView';
 import { buildPremises } from './harbourPremises';
 import { buildZoos } from './zooView';
 import { StreetPropsView } from './breakables';
+import { TileBatches } from './tileBatches';
 import { Breakables } from '../../shared/world/breakables';
 
 /** A crown lobe. Leaves let light through, so its underside isn't the black of a solid ball seen
@@ -184,10 +185,13 @@ export class CityMeshes {
     this.fixtures = new FixturesView(scene, city);
     this.trees(scene, city, rng);
     yield;
-    this.props = new StreetProps(scene, city, rng);
+    // The street props' meshes, one per shape, drawn by map tile (render/tileBatches.ts): the traffic lights'
+    // heads go in with their posts.
+    const batches = new TileBatches();
+    this.props = new StreetProps(scene, city, rng, batches);
     yield;
     // Lamp posts, hydrants, trash cans and boxes: knockable (shared/world/breakables.ts).
-    this.furniture = new StreetPropsView(scene, new Breakables(city));
+    this.furniture = new StreetPropsView(scene, new Breakables(city), batches);
     drawTowSigns(scene, this.furniture.props.towSigns);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
     yield;

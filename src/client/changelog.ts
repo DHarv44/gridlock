@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 337, date: '2026-12-04', title: 'Smoother streets', items: [
+    'Street lamps, trash cans and fire hydrants are lighter to draw, and the game no longer draws the ones across town you can\'t see. The frame rate should be steadier, most of all on laptops.',
+  ] },
   { id: 336, date: '2026-12-04', title: 'Fairer Swiftbox orders, and a compass that stays clear', items: [
     'The Swiftbox app shows which robot your order is on its way with, and grays out the menu until it arrives.',
     'Leave the game before your order arrives and you get your money back. Break open the robot carrying your own order and you keep what\'s inside, but there\'s no refund.',
