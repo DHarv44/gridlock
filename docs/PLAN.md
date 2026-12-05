@@ -628,6 +628,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   balconies, in cars below). Check how the server's shot and hit tests treat height first.
 - **Players revive players** (the user's ask, 2026-12-04; the user put it in sprint 3): any player can revive
   another player, whether they're in the same crew or not. Today only paramedics revive, and only residents.
+  Decided by the user: a killed player goes down for a window before WASTED and is protected while down
+  (no further hit finishes them); the reviver gets no reward; in One Life a revive in time keeps the life.
 - **Minimap turns with the player** (the user's ask, 2026-12-04): by default the minimap rotates as the
   player changes direction (heading up). Add a setting to switch it back to a fixed north-up map. The full
   map stays as it is unless the user says otherwise.
