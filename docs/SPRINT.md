@@ -17,7 +17,8 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** 0. FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
+- **Worker A:** 00. NOW, the user's ask: fixes/far-ground: at eye level the ground beyond the streamed chunks shows
+  the blue sea plane along the horizon; ground must read as ground to the horizon. 0. (done) FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
   on foot while the phone is closed (the mouse works as before #341). Opening the phone shows the cursor until
   it closes, and the arrow keys navigate the phone while it's open (READY 859b33db, merging). 0b. fixes/phone-scroll:
   long phone lists scroll (Sellow first; check every app); also straight to main. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
