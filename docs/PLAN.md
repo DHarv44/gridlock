@@ -583,6 +583,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   police see you (level 1 is exactly heat 10), and a nearby officer never engaged. Set heat a little above the
   line and reset seenT; a bust/jail cheat would help.
 - **Character card shows "One Lif"** (tester, 2026-12-04, pre-existing): the Rules value is cut off at 1280×800.
+- **Start over gives no confirmation** (QA, 2026-12-04): for a character with little, the screen looks the
+  same after the reset; a short line such as "<name> is starting over." would confirm it.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
