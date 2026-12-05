@@ -10,6 +10,13 @@ export const CHANGELOG: ChangeEntry[] = [
     'Every turn now has a one-minute clock, shown at the top of the table. A turn that runs out is passed over, not the match. Miss three turns in a row and you forfeit.',
     'At poker and blackjack, stepping away mid-hand holds your seat and your cards too. While you\'re away, a move that runs out of time is played for you (check or fold, stand). Miss three in a row and you\'re cashed out.',
   ] },
+  { id: 346, date: '2026-12-04', title: 'Blocky people are back', items: [
+    'People are built from plain blocks again, the way they looked before the rounded heads and tapered limbs. Outfits, colors, hair and poses are unchanged.',
+  ] },
+  { id: 345, date: '2026-12-04', title: 'Long phone lists scroll', items: [
+    'On the phone, the arrow keys and the pad keep the row you\'re on in sight as you go down a long list, like Sellow\'s listings. A long message scrolls with up and down.',
+    'Every app opens at the top of its list, and a Sellow listing opens at the top of its page.',
+  ] },
   { id: 344, date: '2026-12-04', title: 'Messier camps', items: [
     'The homeless camps under the L look lived in now. Tents, tarps and cardboard sit at odd angles, some end-on, some pulled out from the wall, spaced unevenly in clumps and gaps instead of two neat rows.',
     'Carts, bags, crates and spare mattresses are piled between the shelters and spill out between the spots, and more bottles lie around. There\'s still a clear way down the middle of the alley.',
@@ -585,9 +592,8 @@ export const CHANGELOG: ChangeEntry[] = [
     'The office shows the grounds from above, with the animals in their pens and the visitors walking the paths, and the day\'s books.',
     'Own it and you set the ticket price (it tells you roughly how many people a day that price brings) and collect the takings. Visitors come between 9am and 6pm and pay at the gate while you\'re in town; the animals\' feed comes out of the till at midnight.',
   ] },
-  { id: 234, date: '2026-12-04', title: 'People with shape', items: [
-    'People have rounded heads with a jaw, sloping shoulders, round tapered arms and legs, hands and shoes with a toe, in place of plain boxes.',
-    'Outfits, colors, hair and poses are the same as before, just shaped.',
+  { id: 234, date: '2026-12-04', title: 'People with shape (since rolled back)', items: [
+    'For a while people had rounded heads and tapered arms and legs. They\'re back to their plain blocky build now.',
   ] },
   { id: 233, date: '2026-12-04', title: 'Roads below the curb', items: [
     'The road now sits a curb\'s height below everything beside it. Sidewalks, yards, parks, parking lots and shop fronts are all level with each other, and the curb is the step down to the road.',

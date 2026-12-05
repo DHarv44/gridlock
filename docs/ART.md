@@ -17,7 +17,8 @@ is today (facts checked against the code); the rest says what new art must do.
   details: facadeExtras, fireEscapes, industrialKit, storefronts, canopies.
 - **Everything else that has a real shape is built in Blender by script**: vehicles, weapons,
   animals and horses, trees, street furniture, park and zoo pieces, the ranch and glue works,
-  furniture, people's body forms (section 6).
+  furniture (section 6). People are plain boxes drawn by the client (render/pedDress.ts), by the
+  user's choice: shaped body forms were tried and rolled back.
 - **Detail comes from geometry and flat material colors.** Models carry no UVs or texture maps
   (build.py exports with `export_texcoords=False`). Text and pictures (signs, felt, screens,
   graffiti, dials) are canvas textures drawn by the client.
@@ -27,7 +28,7 @@ is today (facts checked against the code); the rest says what new art must do.
 - **Measured triangle counts** (glb accessors, December 2026): cars 4.0–6.8k, bus 9.7k, bikes
   2.1–2.6k, helicopters 2.3–2.8k; weapons 0.3–1.5k; horses 6.6–8.9k; zoo animals 3.2–7.4k (zebra
   5.9k); trees 450–800; street props 138–168 (lamp 146, bin 138, hydrant 168); furniture 56–4.2k (dartboard 4.2k); whole grounds
-  buildings 0.8–6k (glue works 6k, horse barn 5.9k); a full ped about 1.2k from people.glb's forms;
+  buildings 0.8–6k (glue works 6k, horse barn 5.9k); a full ped is a few hundred, all boxes;
   Redrock wagons with their team 13.5k.
 
 ## 2. Cameras and readability
@@ -125,7 +126,7 @@ InstancedMesh in each 160 m tile.
 | Helicopter, boat | 3.5k | |
 | Horse (legs, tack) | 7.5k | today up to 8.9k |
 | Zoo animal | 4.5k; elephant, giraffe, rhino 6.5k; small (penguin, gull) 1.5k | zebra 5.9k is over |
-| Person (all body forms) | 1.5k | about 1.2k today |
+| Person (all boxes) | 1.5k | a few hundred today |
 | Weapon | 1.5k | seen close in first person |
 | Tree species | 900 | instanced in thousands |
 | Street prop (lamp, bin, hydrant) | 600 | lamp 146, bin 138, hydrant 168 |
