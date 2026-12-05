@@ -19,7 +19,8 @@ disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queue
 
 - **Worker A:** 0. FIRST, the user's fix on main: fixes/phone-cursor (replaces the always-on cursor). No cursor
   on foot while the phone is closed (the mouse works as before #341). Opening the phone shows the cursor until
-  it closes, and the arrow keys navigate the phone while it's open. Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
+  it closes, and the arrow keys navigate the phone while it's open. Long lists scroll (Sellow first; check
+  every app). Then: 1. feature/bar-step-away (Medium): pool, darts and shuffleboard (card tables too) let a player
   walk away mid-match and come back; each turn has a 60 s clock and a timed-out turn is skipped, not the
   match; three missed turns in a row forfeit (the coordinator's default until the user says otherwise).
   2. fixes/stray-gamepads (Small): read only the real pad (mapping 'standard'), dead zone, and a "moved since
