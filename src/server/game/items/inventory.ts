@@ -14,7 +14,7 @@ import { loadInto, viewGrid, viewSlots } from './gearSave';
 import { atShopBench, fitPart, unfitPart } from './gunsmith';
 import { useItem } from './itemUse';
 import { lostOnBust, lostOnDeath } from './losses';
-import { drop, dropThings, roll } from './loot';
+import { drop, dropThings, leftWhereDropped, roll } from './loot';
 import { buyItem, fenceItem } from './shop';
 import { Stashes } from './stashes';
 import { nearPlayers, Trades } from './trade';
@@ -80,7 +80,7 @@ export class Inventory {
       case 'use': said = useItem(w, pl, p, u); break;
       case 'drop': {
         const t = takeOff(pl.gear, u, n);
-        if (t) dropThings(w, p.body.x, p.body.y, [t]);
+        if (t) for (const id of dropThings(w, p.body.x, p.body.y, [t])) w.pickups.get(id)!.droppedBy = p.id;
         break;
       }
       case 'give': said = this.trades.give(pl, u, n, Number(m.to)); break;
@@ -175,7 +175,8 @@ export class Inventory {
       if (!p || p.vehicle) { this.toldFull.delete(pl.id); continue; }
       const told = this.toldFull.get(pl.id), still = new Set<number>();
       for (const pk of w.pickups.values()) {
-        if (pk.type !== PK.item || Math.abs(pk.x - p.body.x) > 1.4 || Math.abs(pk.y - p.body.y) > 1.4) continue;
+        if (pk.type !== PK.item || leftWhereDropped(pk, p.id, p.body.x, p.body.y, 1.4)) continue;
+        if (Math.abs(pk.x - p.body.x) > 1.4 || Math.abs(pk.y - p.body.y) > 1.4) continue;
         const inside = pk.inside && ITEMS[pk.weapon].container ? this.unpack(pk) : undefined;
         const got = stowItem(carried(pl.gear), pk.weapon, pk.value, { vin: pk.vin, bought: !!pk.bought, gear: pl.gear, inside });
         if (!got) {

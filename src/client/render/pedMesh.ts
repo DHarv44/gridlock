@@ -69,6 +69,8 @@ export interface PedView {
    *  frame's), when one is drawn. */
   hold?: HoldInfo | null;
   pose?: Pose;
+  /** Just changed weapon: seconds left of bringing the new one up from low (server players.ts RAISE_S). */
+  raiseT?: number;
   /** On the back: a weapon's pack (the flamethrower's fuel tanks), when it has one. */
   pack: THREE.Group;
   /** A box held in both arms (pose 'carry', render/pedPoses.ts), once one has been. */
@@ -230,7 +232,8 @@ export function setPedWeapon(v: PedView, wi: number, parts = ''): void {
   if (spec && weaponGlb(`${spec.id}_pack`)) v.pack.add(weaponModel(`${spec.id}_pack`, []));
   v.gun.visible = !!spec?.model && spec.size > 0;
   v.hold = null;
-  v.pose = undefined; // a new weapon starts straight in its own pose
+  v.pose = undefined; // a new weapon comes up from low into its own pose (holdWeapon)
+  v.raiseT = RAISE_S;
   if (!spec?.model || !v.gun.visible) return;
   // The ped is drawn larger than life (S), so its weapon is too.
   const model = gunWithParts(spec, parts ? parts.split(',').map(Number) : []);
@@ -295,8 +298,11 @@ function place(v: PedView, p: Pose): void {
 /** Eases the held pose toward this frame's (`quick`: raising to fire or mid-blow), turns the body
  *  into it and places the weapon and arms. */
 function holdWeapon(v: PedView, dt: number, target: Pose, quick: boolean): void {
-  const p = v.pose ??= { g: target.g.clone(), q: target.q.clone(), yaw: target.yaw, left: target.left };
-  const k = 1 - Math.exp(-dt * (quick ? 30 : 10));
+  // A weapon just taken out starts low, pointed at the ground, and comes up over RAISE_S.
+  const p = v.pose ??= { g: target.g.clone().add(LOWERED), q: target.q.clone().premultiply(DIPPED), yaw: target.yaw * 0.5, left: target.left };
+  const raising = (v.raiseT ?? 0) > 0;
+  if (raising) v.raiseT = Math.max(0, v.raiseT! - dt);
+  const k = 1 - Math.exp(-dt * (quick && !raising ? 30 : 12));
   p.g.lerp(target.g, k);
   p.q.slerp(target.q, k);
   p.yaw += (target.yaw - p.yaw) * k;
@@ -304,6 +310,12 @@ function holdWeapon(v: PedView, dt: number, target: Pose, quick: boolean): void 
   v.body.rotation.y = p.yaw;
   place(v, p);
 }
+
+/** Changing weapon: the new one's brought up over this long (s; the server holds its fire as long:
+ *  players.ts RAISE_S), from this far down and this tipped toward the ground. */
+const RAISE_S = 0.25;
+const LOWERED = new THREE.Vector3(0, -0.35, 0.05);
+const DIPPED = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.9);
 
 /** The weapon in the gun hand wherever the arm is (down, dead, hands up, on the bars): pointing the
  *  body's way, tipped up by `pitch`. */

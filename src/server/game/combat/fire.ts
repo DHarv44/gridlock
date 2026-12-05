@@ -5,6 +5,7 @@ import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { FX, HIT } from '../../../shared/protocol';
+import { bloomCool, bloomShot, bloomSpread, newBloom } from '../../../shared/sim/spreadBloom';
 import { rayCircle } from '../../../shared/world/collision';
 import { rayObb } from '../../../shared/sim/dynamic';
 import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
@@ -13,7 +14,6 @@ import type { Ped, Vehicle } from '../entities';
 import { crime } from '../systems/wanted';
 import type { World } from '../world';
 import { damagePed, damageVehicle, spawnFire } from './damage';
-import { spreadMul } from './spread';
 import { leanOf } from './lean';
 import { melee } from './melee';
 
@@ -33,6 +33,7 @@ const vw = (id: string) => {
 /** Ticks cooldown and reload timers. */
 export function tickWeapon(p: Ped, dt: number): void {
   p.fireCd = Math.max(0, p.fireCd - dt);
+  if (p.bloom) bloomCool(p.bloom, dt);
   if (p.reloadT > 0) {
     p.reloadT -= dt;
     if (p.reloadT <= 0) {
@@ -126,14 +127,20 @@ export function tryFire(w: World, p: Ped): void {
   // A perfect shot (accuracy 1) is as good as a player.
   const miss = p.player ? 0 : 1 - p.spec.accuracy;
   const aim = origin.angle + (spec.kind === 'melee' ? 0 : (w.rng.next() - 0.5) * 2 * NPC_AIM_ERR * miss);
-  // How they're moving and aiming tightens or widens it as well (combat/spread.ts).
-  const wide = (1 + NPC_SPREAD * miss) * spreadMul(p);
+  // A player's own shots open up with sustained fire and on the move, and tighten aimed at eye
+  // level (shared/sim/spreadBloom.ts).
+  let npcSpread = 1 + NPC_SPREAD * miss;
+  if (p.player && !mounted && spec.kind === 'hitscan') {
+    const b = p.bloom ??= newBloom();
+    npcSpread *= bloomSpread(b, Math.hypot(p.body.vx, p.body.vy), p.spec.runSpeed, !!p.steady);
+    bloomShot(b, spec.rate);
+  }
   switch (spec.kind) {
     case 'melee': melee(w, p, spec, aim); break;
     case 'hitscan': {
       const pellets = spec.pellets ?? 1;
       for (let k = 0; k < pellets; k++) {
-        const a = aim + (w.rng.next() - 0.5) * 2 * spec.spread * wide;
+        const a = aim + (w.rng.next() - 0.5) * 2 * spec.spread * npcSpread;
         hitscan(w, p, origin.x, origin.y, origin.z, a, spec, index, mounted?.id ?? p.vehicle);
       }
       break;

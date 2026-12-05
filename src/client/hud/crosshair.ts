@@ -4,7 +4,9 @@
 // outward on screen, so the crosshair moves out with it (it stays on what you were pointing at),
 // and the zoom stops where that spot would leave the screen (`zoomFloor`). Hidden while a menu has
 // the mouse or the controller is in use. Also keeps where your character is on screen for the
-// input (aiming turns you toward the crosshair).
+// input (aiming turns you toward the crosshair). At eye level it's up whenever a gun's out. Sized
+// to the screen and outlined; its arms open with the spread, a tick shows a hit and a red X a kill,
+// and a ring runs round it while a fresh magazine goes in.
 import * as THREE from 'three';
 import type { Input } from '../game/input';
 
@@ -26,20 +28,56 @@ export function zoomFloor(input: Input): number {
   return d / room;
 }
 
+/** The reload ring's circumference in its SVG's units (r = 15.9: 100 round). */
+const RING = 100;
+
 export class Crosshair {
   private el = document.createElement('div');
   private label = document.createElement('span');
+  private ring: SVGCircleElement;
   private v = new THREE.Vector3();
   private shown = false;
   private aiming = false;
   private blocked = false;
   private firedAt = -Infinity;
+  /** At eye level with a gun out: shown (faintly) all the time, not just aiming or after a shot. */
+  armed = false;
+  private gapNow = -1;
+  private ringNow = -1;
 
   constructor(parent: HTMLElement) {
     this.el.className = 'crosshair';
-    this.el.innerHTML = '<i></i><i></i><i></i><i></i><b></b>';
+    this.el.innerHTML = '<i></i><i></i><i></i><i></i><b></b><em class="tick"></em><em class="kill"></em>'
+      + '<svg class="reload" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/></svg>';
+    this.ring = this.el.querySelector('.reload circle')!;
     this.el.appendChild(this.label);
     parent.appendChild(this.el);
+  }
+
+  /** A shot of yours landed: a quick white tick; `kill` it killed them: a red X. */
+  hit(kill = false): void {
+    const c = kill ? 'killed' : 'hit';
+    this.el.classList.remove(c);
+    void this.el.offsetWidth; // restart its animation
+    this.el.classList.add(c);
+  }
+
+  /** How far the arms stand off the middle: `spread` the shot's spread now (rad), opened up by
+   *  sustained fire and moving (shared/sim/spreadBloom.ts). */
+  spread(spread: number): void {
+    const gap = Math.round(Math.min(60, 4 + spread * 260));
+    if (gap === this.gapNow) return;
+    this.gapNow = gap;
+    this.el.style.setProperty('--gap', `${gap}px`);
+  }
+
+  /** A fresh magazine going in: how far along (0..1), or -1 when not reloading. */
+  reloading(k: number): void {
+    const r = k < 0 ? -1 : Math.round(k * 50) / 50;
+    if (r === this.ringNow) return;
+    this.ringNow = r;
+    this.el.classList.toggle('loading', r >= 0);
+    if (r >= 0) this.ring.style.strokeDashoffset = String(RING * (1 - r));
   }
 
   /** Every frame, after rendering: `at` is your character (world x, height, y), or null; `scope`
@@ -64,9 +102,9 @@ export class Crosshair {
   }
 
   /** First person and the chase view: the crosshair marks `p`, a spot out the way you're facing at
-   *  chest height (where a shot goes), faint, and strong while Aim is held. */
+   *  chest height (where a shot goes), faint, and strong while Aim is held; up whenever a gun's out. */
   ahead(camera: THREE.Camera, p: { x: number; h: number; y: number } | null, input: Input): void {
-    let show = !!p && input.enabled && this.wanted(input);
+    let show = !!p && input.enabled && (this.armed || this.wanted(input));
     if (p) {
       this.v.set(p.x, p.h, p.y).project(camera);
       show &&= this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;

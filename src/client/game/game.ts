@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { type BuyKind, EK, type GearView, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { type BuyKind, EK, type GearView, type InputMsg, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -83,6 +83,7 @@ import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
 import { PerformancePanel } from '../hud/performancePanel';
+import { OnFire } from '../hud/onFire';
 import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
 import { Input } from './input';
@@ -112,6 +113,7 @@ import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
+import { FpWeapon, type FpState } from '../render/fpWeapon';
 import { type ViewMode, viewSpot } from './viewMode';
 import { CHASE_ZOOM, TOP_ZOOM } from './cameraZoom';
 import { nextAllowedView, pickView } from './viewChoice';
@@ -131,6 +133,8 @@ import { hookPropHits } from './propHits';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
 import { CoverView } from './coverView';
+import { eyeKick } from '../render/eyeKick';
+import { CombatFeel } from './combatFeel';
 
 const STEP = 1 / TICK_HZ;
 /** Your called car's waypoint on the map as it drives up. */
@@ -159,6 +163,7 @@ export class Game {
   private touchLabel: string | null = null;
   private predict: Predictor;
   private hud = new Hud();
+  private onFire = new OnFire(this.hud.root);
   private inspector = new InspectionPanel();
   private performancePanel = new PerformancePanel(this.hud.root);
   private net = new NetStats();
@@ -197,6 +202,8 @@ export class Game {
   private meetCard: MeetCard;
   private seats: SeatPrompt;
   private seatView: SeatView;
+  /** What you hold, in view in first person on foot (render/fpWeapon.ts). */
+  private fpWeapon = new FpWeapon();
   /** \ or L3 steps through the views: top-down, first person, chase (game/viewMode.ts). */
   private viewMode: ViewMode = pickView(null);
   private weather: WeatherView;
@@ -206,6 +213,9 @@ export class Game {
   /** How wet the ground is, following the rain (render/ground.ts setWet). */
   private wet = 0;
   private crosshair: Crosshair;
+  /** Hits landing and taken, the spread and the reload ring (game/combatFeel.ts); what you hold. */
+  private feel: CombatFeel;
+  private armed = { weapon: false, gun: false };
   private gas: GasStations;
   private interiors: Interiors;
   /** The client's collision world (prediction); vault gates and doors mirror the server's. */
@@ -322,6 +332,8 @@ export class Game {
     this.seats = new SeatPrompt(city, this.store);
     this.weather = new WeatherView(this.stage.scene);
     this.crosshair = new Crosshair(this.hud.root);
+    this.feel = new CombatFeel(this.hud.root, this.store, this.sound, this.crosshair);
+    this.feel.flinch = (pid, x, y) => this.view.flinch(pid, x, y);
     // A call on your cell: the handset shows who's on the line while they talk.
     this.talk.onLine = (who, via) => { if (via === 'cell') this.phone.line(who); };
     this.phone.send = (msg) => conn.send(msg);
@@ -597,6 +609,7 @@ export class Game {
         if (RULES.cellPhone) this.phone.button();
         break;
       case 'view': this.viewMode = nextAllowedView(this.viewMode, this.settings); this.input.setFirstPerson(this.viewMode !== 'top'); break;
+      case 'shoulder': if (this.viewMode === 'chase' && this.you?.mode === Mode.Foot) this.seatView.shoulder = -this.seatView.shoulder; break;
       case 'inventory':
         if (this.garage.isOpen || this.shop.isOpen || this.smith.isOpen || this.tables.isOpen || this.chatting) break;
         if (this.phone.isOpen) this.phone.close();
@@ -679,9 +692,14 @@ export class Game {
         this.you = m.you;
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
-        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.view.muzzle(pid));
+        this.feel.pid = m.you.pid;
+        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.view.muzzle(pid), this.feel);
+        this.fpWeapon.events(m.fx, m.you.pid);
         break;
-      case 'players': this.players = m.list; this.jobs.players = m.list; break;
+      case 'players':
+        this.players = m.list; this.jobs.players = m.list;
+        this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
+        break;
       case 'props': this.furniture.setDown(m.down); break;
       case 'gates':
         this.statics.openGates.clear();
@@ -751,7 +769,10 @@ export class Game {
         if (m.kind === 'chat') this.hud.chatLine(m.text);
         else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); this.popCash(m.text); }
         else if (m.kind === 'warn') this.hud.notify(m.text, 'warn');
-        else this.hud.feedLine(m.text, m.kind);
+        else {
+          if (m.kind === 'kill') this.feel.notice(m.text);
+          this.hud.feedLine(m.text, m.kind);
+        }
         break;
     }
   }
@@ -894,9 +915,20 @@ export class Game {
     // Aiming at eye level up against a wall or a car: hug it, lean out past its edge (game/coverView.ts).
     const leaning = !!eyes && !!own && !own.vid && this.input.fp && this.input.scoped;
     this.cover.step(dt, leaning, own?.x ?? 0, own?.y ?? 0, upH + (own?.alt ?? 0), this.input.fpYaw, this.statics, this.predict.obstacles);
+    // A weapon out on foot: the chase view over a shoulder (render/seatView.ts).
+    this.seatView.armed = !sat && !own?.vid && this.armed.weapon;
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
+    // At eye level, a shot's kick, a blast's shake, a hit's flinch (render/eyeKick.ts); and how the
+    // fight's going (game/combatFeel.ts): the crosshair up whenever a gun's out.
+    eyeKick.apply(this.stage.camera, dt, this.seatView.k);
+    const eyeLevel = this.seatView.inside && !!eyes;
+    this.armed = this.feel.frame(dt, this.you, own, eyeLevel ? cameraFacing(this.stage.camera) : null, own ? Math.hypot(own.vx, own.vy) : 0,
+      !own?.vid && this.input.fp && this.input.scoped); // aiming at eye level tightens it, as the server's BTN.steady does
+    this.crosshair.armed = eyeLevel && this.armed.gun;
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
+    // On foot in your eyes, what you hold is in view (render/fpWeapon.ts).
+    this.fpWeapon.update(dt, this.view.firstPerson && !sat && own && !own.vid ? this.fpState(own) : null);
     // A listing photo's taken before the frame's own lighting and render, which put everything back.
     this.photos.pump();
     const vr = this.cam.viewRect();
@@ -968,6 +1000,7 @@ export class Game {
     this.venueStation = venue ? this.barTune(venue) : null;
     this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel, this.snotify.playing);
     this.stage.render();
+    this.fpWeapon.draw(this.stage.renderer, this.stage.camera, this.stage);
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
     this.meetCard.update(this.stage.camera, own);
@@ -993,6 +1026,17 @@ export class Game {
     if (!amount || !own) return;
     const up = groundOf(own.x, own.y);
     (this.cashPops ??= new CashPops(this.hud.root, this.stage.camera)).pop(amount, up.x, up.y, heightAt(own.x, own.y) + own.alt + 3);
+  }
+
+  /** What the first-person weapon needs this frame: the held weapon (its row: [weapon, ammo, clip,
+   *  bought, ...parts]), the reload, your pace and look, and your look for your sleeves. */
+  private fpState(own: OwnState): FpState | null {
+    const you = this.you, held = you?.w[you.wi], ent = you ? this.store.all.get(you.pid) : undefined;
+    if (!you || you.mode === Mode.Dead || !ent) return null;
+    const me = this.players.find((p) => p.id === this.myId);
+    return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, speed: Math.hypot(own.vx, own.vy),
+      yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, optic: this.seatView.optic,
+      who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look } };
   }
 
   /** Tag: where whoever's it is now (their smooth on-screen position when known). */
@@ -1062,6 +1106,7 @@ export class Game {
     if (!you || !own || !disp) return;
     const seen = you.wl > 0;
     this.hud.update(you, clock, seen);
+    this.onFire.set(you.mode !== Mode.Dead && !!((this.store.all.get(you.pid)?.data[6] ?? 0) & PF.burning));
     // Radar, place lookup and menu refresh don't need full frame rate.
     if ((this.hudFrame = (this.hudFrame + 1) % 2) !== 0) return;
     const spot = this.interact.find(own.x, own.y, you);
@@ -1070,7 +1115,8 @@ export class Game {
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).
     const facing = this.viewMode === 'top' ? own.angle : this.input.fpYaw;
-    const chat = spot || you.mode !== Mode.Foot ? null : this.faceTalk.find(own, own.alt + 2.9, facing, this.doorLeaves.facing(own.x, own.y, facing));
+    // Not with a weapon out (nor to anyone fighting you: game/faceTalk.ts).
+    const chat = spot || you.mode !== Mode.Foot || this.armed.weapon ? null : this.faceTalk.find(own, own.alt + 2.9, facing, this.doorLeaves.facing(own.x, own.y, facing));
     // A seat to take, or get up off (client/game/seats.ts), as the action case weighs them.
     const seat = you.mode !== Mode.Foot ? (this.seats.verb = null) : this.seats.find(own);
     // Build mode, or a thing of yours to pick up (game/build.ts).

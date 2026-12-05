@@ -243,6 +243,11 @@ try {
   items.handle(b, { t: 'item', op: 'drop', u: things(b, 'candy').find((t) => t.bought)!.u });
   assert(!gunsIn(b.gear).some((t) => t.h.w === smg) && [...w.pickups.values()].filter((p) => p.bought).length === 2, 'dropped: both lie there, marked bought');
   room.econ.update(); items.update();
+  assert(!gunsIn(b.gear).some((t) => t.h.w === smg) && !things(b, 'candy').some((t) => t.bought), 'dropped where you stand: not picked straight back up');
+  // Stepped off them and back: picked up again.
+  const { x: bx, y: by } = ped(b).body;
+  at(b, bx + 3, by); room.econ.update(); items.update();
+  at(b, bx, by); room.econ.update(); items.update();
   assert(gunsIn(b.gear).some((t) => t.h.w === smg && t.h.bought), 'the bought SMG, picked back up: still bought');
   assert(things(b, 'candy').some((t) => t.bought), 'the bought candy, picked back up: still bought');
 

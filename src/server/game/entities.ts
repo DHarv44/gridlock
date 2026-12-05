@@ -93,10 +93,12 @@ export interface Ped {
   weapons: HeldWeapon[];
   wi: number;
   fireCd: number; reloadT: number;
+  /** Players: how far sustained fire has opened their spread (shared/sim/spreadBloom.ts). */
+  bloom?: import('../../shared/sim/spreadBloom').Bloom;
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
-  /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (combat/spread.ts). */
+  /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (shared/sim/spreadBloom.ts). */
   steady?: boolean;
   busTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   railTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
@@ -246,6 +248,8 @@ export interface Pickup {
   grave?: string;
   /** Dropped by someone who'd bought it: picked up, it's still bought (bought gear is owned for good). */
   bought?: true;
+  /** Dropped on purpose by this ped: not theirs to pick up again till they've stepped off it. */
+  droppedBy?: number;
   /** A rig or backpack dropped with things in it: its grids' contents (game/items/gearSave.ts). */
   inside?: import('../../shared/packs').SavedPlaced[][];
 }

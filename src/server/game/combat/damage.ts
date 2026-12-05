@@ -1,7 +1,7 @@
 // Applying damage, deaths, drops and explosions.
 import { carDestroyed } from '../systems/insurance';
 import { dist } from '../../../shared/math';
-import { lawfulFaction, RULES, UNARMED, WEAPONS } from '../../../shared/packs';
+import { FACTIONS, lawfulFaction, RULES, UNARMED, WEAPONS } from '../../../shared/packs';
 import { materialOf } from '../../../shared/materials';
 import { FX, Mode, PK } from '../../../shared/protocol';
 import { onAttacked, onNoise } from '../ai/reactions';
@@ -15,13 +15,16 @@ import type { World } from '../world';
 
 export interface DamageOpts { fire?: boolean; blast?: boolean; melee?: boolean; vehicle?: boolean }
 
+/** The share of fire damage armor takes (the rest burns through to health). */
+const FIRE_ARMOR = 0.5;
+
 export function damagePed(w: World, v: Ped, amount: number, attackerId: number, opts: DamageOpts = {}): void {
   if (v.dead || amount <= 0 || v.player?.god) return;
   const attacker = attackerId ? w.peds.get(attackerId) : undefined;
   // Friendly fire off (the host's setting): nothing one player does harms another.
   if (!w.settings.friendlyFire && v.player && attacker?.player && attacker !== v) return;
-  if (v.armor > 0 && !opts.fire) {
-    const a = Math.min(v.armor, amount);
+  if (v.armor > 0) {
+    const a = Math.min(v.armor, opts.fire ? amount * FIRE_ARMOR : amount);
     v.armor -= a;
     amount -= a;
   }
@@ -82,7 +85,7 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
       w.notify('kill', kp && kp !== pl ? `${kp.name} killed ${pl.name}` : `${pl.name} got wasted`);
     }
   } else if (kp) {
-    w.notify('kill', `${kp.name} took out a ${v.spec.name.toLowerCase()}`, kp);
+    w.notify('kill', `${kp.name} took out ${aPed(v.spec.name)}`, kp);
   }
   onNoise(w, pos.x, pos.y, 25, killer?.id ?? 0, true);
   // Down, the kill isn't theirs yet: it's credited at WASTED (systems/revive.ts), so a player got up
@@ -92,6 +95,15 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
 }
 
 const rand = (w: World) => w.rng.range(-0.8, 0.8);
+
+/** "a police officer", "an Argo 7 soldier", "a SWAT officer": a gang's name or a word in capitals
+ *  stays as written, anything else starts small; "a" or "an" by the first letter. */
+export function aPed(name: string): string {
+  const first = name.split(' ')[0];
+  const keep = first.length > 1 && first === first.toUpperCase() || FACTIONS.some((f) => name.startsWith(f.name + ' '));
+  const n = keep ? name : name.charAt(0).toLowerCase() + name.slice(1);
+  return `${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${n}`;
+}
 
 /** How long WASTED shows before the respawn (s). */
 export const WASTED_S = 5;
@@ -119,7 +131,7 @@ export function deathDrops(w: World, v: Ped): void {
 /** "Shot by Vic", "Run down by a cop", "Burned to death"… */
 function causeOf(w: World, v: Ped, killer: Ped | null, byVehicle: boolean): string {
   if (killer && killer !== v) {
-    const who = killer.player ? killer.player.name : `a ${killer.spec.name.toLowerCase()}`;
+    const who = killer.player ? killer.player.name : aPed(killer.spec.name);
     return `${byVehicle ? 'Run down' : 'Killed'} by ${who}`;
   }
   if (killer === v) return 'Killed by their own hand';

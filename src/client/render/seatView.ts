@@ -32,6 +32,9 @@ const AIM_ZOOM = 0.5, AIM_RATE = 8;
 const SHOULDER = 0.6, SHOULDER_IN = 0.35, SHOULDER_ZOOM = 0.12;
 /** Hugging cover, the view comes down this far (m). */
 const HUG_DROP = 0.22;
+/** On foot with a weapon out (not aiming) the chase view stands this share of SHOULDER aside too,
+ *  so you aren't in the middle of the screen over what you're pointing at. */
+const ARMED_SIDE = 0.85;
 
 /** Where you sit; the room round you, to put its ceiling back on (top-down play has it off). */
 /** `eye`: the eye (or the chase camera's pivot) above the floor. `pitch`: the look down, set outright
@@ -68,6 +71,11 @@ export class SeatView {
   optic = 0;
   /** Up against cover, aiming: the lean out (m, + right) and the hug (0..1), eased (game/coverView.ts). */
   lean = { side: 0, hug: 0 };
+  /** On foot with a weapon out: the chase view sits over a shoulder; `shoulder` which (1 right, -1
+   *  left: the player swaps it). The camera slides across, eased. */
+  armed = false;
+  shoulder = 1;
+  private side = 0;
   private spot: SeatSpot | null = null;
   private near: number;
   private from = new THREE.Vector3();
@@ -125,8 +133,10 @@ export class SeatView {
     // `back` behind that point, looking along the same line.
     const head = this.heading, h = head + this.yaw, p = TILT + this.pitch, chase = !!this.spot.back;
     let back = (this.spot.back ?? 0) * (1 - SHOULDER_IN * this.aim);
+    const over = SHOULDER * Math.max(this.aim, this.armed && seat ? ARMED_SIDE : 0) * this.shoulder;
+    this.side += (over - this.side) * Math.min(1, dt * AIM_RATE);
     // Up against cover, the view leans out past its edge and comes down a little (game/coverView.ts).
-    const side = (chase ? SHOULDER * this.aim : this.spot.side ?? 0) + this.lean.side;
+    const side = (chase ? this.side : this.spot.side ?? 0) + this.lean.side;
     const dx = Math.cos(h) * Math.cos(p), dy = -Math.sin(p), dz = Math.sin(h) * Math.cos(p);
     const fwd = chase ? 0 : this.spot.fwd ?? EYE_FWD;
     if (chase) back = this.clearBack(x, y, back, dx, dz, side, head, this.spot.eye ?? EYE_H, dt);

@@ -2,7 +2,7 @@
 // shot, fires in bursts with gaps, takes cover behind a parked car, and no more than two fire at
 // one person at once (ai/combat.ts, ai/cover.ts); the police shoot rather than cuff at a lethal
 // wanted level or with a gun drawn on them (ai/arrest.ts); aiming at eye level walks slower with a
-// tighter spread (combat/spread.ts) and leans out past cover (combat/lean.ts); a combo's third blow
+// tighter spread (shared/sim/spreadBloom.ts) and leans out past cover (combat/lean.ts); a combo's third blow
 // is a finisher (combat/melee.ts).
 // `npx tsx scripts/combat-ai.ts`
 export {};
@@ -15,7 +15,7 @@ const { spawnPed, spawnVehicle } = await import('../src/server/game/factory');
 const { setTask } = await import('../src/server/game/ai/tasks');
 const { MAX_SHOOTERS } = await import('../src/server/game/ai/combat');
 const { addHeat } = await import('../src/server/game/systems/wanted');
-const { spreadMul } = await import('../src/server/game/combat/spread');
+const { bloomSpread, newBloom } = await import('../src/shared/sim/spreadBloom');
 const { leanOf } = await import('../src/server/game/combat/lean');
 type Ped = import('../src/server/game/entities').Ped;
 
@@ -132,12 +132,9 @@ const run = (s: number, each: (t: number) => void = () => {}) => {
   for (let k = 0; k < 10; k++) { still(BTN.steady, 1); room.tick(); }
   const pace = (me.body.x - x0) / (10 * DT);
   check(Math.abs(pace - me.spec.runSpeed * AIM_WALK) < 0.3, `aiming, you walk at ${pace.toFixed(2)} m/s (${AIM_WALK} of ${me.spec.runSpeed})`);
-  me.steady = true; me.body.vx = 0; me.body.vy = 0;
-  const aimed = spreadMul(me);
-  me.steady = false; me.body.vx = me.spec.runSpeed;
-  const running = spreadMul(me);
-  check(aimed < 1 && running > 1, `the spread: ${aimed} aimed and still, ${running} running`);
-  me.body.vx = 0;
+  const run = me.spec.runSpeed, cold = newBloom();
+  const aimed = bloomSpread(cold, 0, run, true), plain = bloomSpread(cold, 0, run), running = bloomSpread(cold, run, run);
+  check(aimed < plain && plain < running, `the spread: ${aimed} aimed and still, ${plain} standing, ${running} running`);
 }
 
 // Light cover: up against a car's corner, aiming past it, you lean out.

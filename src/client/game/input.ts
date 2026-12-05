@@ -11,7 +11,7 @@ import { assistEveryView } from './steerAssist';
 import { fromTouch, type TouchControls } from './touch';
 import { lookUpDown, mouseLook, padLookScale } from './viewSettings';
 
-export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view';
+export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view' | 'shoulder';
 /** `use` (X / Square) and `turn` (Y / Triangle): the inventory's use and rotate. */
 export type NavCmd = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'zoomIn' | 'zoomOut' | 'use' | 'turn';
 

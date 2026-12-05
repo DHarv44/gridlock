@@ -111,7 +111,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     if (v && p.seat === 0 && v.spec.weapons && v.spec.weapons.length > 1) v.vw = (v.vw + 1) % v.spec.weapons.length;
     else cycleWeapon(p, btn & BTN.next ? 1 : -1);
   }
-  if (wish >= 0 && wish < p.weapons.length && wish !== p.wi) { p.wi = wish; p.reloadT = 0; }
+  if (wish >= 0 && wish < p.weapons.length && wish !== p.wi) takeUp(p, wish);
   // R reloads; the driver's R is the radio.
   if (btn & BTN.reload && !(v && p.seat === 0)) reload(w, p);
   if (v) {
@@ -155,8 +155,15 @@ function cycleWeapon(p: Ped, dir: number): void {
   for (let k = 1; k <= n; k++) {
     const i = (p.wi + dir * k + n * 4) % n;
     const h = p.weapons[i];
-    if (WEAPONS[h.w].clip === 0 || h.ammo + h.clip > 0) { p.wi = i; p.reloadT = 0; return; }
+    if (WEAPONS[h.w].clip === 0 || h.ammo + h.clip > 0) { takeUp(p, i); return; }
   }
+}
+
+/** Changing weapon: one's lowered and the other raised before it fires (the client shows it). */
+export const RAISE_S = 0.25;
+function takeUp(p: Ped, i: number): void {
+  p.wi = i; p.reloadT = 0;
+  p.fireCd = Math.max(p.fireCd, RAISE_S);
 }
 
 function nearestVehicle(w: World, p: Ped): Vehicle | null {

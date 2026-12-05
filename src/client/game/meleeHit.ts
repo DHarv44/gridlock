@@ -7,6 +7,7 @@ import type { Sound } from '../audio/sound';
 import type { ViewEntity } from '../net/entities';
 import type { ChaseCamera } from '../render/camera';
 import type { Effects } from '../render/effects';
+import { eyeKick } from '../render/eyeKick';
 import type { MeleeMoves } from './fxRouter';
 
 /** The hit pause (s), and a finisher's. */
@@ -30,5 +31,5 @@ export function meleeHit(victim: ViewEntity, from: ViewEntity | undefined, by: n
     fx.slowBeat(pause * 2);
   }
   if (on === myPid) cam.addShake(finisher ? 0.55 : 0.35);
-  else if (by === myPid) cam.addShake(finisher ? 0.4 : 0.22);
+  else if (by === myPid) { cam.addShake(finisher ? 0.4 : 0.22); eyeKick.shake(finisher ? 0.4 : 0.22); }
 }
