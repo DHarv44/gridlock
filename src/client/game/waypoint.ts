@@ -1,15 +1,22 @@
-// The player's map waypoint and its road route, re-planned as you move; cleared on arrival.
+// The player's map waypoint and its road route, re-planned as you move; cleared on arrival. Picking
+// another player on the map makes it follow them (hud/mapPlayers.ts) till it's cleared or they leave.
 import type { City } from '../../shared/world/cityTypes';
 import { type Pt, Router } from './route';
 
 const REPLAN_S = 0.5;
 const ARRIVE_M = 18;
+/** A followed waypoint goes to the server (for whoever rides with you) at most this often, once it's
+ *  moved this far (s, m). */
+const TELL_S = 1, TELL_M = 10;
 
 export class Waypoint {
   point: Pt | null = null;
   route: Pt[] = [];
+  /** The player it follows, if it follows one. */
+  following: { id: number; name: string } | null = null;
   private router: Router;
   private t = 0;
+  private told = { x: 0, y: 0, t: 0 };
   onArrive: () => void = () => {};
 
   constructor(city: City) {
@@ -17,14 +24,35 @@ export class Waypoint {
   }
 
   set(p: Pt | null, from: Pt | null): void {
+    this.following = null;
     this.point = p;
     this.route = p && from ? this.router.route(from, p) : [];
     this.t = performance.now() / 1000;
   }
 
+  /** The waypoint follows a player from where they are now. */
+  follow(who: { id: number; name: string }, at: Pt, from: Pt | null): void {
+    this.set(at, from);
+    this.following = { id: who.id, name: who.name };
+    this.told = { ...at, t: this.t };
+  }
+
+  /** Following: the point moves to where they are (`at`; null once they've left the game, and the
+   *  waypoint's cleared: 'gone'). Returns the spot to tell the server when it's time to, else null. */
+  track(at: Pt | null): Pt | 'gone' | null {
+    if (!this.following) return null;
+    if (!at) { this.set(null, null); return 'gone'; }
+    this.point = at;
+    const now = performance.now() / 1000;
+    if (now - this.told.t < TELL_S || Math.hypot(at.x - this.told.x, at.y - this.told.y) < TELL_M) return null;
+    this.told = { ...at, t: now };
+    return at;
+  }
+
   update(from: Pt): void {
     if (!this.point) return;
-    if (Math.hypot(this.point.x - from.x, this.point.y - from.y) < ARRIVE_M) {
+    // A player you follow is never "reached": they move on, and so does the waypoint.
+    if (!this.following && Math.hypot(this.point.x - from.x, this.point.y - from.y) < ARRIVE_M) {
       this.set(null, null);
       this.onArrive();
       return;
@@ -41,7 +69,8 @@ export class Waypoint {
 }
 
 /** A waypoint as the radar and map draw it: the point, the road route to it, whose color. */
-export interface Mark { point: Pt; route: Pt[]; color: string; /** Where your things lie since you died. */ grave?: boolean }
+export interface Mark { point: Pt; route: Pt[]; color: string; /** Where your things lie since you died. */ grave?: boolean;
+  /** It follows this player: drawn as a ring round them rather than a pin. */ follow?: number }
 
 /** The road route to a point that may move (the job objective: a mark driving off; a friend's
  *  waypoint), re-planned as you both move. It goes when the point does, not on arrival. */

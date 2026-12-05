@@ -136,6 +136,7 @@ export class WorldView {
     }
     if (l.sprite.parent !== root) root.add(l.sprite);
     l.sprite.position.set(0, height + 2.2 + l.sprite.scale.y / 2, 0);
+    l.sprite.visible = !atEyeLevel(); // at eye level the HUD marks them (hud/playerMarkers.ts)
   }
 
   private dropCarLabel(id: number): void {
@@ -313,6 +314,9 @@ export class WorldView {
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);
+    // At eye level the HUD marks players instead (hud/playerMarkers.ts): a tag this size reads from above.
+    const label = tag && this.labels.get(e.id);
+    if (label) label.visible = !atEyeLevel();
     // Hurt, anyone (players too): a health bar just above them (healthBars.ts).
     this.hpBars.update(e.id, v.root, d[11] ?? 100, !!(flags & PF.dead));
   }

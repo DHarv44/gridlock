@@ -15,6 +15,7 @@ import { graveMark } from './graveIcon';
 import { MAP_COLORS, bakeCityMap } from './mapArt';
 import { drawGlyph } from './mapGlyphs';
 import { iconKey } from './mapPlaces';
+import { followed, followRing, playerDot, RADAR_PLAYER_R } from './mapPlayers';
 import { phoneBlip } from './phoneIcon';
 import { type PlacePin, placePins } from './placePins';
 
@@ -123,6 +124,7 @@ export class Minimap {
     for (const m of marks) {
       const [px, py] = clampEdge(...to(m.point.x, m.point.y));
       if (m.grave) { graveMark(ctx, px, py); continue; }
+      if (m.follow !== undefined && !hidden.has('players')) continue; // the player it follows is ringed (below)
       ctx.fillStyle = m.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
@@ -132,11 +134,12 @@ export class Minimap {
       ctx.fillStyle = Math.floor(performance.now() / 250) % 2 ? '#ff3b30' : '#3b6bff';
       ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
     }
+    const fm = followed(marks);
     if (!hidden.has('players')) for (const p of players) {
       if (p.id === meId) continue;
       const [px, py] = clampEdge(...to(p.x, p.y));
-      ctx.fillStyle = p.color; ctx.strokeStyle = '#000';
-      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (fm?.follow === p.id) followRing(ctx, px, py, RADAR_PLAYER_R + 4, fm.color);
+      playerDot(ctx, px, py, RADAR_PLAYER_R, p.color);
     }
     // Self arrow.
     ctx.translate(size / 2, size / 2);
