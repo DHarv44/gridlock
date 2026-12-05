@@ -547,6 +547,10 @@ integrator rechecked the musts (✔). The scripts PLAN O lists as failing or par
 Unsure: per-script CI times weren't measured (the slow calls come from tick counts); if branch protection ever requires
 "Gridlock checks", `paths-ignore` would leave docs-only pull requests waiting forever.
 
+Fixed on chore/smarter-tests: the smoke.ts must and the two import-order shoulds (persist.ts reads `GRIDLOCK_DATA`
+on each save; scripts/test-all.mjs gives each check its own empty folder); checks.yml:31-38 and package.json:16
+(one runner that runs each check once, keeps going and annotates from that run); checks.yml:6, 8.
+
 ## The review is complete
 
 Areas 1-5 (server, shared, client, universes, scripts) total **28 must, 119 should and 102 nice**. From here the
