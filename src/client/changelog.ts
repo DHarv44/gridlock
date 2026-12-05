@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'No cars appearing ahead at the highest camera', items: [
+    'With the top view\'s camera set to High or Highest, it no longer rises so far at speed that you could see new cars appear on the road ahead. Standing still or driving slowly, it\'s as high as before.',
+  ] },
   { id: 361, date: '2026-12-05', title: 'Steadier streets when you circle the block', items: [
     'Driving around and around the same few streets, the parked cars stay where they are lap after lap, instead of being cleared and made again out of sight each time around.',
   ] },
