@@ -444,9 +444,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   `look: 'solid' | 'lamp'` field and drop the unused material.
 - **Stop-sign face batch never culls** (QA, 2026-12-04): it spans the whole city, so it costs one
   draw in every shadow pass. Small; leave it unless profiling flags it.
-- **Title menu at small windows** (tester, 2026-12-04, after #328): at 800×600 the title column
-  keeps the 76 px meant for the hidden news card, so Settings is cut and What's new is below the
-  fold; at 1280×800 What's new needs a scroll with no hint. Also to decide: the news card is hidden
+- **Title menu at small windows** (tester, 2026-12-04, after #328): at 800×600 the cut rows are
+  fixed by front-credit (tester, 2026-12-04); at 1280×800 What's new needs a scroll with no hint. Also to decide: the news card is hidden
   below 1100 px wide (and on phones); should it show there?
   Also (Worker A, 2026-12-04): at 375×812 the figure's head covers the Settings and What's new rows.
 - **Create character is below the window on a laptop** (QA, 2026-12-04, from front-menus): at
@@ -461,6 +460,22 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **The hourly hitch is now Activities and Population** (the perf agent, 2026-12-04): with saves off
   the tick, the hourly spikes are Activities (up to 128 ms) and Population (86 ms) on a fresh room.
   Needs its own profile first.
+- **/evict and /layoff skip households with a car** (tester, 2026-12-04, from camps-look, dev tool
+  only): housing.onTheMove counts occupiedLot, which is the home lot for car households
+  (householdParking.ts:105), so they always read "out in the street just now". Possible fix: count
+  occupiedLot only when it isn't their home lot.
+- **Camp people walking home read "Walking to destination"** (tester, 2026-12-04, pre-existing): the
+  camp's returning line only shows for someone brought in at the mouth. Give the returning commute
+  the camp's says.returning.
+- **Code review: the tack store's Feed & care rows can't be bought** (the integrator's review,
+  2026-12-04, high, broken now): BuyKind has 'goods' twice (protocol.ts:41/43), so every 'goods'
+  buy goes to the item shop (room.ts:469) and the tack store answers "Not sold here." Needs a
+  protocol bump.
+- **Code review: world generation uses cos/sin/hypot** (the integrator's review, 2026-12-04, high,
+  found by reading): against the determinism rule; at lotgen.ts:400 parkClear decides whether the
+  city's RNG draws a tree, so a Safari client could build a different city from the server's.
+- **Code review: entity rows read by bare index** (the integrator's review, 2026-12-04, should):
+  49 places in the client; a slot means different things per kind, and vehicle slot 13 holds two.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
   phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
