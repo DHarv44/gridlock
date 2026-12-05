@@ -235,6 +235,14 @@ try {
   assert.equal(room.econ.buy(b, 'weapon', 'smg', guns2.id), 'You have one.');
   assert.equal(room.items.buy(b, 'item', 'chest_rig', guns2.id), null);
   assert(b.gear.slots.rig, 'a rig bought is worn');
+  // Dropped and picked back up, what was bought is still bought (bought gear is owned for good).
+  stow(b, 'candy', 1, true);
+  items.handle(b, { t: 'item', op: 'drop', u: gunsIn(b.gear).find((t) => t.h.w === smg)!.u });
+  items.handle(b, { t: 'item', op: 'drop', u: things(b, 'candy').find((t) => t.bought)!.u });
+  assert(!gunsIn(b.gear).some((t) => t.h.w === smg) && [...w.pickups.values()].filter((p) => p.bought).length === 2, 'dropped: both lie there, marked bought');
+  room.econ.update(); items.update();
+  assert(gunsIn(b.gear).some((t) => t.h.w === smg && t.h.bought), 'the bought SMG, picked back up: still bought');
+  assert(things(b, 'candy').some((t) => t.bought), 'the bought candy, picked back up: still bought');
 
   // A gun with nowhere to go stays on the ground.
   const c = room.join('Cy', conn('c')) as Player;

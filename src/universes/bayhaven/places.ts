@@ -45,7 +45,7 @@ export const SERVICES: ServiceSpec[] = [
         opened: 'Our records show you opened your {item} delivery yourself. Enjoy! No refund is due.',
         stepOut: 'It\'s {robot}, I\'m right here with your order! Step out of the vehicle so I can hand it over.',
         waited: 'We couldn\'t hand over your {item} while you were in a vehicle. You\'ve been refunded in full.',
-        makeRoom: 'It\'s {robot}, I\'m right here with your {item}, but your pockets are full! Make some room and I\'ll hand it over.',
+        makeRoom: 'It\'s {robot}, I\'m right here with your {item}, but you don\'t have room for it. Make some room and I\'ll hand it over.',
         full: 'We couldn\'t hand over your {item}: there was no room on you. You\'ve been refunded in full.' } } },
   { id: 'gas', outing: 'errand', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },

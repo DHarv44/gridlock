@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 343, date: '2026-12-04', title: 'Dropped gear stays bought', items: [
+    'Something you bought is still yours for good after you drop it and pick it back up. Before, dropping a bought gun or item turned it into a found one, so a death or a bust could take it.',
+    'When a Swiftbox robot arrives and you don\'t have room for your order, it now says so in those words.',
+  ] },
   { id: 342, date: '2026-12-04', title: 'Front doors open inward', items: [
     'A building\'s front door now always opens into the building. Before, when someone walked out, two big wooden doors could swing out through the wall beside the front door.',
   ] },
