@@ -132,6 +132,8 @@ const STEP = 1 / TICK_HZ;
 const CAR_COLOR = '#4fc3ff';
 /** Closer than this (m), how far to go is as the crow flies, not by road. */
 const CROW_M = 150;
+/** The keys the open phone takes on foot, game keys or not (hud/phone.ts onKey). */
+const PHONE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Backspace']);
 
 export class Game {
   private map: CityMap;
@@ -305,7 +307,10 @@ export class Game {
     // A call on your cell: the handset shows who's on the line while they talk.
     this.talk.onLine = (who, via) => { if (via === 'cell') this.phone.line(who); };
     this.phone.send = (msg) => conn.send(msg);
-    this.phone.gameKey = (code) => this.input.bindings.actionsFor(code).length > 0;
+    // On foot the open phone takes the arrows, Enter and Backspace (to move, choose and go back) even
+    // where they're the game's keys; in a vehicle they stay the game's. The mouse is let go for it.
+    this.phone.gameKey = (code) => (this.input.inVehicle || !PHONE_KEYS.has(code)) && this.input.bindings.actionsFor(code).length > 0;
+    this.input.wantsCursor = () => this.phone.isOpen && !this.input.inVehicle;
     this.phone.ring = () => this.sound.tune('ringtone');
     this.phone.textTone = () => this.sound.tune('text');
     this.phone.onText = (from) => this.hud.notify(`New message from ${from}`, 'info');
