@@ -618,6 +618,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **First-person field of view slider** (the user's ask, 2026-12-04): a slider in Settings (front Settings and
   the pause menu, in the settings registry, stored on the device) for the first-person field of view, with a
   sensible range and default. Applies on foot and in vehicles in first person.
+- **Mouse sensitivity settings** (the user's ask, 2026-12-04): sliders in Settings for mouse sensitivity
+  (looking in the chase and first-person views, and aiming), with an invert-vertical option and a matching
+  pad look sensitivity. In the settings registry, stored on the device.
 - **Walk styles** (the user's ask, 2026-12-04): players choose how their character walks, about ten styles,
   and the character builder shows the walk as you pick it: some normal (casual, brisk, relaxed), some
   street (a gangster swagger, a slow roll), some silly (a strut, a waddle, a bounce), and a limp. Walk and
