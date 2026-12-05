@@ -17,19 +17,47 @@ Each agent's next items, top first. Read it with `git fetch -q && git show origi
 before you report idle, and work the top item that isn't done. If a message and this list
 disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
 
-- **Worker A:** compass-orders tester FAIL (MAJOR): after a death in a fight the robot refunds instead of
-  delivering (2 of 3). Fix on the same branch (replan and restart the progress clock on respawn), extend
-  rover-orders.ts, READY. Then stand by until sprint 2.
-- **Worker B:** saves-off-tick merged (#333). Stand by; nothing else until sprint 2.
-- **Artist:** street-props moved to sprint 2 (the user cut sprint 1 to the release). Push WIP, send findings, stand by.
-- **Tester:** rc-1 is on main. 1. Re-check only the death case on compass-orders when Worker A is READY.
-- **QA:** rc1-front STAGING OK (on main 92d8374b). Stand by.
-- **Performance:** rc-1 PASS (save tick 22.5 ms). Stand by; nothing else until sprint 2.
-- **Integrator:** rc-1 is on main (the coordinator pushed it). 1. MERGE fixes/rc1-front 5abce228 (Small,
-  folds into #328). 2. compass-orders on MERGE after the tester's re-check (PROTOCOL 50). The coordinator
-  pushes the rc-1.1 patch to main. Code review stopped until sprint 2.
+- **Worker A:** 1. compass-orders death fix (carry-over; READY, then the tester re-checks the death case;
+  it ships to main as the rc-1 patch). 2. Test-only deterministic mode (Medium): a flag set only by
+  scripts that turns the AI's wall-clock budgets (brain.ts:41/87/104, footNavigation.ts:146,
+  junctionPass.ts:150, manoeuvres.ts:307/1485, wreckerManoeuvre.ts:170, residentPool.ts:64/399) into
+  fixed work counts and draws the think timer (factory.ts:16) from w.rng. Production tick time unchanged.
+  Then burnout.ts and stalker.ts run with passers-by again and rejoin npm test.
+- **Worker B:** 1. Source-code link and the full changelog history in the front menus (Small–Medium).
+  2. The reset-a-character design: one page of what goes, what stays and owned places in others'
+  games, with the open questions for the user. No code until the user decides.
+- **Artist:** 1. Finish perf/street-props (212beb8f): the swapped control run, merge staging, the draw
+  guard, READY.
+- **Tester:** 1. The compass-orders death case when Worker A is READY. 2. Sprint 2 items as they come.
+- **QA:** 1. Code read of each sprint 2 item as it comes (Medium items before the tester plays).
+- **Performance:** 1. The street-props A/B when the artist sends READY. 2. Check that Worker A's
+  deterministic mode leaves production tick time unchanged.
+- **Integrator:** 1. compass-orders on MERGE (PROTOCOL 50). 2. Smarter tests, parts 1, 2 and 4: each
+  script declares what it covers and CI runs only those; the full suite nightly and on every release
+  candidate; parallel CI jobs; annotate failures from the first run. Also fix scripts that write into
+  the real ./data (smoke.ts and 8 others import Room before setting GRIDLOCK_DATA). 3. Merges come first.
+  The coordinator pushes main.
 
-## Sprint 1 (started 2026-12-04)
+## Sprint 2 (started 2026-12-04)
+
+**Goal:** tests we can trust, and the user's own asks from sprint 1: the source-code link, the full
+changelog history and the reset-a-character design. Finish street props, which is nearly done. Ship it
+all to main as rc-2.
+
+**Scope rule:** this board holds only these items. A bug in one of them goes back on that item, not a
+new row. Anything else goes to the backlog unless the user says "this sprint".
+
+| Item | Why it's in the sprint | Owner | State |
+|---|---|---|---|
+| Swiftbox and compass must-fixes (carry-over) | QA must-fixes; deliveries after a death | Worker A | Death-case fix in progress |
+| Smarter tests: what changed, nightly + RC full runs, parallel CI, first-run annotation, scripts out of ./data | The user's ask: stop running every test on every push; CI flakes block merges | Integrator | To do |
+| Smarter tests: test-only deterministic AI | Ends the random-crowd flakes (burnout, stalker and an unnamed one) | Worker A | To do (after the compass fix) |
+| Source-code link and full changelog history in the menus | The user's asks | Worker B | To do |
+| Reset a character's progress: design and the user's decisions | The user's ask; the user chose sprint 2 | Worker B | To do |
+| Perf fix 4: street props | Nearly done; the chase view is 0.8 ms faster | Artist | Finishing |
+| rc-2 to main | Milestone 2 | Coordinator | When the items above are on staging and cleared |
+
+## Sprint 1 (closed 2026-12-04: rc-1 on main e8f2c77d, patch 92d8374b)
 
 **Goal:** fix what players see broken, make the game faster (splash screen, a performance
 baseline and the fixes for the stutter and the frame rate players feel most), ship the homeless
@@ -129,6 +157,15 @@ is planned, except to finish a step already in progress.
 - Smaller sprints, a written "done" checklist per item, QA's code read before the tester plays,
   a builder's checklist before READY, one slice per branch, load balanced across builders, and one
   consolidated order per agent (the coordinator's proposals).
+
+## Retro notes (sprint 1)
+
+- Scope crept from 17 planned items to 32: perf-dive fixes under a vague goal, a new row for every
+  follow-up bug, agents' finds and idle-time work went onto the board. Fixed: the board holds only
+  commitments; bugs go back on their parent item.
+- Shipping waited on a second release candidate for small fixes. Fixed: a build that passes goes to main
+  and small fixes follow as a patch. The coordinator pushes main.
+- The coordinator's docs pushes raced the integrator's merges. Fixed: fewer, batched docs pushes.
 
 ## Retro notes (sprint 0, the nine-session day)
 
