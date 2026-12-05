@@ -613,8 +613,30 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Rounded character forms rolled back** (the user, 2026-12-04): the user didn't like the Blender body
   forms on people (b8f410ec, street audit P2) and asked for the blocky box pieces back. Don't reintroduce
   rounded body forms without asking.
-- **Grenade throwing needs to be better** (the user's ask, 2026-12-04): part of the on-foot combat pass in
-  sprint 3; the tester's assessment lists what's wrong first.
+- **On-foot combat pass, chase and first person** (the user's ask, 2026-12-05; sprint 3; the tester's assessment,
+  notes tester-combat-pass-staging-2026-12-05.md). In slices:
+  - **C1. Feel and feedback (client).** Recoil at eye level (a per-weapon kick that settles, spread growing with
+    sustained fire and movement); explosion shake at eye level by distance; taking hits (a red edge scaled to
+    damage, a direction arc, a flinch, a sound); landing hits (a crosshair tick, an X on a kill, a sound, the
+    target flinches); a readable crosshair (sized to the screen, outlined, shown whenever a gun is out); the
+    chase camera over the shoulder with a weapon out (a shoulder swap); your own health bar hidden at eye
+    level; no talk prompt over hostiles or with a weapon out; switch lower-and-raise and a reload ring;
+    kill notices keep names' capitals; a dropped gun isn't picked straight back up.
+  - **C2. Grenades.** Choose the distance (camera pitch at eye level, the cursor's distance top-down; hold to
+    aim, release to throw); a dotted arc and a landing ring with predicted bounces, red when you're inside;
+    a higher launch (35–45°); less bounce off walls; rolling friction; thrown from the hand with a wind-up and
+    a small spinning model; a proper explosion at eye level (shake, fireball, dust ring, debris, smoke,
+    muffled sound close); blasts blocked by walls (doors and windows let through); cooking (the fuse starts
+    when you aim, shown as a ring); the HUD shows a count, not a clip with "Reloading".
+  - **C3. First-person weapon in view.** A box-model weapon per class with sway, kick, a reload dip, a switch,
+    and an arm for throws and melee (blocky, to match the people).
+  - **C4. Fights.** Enemy AI: bursts with gaps, a wind-up on first sight, sidesteps, cover at a car or corner,
+    at most two firing at once; slower walking and tighter spread while aiming; light cover (aiming into a wall
+    or car hugs it, aiming leans out); pad aim help that slows near a target (the mouse stays raw); heavier
+    melee (a hit pause, a stronger flinch, an impact flash, a finisher); police at 2–3 stars fight rather than
+    walk up and cuff.
+  - **Bug (do first).** Molotov fire kills from full health in under a second through armor: six fire patches
+    each hit every quarter second. One fire hit per person per pulse, armor takes part of it, a clear on-fire cue.
 - **Sellow needs work** (the user's ask, 2026-12-05): (1) a listing doesn't say which floor an apartment is
   on (show the floor and unit, and the building); (2) every listing can be bought from the phone, without
   having to go to the property (today door-bought places, ranches and zoos still close in person); (3) the
