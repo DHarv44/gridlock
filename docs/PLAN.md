@@ -610,6 +610,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Check before sprint 3 work on items.
 - **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
+- **Drive through fences** (the user's ask, 2026-12-04): players can drive through fences. A car hitting
+  a fence at speed knocks that run down (panels and posts fall, with debris) instead of stopping dead, and
+  the car loses some speed and takes a little damage. Check which fences are solid today (yards, the zoo,
+  the airside fence, farm fences) and whether a few should stay solid (a prison or a heavy security fence).
 - **Locked cars, lockpicking and hot-wiring** (the user's ask, 2026-12-04): parked and driven cars can be
   locked, and the dearer the car the likelier: the cheapest locked 35% of the time, the dearest 95%,
   scaled by value between. Players can learn to pick locks and to hot-wire (a skill learned, not just
