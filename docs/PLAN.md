@@ -545,6 +545,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   and 8 other scripts import Room before setting GRIDLOCK_DATA, so `npm run smoke` writes room-SMKE.json
   into the real ./data (4 CI scripts read ./data the same way). Also: the check helper is copied 106 times
   with no shared harness. Fold into Smarter tests.
+- **What's new detail can't be scrolled with a controller** (Worker A, 2026-12-04): fixes/rc1-front made the
+  detail pane scroll with the mouse wheel only; a pad player can't reach long entries' last lines.
 - **A fleeing animal tramples people** (Worker A, 2026-12-04): a fleeing panther's steer() avoids only
   cars and players, so it can trample its prey or passers-by.
 - **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
