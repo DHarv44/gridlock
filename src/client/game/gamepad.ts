@@ -90,6 +90,9 @@ function stick(x: number, y: number): [number, number] {
 
 const trigger = (v: number) => (v < 0.06 ? 0 : Math.min(1, (v - 0.06) / 0.9));
 
+/** This window has the focus (the pad is ours to read). */
+export const focused = (): boolean => typeof document === 'undefined' || document.hasFocus();
+
 export class Pad {
   connected = false;
   /** The controller was the last thing touched (cleared by keyboard use). */
@@ -190,7 +193,9 @@ export class Pad {
 
   /** Reads the gamepad in use; call once per frame. Only standard-mapped pads count: flight
    *  sticks, throttles, wheels and headsets also show up as "gamepads" with their own layouts.
-   *  With several pads, the most recently used one wins. */
+   *  With several pads, the most recently used one wins. While another window has the focus the
+   *  pad is someone else's (the browser still reports a pad driving another app): it reads as
+   *  untouched, so nothing fires or sticks, and it's read again the moment this window has it. */
   poll(): void {
     const all = [...(navigator.getGamepads?.() ?? [])].filter((p): p is Gamepad => !!p && p.connected && p.mapping === 'standard');
     const gp = all.sort((a, b) => b.timestamp - a.timestamp)[0] ?? null;
@@ -198,7 +203,7 @@ export class Pad {
     if (gp && gp.id !== this.name) { this.name = gp.id; names = isPlayStation(gp.id) ? PLAYSTATION : XBOX; }
     if (!gp) this.name = '';
     this.prev = this.buttons;
-    if (!gp) { this.buttons = []; this.lx = this.ly = this.rx = this.ry = this.lt = this.rt = 0; return; }
+    if (!gp || !focused()) { this.untouched(); return; }
     this.buttons = gp.buttons.map((b) => b.pressed);
     [this.lx, this.ly] = stick(gp.axes[0] ?? 0, gp.axes[1] ?? 0);
     [this.rx, this.ry] = stick(gp.axes[2] ?? 0, gp.axes[3] ?? 0);
@@ -210,6 +215,13 @@ export class Pad {
       if (i >= 0) { const cb = this.capture; this.capture = null; cb(i); }
     }
   }
+
+  /** Nothing held, sticks and triggers at rest. */
+  private untouched(): void { this.buttons = []; this.lx = this.ly = this.rx = this.ry = this.lt = this.rt = 0; }
+
+  /** The window lost the focus: whatever was held is let go now (a release, once), not on the
+   *  next poll. */
+  release(): void { this.prev = this.buttons; this.untouched(); }
 
   rawHeld(i: number): boolean { return !!this.buttons[i]; }
   rawPressed(i: number): boolean { return !!this.buttons[i] && !this.prev[i]; }
