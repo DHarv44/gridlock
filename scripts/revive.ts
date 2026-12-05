@@ -19,6 +19,7 @@ const { pedIndex, RULES, UNIVERSE, VEHICLES } = await import('../src/shared/pack
 const { removePed, removeVehicle, seatPed, spawnPed, spawnVehicle, unseatPed } = await import('../src/server/game/factory');
 const { revive, setTask } = await import('../src/server/game/ai/tasks');
 const { carried } = await import('../src/server/game/items/gear');
+const { fateOf } = await import('../src/server/fate');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -163,6 +164,16 @@ killPed(w, body(q.pl), null);
 room.leave(q.pl);
 const back = room.join('x', { send: () => {}, close: () => {} }, make('rev-q', 'Quitter', { oneLife: true }));
 check(typeof back === 'string' && back.includes('dead'), `One Life, leaving while down: WASTED all the same, not let back ("${back}")`);
+
+// 11. The room closing (a redeploy) inside someone's window: WASTED, as if they'd left.
+const s = join('rev-s', 'Shutdown', { oneLife: true });
+Object.assign(body(s.pl).body, { x: body(B).body.x + 1, y: body(B).body.y });
+const sd = s.pl.deaths;
+killPed(w, body(s.pl), null);
+run(0.5);
+check(!!s.pl.down && s.pl.deaths === sd && !fateOf('rev-s').dead, 'down, the room still open: still down');
+room.persist();
+check(!s.pl.down && s.pl.deaths === sd + 1 && !!fateOf('rev-s').dead, 'the room closing while they\'re down: WASTED, and under One Life the memorial');
 
 console.log(failures ? `${failures} check(s) failed` : 'all revive checks passed');
 process.exit(failures ? 1 : 0);

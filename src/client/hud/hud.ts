@@ -1,5 +1,5 @@
 // In-game HUD (DOM overlay): money, wanted stars, health/armor, weapon, radar, feeds, chat.
-import { VEHICLES, WEAPONS } from '../../shared/packs';
+import { RULES, VEHICLES, WEAPONS } from '../../shared/packs';
 import { type GearView, Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
 import { Hotbar } from './hotbar';
 import { LevelBadge } from './levelBadge';
@@ -146,14 +146,18 @@ export class Hud {
     const riders = count === undefined ? '' : ` · ${count} other passenger${count === 1 ? '' : 's'}`;
     this.put('veh', vt ? `${vt.name}${riders}<div class="bar veh"><div style="width:${Math.round(you.vhp * 100)}%"></div></div>${wind}` : '', (v) => { this.veh.innerHTML = v; });
     // Down (systems/revive.ts): the seconds left for someone to get you up, and the way out.
-    const down = you.mode === Mode.Dead ? you.down ?? 0 : 0;
-    this.put('big', down ? `down ${down} ${this.actionKey()}` : String(you.mode), () => {
+    // (On a touch screen there's no key: the action chip reads Give up, game.ts.)
+    const down = you.mode === Mode.Dead ? you.down ?? 0 : 0, touch = document.body.classList.contains('touch');
+    this.put('big', down ? `down ${down} ${touch ? '' : this.actionKey()}` : String(you.mode), () => {
       if (down) {
         this.big.hidden = false;
         this.big.className = 'hud-big down';
         const line = el('div', 'hud-big-line'), kbd = document.createElement('kbd');
         kbd.textContent = this.actionKey();
-        line.append(`${down}s · `, kbd, ' to give up');
+        // The way out shows once it works (game.ts: not in the first moments).
+        if (down >= RULES.revive.window - 2) line.append(`${down}s`);
+        else if (touch) line.append(`${down}s · tap Give up`);
+        else line.append(`${down}s · `, kbd, ' to give up');
         const word = el('div', '');
         word.textContent = 'DOWN';
         this.big.replaceChildren(el('div', 'hud-big-stack'));

@@ -1039,9 +1039,11 @@ export class Game {
       : this.interact.promptText(spot, this.owners, this.profile) ?? chat ?? seat ?? build;
     this.hud.setPrompt(prompt);
     // Touch: one chip for whatever the action would do now (the E prompt's place without its
-    // district, someone to talk to, or getting in/out). Hidden while the phone has the screen.
+    // district, someone to talk to, or getting in/out). Hidden while the phone has the screen. Down,
+    // giving up, once it works (the action case).
     const riding = you.mode === Mode.Driver || you.mode === Mode.Passenger;
-    this.touchLabel = this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
+    this.touchLabel = you.down ? (you.down < RULES.revive.window - 2 ? 'Give up' : null)
+      : this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
       : you.mode !== Mode.Foot ? null : prompt?.split(', ')[0] ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
     this.touch.update();
     this.interact.tick(own.x, own.y);

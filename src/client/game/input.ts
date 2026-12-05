@@ -228,7 +228,7 @@ export class Input {
     if (a === 'fire' && this.mouseFireTap) return true;
     if (this.pressed.has(a)) return true;
     const t = this.touch;
-    if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && (t.handbrake || this.driveHandbrake)) || (a === 'sprint' && t.sprint))) return true;
+    if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && (t.handbrake || this.driveHandbrake)) || (a === 'sprint' && t.sprint) || (a === 'action' && t.action))) return true;
     if (a === 'sprint' && this.padRun && !this.navMode) return true;
     if (this.bindings.keys(a).some((k) => this.down.has(k))) return true;
     if (this.navMode) return false;

@@ -815,6 +815,15 @@ export class Room {
   /** Saves the room now, on this tick (a room closing, the last player leaving, a script). In play,
    *  a change asks for one with `saveSoon`. */
   persist(mark?: (phase: string) => void): void {
+    // Closing (a redeploy, the room shutting) with someone down or WASTED: settled as if they'd left
+    // (leave()), so nobody's kept with all they had, or alive under One Life, by a save mid-window.
+    // (The every-30-s saves leave them be: they're still in play.)
+    const w = this.world;
+    for (const pl of w.players.values()) {
+      const body = w.peds.get(pl.pid);
+      if (pl.down && body) wasted(w, pl, body);
+      if (pl.mode === Mode.Dead) endLife(w, pl);
+    }
     this.saver.now(this.capture(), mark);
     this.saveDue = false;
   }
