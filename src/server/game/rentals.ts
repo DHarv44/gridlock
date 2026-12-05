@@ -95,6 +95,11 @@ export class Rentals {
     }
   }
 
+  /** A character started over (server/startOver.ts): a home they rent is up for rent again. */
+  release(key: string): void {
+    for (const h of this.census.households) if (!h.gone && h.tenant?.key === key) this.end(h);
+  }
+
   /** The tenancy's over: the home's up for rent again, at its owner's rent or the market's (a market
    *  rental stays a rental, so the market's homes for rent don't dwindle away to sales). Rent still
    *  owed goes unpaid. What the tenant kept there goes to their safe deposit box. */

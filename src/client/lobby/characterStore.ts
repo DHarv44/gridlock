@@ -81,6 +81,19 @@ export function updateLook(id: string, look: unknown, voice?: string): void {
   store(list);
 }
 
+/** A character started over (the server's agreed: lobby.ts startOver): their name, look, voice,
+ *  hardcore rules, when they were made and their play time stay; everything else is as a new
+ *  character's (no games played, nobody's phoned them). */
+export function startOverCharacter(id: string): void {
+  const list = loadAll();
+  const i = list.findIndex((c) => c.id === id);
+  if (i < 0) return;
+  const { universe, name, look, voice, created, lastPlayed, played, days, lastDay, rules, fate } = list[i];
+  list[i] = { id, universe, name, look, voice, created, lastPlayed, played, days, lastDay, rules, fate,
+    cash: RULES.startCash, bank: 0, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} };
+  store(list);
+}
+
 export function deleteCharacter(id: string): void {
   store(loadAll().filter((c) => c.id !== id));
 }

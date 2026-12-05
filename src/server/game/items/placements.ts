@@ -61,6 +61,11 @@ export class Placements {
     return n;
   }
 
+  /** The lots `owner` has put things down on. */
+  lotsOf(owner: string): number[] {
+    return [...new Set(this.list.filter((p) => p.owner === owner).map((p) => this.w.city.interiors[p.k]?.place.lot ?? -1))].filter((l) => l >= 0);
+  }
+
   /** Picks up everything `owner` put down on a lot's rooms (and whatever stands on those), each thing
    *  for whoever put it down: they've moved out (game/movingOut.ts). */
   clearOn(owner: string, lot: number): { owner: string; t: Thing }[] {

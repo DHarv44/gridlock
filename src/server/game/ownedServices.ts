@@ -33,6 +33,14 @@ export class OwnedServices {
     }
   }
 
+  /** A character started over (server/startOver.ts): their businesses are for sale again, the
+   *  tills emptied. */
+  release(key: string): void {
+    let any = false;
+    for (const b of this.books.values()) if (b.owner === key) { Object.assign(b, { owner: null, till: 0, wages: 0, takings: 0 }); any = true; }
+    if (any) this.onChange();
+  }
+
   save(): SavedOwned[] {
     return [...this.books.values()].filter((b) => b.owner).map((b) => ({ place: b.place, owner: b.owner!, till: b.till, wages: b.wages, takings: b.takings }));
   }

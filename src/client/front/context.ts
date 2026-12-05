@@ -20,6 +20,8 @@ export interface Front {
   /** The character creator, over the menu. */
   newCharacter(): void;
   remove(id: string): void;
+  /** Starts a character over (asks the server first: it may say no, and why). */
+  startOver(id: string): Promise<void>;
   error(text: string): void;
   /** A game code from an invite link (the address's #CODE), if there was one. */
   invite: string;

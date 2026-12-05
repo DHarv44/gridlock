@@ -268,6 +268,13 @@ export class VehicleRegistry {
       this.byOwner.get(r.owner)?.delete(r);
     }
   }
+  /** A record that's not out in the world, gone (a character started over: server/startOver.ts). */
+  forget(r: Registration): void {
+    if (this.live.has(r.vin)) return;
+    this.releaseSlot(r);
+    this.records.delete(r.vin);
+    this.byOwner.get(r.owner)?.delete(r);
+  }
   save(): Registration[] {
     for (const [vin, v] of this.live) this.capture(v, this.records.get(vin)!);
     return [...this.records.values()].filter(r => r.hp > 0);
