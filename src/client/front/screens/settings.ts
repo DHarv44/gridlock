@@ -5,6 +5,7 @@ import { QUALITY_KEY } from '../../game/quality';
 import { PERFORMANCE_KEY } from '../../hud/performancePanel';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../../game/steerAssist';
 import { compassPrefs, compassRows } from '../../game/compassSettings';
+import { RADAR_ABOUT, RADAR_LABEL, radarNorthUp, setRadarNorthUp } from '../../game/radarSettings';
 import { card, type Front } from '../context';
 import type { Row, Screen } from '../menu';
 import { controllerScreen, keyboardScreen } from './controls';
@@ -62,6 +63,12 @@ export function settingsScreen(f: Front): Screen {
           label: 'Steer assist in every view', value: () => (assistAll ? 'On' : 'Off'),
           step: () => setAssistEveryView(!assistAll),
           detail: () => card('Steer assist in every view', [STEER_ASSIST_ABOUT]),
+        },
+        {
+          // The radar turns with you unless held north-up (game/radarSettings.ts).
+          group: 'Radar', label: RADAR_LABEL, value: () => (radarNorthUp() ? 'Off' : 'On'),
+          step: () => setRadarNorthUp(!radarNorthUp()),
+          detail: () => card(RADAR_LABEL, [RADAR_ABOUT]),
         },
         // The compass bar, and what sits on it (game/compassSettings.ts).
         ...compassRows().filter((r) => r.kind === null || compassPrefs().on).map((r, i): Row => ({

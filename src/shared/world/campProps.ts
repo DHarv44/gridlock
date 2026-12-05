@@ -1,14 +1,15 @@
-// What stands in a homeless camp (CampSpec.props, world/camps.ts): behind each spot a shelter backs
-// toward the alley's side (a tent, a tarp over a cart, cardboard, pallets, or just a mattress), set
-// down askew, some end-on, some pulled out from the wall; gear and bedding (a loaded cart, bags,
-// crates, a spare mattress) piled in the gaps between shelters and spilling out between the spots;
-// litter strewn about; and near the camp's far end, away from the street, a burn barrel. Nothing
-// lines up. The middle of the alley, between the viaduct's columns, stays clear to walk, and so does
-// the way out to each spot. Shared: world generation lays it out once for collision (collision.ts)
-// and the renderer (render/campView.ts) draws the same things. Rng and arithmetic only, no trig.
+// What stands in a homeless camp (CampSpec.props, world/camps.ts): behind each spot, away from the
+// way through the camp, a shelter (a tent, a tarp over a cart, cardboard, pallets, or just a
+// mattress), set down askew, some end-on, by the wall or well out in the alley; gear and bedding (a
+// loaded cart, bags, crates, a spare mattress) heaped anywhere there's room, in clusters; litter
+// strewn about; and near the camp's far end, away from the street, a burn barrel. Nothing lines up.
+// All of it keeps off the winding way, the legs out to the spots and the viaduct's columns
+// (world/campGround.ts). Shared: world generation lays it out once for collision (collision.ts) and
+// the renderer (render/campView.ts) draws the same things. Rng and arithmetic only, no trig.
 import { CAMPS } from '../packs';
 import type { CampPropSpec } from '../packs/types';
 import { Rng } from '../rng';
+import { type Ground, SPOT } from './campGround';
 
 export interface CampProp {
   /** Which (its camp kind's CampSpec.props index). */
@@ -59,13 +60,12 @@ export function bedHeightAt(camps: readonly { kind: number; rect: { x0: number; 
   return 0;
 }
 
-/** The alley's side (m in from its edge) things back onto; how far out from the line's middle the
- *  spots come (world/camps.ts ROW, plus room to stand), so where shelters and gear behind them stop;
- *  the inner edge of the band clutter spills into between spots, clear of the viaduct's columns. */
-const BACK = 0.05, FRONT = 5.95, SPILL = 4.4;
 /** How far (rad) a shelter may sit askew of square to the alley, and gear off its quarter. */
 const SKEW = 0.6, TILT = 0.45;
 const QUARTER = Math.PI / 2;
+/** Gear and bedding about the camp: about how many piles to a spot, and how often one's piled up
+ *  against another (a cluster) rather than anywhere there's room. */
+const PILES = 1.4, CLUSTER = 0.45;
 
 type Spec = { s: CampPropSpec; k: number };
 
@@ -83,86 +83,86 @@ function extent(s: CampPropSpec, turn: boolean, skew: number): { c: number; a: n
   return { c: d / 2 + k * w / 2, a: w / 2 + k * d / 2 };
 }
 
+/** A camp kind's things, each with its index. */
+const specsOf = (kind: number): Spec[] => (CAMPS[kind]?.props ?? []).map((s, k) => ({ s, k }));
+
+/** Where the burn barrel stands, set down on `ground` first: just off the way near the camp's far
+ *  end, past the last spots (world/camps.ts END). `far` that end along the line, `dir` the way from
+ *  the street toward it. Null if the kind has none (or, oddly, no room). */
+export function campFire(rng: Rng, kind: number, ground: Ground, far: number, dir: 1 | -1):
+  { k: number; a: number; c: number; angle: number; e: { c: number; a: number } } | null {
+  const k = specsOf(kind).find((e) => e.s.role === 'fire')?.k;
+  if (k === undefined) return null;
+  const s = CAMPS[kind].props![k], e = { c: s.depth / 2, a: s.width / 2 };
+  for (let n = 0; n < 12; n++) {
+    const a = far - dir * (e.a + 0.5 + rng.range(0, 0.8 + n * 0.3)), c = ground.wayAt(a) + (rng.chance(0.5) ? 1 : -1) * rng.range(1.0, 2.2);
+    if (ground.put({ a, c, ea: e.a, ec: e.c })) return { k, a, c, angle: rng.range(-Math.PI, Math.PI), e };
+  }
+  return null;
+}
+
 /**
- * A camp's things. `v`: the line runs north-south (its alley's sides are east and west); `pos` the
- * line's middle across, `half` the corridor's half width; `spots` as world/camps.ts laid them; `far`
- * the camp's end away from the street (along the line), `dir` the way from the street toward it.
+ * A camp's things, set down on its `ground` (world/campGround.ts: the way and the barrel already
+ * there). `v`: the line runs north-south (its alley's sides are east and west); `pos` the line's
+ * middle across; `spots` as world/camps.ts planned them (along, across). A shelter's `spot` is its
+ * index in `spots`; a spot with no room for one gets none (world/camps.ts drops it).
  */
-export function layCampProps(seed: number, lot: number, kind: number, v: boolean, pos: number, half: number,
-  spots: { x: number; y: number; angle: number }[], far: number, dir: 1 | -1): CampProp[] {
-  const specs = (CAMPS[kind]?.props ?? []).map((s, k) => ({ s, k }));
+export function layCampProps(seed: number, lot: number, kind: number, v: boolean, pos: number, ground: Ground,
+  spots: { a: number; c: number; angle: number }[], fire: ReturnType<typeof campFire>): CampProp[] {
+  const specs = specsOf(kind);
   if (!specs.length) return [];
   const rng = new Rng((seed ^ 0x50524f50 ^ Math.imul(lot + 1, 0x9e3779b1)) >>> 0);
   const role = (r: CampPropSpec['role']) => specs.filter((e) => e.s.role === r);
-  const shelters = role('shelter'), gear = role('gear'), litter = role('litter'), fire = role('fire');
+  const shelters = role('shelter'), gear = role('gear'), litter = role('litter');
   const out: CampProp[] = [];
-  const along = (q: { x: number; y: number }) => (v ? q.y : q.x), across = (q: { x: number; y: number }) => (v ? q.x : q.y) - pos;
   const at = (a: number, c: number) => (v ? { x: pos + c, y: a } : { x: a, y: pos + c });
   const put = (k: number, a: number, c: number, angle: number, e: { c: number; a: number }, spot?: number) => {
     const p = at(a, c);
     out.push({ p: k, x: p.x, y: p.y, angle, hx: v ? e.c : e.a, hy: v ? e.a : e.c, ...(spot === undefined ? {} : { spot }) });
   };
-  const edge = half - BACK, room = edge - FRONT;
-  const byGear = (s: CampPropSpec) => s.chance ?? 1;
-  /** A piece of gear turned any which way: its spec, how it faces, its footprint. */
-  const loose = (side: number) => {
-    const k = pick(rng, gear, byGear), turn = rng.chance(0.5), tilt = rng.range(-TILT, TILT);
-    const angle = square(v, side) + (turn ? QUARTER : 0) + (rng.chance(0.5) ? Math.PI : 0) + tilt;
-    return { k, angle, e: extent(specs[k].s, turn, tilt) };
-  };
-  for (const side of [-1, 1]) {
-    const mine = spots.map((s, i) => ({ s, i, a: along(s) })).filter((q) => Math.sign(across(q.s)) === side).sort((p, q) => p.a - q.a);
-    // A shelter behind each spot: askew, now and then end-on, back to the wall or pulled out from
-    // it, a little up or down the alley from the spot, never into the last one.
-    const taken: [number, number][] = [];
-    let end = -Infinity;
-    for (const q of mine) {
-      if (!shelters.length) break;
-      const k = pick(rng, shelters, (s) => s.weight ?? 1), s = specs[k].s;
-      const most = (d: number, w: number) => Math.min(SKEW, Math.max(0, (room - d) / w));
-      let turn = rng.chance(0.3) && s.width <= room, skew = rng.range(-1, 1) * (turn ? most(s.width, s.depth) : most(s.depth, s.width));
-      let e = extent(s, turn, skew), a = q.a + rng.range(-0.5, 0.5);
-      if (a - e.a < end + 0.15 && end + 0.15 + e.a > q.a + 0.9) { turn = false; skew = 0; e = extent(s, false, 0); }
-      a = Math.max(a, end + 0.15 + e.a);
-      const c = side * (edge - e.c - Math.max(0, room - e.c * 2) * rng.next());
-      put(k, a, c, square(v, side) + (turn ? (rng.chance(0.5) ? QUARTER : -QUARTER) : 0) + skew, e, q.i);
-      taken.push([a - e.a, a + e.a]);
-      end = a + e.a;
-    }
-    // Gear and bedding piled in the gaps between shelters, against the wall.
-    for (let j = 0; gear.length && j + 1 < taken.length; j++) {
-      let g0 = taken[j][1] + 0.1;
-      const g1 = taken[j + 1][0] - 0.1;
-      for (let n = 0; n < 2 && rng.chance(n ? 0.35 : 0.65); n++) {
-        const { k, angle, e } = loose(side);
-        if (g1 - g0 < e.a * 2) break;
-        const a = g0 + e.a + rng.range(0, Math.min(0.5, g1 - g0 - e.a * 2));
-        const c = side * (edge - e.c - Math.max(0, Math.min(rng.range(0, 0.5), room - e.c * 2)));
-        put(k, a, c, angle, e);
-        g0 = a + e.a + 0.1;
+  if (fire) put(fire.k, fire.a, fire.c, fire.angle, fire.e);
+  // A shelter behind each spot, away from the way: askew, now and then end-on, sometimes pulled
+  // back a little. The first of its kind (or a smaller one) that fits.
+  spots.forEach((q, i) => {
+    const side = q.c >= ground.wayAt(q.a) ? 1 : -1;
+    const first = pick(rng, shelters, (s) => s.weight ?? 1);
+    const kinds = [first, ...shelters.map((e) => e.k).filter((k) => k !== first).sort((x, y) => specs[x].s.depth - specs[y].s.depth)];
+    for (const k of kinds) {
+      const s = specs[k].s;
+      for (let n = 0; n < 5; n++) {
+        const loose = n < 3, turn = loose && rng.chance(0.3), skew = loose ? rng.range(-SKEW, SKEW) : 0;
+        const e = extent(s, turn, skew), a = q.a + (loose ? rng.range(-0.5, 0.5) : 0);
+        const c = q.c + side * (SPOT + 0.02 + e.c + (loose ? rng.range(0, 0.3) : 0));
+        if (!ground.put({ a, c, ea: e.a, ec: e.c })) continue;
+        put(k, a, c, square(v, side) + (turn ? (rng.chance(0.5) ? QUARTER : -QUARTER) : 0) + skew, e, i);
+        return;
       }
     }
-    // Some spilling out between the spots, clear of the way to each.
-    for (let j = 0; gear.length && j + 1 < mine.length; j++) {
-      if (!rng.chance(0.6)) continue;
-      const { k, angle, e } = loose(side);
-      const lo = mine[j].a + e.a + 0.45, hi = mine[j + 1].a - e.a - 0.45, c0 = SPILL + e.c, c1 = FRONT - e.c;
-      if (hi >= lo && c1 >= c0) put(k, rng.range(lo, hi), side * rng.range(c0, c1), angle, e);
-    }
-    // Litter strewn about each spot, out into the alley.
-    for (const q of mine) {
-      for (const e of litter) {
-        for (let n = 0; n < 3 && rng.chance(n ? 0.4 : Math.min(1, (e.s.chance ?? 0) + 0.25)); n++) {
-          const h = (e.s.depth + e.s.width) / 2;
-          put(e.k, q.a + rng.range(-1.4, 1.4), side * rng.range(1.5, FRONT - h), rng.range(-Math.PI, Math.PI), { c: h, a: h });
-        }
-      }
+  });
+  // Gear and bedding piled about: anywhere there's room, out in the middle as well as by the walls,
+  // and as often as not up against something already there, so it heaps up in clusters.
+  for (let n = Math.round(spots.length * PILES); gear.length && n > 0; n--) {
+    const k = pick(rng, gear, (s) => s.chance ?? 1), turn = rng.chance(0.5), tilt = rng.range(-TILT, TILT);
+    const e = extent(specs[k].s, turn, tilt), angle = square(v, rng.chance(0.5) ? 1 : -1) + (turn ? QUARTER : 0) + tilt;
+    for (let t = 0; t < 8; t++) {
+      const by = ground.boxes.length && rng.chance(CLUSTER) ? ground.boxes[rng.int(0, ground.boxes.length - 1)] : null;
+      const end = rng.chance(0.5), off = (rng.chance(0.5) ? 1 : -1) * rng.range(0.1, 0.6);
+      let a = rng.range(ground.lo, ground.hi), c = rng.range(-ground.edge, ground.edge);
+      // Beside it up or down the alley, or in front of or behind it.
+      if (by && end) { a = by.a + Math.sign(off) * (by.ea + e.a) + off; c = by.c + rng.range(-by.ec, by.ec); }
+      else if (by) { a = by.a + rng.range(-by.ea, by.ea); c = by.c + Math.sign(off) * (by.ec + e.c) + off; }
+      if (ground.put({ a, c, ea: e.a, ec: e.c })) { put(k, a, c, angle, e); break; }
     }
   }
-  // The barrel: near the middle of the alley at the far end, past the last spots (world/camps.ts END).
-  if (fire.length) {
-    const k = fire[0].k, s = specs[k].s;
-    put(k, far - dir * (s.depth / 2 + 0.6 + rng.range(0, 0.4)), rng.range(-1.2, 1.2), rng.range(-Math.PI, Math.PI), { c: s.depth / 2, a: s.width / 2 });
+  // Litter strewn about each spot and out along the way (walked over: it isn't solid).
+  for (const q of spots) {
+    const toward = q.c >= ground.wayAt(q.a) ? -1 : 1;
+    for (const e of litter) {
+      for (let n = 0; n < 3 && rng.chance(n ? 0.4 : Math.min(1, (e.s.chance ?? 0) + 0.25)); n++) {
+        const h = (e.s.depth + e.s.width) / 2, c = q.c + toward * rng.range(0.6, 2.6);
+        if (Math.abs(c) + h <= ground.edge) put(e.k, q.a + rng.range(-1.4, 1.4), c, rng.range(-Math.PI, Math.PI), { c: h, a: h });
+      }
+    }
   }
   return out;
 }
