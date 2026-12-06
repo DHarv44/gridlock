@@ -104,7 +104,6 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.tune && !v.wrecked) f |= VF.tune;
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;
-  if (v.tyreFire) f |= VF.tyreFire;
   if (onRims(v.parts)) f |= VF.rims;
   if (v.doorsOpen) f |= VF.doors;
   if (!v.wrecked && (v.heat ?? 0) >= STEAM_FROM) f |= VF.steam;

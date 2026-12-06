@@ -176,9 +176,8 @@ export interface Vehicle {
   color: number;
   hp: number;
   burning: number;          // -1 not burning, else seconds on fire
-  /** Seconds of burnout the tires have taken (cooling off between), and seconds left of the rear
-   *  tires burning once they've blown (systems/burnout.ts). */
-  burnT?: number; tyreFire?: number;
+  /** Seconds of burnout the tires have taken, cooling off between (systems/burnout.ts). */
+  burnT?: number;
   /** Its mechanical parts besides the engine (its hp): shared/sim/parts.ts. Hits wear them
    *  (combat/parts.ts), a mechanic fixes them (systems/mechanic.ts). */
   parts: Parts;

@@ -1,6 +1,6 @@
-// Headless check that a burnout held too long blows the rear tires (a bang, then a tire fire that
-// eats some of the car), a short one doesn't, a healthy car survives the fire, and with the tires
-// gone it runs on its rims (a crawl, all over the road) until a mechanic puts new ones on.
+// Headless check that a burnout held too long pops the rear tires (a bang, and nothing more: no
+// fire, no harm, even to a car all but wrecked), a short one doesn't, the blowout comes only with
+// the pop, and with the tires gone it runs on its rims (a crawl, all over the road) until a mechanic puts new ones on.
 // `npx tsx scripts/burnout.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,28 +37,31 @@ me.body.x = node.x; me.body.y = node.y;
 seatPed(w, me, car, 0);
 w.rebuildHashes();
 
-let seq = 0, booms = 0;
+let seq = 0, booms = 0, blowouts = 0;
 /** `s` seconds of gas and handbrake (a burnout), of nothing, or (`drive`) of gas alone. */
 function hold(s: number, burn: boolean, drive = false): void {
   for (let t = 0; t < s * 30; t++) {
     pl.wanted = 0; pl.heat = 0;
     pl.queue.push([++seq, 0, 0, burn || drive ? 1 : 0, 0, me.aim, burn ? BTN.handbrake : 0, -1]);
     room.tick();
-    // A bang: both rear tires blowing at once (FX.Blowout, cooked).
+    // A bang: both rear tires blowing at once (FX.Blowout, cooked). Any blowout at all is counted,
+    // to show there's none but those. (The tick's events, cleared here as a snapshot would.)
     const blown = w.fx.filter((e) => e[0] === FX.Blowout && e[4] === 1).length;
+    blowouts += w.fx.filter((e) => e[0] === FX.Blowout).length;
+    w.fx = [];
     if (blown) { booms++; if (blown !== 2) check(false, `both rear tires blow together (${blown})`); }
   }
 }
 
 hold(TYRES_BLOW_S * 0.6, true);
-check(!car.tyreFire && booms === 0, `a short burnout just smokes (${(car.burnT ?? 0).toFixed(1)} s cooked)`);
+check(booms === 0, `a short burnout just smokes (${(car.burnT ?? 0).toFixed(1)} s cooked)`);
 hold(3, false);
 check((car.burnT ?? 0) < TYRES_BLOW_S * 0.2, `the tires cool off between (${(car.burnT ?? 0).toFixed(1)} s)`);
 const hp = car.hp;
 hold(TYRES_BLOW_S + 1, true);
-check(booms === 1 && (car.tyreFire ?? 0) > 0, `held past ${TYRES_BLOW_S} s the rear tires blow and catch (${booms} bang)`);
+check(booms === 1, `held past ${TYRES_BLOW_S} s the rear tires pop (${booms} bang)`);
 hold(10, false);
-check(!car.tyreFire && car.hp < hp && !car.wrecked && car.burning < 0, `they burn out, leaving the car hurt but whole (${Math.round(car.hp)}/${car.spec.hp})`);
+check(car.hp === hp && !car.wrecked && car.burning < 0, `and that's all: no fire, no harm to the car (${Math.round(car.hp)}/${car.spec.hp})`);
 
 check(rimmed(car.parts), 'with the tires gone it runs on its rims');
 hold(TYRES_BLOW_S + 1, true);
@@ -79,16 +82,21 @@ check(onRims.speed < fresh.speed * 0.6, `on its rims it crawls (${onRims.speed.t
 check(onRims.turned > 0.1,`and it won't hold a line (wandered ${onRims.turned.toFixed(3)} rad; new tires ${fresh.turned.toFixed(3)})`);
 check(!rimmed(car.parts), 'a mechanic puts new tires on');
 
-// A car already knocked about, the fire taking its engine below where it drives worse: burnt tires
+// A car already all but wrecked: the pop still does it no harm, never a fire or a blast. Blown tires
 // don't bend the steering, so (new tires on) it still drives straight.
-car.hp = car.spec.hp * 0.85;
+car.hp = car.spec.hp * 0.05;
+const low = car.hp;
 park();
 hold(TYRES_BLOW_S + 1, true);
-hold(9, false);
+check(booms === 2 && rimmed(car.parts), `a wreck-to-be's tires pop too (${booms} bangs in all)`);
+hold(12, true);
+check(car.hp === low && car.burning < 0 && !car.wrecked && booms === 2,
+  `and it neither burns nor blows up, burning out on its rims after (${Math.round((car.hp / car.spec.hp) * 100)}%)`);
 fixPart(car, 'tyres');
 const a0 = car.body.angle;
 hold(3, false, true);
 check(car.hp / car.spec.hp < RULES.wearFrom && Math.abs(car.body.angle - a0) < 0.005,
-  `after the fire it drives straight, though hurt (${Math.round((car.hp / car.spec.hp) * 100)}%; turned ${(car.body.angle - a0).toFixed(3)} rad)`);
+  `new tires on, it drives straight, though hurt (turned ${(car.body.angle - a0).toFixed(3)} rad)`);
+check(blowouts === booms * 2, `the blowout sound comes only with a pop, two tires each (${blowouts} of ${booms * 2})`);
 
 process.exit(failures ? 1 : 0);
