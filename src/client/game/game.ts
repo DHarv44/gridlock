@@ -975,7 +975,8 @@ export class Game {
     const eyeLevel = this.seatView.inside && !!eyes;
     this.armed = this.feel.frame(dt, this.you, own, eyeLevel ? cameraFacing(this.stage.camera) : null, own ? Math.hypot(own.vx, own.vy) : 0,
       !own?.vid && this.input.scoped, this.recoil); // aiming tightens it, as the server's BTN.aim does
-    this.crosshair.armed = eyeLevel && this.armed.gun;    // Your own body's out of the way only looking out of your eyes.
+    this.crosshair.armed = eyeLevel && this.armed.gun;
+    // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
     // Helping a robot up, your eyes go down with you (game/righting.ts).
     if (this.view.firstPerson && !sat && this.you) righting.eye(this.stage.camera, this.you.pid);
