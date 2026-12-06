@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 424, date: '2026-12-06', title: 'Horses and trailers come to you', items: [
+    'Horses kept in the stables come when you whistle, around a corner and on to you. You don\'t need a home to fetch them from.',
+    'The Cars app on your phone now lists your horses too, so you can pick which one comes, along with your trucks and horse trailers, bikes and helicopter.',
+    'A truck and trailer is driven up to you like any car. A trailer you\'d left standing is dropped off nearby for you to hitch on.',
+    'A trailer left standing no longer vanishes from where you parked it.',
+  ] },
   { id: 423, date: '2026-12-06', title: 'Swings with weight', items: [
     'Bats, blades and fists now wind up, swing through and recover. Heavier weapons take longer at each step, and you move slower while you swing.',
     'A blow lands only as the weapon comes through, on whoever its arc actually reaches. It never hits someone behind you or through a wall. Bats, pipes, crowbars and clubs carry on into a second person standing beside the first.',
