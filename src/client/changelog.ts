@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Plows that keep up', items: [
+    'The plows now keep the main roads open in a steady snow instead of falling behind. A blizzard can still bury the city faster than they can clear it.',
+    'A plow\'s blade scrapes a clear lane through the snow behind it as it drives.',
+    'Each plow has its own spot in front of the Public Works barn. It\'s parked there while its crew is in and gone while it\'s out on the streets. In summer the street sweepers stand there instead.',
+    'Drive a plow yourself with its blade down, and the streets you drive down get plowed.',
+  ] },
   { id: 466, date: '2026-12-06', title: 'Holiday songs in their month', items: [
     'Christmas songs now play only in December of your game\'s calendar, on the radio, on Snotify and on jukeboxes. In any other month, 89.3 Holiday FM is off the dial.',
     'If the month changes while a holiday song is playing, the song finishes first, and then a radio tuned to Holiday FM moves on to the next station.',
