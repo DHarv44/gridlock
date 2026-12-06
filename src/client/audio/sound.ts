@@ -43,10 +43,10 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   /** A car stopped dead by a hydrant or a post: the clank slowed into a dull thunk. */
   thunk: { file: 'crash', gain: 0.24, vary: 0.08, gap: 0.3, rate: 0.6 },
   splash: { file: 'splash', gain: 0.5, vary: 0.08 },
-  /** Pushing through a hedge, and a car breaking through one (render/hedgeView.ts; silent until the
-   *  CC0 recordings are fetched and prepared). */
-  rustle: { file: 'rustle', gain: 0.3, vary: 0.12, gap: 0.35 },
-  hedge_break: { file: 'hedge_break', gain: 0.45, vary: 0.1, gap: 0.12 },
+  /** Pushing through a hedge, and a car breaking through one (render/hedgeView.ts): kept quiet,
+   *  under the traffic. */
+  rustle: { file: 'rustle', gain: 0.22, vary: 0.12, gap: 0.35 },
+  hedge_break: { file: 'hedge_break', gain: 0.36, vary: 0.1, gap: 0.12 },
   horn: { file: 'horn', gain: 0.35, vary: 0.03 },
   horn_small: { file: 'horn_small', gain: 0.32, vary: 0.03 },
   horn_deep: { file: 'horn_deep', gain: 0.38, vary: 0.03 },

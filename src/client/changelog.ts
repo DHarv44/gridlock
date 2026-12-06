@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 416, date: '2026-12-06', title: 'Hedges you can hear', items: [
+    'Pushing through a hedge on foot now rustles the leaves, and a car breaking through one crashes through the branches.',
+  ] },
   { id: 415, date: '2026-12-06', title: 'The tuning garage opens', items: [
     'The body shops are now tuning garages. Drive in and pick from a list of what can be done to your car, starting with Paint.',
     'Paint comes in finishes on top of the color: gloss, metallic, pearlescent (it shifts color as you go around it), satin, matte and chrome. Each one shows on the car before you buy it, and everyone sees it on the street.',
