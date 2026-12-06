@@ -51,7 +51,8 @@ System docs: `docs/MELEE.md`. My findings and the plan: notes folder,
    - Spacing and circling; a telegraphed wind-up.
    - At most 2 swinging at once in a group.
    - `heavyWish` for heavy swings (the server already honors it).
-   - The police nightstick in their loadout.
+   - The police nightstick in their loadout. Nothing hands it out yet: the integrator took it out
+     of changelog 423. Mention it in this slice's changelog.
    - Block and dodge by archetype.
 
 ## Gotchas
