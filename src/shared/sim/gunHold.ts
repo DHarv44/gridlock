@@ -29,6 +29,9 @@ export const LAUNCHER_YAW = -0.3;
  *  the models measure (render/pedMesh.ts reads the real one off the drawn model). */
 const TIP = 0.7, BUTT = 0.55, BORE = -0.03;
 
+/** How far a gun's muzzle sits ahead of its grip (m, life size). */
+export const gunTip = (spec: WeaponSpec): number => spec.size * TIP;
+
 /** Where the grip of a long gun fired sits, its butt `butt` m behind the grip (≤ 0). */
 export function longGrip(butt: number): Vec3 {
   const c = Math.cos(LONG_YAW), s = Math.sin(LONG_YAW), [x, y, z] = SHOULDER_R;

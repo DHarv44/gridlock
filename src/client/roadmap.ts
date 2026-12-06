@@ -24,14 +24,6 @@ export interface RoadmapItem {
 
 export const ROADMAP: RoadmapItem[] = [
   // Getting around
-  { id: 'shooting-from-a-car', group: 'Getting around', title: 'Shooting from a car', state: 'In progress',
-    summary: 'Lean out of a car window to shoot while someone else drives.',
-    details: 'Passengers lean out of their windows to shoot, and the driver can put an arm out with a pistol, one hand still on the wheel. Everyone else sees who is leaning out, and where the shots come from.',
-    progress: [
-      { change: 22, line: 'Passengers can fire long guns, and turn to shoot out of the back window.' },
-      { change: 202, line: 'Shots from a car go where the chase camera is looking.' },
-      { change: 396, line: 'Shots leave from the tip of the gun\'s barrel, the groundwork for shooting out of a window.' },
-    ] },
   { id: 'cars-that-take-off', group: 'Getting around', title: 'Cars that take off', state: 'Planned',
     summary: 'Hit a ramp, a curb or a bridge hump fast and your car leaves the ground.',
     details: 'Cars, trucks and bikes can get airborne off ramps, loading docks, a curb taken at an angle or the hump of a bridge. In the air they hold their heading and spin, and a hard landing hurts the car as much as the drop deserves. Everyone sees you fly, with your shadow on the ground below, and the monster truck gets big launches of its own.',

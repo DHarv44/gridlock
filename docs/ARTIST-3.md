@@ -20,8 +20,8 @@ speedway buildings that follow. **Other artists own other lanes: don't touch veh
 (Artist 2), holidays, snow or trees (the Artist).**
 
 ### In priority order
-1. **Trailer homes**: single-wide about 4.3 x 20 m, double-wide about 8.5 x 20 m, one story about
-   4 m. They replace the procedural box on a house lot; a trailer park is a grid of them on one lot.
+1. **Trailer homes**: `trailer_single` about 4.9 x 18 m and `trailer_double` about 8.2 x 18 m, about 3.8 m
+   high (exact rules under "From Worker A", which win over any size on this list). They replace the procedural box on a house lot; a trailer park is a grid of them on one lot.
    A few looks: skirting, a small porch or deck, steps, window units, a satellite dish on some.
 2. **Barns** (about 14 x 24 m on a farm lot) and **silos / grain bins** (about 6 m across, 14 m tall).
    Grounds pieces, like art/horse_barn.py (roof and loft as their own pieces for cutaways).
@@ -85,6 +85,9 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
 - Test muted: the game plays on the user's speakers.
 
 ## How to hand work over (you can't message the team)
+- **Check out every item before you start it** (docs/TEAM.md, "Checking out an item"): create its
+  `art/<item>` branch on origin with the create-only push. If the push is rejected, someone else
+  has it: leave it and take your next item.
 - One branch per batch, `art/<item>` cut from `origin/staging`. Before you hand over: merge the
   latest `origin/staging`, rebuild and export, run `npm run typecheck` and the perf guard, and look
   at it in the game.
@@ -93,7 +96,7 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
   eye level), and anything a builder must wire up. Don't merge it yourself: the integrator merges it
   and numbers the changelog.
 - **Questions**: open a GitHub issue titled `Artist 3: <question>`. The coordinator reads them and
-  answers there or adds the answer to this page.
+  adds the answer to this page under "Requests and answers".
 - Then start the next item. One item at a time.
 
 ## Staying in sync with the other computer (required)
@@ -108,8 +111,10 @@ The rest of the team works on another computer and lands work on `staging` many 
   to origin as you go, so the team can see work in progress.
 - **After a merge**: the integrator deletes your branch on origin. Delete it locally too, and cut
   the next one from fresh `origin/staging`.
-- If the integrator asks for changes on the pull request (a comment), fix them on the same branch,
-  merge `origin/staging` again and push. Don't open a new pull request.
+- The team doesn't comment on GitHub. **Change requests and answers land on this page**, under
+  "Requests and answers" below. Fix requested changes on the same branch, merge `origin/staging`
+  again and push; the pull request updates itself. Don't open a new one. A pull request shows
+  as merged once the integrator lands it; the changelog number is in src/client/changelog.ts.
 - Check this page on `origin/staging` at the start of every session: answers, new footprints and
   priority changes land here.
 
@@ -153,3 +158,6 @@ Bounds are curb to curb, in the current build:
 - livestock_auction: x 2367 to 2606, y 973 to 1097 (239 x 125)
 - packing_plant: x 2624 to 2864, y 973 to 1097 (240 x 125)
 - speedway: x 1985 to 2973, y 1317 to 1949 (988 x 632)
+
+## Requests and answers
+(Newest first. Change requests on your pull requests and answers to your issues go here.)

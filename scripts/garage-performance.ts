@@ -134,7 +134,7 @@ let seq = 1;
 for (let i = 0; i < 60; i++) { pl.queue.push([seq++, 0, 0, 1, 0, 0, BTN.sprint, -1]); processPlayers(w, DT); }
 const left = car.mods?.nitro ?? 0;
 check(left < kit.nitro!.seconds - 1.5 && left > 0, `boosting burns the bottle (${f1(left)} s left after two seconds)`);
-check(pl.mods?.sedan === car.mods, 'the character keeps the same mods as the car');
+check(pl.mods?.find((e) => e.id === w.registry.get(car)?.car)?.mods === car.mods, 'the character keeps the same mods as the car');
 Object.assign(car.body, { x: at.x, y: at.y, vx: 0, vy: 0 });
 bank = pl.bank;
 check(room.econ.buy(pl, 'mod', kit.id, shop.id) === null && car.mods?.nitro === kit.nitro!.seconds && pl.bank === bank - kit.nitro!.refill, `refilled for $${kit.nitro!.refill}`);

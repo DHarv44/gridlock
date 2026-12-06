@@ -39,11 +39,11 @@ Space/Shift, F/E, R, Tab, M, T and the mouse are already where players expect th
 | | Horn / siren / music | H | same |
 | | Gallop | Left Shift | same |
 | | Hitch / unhitch | G | same |
-| | Next radio station | **Q**, **.** | R |
-| | Previous radio station | **,** | Q (new action) |
+| | Next radio station | Q, . | same (was R) |
+| | Previous radio station | , | same (was Q) |
 | Helicopter | Forward / back / turn | W S A D / arrows | same |
 | | Climb / descend | Space / Left Shift | same |
-| Tank | Turret left / right (the mouse also points it) | **[** / **]** | , / . |
+| Tank | Turret left / right (the mouse also points it) | [ / ] | same (was , / .) |
 | Weapons | Fire / swing | Left click, Left Ctrl | same |
 | | Aim (hold) | Right click | same |
 | | Reload | R | same |
@@ -85,7 +85,10 @@ W A S D move relative to where you look.
 Why these choices:
 
 - **Radio on Q.** Radio cycling sits on the left hand, away from WASD fingers. Q is otherwise unused
-  in a vehicle. R stays reload only, so Reload never changes station.
+  in a vehicle. R stays reload only, so Reload never changes station. Reload works in a vehicle too
+  (a driver fires one-handed), so nothing in a car may share its key. The classic set had the radio
+  on R; a Custom map saved like that loses R from the radio on load, and if that leaves it no key it
+  takes Q and . (Previous ,, the turret [ and ], where those were still the old classic keys).
 - **Brackets for the tank turret.** Comma and period were the classic turret keys, which left no
   pair for the radio. The mouse is the main turret control, and the brackets are a nudge.
 - **F first for Action.** F is the "enter vehicle / interact" key the genre has trained people on.
@@ -113,9 +116,9 @@ The sticks and triggers are the same in every layout:
 | | Horn | L3 | same |
 | | Gallop | **X / Square** | B |
 | | Hitch / unhitch | **Touchpad** (PlayStation only) | X |
-| | Next radio station | **B / Circle** | D-pad up |
-| | Previous radio station | D-pad down | same |
-| Helicopter | Climb / descend | A / B | same |
+| | Next radio station | **D-pad down** | D-pad up |
+| | Previous radio station | unbound | D-pad down |
+| Helicopter | Climb / descend | A / **X / Square** | A / B |
 | Weapons | Fire / swing (as well as RT) | RB | same |
 | | Reload | **B / Circle** | X |
 | | Previous / next weapon | D-pad left / right | same |
@@ -133,10 +136,13 @@ Why these choices:
   click again), the way shooters do it, so your thumb stays free for the face buttons. Jump stays on
   X; in a car, A stays the handbrake and L3 is the horn.
 - **Call your car on A.** A is free on foot with sprint on the stick.
-- **Reload on B.** It's the reload button the genre uses. In a car, B changes the radio station, the way the big driving games put it on a face or
-  D-pad button.
-- **Phone on D-pad up.** This is the genre's phone button. D-pad left and right switch weapons, and
-  D-pad down is scores on foot and the previous station in a vehicle.
+- **Reload on B, everywhere.** It's the reload button the genre uses, and a driver or pilot fires
+  one-handed, so B reloads in a vehicle too. Descending in a helicopter is X.
+- **Radio on D-pad down in a vehicle.** The big driving games put it on the D-pad. D-pad down is
+  scores on foot; in a vehicle it's the next station. Every other car button is taken, so the previous
+  station is left for Custom. A Custom map copied from the old Default (the radio and descending on
+  B) moves them to these buttons on load.
+- **Phone on D-pad up.** This is the genre's phone button. D-pad left and right switch weapons.
 - **Inventory on LB.** The classic layout used the touchpad, which an Xbox-style pad doesn't have, so
   inventory was unreachable there. LB works on every pad.
 - **View on R3.** Changing the camera is a stick click in most third-person games.
@@ -149,8 +155,10 @@ on purpose (`game/input.ts`).
 ## Every action has a button
 
 Every rebindable keyboard action (`ACTIONS`) and controller action (`PAD_ACTIONS`) has a binding in
-both Default layouts. Nothing that could apply at the same time shares one, apart from the D-pad
-down share above.
+both Default layouts, except the previous radio station on the controller (above). Nothing that
+could apply at the same time shares one, apart from the D-pad down share above
+(`scripts/controls-clash.ts` checks). The classic controller set still has hitching and Reload both
+on X; the two only meet when you're stopped beside a trailer or wagon.
 
 Not on the controller, on purpose:
 

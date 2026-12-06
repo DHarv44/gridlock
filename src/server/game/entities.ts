@@ -94,6 +94,12 @@ export interface Ped {
   burning: number;          // seconds left on fire
   weapons: HeldWeapon[];
   wi: number;
+  /** The weapon (WEAPONS index) held getting in at the wheel, swapped for a one-handed one there,
+   *  given back getting out (combat/driverGun.ts). */
+  heldOnEntry?: number;
+  /** At the wheel aiming over to the far side: the gun arm across the passenger's seat (shared/sim/leanOut.ts
+   *  armAcross, kept with its swap's slack; undefined out of the seat or not aiming). */
+  armAcross?: boolean;
   fireCd: number; reloadT: number;
   /** How far their gun's climbed and drifted with recoil, and how hot sustained fire has it
    *  (shared/sim/recoil.ts). */
@@ -101,6 +107,9 @@ export interface Ped {
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
+  /** A passenger leaning out to shoot (shared/sim/leanOut.ts): sent to clients till then (world time),
+   *  so they're seen sliding back in (systems/snapshot.ts). */
+  leanUntil?: number;
   /** Players with a thrown weapon out: how far they're aiming to throw, a share of its range (0..1;
    *  0 none asked), and while
    *  the trigger's held, the weapon (`wi`) being readied and since when (world time), its fuse
@@ -201,6 +210,9 @@ export interface Vehicle {
   horn: boolean;
   /** A vendor (spec.customers): its music playing (the horn switches it), and who's lined up at it (ai/treats.ts). */
   tune?: boolean;
+  /** A work vehicle (spec.works) at work: a plow's blade down, its spreader and a sweeper's brooms
+   *  turning, the beacons flashing (the horn switches it). */
+  work?: boolean;
   served?: Set<number>;
   line?: number[];
   /** Its radio's station once someone riding in it retunes it (-1 off); until then the station
@@ -393,9 +405,9 @@ export interface Player {
    *  they've a grooming kit (systems/tack.ts; saved with the character). */
   tackRoom?: import('../../shared/tack').Fitted[];
   groomKit?: boolean;
-  /** What the garage's done to their own cars, by model (pack vehicle id; two of a model share it):
-   *  saved with the character (systems/carMods.ts). */
-  mods?: Record<string, import('../../shared/packs/garageTypes').CarMods>;
+  /** What the garage's done to their own cars, one entry a car (each bound to one of their
+   *  registrations of its model): saved with the character (systems/carMods.ts). */
+  mods?: import('../../shared/packs/garageTypes').CarModsOf[];
   /** What they've done to the sidewalk robots (systems/roverTrouble.ts; saved with the character). */
   robots?: import('../../shared/packs/characters').RobotRecord;
   /** What they carry, guns and all: equip slots and grids (game/items/gear.ts, docs/INVENTORY.md).

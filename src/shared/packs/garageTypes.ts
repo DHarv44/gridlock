@@ -64,3 +64,10 @@ export interface GarageCatalog { menu: GarageHeading[]; parts: CarPart[] }
 /** What's been done to a car: its parts fitted (by slot), the parts it has (bought: free to fit
  *  again), its paint (a palette index; absent, as it came), and the seconds of nitrous left in its bottle. */
 export interface CarMods { fit: Partial<Record<ModSlot, string>>; own: string[]; color?: number; nitro?: number }
+
+/** One of a character's cars and what's been done to it, as saved: its model (a pack vehicle id)
+ *  and which car it is (`id`, kept on the car's registration in every room it's been in). A garage
+ *  keeps only its cars' models, so in a room that hasn't seen that car the entry goes on one of
+ *  their cars of that model that isn't another's (server systems/carMods.ts applyMods), and stays
+ *  with that car there from then on. */
+export interface CarModsOf { model: string; id?: string; mods: CarMods }
