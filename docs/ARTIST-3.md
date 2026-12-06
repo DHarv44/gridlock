@@ -262,6 +262,15 @@ speedway buildings that follow. **Other artists own other lanes: don't touch veh
    7. Yard: bleachers (6 x 2 m), a basketball hoop, a weight bench.
    Reuse, don't remake: the parking lot, the glue works chain fence, park benches and tables, the
    county jail bars, bunks, counters.
+   Placed so far (Worker D, feature/prison): items 1-3 and 7 are in. The cellhouse by the road is
+   a plain 44 x 34 x 9 m building with its inside drawn by the game (intake and 27 cells), like the
+   county jail, so it doesn't need a model. Out back, two 16 x 40 x 8 m boxes (40 m running away
+   from the road) wait for prison_cellblock, and a 20 x 14 x 6 m box (20 m along the road) for
+   prison_mess. prison_admin isn't placed: intake is in the cellhouse. Every prison building's
+   footprint, height and angle is in `city.walled[].buildings` (world/walledSite.ts, like
+   `farms[].buildings`): the cellhouse, the gatehouse booth, the four towers, the cell blocks and
+   the mess. Today the booth and towers are drawn from the models (render/walledView.ts) and the
+   blocks as boxes; the city builder can draw them all from that list.
 8. **Livestock auction** (lot about 160 x 120 m: a sale barn with a ring and stands, pens, loading
    chutes) and **packing plant** (about 220 x 150 m: an industrial plant with pens, loading docks).
    These are for Worker B's ranching. Keep the packing plant matter-of-fact: nothing graphic.

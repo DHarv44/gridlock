@@ -17,12 +17,18 @@ import type { World } from '../world';
 export const jailsIn = (w: World): number[] => w.city.interiors.flatMap((i, k) =>
   !i.property && SERVICES[i.place.spec]?.jail && i.cells?.length ? [k] : []);
 
-/** The jail nearest (x, y) (-1: this town has none). */
-export function nearestJail(w: World, x: number, y: number): number {
-  let best = -1, bd = Infinity;
+/** The shortest sentence (days) the place keeping interior `k` takes (0: any). */
+const minDays = (w: World, k: number) => SERVICES[w.city.interiors[k].place.spec].jail?.minDays ?? 0;
+
+/** The jail nearest (x, y) (-1: this town has none). With a sentence `days` long: among those that
+ *  take it, the ones for the longest sentences first (a state prison over the county jail). */
+export function nearestJail(w: World, x: number, y: number, days?: number): number {
+  let best = -1, bd = Infinity, bm = -1;
   for (const k of jailsIn(w)) {
+    const m = days === undefined ? 0 : minDays(w, k);
+    if (days !== undefined && m > days) continue;
     const p = w.city.interiors[k].place, d = Math.hypot(p.x - x, p.y - y);
-    if (d < bd) { bd = d; best = k; }
+    if (m > bm || (m === bm && d < bd)) { bd = d; best = k; bm = m; }
   }
   return best;
 }
@@ -47,11 +53,30 @@ export function pickCell(w: World, k: number, pl: Player, want?: number): number
 /** Where a prisoner stands in their cell: in its front half, facing the bars. */
 export function cellSpot(i: Interior, cell: number): { x: number; y: number; angle: number } {
   const c = i.cells![cell], cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2;
-  // The bars are the cell's side nearest the room's door.
-  const dx = i.place.x - cx, dy = i.place.y - cy;
+  // The bars are the cell's side they run along (a row of cells facing a day room may have its back
+  // to the door), else the side nearest the room's door.
+  const [dx, dy] = barsSide(i, c) ?? [i.place.x - cx, i.place.y - cy];
   const alongX = Math.abs(dx) * (c.y1 - c.y0) > Math.abs(dy) * (c.x1 - c.x0);
   const x = alongX ? cx + Math.sign(dx) * (c.x1 - c.x0) * 0.2 : cx, y = alongX ? cy : cy + Math.sign(dy) * (c.y1 - c.y0) * 0.2;
   return { x, y, angle: alongX ? (dx > 0 ? 0 : Math.PI) : (dy > 0 ? Math.PI / 2 : -Math.PI / 2) };
+}
+
+/** Which way out of cell `c` its bars are (a unit step), or null when no bars run along a side. */
+function barsSide(i: Interior, c: Rect): [number, number] | null {
+  const near = 0.3, over = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0) > (a1 - a0) * 0.5;
+  for (const p of i.props) {
+    if (p.kind !== 'bars') continue;
+    const r = p.rect;
+    if (over(c.x0, c.x1, r.x0, r.x1)) {
+      if (Math.abs(r.y0 - c.y1) < near || Math.abs(r.y1 - c.y1) < near) return [0, 1];
+      if (Math.abs(r.y1 - c.y0) < near || Math.abs(r.y0 - c.y0) < near) return [0, -1];
+    }
+    if (over(c.y0, c.y1, r.y0, r.y1)) {
+      if (Math.abs(r.x0 - c.x1) < near || Math.abs(r.x1 - c.x1) < near) return [1, 0];
+      if (Math.abs(r.x1 - c.x0) < near || Math.abs(r.x0 - c.x0) < near) return [-1, 0];
+    }
+  }
+  return null;
 }
 
 /** Just outside a jail's street door: where the released walk out. */

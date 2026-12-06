@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 458, date: '2026-12-06', title: 'Coldwater State Prison', items: [
+    'The state prison now stands out in the east country: a cellhouse behind a double fence with razor wire, a guarded gate and four towers, with a basketball court and weights in the yard.',
+    'With Jail Time on, a sentence of five days or more is served there, in state blues. Shorter sentences are still served at the county jail.',
+    'Its officers, desk sergeant and warden are townspeople on shifts. Ten inmates are always inside, in their cells or at the day room\'s tables.',
+  ] },
   { id: 457, date: '2026-12-06', title: 'Pick your starting month', items: [
     'Starting a new game, you can now choose the month it begins in, under Starting month. Leave it be and games start in October as before.',
     'The season is right from the first minute: the daylight, the weather and, in a winter month, snow already on the ground.',
