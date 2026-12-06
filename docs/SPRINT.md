@@ -13,12 +13,46 @@ when it's small or already started.
 
 ## Queues (the source of truth for who does what next)
 
-Each agent's next items, top first. Read it with `git fetch -q && git show origin/staging:docs/SPRINT.md`
-before you report idle, and work the top item that isn't done. If a message and this list
-disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
+**One feature at a time (the user, 2026-12-05):** "have our workers on one feature at a time, they
+should not switch tasks in the middle of it. If I ask you to do something but we don't have a worker
+available, put it in a queue. If I say add something to the backlog, it can wait, just add it to the
+backlog." So nobody parks or reorders a feature in flight. New asks wait in the queue below; when a
+builder sends READY, the coordinator hands them the next item and updates this list. "Backlog" means
+docs/PLAN.md only.
 
-- **Sprint 3 is closed (2026-12-05); everything is on main.** Workers A, B, C and D, the artist and the
-  integrator stand by until the user and the coordinator plan sprint 4. Tester, QA and performance stand by.
+Branches: feature → staging (the integrator) → `testing` (the coordinator, on "TESTING OK") → main only
+when the user says.
+
+### Now (one each)
+
+| Builder | Current feature |
+|---|---|
+| Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
+| Worker B | fixes/monthly-weather (weather odds by month, longer tapering blizzards) |
+| Worker C | fixes/seen-in-cars (everyone, players and NPC traffic, drawn in their seats) |
+| Worker D | feature/bail (bail yourself or another player; charge sheet in game time) |
+| Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
+| Artist | fixes/winter-trees (bare branching trees, snow on boughs; buildingFinish smoothstep) |
+| Artist 2 | the snowmobile model |
+| Integrator | merges; roadmap content once feature/roadmap-details lands |
+
+### Queue (handed out as builders finish; the suggested owner has the context)
+
+1. feature/roadmap-details: list plus details pane with shipped progress (Worker C)
+2. feature/lean-out: passengers lean out, driver's arm out and swap arms aiming right, drivers one-handed only, chase reticle follows the camera in cars (Worker C)
+3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
+4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
+5. feature/snow-plows: utilities depot, 8 plows, main roads first (Worker B)
+6. feature/check-out-early: end a jailed character, fade and card (Worker D)
+7. feature/garage-base, then -tires, -performance, -looks-armor (Worker E)
+8. Plow, sweeper and depot art, then December lights, then the deep-snow look (Artist)
+9. Garage parts, east-country models, rink pieces (Artist 2)
+10. feature/prison, after east-country (Worker D)
+11. feature/snowmobiles (Worker C)
+12. feature/jail-timeskip, then feature/jailbreak (design to the user first) (Worker D)
+13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
+14. feature/ice-rink (Worker C)
+15. Redrock's doctor too slow (Worker D)
 
 ## Sprint 3 (started 2026-12-04)
 
