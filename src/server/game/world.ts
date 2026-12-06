@@ -9,6 +9,7 @@ import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { StairIndex } from '../../shared/world/stairs';
 import type { Fire, Pickup, Ped, Player, Projectile, Squad, Vehicle } from './entities';
 import { SpatialHash } from './spatial';
+import { newSnow, type SnowState } from './systems/roadSnow';
 
 import { VehicleRegistry } from './vehicleRegistry';
 import { defaultSettings, type RoomSettings } from '../../shared/roomSettings';
@@ -37,6 +38,8 @@ export class World {
   gameMinutes = 9 * 60;     // in-game clock (starts 09:00)
   /** The sky (systems/weather.ts): fair to begin with. */
   weather: import('./systems/weather').WeatherState = { from: 0, to: 0, t: 1, until: 300 };
+  /** Snow lying on each street, and how wet they are (systems/roadSnow.ts). */
+  readonly snow: SnowState;
 
   readonly peds = new Map<number, Ped>();
   readonly vehicles = new Map<number, Vehicle>();
@@ -94,6 +97,7 @@ export class World {
     this.city = generateCity(seed);
     this.registry = new VehicleRegistry(this);
     this.map = new CityMap(this.city);
+    this.snow = newSnow(this.city.segs.length);
     curbZones(this.map);
     this.statics = new StaticWorld(this.city);
     this.stairs = new StairIndex(this.city);

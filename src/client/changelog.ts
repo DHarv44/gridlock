@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 399, date: '2026-12-05', title: 'Snow on the roads', items: [
+    'Snow now builds up on the streets while it falls, faster in a blizzard, up to six inches on the road and drifts of up to three feet beside it. It melts away after, slowly in the depths of winter.',
+    'The deeper it lies, the harder the driving: cars take longer to stop, spin their wheels pulling away and slide wide in the corners. A dusting barely matters; six inches of fresh snow is a real fight.',
+    'The lanes traffic has worn into slush hold a little better than the untouched snow by the curb, and rain leaves the roads a touch slippery for a while.',
+    'Pickups, SUVs and heavy trucks cope best, sports cars worse, and bikes worst of all. The city\'s drivers slow down and brake early when it\'s bad.',
+  ] },
   { id: 398, date: '2026-12-05', title: 'Standing in a doorway', items: [
     'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
   ] },

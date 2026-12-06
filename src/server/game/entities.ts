@@ -182,6 +182,8 @@ export interface Vehicle {
   /** Its mechanical parts besides the engine (its hp): shared/sim/parts.ts. Hits wear them
    *  (combat/parts.ts), a mechanic fixes them (systems/mechanic.ts). */
   parts: Parts;
+  /** The snow and wet under it last tick (shared/sim/snow.ts surface code; systems/roadSnow.ts). */
+  surface?: number;
   /** How hot its engine runs (0..1) with a leaking radiator, and whether its driver's been told
    *  (systems/overheat.ts). */
   heat?: number; heatTold?: boolean;
@@ -344,6 +346,8 @@ export interface Player {
   /** Quantized entity rows from this player's last snapshot, keyed by entity id. */
   sent: Map<number, number[]>;
   snapCount: number;
+  /** The road snow's version this player has (systems/roadSnow.ts snowWire). */
+  snowSeen?: number;
   /** XP at the bar games, by game (shared/games/barSkill.ts; saved with the character). */
   skills: Record<string, number>;
   respect: Record<string, number>;
