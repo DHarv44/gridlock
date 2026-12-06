@@ -1,9 +1,13 @@
 // What a horse's tack does (the verbs; the nouns are packs TACK, shared/tack.ts howItRides). Only
 // where the pack has tack at all: a universe without it rides its horses as they are.
-//  - Nothing on its head: you can't ride it, only lead it on foot (it follows at your shoulder).
-//  - A halter: no faster than a canter. A bridle: anything.
+//  - Any horse can be ridden. Nothing on its head: by the mane (packs BARE_RIDES.mane), no faster
+//    than a canter, slow to answer a turn and easily thrown. A halter: no faster than a canter. A
+//    bridle: anything.
 //  - Its saddle sets its gallop's top speed (Controls.pace), the wind a gallop spends and how
-//    readily it throws you when it rears; bareback is the slowest, thirstiest and least secure.
+//    readily it throws you when it rears; bareback (BARE_RIDES.bareback) is the slowest, thirstiest
+//    and least secure. Both bare: the worst of both.
+//  - Led on foot: whistle with your horse at your side and it follows at your shoulder; whistle
+//    again to let it go.
 //  - Shoes: it goes lame later. A treat: it keeps its nerve for a game day. An owner's grooming
 //    kit: it mends faster.
 import { HORSE_GOODS, RULES, TACK } from '../../../shared/packs';
@@ -12,7 +16,7 @@ import { howItRides, type HowItRides } from '../../../shared/tack';
 import type { Player, Vehicle } from '../entities';
 import type { World } from '../world';
 
-const AS_BRED: HowItRides = { speed: 1, wind: 1, buck: 1, reins: 'gallop', lame: 1 };
+const AS_BRED: HowItRides = { speed: 1, wind: 1, buck: 1, steer: 1, reins: 'gallop', lame: 1, mane: false };
 
 /** Its tack matters (a saddle horse, where the pack has tack). */
 export const tacked = (v: Vehicle): boolean => TACK.length > 0 && !!v.spec.comesWhenCalled;
@@ -23,24 +27,40 @@ export function reinByTack(v: Vehicle): void {
   if (!tacked(v)) return;
   const r = rides(v);
   v.ctl.pace = r.speed;
+  v.ctl.steer *= r.steer;
   if (r.reins !== 'gallop') v.ctl.sprint = false;
-  if (r.reins === 'lead') v.ctl.throttle = Math.min(v.ctl.throttle, 0.3); // (tack taken off under you)
 }
 
-/** Getting on a horse with nothing on its head: you take it by the mane and lead it instead, or
- *  let go of the one you're leading. True if that's what happened. */
-export function leadInstead(w: World, pl: Player, v: Vehicle): boolean {
-  if (!tacked(v) || rides(v).reins !== 'lead') return false;
-  if (v.ledBy === pl.id) { letGo(v); w.notify('info', 'You let it go.', pl); return true; }
-  for (const o of w.vehicles.values()) if (o.ledBy === pl.id) letGo(o); // one at a time
+/** Just got on: the first time with nothing on its head, one line to say how it'll ride. */
+export function mounted(w: World, pl: Player, v: Vehicle): void {
+  if (pl.maneTold || !rides(v).mane) return;
+  pl.maneTold = true;
+  w.notify('info', v.tack?.saddle ? 'Riding by the mane.' : 'Riding bareback, by the mane.', pl);
+}
+
+/** How near your horse has to be to take it by the lead (m). */
+const LEAD_REACH = 3.5;
+
+/** The whistle with your horse at your side: you take it by the lead (one at a time), or let go of
+ *  the one you're leading. True if that's what the whistle did. */
+export function leadAtHand(w: World, pl: Player): boolean {
+  const led = [...w.vehicles.values()].filter((o) => o.ledBy === pl.id);
+  if (led.length) { for (const o of led) letGo(o); w.notify('info', 'You let it go.', pl); return true; }
+  const p = w.peds.get(pl.pid);
+  if (!p || p.vehicle || p.dead) return false;
+  const at = w.pedPos(p);
+  let v: Vehicle | undefined, best = LEAD_REACH;
+  for (const o of w.vehicles.values()) {
+    if (!o.spec.comesWhenCalled || o.wrecked || o.seats.some((s) => s) || (o.id !== pl.mount && o.owner !== pl.id)) continue;
+    const d = Math.hypot(o.body.x - at.x, o.body.y - at.y);
+    if (d < best) { best = d; v = o; }
+  }
+  if (!v) return false;
   v.ledBy = pl.id;
   v.calledBy = 0;
-  // It's yours to whistle for now, as one you'd ridden would be.
-  const old = pl.mount ? w.vehicles.get(pl.mount) : undefined;
-  if (old && old !== v && !old.owner) old.persistent = false;
   pl.mount = v.id;
   v.persistent = true;
-  w.notify('info', 'Nothing on its head to ride it by, so you lead it. A feed & tack store sells bridles and halters.', pl);
+  w.notify('info', 'You take your horse by the lead.', pl);
   return true;
 }
 

@@ -10,7 +10,7 @@ import type { World } from '../world';
 import { laneSpawn } from './spawnPoints';
 import { graze, grazing, keepPenned } from './graze';
 import { bolting, isLame, updateSpook } from './spook';
-import { followLeader, rides } from './tack';
+import { followLeader, leadAtHand, rides } from './tack';
 import { unboxHorse } from './horseboxes';
 
 /** Tasks an AI rider gallops for. */
@@ -56,10 +56,12 @@ function adopt(w: World, pl: Player, v: Vehicle): void {
   v.persistent = true;
 }
 
-/** The whistle (BTN.call, on foot): their last horse sets off toward them. */
+/** The whistle (BTN.call, on foot): their last horse sets off toward them. With it already at
+ *  their side they take it by the lead instead, and whistling again lets it go (systems/tack.ts). */
 export function callMount(w: World, pl: Player): void {
   if (!VEHICLES.some((s) => s.comesWhenCalled) || w.time < (pl.callT ?? 0)) return;
   pl.callT = w.time + 1.5;
+  if (leadAtHand(w, pl)) return;
   let v = pl.mount ? w.vehicles.get(pl.mount) : undefined;
   // None about: one riding in a trailer nearby comes down the ramp (systems/horseboxes.ts).
   if (!v || v.wrecked) v = unboxHorse(w, pl);

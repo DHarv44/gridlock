@@ -383,6 +383,8 @@ export interface Player {
    *  whistle again (systems/mounts.ts). */
   mount?: number;
   callT?: number;
+  /** Told once, this session, how a horse with nothing on its head rides (systems/tack.ts mounted). */
+  maneTold?: boolean;
   /** Their spare tack, owned for good (fitted to a horse it's on the horse instead), and whether
    *  they've a grooming kit (systems/tack.ts; saved with the character). */
   tackRoom?: import('../../shared/tack').Fitted[];
