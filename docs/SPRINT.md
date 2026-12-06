@@ -29,7 +29,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 |---|---|
 | Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
 | Worker B | fixes/monthly-weather (weather odds by month, longer tapering blizzards) |
-| Worker C | feature/roadmap-details (list plus details pane with shipped progress) |
+| Worker C | feature/lean-out (passengers lean out, driver's arm out, one-handed while driving, reticle follows the camera; PROTOCOL 66). roadmap-details READY d8052437 |
 | Worker D | feature/check-out-early (end a jailed character: fade and card) |
 | Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
 | Artist | feature/snow-plow-art (plow, sweeper, utilities depot) |
@@ -39,7 +39,6 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
-2. feature/lean-out: passengers lean out, driver's arm out and swap arms aiming right, drivers one-handed only, chase reticle follows the camera in cars (Worker C)
 3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
 5. feature/snow-plows: utilities depot, 8 plows, main roads first (Worker B)
