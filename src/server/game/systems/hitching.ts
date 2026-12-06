@@ -64,6 +64,7 @@ export function unhitch(w: World, v: Vehicle): Vehicle {
   if (cab) delete cab.freight;
   retype(w, v, vehicleIndex(v.spec.hitch!.team));
   v.trailer = v.body.angle;
+  delete v.trailerMotion;
   return wagon;
 }
 
@@ -106,6 +107,7 @@ export function hitch(w: World, v: Vehicle, target?: Vehicle): boolean {
   v.body.y = py + Math.sin(v.body.angle) * off;
   v.body.vx = 0; v.body.vy = 0;
   v.trailer = o.body.angle;
+  delete v.trailerMotion; // the wagon starts at rest on the pole
   removeVehicle(w, o);
   return true;
 }

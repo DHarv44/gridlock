@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Wagons with weight', items: [
+    'Redrock\'s wagons now carry real weight. A loaded covered wagon or water wagon takes a few seconds longer to get up to a canter, and every wagon rolls on a little when you rein in.',
+    'A wagon follows your team round a bend inside its track, so swing wide at corners and gates. It never sways or jack-knifes: your horses hold their line.',
+    'Backing a wagon works like backing a trailer: it swings the opposite way to the reins, so back up with small corrections.',
+  ] },
   { id: 0, date: '2026-12-06', title: 'Trailers with weight', items: [
     'A trailer now has real weight behind you. A loaded semi pulls away slowly and needs much more room to stop, and the horse trailers slow the dually down too.',
     'In a bend the trailer leans on the truck and pushes its tail wide. At highway speed a flick of the wheel sets the trailer swaying for a moment, the short horse trailer most of all.',

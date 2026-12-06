@@ -10,6 +10,7 @@ import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 import { flies } from '../../../shared/sim/kinds';
+import { gaitTurnRate } from '../../../shared/sim/mount';
 import { backingSteer, forwardSpeed, rollingYawRate, stepVehicle } from '../../../shared/sim/physics';
 import { snowCaution } from '../../../shared/sim/snow';
 import { LANE_W, type RoadNode, type Segment } from '../../../shared/world/cityTypes';
@@ -452,7 +453,10 @@ function unstick(w: World, v: Vehicle, d: DriveState, wanted: number, dt: number
     if (!clear) { v.ctl.throttle = 0; v.ctl.handbrake = true; return true; }
     v.ctl.throttle = -0.8;
     // A rig backs its trailer straight, steering for it (a trailer folds if left alone).
-    if (v.spec.trailer) v.ctl.steer = backingSteer(v.body, v.spec, v.trailer, rollingYawRate(v.spec, Math.hypot(v.body.vx, v.body.vy)));
+    if (v.spec.trailer) {
+      const speed = Math.hypot(v.body.vx, v.body.vy);
+      v.ctl.steer = backingSteer(v.body, v.spec, v.trailer, v.spec.gaits ? gaitTurnRate(v.spec, speed) : rollingYawRate(v.spec, speed));
+    }
     // Hold the chosen lock through recovery; flipping it every tick cancels the turn.
     else if (d.reverseT + dt >= 1.3) v.ctl.steer = -v.ctl.steer || 0.6;
     v.ctl.handbrake = false;

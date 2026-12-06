@@ -7,6 +7,7 @@
 // snowy road its wheels lock, it stops holding a line and swings out, and the push at the hitch
 // spins the tractor into a jackknife.
 import type { VehicleSpec } from '../packs';
+import { skids } from './kinds';
 import { slicknessFor, wetOf } from './snow';
 
 /** How the trailer is moving: its yaw rate (rad/s) and its center's velocity (m/s); `at`, the
@@ -66,7 +67,10 @@ export function settleTrailer(b: RigBody, spec: VehicleSpec, m: TrailerMotion, a
   const t = spec.trailer!;
   const M = spec.mass, mt = trailerMass(spec);
   const d = Math.min(t.length / 2, axle * 0.9), back = axle - d;
-  const Itr = M * (spec.length ** 2 + spec.width ** 2) / 12, It = mt * (t.length ** 2 + t.width ** 2) / 12;
+  // A tractor on tires is spun by the trailer; a horse team holds its own heading on its legs (the
+  // wagon drags and pushes it only along its line), so it never slides or jackknifes.
+  const slides = skids(spec);
+  const Itr = slides ? M * (spec.length ** 2 + spec.width ** 2) / 12 : Infinity, It = mt * (t.length ** 2 + t.width ** 2) / 12;
   const ux = Math.cos(angle), uy = Math.sin(angle), nx = -uy, ny = ux;
   const c = Math.cos(b.angle), s = Math.sin(b.angle);
   const rhx = -c * off, rhy = -s * off;          // the hitch, from the tractor's center
@@ -86,7 +90,7 @@ export function settleTrailer(b: RigBody, spec: VehicleSpec, m: TrailerMotion, a
   const side = !locked ? Math.sqrt(Math.max(0, most * most - want * want)) : 0;
   // The tractor's drive wheels locked on a slick road (no ABS): they hold nothing sideways, and the
   // trailer rolling on into it swings it round.
-  if (braking >= LOCK_PEDAL && mu < LOCK_GRIP && b.vx * c + b.vy * s > 3) b.skid = Math.max(b.skid ?? 0, LOCKED);
+  if (slides && braking >= LOCK_PEDAL && mu < LOCK_GRIP && b.vx * c + b.vy * s > 3) b.skid = Math.max(b.skid ?? 0, LOCKED);
   // Its tires give with speed: the faster it goes, the more of a slide is left to the next tick.
   const give = 1 - Math.min(1, STIFF * dt / (Math.max(0.5, Math.abs(along)) * Math.max(0.05, t.sway ?? 1)));
   const slip0 = axleSlip(m, rax, ray, nx, ny);
@@ -123,7 +127,7 @@ export function settleTrailer(b: RigBody, spec: VehicleSpec, m: TrailerMotion, a
   }
   // Shoved sideways at the hitch harder than its drive wheels can hold: the tractor slides.
   const sideways = Math.abs(-shoveX * s + shoveY * c);
-  if (sideways > mu * G * (M * DRIVE_SHARE + mt * (1 - d / axle)) * dt) b.skid = Math.max(b.skid ?? 0, SHOVED);
+  if (slides && sideways > mu * G * (M * DRIVE_SHARE + mt * (1 - d / axle)) * dt) b.skid = Math.max(b.skid ?? 0, SHOVED);
   return angle + m.rate * dt;
 }
 

@@ -117,6 +117,7 @@ export const CHECKS = [
   // Trailers: honest backing, off-tracking, walls (shared/sim/trailer.ts), and the horse trailers.
   { script: 'trailer-backing', covers: ['src/shared/sim/{trailer,trailerBody}.ts', 'src/server/game/systems/trailers.ts', 'src/universes/bayhaven/{vehicles,horseTrailers}.ts'] },
   { script: 'trailer-weight', covers: ['src/shared/sim/{trailer,trailerBody,snow}.ts', 'src/server/game/systems/{trailers,snapshot}.ts', 'src/client/game/predict.ts', 'src/universes/bayhaven/{vehicles,horseTrailers}.ts'] },
+  { script: 'wagons', engine: false, covers: ['src/shared/sim/{trailer,trailerBody,mount,physics}.ts', 'src/universes/redrock/vehicles.ts'] },
   { script: 'horse-trailers', covers: ['src/shared/sim/trailer.ts', 'src/server/game/systems/{trailers,hitching,horseboxes,mounts}.ts', 'src/universes/bayhaven/horseTrailers.ts'] },
   { script: 'npc-walking', covers: ['src/server/game/ai/{footNavigation,doors,pedCrossings}.ts', 'src/shared/world/{pavement,curbFurniture}.ts'] },
   { script: 'npc-life', covers: LIFE },
