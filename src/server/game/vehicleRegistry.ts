@@ -1,4 +1,5 @@
 import { fitsFlatbed } from '../../shared/sim/wheelLift';
+import { parks } from '../../shared/sim/kinds';
 import { needsMultiple, parkingFootprint } from './ai/parkingFootprint';
 import { restrictedCurb } from '../../shared/world/driveway';
 // The room keeps the registration when a parked vehicle leaves an observer's simulation.
@@ -41,6 +42,10 @@ export interface Registration {
   /** A player's car: which of their cars it is (the id their saved mods know it by, CarModsOf.id),
    *  the same in every room and save (systems/carMods.ts applyMods). */
   car?: string;
+  /** A snowmobile kept for winter (systems/sledYards.ts), its owner the yard it's kept in
+   *  (`farm:<lot>`, `home:<lot>`): put away out of season. `ride`: one a resident took out riding
+   *  (owner `ride:<household>`), gone with the snow. Neither counts as a household's car. */
+  yard?: 'yard' | 'ride';
 }
 export const newVin = () => uuid();
 export function keeper(p: Ped): string | undefined {
@@ -85,6 +90,8 @@ export class VehicleRegistry {
     }
   }
   liveVehicle(vin: string) { return this.live.get(vin); }
+  /** A new record that isn't out in the world yet (systems/sledYards.ts). */
+  keep(r: Registration): void { this.index(r); }
   parkingIndex(x: number, y: number): number | undefined {
     return this.parkingIndices.get(x + ',' + y);
   }
@@ -182,7 +189,7 @@ export class VehicleRegistry {
     if (this.get(v)) return;
     const { x, y, angle } = v.body;
     if (!owner) {
-      if ((v.spec.movement !== 'wheels' && v.spec.movement !== 'bike') || !this.households.length || this.dealerAt(x, y)) return;
+      if (!parks(v.spec) || !this.households.length || this.dealerAt(x, y)) return;
       const pool = this.districts.get(this.w.map.districtAt(x, y)) ?? this.households;
       owner = 'house:' + pool[parseInt(v.vin.slice(0, 8), 16) % pool.length];
     }
@@ -209,7 +216,7 @@ export class VehicleRegistry {
     if (!this.get(v) && !v.publicService && !v.recoveryDriver && !v.feeder) this.registerSpawn(v);
     const r = this.get(v);
     if (!r) return;
-    const roadVehicle = v.spec.movement === 'wheels' || v.spec.movement === 'bike';
+    const roadVehicle = parks(v.spec);
     const stopped = Math.hypot(v.body.vx, v.body.vy) < 0.6;
     const spot = v.parkingTarget ?? (roadVehicle && stopped ? occupiedParking(this.w, v) : undefined);
     const destination = v.parkingTarget?.lot;
@@ -411,7 +418,7 @@ export class VehicleRegistry {
     for (const r of manualParking) {
       if (r.slot || converted.has(r) || !this.find(r.vin)) continue;
       const spec = VEHICLES.find(v => v.id === r.model)!;
-      if (spec.movement !== 'wheels' && spec.movement !== 'bike') continue;
+      if (!parks(spec)) continue;
       const spot = occupiedParking(this.w, { vin: r.vin, spec, body: { ...r.at, angle: r.angle }, trailer: r.angle });
       if (spot) {
         r.slot = 'parking:' + spot.index;
@@ -452,7 +459,7 @@ export class VehicleRegistry {
   // Traffic drivers are unloaded with their cars. When the car next streams in alone,
   // finish the offscreen trip in a parking space instead of leaving it in a travel lane.
   private parkReturningTraffic(r: Registration, spec: VehicleSpec): void {
-    if (r.towReservation !== undefined || r.stored || r.slot || r.taken || r.lastDriver !== r.owner || !r.owner.startsWith('house:') || (spec.movement !== 'wheels' && spec.movement !== 'bike')) return;
+    if (r.towReservation !== undefined || r.stored || r.slot || r.taken || r.lastDriver !== r.owner || !r.owner.startsWith('house:') || !parks(spec)) return;
     const { x, y } = r.at;
     const boxes = vehicleBoxes(spec, { x, y, angle: r.angle }, r.trailerAngle);
     if (!boxes.some(box => obstructsRoad(this.w, box.x, box.y, box.angle, { length: box.hl*2, width: box.hw*2 }))) return;

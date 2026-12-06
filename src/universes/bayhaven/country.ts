@@ -12,6 +12,8 @@ const ruralTraffic = [
   { id: 'pickup', weight: 8 }, { id: 'suv', weight: 4 }, { id: 'sedan', weight: 3 }, { id: 'wagon', weight: 2 },
   { id: 'minivan', weight: 1.5 }, { id: 'hatchback', weight: 1.5 }, { id: 'dually', weight: 2 }, { id: 'van', weight: 1 },
   { id: 'dirtbike', weight: 0.6 }, { id: 'boxtruck', weight: 0.8 }, { id: 'police', weight: 0.8 }, { id: 'police_suv', weight: 1 },
+  // Out riding only while there's snow on the ground (server systems/sledYards.ts).
+  { id: 'snowmobile', weight: 1.5 },
 ];
 const ruralParked = [
   { id: 'pickup', weight: 8 }, { id: 'suv', weight: 3 }, { id: 'sedan', weight: 3 }, { id: 'wagon', weight: 2 },
@@ -27,6 +29,7 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
     trees: 1.6, parkingChance: 0, plazaChance: 0, pedDensity: 0.6,
     peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 3 }, { id: 'ranch_hand', weight: 1 }, { id: 'worker', weight: 1 }],
     trafficDensity: 0.3, traffic: ruralTraffic, parked: ruralParked, parkedDensity: 0.4, roadDrop: 0.3, windows: 0.3, homePrice: 260,
+    sleds: { model: 'snowmobile', homes: 0.3 },
     ambience: AMB.country, stars: 4.4,
   },
   {
@@ -41,6 +44,7 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
     drifters: [{ id: 'bum', count: 1 }],
     trafficDensity: 0.3, traffic: ruralTraffic, parked: [...ruralParked, { id: 'compact', weight: 2 }, { id: 'lowrider', weight: 0.5 }],
     parkedDensity: 0.8, roadDrop: 0.1, windows: 0.2, homePrice: 120, ambience: AMB.country, stars: 4.3,
+    sleds: { model: 'snowmobile', homes: 0.12 },
   },
   {
     // Farmland: open fields in strips, a farmyard by the road, paved country roads between.
@@ -62,6 +66,8 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
     peds: [{ id: 'ranch_hand', weight: 3 }, { id: 'civilian', weight: 2 }, { id: 'elder', weight: 1 }],
     trafficDensity: 0.22, traffic: [...ruralTraffic, { id: 'horse_rig', weight: 1 }, { id: 'semi', weight: 0.5 }],
     parked: ruralParked, parkedDensity: 0.2, roadDrop: 0, windows: 0, ambience: AMB.country, stars: 4.6,
+    // A snowmobile by the machine shed or the barn at most farms, for the winter.
+    sleds: { model: 'snowmobile', farms: 0.6 },
   },
 ];
 

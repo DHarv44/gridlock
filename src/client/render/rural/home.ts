@@ -90,7 +90,7 @@ export function childrensHome(L: number, D: number, h: number, rng: Rng, yard: {
     s.lathe([[h - 0.38, 0.13], [h - 0.1, 0.16], [h - 0.1, 0]], x, y, 8, k % 2 ? '#d8c040' : '#c0c4c4', 'roof');
   }
   s.box(-hw + 1, -hw + 2.2, hl - 3, hl - 1.2, h - 0.38, h + 0.6, '#9ea3a3', 'roof');
-  // The yard behind: chain link on posts round it, a gate, the swing set.
+  // The yard behind: chain link on posts around it, a gate, the swing set.
   const yb = -hw - Math.max(2, yard.back - 0.3), yh = Math.max(hl, yard.half - 0.3), post = '#8f948f';
   for (const [x0, x1, y0, y1] of [[yb, -hw, -yh, -yh], [yb, -hw, yh, yh], [yb, yb, -yh, yh]]) {
     const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(len / 2.5));

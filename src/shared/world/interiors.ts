@@ -361,6 +361,7 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
     const i = build(door, false, bi, lot, layout, city.seed);
     if (i) (b.front !== undefined ? tail : out).push(i);
   });
-  out.push(...late, ...tail);
+  // (The generated ones before the walled site's: its halls come after every other building.)
+  out.push(...tail, ...late);
   return out;
 }

@@ -1,7 +1,7 @@
 // The generated farmhouse (render/rural/), built the way art/farmhouse.py builds the model: a frame
 // house on a footing, clapboard with white corner boards and trim, sash windows, a pitched shingle
 // or metal roof with a chimney, and a porch. Each farm's is its own: the style (two full stories, a
-// story and a half with dormers, or a one-story ranch), the porch (across the front, wrapped round a
+// story and a half with dormers, or a one-story ranch), the porch (across the front, wrapped around a
 // side, half the front, or just a stoop under a hood), and the siding, trim, shutters, door, roof
 // and footing colors come from the farm's seeded Rng. Fits the footprint it's given: L along the
 // road (Y), D deep (X), front +X toward the road.

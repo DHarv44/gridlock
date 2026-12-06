@@ -501,9 +501,43 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Working bay doors on the industrial roller shutters (SPRINT queue 33).
   - Fireworks on New Year's Eve and the Fourth of July (SPRINT queue 22).
   - Corn fields on the farms, and a scarecrow (SPRINT queue 23).
-  - Snowmobiles: the model is in the pack (art/sled.py, no roles yet); the feature is SPRINT queue 11.
   - Horse-drawn sleighs and sleigh horses on snow (SPRINT queue 19).
   - An ice rink (SPRINT queue 14).
+- **Speed: save size, tick time and download size** (the user, 2026-12-06: "No postgres yet, add
+  those to the road map, save size, tick time and download size"). Owner: Perf when work restarts.
+  Measure first, then fix the biggest of each.
+  - **Save size:** a world save is about 4.3 MB against the perf guard's 4300 KiB limit (SPRINT queue
+    43). Find what grew (the wide map, east country, kids, plows) and shrink it. Don't raise the
+    limit. Smaller saves also mean a cheaper capture and encode on the tick (see "Save capture tick
+    on an aged room" above).
+  - **Tick time:** re-measure server tick cost per room on today's main (wide map, east country,
+    kids, choir, plows, rinks, snowmobiles) at the usual observer spots, against Perf's budgets
+    (docs/PERF-BASELINE.md, server-performance.md). Find what each new system costs and bring the
+    worst back under budget.
+  - **Download size:** what a player downloads before playing. vehicles.glb alone went from 2.6 to
+    3.7 MB with the vehicle interiors (#467-#471). List the biggest assets (models, textures,
+    audio, fonts, JS), then trim them: interior LOD or lazy-loading interiors until you're inside,
+    compression (meshopt/Draco, KTX2), and splitting rarely used assets out of the first load.
+  - Not Postgres: the user decided against a database for now (2026-12-06). Worlds stay as files on
+    the Railway volume. A database comes back only with player accounts.
+- **Volumetric clouds** (the user, 2026-12-06: "add to roadmap. volumetric clouds"). Real 3D clouds
+  with depth, lit by the sun and moon, instead of flat sky layers: they drift with the wind, thicken
+  and lower with the weather (overcast, rain, snow, storms), cast moving shadows on the city, and
+  glow at sunrise and sunset. The camera is top-down and close, so they matter most as overhead
+  cover, shadows and the horizon in low or first-person views. Budget-aware: a raymarched layer at
+  low resolution with temporal reuse, scaled by the quality setting, and keep it free of NaNs (a
+  black flash through bloom has happened before). Owner: whoever the user picks.
+- **Snow that shows its depth** (the user, 2026-12-06: "look at snow more do see if we can convey
+  depth better"). Today's lying snow (shared/sim/snow.ts, roadSnow, the deep-snow look #433) reads
+  too flat. Look at it first in day, night and first person, then make depth readable:
+  - real height on the ground, curbs and objects half buried as it deepens;
+  - drifts banked against walls, fences and parked cars;
+  - plowed berms along the strip a plow clears (#461 and B's blade-width finish);
+  - tracks and footprints cut down into it, and wheel ruts with walls;
+  - snow caps on roofs, cars, signs and railings with visible thickness;
+  - side lighting and shadow, so depth shows from the top-down camera.
+  Keep it cheap: displacement or parallax on the ground near players, not geometry everywhere.
+  Owner: whoever the user picks (Worker B knows the snow code).
 - **Street races across the city** (the user's ask, 2026-12-04; backlog, not sprint 3): race routes laid
   through the city's streets, with start points scattered all over town, in the open-world style of big
   crime sandboxes. A player starts a race and invites the others; whoever accepts is brought to the start

@@ -84,14 +84,15 @@ export function generateCity(seed: number): City {
   // Places whose buildings are generated (ServiceSpec.gen: the children's home), their yards cleared.
   generatedPlaces(lo.lots, places.services, (lot, r) => lotBuilder.keepClear(lot, r));
   lotBuilder.plantTrees();
-  // The lots' buildings, a walled site's (world/walledSite.ts) after them, then the farms'
-  // (world/farms.ts), a walled site's halls and the kept plots' sites' (world/reserveSite.ts), so
-  // adding any of them moved no other's index.
+  // The lots' buildings, then the farms' (world/farms.ts) and the kept plots' sites'
+  // (world/reserveSite.ts), and a walled site's building and halls (world/walledSite.ts) last, so
+  // adding one moved no other's index.
   const walledLots = new Set(lo.walled.map((s) => s.lot));
-  const buildings = [...lo.lots.filter((l) => l.building && !walledLots.has(l.id)), ...lo.lots.filter((l) => l.building && walledLots.has(l.id))].map((l) => l.building!)
+  const buildings = lo.lots.filter((l) => l.building && !walledLots.has(l.id)).map((l) => l.building!)
     .concat(farms.flatMap((f) => f.buildings.map((b) => b.building)))
-    .concat(lo.walled.flatMap((s) => s.halls))
-    .concat(sites.flatMap((s) => s.buildings.flatMap((b) => (b.building ? [b.building] : []))));
+    .concat(sites.flatMap((s) => s.buildings.flatMap((b) => (b.building ? [b.building] : []))))
+    .concat(lo.lots.filter((l) => l.building && walledLots.has(l.id)).map((l) => l.building!))
+    .concat(lo.walled.flatMap((s) => s.halls));
   const serviceLots = new Set(places.services.map((p) => p.lot));
   // Parking stalls on lots turned into services/pads are dropped.
   const removedLots = new Set<number>();

@@ -5,7 +5,8 @@ import { type CharLook, PEDS, RULES, VEHICLES, WEAPONS } from '../../shared/pack
 import { EK, FX, PF, PK, REVIVE_SLOT, VF } from '../../shared/protocol';
 import { reviveK, reviveTime } from './revivePose';
 import { medGear, ON_GURNEY } from './medGear';
-import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
+import { astride, flies, isJet, onRails, onSkis } from '../../shared/sim/kinds';
+import { grinding } from '../../shared/sim/sled';
 import { animateLegs } from './legs';
 import { poseThrown, thrownModel } from './thrownView';
 import { materialOf } from '../../shared/materials';
@@ -27,7 +28,7 @@ import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, typ
 import { dropTack, showTack } from './tackView';
 import { showCargoDoors } from './cargoDoors';
 import { animateWork, plowSpray } from './workParts';
-import { snowOffRoad, snowUnder } from './roadSnowMap';
+import { snowOffRoad, snowUnder, surfaceUnder } from './roadSnowMap';
 import { roll } from './wheelSpin';
 import { newRide, type Ride, rideOver } from './vehicleRide';
 import { decodeDamage } from './vehicleDamage';
@@ -652,7 +653,12 @@ export class WorldView {
     if (v.work) {
       // A plow's blade, spreader and beacons; a sweeper's brooms (render/workParts.ts).
       const speed = mine ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
-      if (animateWork(v.work, !!(flags & VF.work), speed, dt, this.time)) this.fx.glow.put(x, y, alt - above + 0.1, 8 + night * 5, 1, 0, 1, 0.6, 0.1, 0.12 + night * 0.25);
+      // Its amber beacons light the ground around it, the cab's light bar and the tailgate's.
+      const amber = animateWork(v.work, !!(flags & VF.work), speed, dt, this.time);
+      if (amber > 0) {
+        const reach = spec.length * 0.3, ca = Math.cos(a), sa = Math.sin(a), k = (0.1 + night * 0.32) * amber;
+        for (const f of [reach, -reach]) this.fx.glow.put(x + ca * f, y + sa * f, alt - above + 0.1, 9 + night * 7, 1, 0, 1, 0.55, 0.08, k);
+      }
       plowSpray(v.work, this.fx.alpha, x, y, alt - above, a, spec.width / 2, speed, Math.max(snowUnder(rx, ry), snowOffRoad() * 0.2), dt);
       if (cutaway) for (const b of v.work.beacons) b.material = cutaway.material(b.material as THREE.Material);
     }
@@ -691,6 +697,15 @@ export class WorldView {
         this.skids.grind(x, y, k);
         if (Math.random() < 0.4 + k * 0.6) { this.fx.rimSparks(bx + ox, by + oy, vx, vy, k); this.fx.rimSparks(bx - ox, by - oy, vx, vy, k); }
         if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 3, 1, 0, 1, 0.7, 0.35, 0.15 * k * night);
+      }
+    }
+    // A snowmobile on bare ground (shared/sim/sled.ts): its skis grind, sparking on a street.
+    if (onSkis(spec) && !wreck && above < 0.3) {
+      const vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy), under = surfaceUnder(rx, ry);
+      if (grinding(under.code, speed)) {
+        const k = Math.min(1, speed / 12);
+        this.skids.grind(x, y, k * 0.8);
+        if (under.street && Math.random() < k * 0.5) this.fx.rimSparks(x + c * spec.length * 0.25, y + s * spec.length * 0.25, vx, vy, k * 0.6);
       }
     }
     // Tire marks and smoke when sliding.

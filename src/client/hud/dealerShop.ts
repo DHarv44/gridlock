@@ -2,7 +2,7 @@
 // picture, the picked one turning on the paint shop's turntable, its numbers as bars. Bought cars go
 // to your garage and are delivered outside.
 import { paletteFor, VEHICLES, vehicleIndex } from '../../shared/packs';
-import { onLegs } from '../../shared/sim/kinds';
+import { onLegs, onSkis } from '../../shared/sim/kinds';
 import type { YouState } from '../../shared/protocol';
 import { GarageScene } from '../render/garageScene';
 import { vehicleThumbs } from '../render/vehicleThumbs';
@@ -30,6 +30,7 @@ const KIND = (t: number) => {
   const v = VEHICLES[t];
   if (v.movement === 'bike') return 'Motorcycles';
   if (onLegs(v)) return v.trailer ? 'Wagons' : 'Horses';
+  if (onSkis(v)) return 'Snowmobiles';
   if (v.length > 6) return 'Trucks & buses';
   if (v.maxSpeed >= 42) return 'Sports';
   if (v.height >= 1.7) return 'Utility';

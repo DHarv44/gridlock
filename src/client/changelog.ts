@@ -5,11 +5,24 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 476, date: '2026-12-06', title: 'Real window tint', items: [
+  { id: 478, date: '2026-12-06', title: 'Real window tint', items: [
     'Every vehicle\'s windows now have the same tint whether anyone\'s inside or not. Parked cars no longer have black mirror glass.',
     'Windshields are clear, with a darker sun strip across the top. From outside you can see the driver, the wheel and the dash.',
     'Front side windows have a light tint. SUVs, vans and limos have dark privacy glass in the back; everyday cars stay light all round.',
     'Up close you can see the seats inside any car, empty or not. The speedboat\'s windshield is see-through now too.',
+  ] },
+  { id: 477, date: '2026-12-06', title: 'Plows that keep up', items: [
+    'The plows now keep the main roads open in a steady snow instead of falling behind. A blizzard can still bury the city faster than they can clear it.',
+    'A plow clears the snow only where its blade goes: a clean strip the blade\'s width behind it, while the lane beside it stays snowy until a plow comes down that one. Cars grip better in the plowed strip. The crews plow a street one lane at a time.',
+    'While a plow is plowing, its orange lights flash and light up the snow around it, brightest at night. With the blade up they go dark.',
+    'Each plow has its own spot in front of the Public Works barn. It\'s parked there while its crew is in and gone while it\'s out on the streets. In summer the street sweepers stand there instead.',
+    'Drive a plow yourself with its blade down, and it clears the snow wherever you take it.',
+  ] },
+  { id: 476, date: '2026-12-06', title: 'Snowmobiles', items: [
+    'The Northfang Trail 600 snowmobile is out. It seats a rider and a passenger, and it flies across deep snow and plowed streets, holding a turn where a car would slide.',
+    'On bare pavement or dry ground it bogs down to a crawl, and its skis scrape and spark. Hit a plowed bank of snow fast and it jumps.',
+    'Once the snow is down, you\'ll find them parked by country homes and farm sheds, and see people out riding them. When the snow melts, they\'re put away.',
+    'Prestige Motors sells them. A snowmobile you buy is yours to keep, and you can call it from the phone\'s Cars app.',
   ] },
   { id: 475, date: '2026-12-06', title: 'Farms, the prison and the country\'s other buildings', items: [
     'Every farm out in the country now looks like its own place: two-story houses, story-and-a-half houses with dormers and ranch houses, with different porches, colors, roofs and chimneys. Barns, silos, grain bins and machine sheds vary too.',

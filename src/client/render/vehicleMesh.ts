@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { onMirrorReflections } from '../game/mirrorSettings';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE, type Paint, type Part, VEHICLES, type VehicleSpec } from '../../shared/packs';
-import { isJet, onLegs } from '../../shared/sim/kinds';
+import { isJet, onLegs, onSkis } from '../../shared/sim/kinds';
 import { hitchOffset } from '../../shared/sim/physics';
 import { densify, shapeGeometry, widthAt } from './bodyShape';
 import { type Model, type ModelPart, vehicleModel } from './models';
@@ -70,7 +70,7 @@ function boxWheels(spec: VehicleSpec, axleOverride?: number[]): THREE.BufferGeom
 }
 
 function wheels(spec: VehicleSpec, axleOverride: number[] | undefined, hubs: number[]): THREE.BufferGeometry[] {
-  if (spec.movement === 'rotor' || spec.movement === 'boat' || isJet(spec) || onLegs(spec)) return [];
+  if (spec.movement === 'rotor' || spec.movement === 'boat' || isJet(spec) || onLegs(spec) || onSkis(spec)) return [];
   const out: THREE.BufferGeometry[] = [];
   const r = spec.movement === 'bike' ? 0.32 : spec.movement === 'tracks' ? 0 : Math.min(0.48, spec.height * 0.24);
   if (r === 0) return out;

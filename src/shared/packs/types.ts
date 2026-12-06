@@ -21,8 +21,9 @@ export type Paint = 'body' | 'glass' | 'dark' | 'chrome' | 'trim' | 'headlight' 
   | 'red' | 'blue' | 'white' | 'black' | 'yellow' | 'olive' | 'tire' | `#${string}`;
 
 /** `legs`: a ridden animal (a horse, a team pulling a wagon): no wheels, the rider sits astride.
- *  `jet`: an airliner, flown by its airport's timetable (no wheels drawn: its model has its gear). */
-export type Movement = 'wheels' | 'bike' | 'tracks' | 'rotor' | 'boat' | 'legs' | 'rail' | 'jet';
+ *  `jet`: an airliner, flown by its airport's timetable (no wheels drawn: its model has its gear).
+ *  `sled`: a snowmobile: skis steer, a track drives (no wheels drawn), ridden astride (sim/sled.ts). */
+export type Movement = 'wheels' | 'bike' | 'tracks' | 'rotor' | 'boat' | 'legs' | 'rail' | 'jet' | 'sled';
 
 export interface CrimeSpec {
   /** Heat added when a lawful unit sees it (civilian witnesses report half). */
@@ -76,6 +77,9 @@ export interface VehicleSpec {
    *  (VF.work): its blade down, its spinners turning, its amber beacons flashing (client
    *  render/workParts.ts). Traffic doesn't pull over for it, as it does for a siren. */
   works?: boolean;
+  /** A plow: how wide a strip of the street its blade clears while it works (m, across, the blade
+   *  angled), the middle of it this far ahead of the vehicle's middle (m). */
+  blade?: { width: number; ahead: number };
   /** Sound voices (src/client/audio/sound.ts): the horn it honks and the engine heard while you
    *  drive it. Without them it has no horn / no engine sound. */
   horn?: string;
@@ -647,7 +651,11 @@ export interface ZoneSpec {
   traffic: WeightedId[];
   parked: WeightedId[];
   parkedDensity: number;        // parked cars per 100 m of curb
-  roadDrop: number;             // chance a minor road segment is removed
+  /** Snowmobiles (`model`, a vehicle on skis) kept here for winter (server systems/sledYards.ts):
+   *  out beside the house at this share of its homes, and in the farmyard at this share of its
+   *  farms, while snow lies; put away the rest of the year. */
+  sleds?: { model: string; homes?: number; farms?: number };
+  roadDrop: number;            // chance a minor road segment is removed
   fenced?: boolean;
   windows: number;              // 0 no windows .. 1 glass towers
   /** Its buildings are warehouses (big sheds) rather than blocks and towers. */
@@ -901,10 +909,12 @@ export interface FriendSpec {
  *  truck to a street, no faster than `speed` m/s with their beacons on. A street with `worth` inches
  *  or more gets a pass, which leaves a thin packed layer that fills again while it snows; they're
  *  back in the yard once every street's under that. The rest of the year its `sweeper`s, if it has
- *  them, go round `sweeps` main roads at a time by day. `parked`: more standing in the yard. */
+ *  them, go around `sweeps` main roads at a time by day. Each truck stands in its own bay of the yard
+ *  while its crew's home. `pace`: how many times the road a truck gets through while nobody's near
+ *  enough to see it (the game's clock runs far faster than its traffic drives; default 1). */
 export interface RoadCrewSpec {
   plow: string; sweeper?: string; count: number; crew: string[];
-  speed: number; deploy: number; worth: number; sweeps?: number; parked?: number;
+  speed: number; deploy: number; worth: number; sweeps?: number; pace?: number;
 }
 
 export interface ServiceSpec {

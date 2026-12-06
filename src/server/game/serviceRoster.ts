@@ -36,9 +36,10 @@ export interface Unit {
   lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve' | 'rounds' | 'roads'; model: string; posts: ServicePost[];
   beat: { x: number; y: number }[];
   waypoint: number;
-  /** A road crew truck (systems/roadCrew.ts): the street it's working, how far it's come down the
-   *  street it's on, and the streets swept so far this round. */
+  /** A road crew truck (systems/roadCrew.ts): the street it's working (a plow, in this lane), how
+   *  far it's come down the street it's on, and the streets swept so far this round. */
   street?: number;
+  lane?: number;
   run?: { seg: number; m: number; x: number; y: number };
   swept?: number;
   /** Rounds (a delivery van): each stop's doorstep, beside `beat`'s curbside points, and when the

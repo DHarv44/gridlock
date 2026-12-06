@@ -6,9 +6,10 @@ import { slopeFactor } from '../world/terrain';
 import { rebound } from './impact';
 import { stepBoat } from './boat';
 import { stepMount } from './mount';
-import { handbrakeTurns } from './kinds';
+import { handbrakeTurns, onSkis } from './kinds';
 import { type Wear, wearPull, wearSpec } from './wear';
 import { cornerLimit, snowSpec } from './snow';
+import { airborne, kick, sledDrag, sledSpec, stepAir } from './sled';
 export { type Wear, wearOf } from './wear';
 export { backingSteer, hitchOffset, stepTrailer, trailerAxle, trailerBraking, trailerCentre, trailerFold, type TrailerMotion, type TrailerStep } from './trailer';
 import { holdOnRoof, ROOF_MIN } from './roofWalk';
@@ -50,6 +51,10 @@ export interface Body {
   /** Seconds left of a skid after a hit (sim/dynamic.ts bump): the tires have lost their grip, so
    *  the car slides and spins the way it was knocked, then catches again. */
   skid?: number;
+  /** A snowmobile in the air off a berm: its speed up (m/s); `bed`, the depth it last rode on
+   *  (sim/sled.ts). */
+  vz?: number;
+  bed?: number;
 }
 
 export interface Controls {
@@ -69,7 +74,7 @@ export const newBody = (x: number, y: number, angle = 0): Body => ({ x, y, angle
 
 export function copyBody(dst: Body, src: Body): Body {
   dst.x = src.x; dst.y = src.y; dst.angle = src.angle; dst.vx = src.vx; dst.vy = src.vy; dst.av = src.av; dst.alt = src.alt;
-  dst.skid = src.skid;
+  dst.skid = src.skid; dst.vz = src.vz; dst.bed = src.bed;
   return dst;
 }
 
@@ -127,6 +132,14 @@ const ASSIST_CONE = (25 * Math.PI) / 180;
  */
 export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number, world: StaticWorld, driven: boolean, onRoad?: (x: number, y: number) => boolean, wear?: Wear, snow = 0): number {
   let pull = 0;
+  // A snowmobile (sim/sled.ts): in the air off a berm it just flies; on the ground snow is its
+  // element and bare ground bogs it down.
+  const skis = onSkis(spec);
+  if (skis) {
+    if (airborne(b)) { stepAir(b, dt); moveOnGround(b, dt, world); return collideStatic(b, spec, world, 0); }
+    kick(b, snow);
+    spec = sledSpec(spec, snow);
+  }
   const limit = snow ? cornerLimit(spec, snow) : Infinity;
   if (snow) spec = snowSpec(spec, snow);
   if (wear) { pull = wearPull(spec, b, wear); spec = wearSpec(spec, wear); }
@@ -160,6 +173,7 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   }
   if (hand) vf = approach(vf, 0, spec.brake * 0.45 * dt);
   vf -= vf * 0.04 * dt;
+  if (skis) vf = sledDrag(vf, snow, dt);
   // Gravity along the slope: it labors up a hill and rolls on down one (world/terrain.ts).
   vf -= ROLL * world.gradeAt(b.x, b.y, fx, fy) * dt;
 
@@ -312,7 +326,7 @@ export function collideStatic(b: Body, spec: VehicleSpec, world: StaticWorld, z:
   const hl = spec.length / 2, hw = spec.width / 2;
   const hit = world.resolveObb(b, hl, hw, z);
   if (!hit) return 0;
-  if (spec.movement === 'wheels' || spec.movement === 'bike')
+  if (spec.movement === 'wheels' || spec.movement === 'bike' || onSkis(spec))
     return rebound(b, hit.nx, hit.ny, spec.length, false);
   const vn = b.vx * hit.nx + b.vy * hit.ny;
   if (vn >= 0) return 0;

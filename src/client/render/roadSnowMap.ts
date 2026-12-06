@@ -1,14 +1,18 @@
 // Each street's snow as the city's shaders see it (the deep-snow look, roadSnowLook.ts): the server
 // keeps how deep it lies on every street and off them (shared/sim/snow.ts RoadSnow, sent in the
-// snapshots), and this hands that to the GPU. Three textures:
+// snapshots), and this hands that to the GPU. Four textures:
 //   the index: which street a spot belongs to (2 m cells over the city, built once), so a fragment
 //     finds its street in one fetch; spots near no street hold none;
 //   the streets: each one's line, half width and driving lanes (built once);
 //   the state: each one's depth, whether a plow has packed it, and the snow a plow has pushed onto
-//     its curbs (kept here: the berms build as plows go by and settle as the snow melts).
-// The state is a texel a street (a few thousand bytes), refreshed only when a street changes.
+//     its curbs (kept here: the berms build as plows go by and settle as the snow melts), and
+//     how many cuts it has;
+//   the cuts: a street's plowed strips (the snow on them, then each cut's strips and its from and
+//     to along the street: shared/sim/snow.ts).
+// The state is a texel a street (a few thousand bytes), the cuts MAX_CUTS + 1; refreshed only when
+// a street changes.
 import * as THREE from 'three';
-import { GROUND_CAP, PACKED, ROAD_CAP, SNOW_STEP_IN, snowDepthIn, type RoadSnow } from '../../shared/sim/snow';
+import { GROUND_CAP, MAX_CUTS, PACKED, ROAD_CAP, SNOW_STEP_IN, STRIP, snowDepthIn, type RoadSnow } from '../../shared/sim/snow';
 import type { CityMap } from '../../shared/world/city';
 import type { City } from '../../shared/world/cityTypes';
 import { LANE_W } from '../../shared/world/cityTypes';
@@ -25,6 +29,7 @@ export const roadSnow = {
   uRsIndex: { value: null as THREE.Texture | null },
   uRsSegs: { value: null as THREE.Texture | null },
   uRsState: { value: null as THREE.Texture | null },
+  uRsCuts: { value: null as THREE.Texture | null },
   /** x the index's cell (m), y streets a row, z the snow off the road (0..1 of 3 feet), w 1 while
    *  there's any snow state to show (0: the shaders fall back to the plain snow cover). */
   uRsInfo: { value: new THREE.Vector4(CELL, COLS, 0, 0) },
@@ -49,6 +54,17 @@ export function snowUnder(x: number, y: number): number {
   return snowDepthIn(lying.snow.at(lying.map, x, y)) * 0.0254;
 }
 
+/** The surface code under (x, y) as physics reads it (shared/sim/snow.ts; 0 bare or indoors), and
+ *  whether it's a street (a snowmobile's skis spark on one bare: render/worldView.ts). */
+export function surfaceUnder(x: number, y: number): { code: number; street: boolean } {
+  if (!lying) return { code: 0, street: false };
+  const street = lying.map.onRoad(x, y);
+  if (!lying.snow.live) return { code: 0, street };
+  const i = Math.floor(x / CELL), j = Math.floor(y / CELL);
+  if (i >= 0 && j >= 0 && i < lying.cols && lying.roofed[j * lying.cols + i]) return { code: 0, street };
+  return { code: lying.snow.at(lying.map, x, y), street };
+}
+
 /** How deep the snow lies off the streets (m): what a plow's blade still finds to throw on a street
  *  it's packed (render/workParts.ts). */
 export const snowOffRoad = (): number => (lying?.snow.live ? lying.snow.ground * SNOW_STEP_IN * 0.0254 : 0);
@@ -62,6 +78,9 @@ const none = (format: THREE.PixelFormat, type: THREE.TextureDataType) => {
 roadSnow.uRsIndex.value = none(THREE.RGBAFormat, THREE.UnsignedByteType); // (read as rg: zero, no street)
 roadSnow.uRsSegs.value = none(THREE.RGBAFormat, THREE.FloatType);
 roadSnow.uRsState.value = none(THREE.RGBAFormat, THREE.UnsignedByteType);
+roadSnow.uRsCuts.value = none(THREE.RGBAFormat, THREE.FloatType);
+/** Texels a street in the cuts' texture: the snow on them, then each cut. */
+export const CUT_TEXELS = MAX_CUTS + 1;
 
 const dataTex = (data: Uint8Array<ArrayBuffer> | Float32Array<ArrayBuffer>, w: number, h: number, format: THREE.PixelFormat = THREE.RGBAFormat) => {
   const t = new THREE.DataTexture(data, w, h, format, data instanceof Float32Array ? THREE.FloatType : THREE.UnsignedByteType);
@@ -74,8 +93,12 @@ const dataTex = (data: Uint8Array<ArrayBuffer> | Float32Array<ArrayBuffer>, w: n
 export class RoadSnowMap {
   private state: Uint8Array<ArrayBuffer>;
   private stateTex: THREE.DataTexture;
-  /** What each street's value was when last drawn, and the snow pushed onto its curbs (half inches). */
+  private cuts: Float32Array<ArrayBuffer>;
+  private cutsTex: THREE.DataTexture;
+  /** What each street's value and cuts were when last drawn, and the snow pushed onto its curbs
+   *  (half inches). */
   private seen: Uint8Array;
+  private seenCuts: number[][];
   private berm: Float32Array;
   private ground = 0;
 
@@ -97,7 +120,11 @@ export class RoadSnowMap {
     this.state = new Uint8Array(COLS * rows * 4);
     this.stateTex = dataTex(this.state, COLS, rows);
     roadSnow.uRsState.value = this.stateTex;
+    this.cuts = new Float32Array(COLS * CUT_TEXELS * rows * 4);
+    this.cutsTex = dataTex(this.cuts, COLS * CUT_TEXELS, rows);
+    roadSnow.uRsCuts.value = this.cutsTex;
     this.seen = new Uint8Array(segs.length);
+    this.seenCuts = Array.from({ length: segs.length }, () => []);
     this.berm = new Float32Array(segs.length);
     roadSnow.uRsIndex.value = this.index();
   }
@@ -157,7 +184,8 @@ export class RoadSnowMap {
     const seg = snow.seg;
     for (let i = 0; i < seg.length; i++) {
       const v = snow.live ? seg[i] : 0, was = this.seen[i];
-      if (v === was && !dirty) continue;
+      const cuts = snow.live ? snow.cuts[i] : NO_CUTS, newCuts = cuts !== this.seenCuts[i];
+      if (v === was && !newCuts && !dirty) continue;
       if (v !== was) {
         // Plowed: from loose snow to a packed skin; what came off goes to the curbs.
         const d = v & 31, before = was & 31;
@@ -165,12 +193,42 @@ export class RoadSnowMap {
         if (!v) this.berm[i] = 0;
         this.seen[i] = v;
       }
+      if (newCuts) {
+        // A blade's strips: what came off them goes to the curbs too, for the share of the street.
+        const more = this.cutShare(i, cuts) - this.cutShare(i, this.seenCuts[i]);
+        if (more > 0) this.berm[i] = Math.min(BERM_CAP, this.berm[i] + more * Math.max(0, (v & 31) - (snow.cut[i] & 31)) * 2);
+        this.seenCuts[i] = cuts;
+        this.putCuts(i, cuts, snow.cut[i]);
+      }
       const o = ((Math.floor(i / COLS) * COLS) + (i % COLS)) * 4;
       this.state[o] = Math.round(((v & 31) / ROAD_CAP) * 255);
       this.state[o + 1] = v & PACKED ? 255 : 0;
       this.state[o + 2] = Math.round((this.berm[i] / BERM_CAP) * 255);
-      this.state[o + 3] = 255;
+      this.state[o + 3] = cuts.length / 3;
       this.stateTex.needsUpdate = true;
     }
   }
+
+  /** How much of street `i` its cuts cover (0..1, as if none overlapped). */
+  private cutShare(i: number, cuts: number[]): number {
+    const s = this.city.segs[i], len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
+    let a = 0;
+    for (let c = 0; c < cuts.length; c += 3) a += bits(cuts[c]) * STRIP * (cuts[c + 2] - cuts[c + 1]);
+    return len > 0 ? Math.min(1, a / (s.width * len)) : 0;
+  }
+
+  /** Street `i`'s cuts into their texels: (the snow on them in inches, packed), then each one's
+   *  strips (low 16, high 16) and from and to along the street (m). */
+  private putCuts(i: number, cuts: number[], cut: number): void {
+    const o = ((Math.floor(i / COLS) * COLS * CUT_TEXELS) + (i % COLS) * CUT_TEXELS) * 4;
+    this.cuts.fill(0, o, o + CUT_TEXELS * 4);
+    this.cuts.set([snowDepthIn(cut), cut & PACKED ? 1 : 0, 0, 0], o);
+    for (let c = 0, t = o + 4; c < cuts.length && c < MAX_CUTS * 3; c += 3, t += 4) {
+      this.cuts.set([cuts[c] & 0xffff, Math.floor(cuts[c] / 65536), cuts[c + 1], cuts[c + 2]], t);
+    }
+    this.cutsTex.needsUpdate = true;
+  }
 }
+
+const NO_CUTS: number[] = [];
+const bits = (m: number) => { let n = 0; for (m >>>= 0; m; m = (m & (m - 1)) >>> 0) n++; return n; };
