@@ -2,7 +2,7 @@
 import { type CarMods, PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
 import { driveSpec } from '../../shared/sim/tuning';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
-import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
+import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, trailerBraking, type TrailerMotion, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
 import { RoadSnow } from '../../shared/sim/snow';
 import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
@@ -32,6 +32,8 @@ export class Predictor {
   active = false;
   /** Predicted trailer heading (rigs), now and at the previous tick for interpolation. */
   trailer = 0;
+  /** And how it's moving (its mass: shared/sim/trailerBody.ts). */
+  private trailerMotion: TrailerMotion = { rate: 0, vx: 0, vy: 0, at: NaN };
   prevTrailer = 0;
   /** Visual error offset that decays after corrections. */
   errX = 0;
@@ -103,7 +105,8 @@ export class Predictor {
       // Its parts as the server fits them (shared/sim/tuning.ts): tires, engine, suspension, and
       // nitrous while the gallop action's held (the bottle as the server last said).
       const spec = driveSpec(VEHICLES[this.vtype], this.mods, (btn & BTN.sprint) !== 0, throttle);
-      stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear, this.snow.at(this.map, b.x, b.y));
+      const surface = this.snow.at(this.map, b.x, b.y);
+      stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear, surface);
       // Other vehicles: the same bump the server gives you (shared/sim/dynamic.ts), against a
       // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).
       for (const o of this.obstacles) {
@@ -128,8 +131,11 @@ export class Predictor {
       if (!floats(spec) && !(flies(spec) && b.alt > 1)) {
         this.world.hedges.meet(b, spec, DT, (hit) => { if (hit.broke && this.live) this.hedges?.broke(hit.i); });
       }
-      // A rig's trailer is predicted with the cab, so it answers the steering without lag.
-      this.trailer = spec.trailer ? stepTrailer(b, spec, this.trailer, DT) : b.angle;
+      // A rig's trailer is predicted with the cab, so it answers the steering without lag, pushes
+      // and pulls on it, and stops or drags it against a wall the way the server does
+      // (shared/sim/trailer.ts), on the pack's own spec as the server runs it.
+      this.trailer = spec.trailer ? stepTrailer(b, VEHICLES[this.vtype], this.trailer, DT, this.world,
+        { motion: this.trailerMotion, braking: trailerBraking(b, c), surface }).angle : b.angle;
     } else if (!this.footMove(inp)) {
       const ox = b.x, oy = b.y;
       stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0), DT, this.world, false);
@@ -212,6 +218,8 @@ export class Predictor {
     const b = this.body;
     b.x = x; b.y = y; b.angle = angle; b.vx = vx; b.vy = vy; b.av = av; b.alt = alt; b.skid = skid ?? 0;
     this.trailer = trailer ?? angle;
+    const [, , , , , , , , , rate, tvx, tvy] = you.body;
+    this.trailerMotion = { rate: rate ?? 0, vx: tvx ?? 0, vy: tvy ?? 0, at: rate === undefined ? NaN : this.trailer };
     this.pending = this.pending.filter((p) => p.seq > ack);
     // The server's move as of that input (exact), and replayed on from there.
     this.move = you.mv ? moveFromWire(you.mv) : null;

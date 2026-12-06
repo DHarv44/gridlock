@@ -5,6 +5,22 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 440, date: '2026-12-06', title: 'Wagons with weight', items: [
+    'Redrock\'s wagons now carry real weight. A loaded covered wagon or water wagon takes a few seconds longer to get up to a canter, and every wagon rolls on a little when you rein in.',
+    'A wagon follows your team around a bend inside its track, so swing wide at corners and gates. It never sways or jackknifes: your horses hold their line.',
+    'Backing a wagon works like backing a trailer: it swings the opposite way to the reins, so back up with small corrections.',
+  ] },
+  { id: 439, date: '2026-12-06', title: 'Trailers with weight', items: [
+    'A trailer now has real weight behind you. A loaded semi pulls away slowly and needs much more room to stop, and the horse trailers slow the dually down too.',
+    'In a bend the trailer leans on the truck and pushes its tail wide. At highway speed a flick of the wheel sets the trailer swaying for a moment, the short horse trailer most of all.',
+    'Stand on the brakes in a bend on a wet or snowy road and the wheels lock: the trailer swings around on the cab and the rig starts to jackknife. Brake early and gently in bad weather.',
+  ] },
+  { id: 438, date: '2026-12-06', title: 'Backing up a trailer for real', items: [
+    'Trailers no longer straighten themselves out when you reverse. Like a real rig, the trailer swings the opposite way to your steering and keeps folding unless you keep correcting, so backing a semi or a horse trailer into a spot takes small, steady steering.',
+    'Fold it all the way against the cab and the rig binds up and won\'t back any further. Pull forward to straighten it out.',
+    'Going around a corner, the trailer cuts inside the turn like a real one, so swing wide with a semi.',
+    'A trailer that hits a wall now stops or drags the whole rig instead of slipping free along it.',
+  ] },
   { id: 437, date: '2026-12-06', title: 'A new act on The Mullet', items: [
     'New on The Mullet: "5 AM" by The Moon Five, featuring Jaxon Moon.',
   ] },
