@@ -115,6 +115,18 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Density lower than the city, but the roads never feel empty near players.
     - Keep the server tick cost flat (Perf's budgets).
     Owner: Worker A, who knows the east country and traffic. Bayhaven only.
+41. Starting month (the user, 2026-12-06: "when creating a new game, player can choose starting month").
+    - Today every game starts in the calendar's fixed month (shared/calendar.ts DEFAULT_CALENDAR start, month 10, 2026).
+    - Creating a new game (front/screens/games.ts) gets a month picker, a clean list in the menu style, defaulting to today's start month.
+    - The choice is saved with the game. Season, weather, snow, December lights and holidays all follow it from the first minute (e.g. pick January and the snow is already lying).
+    - Existing saves keep their dates.
+    - Owner: whoever frees first. Small. Bayhaven only.
+42. First-person driving camera and car interiors (the user, 2026-12-06: "the camera is inside the drivers head", "it should be just like when the player is walking around. We should see passengers in the car for sure", "this issue was supposed to go with the car interiors missing"). This is the MUST-FIX from #406 that was folded into feature/lean-out on 2026-12-05 and slipped through: lean-out never touched seated.ts or cabinGlass.ts.
+    - Restore vehicle interiors: seats, dash, wheel and cabin.
+    - Make the first-person camera in a vehicle match first person on foot.
+    - Show passengers fully, hiding only your own head, for you.
+    - Check every seat and vehicle class. The #446 arm must still look right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.
+43. Save size over the perf guard's limit (the integrator, 2026-12-06). Staging at 55e57934 already saves 4333-4349 KiB against the 4300 KiB limit (street crowds #449 adds only about 4-16). Likely the wide map or the east country. Find what grew and shrink the save; don't raise the limit without the user's word. Logs: T:\Dev\gridlock-logs\2026-12-06\perf-guard-staging-55e57934-*.log. Owner: Perf, when the user restarts work.
 
 ## Sprint 3 (started 2026-12-04)
 

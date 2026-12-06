@@ -26,6 +26,7 @@ import { TICK_HZ } from '../../shared/protocol';
 import { aiNow } from './determinism';
 import type { HouseholdParking } from './householdParking';
 import type { World } from './world';
+import { roomToWalk } from './walkers';
 
 const CELL = 120;
 const PARKING_SWEEP_SECONDS = 3;
@@ -214,7 +215,7 @@ export class ResidentPool {
       this.walking.delete(r);
       return;
     }
-    if (!staff && w.peds.size >= Math.min(RULES.pedCap, w.players.size * RULES.pedCapPerPlayer)) return;
+    if (!staff && !roomToWalk(w)) return;
     if (w.nearestPlayerDist2(pos.x, pos.y) > RULES.spawnRadius[1] ** 2 || w.map.isWater(pos.x, pos.y)) return;
     const probe = { ...pos };
     if (w.statics.resolveCircle(probe, 0.4)) return;
@@ -565,15 +566,8 @@ export class ResidentPool {
     }
     if (!near && due && !r.commuteVin && !staffJob) { delete r.occupiedLot; this.occupants.delete(r); return; }
     if ((!near && !observedCar) || (!due && !origin.indoors)) return;
-    // Seated traffic and permanent shop staff used to exhaust the walking
-    // budget indefinitely for a player who stayed on the same block.
-    const cap = Math.min(RULES.pedCap, this.w.players.size * RULES.pedCapPerPlayer);
-    if (!staffJob && this.w.peds.size >= cap) {
-      if (!observedCar || this.w.peds.size >= RULES.pedCap) return;
-      let walkers = 0;
-      for (const p of this.w.peds.values()) if (!p.vehicle && !p.persistent && !p.player) walkers++;
-      if (walkers >= cap) return;
-    }
+    // (Seated traffic and staff at their posts don't use up the walking budget: walkers.ts.)
+    if (!staffJob && !roomToWalk(this.w)) return;
     const at = origin.indoors ? this.indoorPosition(origin, r) : origin.entrance;
     const arch = r.archetype ? pedIndex(r.archetype) : pedWith('civilian');
     const ped = spawnPed(this.w, arch, at.x, at.y);

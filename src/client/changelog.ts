@@ -8,6 +8,10 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-06', title: 'Trailer homes', items: [
     'The trailer parks out east, Pine Acres and Shady Rest, now have real trailer homes instead of plain boxes: single-wides and double-wides with skirting, steps, decks and porches, some with a satellite dish, and a few rough ones up on cinder blocks under a tarp.',
   ] },
+  { id: 449, date: '2026-12-06', title: 'Busier sidewalks', items: [
+    'More people are out walking around you, especially when you play alone. Downtown and the shopping streets feel crowded again.',
+    'Traffic, cops on patrol and staff at their counters no longer leave the sidewalks empty.',
+  ] },
   { id: 448, date: '2026-12-06', title: 'Fair shuffle on Snotify', items: [
     'Shuffling all your music now plays a song that\'s on two stations as often as any other, not twice as often.',
     'All songs now counts each song once.',

@@ -23,6 +23,7 @@ import { HouseholdParking, parkable } from '../householdParking';
 import { ServiceRoster, emergencyBehaviour, staffDuty } from '../serviceRoster';
 import { shopCounters } from '../shopStaff';
 import { ResidentPool } from '../residentPool';
+import { roomToWalk } from '../walkers';
 import type { Census, Resident } from '../census';
 import { mooredBoats } from './moorings';
 import { yardVans } from './depotYard';
@@ -283,8 +284,7 @@ export class Population {
     const z = ZONES[zi];
     const want = Math.min(RULES.pedCapPerPlayer, Math.max(4, z.pedDensity * 4.5));
     const have = this.countNear(x, y, 170).peds;
-    const cap = Math.min(RULES.pedCap, RULES.pedCapPerPlayer * w.players.size);
-    for (let k = 0; k < Math.min(3, want - have) && this.totals().peds < cap; k++) {
+    for (let k = 0; k < Math.min(3, want - have) && roomToWalk(w); k++) {
       const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
       if (!s) continue;
       const arch = pedIndex(w.rng.weighted(pedPool(s.block.zone, s.block.district)).id);
