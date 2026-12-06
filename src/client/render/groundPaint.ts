@@ -12,6 +12,7 @@ import { paintAuthored } from './authoredPaint';
 import { roadWear } from './roadWear';
 import { paintNoParking } from './noParkingPaint';
 import { paintGrounds } from './groundsPaint';
+import { paintFarms } from './farmPaint';
 import { paintAirports } from './airportPaint';
 
 // Keep full-detail texture uploads at 512 × 512 as the camera crosses the city.
@@ -126,7 +127,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
     const br = b.rect;
     if (!inView(br.x0, br.y0, br.x1, br.y1)) continue;
     const z = ZONES[b.zone];
-    if (z.layout === 'wild') continue; // painted by the lie of the land, above
+    if (z.layout === 'wild' && b.reserve === undefined) continue; // painted by the lie of the land, above
     rect(br.x0, br.y0, br.x1, br.y1, z.sidewalk);
     if (WORLD.modern) sidewalk(ctx, br);
     else if (z.busy) boardwalk(ctx, br); // a town's plank walks; elsewhere bare ground
@@ -135,6 +136,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
     for (const li of b.lots) contactShadow(ctx, city.lots[li].building?.rect);
   }
   paintGrounds(ctx, city, inView);
+  paintFarms(ctx, city, inView);
   paintAirports(ctx, city, inView);
   // Red curbs and NO PARKING stencils (a driveway's apron, next, goes over its curb).
   if (WORLD.modern) paintNoParking(ctx, map, inView);

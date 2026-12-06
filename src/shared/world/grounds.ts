@@ -31,7 +31,7 @@ export interface GroundsProp { id: string; x: number; y: number; angle: number; 
 export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: number; y: number }; pens: Pen[]; paths: Rect[];
   /** A ranch (world/ranch.ts) or a rendering works (world/knacker.ts) rather than a zoo, and the
    *  ground a ranch paints. */
-  kind?: 'ranch' | 'works'; ranch?: import('./ranch').RanchFloor;
+  kind?: 'ranch' | 'works' | 'junkyard'; ranch?: import('./ranch').RanchFloor;
   barriers: Barrier[]; props: GroundsProp[]; signs: { x: number; y: number; angle: number; animal: string }[]; yard: Rect;
   /** Where you stand at the keepers' hut to run the place (docs/ZOO.md: the office); a zoo's. */
   office?: { x: number; y: number };
@@ -90,14 +90,44 @@ export interface Frame {
   ang(du: number, dv: number): number;
 }
 
+/** The frame on `R` with the street along its `front` side, `ou` in from its west or north end. */
 export function frameOf(R: Rect, front: Dir, ou: number): Frame {
-  const S = front === Dir.S;
-  return {
-    at: (u0, u1, v0, v1) => S ? { x0: R.x0 + ou + u0, x1: R.x0 + ou + u1, y0: R.y1 - v1, y1: R.y1 - v0 }
-      : { x0: R.x1 - v1, x1: R.x1 - v0, y0: R.y0 + ou + u0, y1: R.y0 + ou + u1 },
-    pt: (u, v) => S ? { x: R.x0 + ou + u, y: R.y1 - v } : { x: R.x1 - v, y: R.y0 + ou + u },
-    ang: (du, dv) => (S ? Math.atan2(-dv, du) : Math.atan2(du, -dv)),
+  if (front === Dir.S) return {
+    at: (u0, u1, v0, v1) => ({ x0: R.x0 + ou + u0, x1: R.x0 + ou + u1, y0: R.y1 - v1, y1: R.y1 - v0 }),
+    pt: (u, v) => ({ x: R.x0 + ou + u, y: R.y1 - v }),
+    ang: (du, dv) => Math.atan2(-dv, du),
   };
+  if (front === Dir.N) return {
+    at: (u0, u1, v0, v1) => ({ x0: R.x0 + ou + u0, x1: R.x0 + ou + u1, y0: R.y0 + v0, y1: R.y0 + v1 }),
+    pt: (u, v) => ({ x: R.x0 + ou + u, y: R.y0 + v }),
+    ang: (du, dv) => Math.atan2(dv, du),
+  };
+  if (front === Dir.W) return {
+    at: (u0, u1, v0, v1) => ({ x0: R.x0 + v0, x1: R.x0 + v1, y0: R.y0 + ou + u0, y1: R.y0 + ou + u1 }),
+    pt: (u, v) => ({ x: R.x0 + v, y: R.y0 + ou + u }),
+    ang: (du, dv) => Math.atan2(du, dv),
+  };
+  return {
+    at: (u0, u1, v0, v1) => ({ x0: R.x1 - v1, x1: R.x1 - v0, y0: R.y0 + ou + u0, y1: R.y0 + ou + u1 }),
+    pt: (u, v) => ({ x: R.x1 - v, y: R.y0 + ou + u }),
+    ang: (du, dv) => Math.atan2(du, -dv),
+  };
+}
+
+/** Which side of a lot grounds face the street from: a farm plot's own front (world/lotgen.ts
+ *  wild plots), else a park's long side, the south or east one. */
+export function groundsFront(lot: Lot): Dir {
+  if (lot.use === 'wild' && lot.front >= 0) return lot.front as Dir;
+  return along(lot) ? Dir.S : Dir.E;
+}
+
+/** A lot grounds of `min` (m, along the street and in from it) fit: a park lot or a farm plot,
+ *  measured from the side they'd face the street from. */
+export function groundsRoomy(lot: Lot, minL: number, minD: number): boolean {
+  if (lot.square !== undefined || !(lot.use === 'park' || (lot.use === 'wild' && lot.front >= 0))) return false;
+  const f = groundsFront(lot), ns = f === Dir.N || f === Dir.S;
+  const long = ns ? rectW(lot.rect) : rectH(lot.rect), short = ns ? rectH(lot.rect) : rectW(lot.rect);
+  return long - 8 >= minL && short - 4 >= minD;
 }
 
 /** Lays grounds out on a park lot, against its long side (the south or east one): their barriers go

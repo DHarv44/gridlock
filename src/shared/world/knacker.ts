@@ -9,7 +9,7 @@
 import { type Rect, rectH, rectW } from '../math';
 import type { ServiceSpec } from '../packs/types';
 import { Dir, type Lot, type Obstacle } from './cityTypes';
-import { type BarrierKind, frameOf, type Grounds, SPEC } from './grounds';
+import { type BarrierKind, frameOf, type Grounds, groundsFront, groundsRoomy, SPEC } from './grounds';
 
 /** The least room it needs (m, along the road and in from it), and the most it takes. */
 const MIN_L = 90, MIN_D = 56, MAX_L = 130, MAX_D = 90;
@@ -19,19 +19,16 @@ const DRIVE = 9, WORKS = [18, 62, 3, 19], YARD_BACK = 36, PASTURE_U = 68;
 const STACKS = [[24, 22.5], [56, 22.5]], GATE = 4;
 
 type Run = Exclude<BarrierKind, 'pier'>;
-const along = (lot: Lot) => rectW(lot.rect) >= rectH(lot.rect);
 
-/** A park lot big enough for the works and a pasture. */
-export function knackerFit(lot: Lot): boolean {
-  const long = Math.max(rectW(lot.rect), rectH(lot.rect)), short = Math.min(rectW(lot.rect), rectH(lot.rect));
-  return lot.use === 'park' && lot.square === undefined && long - 8 >= MIN_L && short - 4 >= MIN_D;
-}
+/** A park lot or a farm plot big enough for the works and a pasture. */
+export const knackerFit = (lot: Lot): boolean => groundsRoomy(lot, MIN_L, MIN_D);
 
-/** Lays the works out on a park lot against its long side: its fences and buildings go into
- *  `obstacles`. `door`: the hut's window, where animals are sold; `pad`: the drive in the gate. */
+/** Lays the works out on a park lot against its long side, or on a farm plot against its road: its
+ *  fences and buildings go into `obstacles`. `door`: the hut's window, where animals are sold;
+ *  `pad`: the drive in the gate. */
 export function layoutKnacker(lot: Lot, spec: ServiceSpec, place: number, obstacles: Obstacle[]):
   { g: Grounds; door: { x: number; y: number }; pad: { x: number; y: number; angle: number } } {
-  const R = lot.rect, ns = along(lot), front = ns ? Dir.S : Dir.E;
+  const R = lot.rect, front = groundsFront(lot), ns = front === Dir.N || front === Dir.S;
   const long = ns ? rectW(R) : rectH(R), short = ns ? rectH(R) : rectW(R);
   const L = Math.min(long - 8, MAX_L), D = Math.min(short - 4, MAX_D), f = frameOf(R, front, (long - L) / 2), e = 0.2;
   const yard: Rect = f.at(e, PASTURE_U - 1, WORKS[3], Math.min(YARD_BACK, D - 3));

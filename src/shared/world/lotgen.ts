@@ -1,6 +1,6 @@
 // Blocks -> lots -> buildings, trees, obstacles and parking spots.
 import { insetRect, type Rect, rectH, rectW } from '../math';
-import { SERVICES, SQUARES, ZONES, type ZoneSpec } from '../packs';
+import { RESERVES, SERVICES, SQUARES, type WildSpec, ZONES, type ZoneSpec } from '../packs';
 import type { Rng } from '../rng';
 import { type Block, type Building, Dir, type Fixture, LAND0, LAND_X1, LAND_Y1, type Lot, type Obstacle, type ParkSpot, type Rock, SIDEWALK_W, type Tree } from './cityTypes';
 import { wildFixtures } from './fixtures';
@@ -11,6 +11,7 @@ import { layoutCampus } from './campus';
 import { frontageLots } from './frontage';
 import { parkClear, parkPlan } from './parkLayout';
 import { markFacing } from './squares';
+import { roadlessSides } from './countryRoads';
 import { harbourBlock } from './harbourLots';
 import { type Airport, airportBlock } from './airportLots';
 import type { AirportSea } from './airportSite';
@@ -89,11 +90,14 @@ export class LotBuilder {
         if (sea.north) rect.y0 = LAND0; else rect.y1 = LAND_Y1;
       }
       const block: Block = { id: this.out.blocks.length, rect, zone: zi, district: L.cellDistrict[c.j0 * nx + c.i0], lots: [],
-        ...(c.campus !== undefined ? { campus: c.campus } : {}), ...(c.square !== undefined ? { square: c.square } : {}) };
-      // Sides backing onto a corridor (world/corridors.ts), or the sea: no street there, so no sidewalk and no fronts.
+        ...(c.campus !== undefined ? { campus: c.campus } : {}), ...(c.square !== undefined ? { square: c.square } : {}),
+        ...(c.reserve !== undefined ? { reserve: c.reserve } : {}) };
+      // Sides backing onto a corridor (world/corridors.ts), or the sea: no street there, so no sidewalk
+      // and no fronts. Farmland's sides with no road along them too (world/countryRoads.ts).
       this.backs = new Set<Dir>([
         ...(corridor(ys[c.j0]) || sea?.north ? [Dir.N] : []), ...(corridor(xs[c.i1 + 1]) || (sea && !sea.west) ? [Dir.E] : []),
         ...(corridor(ys[c.j1 + 1]) || (sea && !sea.north) ? [Dir.S] : []), ...(corridor(xs[c.i0]) || sea?.west ? [Dir.W] : []),
+        ...(ZONES[zi].wild?.plots && c.reserve === undefined ? roadlessSides(L, c) : []),
       ] as Dir[]);
       this.sea = sea;
       // Sides along a back alley (world/alleys.ts): lots face it, but there's no sidewalk.
@@ -132,14 +136,26 @@ export class LotBuilder {
   }
 
   /** Open country: one lot of ground with rock formations (solid, a few overlapping boxes: buttes
-   *  and outcrops) and ponds, clear of the trails round it. */
+   *  and outcrops) and ponds, clear of the trails around it. Farmland's (WildSpec.plots) is cut into
+   *  plots, each running back from one of its roads (an arterial's first), each with its own. */
   private wild(block: Block, z: ZoneSpec): void {
-    const lot = this.addLot(block, block.rect, 'wild', -1);
     const spec = z.wild;
-    if (!spec) return;
+    if (spec?.plots) {
+      for (const r of frontageLots(block.rect, this.backs, spec.plots[0], spec.plots[1], this.rng)) {
+        const sides = touchingSides(r, block.rect).filter((d) => !this.backs.has(d));
+        const lot = this.addLot(block, r, 'wild', sides.find((d) => this.arterials.has(d)) ?? sides[0] ?? -1);
+        this.wildGround(lot, r, spec);
+      }
+      return;
+    }
+    const lot = this.addLot(block, block.rect, 'wild', -1);
+    if (spec) this.wildGround(lot, block.rect, spec);
+  }
+
+  private wildGround(lot: Lot, rect: Rect, spec: WildSpec): void {
     const clear: Rect[] = [];
     this.wildClear.set(lot.id, clear);
-    const area = insetRect(block.rect, 10);
+    const area = insetRect(rect, 10);
     const w = rectW(area), h = rectH(area);
     if (w < 20 || h < 20) return;
     const per = (w * h) / 10_000;
@@ -157,18 +173,25 @@ export class LotBuilder {
     // Buttes, mesas, outcrops and boulders: round rock, on the high ground (world/landforms.ts).
     landforms(this.rng, this.seed, area, spec, fits, clear, this.out.rocks);
     // Cacti, skulls, lone windmills... (world/fixtures.ts).
-    wildFixtures(this.rng, block.zone, area, fits, clear, this.out.fixtures);
+    wildFixtures(this.rng, lot.zone, area, fits, clear, this.out.fixtures);
   }
 
   /** Open-country features trees keep clear of, by lot. */
   private wildClear = new Map<number, Rect[]>();
 
   private fillBlock(block: Block, z: ZoneSpec): void {
-    if (z.layout === 'wild') { this.wild(block, z); return; }
+    if (z.layout === 'wild' && block.reserve === undefined) { this.wild(block, z); return; }
     // A sidewalk along the streets; none against a corridor's wall or along an alley.
     const r = block.rect, w = (d: Dir) => (this.backs.has(d) || this.alleys.has(d) ? 0 : SIDEWALK_W);
     const area: Rect = { x0: r.x0 + w(Dir.W), x1: r.x1 - w(Dir.E), y0: r.y0 + w(Dir.N), y1: r.y1 - w(Dir.S) };
     if (rectW(area) < 8 || rectH(area) < 8) return;
+    if (block.reserve !== undefined) {
+      // A plot kept for a place still to come (world/reserves.ts): open ground, named.
+      const lot = this.addLot(block, area, 'reserve', -1);
+      lot.reserve = block.reserve;
+      lot.name = RESERVES[block.reserve].name;
+      return;
+    }
     if (block.campus !== undefined) { this.campus(block, area, z); return; }
     if (block.square !== undefined) {
       // A town square: one green (world/parkLayout.ts lays it out), named.
@@ -294,8 +317,8 @@ export class LotBuilder {
     b.x1 -= front === Dir.E ? fs : front === Dir.W ? back : side;
     b.y0 += front === Dir.N ? fs : front === Dir.S ? back : side;
     b.y1 -= front === Dir.S ? fs : front === Dir.N ? back : side;
-    // Houses are at most ~13 m deep; the rest of the lot is backyard.
-    const maxDepth = this.rng.range(10, 13.5);
+    // Houses are at most ~13 m deep (a trailer home deeper: ZoneSpec.lot.depth); the rest of the lot is backyard.
+    const maxDepth = this.rng.range(z.lot.depth?.[0] ?? 10, z.lot.depth?.[1] ?? 13.5);
     if (front === Dir.N) b.y1 = Math.min(b.y1, b.y0 + maxDepth);
     if (front === Dir.S) b.y0 = Math.max(b.y0, b.y1 - maxDepth);
     if (front === Dir.W) b.x1 = Math.min(b.x1, b.x0 + maxDepth);

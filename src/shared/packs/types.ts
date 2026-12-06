@@ -524,8 +524,10 @@ export interface ZoneSpec {
   ground: string;               // lot ground color
   sidewalk: string;
   /** Lot widths (m), the building's setback and height, coverage; `width`: a house's own frontage
-   *  (m), when it stands on a plot wider than itself (layout 'houses'; default: the plot's width). */
-  lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number] };
+   *  (m), when it stands on a plot wider than itself (layout 'houses'; default: the plot's width);
+   *  `depth`: how deep a house runs back from its front at the most (m; default 10 to 13.5: a
+   *  trailer home's long and narrow). */
+  lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number]; depth?: [number, number] };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
   layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour' | 'airport';
@@ -718,7 +720,9 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
   | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery'
   /** Civic offices, on a town square where there's one (ServiceSpec.onSquare): a courthouse, city
    *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
-  | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer';
+  | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer'
+  /** A junkyard out in the country: rows of wrecks behind a chain fence (world/junkyard.ts). */
+  | 'junkyard';
 
 /** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
  *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
@@ -1156,7 +1160,27 @@ export interface WildSpec {
    *  with a ledge part way down, over about `cover` of the land; `river`: water along the floor.
    *  A trail crosses one on a timber trestle. */
   gorges?: { cover: number; depth: number; width: [number, number]; river?: boolean };
+  /** `paved`: the roads through it are paved country roads, not dirt trails (farmland's, with the
+   *  plows out on them in winter); still only along arterial lines (world/roadgen.ts). */
+  roads?: 'paved';
+  /** Its land is cut into lots along its roads, `plots` m wide (a range), each running back from
+   *  its road: farms, ranches (world/lotgen.ts). Absent: one lot of open ground. */
+  plots?: [number, number];
+  /** A farm on each plot no place took (world/farms.ts): fields of `crops` (colors), and on all but
+   *  one plot in `bare` a farmyard by the road with these buildings, the first (the farmhouse)
+   *  nearest the road. */
+  farms?: { crops: string[]; bare: number; buildings: FarmBuildingSpec[] };
 }
+
+/** A farm building (WildSpec.farms): its model's id, footprint (m, along the road and back from
+ *  it), height and color (drawn as a box of that color until the model's in). */
+export interface FarmBuildingSpec { id: string; size: [number, number]; h: number; color: string }
+
+/** A plot of land kept for a place still to come (a prison, a speedway): the whole blocks whose
+ *  middles lie inside `size` (m, west-east and north-south) around `at` (map fractions of the
+ *  height, as district seeds), merged into one empty lot with paved roads all around it (Lot
+ *  `reserve`; world/roadgen.ts). A service that later goes there takes it by its `id`. */
+export interface ReserveSpec { id: string; name: string; at: [number, number]; size: [number, number] }
 
 /** A radio station: its folder under the universe's `<contentDir>/radio/`, the name players see,
  *  and `font`, the name's typeface (a CSS font family, bundled by client/audio/radioFonts.ts). */
@@ -1294,6 +1318,8 @@ export interface Universe {
   studios?: StudioSpec[];
   /** Its town squares (SquareSpec), whole blocks of green. */
   squares?: SquareSpec[];
+  /** Plots of land kept for places still to come (ReserveSpec). */
+  reserves?: ReserveSpec[];
   /** Its homeless camps' kinds (CampSpec): none, and nobody lives rough. */
   camps?: CampSpec[];
   /** Cheat codes, dialed on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
