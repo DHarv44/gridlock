@@ -100,6 +100,15 @@ RURAL = {
     "ru_la_board":   ((0.56, 0.45, 0.32), 0.00, 0.90, "fixed"),
     "ru_la_sheet":   ((0.58, 0.60, 0.60), 0.50, 0.55, "fixed"),
     "ru_la_water":   ((0.28, 0.36, 0.38), 0.20, 0.15, "fixed"),
+    # the packing plant (packing_plant.py, packing_yard.py): white insulated panels, their seams and
+    # coping, a blue band, roll-up doors, black dock shelters, the boom arm's red
+    "ru_pp_panel":   ((0.88, 0.89, 0.87), 0.10, 0.60, "fixed"),
+    "ru_pp_seam":    ((0.72, 0.74, 0.74), 0.30, 0.50, "fixed"),
+    "ru_pp_band":    ((0.27, 0.40, 0.55), 0.20, 0.55, "fixed"),
+    "ru_pp_door":    ((0.76, 0.77, 0.76), 0.30, 0.50, "fixed"),
+    "ru_pp_seal":    ((0.10, 0.10, 0.11), 0.00, 0.90, "fixed"),
+    "ru_pp_red":     ((0.70, 0.16, 0.13), 0.20, 0.60, "fixed"),
+    "ru_pp_roof":    ((0.74, 0.75, 0.74), 0.00, 0.85, "fixed"),  # the white membrane roofs
     "ru_glass":      ((0.10, 0.13, 0.16), 0.10, 0.05, "glass"),
     "ru_lamp":       ((1.00, 0.86, 0.62), 0.00, 0.50, "lamp"),
 }
