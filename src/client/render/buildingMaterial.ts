@@ -143,6 +143,8 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
           }
           // Snow lying on the roof (seasonLook.ts).
           if (roof && uSnowCover > 0.0) col = mix(col, SNOW, snowAt(vGW.xz, 0.0));
+          // And drifted against its walls (roadSnowLook.ts).
+          else if (uSnowCover > 0.0) col = mix(col, SNOW, snowBanked(vGW));
           diffuseColor.rgb = col;
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

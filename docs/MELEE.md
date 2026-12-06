@@ -41,10 +41,40 @@ The server sends the swing again, flagged heavy, so everyone sees it grow. NPCs 
 
 Fists alternate hands. Someone lying in front of fists gets stomped instead.
 
+## Guard, dodge and soft lock
+
+Server `combat/meleeGuard.ts`; the numbers are `GUARD` in `shared/meleeSwing.ts`.
+
+- **Guard:** Aim held with a melee weapon (fists too) raises a guard. An NPC uses `guardWish`.
+  There's no guard while swinging, rocked, down, mid-move or just after a break. You walk at
+  `GUARD.pace` behind it.
+  - A light blow from the front (within `GUARD.arc`) is **blocked**: `GUARD.chip` of its damage
+    gets through, the one guarding is nudged, and the attacker is knocked back off it for
+    `GUARD.recoil` s.
+  - A heavy blow **breaks** the guard. It deals `GUARD.breakDamage` of its damage and always
+    staggers, never floors. The guard stays down for `GUARD.broken` s.
+  - From the side or behind, a guard does nothing.
+- **Dodge:** jump while guarding (`MOVE.dodge`, `DODGE` in `shared/sim/parkour.ts`). It's a quick,
+  low step along the stick, or backward from where you face. Blows pass through you for its first
+  `DODGE.clear` s. Your client predicts it like any other move.
+- **Soft lock:** a player's swing turns onto whoever is nearest ahead, within the weapon's reach
+  plus `GUARD.lockExtra` and within `GUARD.lockArc` of the aim, with no wall between.
+
+Others see the guard through `PF.sight` (Aim held), so there's no new field.
+
+How each guard looks:
+- **Bat:** brought up across the front.
+- **One-handed weapon:** raised slanting across.
+- **Short blade:** held out low.
+- **Fists:** up at the chin.
+
+In first person, a blow lets go of the guard and it comes back up after.
+
 ## On the wire
 
 - `FX.Swing`: [3, ped, weapon, heavy, wind-up, active, recovery (ms from now), side].
-- `FX.Hit`: [8, attacker, victim, weapon, finisher, reaction, heavy].
+- `FX.Hit`: [8, attacker, victim, weapon, finisher, reaction, heavy]. Reaction 3 is blocked: a
+  smaller flash where the two met, the attacker knocked back, a short pause and no slow beat.
 
 Both go to everyone, keyed by id. Every client poses the swing on the server's timeline
 (`blowProgress`: the wind-up draws it back over the first 28% of the pose, `LOADED`, the arc
@@ -83,8 +113,14 @@ swing as it comes through.
 walls, cleave, heavy, interrupts, the new weapons) and `scripts/melee-pose.ts` (the poses: rest at
 both ends, ahead at contact, across the view, heavy coils further).
 
+`scripts/melee-guard.ts` covers:
+- block, chip and recoil;
+- a break and the guard staying down;
+- a guard facing away;
+- the dodge, and blows passing through its first moments;
+- the soft lock.
+
 ## Still to come (SPRINT 37)
 
-- Block and dodge, and a soft lock on foot.
 - Recorded swing and impact sounds.
 - NPCs and police fighting properly with these weapons.

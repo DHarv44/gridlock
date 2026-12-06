@@ -6,8 +6,10 @@ import { flies, floats } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { FX } from '../../../shared/protocol';
 import { PED_RADIUS } from '../../../shared/sim/physics';
+import { exposed } from '../../../shared/sim/truckBed';
 import { obbVsCircle } from '../../../shared/world/collision';
 import { bump, bumpMasses, type Hit, obbVsObb } from '../../../shared/sim/dynamic';
+import { tunedSpec } from '../../../shared/sim/tuning';
 import { damagePed, damageVehicle } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
@@ -80,10 +82,12 @@ export function resolveContacts(w: World): void {
 
 function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
   // The same bump a player's own car is predicted with (shared/sim/dynamic.ts). A wheel lift holds
-  // its car to the rig: that end doesn't give way, the other vehicle takes it all.
-  const impact = bump(a.body, a.spec, b.body, b.spec, h, afloat(a), !!(a.liftedEnd || a.wheelLoad), !!(b.liftedEnd || b.wheelLoad));
+  // its car to the rig: that end doesn't give way, the other vehicle takes it all. Each at its tuned
+  // weight (armor's heavy: shared/sim/tuning.ts).
+  const sa = tunedSpec(a.spec, a.mods), sb = tunedSpec(b.spec, b.mods);
+  const impact = bump(a.body, sa, b.body, sb, h, afloat(a), !!(a.liftedEnd || a.wheelLoad), !!(b.liftedEnd || b.wheelLoad));
   if (impact <= 0) return;
-  const [ma, mb] = bumpMasses(a.spec, b.spec);
+  const [ma, mb] = bumpMasses(sa, sb);
   if (impact > RULES.crashSafe) {
     const base = (impact - RULES.crashSafe) * RULES.crashDamage;
     const da = a.seats[0], db = b.seats[0];
@@ -93,10 +97,10 @@ function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
     // Metal on metal strikes sparks (a horse or a wagon doesn't: shared/materials.ts).
     if (impact > 8 && materialOf(a.spec).dents && materialOf(b.spec).dents) w.emit(FX.Spark, Math.round((a.body.x + b.body.x) / 2), Math.round((a.body.y + b.body.y) / 2));
     for (const v of [a, b]) {
-      for (const sid of v.seats) {
+      v.seats.forEach((sid, seat) => {
         const occ = sid ? w.peds.get(sid) : undefined;
-        if (occ && impact > 14) damagePed(w, occ, (impact - 14) * (v.spec.openTop ? 6 : 1.5), 0, { vehicle: true });
-      }
+        if (occ && impact > 14) damagePed(w, occ, (impact - 14) * (exposed(v.spec, seat) ? 6 : 1.5), 0, { vehicle: true });
+      });
     }
   }
 }

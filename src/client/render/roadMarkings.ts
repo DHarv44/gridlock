@@ -9,6 +9,7 @@ import { groundAt } from '../../shared/world/terrain';
 import { hasStopSign } from '../../shared/world/traffic';
 import { WORLD } from '../../shared/world/worldSpec';
 import { tileKey } from './instancing';
+import { withSnow } from './seasonLook';
 
 const CURB_RED = '#c23e36', CURB_HALF_STRIPE = 0.12;
 const WHITE = '#e8e6df', YELLOW = '#e2b93b';
@@ -16,7 +17,8 @@ const CROSSWALK = '#d1cfc9', PARKING_EDGE = '#92928e', STALL = '#a3a49d';
 
 export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
   if (!WORLD.modern) return;
-  const mat = new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  // Buried under deep snow (render/roadSnowLook.ts); light snow leaves it showing.
+  const mat = withSnow(new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 2);
   mat.vertexColors = true;
   const tiles = new Map<number, { positions: number[]; colors: number[]; indices: number[] }>();
   const tint = new THREE.Color();

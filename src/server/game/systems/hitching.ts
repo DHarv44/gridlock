@@ -3,6 +3,7 @@
 import { parkingFits } from '../ai/parking';
 import { VEHICLES, vehicleIndex } from '../../../shared/packs';
 import { hitchOffset, trailerCentre } from '../../../shared/sim/physics';
+import { seatCount } from '../../../shared/sim/truckBed';
 import type { Player, Vehicle } from '../entities';
 import { removeVehicle, spawnVehicle, unseatPed } from '../factory';
 import { loadHorse } from './horseboxes';
@@ -38,12 +39,12 @@ export function toggleHitch(w: World, pl: Player, v: Vehicle): void {
 /** Changes a vehicle's type in place: health as the same share, riders past its seats put out. */
 function retype(w: World, v: Vehicle, type: number): void {
   const spec = VEHICLES[type];
-  for (let s = spec.seats; s < v.seats.length; s++) {
+  for (let s = seatCount(spec); s < v.seats.length; s++) {
     const p = v.seats[s] ? w.peds.get(v.seats[s]) : undefined;
     if (p) unseatPed(w, p, true);
   }
   v.hp = Math.max(1, (v.hp / v.spec.hp) * spec.hp);
-  v.seats = Array.from({ length: Math.max(1, spec.seats) }, (_, s) => v.seats[s] ?? 0);
+  v.seats = Array.from({ length: seatCount(spec) }, (_, s) => v.seats[s] ?? 0);
   v.type = type;
   v.spec = spec;
   const record = w.registry.get(v);
