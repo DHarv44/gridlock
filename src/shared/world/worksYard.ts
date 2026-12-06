@@ -16,7 +16,7 @@ export const WORKS_L = 64, WORKS_D = 50;
 const BARN_L = 40, BARN_D = 18, BAY_W = 5, BAYS = 8, DOME_R = 9.3, HOOD = 11.5, HOOD_W = 6.3;
 const EDGE = 1.2, FENCE_V = 3, GATE_W = 10, GATE_U = WORKS_L / 2, E = 0.3;
 /** A plow parks this far in from its door, nose out. */
-const PARK_IN = 6;
+export const PARK_IN = 6;
 
 /** A model stood on the yard (art/works.py, or the industrial kit's chain-link): its middle, which
  *  way its +X faces (world rad), and `s` stretching it along its Y. */
@@ -37,18 +37,20 @@ export interface WorksYard {
   fuel: WorksSpot; gate: WorksSpot;
 }
 
-const along = (lot: Lot) => rectW(lot.rect) >= rectH(lot.rect);
-const dims = (lot: Lot) => (along(lot) ? [rectW(lot.rect), rectH(lot.rect)] : [rectH(lot.rect), rectW(lot.rect)]);
+/** The street side, unless given: the long side, the south or east one (as grounds take theirs). */
+const longSide = (lot: Lot): Dir => (rectW(lot.rect) >= rectH(lot.rect) ? Dir.S : Dir.E);
+/** The lot's length along its `front` and its depth in from it. */
+const dims = (lot: Lot, front: Dir) => (front === Dir.N || front === Dir.S ? [rectW(lot.rect), rectH(lot.rect)] : [rectH(lot.rect), rectW(lot.rect)]);
 
-/** A lot with room for the depot along its long side. */
-export function worksYardFit(lot: Lot): boolean {
-  const [long, short] = dims(lot);
+/** A lot with room for the depot along its `front`. */
+export function worksYardFit(lot: Lot, front: Dir = longSide(lot)): boolean {
+  const [long, short] = dims(lot, front);
   return long >= WORKS_L && short >= WORKS_D;
 }
 
-/** The depot on a lot, against its long side (the south or east one, as grounds take theirs). */
-export function layoutWorksYard(lot: Lot): WorksYard {
-  const [long] = dims(lot), front = along(lot) ? Dir.S : Dir.E;
+/** The depot on a lot, against its `front`. */
+export function layoutWorksYard(lot: Lot, front: Dir = longSide(lot)): WorksYard {
+  const [long] = dims(lot, front);
   const L = WORKS_L, D = WORKS_D, f = frameOf(lot.rect, front, (long - L) / 2);
   const out = f.ang(0, -1), inward = f.ang(0, 1), across = f.ang(1, 0);
   const y: WorksYard = { lot: lot.id, rect: f.at(0, L, 0, D), props: [], fences: [], solids: [], bays: [],

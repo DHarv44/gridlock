@@ -12,9 +12,11 @@ import { climateOdds, startSpell } from './weather';
 /** The cover then: inches on the streets (three times that off them). */
 const COVER_IN = 2;
 
-/** Starts a brand-new world's calendar in `month` (1-12). */
+/** Starts a brand-new world's calendar on the 1st of `month` (1-12). */
 export function startInMonth(w: World, month: number): void {
   const spec = calendarSpec();
+  // (A new world's game day 0 is the 1st already; were it not, back to the 1st of the month.)
+  w.calendarShift -= dateOf(w.calendarDay, 0, spec).day - 1;
   if (dateOf(w.calendarDay, 0, spec).month === month) return; // the usual start already
   w.calendarShift += shiftToMonth(w.calendarDay, month, spec);
   startSpell(w);

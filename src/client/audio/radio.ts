@@ -10,6 +10,10 @@
 // first one ends, never seeked mid-song. If a changeover finds us more than a few seconds off the
 // broadcast, it waits (ahead) or starts the next track a little in (behind) to rejoin it.
 //
+// Holiday songs play only in their months of the game's calendar (shared/radioSeason.ts): a station
+// with nothing to play that month is off the dial, passed by, and a radio on it when its month ends
+// plays the song out, then moves on to the next station.
+//
 // A setting (audio/radioDefault.ts) can have a car nobody's tuned come on to a station of your
 // choosing, or Off, instead of its own.
 //
@@ -25,6 +29,9 @@
 // on foot the phone streams it (`live`) until you stop it, play a song, or get in a car.
 import { RADIO, RULES, UNIVERSE } from '../../shared/packs';
 import { onAir, type RadioListing, type StationList } from '../../shared/radioSchedule';
+import { seasonal } from '../../shared/radioSeason';
+import { currentSeason } from '../game/season';
+import { setListing } from './radioDial';
 import { RadioClock } from './radioClock';
 import { RadioDisplay } from './radioDisplay';
 import { carStation, type Item, itemOf, srcOf } from './radioItems';
@@ -57,7 +64,10 @@ export class Radio {
   private startAt = 0;
   /** Bumped whenever the decks are reset, so a load that finishes afterwards bows out. */
   private gen = 0;
+  /** Every station's songs as listed, and as broadcast in `month` (the game's: shared/radioSeason.ts). */
+  private all: Record<string, StationList> = {};
   private stations: Record<string, StationList> = {};
+  private month = 0;
   /** The server's (RadioListing): which station each car comes tuned to. */
   private salt = 0;
   private clock = new RadioClock();
@@ -83,6 +93,8 @@ export class Radio {
   onPhone: (on: boolean) => void = () => {};
   /** Into a car nobody's tuned, on your setting's station (audio/radioDefault.ts): to pass on. */
   onPick: (station: number) => void = () => {};
+  /** The car's radio moved on by itself (its station went off the dial): to pass on. */
+  onRetune: (station: number) => void = () => {};
   /** Snotify's song (title, artist), and whether the line is showing it. */
   private phoneNow: [string, string] | null = null;
   private phoneShown = false;
@@ -117,7 +129,9 @@ export class Radio {
   private async load(): Promise<void> {
     try {
       const list = (await (await fetch(`/api/radio?u=${encodeURIComponent(UNIVERSE.id)}`)).json()) as RadioListing;
-      this.stations = list.stations;
+      this.all = list.stations;
+      setListing(this.all);
+      this.stations = seasonal(this.all, this.month = currentSeason().month);
       this.salt = list.salt >>> 0;
     } catch { /* offline: no radio */ }
     await this.clock.sync();
@@ -126,6 +140,10 @@ export class Radio {
   /** Call every frame with the vehicle you're in (0 = on foot). */
   update(dt: number, vehicle: number, level: number): void {
     if ((this.refreshT -= dt) <= 0) { this.refreshT = REFRESH_S; void this.load(); }
+    // A new month: the song on air plays to its end; what follows is this month's, and a station
+    // left with nothing to play gives way to the next (join).
+    const month = currentSeason().month;
+    if (month !== this.month) { this.month = month; this.stations = seasonal(this.all, month); }
     if (vehicle && vehicle !== this.vehicle) {
       // Into a car (or straight from one into another): your phone's music stops and the car's
       // radio comes on, on its station (its phone slot: the phone's music again, through the car).
@@ -229,13 +247,16 @@ export class Radio {
 
   /** What's on air there: the song and artist (a show and its host), or a commercial. */
   get onAirNow(): { title: string; artist: string } | null {
-    const id = this.onAirStation, a = id ? onAir(id, this.list(id), this.now()) : null;
+    const id = this.onAirStation;
+    // What we're playing, while it plays (a holiday song finishing after its month is over).
+    if (id && this.item?.station === id && this.now() < this.item.endsAt) return this.titleOf(this.item);
+    const a = id ? onAir(id, this.list(id), this.now()) : null;
     return id && a ? this.titleOf(itemOf(id, a)) : null;
   }
 
   private titleOf(it: Item): { title: string; artist: string } {
     if (it.ad) return { title: 'Commercial', artist: '' };
-    const t = this.list(it.station).songs.find((x) => x.file === it.file);
+    const t = (this.all[it.station]?.songs ?? []).find((x) => x.file === it.file);
     return { title: t?.title ?? it.file.replace(/\.[^.]+$/, ''), artist: t?.artist ?? '' };
   }
 
@@ -298,6 +319,12 @@ export class Radio {
 
   /** Tunes in to the broadcast as it is right now: the right track, the right second. */
   private join(): void {
+    // Tuned to a station that's off the dial this month (its holiday over, its last song done):
+    // round the dial to the next one with something on, for everybody riding along.
+    if (this.station >= 0 && this.station < PHONE && !this.hasSongs(this.station)) {
+      const next = this.onAirFrom(this.station);
+      if (next !== this.station) { this.moveTo(next); return; }
+    }
     const s = RADIO[this.station];
     const air = s && !this.muted ? onAir(s.id, this.list(s.id), this.now()) : null;
     if (!s || !air) return;
@@ -317,6 +344,14 @@ export class Radio {
       d.currentTime = Math.max(0, at);
       this.start();
     }, { once: true });
+  }
+
+  /** Retunes to another station by itself (the one it was on went off the dial): a car's radio
+   *  for everybody in it (passed on), or the phone's live stream. */
+  private moveTo(station: number): void {
+    this.station = station;
+    if (this.inVehicle) { this.retuned.set(this.vehicle, station); this.onRetune(station); } else if (this.live >= 0) this.live = station;
+    this.tune();
   }
 
   /** Loads the next scheduled item on the other deck once the one on air is nearly done. */

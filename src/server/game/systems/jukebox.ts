@@ -7,6 +7,7 @@
 // (into the bar's safe, systems/business.ts) and can skip the song on or take one off the queue.
 // The boxes are saved with the room. Everyone is told when a box changes (and what each is playing
 // when they join), so the room's music and the jukebox's screen agree.
+import { dateOf } from '../../../shared/calendar';
 import { RADIO, TABLES, UNIVERSE } from '../../../shared/packs';
 import type { JukeboxNow, S2C } from '../../../shared/protocol';
 import { type JukeboxSong, songOf } from '../../../shared/jukebox';
@@ -113,7 +114,9 @@ export class Jukeboxes {
   /** `codes`: the songs, in the order picked; `next`: played next (at the dearer price). */
   private play(pl: Player, spot: TableSpot, box: Box, codes: number[], next: boolean, pay: (cost: number) => boolean, say: (t: string, kind?: 'warn' | 'money') => void): void {
     const spec = TABLES[spot.spec], now = Date.now(), lists = this.listing();
-    const wanted = codes.slice(0, MAX_PICKS).map((c) => songOf(lists, c)).filter((s): s is JukeboxSong => !!s);
+    // Only songs in season (holiday songs in their months of the game's calendar: shared/radioSeason.ts).
+    const month = dateOf(this.w.calendarDay, this.w.gameMinutes).month;
+    const wanted = codes.slice(0, MAX_PICKS).map((c) => songOf(lists, c, month)).filter((s): s is JukeboxSong => !!s);
     if (!wanted.length) { say('Pick a song first.'); return; }
     const queued: string[] = [], recent: string[] = [], seen = new Set<number>(), ok: JukeboxSong[] = [];
     for (const s of wanted) {

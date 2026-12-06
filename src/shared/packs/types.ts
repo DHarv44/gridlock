@@ -459,6 +459,9 @@ export interface PedArchetype {
   /** A child (docs/SPRINT.md item 24): drawn with children's hair, and never shown down, hurt or
    *  dead: kids can never be hurt or targeted. */
   child?: boolean;
+  /** A child's clothes, for when they're worn (server kids/kidLife.ts): everyday `play`, `summer`
+   *  vacation, `school` days, and `care`: a kid who lives at the children's home. */
+  kidWear?: 'play' | 'summer' | 'school' | 'care';
   /** Always this (a stripper: female): their name, the resident who works the post, their hair.
    *  Unset: either. */
   gender?: 'male' | 'female';
@@ -781,8 +784,13 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
   /** Civic offices, on a town square where there's one (ServiceSpec.onSquare): a courthouse, city
    *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
   | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer'
+  /** Where the town's kids are (server kidLife.ts): a school, in class on school days with recess
+   *  out front, and a children's home, where kids with nobody left live. */
+  | 'school' | 'childrens_home'
   /** A junkyard out in the country: rows of wrecks behind a chain fence (world/junkyard.ts). */
-  | 'junkyard';
+  | 'junkyard'
+  /** A city works yard: a barn of trucks, a salt dome and pumps behind chain-link (world/worksGrounds.ts). */
+  | 'yard';
 
 /** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
  *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
@@ -857,6 +865,18 @@ export interface FriendSpec {
   busy: string[];
 }
 
+/** A public works yard's trucks (server systems/roadCrew.ts): `count` of them, each crewed by `crew`
+ *  (ped archetypes, one a seat). In a season cold enough to snow they're `plow`s: out once the main
+ *  roads average `deploy` inches, clearing main roads first and then side streets (never alleys), one
+ *  truck to a street, no faster than `speed` m/s with their beacons on. A street with `worth` inches
+ *  or more gets a pass, which leaves a thin packed layer that fills again while it snows; they're
+ *  back in the yard once every street's under that. The rest of the year its `sweeper`s, if it has
+ *  them, go round `sweeps` main roads at a time by day. `parked`: more standing in the yard. */
+export interface RoadCrewSpec {
+  plow: string; sweeper?: string; count: number; crew: string[];
+  speed: number; deploy: number; worth: number; sweeps?: number; parked?: number;
+}
+
 export interface ServiceSpec {
   counterHours?: ShopHours;
   /** What people go there for in their free time (server habits.ts): a shop on an errand, or out to
@@ -914,7 +934,11 @@ export interface ServiceSpec {
   saddlery?: { tack: string[]; goods: string[] };
   atm?: boolean;              // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
-  shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
+  /** No interior of its own yet: the plain building on its lot keeps a walk-in ground floor of this
+   *  generic kind, in the slot it had before the place took the lot (world/buildingUse.ts), so the
+   *  interiors after it keep their indexes in old saves. */
+  plainInside?: 'home' | 'flats' | 'office' | 'workshop';
+  shelves?: ShelfGoods;        // what its shelves hold (default: the layout's)
   robbery?: RobberySpec;        // the counter can be held up
   /** Fills a run of whole blocks (the streets between them closed): `blocks` in a row, or one
    *  fewer where that many don't fit (world/campus.ts). `fleet`: a van lot this wide (m) beside
@@ -927,6 +951,8 @@ export interface ServiceSpec {
    *  seconds at each while the first of the crew walks to the door. `parked`: more of them
    *  standing in its yard, nose-in to the wall either side of the door (server systems/depotYard.ts). */
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
+  /** Its road crew (a public works yard; server systems/roadCrew.ts). */
+  roadCrew?: RoadCrewSpec;
   /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
    *  about `near` of them out on the sidewalks round each player, rolling door to door and waiting
    *  `dwell` seconds at each. `from`: the places one picks an order up at, as tags
@@ -1415,6 +1441,10 @@ export interface Universe {
   rules: Partial<import('./defaults').Rules>;
   respect: Partial<import('./defaults').Respect>;
   radio: RadioStation[];
+  /** Songs kept for some months (shared/radioSeason.ts): a song folder one down in a station's
+   *  folder (holliday/Christmas/) → the months (1-12) its songs play in. A station left with
+   *  nothing to play that month is off the dial. Folders not named play all year. */
+  radioMonths?: Record<string, number[]>;
   /** Background sound that follows what's round you (zones carry their own: ZoneSpec.ambience). */
   ambience?: AmbienceSpec;
   /** Its night sky (default 40 degrees north, stars to magnitude 4.5). */

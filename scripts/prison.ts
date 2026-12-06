@@ -114,12 +114,17 @@ if (prison) {
 {
   // Adding the prison moved nothing (saves keep indexes: camps' households their lots, cars their
   // parking spots): the town generated without it is, array by array, the start of the one with it.
-  // The one change is the plot's own lot, kept for it before: it's the cellhouse's lot now.
+  // The one change is the plot's own lot, kept for it before: it's the cellhouse's lot now. Services
+  // added after the prison (the schools and children's home) are left out of both towns: this is
+  // about what came before it.
   const i = SERVICES.findIndex((s) => s.walled);
+  const later = SERVICES.splice(i + 1);
   const [spec] = SERVICES.splice(i, 1);
   const before = generateCity(seed) as unknown as Record<string, unknown>;
-  SERVICES.splice(i, 0, spec);
-  const after = city as unknown as Record<string, unknown>;
+  SERVICES.push(spec);
+  const withIt = later.length ? generateCity(seed) : city;
+  SERVICES.push(...later);
+  const after = withIt as unknown as Record<string, unknown>;
   const plot = (before.lots as Lot[]).find((l) => l.reserve !== undefined && RESERVES[l.reserve].id === spec.walled!.reserve);
   const moved: string[] = [];
   let kept = 0;
@@ -133,9 +138,9 @@ if (prison) {
       else if (moved.length < 5) moved.push(`${key}[${n}]`);
     });
   }
-  const pb = plot && (before.blocks as Block[])[plot.block], ab = plot && city.blocks[plot.block];
-  check(!!plot && !before.walled && (before.services as unknown[]).length === city.services.length - 1 && !moved.length, `every lot, parking spot, building, prop, camp and place there was keeps its index (${kept} the same${moved.length ? `; moved: ${moved.join(' ')}` : ''})`);
-  check(!!plot && site.lot === plot.id && city.lots[plot.id].campus === i && JSON.stringify(ab!.lots.slice(0, pb!.lots.length)) === JSON.stringify(pb!.lots),
+  const pb = plot && (before.blocks as Block[])[plot.block], ab = plot && withIt.blocks[plot.block];
+  check(!!plot && !before.walled && (before.services as unknown[]).length === withIt.services.length - 1 && !moved.length, `every lot, parking spot, building, prop, camp and place there was keeps its index (${kept} the same${moved.length ? `; moved: ${moved.join(' ')}` : ''})`);
+  check(!!plot && site.lot === plot.id && withIt.lots[plot.id].campus === i && JSON.stringify(ab!.lots.slice(0, pb!.lots.length)) === JSON.stringify(pb!.lots),
     'the plot\'s own lot is the cellhouse\'s now; the prison\'s other lots come after every other');
 }
 

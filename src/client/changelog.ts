@@ -5,36 +5,71 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 464, date: '2026-12-06', title: 'Helms for bikes, boats and helicopters', items: [
+  { id: 471, date: '2026-12-06', title: 'Helms for bikes, boats and helicopters', items: [
     'On a motorcycle the handlebars turn as you steer, with levers and switches on them. Street and police bikes have mirrors that show the road behind.',
     'The speedboat, the skiff and the cabin cruiser have proper models. Each has a helm with a wheel that turns, live gauges and a throttle. The skiff is steered by its tiller outboard.',
     'The cruiser has a cabin you can see into: the helm, a settee and table, a galley, and a flybridge on the roof.',
     'In a helicopter the cyclic leans as you turn, and the overhead switch panel and radios light up at night.',
     'Spawning a boat with the cheat now puts it on the water nearest you.',
   ] },
-  { id: 463, date: '2026-12-06', title: 'Signature vehicle interiors', items: [
+  { id: 470, date: '2026-12-06', title: 'Signature vehicle interiors', items: [
     'Ambulances have a real patient compartment: a stretcher, a bench, cabinets and an oxygen bottle, which you can see through the back door windows.',
     'The ice cream truck has a serving window with an awning on the curb side, and inside: freezers, a counter, cones and a soft-serve machine.',
     'Limos have a lounge in the back with facing seats and a bar. Big rigs have a bunk behind the seats. Police cars have a siren controller and radio that light up at night.',
     'Plows and garbage trucks have their work controls beside the driver. Swiftbox vans and trucks have proper models in their colors, and the vans have parcel shelves in the back.',
   ] },
-  { id: 462, date: '2026-12-06', title: 'Truck, van and bus cabs', items: [
+  { id: 469, date: '2026-12-06', title: 'Truck, van and bus cabs', items: [
     'Pickups, vans, trucks and the city bus each have their own dashboard now, not a family car\'s.',
     'Pickups have a bench seat right across with a fold-down armrest, a 4x4 knob and a grab handle. Work vans have a plain radio, an open cubby and a clipboard on the passenger seat, with boxes strapped in the back.',
     'Big rigs, garbage trucks and plows have rocker switches, the yellow and red air-brake knobs, a CB radio overhead and an air-ride seat. The switches light up at night.',
     'The city bus has its door controls beside the driver and the sign keypad on the dash. From the street you can now see its blue seats and yellow grab poles through the windows.',
   ] },
-  { id: 461, date: '2026-12-06', title: 'Car dashboards come alive', items: [
+  { id: 468, date: '2026-12-06', title: 'Car dashboards come alive', items: [
     'The radio in your car shows the station that\'s playing, and goes dark when you turn it off. Old muscle cars light up their dial and point the needle at the station.',
     'The handbrake lever pulls up while you hold the handbrake.',
     'Buttons, knobs and the gear letters light up at night.',
     'A turn-signal arrow blinks on the gauges when you swing the wheel for a turn, and the high-beam light comes on out on dark country roads.',
     'The wipers now sweep away snow as well as rain.',
   ] },
-  { id: 460, date: '2026-12-06', title: 'Real car interiors', items: [
+  { id: 467, date: '2026-12-06', title: 'Real car interiors', items: [
     'Everyday cars have new interiors: seats with headrests and belts, door panels with armrests and speakers, a center console with a shifter, a handbrake and cupholders, pedals and sun visors.',
     'Each kind of dash looks different: small radios in cheap cars, a wide screen in family cars, round vents and a starter button in sports cars, a floating tablet in the supercar, a chrome push-button radio in the muscle cars and lowriders.',
     'Cars with people in them no longer look empty from outside: you see their seats through the windows.',
+  ] },
+  { id: 466, date: '2026-12-06', title: 'Holiday songs in their month', items: [
+    'Christmas songs now play only in December of your game\'s calendar, on the radio, on Snotify and on jukeboxes. In any other month, 89.3 Holiday FM is off the dial.',
+    'If the month changes while a holiday song is playing, the song finishes first, and then a radio tuned to Holiday FM moves on to the next station.',
+  ] },
+  { id: 465, date: '2026-12-06', title: 'Silent Night', items: [
+    'A new song: "Silent Night" by Hoarfrost, on 89.3 Holiday FM and 98.2 The Spa. It\'s on Snotify and on jukeboxes too.',
+    '89.3 Holiday FM has a new look: its name now shows in an old-fashioned Christmas-card lettering.',
+  ] },
+  { id: 464, date: '2026-12-06', title: 'A fresh start for saved games', items: [
+    'With the new schools, the Children\'s Home and the Public Works yard, the city is laid out a little differently, so every saved game starts its world over with this update.',
+    'Your characters keep their cash, their bank balance, their cars and everything they bought. Their own cars are in storage, ready to call from the phone\'s Cars app.',
+    'Places you owned are refunded into your bank when you next join, and the bought things you kept there are waiting in a safe deposit box at any bank. You\'re told what came back when you join.',
+  ] },
+  { id: 463, date: '2026-12-06', title: 'New games start this month', items: [
+    'A new game now starts in the real month it is, on the 1st: a game started today begins on December 1, with December\'s daylight, weather and snow.',
+    'You can still pick another month under Starting month. It always starts on the 1st, and your pick is for that game only.',
+  ] },
+  { id: 462, date: '2026-12-06', title: 'Merry Christmas, Mister Devil', items: [
+    'A new song on 89.3 Holiday FM: "Merry Christmas, Mister Devil" by the Bayhaven Children\'s Home Choir. It\'s on Snotify and on jukeboxes too.',
+  ] },
+  { id: 461, date: '2026-12-06', title: 'Snow plows', items: [
+    'Bayhaven Public Works has its yard in the industrial district: a barn of trucks, a salt dome and its own pumps behind a chain-link fence.',
+    'Once the snow is two inches deep on the main roads, eight plows roll out of the yard with their blades down and their amber lights flashing.',
+    'They clear the main roads first, then the side streets, but never the alleys. A plowed street is left with a thin packed layer that grips better, until fresh snow buries it again.',
+    'Plows drive slowly, stop at the lights, and the traffic passes them. They raise their blades and head back to the yard once the streets are clear.',
+    'The rest of the year, street sweepers go out from the yard by day.',
+    'Plows and sweepers show on the map and the radar as they drive around, so you can see which streets are getting cleared.',
+  ] },
+  { id: 460, date: '2026-12-06', title: 'Kids in town', items: [
+    'Kids are out around town by day: out front of the schools at recess, playing in front of home and in the parks after school, on weekends and all summer, and out walking with their mom or dad.',
+    'Bayhaven has three elementary schools and the Bayhaven Children\'s Home, all on the map.',
+    'Nothing can hurt a kid. Shots go right past them, cars brush them aside, and blasts, fists and fire never touch them. Nobody can go after them.',
+    'Violence scares them: a kid who sees someone killed starts crying and runs to their parent, or inside if there\'s no parent around.',
+    'A kid whose parent is killed falls down beside the body, kicking and screaming. Once the body is taken away they go home, or to the Children\'s Home if there\'s nobody left.',
   ] },
   { id: 459, date: '2026-12-06', title: 'More holiday songs', items: [
     'Two new songs on 89.3 Holiday FM: "El Gordo" by the Bayhaven Children\'s Home Choir and "Ho" by Kai Delaney.',

@@ -13,7 +13,7 @@ import { type JoinResult, LocalRoom, type RoomHost, type Seat } from './roomHost
 import { WorkerRoom } from './workerRoom';
 import { GameDirectory, type Member } from './gameDirectory';
 import { cleanGameName } from '../shared/roomSettings';
-import { cleanMonth } from '../shared/calendar';
+import { cleanMonth, realMonth } from '../shared/calendar';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const ROOM_IDLE_MS = 10 * 60 * 1000;
@@ -212,8 +212,9 @@ export class Lobby {
         const code = resume ? wanted : msg.create ? (wanted.length === 4 && !this.rooms.has(wanted) ? wanted : this.newCode()) : wanted;
         // Only a mode there is (every member keeps it with their list of games): anything else, none.
         const mode = MODES.some((m) => m.id === msg.mode) ? msg.mode as string : undefined;
-        // A brand-new game can start in a month of its host's choosing (systems/startingMonth.ts).
-        const got = this.getRoom(code, !!msg.create || resume, universe, mode, msg.create && !resume ? cleanMonth(msg.month) : undefined);
+        // A brand-new game starts on the 1st of a month of its host's choosing (systems/startingMonth.ts):
+        // the real month unless they picked another (a browser sends the host's; none sent, the server's).
+        const got = this.getRoom(code, !!msg.create || resume, universe, mode, msg.create && !resume ? cleanMonth(msg.month) ?? realMonth() : undefined);
         if ('error' in got) { reject(got.error, got.universe); return; }
         const host = got;
         const max = this.maxPlayers(universe);

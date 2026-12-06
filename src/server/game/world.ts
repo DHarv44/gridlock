@@ -26,7 +26,8 @@ export class World {
   readonly statics: StaticWorld;
   /** Which stairwell a point is in (world/stairs.ts). */
   readonly stairs: StairIndex;
-  readonly rng: Rng;
+  /** The shared stream; swapped for a moment for something drawing from its own (ownRng.ts). */
+  rng: Rng;
   time = 0;                 // seconds since room start
   gameDay = 0;
   /** Days the calendar runs ahead of the game day (a new game's starting month, the `month` cheat: shared/calendar.ts); the date

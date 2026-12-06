@@ -12,6 +12,7 @@ import { assignFamilyNames } from './familyNames';
 import { remember } from './feelings';
 import { relation, relatives } from './kinship';
 import { assignJobs, idleLife, settleProfession } from './professions';
+import { careLot, newHome } from './kids/kidPlaces';
 import { setTravelTimes } from './transit';
 import type { World } from './world';
 
@@ -60,13 +61,14 @@ export class LifeEvents {
     }
   }
 
-  /** Children left with no grown-up: to their grandparents, other kin, or a family nearby. */
+  /** Children left with no grown-up: to their grandparents or other kin, else the children's home
+   *  (kids/kidPlaces.ts), else (a town without one) a family nearby. */
   private takeIn(h: Household, kids: Resident[]): void {
     // (Never to a camp: world/camps.ts.)
     const grown = (id: number) => { const o = this.census.households[id - 1]; return !o.gone && !o.owner && this.w.city.lots[o.lot].use !== 'camp' && this.members(id).some(m => (m.age ?? ADULT) >= ADULT); };
-    const kin = [h.from, ...this.census.households.filter(o => o.from === h.id || (h.from && o.from === h.from)).map(o => o.id)];
-    let home = kin.find(id => id && id !== h.id && grown(id));
-    const where = home ? 'went to live with family' : 'were taken in by a family nearby';
+    let home = newHome(this.w, this.census, h);
+    const care = home !== undefined && this.census.households[home - 1].lot === careLot(this.w);
+    const where = care ? `went to live at ${this.census.households[home! - 1].surname}` : home ? 'went to live with family' : 'were taken in by a family nearby';
     if (!home) {
       const district = this.w.city.blocks[this.w.city.lots[h.lot].block].district;
       home = this.census.households.find(o => o.id !== h.id && grown(o.id) && this.w.city.blocks[this.w.city.lots[o.lot].block].district === district)?.id;

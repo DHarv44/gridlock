@@ -85,7 +85,8 @@ Town squares: Founders Square (Old Quarter; market Tue and Fri) and Lantern Squa
   Holeshot. MUDLINE and Paper Route are the user's own games [canon; PLAN, arcade].
 
 **Radio** (`bh/radio.ts:8-28`; artists in `content/radio/<id>/tracks.json`, all fictional):
-- 92.7 The Gallows (dark country), 94.1 Flannel FM (alt rock), New Country 96.3, 97.1 The Eagle
+- 89.3 Holiday FM (the `holliday` folder; holiday songs from its Christmas subfolder, #455, #459),
+  92.7 The Gallows (dark country), 94.1 Flannel FM (alt rock), New Country 96.3, 97.1 The Eagle
   (rock), 97.9 The Lot Lizzard (truck-stop classic rock), 98.2 The Spa, 99.9 Jazzy J.
 - 100.3 The Mullet (80s), 101.5 Radio Bayhaven (rap), 102.2 Funk in the Trunk, 106.1 Neon FM (the
   `kiss` folder; pop), 107.7 WTF.
@@ -212,7 +213,7 @@ From docs/STORY.md:80-85.
 | Police | Dispatch sends squads by level (patrol, then SWAT, feds, army); arrest builds a bust meter | `systems/dispatch.ts`, `ai/tasks.ts:198-218` |
 | Bust | Nothing bought is ever taken [canon]; a 20% cash fine, and found guns (not blades) and found contraband are taken [design] | `systems/players.ts:226-244`, `items/losses.ts` |
 | Death | Drop 15% of cash and found things (for 600 s, marked on the map); bought gear stays; $300 at the hospital | `items/losses.ts`, `combat/damage.ts:48-70` |
-| Hardcore modes | One Life: death is final, nothing carries over. Jail Time: a sentence of 1-14 game days in a cell | `shared/hardcore.ts`, `server/fate.ts`, `systems/jail.ts` |
+| Hardcore modes | One Life: death is final, nothing carries over. Jail Time: a sentence of 1-14 game days in a cell at the county jail, or from 5 days at Coldwater State Prison in the east country (#458) | `shared/hardcore.ts`, `server/fate.ts`, `systems/jail.ts` |
 | Start a character over | From the Characters screen, the player's own choice: name, look, voice and rules stay; everything earned and bought goes in every game, places back on the market, no refund; refused when dead under One Life or serving time. Each game clears up when it opens or they join it (#338) | `server/startOver.ts`, `Room.clearStartedOver`, docs/RESET-CHARACTER.md |
 | Courthouse | A staffed walk-in place only; court dates for Jail Time characters only, fines that must be paid, and parole are [canon, not built] (PLAN "Decided with the user" 2026-12-04); the rest of that entry is [design] | `bh/civicPlans.ts:19`, PLAN "Town square and courthouse" |
 | Room modes | Free roam, Frag race, Tag, Money race | `server/rounds.ts` |
@@ -226,7 +227,7 @@ From docs/STORY.md:80-85.
 | Inventory | A Tarkov-style grid: pockets, rig and backpack; guns live in the grid, space not weight [canon] | `items/inventory.ts`, `shared/gearGrid.ts`, docs/INVENTORY.md |
 | Stashes, trunks, build | A stash grid per owned place, trunks by VIN, items placed in your rooms | `items/stashes.ts`, `trunks.ts`, `placements.ts` |
 | Phone | Contacts, Messages, Voicemail, Bank, Cars, Insurance, Bag, Sellow, Orders, Keypad, Snotify | `client/hud/phone.ts:30-47`, `missions/cell.ts` |
-| Map, radar and finding players | The big map is north-up; the radar turns with you by default (a vehicle's heading, or on foot the way you move, never your aim; a setting holds it north-up). Picking another player on the map sets a waypoint that follows them until cleared or they leave. At eye level every player has a marker over their head, pinned to the screen edge when out of view (#347, #348) | `client/hud/minimap.ts`, `game/radarSettings.ts`, `game/waypoint.ts`, `hud/mapPlayers.ts`, `hud/playerMarkers.ts` |
+| Map, radar and finding players | The big map is north-up; the radar turns with you by default (a vehicle's heading, or on foot the way you move, never your aim; a setting holds it north-up; in the top-down view it is always north-up, #447). Picking another player on the map sets a waypoint that follows them until cleared or they leave. At eye level every player has a marker over their head, pinned to the screen edge when out of view (#347, #348) | `client/hud/minimap.ts`, `game/radarSettings.ts`, `game/waypoint.ts`, `hud/mapPlayers.ts`, `hud/playerMarkers.ts` |
 | NPC AI | Behaviors pick tasks; lane driving and A* routing; sidewalks and commutes | `server/game/ai/` (`behaviours.ts`, `tasks.ts`, `driving.ts`, `route.ts`) |
 | Feelings | Each resident feels -100 to 100 about each player, remembers hurts and kin killed, hates at -50 | `server/game/feelings.ts`, `kinship.ts` |
 | Talk to anyone | Face anyone on foot and talk: they stop and answer as their archetype's talker, greeting by how they feel about you; a meet card shows name, job, feeling and work status; they remember meeting you, and someone you scared stays wary; wanted or armed, they run; gang riders offer work [design; slice 1 built, slice 2 in PLAN] | `systems/faceTalk.ts`, `systems/meet.ts`, `client/game/faceTalk.ts`, `hud/meetCard.ts`, `packs/chatter.ts` |
@@ -248,7 +249,10 @@ never compared by name. That is CLAUDE.md's rule.
 ## 8. Standing decisions (the rules every session follows)
 | Rule | Status | Where stated |
 |---|---|---|
-| A live world: anyone working anywhere is a census resident with a profession, shown as "Name · Title" and paid by payroll; no anonymous workers | canon (the "living city" ask, M, 2026-12-02); written as a team rule | docs/TEAM.md standing rules; PLAN M |
+| A live world: anyone working anywhere is a census resident with a profession, shown as "Name · Title" and paid by payroll; no anonymous workers | canon (the "living city" ask, M, 2026-12-02); written as a team rule | docs/TEAM.md standing rules; PLAN-DONE M |
+| Bayhaven only: new work and tests target Bayhaven; other universes only have to compile | canon (the user, 2026-12-06) | CLAUDE.md, TEAM, SPRINT |
+| Buildings are generated by the city builder, with insides from the interior system; Blender models are for props | canon (the user, 2026-12-06) | CLAUDE.md, TEAM, docs/ARTIST-3.md |
+| Kids can never be hurt or targeted by anything | canon (the user) | docs/SANTA.md, SPRINT queue 24 |
 | Bought is owned: death, a bust, rejoining or a reset never takes a purchase; One Life is the only exception | canon (the user's rule, 2026-12-03; the One Life exception 2026-12-04) | `items/losses.ts:1-4`, docs/INVENTORY.md, PLAN "Game mode" |
 | GTA2 feel; borrow mechanics, never copy a named game's look or content | canon in spirit; written as a team rule | TEAM, ART section 9, GTA-GAPS |
 | American English in all text; old British identifiers stay | rule | CLAUDE.md |
@@ -257,13 +261,13 @@ never compared by name. That is CLAUDE.md's rule.
 | No synthesized sounds: only real recordings, mixed quiet | rule | TEAM, FRONTEND |
 | Police sweeps of the homeless camps: neither ruled in nor out | idea on the backlog, not a rule either way (the user thinks they could be interesting, 2026-12-04) | PLAN O "Police sweeps of the homeless camps"; camps entry |
 | The user's new ideas go to the roadmap (PLAN O) unless the user says now | canon (the user is product owner) | docs/SPRINT.md intro and retro |
-| No highways in the city | canon | PLAN J |
+| No highways in the city | canon | PLAN-DONE J |
 | Mobile plays on a phone with no on-screen gamepad, and desktop doesn't change | canon | PLAN G |
 | Downloads only with the user's OK, from the maker's own site | rule | TEAM |
-| No save migrations before release: bump SAVE_VERSION, and a reset refunds bought places | rule | TEAM |
+| No save migrations in early access: a change that breaks saved worlds bumps SAVE_VERSION and the worlds are wiped (no append-only contortions); characters and bought gear always carry over; a reset refunds bought places | rule (the user, 2026-12-06) | CLAUDE.md, TEAM |
 | Docs paraphrase the user and never quote them (the repo is going open source) | rule | TEAM |
 | Never delete, move or rename files the user dropped in | rule | TEAM |
-| Merges to staging only by the integrator; merges to main when the coordinator sends MILESTONE | rule | TEAM |
+| Merges to staging only by the integrator (builders merge staging once, then send READY); main follows every green staging push, pushed by the coordinator on the integrator's GREEN | rule | TEAM |
 | Each mission's spec is agreed with the user before it's written | rule | docs/MISSIONS.md |
 
 The user's own decisions by feature are where a doc says "Decided with the user", "Decided by the
@@ -274,7 +278,7 @@ the user's. Everything else in an entry is the session's design, approved plan o
 builder has no decisions yet; it is being designed with the user.
 
 ## 9. Where the work stands
-- **Done milestones** (PLAN): A payphones, B bank, C cell phone, gas, D businesses, E Tag,
+- **Done milestones** (docs/PLAN-DONE.md): A payphones, B bank, C cell phone, gas, D businesses, E Tag,
   F interiors, robberies, H1 voiced calls, monster truck, K trains, casino, G mobile, M living city,
   N inventory, R1 grow placement.
 - **Open**: I aircraft for players; L3-L5 Bonnie & Clyde; P, the AAA pass; Q, the story and
@@ -283,7 +287,10 @@ builder has no decisions yet; it is being designed with the user.
   Swiftbox automation, countryside and farm sim, Life mode, fishing, ships, night sky, homeless
   camps (built), airport slices, street sex workers, square and courthouse, city builder (not assigned until
   the user says go), commuters.
-- **This sprint**: docs/SPRINT.md (the coordinator keeps it current).
+- **This sprint**: docs/SPRINT.md (the coordinator keeps it current). On main as of 2026-12-06,
+  up to #459: Coldwater State Prison (#458), Holiday FM (#455, #459), trailer homes (#453), weather
+  grip (#452), first person at the wheel (#454). Kids, the Children's Home and snow plows are in the
+  integrator's batch.
 - **Performance**: docs/PERF-BASELINE.md (the Performance role).
 - **How to play and test**: docs/PLAYTEST.md.
 

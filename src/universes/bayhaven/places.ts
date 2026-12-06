@@ -29,6 +29,12 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'bank', outing: 'errand', counterHours: 'day', name: 'Harbor Trust Bank', verb: 'bank', zones: ['downtown', 'midtown', 'commercial'], count: 3, sign: '#1e5a46', signText: 'BANK', atm: true, interior: 'bank',
     onSquare: 'small' },
   { id: 'casino', outing: 'leisure', counterHours: 'continuous', name: 'Golden Anchor Casino', verb: 'casino', zones: ['downtown', 'midtown', 'commercial'], count: 1, sign: '#c9a227', signText: 'CASINO', atm: true, interior: 'casino' },
+  // Public works: the city's yard in the industrial district. Its trucks plow the streets once the
+  // snow's two inches deep on the main roads (main roads first, never the alleys), and sweep the
+  // main roads by day the rest of the year (systems/roadCrew.ts). Tune the fleet here. Placed late
+  // (its yard clears a lot of its building), so it moves nothing else in town.
+  { id: 'public_works', name: 'Bayhaven Public Works', verb: 'yard', mapLabel: 'Public works yard', zones: ['industrial'], count: 1, late: true, sign: '#e8731a', signText: 'PUBLIC WORKS',
+    jobs: 20, roadCrew: { plow: 'plow', sweeper: 'sweeper', count: 8, crew: ['road_crew'], speed: 8, deploy: 2, worth: 1, sweeps: 6, parked: 4 } },
   // Swiftbox: the city's everything-store. One fulfillment center out by an arterial in the
   // industrial district, two or three blocks long; its vans go round the houses delivering.
   { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', mapLabel: 'Fulfillment depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',
@@ -127,6 +133,18 @@ export const SERVICES: ServiceSpec[] = [
     late: true, near: 'verb:court', interior: 'bail_bonds', jobs: 2 },
   { id: 'lawyer', counterHours: 'day', name: 'Attorney at Law', names: ['Hale & Moreno, Attorneys', 'Kessler Law'], verb: 'lawyer', zones: [...CIVIC, 'residential'], count: 2, sign: '#3a2a4a', signText: 'ATTORNEYS',
     late: true, near: 'verb:court', interior: 'law_office', jobs: 3 },
+];
+
+/** Where the kids are (docs/SPRINT.md 24, server kidLife.ts): the schools, in class on school days
+ *  with recess out front, and the children's home, where a kid with nobody left goes to live. Their
+ *  own list, put at the very end of the universe's services (index.ts), so every place already in
+ *  town keeps its lot, spec and id. Until their own buildings arrive they stand in plain ones, with
+ *  a plain walk-in ground floor (classrooms laid out as offices, the Home as a home). */
+export const KIDS_PLACES: ServiceSpec[] = [
+  { id: 'school', name: 'Elementary School', names: ['Harbor View Elementary', 'Lincoln Elementary', 'Bayside Elementary'], verb: 'school',
+    zones: ['residential', 'suburbs', 'barrio', 'projects'], count: 3, sign: '#f2c14a', signText: 'ELEMENTARY SCHOOL', late: true, plainInside: 'office' },
+  { id: 'childrens_home', name: "Bayhaven Children's Home", verb: 'childrens_home', zones: ['residential', 'suburbs'], count: 1,
+    sign: '#f29ac0', signText: "CHILDREN'S HOME", late: true, plainInside: 'home' },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */

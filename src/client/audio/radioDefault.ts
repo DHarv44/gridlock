@@ -3,6 +3,7 @@
 // tuned yet; one somebody has keeps its station (the server's call, room.ts). Kept on this device;
 // the front end's Settings and the game menu's Audio tab list the same row.
 import { RADIO } from '../../shared/packs';
+import { onDial } from './radioDial';
 
 export const RADIO_DEFAULT_KEY = 'gridlock.radioDefault';
 const OFF = 'off';
@@ -30,10 +31,12 @@ export function resetRadioDefault(): void {
   try { localStorage.removeItem(RADIO_DEFAULT_KEY); } catch { /* private window */ }
 }
 
-/** The next choice (`d` 1) or the one before (-1): the car's own, each station, Off, and around. */
+/** The next choice (`d` 1) or the one before (-1): the car's own, each station on the dial this
+ *  month (radioDial.ts), Off, and around. */
 export function stepRadioDefault(d = 1): void {
-  const choices: (number | null)[] = [null, ...RADIO.map((_, i) => i), -1];
-  const next = choices[(choices.indexOf(radioDefault()) + d + choices.length) % choices.length];
+  const cur = radioDefault();
+  const choices: (number | null)[] = [null, ...RADIO.flatMap((s, i) => (onDial(s.id) || i === cur ? [i] : [])), -1];
+  const next = choices[(choices.indexOf(cur) + d + choices.length) % choices.length];
   try {
     if (next === null) localStorage.removeItem(RADIO_DEFAULT_KEY);
     else localStorage.setItem(RADIO_DEFAULT_KEY, next < 0 ? OFF : RADIO[next].id);

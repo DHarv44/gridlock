@@ -409,7 +409,8 @@ export class ResidentPool {
 
   private updateHousehold(r: Resident, parking: HouseholdParking): void {
     if (!r.job || r.job.role || !this.w.registry.owned('house:' + r.household)?.size) return;
-    if (r.deceased || r.walk || this.w.peds.has(this.active.get(r.id) ?? 0)) return;
+    // (Kept in at the hospital, ai/gurney.ts: they're let out by updateOccupant, not walked off.)
+    if (r.deceased || r.walk || r.ward !== undefined || this.w.peds.has(this.active.get(r.id) ?? 0)) return;
     const lot = scheduledLot(this.census, r, this.w.gameMinutes);
     if (r.occupiedLot === lot) {
       if (!r.pickupVin || this.w.registry.find(r.pickupVin)?.impoundBay === undefined) parking.releasePickup(r);

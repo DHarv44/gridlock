@@ -27,11 +27,13 @@ Open http://localhost:5228, create a game, then press **Esc → Invite friends**
 
 Room saves (who owns which property, business safes, the clock) live in `data/` (or
 `GRIDLOCK_DATA`). Characters live in the players' browsers. Both are tagged with their universe
-and only load where it matches.
+and only load where it matches. The game is in early access: an update that changes the city can
+start every room's world over (old room saves are wiped), but characters and the gear they bought
+always carry over.
 
 **Radio:** each vehicle's radio comes tuned to its own station; press Q or . (, for the previous
 station; controller: D-pad down on the Default layout) to cycle that vehicle's radio through Off and the stations
-(src/universes/bayhaven/radio.ts: music and talk stations from 92.7 The Gallows to 107.7 WTF). Stations are broadcasts on the server's
+(src/universes/bayhaven/radio.ts: music and talk stations from 89.3 Holiday FM to 107.7 WTF). Stations are broadcasts on the server's
 clock: every player on a station hears the same song at the same moment, and switching cars
 never restarts anything (you join whatever is on air). A station plays every audio file
 (.m4a, .mp3, .wav; lengths are read from the files) in its folder, with commercial breaks
@@ -40,6 +42,10 @@ after 1 to 3 songs, never the same spot twice in a row; a station with no commer
 back to back). Song titles and artists come from `content/radio/<station id>/tracks.json` (file
 name → `{ title, artist }`); a song without an entry shows its file name. The station folder is
 `content/radio/<station id>/` in the project. Folders are read live, so new songs just show up.
+Songs may also sit one subfolder down (Holiday FM keeps its songs in `content/radio/holliday/Christmas/`).
+A song can also play on a second station: an entry with `"from": "<station id>"` in that station's
+tracks.json borrows the file from the other folder (Kai Delaney's "Ho" plays on both Holiday FM and
+106.1 Neon FM that way).
 
 **Characters:** up to 5 per browser, kept in that browser's local storage: name, look, cash,
 cars, felony record, respect. You bring your character when you join; the server checks the
@@ -109,6 +115,7 @@ A jump/handbrake/climb, B sprint/descend, D-pad left/right weapons, D-pad down s
 Menu pause. Menus: D-pad or stick to move, A to choose, B to go back.
 
 The semi tows an articulated trailer: it swings wide on turns, can jackknife, and scrapes on walls.
+Trailers have weight, and backing one up swings it the opposite way to the steering.
 
 | Key | Action |
 | --- | --- |

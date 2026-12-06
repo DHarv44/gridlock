@@ -74,6 +74,9 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   door_open: { file: 'door_open', gain: 0.25, vary: 0.06, gap: 0.08 },
   door_shut: { file: 'door_shut', gain: 0.3, vary: 0.06, gap: 0.08 },
   door_rattle: { file: 'door_rattle', gain: 0.35, vary: 0.05, gap: 0.6 },
+  /** A kid going down by a parent's body, screaming (game/kidCries.ts): quiet, two recordings. */
+  kid_scream_a: { file: 'kid_scream_a', gain: 0.26, vary: 0.04, gap: 0.8 },
+  kid_scream_b: { file: 'kid_scream_b', gain: 0.26, vary: 0.04, gap: 0.8 },
 };
 /** Where the master, game and music volumes are saved (0–100) and their defaults; both settings
  *  menus set them (game/settingsRegistry.ts). Master turns the other two down together. */
@@ -92,6 +95,9 @@ export const saveVolume = (k: VolumeKind, p: number): void => safeSet(VOLUME[k].
 export const savedGameLevel = (): number => (savedVolume('game') / 100) * (savedVolume('master') / 100);
 
 const SIREN_GAIN = 0.3;
+/** A kid crying (game/kidCries.ts): kept quiet, under the street; three recordings (ASSETS.md). */
+const CRY_GAIN = 0.14;
+const CRIES = ['kid_cry_a', 'kid_cry_b', 'kid_cry_c'];
 /** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`). */
 const GUSH_GAIN = 0.3;
 /** Tires squealing in a slide: one loop that follows the hardest slide nearby (ASSETS.md `skid`). */
@@ -195,7 +201,7 @@ export class Sound {
       this.dull.type = 'lowpass';
       this.dull.frequency.value = 20000;
       this.master.connect(this.dull).connect(comp).connect(ctx.destination);
-      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'rim_grind', 'hydrant', ...Object.keys(ENGINES)]);
+      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'rim_grind', 'hydrant', ...CRIES, ...Object.keys(ENGINES)]);
       for (const name of names) this.load(name);
       this.buffers.set('glass', glassBuffer(ctx));
     } catch { this.ctx = null; }
@@ -363,6 +369,20 @@ export class Sound {
     if (!this.ctx || !this.master || !buf) return;
     this.gushLoop.set(this.ctx, this.master, buf, at && !this.muted ? GUSH_GAIN * this.falloff(at.x, at.y) : 0, 1, 0.25, 0.4);
   }
+
+  private cryLoops = [new LoopVoice(), new LoopVoice()];
+  /** Call every frame with the nearest crying kids, two at most (game/kidCries.ts): each a quiet loop
+   *  of a child crying, one of the three recordings by `v` (a kid's own). */
+  cries(at: { x: number; y: number; v: number }[]): void {
+    if (!this.ctx || !this.master) return;
+    this.cryLoops.forEach((loop, i) => {
+      const c = at[i], buf = this.buffers.get(CRIES[c ? c.v % CRIES.length : 0]);
+      if (buf) loop.set(this.ctx!, this.master!, buf, c && !this.muted ? CRY_GAIN * this.falloff(c.x, c.y) : 0, 1, 0.3, 0.8);
+    });
+  }
+
+  /** A kid going down by a parent's body: a scream (one of the two, by `v`). */
+  scream(v: number, x: number, y: number): void { this.play(v % 2 ? 'kid_scream_b' : 'kid_scream_a', x, y); }
 
   private beds = new Map<string, LoopVoice>();
   /** Call every frame with the background beds' gains (audio/ambience.ts): each fades slowly to

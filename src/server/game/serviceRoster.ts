@@ -33,9 +33,14 @@ export interface ServicePost {
   held?: boolean;
 }
 export interface Unit {
-  lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve' | 'rounds'; model: string; posts: ServicePost[];
+  lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve' | 'rounds' | 'roads'; model: string; posts: ServicePost[];
   beat: { x: number; y: number }[];
   waypoint: number;
+  /** A road crew truck (systems/roadCrew.ts): the street it's working, how far it's come down the
+   *  street it's on, and the streets swept so far this round. */
+  street?: number;
+  run?: { seg: number; m: number; x: number; y: number };
+  swept?: number;
   /** Rounds (a delivery van): each stop's doorstep, beside `beat`'s curbside points, and when the
    *  current delivery's done (while the courier's at the door). */
   doors?: { x: number; y: number }[];
@@ -128,6 +133,9 @@ export class ServiceRoster {
     for (const place of w.city.services) {
       const rounds = SERVICES[place.spec].rounds;
       for (let n = 0; rounds && n < rounds.count; n++) this.unit(place.lot, 'rounds', n, rounds.vehicle, rounds.crew);
+      // A public works yard's road crew: plows in a snowy season, sweepers otherwise.
+      const roads = SERVICES[place.spec].roadCrew;
+      for (let n = 0; roads && n < roads.count; n++) this.unit(place.lot, 'roads', n, roads.plow, roads.crew);
     }
     const regular = impound(w.city), heavy = heavyImpound(w.city), civilian = PEDS[pedWith('civilian')].id;
     if (regular) this.add(regular.lot, 'flatbed', 'Flatbed operator', civilian);
@@ -288,7 +296,9 @@ export class ServiceRoster {
   private unit(lot: number, kind: Unit['kind'], n: number, model: string, crew: string[]) {
     const posts = crew.slice(0, VEHICLES[vehicleIndex(model)].seats).map((arch, seat) => {
       const title = kind === 'patrol' ? PEDS[pedIndex(arch)].name + ' · patrol' : PEDS[pedIndex(arch)].name;
-      return this.add(lot, [kind, n, seat].join('/'), title, arch);
+      // A road crew's drivers are on call round the clock (a storm at night), so nobody's second
+      // job: someone working across town all day never makes the yard for the evening shift.
+      return this.add(lot, [kind, n, seat].join('/'), title, arch, kind !== 'roads');
     });
     this.units.push({ lot, kind, model, posts, beat: [], waypoint: 0 });
   }

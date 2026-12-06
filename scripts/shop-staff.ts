@@ -117,7 +117,8 @@ try {
   tick(Math.round((relief.job!.start + 10 - w.gameMinutes) * 30));
   assert.deepEqual(serving().map(p => p.resident), [relief]);
   assert.equal(living().find(p => p.resident === first)?.commute?.lot, home);
-  tick(30 * 240);
+  // Within four hours she's home (and may well go out again later on an errand, so stop on arrival).
+  for (let m = 0; m < 240 && first.occupiedLot !== home; m++) tick(30);
   assert.equal(first.occupiedLot, home, 'the outgoing clerk physically reaches home');
   const onDuty = serving()[0];
   onDuty.dead = true; relief.deceased = true; onDuty.deadT = 1;

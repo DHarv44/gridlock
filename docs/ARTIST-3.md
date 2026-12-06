@@ -111,10 +111,10 @@ helicopters. Start by diffing render/ before and after #406, to see what dropped
    - Follow docs/ART.md: built by script, no textures, flat colors and geometry, and lettering in
      American English with no real brands.
 
-**Not yours:** Worker C on this computer is fixing the first-person vehicle camera (it will match
-first person on foot), showing passengers fully, and hiding only your own head, for you. C is on
-`fixes/fp-driver-camera`, touching the camera and the local player's hiding only. You own the
-interior geometry. Merge origin/staging often, since you share seated.ts.
+**Not yours:** the first-person vehicle camera. Worker C fixed it on `fixes/fp-driver-camera`,
+now on staging and main (#454): it matches first person on foot, shows passengers fully and hides
+only your own head and body, for you. You own the interior geometry. Build on top of #454 in
+seated.ts and the camera code rather than changing them.
 
 **Handing over.** It's code, so open pull requests into staging, one per slice:
 1. The cabin parts and dashes for everyday cars.
@@ -184,7 +184,8 @@ Add new layouts to that system where the city has none:
 - the prison's cellblock (cells, the day-room aisle, the upper tier), admin (intake desk, visiting
   room, guard post) and mess hall (serving counter and kitchen), using the sizes in item 7 below
 
-New prop kinds go in the same lists the city uses, added at the END.
+New prop kinds go in the same lists the city uses, added at the END where that's natural (see the
+save rule under "Rules that aren't optional").
 
 **What stays a model:** props and small unique pieces. That's fences and gates (including the
 sliding prison gate leaf), corn, the scarecrow, junk piles and crushed cars, trailer homes, pens and
@@ -197,22 +198,21 @@ back on (a dev URL flag such as `?ruralModels` is fine). Generated is the defaul
 **Order:**
 1. The builder's new shapes plus the farms, since those are on staging now.
 2. The livestock auction and the packing plant.
-3. The prison, after Worker D's `feature/prison` reaches staging. D is finishing it with your models
-   now, so don't touch that branch.
+3. The prison. Worker D's `feature/prison` is on staging and main (#458), with your fence, gate,
+   booth, towers and yard props; the cell blocks and the mess still draw as boxes.
 4. **The Bayhaven Children's Home** (the user, 2026-12-06: "have the other machines worker add that to
    it's list of things to build"). This is the city's orphanage, from docs/SANTA.md. Worker A on this
-   computer is choosing its lot and footprint as part of kids (queue 24) and draws it as a plain
-   generic building until yours lands.
-   - **Where A put it** (feature/kids-in-city, moved 2026-12-06): lot 2044, "Bayhaven Children's
-     Home, Riverside". Residential, district 23. (It was lot 3118 in Delancey until the kids places
-     moved to the end of the services list.)
-   - **The door** faces north at (1019, 1117).
-   - **Sizes:** a 34.5 x 24.7 m lot, a 29.4 x 19.5 m building 11.6 m tall, axis-aligned.
-   - **Neighbors:** a park 128 m away, a hospital 345 m, Bayside and Harbor View elementaries
-     about 600 m.
-   - **The hook:** it's a service with verb `childrens_home`, in its own list at the very end of
-     the services, so no existing ids move.
-     Wait for feature/kids-in-city to reach staging before you build on it.
+   computer chose its lot and footprint as part of kids (queue 24), built and READY on
+   feature/kids-in-city. It draws as a plain generic building until yours lands.
+   - **Where it is (confirmed, on staging fb3fdeb2, #460):** lot 590, block 83, Brickfield,
+     "Bayhaven Children's Home". The door pad is at (488.7, 403.1), angle 1.6. (It was lot 2044 in
+     Riverside and lot 3118 in Delancey on the branch, before snow plows merged.)
+   - **Sizes:** a 26.4 x 19.9 m lot (x 475.4-501.9, y 408.7-428.6), a 22 x 15.6 m building about
+     10 m tall.
+   - **The hook:** it's a service with verb `childrens_home`. It's on staging now; build on it.
+   - **The choir** (queue 49): the Home's kids go caroling in December with candles, and lead the
+     player to the El Gordo mission later (docs/SANTA.md). Nothing for you to model yet beyond the
+     Home itself.
    Build it with the city builder like every other building:
    - **Outside:** a tired old brick building, two or three floors. The roof leaks: a tarp and buckets
      show from above. A "Swiftbox Futures" banner hangs over the door ("Tomorrow's valued family,
@@ -306,7 +306,10 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
 - **Your own glb set**: add a `rural` set to art/build.py (written to src/client/models/rural.glb,
   loaded in render/models.ts) so you don't conflict with the other artists' glbs. Touch shared
   files (build.py, models.ts, materials.py) as little as possible, and add new list entries at the
-  END of any list (inserting mid-list breaks saved games).
+  END of a list where you can.
+- **Saves (the user, 2026-12-06: early access):** don't bend a change to keep old saved worlds
+  working. If it breaks them, say so in your pull request; the integrator bumps SAVE_VERSION and the
+  worlds are wiped. Characters and bought gear always carry over.
 - Files stay under about 300 lines: split builders by kind.
 - Test muted: the game plays on the user's speakers.
 
@@ -393,11 +396,18 @@ Bounds are curb to curb, in the current build:
 ## Requests and answers
 (Newest first. Change requests on your pull requests and answers to your issues go here.)
 
+- **2026-12-06, late, status:** you're working again: the vehicle interiors overhaul first
+  (feature/vehicle-interiors), then the building conversion (feature/rural-buildings), then the
+  Children's Home, on lot 590 in Brickfield (confirmed once kids and snow plows merged, #460/#461). Received on staging and main: your prison buildings (art/prison-buildings) and the
+  livestock auction (art/livestock-auction). The prison landed as #458 and your trailer homes are
+  hooked into the trailer parks (#453): nothing more to do on either. Main and staging are at
+  534c61a7 (#459).
+
 - **2026-12-06, received:** your farm fences, corn and scarecrow (rural.glb, art/corn.py,
   art/farm_fence.py) landed on staging by direct push (cdf07a89) and are on main. The integrator
   reviewed the push: all fine. Your trailer homes still draw as boxes in the trailer parks: they need
-  a hook in the house renderer (render/cityMeshes.ts). That's a backlog item for a builder (PLAN.md
-  O quick wins), not yours: nothing to do on your side.
+  a hook in the house renderer (render/cityMeshes.ts). That's a backlog item for a builder, not
+  yours: nothing to do on your side. (Done since: #453.)
 
 - **2026-12-06, FREEZE (the user):** "no more tasking should go out to any agents. They should wrap
   up their features and then wait for further notice." Finish the item you're on, push it, then stop

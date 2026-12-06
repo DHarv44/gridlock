@@ -33,6 +33,7 @@ import { verbOf } from '../../shared/verbs';
 import { PlayerMarkers } from '../hud/playerMarkers';
 import { GRAVE_COLOR } from '../hud/graveIcon';
 import { burstHydrants } from './hydrants';
+import { KidCries } from './kidCries';
 import { ObjectiveBadge } from '../hud/objectiveBadge';
 import { cameraFacing, Compass } from '../hud/compass';
 import { type CompassMark, compassMarks, compassPins } from '../hud/compassMarks';
@@ -409,6 +410,7 @@ export class Game {
     const music = this.phone.snotify = new SnotifyApp(this.snotify);
     this.snotify.onChange = (s) => { this.phone.refresh(); if (s) this.radio.phoneSong(s.title, s.artist); };
     this.radio.onPick = (station) => conn.send({ t: 'radio', station, unlessTuned: true });
+    this.radio.onRetune = (station) => conn.send({ t: 'radio', station });
     this.radio.onPhone = (on) => { if (on) this.snotify.resume(music.lib.liked(this.snotify.songs)); else this.snotify.pause(); };
     // Snotify's Stations play live, like the car radio: in a car it retunes (for everybody in it).
     music.live = {
@@ -882,6 +884,8 @@ export class Game {
   private steering = new Steering();
   private throwAim: ThrowAim;
   private freeAim: FreeAim;
+  /** Kids crying and screaming nearby (game/kidCries.ts). */
+  private kidCries?: KidCries;
   /** Your own gun's climb at eye level, shot by shot (game/ownRecoil.ts). */
   private recoil = new OwnRecoil();
   private autoAim = makeAimAssist(this.store, () => this.you?.pid ?? 0, () => this.you?.w[this.you.wi]?.[0] ?? -1);
@@ -1144,6 +1148,7 @@ export class Game {
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
+    (this.kidCries ??= new KidCries(this.store, this.sound)).update(disp);
     this.hedges.update(dt, this.store, vr);
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
@@ -1351,6 +1356,7 @@ export class Game {
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
     this.radar.heading = this.radarHeading.of(own); // on foot, the way you're going, not your aim
+    this.radar.works = you.works;
     // Looking down on the city, the radar keeps north up like the view does (game/radarSettings.ts).
     this.radar.northUp = this.viewMode === 'top';
     this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor, this.bigMap.hidden);
@@ -1367,7 +1373,7 @@ export class Game {
       players: this.players.filter((p) => p.id !== this.myId).map((p) => ({ ...this.playerSpot(p), color: p.color, name: p.name, it: p.id === this.jobs.it })) });
     if (this.bigMap.isOpen) {
       this.bigMap.draw({ me: { x: disp.x, y: disp.y, angle: own.angle }, players: this.players, meId: this.myId, owned, owners: this.owners,
-        towTruck: you.towTruck, heavyTowTruck: you.heavyTowTruck, yardTractor: you.yardTractor, transit: you.transit, blips, waypoint: wp.point, marks, jobRoute: job.route, cards: this.cardMarks });
+        towTruck: you.towTruck, heavyTowTruck: you.heavyTowTruck, yardTractor: you.yardTractor, transit: you.transit, works: you.works, blips, waypoint: wp.point, marks, jobRoute: job.route, cards: this.cardMarks });
     }
   }
 
