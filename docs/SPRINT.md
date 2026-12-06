@@ -139,6 +139,13 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Pins only; no new places to visit. When one gets a real service later, its service pin replaces the reserve pin.
     - Check the big map, the minimap, the legend toggles and zoomed-out clusters.
     - Owner: whoever the user restarts; small.
+48. Ambulances and fire engines on the map (the user, 2026-12-06: "are all city utility vehicles showing up on the map?", then "Queue it").
+    - Today the maps show only the tow fleet (towing.ts recoveryMarker), buses and trains; snow plows and sweepers arrive with feature/snow-plows (protocol `works`, hud/worksMarks.ts).
+    - Station ambulances and fire engines (systems/stationFleet.ts) show as moving icons on the big map and the minimap, with a legend toggle each. Show them at the station and on calls alike, like the tow trucks.
+    - Build on the snow-plows `works` marker path once it lands, rather than a third way of sending vehicles to the maps.
+    - Police stay off the map (GTA2: no cop blips). Garbage trucks are plain traffic, not a city crew, so they're out of scope.
+    - Keep the snapshot small: a few units, positions rounded.
+    - Owner: whoever the user restarts, after snow plows merge; Worker B knows the works markers.
 
 ## Sprint 3 (started 2026-12-04)
 
