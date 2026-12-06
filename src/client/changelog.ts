@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 459, date: '2026-12-06', title: 'More holiday songs', items: [
+    'Two new songs on 89.3 Holiday FM: "El Gordo" by the Bayhaven Children\'s Home Choir and "Ho" by Kai Delaney.',
+    '"Ho" also plays on 106.1 Neon FM. Both are on Snotify and on jukeboxes too.',
+  ] },
   { id: 458, date: '2026-12-06', title: 'Coldwater State Prison', items: [
     'The state prison now stands out in the east country: a cellhouse behind a double fence with razor wire, a guarded gate and four towers, with a basketball court and weights in the yard.',
     'With Jail Time on, a sentence of five days or more is served there, in state blues. Shorter sentences are still served at the county jail.',
