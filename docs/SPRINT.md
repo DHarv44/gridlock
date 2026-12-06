@@ -80,20 +80,16 @@ Integrator 2, once Coordinator 2 confirms the user has tested them. The Integrat
 
 ### Waiting to merge
 
-The integrator's batch, tested together, not on staging yet:
-- Kids in the city (24, feature/kids-in-city, Worker A): census kids, the Bayhaven Children's Home,
-  three schools, and grief and crying reactions. PROTOCOL 81. The Home's lot is to be confirmed after
-  the merge, since snow plows may move it (last known: lot 2044, Riverside).
-- Snow plows (5, feature/snow-plows, Worker B): road crews, plows and sweepers, shown on the maps.
-- A SAVE_VERSION bump (from 17): old worlds are wiped; characters and bought gear carry over.
-- "Merry Christmas, Mister Devil" by the Bayhaven Children's Home Choir on Holiday FM.
-- New games start in the real-world month, on the 1st (46, fixes/start-real-month, Worker E).
+- Parallel checks (fixes/parallel-checks f8ac0b3d, Worker E): test-all runs 8 checks at once; 89/89 in 3.9 min.
 
-Right after the batch: "Silent Night" by Hoarfrost on Holiday FM and The Spa, and Holiday FM's logo
-font switched to Pirata One (the Mountains of Christmas font download is dropped).
+Merged to staging fb3fdeb2 (main follows on GREEN): #460 kids (Children's Home on lot 590,
+Brickfield; schools on lots 187, 3281 and 2423), #461 snow plows (yard on lot 687, Ironworks), #462
+Merry Christmas, Mister Devil, #463 new games start this month, #464 SAVE_VERSION 18 (worlds start
+over; characters keep everything), #465 Silent Night (Hoarfrost) and Holiday FM in Pirata One, #466
+holiday songs only in their month. PROTOCOL 81.
 
-Next ids after the batch: the integrator assigns them at merge (staging is at changelog #459,
-PROTOCOL 80, SAVE_VERSION 17).
+Testing (the user, 2026-12-06): the integrator runs only tsc, the build and the checks a merge
+touches, then pushes staging. GitHub's matrix run is the full sweep and the gate for main.
 
 ### Branches
 
