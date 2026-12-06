@@ -19,7 +19,7 @@ import { MARK_NAMES, MISSIONS, MODES } from './missions';
 import { STORY } from './story';
 import { BRIGHT, CIVIL, DULL, PAINT_SHOP, PALETTE, PALETTE_NAMES } from './palette';
 import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
-import { PROPERTIES, SERVICES } from './places';
+import { KIDS_PLACES, PROPERTIES, SERVICES } from './places';
 import { RANCHES } from './ranches';
 import { GLUE_WORKS } from './glueWorks';
 import { BARE_RIDES, HORSE_GOODS, SADDLERY, TACK } from './tack';
@@ -67,8 +67,10 @@ export const BAYHAVEN: Universe = {
   districts: DISTRICTS,
   // The ranches, the glue works, the feed & tack store and the junkyard last (ranches.ts,
   // glueWorks.ts, tack.ts, country.ts): placed late, after everything else in town.
-  // (The prison last: a late service, so adding it moved nothing else.)
-  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY, ...JUNKYARDS, ...PRISONS],
+  // (The prison next: a late service, so adding it moved nothing else.) The schools and the
+  // children's home after all of them (places.ts KIDS_PLACES), so nothing before them moves.
+  // New services go on the end: a place's index is its id, and saves hold ids.
+  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY, ...JUNKYARDS, ...PRISONS, ...KIDS_PLACES],
   properties: PROPERTIES,
   professions: [...PROFESSIONS, ...HARBOUR_PROFESSIONS],
   carsByMeans: CARS_BY_MEANS,

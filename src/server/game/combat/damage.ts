@@ -10,6 +10,7 @@ import type { HeldWeapon, Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
 import { roverWrecked } from '../systems/roverTrouble';
 import { crime } from '../systems/wanted';
+import { untouchable } from '../../../shared/kids';
 import { shotInDoors } from '../systems/cargoDoors';
 import { wearParts } from './parts';
 import type { World } from '../world';
@@ -22,7 +23,7 @@ const FIRE_ARMOR = 0.5;
 const BLAST_Z = 1;
 
 export function damagePed(w: World, v: Ped, amount: number, attackerId: number, opts: DamageOpts = {}): void {
-  if (v.dead || amount <= 0 || v.player?.god) return;
+  if (v.dead || amount <= 0 || v.player?.god || untouchable(v.spec)) return;
   const attacker = attackerId ? w.peds.get(attackerId) : undefined;
   // Friendly fire off (the host's setting): nothing one player does harms another.
   if (!w.settings.friendlyFire && v.player && attacker?.player && attacker !== v) return;
@@ -52,8 +53,8 @@ export function damagePed(w: World, v: Ped, amount: number, attackerId: number, 
 
 /** `byVehicle`: run down by the killer's vehicle (vehicular homicide rather than murder). */
 export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false): void {
-  // Dead (or down: systems/revive.ts) can't die again.
-  if (v.dead) return;
+  // Dead (or down: systems/revive.ts) can't die again. A kid never dies (shared/kids.ts).
+  if (v.dead || untouchable(v.spec)) return;
   // How a player died, for a One Life memorial (server/fate.ts), before the fire's put out.
   if (v.player?.hard) v.player.hard.diedOf = { cause: causeOf(w, v, killer, byVehicle), cash: v.player.cash };
   v.dead = true;
@@ -252,7 +253,7 @@ export function explode(w: World, x: number, y: number, radius: number, dmg: num
   const attacker = w.peds.get(attackerId);
   if (attacker?.player) crime(w, attacker, 'explosion', x, y);
   w.pedsNear(x, y, radius, (p) => {
-    if (p.dead || shielded(w, x, y, p.body.x, p.body.y)) return;
+    if (p.dead || untouchable(p.spec) || shielded(w, x, y, p.body.x, p.body.y)) return;
     const d = dist(x, y, p.body.x, p.body.y);
     const k = Math.pow(1 - d / radius, 0.7);
     const dx = (p.body.x - x) / (d || 1), dy = (p.body.y - y) / (d || 1);

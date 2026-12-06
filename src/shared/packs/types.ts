@@ -459,6 +459,9 @@ export interface PedArchetype {
   /** A child (docs/SPRINT.md item 24): drawn with children's hair, and never shown down, hurt or
    *  dead: kids can never be hurt or targeted. */
   child?: boolean;
+  /** A child's clothes, for when they're worn (server kids/kidLife.ts): everyday `play`, `summer`
+   *  vacation, `school` days, and `care`: a kid who lives at the children's home. */
+  kidWear?: 'play' | 'summer' | 'school' | 'care';
   /** Always this (a stripper: female): their name, the resident who works the post, their hair.
    *  Unset: either. */
   gender?: 'male' | 'female';
@@ -781,6 +784,9 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
   /** Civic offices, on a town square where there's one (ServiceSpec.onSquare): a courthouse, city
    *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
   | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer'
+  /** Where the town's kids are (server kidLife.ts): a school, in class on school days with recess
+   *  out front, and a children's home, where kids with nobody left live. */
+  | 'school' | 'childrens_home'
   /** A junkyard out in the country: rows of wrecks behind a chain fence (world/junkyard.ts). */
   | 'junkyard';
 
@@ -914,7 +920,11 @@ export interface ServiceSpec {
   saddlery?: { tack: string[]; goods: string[] };
   atm?: boolean;              // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
-  shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
+  /** No interior of its own yet: the plain building on its lot keeps a walk-in ground floor of this
+   *  generic kind, in the slot it had before the place took the lot (world/buildingUse.ts), so the
+   *  interiors after it keep their indexes in old saves. */
+  plainInside?: 'home' | 'flats' | 'office' | 'workshop';
+  shelves?: ShelfGoods;        // what its shelves hold (default: the layout's)
   robbery?: RobberySpec;        // the counter can be held up
   /** Fills a run of whole blocks (the streets between them closed): `blocks` in a row, or one
    *  fewer where that many don't fit (world/campus.ts). `fleet`: a van lot this wide (m) beside

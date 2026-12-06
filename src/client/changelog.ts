@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 460, date: '2026-12-06', title: 'Kids in town', items: [
+    'Kids are out around town by day: out front of the schools at recess, playing in front of home and in the parks after school, on weekends and all summer, and out walking with their mom or dad.',
+    'Bayhaven has three elementary schools and the Bayhaven Children\'s Home, all on the map.',
+    'Nothing can hurt a kid. Shots go right past them, cars brush them aside, and blasts, fists and fire never touch them. Nobody can go after them.',
+    'Violence scares them: a kid who sees someone killed starts crying and runs to their parent, or inside if there\'s no parent around.',
+    'A kid whose parent is killed falls down beside the body, kicking and screaming. Once the body is taken away they go home, or to the Children\'s Home if there\'s nobody left.',
+  ] },
   { id: 459, date: '2026-12-06', title: 'More holiday songs', items: [
     'Two new songs on 89.3 Holiday FM: "El Gordo" by the Bayhaven Children\'s Home Choir and "Ho" by Kai Delaney.',
     '"Ho" also plays on 106.1 Neon FM. Both are on Snotify and on jukeboxes too.',

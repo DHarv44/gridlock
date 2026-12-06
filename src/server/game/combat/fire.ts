@@ -15,6 +15,7 @@ import { EYE, hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../../sha
 import { hasMuzzle, muzzleAt } from '../../../shared/sim/gunHold';
 import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
 import { onNoise } from '../ai/reactions';
+import { untouchable } from '../../../shared/kids';
 import type { Ped, Vehicle } from '../entities';
 import { crime } from '../systems/wanted';
 import type { World } from '../world';
@@ -232,7 +233,8 @@ function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: num
   let hitPed: Ped | null = null, hitVeh: Vehicle | null = null;
   const mx = x0 + dx / 2, my = y0 + dy / 2, rr = Math.hypot(dx, dy) / 2 + 2;
   w.pedHash.query(mx, my, rr, (o) => {
-    if (o === p || o.dead) return;
+    // (A kid isn't hit: the shot goes on past them, shared/kids.ts.)
+    if (o === p || o.dead || untouchable(o.spec)) return;
     const down = o.down > 0, r = down ? 0.3 : 0.45, b = o.body;
     const foot = ray ? ground(b.x, b.y) + b.alt : 0;
     const ht = ray ? hitCylinder(x0, y0, z0, dx, dy, dz, b.x, b.y, r, foot, foot + pedTop(down))
@@ -284,7 +286,7 @@ function flame(w: World, p: Ped, x0: number, y0: number, aim: number, spec: Weap
   const range = spec.range;
   w.emit(FX.Shot, r2(x0), r2(y0), r2(x0 + Math.cos(aim) * range), r2(y0 + Math.sin(aim) * range), wIndex, HIT.none, p.id);
   w.pedsNear(x0, y0, range, (o) => {
-    if (o === p || o.dead) return;
+    if (o === p || o.dead || untouchable(o.spec)) return;
     const ang = Math.atan2(o.body.y - y0, o.body.x - x0);
     if (Math.abs(angleDiff(aim, ang)) > spec.spread * 1.4) return;
     o.burning = Math.max(o.burning, 3.5);

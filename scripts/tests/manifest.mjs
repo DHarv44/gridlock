@@ -143,6 +143,8 @@ export const CHECKS = [
   { script: 'family-names', via: 'redrock', covers: ['src/server/game/familyNames.ts', 'src/shared/packs/characters.ts'] },
   { script: 'bums', covers: CAMPS },
   { script: 'camps', covers: [...CAMPS, 'src/shared/world/railgen.ts'] },
+  { script: 'kids', covers: ['src/server/game/kids/**', 'src/shared/kids.ts', 'src/server/game/combat/**', 'src/server/game/systems/{projectiles,trailers}.ts',
+    'src/server/game/{lifeEvents,housing}.ts', 'src/shared/verbs.ts', 'src/universes/bayhaven/{peds,places}.ts'] },
   // Parked (PLAN O "Failing checks"): out of every run until fixed.
   { script: 'service-shifts', covers: POLICE, skip: 'runs its handoff only in Bayhaven; parked' },
   { script: 'shop-staff', via: 'redrock', covers: ['src/server/game/shopStaff.ts'], skip: 'expects 394 shop staff; the western no longer matches' },

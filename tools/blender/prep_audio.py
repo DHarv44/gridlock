@@ -91,14 +91,23 @@ JOBS = {
     # Hedges: a short rustle of leaves on foot, and the crash of a car through one.
     "rustle": {"src": "rustle", "mode": "first", "max": 1.2},
     "hedge_break": {"src": "hedge_break", "mode": "first", "max": 1.2},
+    # Kids (docs/SPRINT.md 24): sobbing loops, the steadiest stretch of each crying child, and a
+    # scream each, the first one in the recording. Played quietly (audio/sound.ts).
+    "kid_cry_a": {"src": "kid_cry_a", "mode": "loop", "max": 3.5},
+    "kid_cry_b": {"src": "kid_cry_b", "mode": "loop", "max": 4.0},
+    "kid_cry_c": {"src": "kid_cry_c", "mode": "loop", "max": 4.0},
+    "kid_scream_a": {"src": "kid_scream_a", "mode": "first", "max": 2.5},
+    "kid_scream_b": {"src": "kid_scream_b", "mode": "first", "max": 2.0},
 }
 BED_FADE = 3.0
 BED_KBPS = 64000
 
 
 def load(key):
-    name = next(f for f in os.listdir(SRC) if f.startswith(key + "_") and f.endswith(".ogg"))
-    s = aud.Sound(os.path.join(SRC, name)).resample(RATE, True)
+    # (A batch fetched elsewhere, e.g. MP3 previews decoded to WAV first: GL_SFX_SRC names its folder.)
+    src = os.environ.get("GL_SFX_SRC", SRC)
+    name = next(f for f in os.listdir(src) if f.startswith(key + "_") and f.endswith((".ogg", ".wav")))
+    s = aud.Sound(os.path.join(src, name)).resample(RATE, True)
     d = s.data().astype(np.float64)
     return d.mean(axis=1, keepdims=True)
 

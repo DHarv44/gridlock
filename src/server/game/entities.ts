@@ -163,6 +163,10 @@ export interface Ped {
   /** A paramedic wheeling the gurney (ai/gurney.ts); on the patient, the paramedic wheeling them on it. */
   wheeling?: boolean;
   onGurney?: number;
+  /** A kid crying (heard by everyone near), and one down beside a parent's body, kicking and
+   *  screaming (kids/kidMinds.ts; PF.cry, PF.grief). */
+  crying?: boolean;
+  grieving?: boolean;
   swimT: number;
   jumpT: number;            // seconds left in a move off the ground (cars pass under: contacts.ts)
   /** A jump, climb, vault, hood slide or drop under way (shared/sim/parkour.ts; systems/parkour.ts). */

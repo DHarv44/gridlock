@@ -129,6 +129,18 @@ export const SERVICES: ServiceSpec[] = [
     late: true, near: 'verb:court', interior: 'law_office', jobs: 3 },
 ];
 
+/** Where the kids are (docs/SPRINT.md 24, server kidLife.ts): the schools, in class on school days
+ *  with recess out front, and the children's home, where a kid with nobody left goes to live. Their
+ *  own list, put at the very end of the universe's services (index.ts), so every place already in
+ *  town keeps its lot, spec and id. Until their own buildings arrive they stand in plain ones, with
+ *  a plain walk-in ground floor (classrooms laid out as offices, the Home as a home). */
+export const KIDS_PLACES: ServiceSpec[] = [
+  { id: 'school', name: 'Elementary School', names: ['Harbor View Elementary', 'Lincoln Elementary', 'Bayside Elementary'], verb: 'school',
+    zones: ['residential', 'suburbs', 'barrio', 'projects'], count: 3, sign: '#f2c14a', signText: 'ELEMENTARY SCHOOL', late: true, plainInside: 'office' },
+  { id: 'childrens_home', name: "Bayhaven Children's Home", verb: 'childrens_home', zones: ['residential', 'suburbs'], count: 1,
+    sign: '#f29ac0', signText: "CHILDREN'S HOME", late: true, plainInside: 'home' },
+];
+
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
 const STRIP_ICON = { color: '#ff5fa8', glyph: '♥', label: 'Strip club', group: 'clubs' as const };
 const CLUB_MUSIC = ['eagle', 'bayhaven', 'wtf'];

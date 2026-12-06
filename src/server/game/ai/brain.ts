@@ -22,6 +22,7 @@ import { arrest } from './arrest';
 import { callCustomers, treat } from './treats';
 import { pee } from './relief';
 import { aiNow } from '../determinism';
+import { untouchable } from '../../../shared/kids';
 
 /** Benchmark hook around perception and task execution for a walker starting in wander. */
 export type TraceWalk = (p: Ped, start: number, end: number) => void;
@@ -114,6 +115,10 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
 function footTask(w: World, p: Ped, dt: number): void {
   const ai = p.ai!;
   let done = false;
+  // The fixed rule (shared/kids.ts): a kid goes for nobody, and nobody goes for a kid.
+  if ((ai.task === 'attack' || ai.task === 'arrest') && (untouchable(p.spec) || untouchable(w.peds.get(ai.target)?.spec))) {
+    setTask(p, 'wander');
+  }
   p.trigger = ai.task === 'attack' ? p.trigger : false;
   switch (ai.task) {
     case 'wander':

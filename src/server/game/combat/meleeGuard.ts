@@ -9,6 +9,7 @@ import { WEAPONS } from '../../../shared/packs';
 import { DODGE, MOVE } from '../../../shared/sim/parkour';
 import type { Ped } from '../entities';
 import type { World } from '../world';
+import { untouchable } from '../../../shared/kids';
 
 /** A melee weapon (fists too) in hand. */
 export function holdsMelee(p: Ped): boolean {
@@ -43,7 +44,7 @@ export function softLock(w: World, p: Ped, aim: number, reach: number): number {
   let best = aim, score = Infinity;
   const far = reach + GUARD.lockExtra;
   w.pedsNear(p.body.x, p.body.y, far, (o) => {
-    if (o === p || o.dead || o.down > 0 || o.vehicle || Math.abs(o.body.alt - p.body.alt) > 1.2) return;
+    if (o === p || o.dead || o.down > 0 || o.vehicle || untouchable(o.spec) || Math.abs(o.body.alt - p.body.alt) > 1.2) return;
     const dx = o.body.x - p.body.x, dy = o.body.y - p.body.y, d = Math.hypot(dx, dy);
     if (d > far || d < 0.05) return;
     const a = Math.atan2(dy, dx), off = Math.abs(angleDiff(aim, a));

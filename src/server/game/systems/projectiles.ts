@@ -7,6 +7,7 @@ import { rayVehicle } from '../combat/fire';
 import type { Projectile } from '../entities';
 import type { World } from '../world';
 import { stepLob } from '../../../shared/sim/lob';
+import { untouchable } from '../../../shared/kids';
 
 export function updateProjectiles(w: World, dt: number): void {
   for (const pr of w.projectiles.values()) {
@@ -50,7 +51,7 @@ function contact(w: World, pr: Projectile): boolean {
     return hit;
   }
   let hit = false;
-  w.pedsNear(pr.x, pr.y, 0.8, (o) => { if (o.id !== pr.owner && !o.dead) hit = true; });
+  w.pedsNear(pr.x, pr.y, 0.8, (o) => { if (o.id !== pr.owner && !o.dead && !untouchable(o.spec)) hit = true; });
   if (hit) return true;
   const ownVeh = w.peds.get(pr.owner)?.vehicle ?? 0;
   w.vehiclesNear(pr.x, pr.y, 8, (v) => {
@@ -89,7 +90,7 @@ export function updateFires(w: World, dt: number): void {
     if (f.life <= 0) { w.fires.delete(f.id); continue; }
     if (!pulse) continue;
     w.pedsNear(f.x, f.y, f.r + 0.4, (p) => {
-      if (p.dead || scorched.has(p.id)) return;
+      if (p.dead || scorched.has(p.id) || untouchable(p.spec)) return;
       scorched.add(p.id);
       p.burning = Math.max(p.burning, 3);
       damagePed(w, p, FIRE_HIT, f.owner, { fire: true });
@@ -102,6 +103,7 @@ export function updateFires(w: World, dt: number): void {
   // Burning peds.
   for (const p of w.peds.values()) {
     if (p.burning <= 0 || p.dead) continue;
+    if (untouchable(p.spec)) { p.burning = 0; continue; }
     p.burning -= dt;
     if (p.vehicle) { p.burning = 0; continue; }
     if (w.map.isWater(p.body.x, p.body.y)) { p.burning = 0; continue; }
