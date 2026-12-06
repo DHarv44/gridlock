@@ -19,6 +19,19 @@ const HIDE_PAST = 30;
 /** A point on the sidewalk ring of a block, plus the outward-facing angle at that point (never along
  *  a back alley, which has no sidewalk: world/alleys.ts). */
 export function sidewalkPoint(w: World, b: Block): Spot {
+  // Out on the street side of anything solid (a yard's hedge along the lot line can run outside
+  // the ring), if a few tries find it.
+  const walledOff = (s: Spot) => {
+    const { seg, t } = w.map.nearestSegment(s.x, s.y);
+    const rx = seg.axis === 'h' ? seg.x0 + t : seg.x0, ry = seg.axis === 'h' ? seg.y0 : seg.y0 + t;
+    return w.statics.resolveCircle({ x: s.x, y: s.y }, 0.4) || !!w.statics.raycast(s.x, s.y, rx, ry, 1);
+  };
+  let spot = ringPoint(w, b);
+  for (let k = 0; k < 3 && walledOff(spot); k++) spot = ringPoint(w, b);
+  return spot;
+}
+
+function ringPoint(w: World, b: Block): Spot {
   const r = b.rect, i = 1.5;
   const alleys = alleySides(w.city, b);
   let side = Math.floor(w.rng.next() * 4);

@@ -9,6 +9,11 @@ export const CHANGELOG: ChangeEntry[] = [
     'Your starting pistol and its 60 rounds come once, with a new character. Rejoining a game no longer hands out another pistol or more ammo.',
     'Whatever you had when you left is what you have when you come back: rounds you fired stay fired, a gun you stashed stays in the stash and one you sold stays sold.',
   ] },
+  { id: 451, date: '2026-12-06', title: 'Ambulances find you', items: [
+    'An ambulance no longer turns off a riverside street into a block and gets stuck there.',
+    'Someone down on a sidewalk behind a hedge gets an ambulance stopping right beside them, not one racing past.',
+    'People out on the street no longer appear in yards behind hedges.',
+  ] },
   { id: 450, date: '2026-12-06', title: 'Jackknifed', items: [
     'Folding a trailer up against its truck now says "Jackknifed." in American spelling.',
   ] },

@@ -443,7 +443,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Job titles don't match workplaces** (tester, 2026-12-04, pre-existing): for example a butcher at
   Northgate Threads (a clothes shop) and a social worker at a restaurant.
 - (done) **A fresh join had a Pistol at 0/0** (tester, 2026-12-04, seen on the camps branch, not caused by
-  it): not reproduced on staging; scripts/starter-kit.ts checks a new character and a new guest join with the pistol loaded (60 rounds).
+  it): not reproduced on staging; scripts/starter-kit.ts checks a new character and a new guest join
+  with the pistol loaded (60 rounds).
 - **Fire looks flat at eye level** (the artist, 2026-12-04): the particle layer (render/particles.ts)
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
@@ -844,13 +845,14 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
   "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
   keydown and blur. Check input.isConnected before remove().
-- (done) **Rejoining hands out the starter kit again** (tester, 2026-12-04, pre-existing; confirmed again on
+- (done) **Rejoining hands out the starter kit again** (checked out 2026-12-06: fixes/rejoin-starter-kit, Worker F.
+  Tester, 2026-12-04, pre-existing; confirmed again on
   the safety-net branch: every join adds 60 pistol rounds, 645 → 705 → 765 → 825, and the save keeps
   them; equipStart runs on every join (room.ts:370); sprint 2,
   high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
   keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
-  profiles or to players with no sidearm. (Done on fixes/rejoin-starter-kit: room.ts join gives the kit only when no gear is saved
-  for the character or guest, else arms them from their gear; scripts/starter-kit.ts checks three rejoins.)
+  profiles or to players with no sidearm. Done: room.ts join gives the kit only when no gear is saved for
+  the character or guest, else arms them from their gear; scripts/starter-kit.ts checks three rejoins.
 - **Renting polish** (tester, 2026-12-04): you can't find your own home (homeDoor falls back to a road
   node 4–6 buildings share; a map marker or a real door per lot); the building inspector shows a
   rented unit as "No current residents"; Move out has no confirmation; a small lobby leaves almost no
@@ -920,7 +922,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
       escape search (driving.ts clearTowRoad) wipes the route. Bisected to e365f17 (handbrake
       turn rate and scrub retuned); the wheel-lift rig needs retuning to the new handbrake.
       Now its own backlog item, "Heavy tow maneuvering since the handbrake change" (end of this
-      section); the check's test-setup fixes are on fixes/towing-checks.
+      section); the check's test-setup fixes landed with fixes/towing-checks.
     - scripts/tow-yards.ts:232: a returning wrecker waits forever behind an occupied bus held in the
       middle of a junction. Now its own backlog item, "Tow trucks stuck at a held junction" (end of
       this section). (npc-tow is fixed and back in every run since fixes/towing-checks.)
@@ -956,8 +958,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
       on their own. None stand parked at the ranches, because the yard pad is where bought horses
       are delivered (shared/world/ranch.ts).
     - Only your own registered horse can be loaded, so a stolen horse can't be trailered to the glue works.
-    - A trailer only jackknifes while reversing (server/game/systems/trailers.ts). A crash at speed
-      doesn't fold it. (Part of trailer physics, SPRINT queue 31.)
+    - (done #439) A trailer used to jackknife only while reversing. With trailer physics, hard
+      braking in a bend on a wet or snowy road jackknifes the rig too (shared/sim/trailerBody.ts).
     - If a trailer is destroyed with horses in it, they reappear where they were loaded, unhurt.
     - In-game, only seen spawned by cheat: horse_rig AI traffic, the gooseneck's turning, and
       unloading on the client.
@@ -1880,7 +1882,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Heavy tow maneuvering since the handbrake change** (the user, 2026-12-06; backlog, unassigned;
   several hours). The wheel-lift rig hasn't driven right since the handbrake retune (e365f17), so
   scripts/heavy-tow.ts stays parked (`skip` in scripts/tests/manifest.mjs) until this is fixed. The
-  check's test-setup fixes are on fixes/towing-checks. Two bugs:
+  check's test-setup fixes are on staging (fixes/towing-checks). Two bugs:
   - "Inside of turn": the front of the towed bus swings into a car queued on the cross street. The
     movement block holds the rig there, and it sits at full throttle for good, because its stuck
     recovery never notices that it isn't moving.
