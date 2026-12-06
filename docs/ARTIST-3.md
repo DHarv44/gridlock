@@ -13,6 +13,66 @@ brief. Written by the coordinator on 2026-12-06. The user, the product owner, ch
    If the user has set up the workbench MCP on your computer, `blender_run` does the same live.
 4. Run the game with `npm run dev` and look at your models in it, muted.
 
+## NEW, do this next: generate the buildings, like the city's (the user, 2026-12-06 late)
+
+The user decided that buildings should be made the way the city's buildings are, not as models.
+You're the one doing the conversion. Their words: "have that same artist make that conversion.
+don't trash the models though we might use that later". Also from the user: Bayhaven only. Don't
+make or fix anything for Redrock or the other universes. They only need to keep compiling.
+
+**Why.** City buildings are generated from the lot they stand on (render/cityMeshes.ts masses,
+buildingDetail.ts) and painted by the shared shader (buildingMaterial.ts, buildingFinish.ts). That
+gives each building these for free:
+- snow on roofs (seasonLook withSnow)
+- lit windows at night
+- fading when the player is behind them (playerFade)
+- picking and entering (buildingPicking.ts)
+- generated interiors (interiors.ts, interiorKit.ts, interiorDressing.ts, world/genericInteriors.ts)
+- graffiti spots
+- a fit to any footprint
+- no download size
+
+The rural set's buildings are glb models placed at the middle of their footprints (render/farmView.ts
+through the industrialKit Kit), so they get none of that.
+
+**What becomes generated (anything with walls and a roof):**
+- the farmhouse, barn (with loft and roof cutaways), silo, grain bin and machine shed
+- the livestock auction's sale barn
+- the prison's cellblock, admin, mess hall, gatehouse booth and guard towers (tall, narrow buildings
+  with a cab)
+- the packing plant: don't model it; generate it from the start. Stop modeling on
+  `art/packing-plant`, and keep the branch.
+- later, the speedway's buildings (grandstands, pits, control tower)
+
+Teach the builder the shapes the city lacks:
+- gable and gambrel roofs
+- round masses (silo, grain bin)
+- a walled compound
+- a two-tier cellblock
+
+Walk-in interiors come from the interior kit, using the layouts in item 7 below (cells, the day-room
+aisle, the upper tier, the intake desk, the visiting room, the serving counter).
+
+**What stays a model:** props and small unique pieces. That's fences and gates (including the
+sliding prison gate leaf), corn, the scarecrow, junk piles and crushed cars, trailer homes, pens and
+loading chutes, and the yard props (bleachers, hoop, weight bench).
+
+**Don't trash anything.** Keep every art/*.py script, every model in rural.glb, and the code that
+draws them (farmView.ts and the rest). Put one switch in front of them so the models can be turned
+back on (a dev URL flag such as `?ruralModels` is fine). Generated is the default.
+
+**Order:**
+1. The builder's new shapes plus the farms, since those are on staging now.
+2. The livestock auction and the packing plant.
+3. The prison, after Worker D's `feature/prison` reaches staging. D is finishing it with your models
+   now, so don't touch that branch.
+
+**Handing over.** This is code outside `art/`, so each step goes by pull request into `staging`,
+titled `READY TO MERGE: <branch> <sha>`. Check out the branch first with the create-only push, e.g.
+`feature/rural-buildings`. Include top-down and eye-level shots, generated next to the model, plus
+the perf guard and `npm run typecheck`. Keep work in progress pushed, with a docs/wip/<branch>.md
+handoff. Logs go outside the repo.
+
 ## Your lane
 The countryside east of the city: Worker A (`feature/east-country`) is building the land right now
 with colored placeholder boxes. Your models replace those boxes, then the prison, ranching and
