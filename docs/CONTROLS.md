@@ -64,7 +64,19 @@ W A S D move relative to where you look.
 - 1–9, 0 pick a weapon.
 - The mouse wheel switches weapon.
 - The mouse points (always in a vehicle, and with Aim held on foot).
-- Left click inspects under the pointer in top view or the center of the screen in first person and chase. Hold the right mouse button and left click to fire.
+- In the top view the mouse moves the game's own reticle (no system pointer): it shows while the
+  mouse moves and rests after about a second and a half still, and it names what's under it. A left
+  click there inspects that person, car or building (the info card). On foot in the top view a gun
+  only fires while you aim (the right mouse button, the left trigger or the right stick): there's
+  no hip fire from above, on any fire button; with Aim held a left click fires.
+- In first person and chase, left click always fires (or swings) and never inspects: from the hip, or
+  aimed with the right mouse button held, which tightens the spread.
+- The Action, tapped, talks or interacts on letting go (`game/actionHold.ts`). Held about half a
+  second on foot, it shows the info card for whoever or whatever is under the crosshair (else
+  whoever you're facing) instead, with a ring filling at the crosshair first; the card stays about
+  three seconds after letting go. The same on the controller's Action button, in every view. Where a
+  hold already means something (getting a downed player up, build mode, a menu, in a vehicle) the
+  Action works on the press as before. Touch keeps its action chip.
 - Esc pauses and closes whatever's open.
 - Build mode ("Place" on a thing in your bag, game/build.ts): E or a left click puts it down, R turns
   it, Esc or a right click is done. On the controller: the Action button puts it down, X turns it, B
@@ -83,7 +95,7 @@ Why these choices:
 
 The sticks and triggers are the same in every layout:
 
-- On foot: left stick moves, right stick aims, RT fires, LT held is Aim (as the right mouse button:
+- On foot: left stick moves, right stick aims, RT fires (from the hip on its own, tighter with LT), LT held is Aim (as the right mouse button:
   the view closes in and the crosshair goes strong, from above, in first person and in the chase
   view; with the right stick let go you keep facing the same way as you walk).
 - In a car: RT accelerates, LT brakes or reverses, the left stick steers and the right stick aims a
@@ -147,4 +159,5 @@ Not on the controller, on purpose:
 - **Turret left / right** is the right stick.
 - **Weapon number keys and mouse wheel** are covered by D-pad left / right.
 
-Inspect (left click) is mouse-only.
+Inspect is the Action held (above), so it works on the controller too; a left click in the top view
+also inspects.

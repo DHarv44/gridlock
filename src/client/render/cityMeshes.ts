@@ -14,6 +14,7 @@ import { markBuilding } from './buildingPicking';
 import { ownInstance } from './hideable';
 import { Batch, byTile, lambert, UNIT } from './instancing';
 import { playerFade } from './playerFade';
+import { withSnow } from './seasonLook';
 import { buildRocks } from './rocks';
 import { buildTrestles } from './trestles';
 import { modelTrees } from './treeModels';
@@ -112,11 +113,11 @@ export class CityMeshes {
     const glassMat = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.6 });
     // Awnings, canopies and signs open up over the player (playerFade.ts); gables are roofs.
     const out: DetailBatches = {
-      box: new Batch(UNIT.box(), playerFade.wrap(lambert())),
-      cyl: new Batch(UNIT.cyl(), playerFade.wrap(lambert())),
-      gable: new Batch(UNIT.gable(), lambert()),
+      box: new Batch(UNIT.box(), playerFade.wrap(withSnow(lambert()))),
+      cyl: new Batch(UNIT.cyl(), playerFade.wrap(withSnow(lambert()))),
+      gable: new Batch(UNIT.gable(), withSnow(lambert())),
       glass: new Batch(UNIT.box(), playerFade.wrap(glassMat)),
-      flat: new Batch(UNIT.box(), playerFade.wrap(lambert()), { cast: false, receive: true }),
+      flat: new Batch(UNIT.box(), playerFade.wrap(withSnow(lambert())), { cast: false, receive: true }),
     };
     const masses: CityMass[] = [];
     // Walk-in buildings can be hidden (the cutaway): their instances are tagged with the building.

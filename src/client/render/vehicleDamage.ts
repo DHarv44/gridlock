@@ -67,7 +67,8 @@ function denting(base: THREE.Material, half: THREE.Vector3, seed: number, glass:
   const u = { uDent: { value: new THREE.Vector4() }, uHalf: { value: half }, uSeed: { value: seed } };
   m.userData.dent = u.uDent;
   const standard = (m as THREE.MeshStandardMaterial).isMeshStandardMaterial === true;
-  m.onBeforeCompile = (sh: Shader) => {
+  m.onBeforeCompile = (sh: Shader, renderer) => {
+    base.onBeforeCompile(sh, renderer); // the shared material's own (snow on the roof: seasonLook.ts)
     Object.assign(sh.uniforms, u);
     // The dent's worked out where the vertex moves; a lit material also bends its normal (an unlit
     // one, a lamp, has no normal step: the dent's declared out here so both find it).
@@ -90,7 +91,7 @@ function denting(base: THREE.Material, half: THREE.Vector3, seed: number, glass:
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n metalnessFactor *= 1.0 - 0.6 * clamp(dentLook(vDentP), 0.0, 1.0);`);
     }
   };
-  m.customProgramCacheKey = () => `dent-${glass ? 'g' : 'b'}-${base.type}`;
+  m.customProgramCacheKey = () => `dent-${glass ? 'g' : 'b'}-${base.type}-${base.customProgramCacheKey()}`;
   return m;
 }
 

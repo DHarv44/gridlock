@@ -3,6 +3,7 @@
 // triggers are read by Steering straight from `pad`.
 import { BTN } from '../../shared/protocol';
 import { AIM_PITCH } from '../../shared/sim/aimRay';
+import { ActionHold } from './actionHold';
 import { type Action, ACTIONS, Bindings } from './controls';
 import { CHASE_ZOOM, type CameraZoom } from './cameraZoom';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
@@ -13,7 +14,8 @@ import { assistEveryView } from './steerAssist';
 import { fromTouch, type TouchControls } from './touch';
 import { lookUpDown, mouseLook, padLookScale } from './viewSettings';
 
-export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view' | 'shoulder';
+/** `look` / `lookEnd`: the action held, and let go after (game/actionHold.ts). */
+export type UiAction = 'action' | 'look' | 'lookEnd' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view' | 'shoulder';
 /** `use` (X / Square) and `turn` (Y / Triangle): the inventory's use and rotate. */
 export type NavCmd = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'zoomIn' | 'zoomOut' | 'use' | 'turn';
 
@@ -73,11 +75,18 @@ export class Input {
   private freed = false;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
+  /** Set by the game each frame: on foot in the top view with a gun out, which fires only while
+   *  aiming (Aim held, or the right stick pointing): no hip fire from above. */
+  fireNeedsAim = false;
   /** On foot with a throwable out (game/throwAim.ts): top-down, it goes toward the cursor. */
   throwing = false;
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
   capture: ((code: string) => void) | null = null;
   onUi: (a: UiAction) => void = () => {};
+  /** Set by the game: whether a press of the action now waits to be a tap or a hold (on foot, with
+   *  nothing that wants it held); otherwise it acts on the press (game/actionHold.ts). */
+  holdLooks: () => boolean = () => false;
+  private hold = new ActionHold();
   /** True while Snotify is what's playing: Previous / Next weapon skip songs instead. */
   skipsSongs: () => boolean = () => false;
   /** You're in a vehicle (the pad's car buttons apply). */
@@ -95,6 +104,8 @@ export class Input {
   mouseX = 0;
   mouseY = 0;
   private mouseSeen = false;
+  /** When the mouse last moved (performance.now()): the top view's reticle rests after a while still. */
+  mouseMovedAt = -1e9;
   anchorX = 0;
   anchorY = 0;
   private aiming = false;
@@ -118,6 +129,7 @@ export class Input {
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.mouseSeen = true;
+      this.mouseMovedAt = performance.now();
       // Turned as far as the look (or, Aim held, the aiming) sensitivity says (game/viewSettings.ts).
       if (this.fp && this.enabled && document.pointerLockElement === canvas) {
         const k = FP_MOUSE * mouseLook(this.scoped);
@@ -139,19 +151,17 @@ export class Input {
         this.takeMouse();
         return;
       }
-      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2')) {
-        if (this.enabled && !this.navMode) {
-          if (this.fp) {
-            const rect = canvas.getBoundingClientRect();
-            this.onInspect(rect.left + rect.width / 2, rect.top + rect.height / 2);
-          } else this.onInspect(e.clientX, e.clientY);
-        }
+      // From above a click inspects what's under the pointer (Aim held: it fires). At eye level (first
+      // person, the chase view) a click is always the fire button: from the hip, or aimed.
+      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2') && !this.fp) {
+        if (this.enabled && !this.navMode) this.onInspect(e.clientX, e.clientY);
         return;
       }
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);
     });
     window.addEventListener('mouseup', (e) => {
-      if (e.button === 2) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
+      // From above, letting go of Aim stops the fire it allowed; at eye level fire's its own.
+      if (e.button === 2 && !this.fp) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
       this.press(`Mouse${e.button}`, false);
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -266,6 +276,7 @@ export class Input {
       if (a === 'scores') { this.onUi(isDown ? 'scoreOn' : 'scoreOff'); continue; }
       if (a === 'aim') { if (isDown && this.enabled) this.startAim(); else if (!isDown) this.stopAim(); continue; }
       if (!isDown) continue;
+      if (a === 'action' && this.pressAction()) continue;
       if (kind === 'ui') { this.onUi(a as UiAction); continue; }
       if (!this.enabled || this.songSkip(a)) continue;
       if (kind === 'edge') this.edges |= EDGE_BTN[a] ?? 0;
@@ -285,6 +296,7 @@ export class Input {
   /** Is the action held (or was it tapped since the last tick)? */
   held(a: Action): boolean {
     if (!this.enabled) return false;
+    if (a === 'fire' && this.fireNeedsAim && !this.scoped && !this.aimingNow) return false;
     if (a === 'fire' && this.mouseFireTap) return true;
     if (this.pressed.has(a)) return true;
     const t = this.touch;
@@ -312,6 +324,10 @@ export class Input {
     const pad = this.pad;
     pad.poll();
     this.mergeTouch();
+    // The action pressed a moment ago: let go, it acts; still held, it looks (game/actionHold.ts).
+    const held = this.bindings.keys('action').some((k) => this.down.has(k)) || (pad.connected && pad.held('action'));
+    const told = this.hold.frame(held, this.enabled && !navMode, performance.now());
+    if (told) this.onUi(told);
     this.navMode = navMode;
     pad.taken.clear();
     for (const b of pad.kept) pad.taken.add(b);
@@ -345,7 +361,7 @@ export class Input {
     if (this.inVehicle && pad.pressed('radioPrev')) this.onUi('radioPrev');
     if (!carDown && pad.pressed('scores')) this.onUi('scoreOn');
     if (pad.released('scores')) this.onUi('scoreOff');
-    if (pad.pressed('action')) this.onUi('action');
+    if (pad.pressed('action') && !this.pressAction()) this.onUi('action');
     if (pad.pressed('map')) this.onUi('map');
     if (this.inVehicle && pad.pressed('radio')) this.onUi('radio');
     if (pad.pressed('phone')) this.onUi('phone');
@@ -440,7 +456,16 @@ export class Input {
     return w;
   }
 
+  /** The action pressed: true if it waits to be a tap or a hold (game/actionHold.ts). */
+  private pressAction(): boolean {
+    return this.hold.press(this.enabled && this.holdLooks(), performance.now());
+  }
+
+  /** How far along a hold of the action is (0..1), for its cue at the crosshair, or -1 for none. */
+  holdCue(): number { return this.hold.cue(performance.now()); }
+
   release(): void {
+    if (this.hold.cancel()) this.onUi('lookEnd');
     this.mouseFireTap = false;
     this.down.clear();
     this.pressed.clear();

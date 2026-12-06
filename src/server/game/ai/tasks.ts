@@ -1,6 +1,6 @@
 // On-foot AI tasks. Each sets the ped's controls/aim/trigger for this tick.
 import { angleDiff, dist } from '../../../shared/math';
-import { WEAPONS } from '../../../shared/packs';
+import { RULES, WEAPONS } from '../../../shared/packs';
 import { Mode } from '../../../shared/protocol';
 import type { Ped, TaskName } from '../entities';
 import { freeSeat, seatPed } from '../factory';
@@ -233,8 +233,10 @@ export function revive(w: World, p: Ped, dt: number): boolean {
     }
   }
   stop(p);
+  // Kneeling at them, facing them: the hands warmed, then laid on (client render/revivePose.ts).
+  p.aim = p.body.angle = Math.atan2(y - p.body.y, x - p.body.x);
   ai.workT += dt;
-  if (ai.workT < 3) return false;
+  if (ai.workT < RULES.revive.medic) return false;
   // A player down (systems/revive.ts): up, paying the hospital's fee; gone already (WASTED, or got
   // up by someone else), there's no one to treat.
   if (body.player) {

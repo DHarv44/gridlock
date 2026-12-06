@@ -5,6 +5,37 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 387, date: '2026-12-05', title: 'Snow and the seasons', items: [
+    'Snow in winter: in Bayhaven the winter rain comes down as snow, and a winter storm is a blizzard. Out west in Redrock snow is very rare.',
+    'Snow falls softly, drifting and swirling in the wind. In a blizzard it comes thick and driven sideways, and you can\'t see far.',
+    'It settles: the lawns go white first, then the sidewalks, the roofs and the tops of parked cars. The roads only ever get a gray slush. Once it stops it melts, faster in a mild month.',
+    'The trees follow the seasons: fresh light green with some blossom in spring, deep green in summer, orange, red and gold in the fall as the crowns thin out, and bare branches in winter. The pines stay green.',
+    'The grass dries to a winter brown. The wild west hardly changes.',
+  ] },
+  { id: 386, date: '2026-12-05', title: 'Healing hands', items: [
+    'Getting a downed player up now shows: you kneel beside them, put your weapon away and rub your palms together briskly to warm them up.',
+    'Just before they\'re back on their feet, you lay both hands flat on their chest for a moment, and then they sit up and get to their feet instead of popping upright.',
+    'Everyone nearby sees it, in every view. In first person you see your own hands at work, and your view drops as you kneel. Let go early and you stand straight back up.',
+    'Paramedics do the same when they come to get someone up, kneeling and facing their patient.',
+  ] },
+  { id: 385, date: '2026-12-05', title: 'Look before you talk', items: [
+    'Tap the action button to talk to someone or use what\'s in front of you, as before. Hold it for half a second to see their info card instead (people, cars, buildings and doors), without talking. A ring fills at the crosshair while you hold, and the card stays a few seconds after you let go. It works on the controller too.',
+    'In the top view the mouse moves the game\'s reticle freely, naming what\'s under it. It fades out when you leave the mouse still and comes back as soon as you move it. Clicking inspects what\'s under it.',
+    'In the top view a gun only fires while you aim, on every fire button: no shooting from the hip from above.',
+  ] },
+  { id: 384, date: '2026-12-05', title: 'Sunsets where the sun is', items: [
+    'At sunset and sunrise the warm glow now sits on the horizon where the sun is going down or coming up: gold right at the sun, orange to red off to each side, fading out a quarter of the way around.',
+    'The other side of the sky stays cool: a dark blue band low down with a faint pink band above it, as on a real clear evening.',
+    'Overhead turns a deep blue as the sun goes down. Once it has set, the glow sinks toward where it went down and fades before the stars come out. Cloud and fog still mute it.',
+  ] },
+  { id: 383, date: '2026-12-05', title: 'Gunplay: recoil, not luck', items: [
+    'Fire from the hip in first person and the chase view: the fire button shoots on its own, no aiming needed, on mouse and controller. Hip shots spread wider; aim to tighten them. In these views the fire button no longer inspects what you\'re looking at.',
+    'Your first shot goes where the crosshair is. Take your time, aim, stand still, and a single shot lands on the spot.',
+    'Every shot kicks your view up and a little to one side, each gun its own way. Pistols snap up and settle quickly, SMGs climb steadily, a shotgun gives one big kick, and rifles kick harder but group tighter. Hold the trigger and pull down against the climb to stay on target; tap and each shot is as good as the first.',
+    'The crosshair opens up with sustained fire and while you move, and closes again when you aim and stand still. It shows what your next shot will really do.',
+    'In first person, tracers now leave the barrel of the gun in your hands, as they already did over the shoulder and from above.',
+    'Police, gangs and soldiers fight their guns\' kick too, the better shots holding it down more.',
+  ] },
   { id: 382, date: '2026-12-05', title: 'Months and seasons', items: [
     'The game now has a calendar. Each month lasts a week of game days, so a season passes in about eight hours of play. The clock and the phone show the date, like "Mon 12 Jan, 7:00 PM".',
     'Daylight follows the time of year. Winter evenings get dark before five, and summer evenings stay light until after seven. The night sky turns with the seasons too.',

@@ -9,6 +9,7 @@
 // sky, most of all in the puddles lying in the dips; lawns stay matt. Looking straight down (the
 // top-down view) there's no sheen to see, as on a real wet road.
 import * as THREE from 'three';
+import { SEASON_GLSL, seasonUniforms } from './seasonLook';
 
 /** Where the detail is full strength, and where it's gone (m from the camera). */
 const NEAR = 12, FAR = 40;
@@ -21,6 +22,7 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWet = groundWet;
     sh.uniforms.uSheen = groundSheen;
+    seasonUniforms(sh);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         varying vec3 vGroundW;`)
@@ -30,6 +32,7 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
       .replace('#include <common>', `#include <common>
         varying vec3 vGroundW;
         uniform float uWet; uniform vec3 uSheen;
+        ${SEASON_GLSL}
         float gdHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float gdNoise(vec2 p) {
           vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -38,6 +41,8 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
       .replace('#include <map_fragment>', `#include <map_fragment>
         // How much of a lawn this is: green well over red and blue.
         float gdGrass = smoothstep(0.02, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+        // The time of year on the lawns (seasonLook.ts).
+        diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb), gdGrass);
         {
           float fade = 1.0 - smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, distance(cameraPosition, vGroundW));
           if (fade > 0.0) {
@@ -57,13 +62,16 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
             lawn = mix(lawn, lawn * vec3(1.18, 1.05, 0.7), dry * 0.6);
             diffuseColor.rgb = mix(c, mix(c * k, lawn, grass), fade);
           }
-        }`)
+        }
+        // Snow lying: lawns first, the road last (seasonLook.ts).
+        diffuseColor.rgb = snowGround(diffuseColor.rgb, vGroundW.xz, gdGrass);`)
       .replace('#include <opaque_fragment>', `
         if (uWet > 0.01) {
           vec2 p = vGroundW.xz;
           // Puddles where the paving dips: broad patches, ragged at the edge.
           float puddle = smoothstep(0.72, 0.78, gdNoise(p * 0.3) * 0.75 + gdNoise(p * 1.3) * 0.25) * smoothstep(0.4, 0.9, uWet);
-          float wet = uWet * (1.0 - gdGrass);
+          // Lawns stay matt, and so does lying snow.
+          float wet = uWet * (1.0 - gdGrass) * (1.0 - smoothstep(0.1, 0.5, uSnowCover));
           vec3 V = normalize(cameraPosition - vGroundW);
           float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0);
           outgoingLight *= 1.0 - 0.12 * wet * puddle;

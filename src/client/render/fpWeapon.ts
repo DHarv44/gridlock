@@ -4,7 +4,7 @@
 // Drawn over the world in its own little scene after the frame (its own lens and depth), so it never
 // pokes into a wall you're standing against, and aim's zoom doesn't blow it up.
 import * as THREE from 'three';
-import { type CharLook, WEAPONS } from '../../shared/packs';
+import { type CharLook, RULES, WEAPONS } from '../../shared/packs';
 import { FX } from '../../shared/protocol';
 import { gunStats } from '../../shared/weaponParts';
 import { MOVE } from '../../shared/sim/parkour';
@@ -12,6 +12,7 @@ import type { MoveNow } from '../game/moves';
 import { FpRig } from './fpRig';
 import { handsOn } from './movePose';
 import { dressOf } from './pedDress';
+import { reviveHands } from './revivePose';
 
 /** What the frame knows: the weapon in hand (`wi` its index, -1 none; `parts` fitted), reload time
  *  left (s), walking speed (m/s), where you look (rad), aim held, fire held, the optic's zoom (0:
@@ -19,6 +20,8 @@ import { dressOf } from './pedDress';
 export interface FpState {
   wi: number; parts: readonly number[]; rl: number; speed: number;
   yaw: number; pitch: number; aim: boolean; fire: boolean; optic: number;
+  /** Getting someone up: how far through (0..1), or -1. */
+  revive: number;
   who: { id: number; arch: number; color: string | null; look?: CharLook };
   /** A jump, climb, vault, slide or drop of yours under way (game/moves.ts). */
   move?: MoveNow | null;
@@ -35,6 +38,8 @@ const FOV = 54, MIN_LIGHT = 0.55;
 const HALF_SWAP = 0.125;
 /** A shot's kick: how fast it settles (1/s), how far back toward you (m) and up (rad) at full. */
 const KICK_SETTLE = 13, KICK_BACK = 0.07, KICK_UP = 0.22;
+/** A gun's kick in hand: this much at the least, and this much more per radian its recoil climbs. */
+const KICK_BASE = 0.15, KICK_PER = 9;
 /** A muzzle flash lasts this long (s). */
 const FLASH_S = 0.05;
 /** Walking sway: the bob's pace (rad per m walked) and size (m) at a run. */
@@ -80,6 +85,9 @@ export class FpWeapon {
   private last: { yaw: number; pitch: number } | null = null;
   private t = 0;
   private who: FpState['who'] | null = null;
+  /** Your hands getting someone up (eye space). */
+  private handR = new THREE.Vector3();
+  private handL = new THREE.Vector3();
   /** A throw held back ready (0..1): the arm pulls back while a throw's aimed, until it goes. */
   windUp = 0;
 
@@ -101,9 +109,12 @@ export class FpWeapon {
   private shot(wi: number): void {
     const w = WEAPONS[wi];
     if (!w) return;
-    const k = Math.min(1, 0.3 + (w.projectile ? 70 : w.damage * (w.pellets ?? 1)) / 90);
+    // By the gun's recoil (shared/sim/recoil.ts, with its parts): its kick, and aside the way it drifts.
+    const [held, parts] = this.key.split(':');
+    const rc = w.recoil ? gunStats(wi, Number(held) === wi && parts ? parts.split(',').map(Number) : []).recoil ?? w.recoil : null;
+    const k = rc ? Math.min(1, KICK_BASE + rc.kick * KICK_PER) : Math.min(1, 0.3 + (w.projectile ? 70 : w.damage * (w.pellets ?? 1)) / 90);
     this.kick = Math.min(1.2, this.kick + k);
-    this.kickSide = (Math.random() - 0.5) * k;
+    this.kickSide = rc ? (Math.sign(rc.drift) * 0.3 + (Math.random() - 0.5) * 0.4) * k : (Math.random() - 0.5) * k;
     this.flash = w.kind === 'hitscan' ? FLASH_S : 0;
     this.upT = FIRE_HOLD;
   }
@@ -132,6 +143,17 @@ export class FpWeapon {
     if (s && (!was || s.who.look !== was.look || s.who.id !== was.id || s.who.color !== was.color)) {
       this.who = s.who;
       this.rig.dress(dressOf(s.who.id, s.who.arch, s.who.color, s.who.look));
+    }
+    // Getting someone up: what's in hand put away, your palms rubbed together low in view, then laid
+    // on them (render/revivePose.ts); after, it comes back up as on a switch.
+    if (s && s.revive >= 0) {
+      reviveHands(s.revive, RULES.revive.hold, this.t, this.handR, this.handL);
+      this.rig.hand.position.copy(this.handR);
+      this.rig.orient(0.4, 0, 0);
+      this.rig.gun.visible = this.rig.flash.visible = false;
+      this.rig.reach(this.handL, 0, 0);
+      this.low = 1;
+      return;
     }
     const rig = this.rig, p = rig.pose, grip = rig.grip, melee = grip === 'fists' || grip === 'blade' || grip === 'stab' || grip === 'bat';
     // Aim: a gun comes in to the middle, its sights under your eye; with an optic it drops away
@@ -222,6 +244,18 @@ export class FpWeapon {
     this.flash = Math.max(0, this.flash - dt);
     rig.flash.visible = this.flash > 0 && show;
     if (rig.flash.visible) rig.flash.rotation.x = this.t * 37;
+  }
+
+  /** Where the gun's muzzle shows, as a point of the world `main` (the frame's camera) looks at, in
+   *  the scene's coordinates: a shot's tracer leaves it. Null with no gun up in view. */
+  muzzleAt(main: THREE.PerspectiveCamera): THREE.Vector3 | null {
+    if (!this.rig.root.visible || !this.rig.gun.visible || this.low > 0.5) return null;
+    // In the gun's little scene its lens sits at the middle looking ahead (-z): the flash is where it
+    // shows. The same spot on the screen, as far ahead, through the frame's own lens.
+    const p = this.rig.flash.getWorldPosition(new THREE.Vector3());
+    const k = Math.tan(THREE.MathUtils.degToRad(main.getEffectiveFOV() / 2)) / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    p.x *= k; p.y *= k;
+    return main.localToWorld(p);
   }
 
   /** Draws it over the frame just rendered, lit like the world (`light`: the scene's sky and sun). */

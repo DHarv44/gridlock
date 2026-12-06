@@ -12,6 +12,7 @@ import { gunWithParts } from './gunBuild';
 import { weaponGlb } from './models';
 import { box, dressOf, KNEE, piecesOf } from './pedDress';
 import { carrying, dancing, holdBox, lapDancing, lying, peeing, poleDancing, sitting } from './pedPoses';
+import { reviving, RISE_S, rising } from './revivePose';
 import { SHADOW_ONLY } from './shadowLayer';
 import { weaponModel } from './weaponMesh';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
@@ -73,6 +74,9 @@ export interface PedView {
   raiseT?: number;
   /** Just fired: seconds left the gun stays up, pointed, before it goes back to how it's carried. */
   upT?: number;
+  /** Getting someone up (render/revivePose.ts): how far through (0..1; -1 not) and its length (s). */
+  reviveK?: number;
+  reviveDur?: number;
   /** On the back: a weapon's pack (the flamethrower's fuel tanks), when it has one. */
   pack: THREE.Group;
   /** A box held in both arms (pose 'carry', render/pedPoses.ts), once one has been. */
@@ -373,7 +377,8 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
     gunInHand(v, 0);
     return;
   }
-  v.deadT = 0;
+  // Got up (revived, back on their feet): up off their back over a moment, not all at once.
+  if (v.deadT > 0) { v.deadT = Math.max(0, v.deadT - dt / RISE_S); if (v.deadT > 0) { rising(v, v.deadT); return; } }
   b.rotation.set(0, 0, 0); // (holding a weapon or throwing a blow turns it)
   b.position.set(0, busy ? -0.55 : 0, 0); // (a pole dance moves it round the pole)
   v.legL.rotation.x = v.legR.rotation.x = 0;
@@ -387,6 +392,8 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   v.shinR.rotation.set(0, 0, -knee * (0.1 + 0.9 * Math.max(0, Math.sin(v.phase - 0.7))));
   // Kneeling at work (a medic over someone): one knee down, the other foot planted.
   if (busy) { v.legL.rotation.z = 1.2; v.shinL.rotation.z = -1.5; v.legR.rotation.z = -0.2; v.shinR.rotation.z = -1.35; }
+  // Getting someone up: hands rubbed warm, then laid on them (render/revivePose.ts).
+  if (busy && (v.reviveK ?? -1) >= 0) { gunInHand(v, 0); v.phase += dt; reviving(v, v.reviveK!, v.reviveDur ?? 1, v.phase); return; }
   // Arms swing with the stride, each elbow bending more as it comes forward.
   v.armL.rotation.z = -s; v.armR.rotation.z = s;
   v.foreL.rotation.z = 0.12 + Math.max(0, -s) * 0.6; v.foreR.rotation.z = 0.12 + Math.max(0, s) * 0.6;

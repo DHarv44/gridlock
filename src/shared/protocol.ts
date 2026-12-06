@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 57;
+export const PROTOCOL_VERSION = 58;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -152,6 +152,9 @@ export const EK = { Ped: 0, Veh: 1, Proj: 2, Pickup: 3, Fire: 4 } as const;
 /** A player's ped row ends with what they wear that shows, when they wear any: the rig's ITEMS
  *  index + 1, plus the backpack's index + 1 times this (server snapshot wornCode). */
 export const WORN_PACK = 1024;
+/** A ped row's [8] is the vehicle they're in (0: on foot) and [9] their seat in it; on foot [9] is how
+ *  far they are through getting someone up, 1..101 (0: they aren't: server snapshot reviveWork). */
+export const REVIVE_SLOT = 9;
 
 /** `roof`: up on a roof (body.alt), drawn at the roof's height under them. `pole`: dancing on a
  *  pole (packs PostPose). */

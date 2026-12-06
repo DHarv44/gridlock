@@ -9,6 +9,7 @@ import type { City } from '../../shared/world/cityTypes';
 import { Batch, lambert } from './instancing';
 import { treeModels } from './models';
 import { playerFade } from './playerFade';
+import { deciduousLeaves, leafDepth, withLeaves, withSnow } from './seasonLook';
 import { groundUnder } from '../../shared/world/terrain';
 
 const GREENS = ['#3f6b35', '#4b7a3a', '#365e30', '#5a8a42', '#2f5530', '#6b8f3a'];
@@ -17,6 +18,8 @@ const BARKS = ['#5a4030', '#4e3a2c', '#665044'];
 const ODDS = [0.34, 0.32, 0.2, 0.14];
 /** The models' crowns are about this wide (m radius) at scale 1. */
 const MODEL_R = 1.15;
+/** The pine, the one evergreen (its index in ODDS). */
+const PINE = 3;
 
 /** Lifts normals that face down: the canopy's underside lit by the sky, not black. */
 function liftUnder(g: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -34,10 +37,15 @@ function liftUnder(g: THREE.BufferGeometry): THREE.BufferGeometry {
 export function modelTrees(scene: THREE.Scene, city: City, rng: Rng): boolean {
   const models = treeModels();
   if (models.length < ODDS.length) return false;
-  const kinds = models.map((m) => m.parts.map((p) => {
-    const leaf = p.role === 'leaf';
+  // The pine keeps its needles; the others' leaves follow the seasons (seasonLook.ts), and in
+  // winter their crowns aren't drawn at all, only the branches. Snow settles on all of them.
+  const depth = leafDepth();
+  const kinds = models.map((m, k) => m.parts.map((p) => {
+    const leaf = p.role === 'leaf', evergreen = k === PINE;
     const geo = leaf ? liftUnder(p.geometry.clone()) : p.geometry;
-    return { leaf, batch: new Batch(geo, leaf ? playerFade.wrap(lambert()) : lambert(), { cast: true, receive: !leaf }) };
+    const mat = leaf ? playerFade.wrap(evergreen ? withSnow(lambert()) : withLeaves(lambert())) : withSnow(lambert());
+    if (leaf && !evergreen) deciduousLeaves.push(mat);
+    return { leaf, batch: new Batch(geo, mat, { cast: true, receive: !leaf }), depth: leaf && !evergreen ? depth : null };
   }));
   for (const t of city.trees) {
     let u = rng.next(), k = 0;
@@ -46,6 +54,6 @@ export function modelTrees(scene: THREE.Scene, city: City, rng: Rng): boolean {
     const green = rng.pick(GREENS), bark = rng.pick(BARKS);
     for (const p of kinds[k]) p.batch.add(t.x, z, t.y, s, s * rng.range(0.95, 1.05), s, p.leaf ? green : bark, rot);
   }
-  for (const parts of kinds) for (const p of parts) p.batch.build(scene);
+  for (const parts of kinds) for (const p of parts) for (const m of p.batch.build(scene)) if (p.depth) m.customDepthMaterial = p.depth;
   return true;
 }

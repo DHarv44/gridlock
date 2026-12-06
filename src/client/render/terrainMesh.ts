@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { ZONES } from '../../shared/packs';
 import type { CityMap } from '../../shared/world/city';
 import { groundZ, installedTerrain } from '../../shared/world/terrain';
+import { SEASON_GLSL, seasonUniforms } from './seasonLook';
 
 /** Meters between vertices (finer where there are cliffs, so their edges don't zig-zag along the
  *  triangles), and the height of one rock layer on a cliff face. */
@@ -83,11 +84,12 @@ export function terrainMaterial(tex: THREE.Texture, strata: string[]): THREE.Mes
   const colors = strata.map((c) => new THREE.Color(c));
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uStrata = { value: colors };
+    seasonUniforms(shader);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLandPos;\nvarying vec3 vLandN;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvLandPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvLandN = normal;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLandPos;\nvarying vec3 vLandN;\nuniform vec3 uStrata[4];')
+      .replace('#include <common>', `#include <common>\nvarying vec3 vLandPos;\nvarying vec3 vLandN;\nuniform vec3 uStrata[4];\n${SEASON_GLSL}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
   float steep = smoothstep(0.66, 0.4, vLandN.y);
   if (steep > 0.0) {
@@ -97,7 +99,12 @@ export function terrainMaterial(tex: THREE.Texture, strata: string[]): THREE.Mes
     float grain = 0.86 + 0.14 * fract(sin(dot(floor(vLandPos.xz * 1.7) + floor(yy * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
     float lip = smoothstep(0.85, 1.0, fract(yy)) * 0.18;
     diffuseColor.rgb = mix(diffuseColor.rgb, rock * (grain - lip), steep);
-  }`);
+  }
+  // The time of year on the grass, and snow lying where it's flat enough to hold (seasonLook.ts).
+  float landGrass = smoothstep(0.02, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+  diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb), landGrass);
+  diffuseColor.rgb = mix(diffuseColor.rgb, snowGround(diffuseColor.rgb, vLandPos.xz, landGrass), smoothstep(0.55, 0.8, vLandN.y));`);
   };
+  mat.customProgramCacheKey = () => 'terrain|season';
   return mat;
 }

@@ -46,7 +46,7 @@ import { StoryView } from '../story/storyView';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { gunStats } from '../../shared/weaponParts';
 import { PaintGarage } from '../hud/paintGarage';
-import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
+import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, WEAPONS, ZONES } from '../../shared/packs';
 import { solidBoxes } from '../../shared/placing';
 import { PlacedView } from '../render/placedView';
 import { gearItems } from '../hud/inventory/view';
@@ -65,6 +65,7 @@ import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { cullDetail } from '../render/detailReach';
 import { starLimit } from '../render/starMap';
+import { updateSeason } from '../render/seasonLook';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
 import { ListingPhotos } from '../render/listingPhotos';
@@ -87,8 +88,8 @@ import { ThrowAim } from './throwAim';
 import { righting } from './righting';
 import { eyeDip, moves } from './moves';
 import { FreeAim } from './freeAim';
-import type { InspectionTarget } from '../../shared/protocol';
-import { InspectionPanel } from '../hud/inspectionPanel';
+import { Inspect } from './inspect';
+import { OwnRecoil } from './ownRecoil';
 import { PerformancePanel } from '../hud/performancePanel';
 import { OnFire } from '../hud/onFire';
 import { makeAimAssist } from './aimAssist';
@@ -144,6 +145,8 @@ import { eyeKick } from '../render/eyeKick';
 import { CombatFeel } from './combatFeel';
 
 const STEP = 1 / TICK_HZ;
+/** Kneeling over someone you're getting up, your eyes are this much lower (m). */
+const KNEEL_DROP = 0.6;
 /** Your called car's waypoint on the map as it drives up. */
 const CAR_COLOR = '#4fc3ff';
 /** Your delivery order's robot on the map as it comes: a cool green, well apart from the job's yellow
@@ -171,11 +174,9 @@ export class Game {
   private predict: Predictor;
   private hud = new Hud();
   private onFire = new OnFire(this.hud.root);
-  private inspector = new InspectionPanel();
+  private inspect: Inspect;
   private performancePanel = new PerformancePanel(this.hud.root);
   private net = new NetStats();
-  private selected: InspectionTarget | null = null;
-  private inspectAfter = 0;
   private radar: Minimap;
   private radarHeading = new RadarHeading();
   /** How far to your waypoint and your job's objective (m, by road where there's a route). */
@@ -230,6 +231,8 @@ export class Game {
   /** The doors round you, swinging (render/doorLeaves.ts); your eyes up and down stairs. */
   private doorLeaves!: DoorLeaves;
   private stairEye = new StairEye();
+  /** Kneeling over someone you're getting up (0..1): your eyes this share of KNEEL_DROP lower. */
+  private kneel = 0;
   private cover = new CoverView();
   private interact: Interact;
   private jobs: Jobs;
@@ -311,14 +314,17 @@ export class Game {
       return own ? this.autoAim(own.x, own.y, yaw, cone) : null;
     };
     this.input.onInspect = (x, y) => {
+      // Only from above (at eye level a click fires): the spot under the reticle, zoomed or not.
       if (!this.running || !this.you) return;
-      const top = this.viewMode === 'top';
-      const screenX = top ? this.input.anchorX + (x - this.input.anchorX) / this.cam.scope : x;
-      const screenY = top ? this.input.anchorY + (y - this.input.anchorY) / this.cam.scope : y;
-      this.selected = this.view.inspectAt(this.stage.camera, screenX, screenY, top ? undefined : this.you);
-      this.inspector.show(null);
-      this.inspectAfter = 0;
-      this.refreshInspection();
+      const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
+      const screenY = this.input.anchorY + (y - this.input.anchorY) / this.cam.scope;
+      this.inspect.pick(this.view.inspectAt(this.stage.camera, screenX, screenY));
+    };
+    // On foot the action waits to see if it's a tap (it acts) or a hold (a look: the 'look' case),
+    // unless something wants it held (getting a downed player up) or it's working a menu or build mode.
+    this.input.holdLooks = () => {
+      const you = this.you;
+      return !!you && you.mode === Mode.Foot && !you.down && !this.downNear && !this.builder.active && !this.pane.isOpen;
     };
     this.predict = new Predictor(statics, this.map);
     this.throwAim = new ThrowAim(this.stage.scene, statics);
@@ -337,6 +343,7 @@ export class Game {
     this.phone = new Phone(this.hud.root);
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
+    this.inspect = new Inspect(this.store, (m) => this.conn.send(m));
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
@@ -611,6 +618,9 @@ export class Game {
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
+      // The action held on foot, and let go (game/actionHold.ts): its card, which then goes a little later.
+      case 'look': this.lookAhead(); break;
+      case 'lookEnd': this.inspect.letGo(); break;
       case 'chat': this.openChat(false); break;
       case 'map': {
         const o = this.ownState(1);
@@ -660,15 +670,13 @@ export class Game {
     }
   }
 
-  private refreshInspection(): void {
-    if (!this.selected) return;
-    if (this.selected.kind === 'entity' && !this.store.all.has(this.selected.id)) {
-      this.selected = null;
-      this.inspector.show(null);
-    } else if (performance.now() >= this.inspectAfter) {
-      this.conn.send({ t: 'inspect', ...this.selected });
-      this.inspectAfter = performance.now() + 1000;
-    }
+  /** The action held: the card for whoever is under the crosshair (in the top view the reticle, or a
+   *  little way out the way you face), else whoever you're facing, else the building or car there. */
+  private lookAhead(): void {
+    if (!this.running || !this.you) return;
+    const p = this.crosshair.spot, near = this.faceTalk.ped;
+    const t = this.view.inspectAt(this.stage.camera, p.x, p.y, this.viewMode === 'top' ? undefined : this.you);
+    this.inspect.pick(near && t?.kind !== 'entity' ? { kind: 'entity', id: near } : t);
   }
 
   private onMessage(m: S2C): void {
@@ -685,17 +693,12 @@ export class Game {
         this.meetCard.show(m.ped, m.card);
         if (m.says) void this.talk.say([[m.card[0], m.says, m.ped, this.talk.pedColor(m.ped)]]);
         break;
-      case 'inspect':
-        if (this.selected && m.id === this.selected.id && (m.kind ?? 'entity') === this.selected.kind) {
-          this.inspector.show(m.info);
-          if (!m.info) this.selected = null;
-        }
-        break;
+      case 'inspect': this.inspect.answer(m); break;
       case 's':
         this.performancePanel.snapshot();
         if (!this.you) document.getElementById('loading')!.hidden = true;
         this.store.ingest(m.st, m.e, m.k, m.names);
-        this.refreshInspection();
+        this.inspect.refresh();
         this.gameMinutes = m.gt;
         this.gameDay = m.gd ?? this.gameDay;
         this.calendarDay = m.cd ?? this.gameDay;
@@ -707,7 +710,7 @@ export class Game {
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
         this.feel.pid = m.you.pid;
-        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.view.muzzle(pid), this.feel);
+        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.muzzle(pid, m.you.pid), this.feel);
         this.fpWeapon.events(m.fx, m.you.pid);
         this.view.shots(m.fx);
         break;
@@ -816,6 +819,8 @@ export class Game {
   private steering = new Steering();
   private throwAim: ThrowAim;
   private freeAim: FreeAim;
+  /** Your own gun's climb at eye level, shot by shot (game/ownRecoil.ts). */
+  private recoil = new OwnRecoil();
   private autoAim = makeAimAssist(this.store, () => this.you?.pid ?? 0, () => this.you?.w[this.you.wi]?.[0] ?? -1);
 
   private tick(own: OwnState | null): void {
@@ -844,6 +849,7 @@ export class Game {
       inp.takeWeaponWish(),
     ];
     if (aim) msg[8] = aim.pitch;
+    this.recoil.tick(STEP, this.you, msg[6], !!aim);
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
     this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
@@ -868,6 +874,9 @@ export class Game {
     // keep driving.
     const phonePad = this.phone.capturing && !this.touch.active, wheel = this.you?.mode === Mode.Driver;
     this.input.pollPad(dt, this.inventory.isOpen || this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.smith.isOpen || this.tables.isOpen || (phonePad && !wheel), this.phone.ringingNow || (phonePad && wheel));
+    // From above, on foot, a gun fires only aimed: no hip fire in the top view (game/input.ts held).
+    const inHand = this.you?.w[this.you.wi], kind = inHand ? WEAPONS[inHand[0]]?.kind : undefined;
+    this.input.fireNeedsAim = this.viewMode === 'top' && this.you?.mode === Mode.Foot && (kind === 'hitscan' || kind === 'projectile' || kind === 'flame');
     this.builder.padTick(); // every frame: the HUD's update, which moves the ghost, runs every other one
     this.acc += dt;
     this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
@@ -948,6 +957,9 @@ export class Game {
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
       ? viewSpot(this.viewMode, own, up, stood, this.input, walkIn, riding, seat, ceil) : null;
     if (eyes && up && up.f !== 0) eyes.clear = false; // upstairs the street's things aren't round you
+    // Kneeling to get someone up, your eyes come down with you (render/revivePose.ts).
+    this.kneel += ((this.you?.rv ? 1 : 0) - this.kneel) * Math.min(1, dt * 8);
+    if (eyes && this.viewMode === 'first' && eyes.back === undefined) eyes.eye = (eyes.eye ?? 0) - KNEEL_DROP * this.kneel;
     // In your car, your eyes ride its body on its springs: up a curb, a knock (render/vehicleRide.ts).
     const ride = eyes && own?.vid ? this.view.rideOf(own.vid) : undefined;
     if (eyes && ride && own) {
@@ -956,6 +968,9 @@ export class Game {
     }
     // Aiming at eye level up against a wall or a car: hug it, lean out past its edge (game/coverView.ts).
     const leaning = !!eyes && !!own && !own.vid && this.input.fp && this.input.scoped;
+    // Your gun's recoil climbs your view on foot, settling back (game/ownRecoil.ts); the aim goes with it.
+    this.recoil.frame(dt);
+    if (eyes && own && !own.vid) { eyes.pitch = (eyes.pitch ?? 0) - this.recoil.r.up; eyes.angle += this.recoil.r.side; }
     this.cover.step(dt, leaning, own?.x ?? 0, own?.y ?? 0, upH + (own?.alt ?? 0), this.input.fpYaw, this.statics, this.predict.obstacles);
     // A weapon out on foot: the chase view over a shoulder (render/seatView.ts).
     this.seatView.armed = !sat && !own?.vid && this.armed.weapon;
@@ -969,9 +984,8 @@ export class Game {
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);
     const eyeLevel = this.seatView.inside && !!eyes;
     this.armed = this.feel.frame(dt, this.you, own, eyeLevel ? cameraFacing(this.stage.camera) : null, own ? Math.hypot(own.vx, own.vy) : 0,
-      !own?.vid && this.input.fp && this.input.scoped); // aiming at eye level tightens it, as the server's BTN.steady does
-    this.crosshair.armed = eyeLevel && this.armed.gun;
-    // Your own body's out of the way only looking out of your eyes.
+      !own?.vid && this.input.scoped, this.recoil); // aiming tightens it, as the server's BTN.aim does
+    this.crosshair.armed = eyeLevel && this.armed.gun;    // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
     // Helping a robot up, your eyes go down with you (game/righting.ts).
     if (this.view.firstPerson && !sat && this.you) righting.eye(this.stage.camera, this.you.pid);
@@ -1018,6 +1032,8 @@ export class Game {
     const rain = this.view.rain = this.weather.sky.rain;
     this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.05 : 0.02));
     this.ground.setWet(this.wet);
+    // The time of year on the city, and the snow lying (render/seasonLook.ts).
+    updateSeason(dt, season.yearT, season.cold, this.weather.sky.snow, this.weather.sky.storm);
     const night = this.stage.lighting.night;
     // Lamps, lit signs and headlights come on in the dark: at night, or under a black sky by day.
     const lit = this.stage.lighting.gloom;
@@ -1075,7 +1091,7 @@ export class Game {
     if (lands && own && !own.vid) this.crosshair.ahead(this.stage.camera, lands, this.input);
     else if (eyes && own && up && !own.vid) {
       this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(this.aimAngle) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(this.aimAngle) * 30 }, this.input);
-    } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
+    } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName, this.viewMode === 'top');
     this.offscreen.update(this.stage.camera, { players: this.players, meId: this.myId, at: (p) => this.playerSpot(p), me: up ?? null,
       it: this.jobs.it, follow: this.waypoint.following?.id });
     // The compass bar in first and third person: the way the camera looks on foot, the vehicle's in one.
@@ -1095,6 +1111,13 @@ export class Game {
     (this.cashPops ??= new CashPops(this.hud.root, this.stage.camera)).pop(amount, up.x, up.y, heightAt(own.x, own.y) + own.alt + 3);
   }
 
+  /** Where `pid`'s shot leaves their gun as it's drawn (scene x, y over the map, z up): yours out of
+   *  your eyes is the gun in view (render/fpWeapon.ts). */
+  private muzzle(pid: number, me: number): { x: number; y: number; z: number } | null {
+    const fp = pid === me && this.view.firstPerson ? this.fpWeapon.muzzleAt(this.stage.camera) : null;
+    return fp ? { x: fp.x, y: fp.z, z: fp.y } : this.view.muzzle(pid);
+  }
+
   /** What the first-person weapon needs this frame: the held weapon (its row: [weapon, ammo, clip,
    *  bought, ...parts]), the reload, your pace and look, and your look for your sleeves. */
   private fpState(own: OwnState): FpState | null {
@@ -1103,6 +1126,7 @@ export class Game {
     const me = this.players.find((p) => p.id === this.myId);
     return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, speed: Math.hypot(own.vx, own.vy),
       yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, fire: this.input.held('fire'), optic: this.seatView.optic,
+      revive: you.rv ? you.rv[1] : -1,
       who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look }, move: moves.at(own.pid, true) };
   }
 
@@ -1346,7 +1370,7 @@ export class Game {
     this.performancePanel.remove();
     this.ground.far.stopWorker();
     this.view.dispose();
-    this.inspector.remove();
+    this.inspect.remove();
     this.running = false;
     this.soundtrack.stop();
     this.venueMusic.stop();
