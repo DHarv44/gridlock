@@ -3,7 +3,7 @@
 import { CALLERS, type CharacterLast, type CharacterProgress, type CharacterSave, CRIMES, cleanLook, cleanName, FRIENDS, GANGS, MENTOR_REMINDER_DISMISSED, PALETTE, RULES, STORY, UNIVERSE, VEHICLES } from '../shared/packs';
 import { xpFor } from '../shared/levels';
 import { BAR_SKILLS, SKILL_MAX, skillXpFor } from '../shared/games/barSkill';
-import { MAP_SIZE } from '../shared/world/cityTypes';
+import { onMap } from '../shared/world/cityTypes';
 import { recoverCrapsWallet } from './persist';
 import { cleanRules, cleanSentence, hasRules } from '../shared/hardcore';
 import type { Player } from './game/entities';
@@ -11,6 +11,7 @@ import { loadGear, saveGear } from './game/items/gearSave';
 import { loadCover } from './game/systems/insurance';
 import type { CarCover, RobotRecord } from '../shared/packs/characters';
 import { tackSpec } from '../shared/tack';
+import { cleanGarageMods } from '../shared/garage';
 
 const MAX_CASH = 1_000_000_000;
 const sentenceOf = (fate: unknown) => cleanSentence((fate as { jail?: unknown } | undefined)?.jail);
@@ -57,6 +58,8 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     // None saved (browsers didn't keep gear before 2026-12-03): the room's copy is used (room.ts join).
     ...(c.gear !== undefined ? { gear: saveGear(loadGear(c.gear)) } : {}),
     cover: loadCover(c.cover as CarCover | undefined, garage),
+    // What the garage's done to the cars they still have (by model).
+    ...(c.mods !== undefined ? { mods: cleanGarageMods(c.mods, new Set(garage.map((vi) => VEHICLES[vi].id))) } : {}),
     ...(Array.isArray(c.tack) ? { tack: cleanTack(c.tack) } : {}),
     ...(c.groom === true ? { groom: true } : {}),
     ...(c.robots && typeof c.robots === 'object' ? { robots: cleanRobots(c.robots as Record<string, unknown>) } : {}),
@@ -95,7 +98,7 @@ function cleanLast(raw: unknown): CharacterLast | null {
   const l = raw as Record<string, unknown>;
   const room = String(l.room ?? '');
   const x = Number(l.x), y = Number(l.y), angle = Number(l.angle);
-  if (!/^[A-Z]{4}$/.test(room) || ![x, y, angle].every(Number.isFinite) || x < 0 || y < 0 || x > MAP_SIZE || y > MAP_SIZE) return null;
+  if (!/^[A-Z]{4}$/.test(room) || ![x, y, angle].every(Number.isFinite) || !onMap(x, y)) return null;
   const v = l.vehicle as { type?: unknown; color?: unknown; vin?: unknown } | undefined;
   const type = Number(v?.type), color = Number(v?.color);
   const vehicle = v && Number.isInteger(type) && type >= 0 && type < VEHICLES.length
@@ -106,7 +109,8 @@ function cleanLast(raw: unknown): CharacterLast | null {
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
   ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
-    tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}) });
+    tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}),
+    ...(pl.mods ? { mods: { ...pl.mods } } : {}) });
 
 /** Saved spare tack: known pieces in colors they come in, no more than a tack room holds. */
 function cleanTack(raw: unknown[]): { id: string; colour: number }[] {

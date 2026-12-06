@@ -21,10 +21,12 @@ export interface MaterialTraits {
   charred?: boolean;
   /** Done for, it lies on its side (a horse); otherwise it stays upright. */
   liesDown?: boolean;
+  /** A tuning garage can fit parts to it (shared/garage.ts); otherwise it only takes paint. */
+  tuned?: boolean;
 }
 
 export const MATERIALS: Record<Material, MaterialTraits> = {
-  metal: { hit: HIT.metal, dents: true, smokes: true, explodes: true, charred: true },
+  metal: { hit: HIT.metal, dents: true, smokes: true, explodes: true, charred: true, tuned: true },
   wood: { hit: HIT.wall },
   flesh: { hit: HIT.flesh, bleeds: true, liesDown: true },
 };

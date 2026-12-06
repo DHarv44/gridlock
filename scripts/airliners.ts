@@ -9,7 +9,7 @@ export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/airliners';
 const { Room } = await import('../src/server/room');
 const { RULES, VEHICLES } = await import('../src/shared/packs');
-const { LAND0, LAND1 } = await import('../src/shared/world/cityTypes');
+const { LAND0, LAND_X1, LAND_Y1 } = await import('../src/shared/world/cityTypes');
 const { updateAirliners, airlinerStates } = await import('../src/server/game/systems/airliners');
 const { airportFrame, parkCentre } = await import('../src/server/game/systems/airlinerRoutes');
 
@@ -65,7 +65,7 @@ const phases: string[] = [];
 let spawnAt = { x: 0, y: 0, alt: 0 }, lastAlt = Infinity, climbing = true, descending = true, minGap = Infinity, maxTaxi = 0;
 let gone: { x: number; y: number; alt: number } | null = null, lastPos = { x: 0, y: 0, alt: 0 };
 let bowserOut = false, bagsAtHold = false, hooked = false, pushEnd: { x: number; y: number; a: number } | null = null, touchdown: { x: number; y: number } | null = null;
-const offLand = (p: { x: number; y: number }) => Math.max(LAND0 - p.x, p.x - LAND1, LAND0 - p.y, p.y - LAND1);
+const offLand = (p: { x: number; y: number }) => Math.max(LAND0 - p.x, p.x - LAND_X1, LAND0 - p.y, p.y - LAND_Y1);
 const bowsers = crewIds.filter((v) => v.spec.id === 'fuel_bowser');
 const bowserHomes = bowsers.map((v) => ({ x: v.body.x, y: v.body.y }));
 const wentOut = new Set<number>(), cameBack = new Set<number>();

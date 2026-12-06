@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { BTN, type BuyKind, EK, type GearView, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { BTN, type BuyKind, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import { setSeason } from './season';
@@ -49,11 +49,12 @@ import { PaintGarage } from '../hud/paintGarage';
 import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, WEAPONS, ZONES } from '../../shared/packs';
 import { solidBoxes } from '../../shared/placing';
 import { PlacedView } from '../render/placedView';
+import { warmShaders } from '../render/shaderWarm';
 import { gearItems } from '../hud/inventory/view';
 import { Builder } from './build';
 import { floats } from '../../shared/sim/kinds';
 import { eyeClear, obstacleLead, vehicleObstacles } from './obstacles';
-import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
+import { MAP_H, MAP_W, type Place } from '../../shared/world/cityTypes';
 import { BigMap } from '../hud/bigMap';
 import { Minimap } from '../hud/minimap';
 import type { Pt } from './route';
@@ -122,6 +123,8 @@ import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
 import { JailCard } from '../hud/chargeSheet';
 import { setBailSend, setInside } from '../hud/bailRows';
+import { checkedOutCard } from '../hud/checkedOut';
+import { holdExit } from '../lobby/checkOutExit';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { FpWeapon, type FpState } from '../render/fpWeapon';
@@ -141,6 +144,8 @@ import { type Blip, Jobs } from './jobs';
 import { BLIP_KIND, FIRM_GLYPH } from '../hud/placePins';
 import { Predictor } from './predict';
 import { hookPropHits } from './propHits';
+import { hookHedges } from './hedgeHits';
+import type { HedgeView } from '../render/hedgeView';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
 import { CoverView } from './coverView';
@@ -346,6 +351,11 @@ export class Game {
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
     hookPropHits(meshes.furniture, this.predict, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
+    // Yard hedges (render/hedgeView.ts): your car breaks through at once, and everyone hears it.
+    this.hedges = meshes.hedges;
+    this.hedges.attach(this.fx.alpha, statics.hedges);
+    this.predict.hedges = this.hedges;
+    hookHedges(this.hedges, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
     this.radar = new Minimap(this.map);
     this.jobs = new Jobs(this.stage.scene, this.hud.root, city);
     this.jobs.myId = myId;
@@ -359,6 +369,7 @@ export class Game {
     this.inspect = new Inspect(this.store, (m) => this.conn.send(m));
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
     this.jailCard = new JailCard(this.hud.root.querySelector('.hud-tr')!, city);
+    this.jailCard.onCheckOut = () => conn.send({ t: 'checkOut' });
     setBailSend((who, bond, place) => conn.send({ t: 'bail', who, bond, ...(place !== undefined ? { place } : {}) }), () => this.myId);
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
@@ -495,6 +506,8 @@ export class Game {
     this.view.stairUnder = (x, y) => this.statics.stairs.liftAt(x, y);
     this.quality = new QualityGovernor(this.stage);
     this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (Menu, Settings, Graphics to choose)`, 'info');
+    // The street view's shaders, compiled now rather than in the first move down from the top view.
+    warmShaders(this.stage.renderer, this.stage.scene, this.stage.camera);
     requestAnimationFrame(() => this.frame());
   }
 
@@ -591,6 +604,7 @@ export class Game {
   private tableSeated = false;
   private props: StreetProps;
   private furniture: StreetPropsView;
+  private hedges: HedgeView;
   private fixtures: FixturesView;
   private water: Water;
   private jetBridges: JetBridges;
@@ -638,7 +652,7 @@ export class Game {
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
-        if (this.interact.current.place.verb === 'cell') { this.pane.open(() => this.jailCard.sheet(this.you?.bank ?? 0)); break; } // your charge sheet (hud/chargeSheet.ts)
+        if (this.interact.current.place.verb === 'cell') { this.jailCard.opened(); this.pane.open(() => this.jailCard.sheet(this.you?.bank ?? 0)); break; } // your charge sheet (hud/chargeSheet.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
       // The action held on foot, and let go (game/actionHold.ts): its card, which then goes a little later.
@@ -651,7 +665,7 @@ export class Game {
         else {
           // What's held as it opens is let go, so a key still down when it closes doesn't walk on.
           this.input.release();
-          this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);
+          this.bigMap.open(o?.x ?? MAP_W / 2, o?.y ?? MAP_H / 2);
         }
         break;
       }
@@ -670,7 +684,7 @@ export class Game {
         break;
       case 'menu':
         if (this.inventory.isOpen) { this.inventory.close(); return; }
-        if (this.garage.isOpen) { this.garage.leave(); return; }
+        if (this.garage.isOpen) { this.garage.nav('back'); return; } // up a level; out from the top
         if (this.shop.isOpen) { this.shop.leave(); return; }
         if (this.smith.isOpen) { this.smith.leave(); return; }
         if (this.tables.isOpen) { this.tables.back(); return; }
@@ -748,11 +762,14 @@ export class Game {
         this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
         break;
       case 'props': this.furniture.setDown(m.down); break;
+      case 'hedges': this.hedges.setFlat(m.flat, HEDGE_STEPS); break;
       case 'fate': {
         // Out (time served, bail): the charge sheet, if it's up, goes with the sentence.
         const was = !!this.jailCard.sentence;
         this.jailCard.set(m.fate?.jail ?? null);
         if (was && !this.jailCard.sentence && this.pane.isOpen) this.pane.close();
+        // Checked out: fade to black on the card before the game lets go (lobby/checkOutExit.ts).
+        if (m.fate?.gone) holdExit(checkedOutCard());
         break;
       }
       case 'inside': setInside(m.list); this.pane.refresh(); this.phone.refresh(); break; // who's doing time (hud/bailRows.ts)
@@ -1108,6 +1125,7 @@ export class Game {
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
+    this.hedges.update(dt, this.store, vr);
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
     this.water.update(dt);
@@ -1417,9 +1435,10 @@ export class Game {
     this.view.hiddenVehicle = vid;
     this.input.enabled = false;
     this.input.release();
-    this.garage.open({ shop: place.name, type: you.vt, color: this.store.all.get(vid)?.data[6] ?? 0, price: SERVICES[place.spec].price ?? 500,
-      cash: you.cash + you.bank, wanted: you.wl > 0, buy: (id) => this.conn.send({ t: 'buy', kind: 'respray', id, place: place.id }),
-      paintNow: () => this.store.all.get(vid)?.data[6] ?? -1, close: () => { this.view.hiddenVehicle = 0; this.input.enabled = true; } });
+    this.garage.open({ shop: place.name, type: you.vt, price: SERVICES[place.spec].price ?? 500, wanted: you.wl > 0,
+      color: () => this.store.all.get(vid)?.data[6] ?? 0, cash: () => (this.you?.cash ?? 0) + (this.you?.bank ?? 0), mods: () => this.you?.vmods,
+      buy: (kind, id) => this.conn.send({ t: 'buy', kind, id, place: place.id }),
+      close: () => { this.view.hiddenVehicle = 0; this.input.enabled = true; } });
   }
 
   private leave(): void {

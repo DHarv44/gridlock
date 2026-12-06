@@ -17,6 +17,53 @@ export const CHANGELOG: ChangeEntry[] = [
     'Fixed: in first person in a back seat or on the bus you were looking out of someone else\'s head. You see from your own seat again, the cabin and the people in it around you.',
     'At the wheel in first person you now see your own arm and gun out of the window when you aim.',
   ] },
+  { id: 417, date: '2026-12-06', title: 'Smoother view switch', items: [
+    'The first time you switch from the top-down view down to the street, the camera no longer freezes for up to a second partway down. The game now gets the street view ready while it loads.',
+  ] },
+  { id: 416, date: '2026-12-06', title: 'Burnouts no longer blow cars up', items: [
+    'Hold a burnout long enough and the rear tires pop with a bang and a hiss. That\'s all now: they don\'t catch fire, and the car takes no damage, however beat up it already is.',
+    'The blowout sound plays only at the moment a tire pops.',
+    'Keep the burnout going after the pop and the bare rims grind and throw sparks on the spot.',
+  ] },
+  { id: 415, date: '2026-12-06', title: 'The tuning garage opens', items: [
+    'The body shops are now tuning garages. Drive in and pick from a list of what can be done to your car, starting with Paint.',
+    'Paint comes in finishes on top of the color: gloss, metallic, pearlescent (it shifts color as you go around it), satin, matte and chrome. Each one shows on the car before you buy it, and everyone sees it on the street.',
+    'A part you buy stays with that car for good. Switching back to one it already has costs nothing.',
+    'Your own cars keep their paint and finish when you save, and they come back that way in any game you join.',
+  ] },
+  { id: 414, date: '2026-12-06', title: 'A bigger Bayhaven', items: [
+    'The island now runs on east of the city, half as far again: new suburbs, Eastfield, Millbrook, Prospect Hill, Orchard Bend and Kestrel Ridge, and Wolf Creek park out past them. The country beyond is on its way.',
+    'The districts, the river, the L, the harbor and the airport are where they were, but the streets and buildings have all been laid out afresh, so the map is worth a new look.',
+    'Every game starts its city over with this update. The places you owned are refunded into your bank, and the things you kept there wait in a safe deposit box at any bank.',
+    'Your own cars come through just as you left them, the same paint and the same dents, waiting in storage: call for them from the Cars app on your phone, free.',
+  ] },
+  { id: 413, date: '2026-12-05', title: 'Trees in every season', items: [
+    'In full leaf, the trees\' branches no longer poke out through their leaves. The branch tips come back into view as the leaves drop in the fall, and winter\'s bare trees are just as they were.',
+    'Leaves now come and go in leafy clumps instead of square patches, and spring blossom shows in sprays across the crown.',
+    'In early spring, before the leaves are out, the bare twigs take on a haze of young green as the buds break.',
+  ] },
+  { id: 412, date: '2026-12-05', title: 'Weather by the month', items: [
+    'Bayhaven\'s weather now follows the month. The first snow mixes with the rain in November, and December brings more snow than rain.',
+    'January and February bring snow and never rain, and they\'re when blizzards are likeliest. March is a mix of snow and rain, and April has showers but no snow.',
+    'From May to October it\'s rain and summer storms as before, and no snow.',
+    'Blizzards now last six to twelve hours, long enough to bury the roads, and ease off through snow and cloud instead of clearing all at once. Ordinary snow falls for three to eight hours.',
+  ] },
+  { id: 411, date: '2026-12-05', title: 'Hedges', items: [
+    'The hedges around suburban yards are thick now. You can push through one on foot, but only at a crawl, with the leaves shaking and falling as you go. Walkers go around a hedge when there\'s a way.',
+    'Drive into a hedge slowly and it holds the car back hard, the more so the faster you go, so you squeeze through or wear a gap. Hit one fast and you break straight through, flattening that stretch in a burst of leaves and twigs, and lose most of your speed.',
+    'A hedge won\'t wreck your car, just scratch it. Bikes and motorbikes get slowed much more than cars, and heavy trucks hardly at all.',
+    'Everyone sees the gaps you leave, and the hedges grow back over a few days.',
+  ] },
+  { id: 410, date: '2026-12-05', title: 'Checking out early', items: [
+    'Doing time under Jail Time, your charge sheet now has a way to check out early. It ends that character for good, after one last "are you sure".',
+    'Everything they owned stays behind: their places go back on the market and their card is gone. Everyone in the game sees that they checked out.',
+    'You go straight to making a new character.',
+  ] },
+  { id: 409, date: '2026-12-05', title: 'More on the roadmap', items: [
+    'The Roadmap is now grouped by part of the game, from getting around and the seasons to work and game modes, with each item marked In progress or Planned.',
+    'There\'s a lot more on it too: everything that\'s planned so far, from snowballs and fireworks to new ways to play.',
+    'Pick an item to read more about it: what it is and what it adds. Once a piece of it has come out, its progress shows too, with the update it came in, and you can open that update to read it.',
+  ] },
   { id: 408, date: '2026-12-05', title: 'Bail', items: [
     'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',
     'Post your own bail from the bank right from your cell, or have a friend bail you out at the Bail bonds office or with the new Bail app on their phone. You\'re told who paid.',

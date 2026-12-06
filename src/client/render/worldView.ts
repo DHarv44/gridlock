@@ -522,11 +522,13 @@ export class WorldView {
     const charred = wreck && !!mat.charred;
     const boat = spec.movement === 'boat';
     const cutaway = onRails(spec) ? this.railFade : boat || flies(spec) ? undefined : this.bridgeFade;
-    const key = `${type}:${color}:${charred}`;
+    // Its look from the garage (shared/garage.ts lookCode: a paint finish...); a burnt-out wreck has none.
+    const look = charred ? 0 : d[13] ?? 0;
+    const key = `${type}:${color}:${charred}:${look}`;
     let v = this.vehs.get(e.id);
     if (!v || v.key !== key) {
       if (v) this.dropVehicle(e.id, v);
-      v = makeVehicle(type, color, charred);
+      v = makeVehicle(type, color, charred, look);
       if (boat) setVesselOrder(v.root, -2);
       if (cutaway) v.root.traverse((part) => {
         if (part instanceof THREE.Mesh) part.material = cutaway.material(part.material);
@@ -566,7 +568,7 @@ export class WorldView {
     v.root.rotation.y = -a;
     const lifted = flags & VF.liftFront ? 1 : flags & VF.liftRear ? -1 : 0;
     v.root.rotation.z = pitch + (lifted ? lifted * Math.atan2(e.alt, Math.abs(towAxle(spec, lifted === 1 ? -1 : 1))) : 0);
-    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[13], e.data[14], dt);
+    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[14], e.data[15], dt);
     // The wheels roll with it: its speed along its heading.
     if (v.wheels) roll(v.wheels, (mine ? own!.vx : e.vx) * Math.cos(a) + (mine ? own!.vy : e.vy) * Math.sin(a), dt);
     if (mat.liesDown || spec.temper) {
@@ -607,7 +609,7 @@ export class WorldView {
     for (const r of v.tailRotors) r.rotation.z += dt * (spinning ? 40 : 0);
     if (v.legs.length) animateLegs(v, VEHICLES[e.data[2]], e.x, e.y, dt, !!(flags & VF.lame));
     if (v.tack) v.tack.visible = !!(flags & VF.tack);
-    if (v.tackParts) showTack(v, e.data[13]); // what it's wearing (render/tackView.ts)
+    if (v.tackParts) showTack(v, e.data[14]); // what it's wearing (render/tackView.ts)
     const sirenOn = !!(flags & VF.siren);
     const phase = Math.floor(this.time * 6) % 2;
     for (const s of v.sirens) {
@@ -638,15 +640,12 @@ export class WorldView {
     }
     if (flags & VF.burning) { this.fx.fire(x, y, spec.width); if (night > 0.1) this.fx.glow.put(x, y, alt - above + 0.1, 10, 1, 0, 1, 0.5, 0.15, 0.35 * night); }
     if (charred && Math.random() < dt * 3) this.fx.smoke(x, y, 1.5, 1);
-    // Blown rear tires on fire (a burnout held too long): flames at both rear wheels.
-    if (flags & VF.tyreFire && !wreck) {
-      const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.25), oy = c * (spec.width / 2 - 0.25);
-      this.fx.fire(bx + ox, by + oy, 0.7); this.fx.fire(bx - ox, by - oy, 0.7);
-      if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 6, 1, 0, 1, 0.5, 0.15, 0.25 * night);
-    }
-    // On its rims (the rear tires blown off): sparks off both rear wheels whenever it rolls.
+    // On its rims (the rear tires blown off): sparks off both rear wheels whenever it rolls, or
+    // whenever the bare rims spin on the spot (a burnout carried on past the pop), thrown out behind.
     if (flags & VF.rims && !wreck && above < 0.3) {
-      const vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
+      const spin = !!(flags & VF.burnout);
+      let vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
+      if (spin && speed < 9) { vx = -c * 9; vy = -s * 9; speed = 9; }
       if (speed > 1.5) {
         const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.2), oy = c * (spec.width / 2 - 0.2);
         const k = Math.min(1, speed / 15);

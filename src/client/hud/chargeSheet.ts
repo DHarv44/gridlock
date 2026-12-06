@@ -38,6 +38,10 @@ export class JailCard {
   private shown = '';
   /** Your cell as a place to use (game/interact.ts, verb 'cell'), while you're standing in it. */
   private spot: Place | null = null;
+  /** The sheet's asking whether you're sure you'll check out (server/checkOut.ts). */
+  private asking = false;
+  /** Checks out, for good (game.ts sends it). */
+  onCheckOut: () => void = () => {};
 
   constructor(parent: HTMLElement, private city: City) {
     this.root.className = 'jail-slip';
@@ -87,10 +91,18 @@ export class JailCard {
     return null;
   }
 
-  /** The charge sheet, in the menu box; your bail on it, paid from `bank` (hud/bailRows.ts). */
+  /** The charge sheet as it opens (not still asking). */
+  opened(): void { this.asking = false; }
+
+  /** The charge sheet, in the menu box; your bail on it, paid from `bank` (hud/bailRows.ts), and
+   *  checking out early, asked once. */
   sheet(bank: number): MenuContent {
     const s = this.sentence;
     if (!s) return { title: 'Charge sheet', subtitle: 'Time served', rows: [] };
+    if (this.asking) return { title: 'Check out early?', subtitle: this.jailName(), closeText: '✕', rows: [
+      { name: 'Check out', sub: 'This character\'s done for good. Everything they own stays behind.', onClick: () => { this.asking = false; this.onCheckOut(); } },
+      { name: 'Not now', onClick: () => { this.asking = false; } },
+    ] };
     const charges = chargeLines(s.charges);
     const rows: MenuRow[] = charges.length
       ? charges.map((c) => ({ name: c.label, fixed: `×${c.n}`, group: 'Charges' }))
@@ -102,6 +114,7 @@ export class JailCard {
     );
     const own = ownBail();
     if (own) rows.push(...bailRows(own, bank, `Bail · ${bank.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })} in the bank`));
+    rows.push({ name: 'Check out early', gap: true, onClick: () => { this.asking = true; } });
     return { title: 'Charge sheet', subtitle: this.jailName(), closeText: '✕', rows };
   }
 }

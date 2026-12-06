@@ -21,7 +21,7 @@ const { tryFire } = await import('../src/server/game/combat/fire');
 const { pedTop } = await import('../src/shared/sim/aimRay');
 const { muzzleAt } = await import('../src/shared/sim/gunHold');
 const { EK, FX, HIT, PF } = await import('../src/shared/protocol');
-const { MAP_SIZE } = await import('../src/shared/world/worldSpec');
+const { MAP_H, MAP_W } = await import('../src/shared/world/worldSpec');
 const { FreeAim } = await import('../src/client/game/freeAim');
 type Ped = import('../src/server/game/entities').Ped;
 
@@ -51,8 +51,8 @@ const arch = Math.max(0, PEDS.findIndex((p) => p.behaviour === 'civilian'));
 
 // Open ground climbing at least 3 m over 15 m, clear of anything built.
 let hill: { x: number; y: number; ux: number; uy: number } | null = null;
-for (let y = 60; y < MAP_SIZE - 60 && !hill; y += 23) {
-  for (let x = 60; x < MAP_SIZE - 60 && !hill; x += 23) {
+for (let y = 60; y < MAP_H - 60 && !hill; y += 23) {
+  for (let x = 60; x < MAP_W - 60 && !hill; x += 23) {
     for (let k = 0; k < 8; k++) {
       const ux = Math.cos((k * Math.PI) / 4), uy = Math.sin((k * Math.PI) / 4);
       const rise = g(x + ux * 15, y + uy * 15) - g(x, y);

@@ -23,7 +23,7 @@ const { addHeat } = await import('../src/server/game/systems/wanted');
 const { callMount, canGallop, updateMounts } = await import('../src/server/game/systems/mounts');
 const { laneSpawn } = await import('../src/server/game/systems/spawnPoints');
 const { toggleHitch } = await import('../src/server/game/systems/hitching');
-const { LAND0, MAP_SIZE } = await import('../src/shared/world/cityTypes');
+const { LAND0, MAP_H } = await import('../src/shared/world/cityTypes');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -47,7 +47,7 @@ check(Math.max(...hs) - Math.min(...hs) > 0.4, `the land rises and falls (height
 const highUp = city.rocks.filter((r) => r.mesa && r.r > 3).reduce((s, r) => s + relief(city.seed, r.x, r.y), 0) / Math.max(1, mesas);
 const avg = hs.reduce((a, b) => a + b, 0) / hs.length;
 check(highUp > avg, `mesas stand on the high ground (${highUp.toFixed(2)} vs ${avg.toFixed(2)} on average)`);
-check(city.edge === 'cliffs' && !w.map.isWater(LAND0 / 2, MAP_SIZE / 2) && !!w.statics.raycast(LAND0 + 5, MAP_SIZE / 2, 2, MAP_SIZE / 2, 1),
+check(city.edge === 'cliffs' && !w.map.isWater(LAND0 / 2, MAP_H / 2) && !!w.statics.raycast(LAND0 + 5, MAP_H / 2, 2, MAP_H / 2, 1),
   'the territory ends in solid cliffs, not sea');
 check(w.map.isWater((city.ponds[0].x0 + city.ponds[0].x1) / 2, (city.ponds[0].y0 + city.ponds[0].y1) / 2), 'a pond is water');
 // The railroad's cars run on rails (systems/trains.ts); everything else is an animal or a wagon.
