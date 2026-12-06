@@ -18,14 +18,19 @@ const unreachable = new WeakSet<Ped>();
  *  they're down and can still be got up (systems/revive.ts). */
 export const needsMedic = (p: Ped): boolean => p.dead && (p.player ? !!p.player.down : !p.revived) && !p.vehicle && !p.spec.rover && !unreachable.has(p);
 
-/** Each medic's patient: how close he's got, and when he last got closer. */
-const tries = new WeakMap<Ped, { target: number; best: number; since: number }>();
+/** A player got up is anyone's again next time they're down (left for good only while down). */
+export const reachable = (p: Ped): void => { unreachable.delete(p); };
+
+/** Each medic's patient: how close he's got, when he last got closer, and when he last tried. */
+const tries = new WeakMap<Ped, { target: number; best: number; since: number; last: number }>();
 
 /** A medic `d` from his patient and not yet at them: whether to go on toward them ('walk'), reach
  *  over what's between them ('treat'), or give them up ('give-up', and they're left for good). */
 export function approach(w: World, medic: Ped, patient: Ped, d: number, sameFloor: boolean): 'walk' | 'treat' | 'give-up' {
   let t = tries.get(medic);
-  if (!t || t.target !== patient.id) { t = { target: patient.id, best: d, since: w.time }; tries.set(medic, t); }
+  // A fresh try for a new patient, or the same one on another call (a player down again: same ped).
+  if (!t || t.target !== patient.id || w.time - t.last > 2) { t = { target: patient.id, best: d, since: w.time, last: w.time }; tries.set(medic, t); }
+  t.last = w.time;
   if (d < t.best - 0.5) { t.best = d; t.since = w.time; }
   const stuck = w.time - t.since;
   if (sameFloor && d < REACH_OVER && stuck > REACH_S) return 'treat';

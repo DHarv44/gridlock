@@ -101,6 +101,13 @@ export function shown(o: THREE.Object3D, on: boolean): void {
 interface Furnished { drawn: ReadonlySet<object>; show(interior: number, on: boolean): void }
 
 const inRoom = (i: Interior, x: number, y: number): boolean => x > i.room.x0 && x < i.room.x1 && y > i.room.y0 && y < i.room.y1;
+/** How far (m) in from the room's walls you are (their inner face): below 0 outside, -SHELL..0 in a
+ *  doorway, just over 0 with your shoulders still in its frame. */
+const inset = (i: Interior, x: number, y: number): number => Math.min(x - i.room.x0, i.room.x1 - x, y - i.room.y0, i.room.y1 - y);
+/** At eye level the building's cut away only once you're this far in (through the doorway, your
+ *  shoulders past its frame), and stays cut till you're back within this much of the wall:
+ *  standing in a doorway leaves the roof and walls up, and the frame doesn't flicker. */
+const IN_CUT = 0.75, IN_KEEP = 0.3;
 
 export class Interiors {
   /** The open room (city.interiors index; -1: none): what's put down in it shows (render/placedView.ts). */
@@ -267,7 +274,9 @@ export class Interiors {
     }
     this.showFloor(f > 0 && inside ? inside : null, f, want);
     this.flights.update(inside ?? null, f, inside ? wallOf(inside) : '');
-    this.within = !!inside && (f > 0 || inRoom(inside, x, y));
+    // Through the door, not in it (IN_CUT); once in, out again as you reach the frame (IN_KEEP).
+    const was = this.within && want === this.open;
+    this.within = !!inside && (f > 0 || inset(inside, x, y) > (was ? IN_KEEP : IN_CUT));
     this.f = f;
     if (want !== this.open) {
       if (this.open >= 0) shown(this.rooms.get(this.open)!, false);
