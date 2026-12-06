@@ -116,7 +116,7 @@ export function generateCity(seed: number): City {
     nodes, segs, blocks: lo.blocks, lots: lo.lots, buildings, obstacles: lo.obstacles, rocks: lo.rocks, fixtures: lo.fixtures, trees: lo.trees,
     parking, services: places.services, properties: places.properties, studios: places.studios, bridges, interiors: [], ways, tables: [],
     ...(railway ? { railway } : {}), ...(places.grounds.length ? { grounds: places.grounds } : {}), ...(farms.length ? { farms } : {}),
-    ...(lo.airports.length ? { airports: lo.airports } : {}),
+    ...(lo.airports.length ? { airports: lo.airports } : {}), ...(lo.walled.length ? { walled: lo.walled } : {}),
   };
   // Walk-in ground floors; their places do business at the counter inside.
   city.interiors = interiorsOf(city);

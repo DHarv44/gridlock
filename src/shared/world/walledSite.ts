@@ -1,0 +1,186 @@
+// Walled sites: a service that takes a plot kept for it (ServiceSpec.walled: a state prison) and fences
+// it in. The lot builder lays the plot out (layoutWalled) from its front, the side nearest the middle of
+// the map:
+//   - the service's building, set back from the front, on a lot of its own (the service takes it:
+//     world/placegen.ts), its door on the front;
+//   - a parking lot beside it;
+//   - a double fence round the rest, its front lines meeting the building's sides, with a vehicle gate
+//     through both on the other side from the parking lot, a booth outside it;
+//   - a tower inside each corner;
+//   - out back, the yard's pieces and closed buildings.
+// The fences, gate, towers and yard pieces collide (Obstacles of kind 'walled'); the client draws them
+// from the universe's models (render/walledView.ts). Server and clients both run this: arithmetic
+// only, no randomness.
+import { type Rect, rectH, rectW } from '../math';
+import { RESERVES, SERVICES } from '../packs';
+import type { WalledSpec } from '../packs/types';
+import { type Block, type Building, Dir, type Lot, type Obstacle } from './cityTypes';
+import { MAP_H, MAP_W } from './worldSpec';
+
+/** What of the lot builder (world/lotgen.ts) a walled site's block needs. */
+interface Builder {
+  addLot(block: Block, rect: Rect, use: Lot['use'], front: Dir | -1): Lot;
+  readonly out: { obstacles: Obstacle[]; buildings: Building[] };
+}
+
+/** Fills a reserved block with the walled site of the service that takes it (into `sites`); false
+ *  when none does, or the plot's too small for it (it stays open ground). */
+export function walledBlock(b: Builder, block: Block, area: Rect, reserve: number, sites: WalledSite[]): boolean {
+  const si = SERVICES.findIndex((s) => s.walled?.reserve === RESERVES[reserve].id);
+  const spec = SERVICES[si]?.walled;
+  if (!spec) return false;
+  const front = frontToward(area, MAP_W / 2, MAP_H / 2);
+  const out = layoutWalled(area, front, spec);
+  if (!out) return false;
+  const lot = b.addLot(block, out.buildingLot, 'building', front);
+  // (The service takes it, world/placegen.ts; nothing else does.)
+  lot.campus = si;
+  const building: Building = { rect: out.building, h: spec.building.size[2], wall: spec.building.wall, roof: spec.building.roof, kind: 'block', windows: 0, lot: lot.id };
+  lot.building = building;
+  b.out.buildings.push(building);
+  if (out.parking) b.addLot(block, out.parking, 'parking', front);
+  for (const r of out.open) {
+    const open = b.addLot(block, r, 'reserve', -1);
+    open.reserve = reserve;
+    open.name = SERVICES[si].name;
+  }
+  b.out.obstacles.push(...out.obstacles);
+  sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces });
+  return true;
+}
+
+/** A model stood on a walled site: where, and which way its +X faces (a Dir). */
+export interface SitePiece { model: string; x: number; y: number; face: Dir }
+
+/** A run of fence, end to end, its outside facing `face`. */
+export interface FenceRun { x0: number; y0: number; x1: number; y1: number; face: Dir }
+
+export interface WalledSite {
+  /** The service (SERVICES index) and its building's lot. */
+  service: number;
+  lot: number;
+  front: Dir;
+  fences: FenceRun[];
+  /** The gate's leaves (closed, in the fence lines), the booth, the towers and the yard's pieces. */
+  pieces: SitePiece[];
+}
+
+/** What laying a site out makes: the lots to add (the building's, its parking lot, and the open
+ *  ground left), the building's footprint, what collides and what's drawn. */
+export interface WalledLayout {
+  buildingLot: Rect;
+  building: Rect;
+  parking: Rect | null;
+  open: Rect[];
+  obstacles: Obstacle[];
+  fences: FenceRun[];
+  pieces: SitePiece[];
+}
+
+const FENCE_T = 0.3, FENCE_COLOR = '#8a8f94', STEEL = '#6f7a72';
+/** Round the building's lot, and between the parking lot and the fence (m). */
+const MARGIN = 2;
+
+/** The side of `area` facing the point (cx, cy): its front. */
+export function frontToward(area: Rect, cx: number, cy: number): Dir {
+  const dx = cx - (area.x0 + area.x1) / 2, dy = cy - (area.y0 + area.y1) / 2;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? Dir.W : Dir.E;
+  return dy < 0 ? Dir.N : Dir.S;
+}
+
+/** The plot's frame: `u` along the front (from its left end, seen from outside), `v` in from it. */
+function frame(area: Rect, f: Dir) {
+  const across = f === Dir.N || f === Dir.S;
+  const L = across ? rectW(area) : rectH(area), D = across ? rectH(area) : rectW(area);
+  const pt = (u: number, v: number): [number, number] => {
+    switch (f) {
+      case Dir.N: return [area.x0 + u, area.y0 + v];
+      case Dir.S: return [area.x0 + u, area.y1 - v];
+      case Dir.W: return [area.x0 + v, area.y0 + u];
+      default: return [area.x1 - v, area.y0 + u];
+    }
+  };
+  const rect = (u0: number, u1: number, v0: number, v1: number): Rect => {
+    const [ax, ay] = pt(u0, v0), [bx, by] = pt(u1, v1);
+    return { x0: Math.min(ax, bx), y0: Math.min(ay, by), x1: Math.max(ax, bx), y1: Math.max(ay, by) };
+  };
+  // The ways out of each side: the front, the back, the low-u and high-u ends.
+  const back = ((f + 2) % 4) as Dir, low = (across ? Dir.W : Dir.N) as Dir, high = ((low + 2) % 4) as Dir;
+  /** `q` quarter turns round from `f`. */
+  const turn = (q: number): Dir => ((f + q) % 4) as Dir;
+  return { L, D, pt, rect, back, low, high, turn, across };
+}
+
+/** Lays `spec` out on `area` from its `front`; null when the plot's too small for it. */
+export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLayout | null {
+  const F = frame(area, front), { L, D } = F;
+  const [bw, bd] = spec.building.size, sb = spec.building.setback;
+  const { inset: i, gap: g, meet } = spec.fence;
+  const bu0 = (L - bw) / 2, bu1 = bu0 + bw, bv0 = sb, bv1 = sb + bd;
+  const fo = bv0 + meet, fi = fo + g;
+  if (L < bw + 2 * (spec.parking + 3 * MARGIN) || D < bv1 + 60 || fi > bv1 - 1 || fo < MARGIN * 3) return null;
+  const obstacles: Obstacle[] = [], fences: FenceRun[] = [], pieces: SitePiece[] = [];
+  const solid = (r: Rect, h: number, color = STEEL) => obstacles.push({ rect: r, h, color, kind: 'walled' });
+  const piece = (model: string, u: number, v: number, face: Dir) => { const [x, y] = F.pt(u, v); pieces.push({ model, x, y, face }); };
+  /** A fence from (u0, v0) to (u1, v1), along u or along v, its outside `face`. */
+  const run = (u0: number, v0: number, u1: number, v1: number, face: Dir) => {
+    if (Math.abs(u1 - u0) + Math.abs(v1 - v0) < 0.5) return;
+    const [x0, y0] = F.pt(u0, v0), [x1, y1] = F.pt(u1, v1);
+    fences.push({ x0, y0, x1, y1, face });
+    const h = FENCE_T / 2;
+    solid(v0 === v1 ? F.rect(Math.min(u0, u1), Math.max(u0, u1), v0 - h, v0 + h) : F.rect(u0 - h, u0 + h, Math.min(v0, v1), Math.max(v0, v1)), spec.fence.h, FENCE_COLOR);
+  };
+  // The gate: halfway between the building and the fences' far end, through both.
+  const gw = spec.gate.width, gu = (bu1 + L - i) / 2;
+  // Both fences: the front in two pieces (meeting the building's sides; the gate's gap on the high
+  // side), the two ends and the back.
+  for (const [k, v] of [[i, fo], [i + g, fi]] as const) {
+    run(k, v, bu0, v, front);
+    run(bu1, v, gu - gw / 2, v, front);
+    run(gu + gw / 2, v, L - k, v, front);
+    run(k, v, k, D - k, F.low);
+    run(L - k, v, L - k, D - k, F.high);
+    run(k, D - k, L - k, D - k, F.back);
+    // Its leaf, shut across the gap.
+    piece(spec.gate.leaf, gu, v, front);
+    solid(F.rect(gu - gw / 2, gu + gw / 2, v - FENCE_T / 2, v + FENCE_T / 2), spec.fence.h, FENCE_COLOR);
+  }
+  // The booth: outside the outer gate, beside the drive.
+  const [bx, by, bz] = spec.gate.boothSize;
+  const boothU = gu + gw / 2 + by / 2 + 1, boothV = fo - bx / 2 - 1.5;
+  piece(spec.gate.booth, boothU, boothV, front);
+  solid(F.rect(boothU - by / 2, boothU + by / 2, boothV - bx / 2, boothV + bx / 2), bz, '#b9b2a2');
+  // A tower inside each corner of the inner fence, facing out the front or the back.
+  const t = spec.tower.size, ti = i + g + t / 2 + 1;
+  for (const [u, v, face] of [[ti, fi + t / 2 + 1, front], [L - ti, fi + t / 2 + 1, front], [ti, D - ti, F.back], [L - ti, D - ti, F.back]] as const) {
+    piece(spec.tower.model, u, v, face);
+    solid(F.rect(u - t / 2, u + t / 2, v - t / 2, v + t / 2), spec.tower.h);
+  }
+  // Out back: the yard's pieces and the closed buildings, from the middle of the building's back.
+  const mu = L / 2;
+  for (const y of spec.yard) {
+    const q = y.face ?? 0, u = mu + y.at[0], v = bv1 + y.at[1];
+    // Its size is along its +X (the front, turned) and across it.
+    const [sx, sy] = q % 2 ? [y.size[1], y.size[0]] : y.size;
+    piece(y.model, u, v, F.turn(q));
+    solid(F.rect(u - sy / 2, u + sy / 2, v - sx / 2, v + sx / 2), y.h);
+  }
+  for (const b of spec.blocks) {
+    const u = mu + b.at[0], v = bv1 + b.at[1];
+    obstacles.push({ rect: F.rect(u - b.size[0] / 2, u + b.size[0] / 2, v - b.size[1] / 2, v + b.size[1] / 2), h: b.h, color: b.color, kind: 'country' });
+  }
+  // The lots: the building's, the parking lot on the low side, and the open ground round them.
+  const lot0 = bu0 - MARGIN, lot1 = bu1 + MARGIN, lotD = bv1 + MARGIN;
+  const pv1 = fo - MARGIN, pu0 = lot0 - spec.parking >= 6 ? lot0 - spec.parking : lot0;
+  const open: Rect[] = [];
+  const keep = (u0: number, u1: number, v0: number, v1: number) => { if (u1 - u0 > 1 && v1 - v0 > 1) open.push(F.rect(u0, u1, v0, v1)); };
+  keep(0, pu0, 0, pv1);
+  keep(0, lot0, pv1, lotD);
+  keep(lot1, L, 0, lotD);
+  keep(0, L, lotD, D);
+  return {
+    buildingLot: F.rect(lot0, lot1, 0, lotD), building: F.rect(bu0, bu1, bv0, bv1),
+    parking: pu0 < lot0 ? F.rect(pu0, lot0, 0, pv1) : null,
+    open, obstacles, fences, pieces,
+  };
+}

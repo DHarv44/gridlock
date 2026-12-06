@@ -17,6 +17,7 @@ import { type Airport, airportBlock } from './airportLots';
 import type { AirportSea } from './airportSite';
 import type { RoadLayout } from './roadgen';
 import { compoundBlock, containerStacks, houseRows, plainStalls } from './lotLayouts';
+import { walledBlock, type WalledSite } from './walledSite';
 
 export interface LotOutput {
   airports: Airport[];
@@ -29,6 +30,8 @@ export interface LotOutput {
   fixtures: Fixture[];
   parking: ParkSpot[];
   ponds: Rect[];
+  /** Fenced-in sites on reserved plots (world/walledSite.ts). */
+  walled: WalledSite[];
 }
 
 function touchingSides(r: Rect, area: Rect): Dir[] {
@@ -41,7 +44,7 @@ function touchingSides(r: Rect, area: Rect): Dir[] {
 }
 
 export class LotBuilder {
-  readonly out: LotOutput = { airports: [], blocks: [], lots: [], buildings: [], trees: [], obstacles: [], rocks: [], fixtures: [], parking: [], ponds: [] };
+  readonly out: LotOutput = { airports: [], blocks: [], lots: [], buildings: [], trees: [], obstacles: [], rocks: [], fixtures: [], parking: [], ponds: [], walled: [] };
 
   /** A fixture's footprint on a lot (world/fixtures.ts): trees keep clear of it. */
   keepClear(lot: number, r: Rect): void {
@@ -166,7 +169,9 @@ export class LotBuilder {
     const area: Rect = { x0: r.x0 + w(Dir.W), x1: r.x1 - w(Dir.E), y0: r.y0 + w(Dir.N), y1: r.y1 - w(Dir.S) };
     if (rectW(area) < 8 || rectH(area) < 8) return;
     if (block.reserve !== undefined) {
-      // A plot kept for a place still to come (world/reserves.ts): open ground, named.
+      // A plot a service fences in (a state prison: world/walledSite.ts); or kept for a place still
+      // to come (world/reserves.ts): open ground, named.
+      if (walledBlock(this, block, area, block.reserve, this.out.walled)) return;
       const lot = this.addLot(block, area, 'reserve', -1);
       lot.reserve = block.reserve;
       lot.name = RESERVES[block.reserve].name;
