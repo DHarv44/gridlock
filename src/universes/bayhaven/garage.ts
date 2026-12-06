@@ -59,7 +59,7 @@ const SUSPENSION: CarPart[] = [
 /** Nitrous: a few seconds of shove, held on the gallop action; the bottle's refilled here. */
 const NITROUS: CarPart[] = [
   { id: 'nitrous_none', slot: 'nitrous', name: 'No nitrous', price: 0, stock: true, blurb: 'Nothing in the trunk.' },
-  { id: 'nitrous_kit', slot: 'nitrous', name: 'Nitrous kit', price: 6000, blurb: 'Six seconds of hard shove a bottle. Refilled here.',
+  { id: 'nitrous_kit', slot: 'nitrous', name: 'Nitrous kit', price: 6000, blurb: 'Six seconds of hard push per bottle, refilled here.',
     nitro: { seconds: 6, accel: 1.9, maxSpeed: 1.22, refill: 250 } },
 ];
 
