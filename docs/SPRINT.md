@@ -56,7 +56,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 17. Snowmen in yards in the snowy months, like the December lights (Artist)
 18. feature/snowballs: players make and throw snowballs (whoever frees first)
 19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models from Artist 2)
-20. feature/santa: in December, Santa's sleigh and reindeer fly over the city now and then, dropping gifts players can pick up (whoever frees first; model from an artist). Lore: Santa hates Swiftbox too, because their deliveries are putting him out of business; work it into his lines and the gifts (Swiftbox story is in content/story/act1)
+20. feature/santa: in December, Santa's sleigh and reindeer fly over the city now and then, dropping gifts players can pick up (whoever frees first; model from an artist). Lore: Santa hates Swiftbox too, because their deliveries are putting him out of business; work it into his lines and the gifts (Swiftbox story is in content/story/act1). Lore draft: docs/SANTA.md
 21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
 22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
 23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 2)
