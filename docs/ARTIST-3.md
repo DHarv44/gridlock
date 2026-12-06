@@ -21,10 +21,30 @@ The vehicle interiors are yours, ahead of the building conversion below. Restori
 is only the floor. The goal is interiors that hold up in first person, where the player spends
 whole drives looking at them.
 
-**History.** #406 ("People in cars", 2026-12-05) put drivers and passengers in every vehicle, and
-the cabin interiors were lost along the way. In first person and through the windows you see no
-seats, dash or wheel. The fix was meant to ride with feature/lean-out, but it slipped through:
-lean-out never touched render/seated.ts or render/cabinGlass.ts.
+**What's there today.** Worker C checked staging in the browser on 2026-12-06:
+- **First person, from the driver's seat:**
+  - The sedan and pickup show a dash pod with live gauges, the wheel, A-pillars and mirrors.
+  - The streetbike shows bars, gauges and the tank.
+  - The box truck shows only a dash pod and one pillar: no wheel, hood or windshield frame.
+  - The bus shows nothing of its cabin.
+  - Boats and helicopters weren't checked.
+- **From outside, no cabin ever shows, in any view.** render/cabinView.ts `showCabin` (about line
+  59) shows the parts only when `inside` (you in it, first person). They're hidden at creation
+  (`addCabinPart`, line 34 on). The parts come from art/cabin.py, tagged interior, steer, dash
+  and mirror.
+- **What #406 changed (merge 74cbd810):**
+  - cabinGlass.ts streetGlass went from opacity 0.8 to 0.55. Cars with people in them now have
+    see-through tinted glass, where they used to have a dark mirror. You see the people (seated.ts)
+    but nothing behind them, so the cabin reads as empty.
+  - It deleted render/occupant.ts, the old driver bust.
+  - No interior geometry was removed. The near-opaque glass had been hiding the fact that cabins
+    were never drawn from outside.
+- **A starting hook from C:**
+  - Show the 'interior' and 'steer' parts when the car has people drawn in it near you, and keep
+    them hidden in empty cars.
+  - Keep 'dash' (the local player's live gauge texture) and 'mirror' (render targets) first
+    person only.
+  - It's about 15 lines in cabinView.ts, plus a `seen` flag from worldView.ts.
 
 **The overhaul covers every Bayhaven vehicle class:** cars, pickups and the dually, SUVs, vans,
 the bus, trucks and the semi cab, police and service vehicles, bikes, boats with cabins and
