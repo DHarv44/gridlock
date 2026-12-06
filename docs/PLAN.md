@@ -296,6 +296,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   and lazy-load anything the menus don't need. Set a target and add a check that guards it.
 - Then the game itself: frame time in the busiest districts in each view, server tick cost with
   6 players, memory, glb sizes and draw calls, snapshot size and bandwidth.
+- Candidate (Perf, 2026-12-06): the client's per-frame matrix pass costs about 6 ms over about
+  12K objects, on both maps. Not assigned.
+- Wide-map server tick (Perf, 2026-12-06): station traffic and Doorways.update fixes on
+  perf/wide-map-tick (Perf); street crowds back to the old level is sprint queue 39.
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 

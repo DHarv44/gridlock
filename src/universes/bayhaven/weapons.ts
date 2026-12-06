@@ -6,6 +6,7 @@ import { WEAPON_MODELS } from './weaponModels';
  *  holster (every other gun is a long one, bar blades and throwables). */
 const CARRY: Record<string, Pick<WeaponSpec, 'cells' | 'carry'>> = {
   knife: { cells: [2, 1] }, bat: { cells: [4, 1] }, machete: { cells: [3, 1] },
+  pipe: { cells: [3, 1] }, crowbar: { cells: [3, 1] }, club: { cells: [4, 1] }, nightstick: { cells: [3, 1] },
   pistol: { cells: [2, 1], carry: 'holster' }, revolver: { cells: [2, 1], carry: 'holster' },
   smg: { cells: [3, 2] }, tac_smg: { cells: [3, 2] }, shotgun: { cells: [5, 1] }, sawnoff: { cells: [3, 1] }, auto_shotgun: { cells: [5, 2] },
   carbine: { cells: [4, 2] }, rifle: { cells: [5, 2] }, sniper: { cells: [6, 2] }, lmg: { cells: [6, 2] }, minigun: { cells: [6, 3] },
@@ -38,10 +39,12 @@ const RECOIL: Record<string, Pick<WeaponSpec, 'recoil'>> = {
 const W = (w: WeaponSpec): WeaponSpec => { const parts = gunSlots(w.id); return { ...w, model: WEAPON_MODELS[w.id], ...CARRY[w.id], ...RECOIL[w.id], ...(parts ? { parts } : {}) }; };
 
 export const WEAPONS: WeaponSpec[] = [
-  W({ id: 'fists', name: 'Fists', kind: 'melee', slot: 0, damage: 18, rate: 2.4, range: 1.6, spread: 0.9, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'punch', knockback: 4.5, stagger: 0.35, stomp: 22, hold: 'fist', size: 0 }),
-  W({ id: 'knife', name: 'Knife', kind: 'melee', slot: 0, damage: 34, rate: 2.2, range: 1.5, spread: 0.8, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 120, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'slash', knockback: 2, stagger: 0.3, hold: 'one', size: 0.25 }),
-  W({ id: 'bat', name: 'Baseball Bat', kind: 'melee', slot: 0, damage: 36, rate: 1.6, range: 1.9, spread: 1.1, auto: true, clip: 0, reload: 0, vehicleMul: 0.4, price: 90, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'swing', hitSound: 'punch', knockback: 8, stagger: 0.6, hold: 'two', size: 0.85 }),
-  W({ id: 'machete', name: 'Machete', kind: 'melee', slot: 0, damage: 48, rate: 1.5, range: 1.8, spread: 1.0, auto: true, clip: 0, reload: 0, vehicleMul: 0.3, price: 260, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'slash', knockback: 4, stagger: 0.5, hold: 'one', size: 0.6 }),
+  // Melee: `range` is the swing's reach and `spread` its half-arc (shared/meleeSwing.ts times and
+  // sweeps it); a press is one swing, held through the wind-up a heavy one.
+  W({ id: 'fists', name: 'Fists', kind: 'melee', slot: 0, damage: 18, rate: 3, range: 1.0, spread: 0.4, auto: false, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'punch', knockback: 4.5, stagger: 0.35, stomp: 22, hold: 'fist', size: 0 }),
+  W({ id: 'knife', name: 'Knife', kind: 'melee', slot: 0, damage: 34, rate: 2.6, range: 1.05, spread: 0.2, auto: false, clip: 0, reload: 0, vehicleMul: 0.1, price: 120, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'slash', knockback: 2, stagger: 0.3, hold: 'one', size: 0.25 }),
+  W({ id: 'bat', name: 'Baseball Bat', kind: 'melee', slot: 0, damage: 36, rate: 1.25, range: 1.65, spread: 1.25, auto: false, clip: 0, reload: 0, vehicleMul: 0.4, price: 90, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'swing', hitSound: 'punch', knockback: 8, stagger: 0.6, hold: 'two', size: 0.85 }),
+  W({ id: 'machete', name: 'Machete', kind: 'melee', slot: 0, damage: 48, rate: 1.6, range: 1.35, spread: 1.0, auto: false, clip: 0, reload: 0, vehicleMul: 0.3, price: 260, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'slash', knockback: 4, stagger: 0.5, hold: 'one', size: 0.6 }),
 
   W({ id: 'pistol', name: 'Pistol', kind: 'hitscan', slot: 1, damage: 22, rate: 4, range: 55, spread: 0.04, auto: false, clip: 15, reload: 1.2, vehicleMul: 0.6, price: 400, ammoPrice: 40, ammoBundle: 45, tracer: '#ffe6a0', sound: 'pistol', hold: 'one', size: 0.22, driveBy: true }),
   W({ id: 'revolver', name: 'Revolver', kind: 'hitscan', slot: 1, damage: 55, rate: 1.6, range: 65, spread: 0.025, auto: false, clip: 6, reload: 2, vehicleMul: 0.8, price: 900, ammoPrice: 60, ammoBundle: 24, tracer: '#ffd27a', sound: 'revolver', hold: 'one', size: 0.28, driveBy: true }),
@@ -67,4 +70,13 @@ export const WEAPONS: WeaponSpec[] = [
   W({ id: 'heli_rockets', name: 'Rocket Pods', kind: 'projectile', slot: 9, damage: 0, rate: 2.2, range: 130, spread: 0.03, auto: true, clip: 0, reload: 0, vehicleMul: 3, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'rocket', hold: 'heavy', size: 0, vehicleOnly: true, projectile: { speed: 60, radius: 7, blast: 200 } }),
   // Appended so existing weapon indices keep their meaning.
   W({ id: 'mounted_mg', name: '.50 Cal', kind: 'hitscan', slot: 6, damage: 36, rate: 8, range: 95, spread: 0.05, auto: true, clip: 0, reload: 0, vehicleMul: 1.3, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#ffdf80', sound: 'rifle', hold: 'heavy', size: 0, vehicleOnly: true }),
+  // Blunt ones: a length of pipe and a crowbar (one hand, steel: heavier than they look), a club (two
+  // hands), and the police nightstick (quick, not sold).
+  W({ id: 'pipe', name: 'Lead Pipe', kind: 'melee', slot: 0, damage: 34, rate: 1.6, range: 1.3, spread: 1.1, auto: false, clip: 0, reload: 0, vehicleMul: 0.35, price: 60, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'swing', hitSound: 'punch', knockback: 6.5, stagger: 0.55, hold: 'one', size: 0.55,
+    swing: { windUp: 0.2, active: 0.12, recovery: 0.3, arc: [1.1, -0.9], reach: 1.3, heft: 0.55, cleave: true } }),
+  W({ id: 'crowbar', name: 'Crowbar', kind: 'melee', slot: 0, damage: 40, rate: 1.4, range: 1.5, spread: 1.2, auto: false, clip: 0, reload: 0, vehicleMul: 0.5, price: 80, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'swing', hitSound: 'punch', knockback: 7, stagger: 0.6, hold: 'one', size: 0.75,
+    swing: { windUp: 0.24, active: 0.13, recovery: 0.34, arc: [1.2, -0.9], reach: 1.5, heft: 0.6, cleave: true } }),
+  W({ id: 'club', name: 'Club', kind: 'melee', slot: 0, damage: 38, rate: 1.25, range: 1.6, spread: 1.25, auto: false, clip: 0, reload: 0, vehicleMul: 0.4, price: 110, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'swing', hitSound: 'punch', knockback: 8, stagger: 0.6, hold: 'two', size: 0.8 }),
+  W({ id: 'nightstick', name: 'Nightstick', kind: 'melee', slot: 0, damage: 22, rate: 2.2, range: 1.3, spread: 1.0, auto: false, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'swing', hitSound: 'punch', knockback: 5, stagger: 0.45, hold: 'one', size: 0.6,
+    swing: { windUp: 0.14, active: 0.09, recovery: 0.22, arc: [1.0, -0.8], reach: 1.3, heft: 0.4 } }),
 ];

@@ -5,6 +5,7 @@
 // pokes into a wall you're standing against, and aim's zoom doesn't blow it up.
 import * as THREE from 'three';
 import { type CharLook, RULES, WEAPONS } from '../../shared/packs';
+import { blowProgress, type SwingTimes } from '../../shared/meleeSwing';
 import { FX } from '../../shared/protocol';
 import { gunStats } from '../../shared/weaponParts';
 import { MOVE } from '../../shared/sim/parkour';
@@ -72,7 +73,8 @@ export class FpWeapon {
   private flash = 0;
   /** A melee blow or a throw under way: how far through (0..1, -1: none), which fist leads. */
   private swing = -1;
-  private swingS = 0.3;
+  private swingAt = 0;
+  private swingTimes: SwingTimes = { windUp: 0.1, active: 0.1, recovery: 0.1 };
   private throwT = -1;
   private leftLead = false;
   private bob = 0;
@@ -101,7 +103,7 @@ export class FpWeapon {
   events(fx: number[][], me: number): void {
     for (const e of fx) {
       if (e[0] === FX.Shot && e[7] === me) this.shot(e[5]);
-      else if (e[0] === FX.Swing && e[1] === me) this.blow();
+      else if (e[0] === FX.Swing && e[1] === me) this.blow({ windUp: e[4] / 1000, active: e[5] / 1000, recovery: e[6] / 1000 }, !!e[3], e[7]);
       else if (e[0] === FX.Throw && e[1] === me) { this.throwT = 0; this.windUp = 0; }
     }
   }
@@ -119,14 +121,18 @@ export class FpWeapon {
     this.upT = FIRE_HOLD;
   }
 
-  private blow(): void {
-    const w = WEAPONS[this.wi()];
-    this.swingS = Math.max(0.2, Math.min(0.42, 0.8 / (w?.rate ?? 2)));
+  /** Your swing, by the server's timeline (shared/meleeSwing.ts); a heavy one it grew into carries
+   *  on the wind-up already under way. `side` -1: the other fist. */
+  private blow(t: SwingTimes, heavy: boolean, side = 1): void {
+    if (heavy && this.swing >= 0 && this.swingAt < this.swingTimes.windUp) {
+      this.swingTimes = { ...t, windUp: this.swingAt + t.windUp };
+      return;
+    }
+    this.swingTimes = t;
+    this.swingAt = 0;
     this.swing = 0;
-    this.leftLead = !this.leftLead;
+    this.leftLead = side < 0;
   }
-
-  private wi(): number { return Number(this.key.split(':')[0] || -1); }
 
   /** Each frame: `s` while you're on foot in first person, null otherwise (it drops away). */
   update(dt: number, s: FpState | null): void {
@@ -199,8 +205,9 @@ export class FpWeapon {
     // A melee blow: fists jab out in turn; a blade slashes across; a bat swings through.
     let leftAt = grip === 'fists' || grip === 'throw' || grip === 'blade' || grip === 'stab' ? FpRig.FIST_L.clone() : null;
     if (this.swing >= 0) {
-      this.swing += dt / this.swingS;
-      const k = Math.min(1, this.swing), out = Math.sin(Math.PI * k), across = ease(k);
+      this.swingAt += dt;
+      this.swing = blowProgress(this.swingTimes, this.swingAt) ?? 1;
+      const k = this.swing, out = Math.sin(Math.PI * k), across = ease(k);
       if (grip === 'fists' && this.leftLead && leftAt) leftAt.add(new THREE.Vector3(0.1 * out, 0.06 * out, -0.2 * out));
       else if (grip === 'fists') { x -= 0.09 * out; y += 0.06 * out; z -= 0.2 * out; }
       else if (melee) {
