@@ -142,9 +142,9 @@ export const CHECKS = [
   // Parked (PLAN O "Failing checks"): out of every run until fixed.
   { script: 'service-shifts', covers: POLICE, skip: 'runs its handoff only in Bayhaven; parked' },
   { script: 'shop-staff', via: 'redrock', covers: ['src/server/game/shopStaff.ts'], skip: 'expects 394 shop staff; the western no longer matches' },
-  { script: 'heavy-tow', weight: 3, covers: TOWING, skip: 'the wheel-lift rig needs retuning to the new handbrake' },
-  { script: 'npc-tow', weight: 4, covers: TOWING, skip: 'a hard-coded place and a missed delivery' },
-  { script: 'tow-yards', weight: 2, covers: TOWING, skip: 'a returning flatbed waits behind a stopped bus' },
+  { script: 'heavy-tow', weight: 3, covers: TOWING, skip: 'the wheel-lift rig needs retuning to the new handbrake (inside-of-turn swing, parked-obstruction jam)' },
+  { script: 'npc-tow', weight: 4, covers: TOWING },
+  { script: 'tow-yards', weight: 2, covers: TOWING, skip: 'a returning wrecker waits forever behind a bus held in a junction; it needs to turn back and reroute' },
   { script: 'burnout', covers: ['src/server/game/systems/{burnout,mechanic,overheat}.ts'] },
   { script: 'stalker', covers: ['src/server/game/systems/stalker.ts', ...CAMPS] },
   { script: 'garage', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/packs/garageTypes.ts', 'src/server/game/systems/{carMods,carDelivery,economy}.ts', 'src/server/{characters,reset}.ts', 'src/universes/*/garage.ts'] },
