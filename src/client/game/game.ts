@@ -1156,8 +1156,8 @@ export class Game {
     const it = this.itSpot();
     if (it) this.fx.glow.put(it.x, it.y, 0.09, 3.2 + Math.sin(performance.now() / 160) * 0.7, 1, 0, 1, 0.12, 0.08, 0.7);
     this.gas.putGlows(this.fx.glow, lit, vr);
-    // December's lights and trees (render/holidayView.ts).
-    this.holiday.update(season.month, lit, now / 1000);
+    // December's lights and trees, and the snowmen while snow lies (render/holidayView.ts).
+    this.holiday.update(season.month, lit, now / 1000, snow.live && snow.ground > 0);
     // The rinks' ice or roller court (render/rinkView.ts).
     this.rinks.update(season.month);
     // Up on a roof you're outside: the building stays whole under you.

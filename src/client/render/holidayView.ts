@@ -2,15 +2,18 @@
 // gone in January. The strings of lights are three clouds of soft points, one steady and two that
 // twinkle turn about, lit at dusk; the trees and wreaths are the Blender models (art/holiday.py),
 // instanced a map tile at a time, their bulbs (material role `bulb`) glowing in their own colors and a
-// soft halo round each. The town squares' big tree stands in for the monument, hidden meanwhile. A
-// building's lights and wreath go with it when the walk-in cutaway hides it (render/hideable.ts).
+// soft halo around each. The town squares' big tree stands in for the monument, hidden meanwhile. A
+// house the story decorates has its laser projector (render/holidayLaser.ts). A building's lights and
+// wreath go with it when the walk-in cutaway hides it (render/hideable.ts). The yards' snowmen
+// (art/snowmen.py) are instanced the same way, standing whenever snow lies, December or not.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { City } from '../../shared/world/cityTypes';
 import { hiddenOwners, ownInstance } from './hideable';
+import { LaserView } from './holidayLaser';
 import { type Bulb, holidayDecorations, type Put } from './holidayLights';
 import { byTile, TILE } from './instancing';
-import { holidayModel, type Model } from './models';
+import { holidayModel, type Model, snowmanModel } from './models';
 import { softTexture } from './particles';
 
 /** A bulb's halo (m across). */
@@ -68,6 +71,9 @@ type Run = [number, number, number];
 
 export class HolidayView {
   private group = new THREE.Group();
+  /** The yards' snowmen, up while snow lies (December or not). */
+  private snowmen = new THREE.Group();
+  private laser: LaserView | null = null;
   private sets: THREE.PointsMaterial[] = [];
   private points: THREE.Points[] = [];
   private tree = false;
@@ -82,13 +88,24 @@ export class HolidayView {
   constructor(scene: THREE.Scene, city: City, private monuments: THREE.Object3D) {
     const deco = holidayDecorations(city);
     const halos: Bulb[] = [...deco.bulbs];
+    this.models(deco.puts, holidayModel, this.group, halos);
+    this.models(deco.snowmen, snowmanModel, this.snowmen, halos);
+    this.tree = deco.puts.some((p) => p.id === 'xmas_tree');
+    this.lights(halos);
+    if (deco.lasers.length) this.laser = new LaserView(this.group, deco.lasers);
+    this.group.visible = false;
+    this.snowmen.visible = false;
+    scene.add(this.group, this.snowmen);
+  }
+
+  /** `puts` instanced a patch of map at a time into `into`, each model's bulbs' halos added to `halos`. */
+  private models(all: Put[], modelOf: (id: string) => Model | undefined, into: THREE.Group, halos: Bulb[]): void {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
     const byId = new Map<string, Put[]>();
-    for (const p of deco.puts) { const list = byId.get(p.id) ?? []; list.push(p); byId.set(p.id, list); }
+    for (const p of all) { const list = byId.get(p.id) ?? []; list.push(p); byId.set(p.id, list); }
     for (const [id, puts] of byId) {
-      const model = holidayModel(id), built = model && merged(model);
+      const model = modelOf(id), built = model && merged(model);
       if (!built) continue;
-      if (id === 'xmas_tree') this.tree = true;
       for (const group of byTile(puts, (p) => [p.x, p.y], PATCH).values()) {
         const mesh = new THREE.InstancedMesh(built.geo, modelMat, group.length);
         group.forEach((p, i) => {
@@ -103,12 +120,9 @@ export class HolidayView {
         mesh.castShadow = id !== 'wreath';
         mesh.receiveShadow = true;
         mesh.computeBoundingSphere();
-        this.group.add(mesh);
+        into.add(mesh);
       }
     }
-    this.lights(halos);
-    this.group.visible = false;
-    scene.add(this.group);
   }
 
   /** The bulbs' halos, a cloud of points for each set. */
@@ -144,8 +158,10 @@ export class HolidayView {
     }
   }
 
-  /** Each frame: the month (1-12), `lit` 0 by day to 1 in the dark, `t` seconds. */
-  update(month: number, lit: number, t: number): void {
+  /** Each frame: the month (1-12), `lit` 0 by day to 1 in the dark, `t` seconds, and whether snow
+   *  lies on the ground (the snowmen stand while it does). */
+  update(month: number, lit: number, t: number, snowLying: boolean): void {
+    this.snowmen.visible = snowLying;
     const on = month === 12;
     if (on !== this.shown) {
       this.shown = on;
@@ -159,6 +175,7 @@ export class HolidayView {
     const tw = 0.5 + 0.5 * Math.sin(t * 1.7);
     this.points.forEach((p) => { p.visible = lit > 0.03; });
     this.sets.forEach((mat, i) => { mat.opacity = lit * (i === 0 ? 1 : i === 1 ? 0.3 + 0.7 * tw : 1 - 0.7 * tw); });
+    this.laser?.update(lit, t);
     this.cutaway();
   }
 

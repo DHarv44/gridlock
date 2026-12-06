@@ -5,10 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-06', title: 'More Christmas lights', items: [
-    'In December most homes in the suburbs and out in the country put their lights up now, and more of them go all out: lights up the gables, a string over the porch and a lit tree in the yard.',
+  { id: 0, date: '2026-12-06', title: 'More Christmas lights, and snowmen', items: [
+    'In December most homes in the suburbs and out in the country put their lights up now, and more of them go all out: lights up the gables and a string over the porch.',
     'Strings of lights hang across the shopping streets, the parks have lit trees, and lit trees stand at the corners of the town squares around the big tree.',
     'The lights are more colorful: most strings are now red, green, blue, amber, purple and pink, with some warm white and icy blue among them.',
+    'Snowmen stand in front yards all over town while snow lies on the ground, and melt away with the thaw. A few yards keep a lit tree instead.',
+    'Linda from 103.3 has a laser projector on her lawn in December, throwing red and green dots all over her house, just like she sings about.',
   ] },
   { id: 482, date: '2026-12-06', title: 'The state prison on the map', items: [
     'Coldwater State Prison has its own pin and its own State prison row in the map legend, so you can tell it from the county jail and show or hide each one.',

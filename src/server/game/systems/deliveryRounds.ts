@@ -4,7 +4,7 @@
 // StationFleet deploys and recalls the vans; this plans a round and runs a stop.
 import { SERVICES } from '../../../shared/packs';
 import { homes } from '../../../shared/story/streetRow';
-import { DIR_VEC, SIDEWALK_W, type City, type Lot } from '../../../shared/world/cityTypes';
+import { DIR_VEC, SIDEWALK_W, type Lot } from '../../../shared/world/cityTypes';
 import { frontStep } from '../../../shared/world/frontDoor';
 import { laneOf } from '../ai/route';
 import { setTask } from '../ai/tasks';
