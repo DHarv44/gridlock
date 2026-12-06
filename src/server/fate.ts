@@ -2,8 +2,9 @@
 // its own (persist.ts readCharacterFile), the same for every room: the rules it was made with (once
 // recorded, they can't be dropped), the memorial once One Life has ended it, and a jail sentence
 // (served in a cell: game/systems/jail.ts). A browser can forget or edit its copy; this one decides
-// who may come in, and where.
-import { type Fate, GAME_DAY_MS, type HardRules, inside, lockedBy, type Memorial, rulesIn, sentenceDays } from '../shared/hardcore';
+// who may come in, and where. A new deploy wipes these files, so a sentence also goes in the
+// browser's save, which brings it back to a server that has lost it (admit).
+import { type Fate, GAME_DAY_MS, type HardRules, inside, lockedBy, type Memorial, rulesIn, type Sentence, sentenceDays } from '../shared/hardcore';
 import { gateOf, nearestJail, pickCell } from './game/systems/jail';
 import type { CharacterSave } from '../shared/packs';
 import { readCharacterFile, writeCharacterFile } from './persist';
@@ -22,7 +23,11 @@ export const fateOf = (id: string, universe?: string): Fate => readCharacterFile
  *  to their cell (`jail`); a sentence served while away is struck off, and they start at the gate
  *  of the jail they were held at (`release`). */
 export function admit(c: CharacterSave, now = Date.now()): { rules: HardRules; fate: Fate; refuse?: string; release?: { x: number; y: number }; jail?: NonNullable<Fate['jail']> } {
-  const s = read(c.id);
+  // No file here (a new deploy wipes them; the browser's save outlives it): the sentence on the card
+  // it brings (characters.ts sanitizeCharacter keeps it to the longest sentence from now), kept now.
+  const kept = readCharacterFile<Stored>(KIND, c.id);
+  const s: Stored = kept ?? (c.fate?.jail ? { rules: c.rules, jail: c.fate.jail } : {});
+  if (!kept && s.jail && inside(s, now)) writeCharacterFile(KIND, c.id, { ...s, rules: rulesIn(s.rules, c.rules ?? {}) });
   const rules = rulesIn(s.rules, c.rules ?? {});
   if (lockedBy(s) === 'dead') return { rules, fate: { dead: s.dead }, refuse: `${c.name} is dead. ${s.dead!.cause}.` };
   if (s.jail && inside(s, now)) {
@@ -44,8 +49,10 @@ export function sendDown(w: World, pl: Player, now = Date.now()): NonNullable<Fa
   const p = w.peds.get(pl.pid), pos = p ? w.pedPos(p) : { x: 0, y: 0 };
   const k = nearestJail(w, pos.x, pos.y);
   if (k < 0) return null;
-  const days = sentenceDays(pl.hard?.caught ?? pl.wanted, Object.values(pl.felonies).reduce((a, n) => a + n, 0));
-  const jail = { until: now + days * GAME_DAY_MS, days, at: gateOf(w.city.interiors[k]), jail: k, cell: pickCell(w, k, pl) };
+  const stars = pl.hard?.caught ?? pl.wanted;
+  const days = sentenceDays(stars, Object.values(pl.felonies).reduce((a, n) => a + n, 0));
+  const jail: Sentence = { until: now + days * GAME_DAY_MS, days, at: gateOf(w.city.interiors[k]), jail: k, cell: pickCell(w, k, pl),
+    charges: { ...(pl.hard?.charged ?? {}) }, stars: Math.floor(stars) };
   const s = read(pl.character.id);
   writeCharacterFile(KIND, pl.character.id, { ...s, rules: rulesIn(s.rules, pl.hard?.rules ?? {}), jail });
   return jail;
