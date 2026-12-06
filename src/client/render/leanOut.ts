@@ -1,17 +1,21 @@
-// A passenger leaning out of a vehicle to shoot (where: shared/sim/leanOut.ts). They sit up on the
-// window's sill on the side they aim at, tipped out, with the gun out with them: a handgun at arm's
-// length in one hand, a long gun to the shoulder. Aimed round to the back, they kneel up in the seat
-// and turn to face the back window. They slide out and back in over a moment. Blocky, like everyone
+// A passenger leaning out of a vehicle to shoot (where: shared/sim/leanOut.ts). They kneel up on the
+// seat, the hips on the window's sill on the side they aim at, tipped out, with the gun out with them:
+// a handgun at arm's length in one hand, a long gun to the shoulder. Aimed around to the back, they kneel up in the seat
+// and turn to face the back window. They slide out and back in over a moment. The driver keeps a hand
+// on the wheel and puts the other arm out of their window with the gun. Blocky, like everyone
 // (render/pedMesh.ts).
 import * as THREE from 'three';
 import type { VehicleSpec } from '../../shared/packs';
-import { leanHips, leanSide, TILT_BACK, TILT_SIDE } from '../../shared/sim/leanOut';
-import { relax, SHOULDER_R } from './armIk';
-import { HIP_H, place, type PedView } from './pedMesh';
+import { armHand, driverSide, leanHips, leanSide, SEATED_S, seatHips, TILT_BACK, TILT_SIDE } from '../../shared/sim/leanOut';
+import { POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R } from './armIk';
+import { HIP_H, PED_S, place, type PedView } from './pedMesh';
 import { makePose, weaponPose } from './weaponPose';
 
-/** How quickly they slide out and back in (1/s), and the gun comes round onto the aim. */
+/** How quickly they slide out and back in (1/s), and the gun comes around onto the aim. */
 const SLIDE = 9, AIM_RATE = 20;
+/** Seated, the thighs out ahead and the shins bent down (rad): the feet in the footwell, not
+ *  through the car's floor. */
+const SEATED_THIGH = 1.6, SEATED_SHIN = -0.5;
 
 const Y = new THREE.Vector3(0, 1, 0);
 const TARGET = makePose(), SHOWN = makePose();
@@ -30,11 +34,12 @@ export function leanPed(v: PedView, spec: VehicleSpec, seat: number, rel: number
   const side = v.leanSide;
   const yaw = rel * t;
   v.deadT = 0;
-  // Seated, the knees up (kneeling, they fold under); the hands off the lap.
-  v.legL.rotation.set(-0.12, 0, side === 0 ? 0.2 : 1.3);
-  v.legR.rotation.set(0.12, 0, side === 0 ? 0.2 : 1.3);
-  v.shinL.rotation.set(0, 0, side === 0 ? -1.9 : -1.25);
-  v.shinR.rotation.set(0, 0, side === 0 ? -1.9 : -1.25);
+  // Kneeling on the seat, the legs folded under and kept inside (turned to a side window, the knees
+  // just in from the door); from sitting, the legs out ahead in the footwell, under the car's floor.
+  const thigh = side === 0 ? 0.2 : SEATED_THIGH + (-0.15 - SEATED_THIGH) * t;
+  const shin = side === 0 ? -1.9 : SEATED_SHIN + (-1.75 - SEATED_SHIN) * t;
+  v.legL.rotation.set(-0.12, 0, thigh); v.legR.rotation.set(0.12, 0, thigh);
+  v.shinL.rotation.set(0, 0, shin); v.shinR.rotation.set(0, 0, shin);
   relax(v.armL, v.foreL); relax(v.armR, v.foreR);
   v.armL.rotation.set(0.2, 0, 0.5);
   // Tipped out of the window (or up toward the back one), about the hips, in the turned body's frame.
@@ -63,5 +68,42 @@ export function leanPed(v: PedView, spec: VehicleSpec, seat: number, rel: number
   v.root.quaternion.copy(rootQ);
   hip.set(0, HIP_H, 0).applyQuaternion(tilt).multiplyScalar(k).applyQuaternion(rootQ);
   v.root.position.set(at.x - hip.x, at.z - hip.y, at.y - hip.z);
+  return true;
+}
+
+/** Where the driver's other hand holds the wheel (life size, their own space: x forward, y up, z right). */
+const WHEEL = new THREE.Vector3(0.5, 1.15, 0.1);
+const hand = new THREE.Vector3(), handAt = new THREE.Vector3();
+const aimQ = new THREE.Quaternion(), carried = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.9);
+
+/** Each frame for the driver of `spec` with a gun (`v.root` a child of the vehicle's root at scale
+ *  `k`): `out` aiming or just fired, `rel` the aim against the heading (rad, + to the right). One hand
+ *  on the wheel; the other arm comes out of their window, the gun in it turned to the aim. False
+ *  once it's back in (a closed car's driver isn't drawn). */
+export function armOutPed(v: PedView, spec: VehicleSpec, rel: number, out: boolean, k: number, dt: number): boolean {
+  const was = v.leanK ?? 0;
+  const t = v.leanK = was + ((out ? 1 : 0) - was) * Math.min(1, dt * SLIDE);
+  if (!out && t < 0.03) { v.leanK = 0; return false; }
+  v.deadT = 0;
+  const seat = seatHips(spec, 0), rootY = seat.z - HIP_H * k;
+  v.root.quaternion.identity();
+  v.root.position.set(seat.x, rootY, seat.y);
+  v.body.position.set(0, 0, 0);
+  v.body.quaternion.identity();
+  // The legs out ahead into the footwell (bent at the knee, the feet stay under the car's floor).
+  v.legL.rotation.set(-0.12, 0, SEATED_THIGH); v.legR.rotation.set(0.12, 0, SEATED_THIGH);
+  v.shinL.rotation.set(0, 0, SEATED_SHIN); v.shinR.rotation.set(0, 0, SEATED_SHIN);
+  relax(v.armL, v.foreL); relax(v.armR, v.foreR);
+  // A hand on the wheel (the right, in a left-hand drive), the other out of the window.
+  const wheelHand = driverSide(spec) < 0;
+  hand.copy(WHEEL); if (!wheelHand) hand.z = -hand.z;
+  if (wheelHand) reach(v.armR, v.foreR, SHOULDER_R, hand, POLE_R); else reach(v.armL, v.foreL, SHOULDER_L, hand, POLE_L);
+  const h = armHand(spec, t);
+  handAt.set((h.x - seat.x) / SEATED_S, (h.z - rootY) / SEATED_S, (h.y - seat.y) / SEATED_S);
+  if (wheelHand) reach(v.armL, v.foreL, SHOULDER_L, handAt, POLE_L); else reach(v.armR, v.foreR, SHOULDER_R, handAt, POLE_R);
+  // The gun in that hand, turned to the aim once out (carried muzzle down coming in and out).
+  aimQ.setFromAxisAngle(Y, -rel).slerp(carried, 1 - t);
+  v.gun.position.copy(handAt).multiplyScalar(PED_S);
+  v.gun.quaternion.copy(aimQ);
   return true;
 }

@@ -1,16 +1,17 @@
-// Leaning out of a vehicle to shoot. A passenger aiming or firing a hand gun sits up on the window's
-// sill on the side they aim at, the upper body and the gun outside (across the seat from the far one;
+// Leaning out of a vehicle to shoot. A passenger aiming or firing a hand gun kneels up on the seat,
+// the hips on the window's sill on the side they aim at, the upper body and the gun outside (across the seat from the far one;
 // the driver's window they can't get to, so they sit up on their own window's frame and fire over
-// the roof); aimed round past REAR they kneel up in the seat, turned to face the back window, and
-// don't climb out. Never the driver, who keeps
-// a hand on the wheel (shared/sim/firingArc.ts), nor anyone astride a bike or a horse or up in an
+// the roof); aimed around past REAR they kneel up in the seat, turned to face the back window, and
+// don't climb out. The driver keeps a hand on the wheel and puts the other arm out of their window,
+// the gun in it (shared/sim/firingArc.ts: their arc). Nobody astride a bike or a horse or up in an
 // aircraft. Shared: the server fires from the gun out there (combat/fire.ts) and every client draws
 // them out there (render/leanOut.ts), from the same seat and sill.
 import { angleDiff } from '../math';
-import type { VehicleSpec } from '../packs';
+import type { VehicleSpec, WeaponSpec } from '../packs';
+import { gunTip, raisedMuzzle, SHOULDER_R } from './gunHold';
 import { astride, flies } from './kinds';
 
-/** Aimed further round than this from the heading (rad), out of the back window. */
+/** Aimed further around than this from the heading (rad), out of the back window. */
 export const REAR = 2.3;
 /** Over this tall (m) it's a cab-over (a bus, a truck): the driver sits at the front (game/carEye.ts). */
 const CAB_OVER = 2.6;
@@ -23,6 +24,9 @@ export const TILT_SIDE = 0.35, TILT_BACK = 0.15;
  *  over the roof, this far over the sill. */
 export const KNEEL = 0.28;
 const OVER = 0.3;
+/** The driver's gun hand out of the window: this far ahead of their hips and out past the side (m),
+ *  the arm almost straight, about level with the shoulder. */
+const ARM_FWD = 0.3, ARM_OUT = 0.3;
 
 export interface SeatPoint { x: number; y: number; z: number }
 
@@ -77,17 +81,50 @@ export function leanHips(spec: VehicleSpec, seatNo: number, side: 1 | -1 | 0, k:
   return { x: seat.x + (to.x - seat.x) * k, y: seat.y + (to.y - seat.y) * k, z: seat.z + (to.z - seat.z) * k };
 }
 
-/** Where a gun reaching `reach` m past the shoulder fires from, leaned right out (world meters, z
- *  off the ground under the vehicle's `alt`): what the server fires from. */
-export function leanMuzzle(spec: VehicleSpec, seatNo: number, x: number, y: number, alt: number, heading: number, aim: number, reach: number): { x: number; y: number; z: number } {
-  const side = leanSide(heading, aim), hips = leanHips(spec, seatNo, side, 1);
-  const tilt = side === 0 ? TILT_BACK : TILT_SIDE, out = Math.sin(tilt) * SHOULDER_UP;
-  // The shoulders tipped out past the sill (or up toward the back window), then the gun along the aim.
+/** Where `gun` fires from leaned right out (world meters, z off the ground under the vehicle's
+ *  `alt`): what the server fires from. Held as on foot (shared/sim/gunHold.ts: a handgun out at arm's
+ *  length, a long gun to the shoulder), someone seated drawn SEATED_S the size. */
+export function leanMuzzle(spec: VehicleSpec, seatNo: number, x: number, y: number, alt: number, heading: number, aim: number, gun: WeaponSpec): { x: number; y: number; z: number } {
+  const side = leanSide(heading, aim), hips = leanHips(spec, seatNo, side, 1), a = aim - heading;
+  const tilt = side === 0 ? TILT_BACK : TILT_SIDE;
+  // The shoulders tipped out past the sill (or up toward the back window); the gun's shoulder, as far
+  // toward that way as the aim turns it, dips with the tip (as render/leanOut.ts draws it). Then the
+  // gun as it's held, turned to the aim.
+  const o = SHOULDER_R[2] * SEATED_S * (side === 0 ? Math.sin(a) : side * Math.cos(a));
+  const out = Math.sin(tilt) * SHOULDER_UP + o * (Math.cos(tilt) - 1), dip = o * Math.sin(tilt);
   const lx = hips.x - (side === 0 ? out : 0), ly = hips.y + side * out;
+  const m = raisedMuzzle(gun, gun.hold !== 'one');
+  const fwd = m.fwd * SEATED_S, right = m.right * SEATED_S;
+  return toWorld(x, y, heading, lx + Math.cos(a) * fwd - Math.sin(a) * right, ly + Math.sin(a) * fwd + Math.cos(a) * right,
+    alt + hips.z + Math.cos(tilt) * SHOULDER_UP - dip + (m.up - SHOULDER_R[1]) * SEATED_S);
+}
+
+/** A vehicle's point (x forward, y to the right, z up) in the world, the vehicle at (x, y) heading `heading`. */
+function toWorld(x: number, y: number, heading: number, lx: number, ly: number, z: number): { x: number; y: number; z: number } {
   const c = Math.cos(heading), s = Math.sin(heading);
-  return {
-    x: x + lx * c - ly * s + Math.cos(aim) * reach,
-    y: y + lx * s + ly * c + Math.sin(aim) * reach,
-    z: alt + hips.z + Math.cos(tilt) * SHOULDER_UP - 0.08,
-  };
+  return { x: x + lx * c - ly * s, y: y + lx * s + ly * c, z };
+}
+
+/** Does the driver of `spec` put an arm out of their window to shoot? The other hand stays on the
+ *  wheel. Not astride (a bike's rider shoots one-handed off the bars) or flying, nor where the
+ *  driver works a mounted gun instead (combat/fire.ts activeWeapon). */
+export const armsOut = (spec: VehicleSpec, seat: number): boolean => seat === 0 && !astride(spec) && !flies(spec) && !spec.weapons?.length;
+
+/** The driver's window: the side they sit on (1 right, -1 left). */
+export const driverSide = (spec: VehicleSpec): 1 | -1 => (seatHips(spec, 0).y > 0 ? 1 : -1);
+
+/** Where the driver's hand holds the gun out of their window, `k` of the way out (0 in their lap),
+ *  in the vehicle's frame. */
+export function armHand(spec: VehicleSpec, k: number): SeatPoint {
+  const seat = seatHips(spec, 0), side = driverSide(spec);
+  const shoulder = seat.z + SHOULDER_UP;
+  const lap = { x: seat.x + 0.3, y: seat.y - side * 0.12, z: seat.z + 0.25 };
+  const out = { x: seat.x + ARM_FWD, y: side * (spec.width / 2 + ARM_OUT), z: shoulder - 0.02 };
+  return { x: lap.x + (out.x - lap.x) * k, y: lap.y + (out.y - lap.y) * k, z: lap.z + (out.z - lap.z) * k };
+}
+
+/** Where the driver's gun fires from, the arm out of the window and the gun turned to the aim. */
+export function armMuzzle(spec: VehicleSpec, x: number, y: number, alt: number, heading: number, aim: number, gun: WeaponSpec): { x: number; y: number; z: number } {
+  const hand = armHand(spec, 1), a = aim - heading, tip = gunTip(gun) * SEATED_S;
+  return toWorld(x, y, heading, hand.x + Math.cos(a) * tip, hand.y + Math.sin(a) * tip, alt + hand.z);
 }

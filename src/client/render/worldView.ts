@@ -17,8 +17,8 @@ import { HeadlightLights } from './headlightLight';
 import { WetStreaks } from './wetStreaks';
 import type { Effects } from './effects';
 import { animatePed, FIRE_HOLD, FLINCH_TIME, GUN_GRIPS, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
-import { leanPed } from './leanOut';
-import { leansOut } from '../../shared/sim/leanOut';
+import { armOutPed, leanPed } from './leanOut';
+import { armsOut, leansOut } from '../../shared/sim/leanOut';
 import { angleDiff } from '../../shared/math';
 import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
@@ -369,7 +369,8 @@ export class WorldView {
     const veh = vid ? this.store?.all.get(vid) : undefined;
     const spec = veh ? VEHICLES[veh.data[2]] : undefined;
     const saddle = spec?.saddles?.[seat];
-    if (!bike || !spec || (!saddle && !leansOut(spec, seat))) return false;
+    const arm = armsOut(spec ?? VEHICLES[0], seat);
+    if (!bike || !spec || (!saddle && !leansOut(spec, seat) && !arm)) return false;
     const newSeat = v.root.parent !== bike.root;
     if (newSeat) bike.root.add(v.root);
     if (newSeat || v.weapon !== d[7] || (v.weaponParts ?? '') !== partsOf(d)) {
@@ -384,8 +385,9 @@ export class WorldView {
     if (gun && ((d[6] & PF.aim) || (isMe && (this.myAim || this.myFire)))) v.upT = FIRE_HOLD;
     else if (v.upT) v.upT = Math.max(0, v.upT - dt);
     const out = gun && (v.upT ?? 0) > 0;
-    if (leansOut(spec, seat) && (out || (v.leanK ?? 0) > 0) && gun
-      && leanPed(v, spec, seat, angleDiff(veh!.angle, e.angle), out, k, dt)) {
+    const rel = angleDiff(veh!.angle, e.angle);
+    if ((out || (v.leanK ?? 0) > 0) && gun
+      && (arm ? armOutPed(v, spec, rel, out, k, dt) : leansOut(spec, seat) && leanPed(v, spec, seat, rel, out, k, dt))) {
       v.root.visible = bike.root.visible;
       const tag = tags.get(e.id);
       if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, false);

@@ -6,10 +6,11 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 
 export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-05', title: 'Hang out of the window', items: [
-    'Aim or fire a gun as a passenger and you lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
+    'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
     'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
     'Aim back and you kneel up in the seat, turned to face the back window.',
-    'Stop aiming and you slide back into your seat a moment later. Everyone else sees you lean out too. The driver still keeps a hand on the wheel.',
+    'Driving, aim or fire and you put your arm out of your window with the gun, one hand still on the wheel. Your shots come from that gun, outside the car.',
+    'Stop aiming and you slide back into your seat, or bring your arm back in, a moment later. Everyone else sees it too.',
   ] },
   { id: 0, date: '2026-12-05', title: 'Shots leave the barrel', items: [
     'Every shot now starts at the tip of the gun\'s barrel, in every view, whether you\'re aiming or firing from the hip, with a pistol, a rifle or a heavy gun.',

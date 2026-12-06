@@ -8,7 +8,7 @@ import { tackCode } from '../../../shared/tack';
 import { tackYou } from './tackStore';
 import { levelOf } from '../../../shared/levels';
 import { flies, isJet } from '../../../shared/sim/kinds';
-import { leansOut } from '../../../shared/sim/leanOut';
+import { armsOut, leansOut } from '../../../shared/sim/leanOut';
 import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { objectiveKind, objectivePoint } from '../missions/kinds';
@@ -176,13 +176,14 @@ export function buildSnapshot(w: World, pl: Player): S2C {
       // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
       ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
     // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat
-    // they're on. A passenger leaning out to shoot (shared/sim/leanOut.ts) is sent from any vehicle,
-    // facing where they aim, and for a moment after they stop, so they're seen sliding back in.
+    // they're on. A passenger leaning out to shoot, or a driver with an arm out of the window
+    // (shared/sim/leanOut.ts), is sent from any vehicle, facing where they aim, and for a moment after
+    // they stop, so they're seen coming back in.
     const saddles = v.spec.saddles;
     v.seats.forEach((pid, seat) => {
       const p = pid ? w.peds.get(pid) : undefined;
       if (!p) return;
-      if (leansOut(v.spec, seat) && (p.trigger || p.aimHeld)) p.leanUntil = w.time + LEAN_SENT;
+      if ((leansOut(v.spec, seat) || armsOut(v.spec, seat)) && (p.trigger || p.aimHeld)) p.leanUntil = w.time + LEAN_SENT;
       const leaning = p.leanUntil !== undefined && w.time < p.leanUntil;
       if (!leaning && !(saddles && seat < saddles.length)) return;
       if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);

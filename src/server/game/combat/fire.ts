@@ -4,7 +4,7 @@ import { VEHICLES, WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared
 import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
-import { leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
+import { armMuzzle, armsOut, leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
 import { FX, HIT } from '../../../shared/protocol';
 import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
 import { rayCircle } from '../../../shared/world/collision';
@@ -165,8 +165,10 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
     }
     // A passenger leans out of the window they aim from (or kneels up to the back one): from the gun
     // out there (shared/sim/leanOut.ts, as every client draws them).
-    if (leansOut(v.spec, p.seat)) return { ...leanMuzzle(v.spec, p.seat, b.x, b.y, b.alt, b.angle, p.aim, 0.45 + spec.size * 0.6), angle: p.aim };
-    // The driver: out of a side window, or (open, twisted round) out of the back.
+    if (leansOut(v.spec, p.seat)) return { ...leanMuzzle(v.spec, p.seat, b.x, b.y, b.alt, b.angle, p.aim, spec), angle: p.aim };
+    // The driver: an arm out of their window, the gun in that hand, the other on the wheel.
+    if (armsOut(v.spec, p.seat)) return { ...armMuzzle(v.spec, b.x, b.y, b.alt, b.angle, p.aim, spec), angle: p.aim };
+    // Astride (a bike, a horse) or flying: out to the side, or twisted around, out of the back.
     const d = angleDiff(b.angle, p.aim);
     if (Math.abs(d) > REAR) {
       const back = v.spec.length / 2 + 0.3;
