@@ -1122,8 +1122,9 @@ export class Game {
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).
     const facing = this.viewMode === 'top' ? own.angle : this.input.fpYaw;
-    // Not with a weapon out (nor to anyone fighting you: game/faceTalk.ts).
-    const chat = spot || you.mode !== Mode.Foot || this.armed.weapon ? null : this.faceTalk.find(own, own.alt + 2.9, facing, this.doorLeaves.facing(own.x, own.y, facing));
+    // A weapon in your hand doesn't stop a chat; aiming it does (you're pointing it at them). Nor to
+    // anyone fighting you (game/faceTalk.ts).
+    const chat = spot || you.mode !== Mode.Foot || this.input.scoped ? this.faceTalk.clear() : this.faceTalk.find(own, own.alt + 2.9, facing, this.doorLeaves.facing(own.x, own.y, facing));
     // A seat to take, or get up off (client/game/seats.ts), as the action case weighs them.
     const seat = you.mode !== Mode.Foot ? (this.seats.verb = null) : this.seats.find(own);
     // Build mode, or a thing of yours to pick up (game/build.ts).

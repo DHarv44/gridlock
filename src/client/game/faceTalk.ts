@@ -73,6 +73,13 @@ export class FaceTalk {
     return name ? `Talk · ${name}` : 'Talk';
   }
 
+  /** Nobody to talk to this tick (aiming, at a door or counter, not on foot): E mustn't reach
+   *  whoever was found last. */
+  clear(): null {
+    this.target = null;
+    return null;
+  }
+
   /** E pressed: the ped to talk to, if there is one. */
   get ped(): number { return this.target?.id ?? 0; }
 

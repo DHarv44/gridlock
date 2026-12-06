@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Talk to people with a gun in your hand', items: [
+    'You can talk to anyone again while holding a weapon: walk up, face them and press the action button, in the top, chase and first-person views.',
+    'While you\'re aiming at someone there\'s no offer to talk, and the action button no longer starts a chat with whoever you last faced. Anyone fighting you still won\'t talk.',
+  ] },
   { id: 370, date: '2026-12-05', title: 'Pistols in one hand until you aim', items: [
     'Pistols, revolvers, compact SMGs and the sawn-off are carried in one hand, with your other arm free at your side. Hold Aim and your other hand comes up onto the grip; let go and it drops back.',
     'Firing without aiming, you shoot one-handed with your arm out. Other players see your grip just as you do, and gang members and police shooting at you hold theirs in both hands.',
