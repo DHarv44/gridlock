@@ -1,4 +1,4 @@
-import { dateOf, formatDate } from './calendar';
+import { calendarSpec, dateOf, formatDate } from './calendar';
 
 /** Format simulation minutes as a time of day, including shift ends past midnight. */
 export function formatGameTime(minutes: number): string {
@@ -16,6 +16,9 @@ export const weekday = (day: number) => ((day % WEEK) + WEEK) % WEEK;
 /** "Wed 9:30 AM"; with the calendar day (shared/calendar.ts), "Wed 12 Jan, 9:30 AM". */
 export const formatGameDayTime = (day: number, minutes: number, cday?: number) =>
   `${DAY_NAMES[weekday(day)].slice(0, 3)} ${cday === undefined ? '' : `${formatDate(dateOf(cday))}, `}${formatGameTime(minutes)}`;
+/** The HUD's clock: the month and the time, no weekday or day of the month: "December, 9:30 AM". */
+export const formatGameMonthTime = (minutes: number, cday?: number) =>
+  `${cday === undefined ? '' : `${calendarSpec().months[dateOf(cday).month - 1] ?? ''}, `}${formatGameTime(minutes)}`;
 
 export function formatGameTimeRange(start: number, end: number): string {
   return `${formatGameTime(start)}–${formatGameTime(end)}`;

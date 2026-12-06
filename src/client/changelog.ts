@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'The month on the clock', items: [
+    'The clock on screen shows just the month and the time of day, like "December, 9:30 AM". Your phone still shows the full date.',
+  ] },
   { id: 484, date: '2026-12-06', title: 'More Christmas lights', items: [
     'In December most homes in the suburbs and out in the country put their lights up now, and more of them go all out: lights up the gables, a string over the porch and a lit tree in the yard.',
     'Strings of lights hang across the shopping streets, the parks have lit trees, and lit trees stand at the corners of the town squares around the big tree.',
