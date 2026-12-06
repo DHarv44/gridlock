@@ -245,9 +245,10 @@ const rig = spawnVehicle(w,vehicleIndex('semi'),n.x,n.y,0,2,{owner:'house:'+home
 const smallNode = w.map.nearestNode(regular.x+160,regular.y-80);
 const small=spawnVehicle(w,vehicleIndex('suv'),smallNode.x,smallNode.y,0.67,1,{owner:'test:flatbed'});
 const cab = w.registry.get(rig)!;
-// The taxi waits westbound on the arm the cab faces. A car held at the stop line on the wrecker's
-// own approach arm (which depends on where the yard sits) would leave it no way in.
-const crossing = spawnVehicle(w,vehicleIndex('taxi'),n.x+23,n.y-1.8,Math.PI,2,{publicService:true});
+// The taxi waits southbound on the north arm. Not on the arm the cab faces: the wrecker comes up
+// that one to its front, and a car held at the stop line there would leave it no way in. Not on the
+// west arm either: the trailer lies along it.
+const crossing = spawnVehicle(w,vehicleIndex('taxi'),n.x-1.8,n.y-23,Math.PI/2,2,{publicService:true});
 const motorist = spawnPed(w,pedIndex('civilian'),crossing.body.x,crossing.body.y);
 seatPed(w,motorist,crossing,0);
 let passed = false, waited = false, admitted = false;
@@ -255,11 +256,11 @@ let checkpoint: ReturnType<typeof w.registry.save> | undefined;
 let separate = '', twoClaims = false, concurrent = false, cabTowed = false, freightTowed = false;
 for(let i=0;i<30*700;i++) {
   w.time+=dt; w.rebuildHashes();
-  const route = [{x:n.x-10,y:n.y-1.8}];
-  admitted ||= !obstructedTurn(w,crossing,n,route,true) && mayEnter(w,crossing,n,'h',route[0],false,route);
-  if (admitted) driveTo(w,crossing,motorist,n.x-38,n.y-1.8,dt,{ram:false,speed:5,stopAt:1});
+  const route = [{x:n.x-1.8,y:n.y+10}];
+  admitted ||= !obstructedTurn(w,crossing,n,route,true) && mayEnter(w,crossing,n,'v',route[0],false,route);
+  if (admitted) driveTo(w,crossing,motorist,n.x-1.8,n.y+38,dt,{ram:false,speed:5,stopAt:1});
   else { waited=true; crossing.ctl.handbrake=true; }
-  if (crossing.body.x < n.x-12) passed = true;
+  if (crossing.body.y > n.y+12) passed = true;
   updateTowing(w,dt); updateVehicles(w,dt); updateTrailers(w,dt); w.rebuildHashes(); resolveContacts(w);
   concurrent ||= !!activeTow(w) && !!activeTow(w,true);
   if (!twoClaims && cab.trailerBay!==undefined) {
