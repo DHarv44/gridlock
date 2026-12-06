@@ -327,6 +327,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     window if he is shooting. and it goes back in after the final shot .75 seconds to 1.5 random
     number". The driver's arm (and gun) only leans out while shooting, and pulls back in a random
     0.75-1.5 s after the last shot, seen by everyone (#421 lean-out, #418 drivers' one-handed guns).
+    Also the user: "the driver should be able to shoot in front of him and about 95 degrees behind
+    him". The driver's firing arc runs from straight ahead around his window side to about 95 degrees
+    behind (just past square to the car), through the open window.
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
