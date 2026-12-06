@@ -69,6 +69,7 @@ export const CHECKS = [
   { script: 'market', covers: ['src/server/game/systems/market.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/{market,stalls,squareLayout}.ts'] },
   { script: 'invites', engine: false },
   { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad}.ts', 'src/client/arcade/screen.ts'] },
+  { script: 'controls-clash', engine: false, covers: ['src/client/game/{controls,gamepad,layouts,input}.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
   { script: 'public-games', covers: [...SERVER_TOP, 'src/server/game/systems/cheats.ts', 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
   { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
