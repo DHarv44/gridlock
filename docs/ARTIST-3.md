@@ -80,9 +80,25 @@ helicopters. Start by diffing render/ before and after #406, to see what dropped
    - garbage truck and plow: work controls
    - boats: a helm
    - helicopters: a cockpit panel and a collective
-5. **It reads in every view.** It holds up in first person, through the windows in the chase view,
+5. **Realistic window tint on every vehicle, by pane.** The user: "windshields cannot be
+   completely tinted", then: "vehicles with drivers in them don't have their glass tinted, but
+   without have fully tented. We should have realistic window tinting on all vehicles".
+   - Today the glass depends on whether anyone is inside. Empty vehicles get the dark,
+     fully-tinted mirror glass. Occupied ones get see-through glass (#406, cabinGlass.ts
+     streetGlass).
+   - Tint must never depend on occupancy. A parked car and the same car with a driver have the
+     same glass. The only difference is the people you see through it.
+   - Each vehicle model has its own fixed glass, pane by pane:
+   - **Windshield:** clear, with at most a light factory tint and a darker sun strip across the top.
+     From outside you clearly see the driver, the wheel and the dash. In first person the road
+     ahead is untinted.
+   - **Front side windows:** light tint.
+   - **Rear side and back windows:** may be darker privacy glass on SUVs, vans, limos and the
+     like, and light on everyday cars.
+   - Police, cabs, the bus and service vehicles follow the same rules.
+6. **It reads in every view.** It holds up in first person, through the windows in the chase view,
    and as a hint from above.
-6. **It stays cheap.**
+7. **It stays cheap.**
    - Full detail only in the vehicle you're in and the ones near you. Everything else gets a cheap
      cabin (LOD).
    - Instanced, with three or fewer materials per instanced part.
