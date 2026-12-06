@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 487, date: '2026-12-06', title: 'The menu button just opens the menu', items: [
+    'The menu button opens the pause menu on the first press in every view, on foot or driving.',
+    'The "Click to look around" note is gone. Resume hands the mouse straight back; if the browser holds onto it for a moment, your next click in the game takes it back.',
+  ] },
   { id: 486, date: '2026-12-06', title: 'Snowmen, and brighter Christmas lights', items: [
     'Snowmen stand in front yards all over town while snow lies on the ground, and melt away with the thaw. A few yards keep a lit tree instead.',
     'The Christmas lights are more colorful: most strings are now red, green, blue, amber, purple and pink, with some warm white and icy blue among them.',
