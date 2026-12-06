@@ -33,7 +33,8 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 | Worker D | fixes/radio-off-reload; then feature/melee-blunt, then feature/crouch |
 | Worker E | fixes/hedge-sounds (download approved); then garage part 2 (tires, performance) |
 | Artist | feature/snow-plow-art rework (re-export after the snowmobile, trucks at the end of the list); then December lights |
-| Artist 2 | garage parts: chains and studs, then nitrous (armor and lift READY); then east-country models, rink pieces |
+| Artist 2 | garage parts: chains and studs, then nitrous (armor and lift READY); then rink pieces |
+| Artist 3 (other computer) | rural and east-country models, then the prison, auction, packing plant and speedway (docs/ARTIST-3.md); hands over by pull request |
 | Perf | server tick on the wide map (queue 34): measuring; findings come to the coordinator |
 | Integrator | merges; testing after every staging update |
 
@@ -59,7 +60,7 @@ fixes/stored-animals-after-reset lands.
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
 5. feature/snow-plows: utilities depot, 8 plows, main roads first. The user: "utility vehicles should be placed on the map as they drive around": plows (and any other city utility vehicle from the depot) show as moving icons on the map and the minimap (Worker B)
 8. The deep-snow look (Artist, after December lights)
-9. East-country models, then rink pieces (Artist 2, after the garage parts)
+9. Rink pieces (Artist 2, after the garage parts). East-country and prison models moved to Artist 3
 10. feature/prison, after east-country (Worker D)
 11. feature/snowmobiles (Worker C)
 12. feature/jail-timeskip, then feature/jailbreak (design to the user first) (Worker D)
@@ -73,7 +74,7 @@ fixes/stored-animals-after-reset lands.
 20. feature/santa: in December, Nicky Claus (Santa; Swiftbox's lawyers took the name) and his reindeer fly over the city now and then, dropping gifts players can pick up. Each flight is a chase that escalates: one police helicopter, then more police, then Swiftbox's Halyard, then everything. Players can protect him by shooting the chasers, and he can be shot down: the sleigh crashes, the gifts spill, and he's back next December (whoever frees first; models from an artist). Lore, the chase steps and lines: docs/SANTA.md
 21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
 22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
-23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 2)
+23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 3)
 24. Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
 25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus; the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md)
 26. Truck-bed riders: when a pickup's cab seats are full, more players who hop in ride in the bed, sitting down (seats from fixes/seen-in-cars #406; can they shoot from the bed? use the lean-out rules for passengers) (Worker C after lean-out, or whoever frees first)
