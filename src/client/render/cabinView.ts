@@ -1,9 +1,9 @@
 // The cabin you sit in (art/cabin.py): dash, seats, door cards and mirror, the steering wheel turning
 // as you turn, and the instrument cluster drawing your speed and revs live (dashFace.ts). The detail
 // is drawn only for the vehicle you're in, seen from its seat. Its coarse cabin (`cabin`: the seats,
-// the dash's shape, the door cards, the floor) is drawn there too, and in cars near you with people
-// seen through their glass (render/seated.ts), so a full car isn't a hollow box; an empty one's dark
-// glass covers its cabin anyway. Live in your own: the handbrake lever pulled up while you hold it,
+// the dash's shape, the door cards, the floor) is drawn there too, and in every vehicle near you,
+// seen through its glass (render/cabinGlass.ts, tinted the same full or empty), so no car near you is a
+// hollow box. Live in your own: the handbrake lever pulled up while you hold it,
 // the head unit showing the station on air (radioFace.ts), legends and pointers lit at night, the
 // turn signals ticking while you swing the wheel for a turn, the high beams out on dark roads. A
 // `helm` is a steer seen from outside too (a bike's bars, a boat's wheel or tiller): it turns only
@@ -97,8 +97,8 @@ const RATIO = 15, LOCK = 2.6 * Math.PI, WHEEL_RATE = 10;
 const PULL = 0.42, PULL_RATE = 14, SIGNAL_ON = 1.6, SIGNAL_OFF = 0.6;
 
 /** Each frame: `inside` while you're in its seat looking out; `near`, seen from outside close by
- *  with people in it; its heading (rad), speed (m/s), flags (protocol VF), and what the game says
- *  (`live`, while inside). */
+ *  (CABIN_NEAR, cabinGlass.ts), full or empty; its heading (rad), speed (m/s), flags (protocol VF),
+ *  and what the game says (`live`, while inside). */
 export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, near: boolean, dt: number, heading: number, speed: number, flags: number, live: CabinLive | null): void {
   const c = v.cabin;
   if (!c) return;

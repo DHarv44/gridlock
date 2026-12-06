@@ -471,6 +471,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   brands. Races players start and join, with lap timing and NPC fields; ties in with the tuning garage and
   street races. Start after Worker A's feature/east-country lands; needs a plot agreed with them.
   (East country, #436, reserves a plot for it.)
+  - Done: slice 1, the site (#478), and slice 2, races (Worker E, 2026-12-06).
+  - **Next: slice 3, the pit tuning stop and race classes** (the user, 2026-12-06: on the roadmap, not
+    now). Stopping in front of the pit garages opens the tuning garage (parts only, no paint). Races get
+    classes (Stock, Sport, Open) from the tuned car's rating, so tuning decides which races you can
+    enter. The full plan is docs/SPEEDWAY.md "Slices" 3. Street races stay their own item.
 - **Big asks on the sprint board** (the user, 2026-12-05/06). Each has its detail in docs/SPRINT.md;
   these lines only point there so the backlog lists them:
   - A jail timeskip, then a jailbreak (SPRINT queue 12). The prison itself is done (#458).
@@ -912,6 +917,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Fix: let it turn around, and re-plan its route around a held junction (the route planner only
     counts drivers in a head-on standoff today). New turn-around logic in
     server/game/ai/driving.ts; then remove tow-yards' `skip`.
+- **Vehicle art left from Artist 3's order** (the user moved these to the backlog, 2026-12-06;
+  unassigned art). They fit the lane of Artist 3, who did vehicle interiors and window tint (#479).
+  - The dirt bike's gauges don't turn with its handlebars.
+  - The trawler and the lobster boat have no helm (art/workboat.py).
+  - The tow truck, the heavy wrecker and the yard tractor are still box models: they need Blender
+    models.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
