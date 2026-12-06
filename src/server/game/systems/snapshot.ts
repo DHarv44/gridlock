@@ -132,6 +132,9 @@ const JET_SIGHT = 900;
 /** How long (s) after a passenger stops aiming they're still sent: the client's hold after a shot
  *  (render/pedMesh.ts FIRE_HOLD) and their slide back in. */
 const LEAN_SENT = 1.8;
+/** A driver's arm is still sent this long (s) after it starts back in, so it's seen coming in
+ *  (render/leanOut.ts armOutPed). */
+const ARM_IN = 0.6;
 
 export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Collect pedestrians');
@@ -193,11 +196,15 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     v.seats.forEach((pid, seat) => {
       const p = pid ? w.peds.get(pid) : undefined;
       if (!p) return;
-      if ((leansOut(v.spec, seat) || armsOut(v.spec, seat)) && (p.trigger || p.aimHeld)) p.leanUntil = w.time + LEAN_SENT;
-      const leaning = p.leanUntil !== undefined && w.time < p.leanUntil;
+      // A passenger leans out while aiming or firing; the driver's arm is out only from a shot till a
+      // moment after the last (combat/fire.ts armUntil), the aim flag saying it's out.
+      const arm = armsOut(v.spec, seat), armOut = arm && w.time < (p.armUntil ?? -1);
+      if (leansOut(v.spec, seat) && (p.trigger || p.aimHeld)) p.leanUntil = w.time + LEAN_SENT;
+      const leaning = arm ? w.time < (p.armUntil ?? -1) + ARM_IN : p.leanUntil !== undefined && w.time < p.leanUntil;
       if (!leaning && !(saddles && seat < saddles.length)) return;
       if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
-      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
+      const f = arm ? (armOut ? pedFlags(p) | PF.aim : pedFlags(p) & ~PF.aim) : pedFlags(p);
+      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), f, heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
     });
   }
   w.traceStep?.(pl.pid, 'Collect other entities and effects');

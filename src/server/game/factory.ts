@@ -114,7 +114,7 @@ export function unseatPed(w: World, p: Ped, place = true): void {
   }
   p.vehicle = 0;
   p.seat = -1;
-  p.armAcross = undefined;
+  p.armAcross = undefined; p.armUntil = undefined;
   standWith(p);
 }
 

@@ -412,7 +412,9 @@ export class WorldView {
     const gun = !!v.hold && v.gun.visible && GUN_GRIPS.has(v.hold.grip);
     if (gun && ((d[6] & PF.aim) || (isMe && (this.myAim || this.myFire)))) v.upT = FIRE_HOLD;
     else if (v.upT) v.upT = Math.max(0, v.upT - dt);
-    const out = gun && (v.upT ?? 0) > 0;
+    // The driver's arm is out only while the server says (from a shot till a moment after the last:
+    // server combat/fire.ts armUntil), your own too.
+    const out = gun && (arm ? (d[6] & PF.aim) !== 0 : (v.upT ?? 0) > 0);
     const rel = angleDiff(veh!.angle, e.angle);
     if ((out || (v.leanK ?? 0) > 0) && gun
       && (arm ? armOutPed(v, spec, rel, out, k, dt, (d[6] & PF.across) !== 0) : leansOut(spec, seat) && leanPed(v, spec, seat, rel, out, k, dt))) {
