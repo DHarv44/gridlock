@@ -6,6 +6,7 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 
 export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-05', title: 'Snow and the seasons', items: [
+    'Snow in winter: in Bayhaven the winter rain comes down as snow, and a winter storm is a blizzard. Out west in Redrock snow is very rare.',
     'Snow falls softly, drifting and swirling in the wind. In a blizzard it comes thick and driven sideways, and you can\'t see far.',
     'It settles: the lawns go white first, then the sidewalks, the roofs and the tops of parked cars. The roads only ever get a gray slush. Once it stops it melts, faster in a mild month.',
     'The trees follow the seasons: fresh light green with some blossom in spring, deep green in summer, orange, red and gold in autumn as the crowns thin out, and bare branches in winter. The pines stay green.',
