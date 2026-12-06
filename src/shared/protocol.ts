@@ -282,7 +282,10 @@ export interface YouState {
   /** Skates on (server systems/rinks.ts: rented or your own): 1 this month's rinks are ice, 2 roller
    *  courts; absent, none. On a rink's surface you skate (shared/sim/skate.ts; game/predict.ts). */
   sk?: number;
-  rs: number[];            // respect per gang (GANGS order)
+  /** The skates on are rented (given back at the hut's window, or once you leave the rink); absent,
+   *  they're your own (hud/rinkHut.ts). */
+  skr?: 1;
+  rs: number[];           // respect per gang (GANGS order)
   mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
   mk?: number;             // what it is (shared/marks.ts MarkKind); absent: Go
   mb?: number[];           // its footprint [width, depth, angle] (a parking bay)

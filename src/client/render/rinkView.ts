@@ -64,11 +64,14 @@ export class RinkView {
     this.update(0);
   }
 
+  /** This month the rinks are ice (else roller courts). */
+  iced = false;
+
   /** Each frame: the game's month (1-12), for ice or the court. */
   update(month: number): void {
     if (month === this.month) return;
     this.month = month;
-    const iced = RINK.on && RINK.ice.includes(month);
+    const iced = this.iced = RINK.on && RINK.ice.includes(month);
     this.ice.visible = iced;
     this.court.visible = !iced;
   }

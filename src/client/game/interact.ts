@@ -1,13 +1,14 @@
 // Finds the shop/property the player is standing at and drives its menu (hud/menuModal.ts).
 import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
-import { PROPERTIES, SERVICES } from '../../shared/packs';
+import { PROPERTIES, RINK, SERVICES } from '../../shared/packs';
+import { rinks } from '../../shared/world/rinks';
 import { type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
 import { VERBS, verbOf } from '../../shared/verbs';
 import { dealsIn } from '../hud/itemRows';
 import { atmsOf } from '../../shared/world/atms';
 import { tablePrompt } from '../../shared/world/tables';
 import type { City, Place } from '../../shared/world/cityTypes';
-import type { MenuModal } from '../hud/menuModal';
+import type { MenuContent, MenuModal } from '../hud/menuModal';
 import { type Buy, propertyContent, serviceContent } from '../hud/places';
 
 // Respray and chop shop work like GTA2 garages: just drive in (handled by the server). Gas kiosks
@@ -44,8 +45,11 @@ export class Interact {
     });
     // Gun shops' workbenches (verb 'bench', id the shop): where you work on your guns (hud/gunsmith.ts).
     for (const s of city.services) if (s.bench) this.benches.push({ id: s.id, lot: s.lot, verb: 'bench', spec: s.spec, x: s.bench.x, y: s.bench.y, name: `${s.name} · workbench` });
+    // The parks' skate huts, at the window (verb 'skateHut', id the rink: hud/rinkHut.ts).
+    this.huts = rinks(city).map((r) => ({ id: r.id, lot: r.lot, verb: 'skateHut', spec: -1, x: r.window.x, y: r.window.y, name: `${RINK.name} · skates` }));
   }
 
+  private huts: Place[];
   private benches: Place[] = [];
   private offices: Place[] = [];
 
@@ -88,6 +92,7 @@ export class Interact {
     for (const l of this.lifts) if (Math.hypot(l.x - x, l.y - y) < 2.3) consider(l, false);
     if (!driving) for (const o of this.offices) if (Math.hypot(o.x - x, o.y - y) < 3) consider(o, false);
     if (!driving) for (const b of this.benches) if (Math.hypot(b.x - x, b.y - y) < 2) consider(b, false);
+    if (!driving) for (const h of this.huts) if (Math.hypot(h.x - x, h.y - y) < 2.5) consider(h, false);
     // Tables stand close together (a row of slot machines): only the one you're right at.
     if (!driving) for (const t of this.tables) if (Math.hypot(t.x - x, t.y - y) < 1.4) { const d = Math.hypot(t.x - x, t.y - y) - 1; if (d < bd) { bd = d; best = { place: t, property: false }; } }
     return best;
@@ -114,6 +119,14 @@ export class Interact {
     this.menu.open(() => s.property
       ? propertyContent(s.place, you(), profile(), owners.get(s.place.id) ?? null, buy, bag(), this.minutes(), !!s.desk)
       : serviceContent(s.place, you(), buy, this.minutes(), bag()));
+  }
+
+  /** Opens (or, open, closes) a menu of its own for the place you're at (a rink's skate hut). */
+  toggleMenu(place: Place, render: () => MenuContent): void {
+    if (this.menu.isOpen && this.openSpot) { this.menu.close(); return; }
+    this.openSpot = { place, property: false };
+    this.menu.onClose = () => { this.openSpot = null; };
+    this.menu.open(render);
   }
 
   /** Opens a service's menu where you are (a garage you've driven into). */

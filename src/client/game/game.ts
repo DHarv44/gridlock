@@ -118,6 +118,7 @@ import { arcadeScreen } from '../hud/arcadeScreen';
 import { stopCabinet } from '../arcade/screen';
 import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
+import { rinkHut } from '../hud/rinkHut';
 import { setZoo, standBoxes } from './zooState';
 import { syncMarket } from './marketState';
 import { setOwned } from './ownedState';
@@ -664,6 +665,11 @@ export class Game {
         if (!this.interact.current.property && verbOf(this.interact.current.place.verb)?.shop) { this.openShop(this.interact.current.place); break; } // shop counter (hud/showroom.ts)
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
+        if (this.interact.current.place.verb === 'skateHut') { // a rink's skate hut (hud/rinkHut.ts)
+          const hut = this.interact.current.place;
+          if (this.you) this.interact.toggleMenu(hut, () => rinkHut(hut.name, this.you!, this.rinks.iced, (op) => this.conn.send({ t: 'rink', op, rink: hut.id })));
+          break;
+        }
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
         if (this.interact.current.place.verb === 'cell') { this.jailCard.opened(); this.pane.open(() => this.jailCard.sheet(this.you?.bank ?? 0)); break; } // your charge sheet (hud/chargeSheet.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);

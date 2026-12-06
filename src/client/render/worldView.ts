@@ -339,7 +339,7 @@ export class WorldView {
     const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
     const stairs = this.stairUnder(x, y), floor = heightAt(x, y) + stairs;
     // Wading through deep snow (render/roadSnowMap.ts): sunk in it a little.
-    const sink = mv || roof > 0.5 || stairs > 0 || flags & PF.sit ? 0 : Math.min(0.25, snowUnder(x, y) * 0.6);
+    const sink = mv || roof > 0.5 || stairs > 0 || flags & (PF.sit | PF.skate) ? 0 : Math.min(0.25, snowUnder(x, y) * 0.6);
     v.root.position.set(g.x, mv ? floor + mv.z : roof > 0.5 ? roof : floor - sink, g.y);
     if (flags & PF.stretcher) v.root.position.y += ON_GURNEY; // lying on the gurney (render/medGear.ts)
     // Only your floor is drawn: people on another upper floor would float in mid-air. From above,
@@ -360,7 +360,7 @@ export class WorldView {
     setPedGear(v, d[12] || (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && (this.myAim || this.myFire)), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
-      flags & PF.grief ? 'grief' : flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null,
+      flags & PF.grief ? 'grief' : flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : flags & PF.skate ? 'skate' : null,
       isMe ? this.myAim : !!(flags & PF.sight));
     // Helping a knocked-over robot up (game/righting.ts).
     const helping = righting.pose(e.id);

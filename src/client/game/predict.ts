@@ -1,5 +1,8 @@
 // Client-side prediction of the local avatar (on foot or driving) with server reconciliation.
-import { type CarMods, PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
+import { type CarMods, PEDS, PLAYER_ARCHETYPE, RINK, VEHICLES } from '../../shared/packs';
+import { ROOF_MIN } from '../../shared/sim/roofWalk';
+import { stepSkate } from '../../shared/sim/skate';
+import { rinkAt } from '../../shared/world/rinks';
 import { driveSpec } from '../../shared/sim/tuning';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, trailerBraking, type TrailerMotion, wearOf } from '../../shared/sim/physics';
@@ -71,6 +74,8 @@ export class Predictor {
   private mount = 0;
   /** How sharply your mount answers a turn (you.ms; by the mane, less), as the server rides it. */
   private steerK = 1;
+  /** Skates on (you.sk: 1 the rinks are ice, 2 roller courts; 0 none): on a rink you skate. */
+  private skates = 0;
 
   private onRoad: (x: number, y: number) => boolean;
   /** A jump, climb, vault, slide or drop under way on foot, and jump held since it set one off. */
@@ -138,7 +143,9 @@ export class Predictor {
         { motion: this.trailerMotion, braking: trailerBraking(b, c), surface }).angle : b.angle;
     } else if (!this.footMove(inp)) {
       const ox = b.x, oy = b.y;
-      stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0), DT, this.world, false);
+      // On a rink in skates: gliding, as the server skates you (server systems/rinks.ts, movement.ts).
+      if (this.skates && b.alt <= ROOF_MIN && rinkAt(this.map.city, b.x, b.y)) stepSkate(b, c, RINK.skate, this.skates === 1, DT, this.world);
+      else stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0), DT, this.world, false);
       blockBy(b, { r: PED_RADIUS }, this.obstacles);
       if (this.map.isWater(b.x, b.y) && !this.map.isWater(ox, oy)) { b.x = ox; b.y = oy; b.vx = 0; b.vy = 0; }
     }
@@ -212,6 +219,7 @@ export class Predictor {
     this.mount = you.ml;
     this.ctl.pace = you.mp; // its gallop under its saddle (shared/tack.ts), as the server rides it
     this.steerK = you.ms ?? 1;
+    this.skates = you.sk ?? 0;
     if (!predictable) { this.active = false; this.pending.length = 0; return; }
     const [x, y, angle, vx, vy, av, alt, trailer, skid] = you.body;
     const beforeX = this.body.x, beforeY = this.body.y;
