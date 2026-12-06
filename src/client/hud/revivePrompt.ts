@@ -26,7 +26,7 @@ export function downedInReach(you: YouState, me: { x: number; y: number }, playe
     for (const p of players) if (p.down && p.id !== myId) near(p.pid, p.name, at(p));
     for (const e of all) {
       if (e.kind !== EK.Ped || !(e.data[6] & PF.revivable) || Math.abs(e.x - me.x) > 3 || Math.abs(e.y - me.y) > 3) continue;
-      near(e.id, e.npcName ?? PEDS[e.data[2]]?.name ?? 'them', e);
+      near(e.id, e.npcName?.split(' · ')[0] ?? PEDS[e.data[2]]?.name ?? 'them', e);
     }
   }
   shown = (best as Patient | null)?.pid ?? 0;
