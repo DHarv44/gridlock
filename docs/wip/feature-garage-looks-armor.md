@@ -13,7 +13,8 @@ show on the wheels. Stacked on feature/garage-performance: send READY only after
 - Treads: CarPart.tread; `render/stance.ts` grows the wheels first (liftWheels), then treadWheels
   (artist 2's order).
 - Roadmap: tuning-garage item removed (done). Check `scripts/garage-looks.ts` (16 checks).
-- Merged feature/garage-performance (per-car parts, hedges fix) into it; PROTOCOL 72; changelog id 0.
+- Merged feature/garage-performance f853334b (READY sent; per-car parts, hedges fix, staging aace33f4)
+  into it; PROTOCOL 73 (perf is 72); changelog id 0.
 
 ## Next
 1. Once garage-performance is on staging: fetch + merge origin/staging, resolve the changelog
