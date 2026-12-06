@@ -5,11 +5,19 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 475, date: '2026-12-06', title: 'Snowmobiles', items: [
+  { id: 476, date: '2026-12-06', title: 'Snowmobiles', items: [
     'The Northfang Trail 600 snowmobile is out. It seats a rider and a passenger, and it flies across deep snow and plowed streets, holding a turn where a car would slide.',
     'On bare pavement or dry ground it bogs down to a crawl, and its skis scrape and spark. Hit a plowed bank of snow fast and it jumps.',
     'Once the snow is down, you\'ll find them parked by country homes and farm sheds, and see people out riding them. When the snow melts, they\'re put away.',
     'Prestige Motors sells them. A snowmobile you buy is yours to keep, and you can call it from the phone\'s Cars app.',
+  ] },
+  { id: 475, date: '2026-12-06', title: 'Farms, the prison and the country\'s other buildings', items: [
+    'Every farm out in the country now looks like its own place: two-story houses, story-and-a-half houses with dormers and ranch houses, with different porches, colors, roofs and chimneys. Barns, silos, grain bins and machine sheds vary too.',
+    'You can walk into farmhouses, barns and machine sheds. Farmhouses have a bedroom, kitchen and living room; barns have stalls down a center aisle; sheds are workshops.',
+    'The state prison\'s two cellblocks have two tiers of cells you can walk along, with a gallery, stairs and the day room\'s tables. The mess hall has its kitchen and long tables. The gate booth and the guard towers are rebuilt.',
+    'The livestock auction has a sale barn you can walk into: a lobby, tiered stands and the sale ring. Its pens and shed roofs are out back. The packing plant has an office, the processing floor and a cold room, with a cold store and a boiler house beside it.',
+    'The Children\'s Home is a tired brick building now, with a yard and a swing set, and a box tree out back in December. The salvage yard has a proper office shack.',
+    'Their windows light up at night, and their roofs take snow.',
   ] },
   { id: 474, date: '2026-12-06', title: 'Delete your games', items: [
     'The host of a game can now delete it from the Games screen, under Delete or remove games, once nobody is in it. Its world goes for good, for everyone.',

@@ -29,7 +29,7 @@ const inside = (r: Rect, x: number, y: number, m: number) => x > r.x0 - m && x <
 /** Somewhere a person can stand in that room or floor: inside it, clear of walls and solid furniture. */
 function clear(at: Pick<Indoors, 'rect' | 'walls' | 'props'>, x: number, y: number): boolean {
   if (!inside(at.rect, x, y, -MARGIN)) return false;
-  return !at.walls.some((b) => inside(b.rect, x, y, MARGIN)) && !at.props.some((p) => solidProp(p.kind) && inside(p.rect, x, y, MARGIN));
+  return !at.walls.some((b) => inside(b.rect, x, y, MARGIN)) && !at.props.some((p) => solidProp(p.kind, p.on) && inside(p.rect, x, y, MARGIN));
 }
 
 /** A clear spot within `r` meters of (x, y) in the same room or floor (null: none found). */

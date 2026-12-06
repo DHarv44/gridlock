@@ -4,16 +4,18 @@
 // workshop. Laid out in the walk-in frame (world/interiors.ts: `a` across the frontage, `d` in from
 // the front wall) and kept clear of the way in and the gaps between rooms.
 import type { PropKind, Spot } from './interiors';
+import { furnishSite, SITE_LAYOUTS, type SiteLayout } from './siteInteriors';
 
-export type GenericLayout = 'home' | 'flats' | 'office' | 'workshop';
-export const GENERIC = new Set<string>(['home', 'flats', 'office', 'workshop']);
+export type GenericLayout = 'home' | 'flats' | 'office' | 'workshop' | 'stalls' | SiteLayout;
+export const GENERIC = new Set<string>(['home', 'flats', 'office', 'workshop', 'stalls', ...SITE_LAYOUTS]);
 
 /** What the shell hands the furnisher: the room's inside faces, the door, and how to place things. */
 export interface Kit {
   W: number; doorA: number; ia0: number; ia1: number; iD: number;
-  /** A partition (room height). */
-  wall(a0: number, a1: number, d0: number, d1: number): void;
-  prop(kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number): void;
+  /** A partition (room height, or `wh`). */
+  wall(a0: number, a1: number, d0: number, d1: number, wh?: number): void;
+  /** `more.on`: drawn standing this high (an upper tier's bars), not on the floor; `more.color` its own. */
+  prop(kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number, more?: PropMore): void;
   at(a: number, d: number, face: number): Spot;
   /** Facing into the building, and toward the street. */
   inward: number; front: number;
@@ -21,7 +23,8 @@ export interface Kit {
 
 const T = 0.3, GAP = 1.3;
 
-type Place = (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number) => void;
+export interface PropMore { on?: number; color?: string }
+export type Place = (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number, more?: PropMore) => void;
 
 /** A dining chair at each end of a table running a0..a1 across, its middle at depth d: the seat 45 cm
  *  high, pulled in to the table's edge so knees go under it. */
@@ -30,11 +33,11 @@ function chairsAtEnds(prop: Place, a0: number, a1: number, d: number): void {
   prop('seat', a1, a1 + 0.45, d - 0.225, d + 0.225, 0.45);
 }
 
-export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: Spot } {
+export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: Spot; wallH?: number } {
   const clear: [number, number, number, number][] = [[k.doorA - 1, k.doorA + 1, 0, 2.2]];
   const free = (a0: number, a1: number, d0: number, d1: number) => clear.every(([x0, x1, y0, y1]) => a1 <= x0 || a0 >= x1 || d1 <= y0 || d0 >= y1);
-  const prop = (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number) => {
-    if (a0 >= k.ia0 && a1 <= k.ia1 && d0 >= T && d1 <= k.iD && free(a0, a1, d0, d1)) k.prop(kind, a0, a1, d0, d1, h);
+  const prop: Place = (kind, a0, a1, d0, d1, h, more) => {
+    if (a0 >= k.ia0 - 0.01 && a1 <= k.ia1 + 0.01 && d0 >= T - 0.01 && d1 <= k.iD + 0.01 && (more?.on || free(a0, a1, d0, d1))) k.prop(kind, a0, a1, d0, d1, h, more);
   };
   /** A wall across the room at depth d with doorways at `gaps` (centers across). */
   const across = (d: number, gaps: number[]) => {
@@ -54,6 +57,7 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
     clear.push([a - 1.2, a + 1.2, gap - 1, gap + 1]);
   };
   const mid = (k.ia0 + k.ia1) / 2, inside = k.at(Math.max(k.ia0 + 1, Math.min(k.ia1 - 1, k.doorA)), 1.4, k.inward);
+  if (SITE_LAYOUTS.includes(layout as SiteLayout)) return furnishSite(layout as SiteLayout, k, { prop, free, clear, across, along, inside });
   const doorLeft = k.doorA < mid;
   const wide = k.ia1 - k.ia0;
 
@@ -136,6 +140,23 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
         prop('desk', a, a + 1.4, d, d + 0.7, 0.75);
       }
     }
+    return { counter: inside, clerk: inside };
+  }
+
+  if (layout === 'stalls') {
+    // A barn (a farm's: world/farms.ts): a drive aisle from the door to the back wall, stalls down
+    // both sides of it (board partitions, a rail across each front with the way in at its middle),
+    // the tack racks on the back wall beyond them.
+    const aisle = [k.doorA - 1.8, k.doorA + 1.8], deep = 3.4, every = 3.0;
+    for (const [a0, a1] of [[Math.max(k.ia0, aisle[0] - deep), aisle[0]], [aisle[1], Math.min(k.ia1, aisle[1] + deep)]]) {
+      if (a1 - a0 < 2.4) continue;
+      const front = a0 === aisle[1] ? a0 : a1;
+      for (let d = 1.2; d + every <= k.iD - 0.6; d += every) {
+        k.wall(a0, a1, d - 0.06, d + 0.06);
+        prop('rail', Math.min(front, front + (front === a0 ? 0.1 : -0.1)), Math.max(front, front + (front === a0 ? 0.1 : -0.1)), d + 0.1, d + every / 2 - 0.5, 1.2);
+      }
+    }
+    for (const [a0, a1] of [[k.ia0 + 0.1, aisle[0] - deep - 0.6], [aisle[1] + deep + 0.6, k.ia1 - 0.1]]) if (a1 - a0 > 1.2) prop('rack', a0, a1, k.iD - 0.6, k.iD - 0.1, 1.8);
     return { counter: inside, clerk: inside };
   }
 

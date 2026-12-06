@@ -36,7 +36,7 @@ export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: nu
   depot?: import('./worksYard').WorksYard;
   /** A junkyard's pieces (world/junkyard.ts): each its model's id, footprint, height and facing
    *  (rad: the way its front looks). Drawn as boxes until the models are in. */
-  junk?: { id: string; rect: Rect; h: number; angle: number }[];
+  junk?: { id: string; rect: Rect; h: number; angle: number; gen?: string }[];
   barriers: Barrier[]; props: GroundsProp[]; signs: { x: number; y: number; angle: number; animal: string }[]; yard: Rect;
   /** Where you stand at the keepers' hut to run the place (docs/ZOO.md: the office); a zoo's. */
   office?: { x: number; y: number };

@@ -139,12 +139,15 @@ export const SERVICES: ServiceSpec[] = [
  *  with recess out front, and the children's home, where a kid with nobody left goes to live. Their
  *  own list, put at the very end of the universe's services (index.ts), so every place already in
  *  town keeps its lot, spec and id. Until their own buildings arrive they stand in plain ones, with
- *  a plain walk-in ground floor (classrooms laid out as offices, the Home as a home). */
+ *  a plain walk-in ground floor (classrooms laid out as offices). The Home has its own: generated, its
+ * yard behind it, and inside the hall, office, common room, dining room and a dormitory. */
 export const KIDS_PLACES: ServiceSpec[] = [
   { id: 'school', name: 'Elementary School', names: ['Harbor View Elementary', 'Lincoln Elementary', 'Bayside Elementary'], verb: 'school',
     zones: ['residential', 'suburbs', 'barrio', 'projects'], count: 3, sign: '#f2c14a', signText: 'ELEMENTARY SCHOOL', late: true, plainInside: 'office' },
   { id: 'childrens_home', name: "Bayhaven Children's Home", verb: 'childrens_home', zones: ['residential', 'suburbs'], count: 1,
-    sign: '#f29ac0', signText: "CHILDREN'S HOME", late: true, plainInside: 'home' },
+    sign: '#f29ac0', signText: "CHILDREN'S HOME", late: true, plainInside: 'orphanage',
+    // A tired brick building, its yard out back (client render/rural/home.ts; docs/ARTIST-3.md).
+    gen: 'childrens_home', yard: 5 },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */

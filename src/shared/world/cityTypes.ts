@@ -1,4 +1,5 @@
 import type { Rect } from '../math';
+import type { GenUse } from '../packs/types';
 import type { Interior } from './interiors';
 import type { Way } from './wayTypes';
 import type { Railway } from './railgen';
@@ -87,6 +88,13 @@ export interface Building {
   windows: number;
   sign?: string;
   lot: number;
+  /** A building drawn by a generator (render/rural/: 'farmhouse', 'barn', 'cellblock', ...) instead
+   *  of as city masses. One of several on its lot (a farmyard's, a site's) has its own `front`
+   *  (toward the road, or the site's front) and walk-in `use` (world/buildingUse.ts; 'none' for no
+   *  way in); a place's own (ServiceSpec.gen) keeps its lot's. */
+  gen?: string;
+  front?: Dir;
+  use?: GenUse;
   /** Turned to any angle (a hand-made map): the exact box; `rect` then bounds it. */
   obb?: Obb2;
 }
@@ -247,6 +255,9 @@ export interface City {
   farms?: import('./farms').Farm[];
   /** Fenced-in sites on reserved plots: a state prison (world/walledSite.ts). */
   walled?: import('./walledSite').WalledSite[];
+  /** Places built on kept plots before they have a service (world/reserveSite.ts): the livestock
+   *  auction, the packing plant. */
+  sites?: import('./reserveSite').ReserveSite[];
   /** The ground's height in open country (world/terrain.ts); absent: flat. */
   terrain?: Terrain;
   /** Built from a hand-made map (world/authored.ts), not generated: its water, areas and ground,

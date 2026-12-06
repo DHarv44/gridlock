@@ -487,6 +487,23 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Rural traffic for the east country: no Swifty bots, Swiftbox vans and trucks, country vehicles
     (SPRINT queue 40).
   - The save is over the perf guard's size limit: find what grew and shrink it (SPRINT queue 43).
+- **Speed: save size, tick time and download size** (the user, 2026-12-06: "No postgres yet, add
+  those to the road map, save size, tick time and download size"). Owner: Perf when work restarts.
+  Measure first, then fix the biggest of each.
+  - **Save size:** a world save is about 4.3 MB against the perf guard's 4300 KiB limit (SPRINT queue
+    43). Find what grew (the wide map, east country, kids, plows) and shrink it. Don't raise the
+    limit. Smaller saves also mean a cheaper capture and encode on the tick (see "Save capture tick
+    on an aged room" above).
+  - **Tick time:** re-measure server tick cost per room on today's main (wide map, east country,
+    kids, choir, plows, rinks, snowmobiles) at the usual observer spots, against Perf's budgets
+    (docs/PERF-BASELINE.md, server-performance.md). Find what each new system costs and bring the
+    worst back under budget.
+  - **Download size:** what a player downloads before playing. vehicles.glb alone went from 2.6 to
+    3.7 MB with the vehicle interiors (#467-#471). List the biggest assets (models, textures,
+    audio, fonts, JS), then trim them: interior LOD or lazy-loading interiors until you're inside,
+    compression (meshopt/Draco, KTX2), and splitting rarely used assets out of the first load.
+  - Not Postgres: the user decided against a database for now (2026-12-06). Worlds stay as files on
+    the Railway volume. A database comes back only with player accounts.
   - Ambulances stuck in stopped traffic, the medics check's spot 0 (SPRINT queue 44).
   - Christmas songs only in the game's December, and Holiday FM hidden in other months (SPRINT queue
     45; Worker C, in progress).

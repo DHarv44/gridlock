@@ -3,6 +3,7 @@
 // home, a warehouse or hangar a workshop, and a block holds flats or offices.
 import { SERVICES } from '../packs';
 import type { Building, Lot } from './cityTypes';
+import type { GenericLayout } from './genericInteriors';
 
 /** The share of plain blocks that are flats. */
 const FLATS = 0.45;
@@ -18,7 +19,9 @@ export const flatsIn = (seed: number, lot: number): boolean => hash(seed, lot) <
 
 /** The generated ground floor for a plain building, or undefined for one that has its own place
  *  (unless the place keeps a plain one until it has its own: ServiceSpec.plainInside). */
-export function plainLayout(seed: number, lot: Lot, b: Building): 'home' | 'flats' | 'office' | 'workshop' | undefined {
+export function plainLayout(seed: number, lot: Lot, b: Building): GenericLayout | undefined {
+  // A generated building (a farm's: world/farms.ts) says what it is inside.
+  if (b.use) return b.use === 'none' ? undefined : b.use;
   if (lot.service !== undefined) return SERVICES[lot.service]?.plainInside;
   if (lot.property !== undefined) return undefined;
   if (b.kind === 'house') return 'home';
