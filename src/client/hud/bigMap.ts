@@ -1,4 +1,5 @@
 import { drawTow, drawTractor, drawYard } from './impoundIcon';
+import { drawWorks } from './worksMarks';
 // The city map (M): pan by dragging, zoom with the wheel, click to set a waypoint (click it again
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
 // Click another player and the waypoint follows them (hud/mapPlayers.ts).
@@ -38,6 +39,8 @@ export interface MapFrame {
   heavyTowTruck?: YouState['heavyTowTruck'];
   yardTractor?: YouState['yardTractor'];
   transit?: YouState['transit'];
+  /** The road crews' trucks out on the streets (hud/worksMarks.ts). */
+  works?: YouState['works'];
   blips: Blip[];
   /** Your own waypoint (clicking it again clears it). */
   waypoint: Pt | null;
@@ -186,6 +189,7 @@ export class BigMap {
     if (!this.hidden.has('heavyTruck')) drawTow(ctx, f.heavyTowTruck, (x,y) => this.toScreen(x,y), false, this.pins);
     if (!this.hidden.has('yardTractor')) drawTractor(ctx, f.yardTractor, (x,y) => this.toScreen(x,y), false, this.pins);
     if (!this.hidden.has('towTruck')) drawTow(ctx, f.towTruck, (x,y) => this.toScreen(x,y), false, this.pins);
+    if (!this.hidden.has('works')) drawWorks(ctx, f.works, (x, y) => this.toScreen(x, y), false, this.pins);
     // Place pins are gathered, then drawn grouped when zoomed out (mapClusters.ts).
     const marks: PinMark[] = [];
     const mark = (x: number, y: number, color: string, glyph: string, label: string, r = 9, ring?: string) => {

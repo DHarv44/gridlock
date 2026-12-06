@@ -69,6 +69,8 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   // Where kids are (server kidLife.ts): nothing to do there but see them.
   school: { site: 'storefront', automatic: true },
   childrens_home: { site: 'storefront', automatic: true },
+  // A city works yard (world/worksGrounds.ts): its trucks come and go by the gate (ServiceSpec.roadCrew).
+  yard: { site: 'grounds', automatic: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */

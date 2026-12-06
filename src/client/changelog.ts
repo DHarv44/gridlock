@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 461, date: '2026-12-06', title: 'Snow plows', items: [
+    'Bayhaven Public Works has its yard in the industrial district: a barn of trucks, a salt dome and its own pumps behind a chain-link fence.',
+    'Once the snow is two inches deep on the main roads, eight plows roll out of the yard with their blades down and their amber lights flashing.',
+    'They clear the main roads first, then the side streets, but never the alleys. A plowed street is left with a thin packed layer that grips better, until fresh snow buries it again.',
+    'Plows drive slowly, stop at the lights, and the traffic passes them. They raise their blades and head back to the yard once the streets are clear.',
+    'The rest of the year, street sweepers go out from the yard by day.',
+    'Plows and sweepers show on the map and the radar as they drive around, so you can see which streets are getting cleared.',
+  ] },
   { id: 460, date: '2026-12-06', title: 'Kids in town', items: [
     'Kids are out around town by day: out front of the schools at recess, playing in front of home and in the parks after school, on weekends and all summer, and out walking with their mom or dad.',
     'Bayhaven has three elementary schools and the Bayhaven Children\'s Home, all on the map.',

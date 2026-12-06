@@ -24,6 +24,7 @@ import { industrialKit } from './industrialKit';
 import { farmView } from './farmView';
 import { walledView } from './walledView';
 import { HouseModels } from './houseModels';
+import { worksView } from './worksView';
 import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
@@ -176,6 +177,8 @@ export class CityMeshes {
     const fenced = industrialKit(scene, city, masses);
     // Farm buildings with a model (farmView.ts) aren't boxes.
     const farmed = farmView(scene, city.farms ?? []);
+    // City works yards (worksView.ts): their barns, domes and chain-link, once the models are in.
+    const depots = worksView(scene, (city.grounds ?? []).flatMap((g) => (g.depot ? [g.depot] : [])));
     // A walled site's fences, gate, towers and yard with their models (walledView.ts) aren't boxes.
     const walled = walledView(scene, city);
     for (const o of city.obstacles) {
@@ -184,6 +187,7 @@ export class CityMeshes {
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
       if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'ranch' || o.kind === 'works' || o.kind === 'harbour' || o.kind === 'portico' || o.kind === 'tank') continue; // parkView.ts, zooView.ts (zoos, ranches, works), harbourView.ts, civicView.ts, airportView.ts
+      if (o.kind === 'depot' && depots) continue; // worksView.ts
       if (o.kind === 'container' && boxes) continue;
       const r = o.rect;
       // Turned (a hand-made map); drawing only, so an angle is fine here.

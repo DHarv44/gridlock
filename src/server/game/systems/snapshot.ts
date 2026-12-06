@@ -1,6 +1,7 @@
 import { recoveryMarker } from './towing';
 import { busPositions, otherBusPassengers } from './buses';
 import { trainPositions, fellowPassengers } from './trains';
+import { worksPositions } from './roadCrew';
 // Per-player snapshots with interest management.
 import { r2 } from '../../../shared/math';
 import { GANGS, RULES, TACK } from '../../../shared/packs';
@@ -281,6 +282,8 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     // Each gun: [weapon, ammo, clip, bought, ...its fitted parts' item indices].
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip, h.bought ? 1 : 0, ...(h.parts ?? [])]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
     ...(w.city.railway ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
+    // The road crews' plows and sweepers out on the streets, for the maps (systems/roadCrew.ts).
+    ...(worksPositions(w).length ? { works: worksPositions(w) } : {}),
     // Down, and getting someone up (systems/revive.ts).
     ...(pl.down ? { down: Math.ceil(pl.down) } : {}),
     ...(pl.reviving ? { rv: [pl.reviving.pid, Math.min(1, Math.round(pl.reviving.t / RULES.revive.hold * 100) / 100)] as [number, number] } : {}),

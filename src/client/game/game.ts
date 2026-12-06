@@ -1351,6 +1351,7 @@ export class Game {
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
     this.radar.heading = this.radarHeading.of(own); // on foot, the way you're going, not your aim
+    this.radar.works = you.works;
     // Looking down on the city, the radar keeps north up like the view does (game/radarSettings.ts).
     this.radar.northUp = this.viewMode === 'top';
     this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor, this.bigMap.hidden);
@@ -1367,7 +1368,7 @@ export class Game {
       players: this.players.filter((p) => p.id !== this.myId).map((p) => ({ ...this.playerSpot(p), color: p.color, name: p.name, it: p.id === this.jobs.it })) });
     if (this.bigMap.isOpen) {
       this.bigMap.draw({ me: { x: disp.x, y: disp.y, angle: own.angle }, players: this.players, meId: this.myId, owned, owners: this.owners,
-        towTruck: you.towTruck, heavyTowTruck: you.heavyTowTruck, yardTractor: you.yardTractor, transit: you.transit, blips, waypoint: wp.point, marks, jobRoute: job.route, cards: this.cardMarks });
+        towTruck: you.towTruck, heavyTowTruck: you.heavyTowTruck, yardTractor: you.yardTractor, transit: you.transit, works: you.works, blips, waypoint: wp.point, marks, jobRoute: job.route, cards: this.cardMarks });
     }
   }
 

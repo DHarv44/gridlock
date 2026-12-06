@@ -41,13 +41,28 @@ export interface SnowState {
    *  ground or the wet did too. */
   version: number;
   changed: number[];
+  /** Streets plowed since the last look, to send with it. */
+  plowed: number[];
   next: number;
   /** The traffic counted on each street, for its use (systems/roadUse.ts); set up on first use. */
   use?: RoadUse;
 }
 
 export const newSnow = (segments: number): SnowState =>
-  ({ field: new RoadSnow(segments), depth: new Float32Array(segments), ground: 0, wet: 0, version: 0, changed: [], next: 0 });
+  ({ field: new RoadSnow(segments), depth: new Float32Array(segments), ground: 0, wet: 0, version: 0, changed: [], plowed: [], next: 0 });
+
+/** What a plow leaves (half inches): a thin packed layer. Snow falling on it keeps the packed grip
+ *  underneath until it's deeper than PACK_UNDER (half inches) on top. */
+export const PLOWED = 1, PACK_UNDER = 4;
+
+/** A plow's pass down street `i` (systems/roadCrew.ts). */
+export function plowStreet(w: World, i: number): void {
+  const s = w.snow;
+  if (s.depth[i] <= PLOWED) return;
+  s.depth[i] = PLOWED;
+  s.field.seg[i] = PLOWED | PACKED;
+  s.plowed.push(i);
+}
 
 /** How open street `id` is, against the city's average: 0.6..1.4, the same every time. An open
  *  street fills faster, and a sheltered one melts slower. */
@@ -80,7 +95,7 @@ export function stepSnow(s: SnowState, w: Pick<World, 'city'> & Partial<Pick<Wor
   const warm = MELT_WARM * (1 - cold) ** 2, rain = MELT_RAIN * sky.rain;
   const meltRoad = falling ? 0 : (MELT_ROAD + warm + rain) * hours / SNOW_STEP_IN;
   const meltGround = falling ? 0 : (MELT_GROUND + warm + rain) * hours / SNOW_STEP_IN;
-  s.changed = [];
+  s.changed = s.plowed; s.plowed = [];
   roadUse(s, segs, w.map);
   let moved = false;
   for (let i = 0; i < segs.length; i++) {
@@ -91,8 +106,8 @@ export function stepSnow(s: SnowState, w: Pick<World, 'city'> & Partial<Pick<Wor
     const d = Math.min(ROAD_CAP, Math.max(0, was + fill - meltRoad * (0.5 + open / 2) * MELT_BY_USE[use]));
     if (d === was) continue;
     s.depth[i] = d;
-    const v = Math.round(d) | (f.seg[i] & PACKED && d > 0 ? PACKED : 0);
-    if (v !== f.seg[i]) { f.seg[i] = v; s.changed.push(i); }
+    const v = Math.round(d) | (f.seg[i] & PACKED && d > 0 && d <= PLOWED + PACK_UNDER ? PACKED : 0);
+    if (v !== f.seg[i]) { f.seg[i] = v; if (!s.changed.includes(i)) s.changed.push(i); }
   }
   s.ground = Math.min(GROUND_CAP, Math.max(0, s.ground + falling * (1 + DRIFT * sky.storm) - meltGround));
   const wetTo = sky.snow > 0.05 ? 0 : sky.rain;
@@ -109,7 +124,7 @@ export function setSnow(w: World, inches: number): number {
   const d = Math.min(ROAD_CAP, Math.round(inches / SNOW_STEP_IN));
   s.depth.fill(d); f.seg.fill(d);
   s.ground = Math.min(GROUND_CAP, d * 3); f.ground = Math.round(s.ground);
-  s.changed = []; s.version += 2; // everyone gets it all
+  s.changed = []; s.plowed = []; s.version += 2; // everyone gets it all
   f.live = f.any;
   return d * SNOW_STEP_IN;
 }

@@ -3,6 +3,7 @@ import type { CharLook, PedArchetype, VehicleSpec } from '../../shared/packs';
 import type { InputMsg, Mode, PlayerNet } from '../../shared/protocol';
 import type { Body, Controls, TrailerMotion } from '../../shared/sim/physics';
 import type { Parts } from '../../shared/sim/parts';
+import type { Rng } from '../../shared/rng';
 
 /** `bought`: a player's own (bought at a counter, or their starting kit): kept when they die. A gun
  *  they picked up isn't, and is left on the body. */
@@ -87,6 +88,8 @@ export interface Ped {
   hp: number; armor: number;
   dead: boolean; deadT: number;
   down: number;             // knocked-down timer
+  /** Draws from a stream of its own, not the world's (a road crew's: game/ownRng.ts). */
+  ownRng?: Rng;
   /** Reeling from a blow (s): can't act, slides with the knock (shorter than being floored). */
   stagger?: number;
   /** The last few blows this ped landed: on whom and when, for a combo that floors them. */
@@ -184,6 +187,9 @@ export interface Vehicle {
   stationLot?: number;
   /** Where a service vehicle's headed; `stop`: pulling up there at the curb (a delivery). */
   serviceGoal?: {x: number; y: number; returning?: boolean; stop?: boolean; bay?: {x:number;y:number;angle:number}};
+  /** A road crew truck at work (systems/roadCrew.ts): no faster than this (m/s), at work
+   *  (`work`) while it's clearing streets, and counted as traffic. */
+  crawl?: number;
   serviceParked?: boolean;
   waitingForCrew?: boolean;
   recoveryDriver?: number;

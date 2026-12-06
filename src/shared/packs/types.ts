@@ -788,7 +788,9 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
    *  out front, and a children's home, where kids with nobody left live. */
   | 'school' | 'childrens_home'
   /** A junkyard out in the country: rows of wrecks behind a chain fence (world/junkyard.ts). */
-  | 'junkyard';
+  | 'junkyard'
+  /** A city works yard: a barn of trucks, a salt dome and pumps behind chain-link (world/worksGrounds.ts). */
+  | 'yard';
 
 /** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
  *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
@@ -861,6 +863,18 @@ export interface FriendSpec {
   invite: string[];
   on: string[];
   busy: string[];
+}
+
+/** A public works yard's trucks (server systems/roadCrew.ts): `count` of them, each crewed by `crew`
+ *  (ped archetypes, one a seat). In a season cold enough to snow they're `plow`s: out once the main
+ *  roads average `deploy` inches, clearing main roads first and then side streets (never alleys), one
+ *  truck to a street, no faster than `speed` m/s with their beacons on. A street with `worth` inches
+ *  or more gets a pass, which leaves a thin packed layer that fills again while it snows; they're
+ *  back in the yard once every street's under that. The rest of the year its `sweeper`s, if it has
+ *  them, go round `sweeps` main roads at a time by day. `parked`: more standing in the yard. */
+export interface RoadCrewSpec {
+  plow: string; sweeper?: string; count: number; crew: string[];
+  speed: number; deploy: number; worth: number; sweeps?: number; parked?: number;
 }
 
 export interface ServiceSpec {
@@ -937,6 +951,8 @@ export interface ServiceSpec {
    *  seconds at each while the first of the crew walks to the door. `parked`: more of them
    *  standing in its yard, nose-in to the wall either side of the door (server systems/depotYard.ts). */
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
+  /** Its road crew (a public works yard; server systems/roadCrew.ts). */
+  roadCrew?: RoadCrewSpec;
   /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
    *  about `near` of them out on the sidewalks round each player, rolling door to door and waiting
    *  `dwell` seconds at each. `from`: the places one picks an order up at, as tags

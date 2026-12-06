@@ -32,6 +32,8 @@ export function paintGrounds(ctx: PaintContext, city: City, inView: (x0: number,
     if (g.kind === 'ranch') { paintRanch(ctx, g, fill); continue; }
     if (g.kind === 'works') { paintWorks(ctx, g, fill); continue; }
     if (g.kind === 'junkyard') { paintJunkyard(ctx, g, fill); continue; }
+    // A city works yard (world/worksGrounds.ts): stained concrete wall to wall.
+    if (g.kind === 'depot') { fill(g.rect, CONCRETE); speckle(ctx, g.rect, g.place * 457 + 7, STAIN, 1.5); continue; }
     // The park's lawn stays between the pens; its own cross paths and fountain don't run through.
     fill(z, '#5c8a43');
     g.pens.forEach((pen, k) => {

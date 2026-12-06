@@ -270,7 +270,8 @@ export class Population {
       if (!p.player && !p.persistent && !p.dead && !p.vehicle && !p.spec.rover && d2(p.body.x, p.body.y) < r2) peds++;
     }
     for (const v of this.w.vehicles.values()) {
-      if (v.seats[0] && !v.persistent && d2(v.body.x, v.body.y) < r2) {
+      // (A road crew's trucks at work count: a plow takes a car's place in the traffic.)
+      if (v.seats[0] && (!v.persistent || v.crawl) && d2(v.body.x, v.body.y) < r2) {
         const d = this.w.peds.get(v.seats[0]);
         if (d && !d.player) cars++;
       }

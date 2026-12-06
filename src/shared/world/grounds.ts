@@ -31,7 +31,9 @@ export interface GroundsProp { id: string; x: number; y: number; angle: number; 
 export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: number; y: number }; pens: Pen[]; paths: Rect[];
   /** A ranch (world/ranch.ts) or a rendering works (world/knacker.ts) rather than a zoo, and the
    *  ground a ranch paints. */
-  kind?: 'ranch' | 'works' | 'junkyard'; ranch?: import('./ranch').RanchFloor;
+  kind?: 'ranch' | 'works' | 'junkyard' | 'depot'; ranch?: import('./ranch').RanchFloor;
+  /** A city works yard's layout (world/worksGrounds.ts; render/worksView.ts draws it). */
+  depot?: import('./worksYard').WorksYard;
   /** A junkyard's pieces (world/junkyard.ts): each its model's id, footprint, height and facing
    *  (rad: the way its front looks). Drawn as boxes until the models are in. */
   junk?: { id: string; rect: Rect; h: number; angle: number }[];

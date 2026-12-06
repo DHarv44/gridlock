@@ -252,6 +252,8 @@ export interface YouState {
   heavyTowTruck?: YouState['towTruck'];
   yardTractor?: YouState['towTruck'];
   transit?: { buses: [number, number][]; trains: [number, number][] };
+  /** Work vehicles a road crew's driving (plows, sweepers): [x, y, vehicle type], for the maps. */
+  works?: [number, number, number][];
   /** Your called car on its way to you (server systems/valet.ts): where it is. */
   cc?: [number, number];
   /** Your delivery app order's robot on its way to you (server systems/roverOrders.ts): where it is. */
