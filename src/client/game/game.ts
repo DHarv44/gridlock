@@ -143,6 +143,8 @@ import { eyeKick } from '../render/eyeKick';
 import { CombatFeel } from './combatFeel';
 
 const STEP = 1 / TICK_HZ;
+/** Kneeling over someone you're getting up, your eyes are this much lower (m). */
+const KNEEL_DROP = 0.6;
 /** Your called car's waypoint on the map as it drives up. */
 const CAR_COLOR = '#4fc3ff';
 /** Your delivery order's robot on the map as it comes: a cool green, well apart from the job's yellow
@@ -229,6 +231,8 @@ export class Game {
   /** The doors round you, swinging (render/doorLeaves.ts); your eyes up and down stairs. */
   private doorLeaves!: DoorLeaves;
   private stairEye = new StairEye();
+  /** Kneeling over someone you're getting up (0..1): your eyes this share of KNEEL_DROP lower. */
+  private kneel = 0;
   private cover = new CoverView();
   private interact: Interact;
   private jobs: Jobs;
@@ -938,6 +942,9 @@ export class Game {
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
       ? viewSpot(this.viewMode, own, up, stood, this.input, walkIn, riding, seat, ceil) : null;
     if (eyes && up && up.f !== 0) eyes.clear = false; // upstairs the street's things aren't round you
+    // Kneeling to get someone up, your eyes come down with you (render/revivePose.ts).
+    this.kneel += ((this.you?.rv ? 1 : 0) - this.kneel) * Math.min(1, dt * 8);
+    if (eyes && this.viewMode === 'first' && eyes.back === undefined) eyes.eye = (eyes.eye ?? 0) - KNEEL_DROP * this.kneel;
     // In your car, your eyes ride its body on its springs: up a curb, a knock (render/vehicleRide.ts).
     const ride = eyes && own?.vid ? this.view.rideOf(own.vid) : undefined;
     if (eyes && ride && own) {
@@ -1087,6 +1094,7 @@ export class Game {
     const me = this.players.find((p) => p.id === this.myId);
     return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, speed: Math.hypot(own.vx, own.vy),
       yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, fire: this.input.held('fire'), optic: this.seatView.optic,
+      revive: you.rv ? you.rv[1] : -1,
       who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look } };
   }
 

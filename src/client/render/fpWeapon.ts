@@ -4,11 +4,12 @@
 // Drawn over the world in its own little scene after the frame (its own lens and depth), so it never
 // pokes into a wall you're standing against, and aim's zoom doesn't blow it up.
 import * as THREE from 'three';
-import { type CharLook, WEAPONS } from '../../shared/packs';
+import { type CharLook, RULES, WEAPONS } from '../../shared/packs';
 import { FX } from '../../shared/protocol';
 import { gunStats } from '../../shared/weaponParts';
 import { FpRig } from './fpRig';
 import { dressOf } from './pedDress';
+import { reviveHands } from './revivePose';
 
 /** What the frame knows: the weapon in hand (`wi` its index, -1 none; `parts` fitted), reload time
  *  left (s), walking speed (m/s), where you look (rad), aim held, fire held, the optic's zoom (0:
@@ -16,6 +17,8 @@ import { dressOf } from './pedDress';
 export interface FpState {
   wi: number; parts: readonly number[]; rl: number; speed: number;
   yaw: number; pitch: number; aim: boolean; fire: boolean; optic: number;
+  /** Getting someone up: how far through (0..1), or -1. */
+  revive: number;
   who: { id: number; arch: number; color: string | null; look?: CharLook };
 }
 
@@ -72,6 +75,9 @@ export class FpWeapon {
   private last: { yaw: number; pitch: number } | null = null;
   private t = 0;
   private who: FpState['who'] | null = null;
+  /** Your hands getting someone up (eye space). */
+  private handR = new THREE.Vector3();
+  private handL = new THREE.Vector3();
   /** A throw held back ready (0..1): the arm pulls back while a throw's aimed, until it goes. */
   windUp = 0;
 
@@ -124,6 +130,17 @@ export class FpWeapon {
     if (s && (!was || s.who.look !== was.look || s.who.id !== was.id || s.who.color !== was.color)) {
       this.who = s.who;
       this.rig.dress(dressOf(s.who.id, s.who.arch, s.who.color, s.who.look));
+    }
+    // Getting someone up: what's in hand put away, your palms rubbed together low in view, then laid
+    // on them (render/revivePose.ts); after, it comes back up as on a switch.
+    if (s && s.revive >= 0) {
+      reviveHands(s.revive, RULES.revive.hold, this.t, this.handR, this.handL);
+      this.rig.hand.position.copy(this.handR);
+      this.rig.orient(0.4, 0, 0);
+      this.rig.gun.visible = this.rig.flash.visible = false;
+      this.rig.reach(this.handL, 0, 0);
+      this.low = 1;
+      return;
     }
     const rig = this.rig, p = rig.pose, grip = rig.grip, melee = grip === 'fists' || grip === 'blade' || grip === 'stab' || grip === 'bat';
     // Aim: a gun comes in to the middle, its sights under your eye; with an optic it drops away
