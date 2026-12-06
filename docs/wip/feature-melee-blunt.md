@@ -26,7 +26,8 @@ System docs: `docs/MELEE.md`. My findings and the plan: notes folder,
   - light (tap) and heavy (hold) swings; flinch, stagger and knockdown reactions;
   - the Swing and Hit events with their timelines;
   - the pipe, crowbar, club and nightstick, appended to the WEAPONS list.
-- **Slice 3**, the animations (READY at 0d1c859d, changelog 424):
+- **Slice 3**, the animations: READY at 0d1c859d. The integrator was asked to merge that exact sha,
+  not the tip, which carries this file. The integrator picks the changelog id at merge. It covers:
   - `render/meleePose.ts` (third-person body and weapon keys);
   - `render/fpSwing.ts` (first person);
   - `render/keyframes.ts` (the smooth key sampler);
