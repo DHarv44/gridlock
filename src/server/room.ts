@@ -75,6 +75,7 @@ import { homeArea, RENT_OPS, type RentOp, Rentals } from './game/rentals';
 import { Homelessness } from './game/homelessness';
 import { counterWages } from './game/shopStaff';
 import { Feelings } from './game/feelings';
+import { bondLine } from './game/systems/meet';
 import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
 import { Placements } from './game/items/placements';
@@ -192,6 +193,8 @@ export class Room {
     this.squareMarkets = new SquareMarkets(w);
     this.feelings = new Feelings(w, this.census);
     w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
+    w.onRevived = (body, by) => this.feelings.revived(body, by);
+    this.feelings.speak = (pl, o, why) => bondLine(w, pl, o, why);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
     this.firms.onChange = (pl) => { this.sendProfile(pl); this.sendSave(pl); this.saveSoon(); };
     this.dispatch = new Dispatch(w);

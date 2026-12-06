@@ -1,8 +1,9 @@
 // Cheats, dialed on the phone like GTA IV's (client hud/phoneKeypad.ts): each universe lists its
 // numbers (Universe.cheats: number → command line) and this runs the commands: money, weapons, health,
 // god mode, the wanted level, a vehicle, repairs, the time of day, the month, the weather, and teleporting (to your map
-// waypoint, a place or district by name, or coordinates). Everyone else in the game is told when
-// you use one, so nobody's fooled in a shared game.
+// waypoint, a place or district by name, or coordinates). Dialed on the phone, everyone else in the
+// game is told when you use one, so nobody's fooled in a shared game; typed at the console
+// (systems/console.ts) it's private, and only what it does to the world shows.
 import { CHEATS, DISTRICTS, ITEMS, itemIndex, VEHICLES, WANTED, WEAPONS, vehicleIndex } from '../../../shared/packs';
 import { carried, stowItem } from '../items/gear';
 import { MAP_SIZE } from '../../../shared/world/cityTypes';
@@ -16,22 +17,28 @@ import { calendarSpec, dateOf, formatDate, shiftToMonth } from '../../../shared/
 import { WEATHER_KINDS } from '../../../shared/world/weather';
 import { forceStalk } from './stalker';
 
-interface Cheat { args: string; about: string; run: (w: World, pl: Player, me: Ped, a: string[]) => string }
+/** A cheat: its arguments and what it does (the console's help), what its first argument can be
+ *  (`words`: what the console's Tab steps through after it), and what it does. */
+interface Cheat { args: string; about: string; words?: (w: World) => string[]; run: (w: World, pl: Player, me: Ped, a: string[]) => string }
+
+/** The weapons a player can be handed (not a vehicle's own guns), by id. */
+const handGuns = () => WEAPONS.filter((s) => !s.vehicleOnly).map((s) => s.id);
 
 const COMMANDS: Record<string, Cheat> = {
-  money: { args: '[amount]', about: 'Cash in hand (10,000 if no amount).', run: (_w, pl, _me, [n]) => {
+  money: { args: '[amount]', about: 'Cash in hand (10,000 if no amount).', words: () => ['1000', '10000', '100000', '1000000'], run: (_w, pl, _me, [n]) => {
     const add = n === undefined ? 10000 : Math.round(Number(n));
     if (!Number.isFinite(add)) return 'Usage: money [amount]';
     pl.cash = Math.max(0, pl.cash + add);
     return `$${add.toLocaleString('en-US')} · you have $${pl.cash.toLocaleString('en-US')}`;
   } },
-  guns: { args: '', about: 'Every weapon, loaded.', run: (_w, _pl, me) => {
+  guns: { args: '[name]', about: 'Every weapon, loaded (or one, by id or name).', words: handGuns, run: (w, pl, me, a) => {
+    if (a.length) return COMMANDS.gun.run(w, pl, me, a);
     // A player carries what their gear has room for (docs/INVENTORY.md); the rest is left out.
     let left = 0;
     WEAPONS.forEach((s, i) => { if (!s.vehicleOnly && s.kind !== 'melee' && giveWeapon(me, i, s.clip * 6 || 10) < 0) left++; });
     return left ? `Every weapon you have room for, loaded (${left} wouldn't fit).` : 'Every weapon, loaded.';
   } },
-  gun: { args: '<name> [ammo]', about: 'One weapon (by id or name).', run: (_w, _pl, me, a) => {
+  gun: { args: '<name> [ammo]', about: 'One weapon (by id or name).', words: handGuns, run: (_w, _pl, me, a) => {
     const ammo = Number(a[a.length - 1]);
     const name = (Number.isFinite(ammo) ? a.slice(0, -1) : a).join(' ');
     const i = find(WEAPONS.filter((s) => !s.vehicleOnly), name);
@@ -44,7 +51,7 @@ const COMMANDS: Record<string, Cheat> = {
     for (const h of me.weapons) { const s = WEAPONS[h.w]; if (s.clip > 0) { h.clip = s.clip; h.ammo = Math.max(h.ammo, s.clip * 6); } }
     return 'Ammo refilled.';
   } },
-  item: { args: '<id> [n]', about: 'Items into your bag (bought: yours for good).', run: (_w, pl, _me, [id, n]) => {
+  item: { args: '<id> [n]', about: 'Items into your bag (bought: yours for good).', words: () => ITEMS.map((s) => s.id), run: (_w, pl, _me, [id, n]) => {
     const i = itemIndex(id ?? '');
     if (i < 0) return `No item called "${id ?? ''}". Try: ${ITEMS.map((s) => s.id).join(', ')}`;
     const got = stowItem(carried(pl.gear), i, Math.max(1, Math.floor(Number(n) || 1)), { bought: true, gear: pl.gear });
@@ -52,7 +59,8 @@ const COMMANDS: Record<string, Cheat> = {
   } },
   heal: { args: '', about: 'Full health and armor.', run: (_w, _pl, me) => { me.hp = me.spec.hp; me.armor = 100; me.burning = 0; return 'Healed, armor on.'; } },
   god: { args: '', about: 'Toggle taking no damage.', run: (_w, pl) => { pl.god = !pl.god; return pl.god ? 'God mode on.' : 'God mode off.'; } },
-  wanted: { args: '<0..N | +1 | -1>', about: 'Set your wanted level (0 clears it), or raise or lower it.', run: (_w, pl, _me, [n = '0']) => {
+  wanted: { args: '<0..N | +1 | -1>', about: 'Set your wanted level (0 clears it), or raise or lower it.',
+    words: () => ['+1', '-1', ...Array.from({ length: WANTED.length + 1 }, (_, i) => String(i))], run: (_w, pl, _me, [n = '0']) => {
     const by = /^[+-]/.test(n) ? pl.wanted : 0;
     const level = Math.max(0, Math.min(WANTED.length, by + Math.round(Number(n))));
     if (!Number.isFinite(level)) return `Usage: wanted <0..${WANTED.length}>`;
@@ -60,7 +68,7 @@ const COMMANDS: Record<string, Cheat> = {
     if (level > 0) addHeat(pl, WANTED[level - 1].heat);
     return level ? `Wanted level ${pl.wanted}.` : 'Wanted level cleared.';
   } },
-  car: { args: '<name>', about: 'A vehicle beside you (by id or name).', run: (w, _pl, me, a) => {
+  car: { args: '<name>', about: 'A vehicle beside you (by id or name).', words: () => VEHICLES.map((v) => v.id), run: (w, _pl, me, a) => {
     const name = a.join(' ');
     const i = name ? find(VEHICLES, name) : vehicleIndex(VEHICLES.find((v) => v.roles.includes('traffic'))!.id);
     if (i < 0) return `No vehicle called "${name}". Try: ${VEHICLES.map((v) => v.id).join(', ')}`;
@@ -82,13 +90,15 @@ const COMMANDS: Record<string, Cheat> = {
     fixPart(v, 'all'); v.dents = [0, 0, 0, 0]; v.burning = -1;
     return `${v.spec.name} repaired.`;
   } },
-  time: { args: '<hh | hh:mm | hhmm>', about: 'Set the time of day (19, 19:30 or 1930).', run: (w, _pl, _me, [t]) => {
+  time: { args: '<hh | hh:mm | hhmm>', about: 'Set the time of day (19, 19:30 or 1930).',
+    words: () => ['00:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'], run: (w, _pl, _me, [t]) => {
     const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(t ?? '') ?? /^(\d{2})(\d{2})$/.exec(t ?? '');
     if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) return 'Usage: time <hh | hh:mm | hhmm>, e.g. time 22:30 or time 1930';
     w.gameMinutes = Number(m[1]) * 60 + Number(m[2] ?? 0);
     return `It's ${m[1].padStart(2, '0')}:${(m[2] ?? '00')}.`;
   } },
-  month: { args: '<1-12 | name>', about: 'Set the month (the day and time stay); the season, daylight and weather follow.', run: (w, _pl, _me, [n]) => {
+  month: { args: '<1-12 | name>', about: 'Set the month (the day and time stay); the season, daylight and weather follow.',
+    words: () => calendarSpec().months.map((m) => m.toLowerCase()), run: (w, _pl, _me, [n]) => {
     const spec = calendarSpec(), q = (n ?? '').toLowerCase();
     const named = q.length >= 3 ? spec.months.findIndex((m) => m.toLowerCase().startsWith(q)) + 1 : 0;
     const month = named || Math.round(Number(n));
@@ -97,7 +107,7 @@ const COMMANDS: Record<string, Cheat> = {
     const d = dateOf(w.calendarDay, w.gameMinutes, spec);
     return `It's ${formatDate(d, spec)} ${d.year}: ${d.season}.`;
   } },
-  weather: { args: `<${WEATHER_KINDS.join(' | ')}>`, about: 'Change the weather.', run: (w, _pl, _me, [k]) =>
+  weather: { args: `<${WEATHER_KINDS.join(' | ')}>`, about: 'Change the weather.', words: () => [...WEATHER_KINDS], run: (w, _pl, _me, [k]) =>
     setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : `Usage: weather <${WEATHER_KINDS.join(' | ')}>` },
   stalk: { args: '', about: 'Something loose in the city goes for someone you can see.', run: (w, _pl, me) =>
     forceStalk(w, w.pedPos(me)) ? 'Watch the street.' : 'Nobody in sight it would go for.' },
@@ -113,7 +123,8 @@ const COMMANDS: Record<string, Cheat> = {
     r.down = Math.max(r.down, 60);
     return `${r.npcName ?? r.spec.name} is on its side in front of you.`;
   } },
-  tp: { args: '[place | district | x y]', about: 'Teleport: to your map waypoint, or a place, district or point.', run: (w, pl, me, a) => {
+  tp: { args: '[place | district | x y]', about: 'Teleport: to your map waypoint, or a place, district or point.',
+    words: (w) => [...new Set([...DISTRICTS.map((d) => d.name), ...w.city.services.map((s) => s.name), ...w.city.properties.map((p) => p.name)])], run: (w, pl, me, a) => {
     const goal = target(w, pl, a);
     if (typeof goal === 'string') return goal;
     const spot = clear(w, goal.x, goal.y) ? goal : roadNear(w, goal.x, goal.y);
@@ -129,8 +140,9 @@ export function dial(w: World, pl: Player, number: string): string {
 }
 
 /** Runs one command line (`money 10000`) on `pl` (`by` someone else: the console, systems/console.ts);
- *  what to tell whoever ran it. */
-export function cheat(w: World, pl: Player, line: string, by: Player = pl): string {
+ *  what to tell whoever ran it. Dialed on the phone, everyone else hears of it; `quiet` (the console)
+ *  nobody does: what it does to the world (the time, the weather) is all anyone else sees. */
+export function cheat(w: World, pl: Player, line: string, by: Player = pl, quiet = false): string {
   const [word, ...args] = line.trim().split(/\s+/);
   const name = (word ?? '').toLowerCase();
   // Only the table's own entries (a typed `constructor` is no cheat).
@@ -139,6 +151,7 @@ export function cheat(w: World, pl: Player, line: string, by: Player = pl): stri
   const me = w.peds.get(pl.pid);
   if (!me || me.dead) return by === pl ? 'Not while you\'re dead' : `Not while ${pl.name}'s dead`;
   const said = c.run(w, pl, me, args);
+  if (quiet) return said;
   // Everyone else hears of it (on someone else: whose, and they're told what came of it).
   const on = by === pl ? '' : ` on ${pl.name}`;
   for (const o of w.players.values()) if (o !== by) o.send({ t: 'msg', kind: 'warn', text: `${by.name} used a cheat${on}: ${name}` });
@@ -151,6 +164,13 @@ export const cheatList = () => Object.entries(COMMANDS).map(([k, c]) => `${k}${c
 
 /** The cheats' names (what the console's Tab completes after `cheat`). */
 export const cheatNames = () => Object.keys(COMMANDS);
+
+/** What each cheat's first argument can be (the console's Tab after `cheat <name> `), by cheat. */
+export function cheatWords(w: World): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [k, c] of Object.entries(COMMANDS)) if (c.words) out[k] = c.words(w);
+  return out;
+}
 
 /** By id, then by name, then by a name containing it. */
 function find(list: { id: string; name: string }[], q: string): number {

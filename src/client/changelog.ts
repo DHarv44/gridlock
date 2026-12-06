@@ -5,12 +5,41 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 390, date: '2026-12-05', title: 'Paramedics', items: [
+  { id: 395, date: '2026-12-05', title: 'Paramedics', items: [
     'When you go down you now have three minutes to be got up, and an ambulance is called for you straight away. A paramedic who gets to you gets you back on your feet for the hospital fee.',
     'Don\'t want to wait? Hold the action button for three seconds to respawn. A ring fills while you hold it, and a tap does nothing.',
     'Paramedics come with their gear: a red bag they set down beside you and a defibrillator, its paddles rubbed together before they go on your chest. In the wild west the doctor brings a black bag.',
     'Someone hurt too badly to get up where they lie goes to the hospital: a paramedic wheels the gurney out of the back of the ambulance, lifts them onto it and loads them in. They\'re kept in for a few hours, then let out.',
     'Ambulances no longer get stuck nose-first against a wall on the way to a call.',
+  ] },
+  { id: 394, date: '2026-12-05', title: 'A roadmap', items: [
+    'The main menu has a Roadmap beside What\'s new: what\'s being worked on for the game right now, and what\'s planned after that.',
+    'Each item has a line saying what it is. Like What\'s new, it works with the mouse, the keyboard and a controller.',
+  ] },
+  { id: 393, date: '2026-12-05', title: 'A new game menu', items: [
+    'The menu in a game is rebuilt: Resume, Map, Character, Online, Settings and Leave game. Leaving asks first.',
+    'Settings has a tab for each part: Gameplay, Camera, Controls, Graphics, Audio, HUD and Accessibility, the same as the title screen\'s Settings. Every setting has its value on the right, and left and right change it, on the keyboard and the controller alike. Each tab can restore its defaults.',
+    'Volumes go all the way down to 0%, and there\'s a new Master volume. Graphics quality has an Auto choice that steps down by itself when frames run slow.',
+    'Controls shows your sensitivities and then your keys or buttons, with a Clear button while one waits for a new key. A key taken from another action says so.',
+    'Online has the room code (choose it to copy it), invite links, who can join and the game\'s rules. The compass markers have a list of their own under HUD.',
+    'New in Accessibility: turn down camera shake, and soften lightning flashes in a storm.',
+  ] },
+  { id: 392, date: '2026-12-05', title: 'A map you can use', items: [
+    'With the city map open the mouse pointer shows, in every view and in a car too: drag to move around the map, scroll to zoom in and out, and click places and pins to set a waypoint.',
+    'While the map is up you stop moving: you stand still on foot, and a car rolls on with no gas. Nothing you press or click reaches the game, so you can\'t shoot, turn or get in and out by accident.',
+    'Close the map and the controls come back as they were. A key you were holding when you opened it doesn\'t keep you walking.',
+  ] },
+  { id: 391, date: '2026-12-05', title: 'A private console', items: [
+    'The console is yours alone now: other players are no longer told when you use a cheat from it, and what it prints only shows on your screen. What a cheat does to the world, like the time of day or the weather, still changes for everyone.',
+    'Cheats dialed on the phone are still announced to everyone, as before.',
+    'Auto-complete at the console works at every step and goes in alphabetical order: after cheat it steps through the cheats, after cheat gun through the weapons, and the same for cars, items, the weather, the month, the time, places to teleport to and more. It steps back the other way too, and a few letters typed first narrow the list.',
+    'cheat guns followed by a weapon\'s name now gives you just that one.',
+  ] },
+  { id: 390, date: '2026-12-05', title: 'Saved lives, long memories', items: [
+    'You can now get anyone back on their feet, not just other players. Stand over someone lying dead before they\'re taken away and hold the action button, the same way you help a friend up.',
+    'People remember it. Whoever you save thanks you on the spot, owes you their life from then on, and comes over to say so when they see you again. Their family thinks better of you too.',
+    'They also remember who killed them. Someone you killed who was brought back hates you for good: they run or come at you when they see you, and they have nothing kind to say.',
+    'Their info card says it either way: "You saved their life" or "You killed them once". It\'s all kept with the city, so it lasts from one session to the next.',
   ] },
   { id: 389, date: '2026-12-05', title: 'Jump, climb and vault', items: [
     'Jumping is a real jump now: you crouch, push off with your arms swinging up, tuck your knees in the air and land with your knees giving. Jump at a sprint and you go higher and farther.',

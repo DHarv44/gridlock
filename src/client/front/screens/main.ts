@@ -1,5 +1,5 @@
 // The front end's first screen (docs/FRONTEND.md): an invite link's game at the top, then Continue
-// (when the character has a game to go back to), Games, Multiplayer, Characters, Settings, What's new. Until there's a
+// (when the character has a game to go back to), Games, Multiplayer, Characters, Settings, What's new, Roadmap. Until there's a
 // character, only Characters.
 import { NEWS } from '../../changelog';
 import { MODES } from '../../../shared/packs';
@@ -9,6 +9,7 @@ import type { Screen } from '../menu';
 import { charactersScreen } from './characters';
 import { gamesScreen } from './games';
 import { multiplayerScreen } from './multiplayer';
+import { roadmapScreen, roadmapSub } from './roadmap';
 import { settingsScreen } from './settings';
 import { unseen, whatsNewScreen } from './whatsNew';
 
@@ -60,12 +61,17 @@ export function mainScreen(f: Front): Screen {
         {
           label: 'Settings', sub: 'Audio, graphics and controls',
           act: () => f.menu.push(settingsScreen(f)),
-          detail: () => card('Settings', ['Volume, graphics quality, and your keys and controller buttons.', 'The pause menu in a game changes the same settings.']),
+          detail: () => card('Settings', ['Volume, graphics quality, and your keys and controller buttons.', 'The menu in a game changes the same settings.']),
         },
         {
           label: 'What\'s new', sub: fresh ? `${fresh} new update${fresh === 1 ? '' : 's'}` : NEWS[0]?.title ?? '',
           act: () => f.menu.push(whatsNewScreen(f.menu)),
           detail: () => card('What\'s new', NEWS.slice(0, 3).map((e) => `${e.title} · ${e.pinned ? 'pinned' : e.date}`)),
+        },
+        {
+          label: 'Roadmap', sub: roadmapSub(),
+          act: () => f.menu.push(roadmapScreen()),
+          detail: () => card('Roadmap', ['What\'s being worked on now, and what\'s planned for the game.']),
         },
       ];
     },

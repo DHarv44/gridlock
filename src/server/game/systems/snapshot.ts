@@ -27,6 +27,7 @@ import { orderComing } from './roverOrders';
 import { roverOpen } from './rovers';
 import { isAwake } from './roverMinds';
 import { SIGHT } from './sightLines';
+import { revivable } from './revive';
 import { moveWire } from './parkour';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -65,6 +66,7 @@ export function reviveWork(p: Ped): number {
 export function pedFlags(p: Ped): number {
   let f = 0;
   if (p.dead) f |= PF.dead;
+  if (p.dead && revivable(p)) f |= PF.revivable;
   if (Math.hypot(p.body.vx, p.body.vy) > 3) f |= PF.fast;
   if (p.trigger || p.aimHeld) f |= PF.aim; // firing, or a player holding Aim: the weapon comes up
   // Aiming down the sights (a handgun in both hands): a player holding Aim, or anyone else firing
@@ -248,7 +250,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     ...(w.city.railway ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
     // Down, and getting someone up (systems/revive.ts).
     ...(pl.down ? { down: Math.ceil(pl.down) } : {}),
-    ...(pl.reviving ? { rv: [pl.reviving.pl, Math.min(1, Math.round(pl.reviving.t / RULES.revive.hold * 100) / 100)] as [number, number] } : {}),
+    ...(pl.reviving ? { rv: [pl.reviving.pid, Math.min(1, Math.round(pl.reviving.t / RULES.revive.hold * 100) / 100)] as [number, number] } : {}),
     ...(pl.givingUp ? { gu: Math.min(1, Math.round(pl.givingUp / RULES.revive.giveUp * 100) / 100) } : {}),
     // A jump, climb, vault or slide under way (systems/parkour.ts), exact for your prediction.
     ...(p?.move && !v ? { mv: moveWire(p.move, true) } : {}),

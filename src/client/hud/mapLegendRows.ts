@@ -18,8 +18,8 @@ import { dot, house, phone } from './legendIcons';
 const FONT = 'Bahnschrift, "Segoe UI", sans-serif';
 
 export const GROUPS: [MapGroup, string][] = [
-  ['shops', 'Shops & garages'], ['money', 'Money'], ['clubs', 'Clubs'], ['sights', 'Sights'], ['services', 'City services'], ['work', 'Work'],
-  ['transport', 'Transport'], ['towing', 'Towing & recovery'], ['property', 'Property'], ['radio', 'Radio stations'], ['people', 'People'],
+  ['shops', 'Shops and garages'], ['money', 'Money'], ['clubs', 'Clubs'], ['sights', 'Sights'], ['services', 'City services'], ['work', 'Work'],
+  ['transport', 'Transport'], ['towing', 'Towing and recovery'], ['property', 'Property'], ['radio', 'Radio stations'], ['people', 'People'],
 ];
 
 /** `kind`: what the search also matches (a place verb's generic name: Prestige Motors is a car dealer). */

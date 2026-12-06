@@ -7,11 +7,15 @@
 // running out, giving up, or leaving the game is WASTED: the cash and found gear fall, the death is
 // counted, the job is over, and the respawn countdown runs (systems/players.ts). Under One Life only
 // WASTED ends the life (server/fate.ts).
+// Anyone else killed lies where they fell until the body's taken away (systems/population.ts), and
+// while nobody's got them up yet (needsMedic) a player can, the same way, or a medic (ai/tasks.ts):
+// reviveNpc for both. A resident remembers who saved them (feelings.ts, through World.onRevived).
 import { dist } from '../../../shared/math';
 import { RULES } from '../../../shared/packs';
 import { Mode } from '../../../shared/protocol';
-import { reachable } from '../ai/medicalScene';
-import { deathDrops, WASTED_S } from '../combat/damage';
+import { aPed, deathDrops, WASTED_S } from '../combat/damage';
+import { needsMedic, reachable } from '../ai/medicalScene';
+import { setTask } from '../ai/tasks';
 import type { Ped, Player } from '../entities';
 import type { World } from '../world';
 
@@ -47,16 +51,36 @@ export function getUp(w: World, pl: Player, p: Ped, fee: boolean): void {
   if (fee) pl.cash = Math.max(0, pl.cash - RULES.hospitalFee);
 }
 
-/** The nearest downed player within reach of a ped (on its floor: floors are apart on the map). */
-export function downedNear(w: World, p: Ped): { pl: Player; p: Ped } | null {
-  let best: { pl: Player; p: Ped } | null = null, bd = RULES.revive.reach;
-  for (const o of w.players.values()) {
-    if (!o.down || o.pid === p.id) continue;
-    const q = w.peds.get(o.pid);
-    if (!q) continue;
+/** Someone else lying dead who can still be got up (a player's down instead: Player.down). */
+export const revivable = (p: Ped): boolean => !p.player && needsMedic(p);
+
+/** Up again where they lay (`by`: the player or medic who got them up), half themselves, and back
+ *  to their day. */
+export function reviveNpc(w: World, body: Ped, by: Ped): void {
+  body.dead = false;
+  body.deadT = 0;
+  if (body.resident) delete body.resident.deceased;
+  body.hp = body.spec.hp * RULES.revive.hp;
+  body.revived = true;
+  body.lastHitT = w.time;
+  if (body.ai) { body.ai.block = -1; setTask(body, body.ai.post ? 'stand' : 'wander'); }
+  w.onRevived(body, by);
+}
+
+/** The nearest one down within reach of a ped, a player or anyone else (on its floor: floors are
+ *  apart on the map). */
+export function downedNear(w: World, p: Ped): Ped | null {
+  let best: Ped | null = null, bd = RULES.revive.reach;
+  const near = (q: Ped) => {
+    if (q === p) return;
     const d = dist(p.body.x, p.body.y, q.body.x, q.body.y);
-    if (d <= bd) { bd = d; best = { pl: o, p: q }; }
+    if (d <= bd) { bd = d; best = q; }
+  };
+  for (const o of w.players.values()) {
+    const q = o.down ? w.peds.get(o.pid) : undefined;
+    if (q) near(q);
   }
+  w.pedsNear(p.body.x, p.body.y, bd, (q) => { if (revivable(q)) near(q); });
   return best;
 }
 
@@ -76,13 +100,19 @@ export function downTick(w: World, pl: Player, p: Ped, dt: number): boolean {
 export function helpUp(w: World, pl: Player, p: Ped, dt: number): void {
   const t = pl.actHeld && !p.dead && !p.vehicle && w.time - p.lastHitT > HIT_BREAKS ? downedNear(w, p) : null;
   if (!t) { pl.reviving = undefined; return; }
-  if (pl.reviving?.pl !== t.pl.id) pl.reviving = { pl: t.pl.id, t: 0 };
+  if (pl.reviving?.pid !== t.id) pl.reviving = { pid: t.id, t: 0 };
   pl.reviving.t += dt;
   if (pl.reviving.t < RULES.revive.hold) return;
   pl.reviving = undefined;
-  getUp(w, t.pl, t.p, false);
-  w.notify('info', `${pl.name} got you up`, t.pl);
-  w.notify('info', `You got ${t.pl.name} up`, pl);
+  const them = t.player;
+  if (them) {
+    getUp(w, them, t, false);
+    w.notify('info', `${pl.name} got you up`, them);
+    w.notify('info', `You got ${them.name} up`, pl);
+    return;
+  }
+  reviveNpc(w, t, p);
+  w.notify('info', `You got ${t.npcName ?? aPed(t.spec.name)} back on their feet`, pl);
 }
 
 /** Giving up (the downed player's choice): WASTED now. */

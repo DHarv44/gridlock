@@ -13,7 +13,7 @@ import { approach, MEDICAL_TIMEOUT, nextPatient, needsMedic } from './medicalSce
 import { reachDist } from './doors';
 import { soldierHostile } from './soldiers';
 import { route } from '../systems/lifts';
-import { getUp } from '../systems/revive';
+import { getUp, reviveNpc } from '../systems/revive';
 import { gunfight } from './combat';
 import { gurneyRun, startGurney, wantsGurney } from './gurney';
 
@@ -250,13 +250,9 @@ export function revive(w: World, p: Ped, dt: number): boolean {
     if (body.player.down) { getUp(w, body.player, body, true); w.notify('info', 'A paramedic got you up. Hospital fee paid.', body.player); }
     return !nextPatient(w, p);
   }
-  body.dead = false;
-  if (body.resident) delete body.resident.deceased;
-  body.hp = body.spec.hp * 0.5;
-  body.revived = true;
+  reviveNpc(w, body, p);
   const scene = w.squads.get(ai.squad)?.incident;
   if (scene) scene.expires = w.time + MEDICAL_TIMEOUT;
-  if (body.ai) { body.ai.block = -1; setTask(body, body.ai.post ? 'stand' : 'wander'); }
   return !nextPatient(w, p);
 }
 

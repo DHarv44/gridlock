@@ -84,6 +84,10 @@ export interface Resident {
   feelings?: Record<string, number>;
   /** Players (room profile keys) who've talked with them (systems/meet.ts): not strangers now. */
   met?: string[];
+  /** Players (room profile keys) who got them up off the ground, and who killed them (got up again
+   *  since, or they'd be gone): never forgotten (feelings.ts). */
+  savedBy?: string[];
+  killedBy?: string[];
   /** Dollars each player (room profile key) has spent on them at work: a dancer's tips and dances
    *  (systems/dancerNumbers.ts). */
   spent?: Record<string, number>;

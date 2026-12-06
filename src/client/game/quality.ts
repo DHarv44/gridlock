@@ -28,10 +28,15 @@ export class QualityGovernor {
     return this.stage.quality;
   }
 
-  choose(q: Quality): void {
+  /** The player's choice, null for Auto. */
+  get choice(): Quality | null { return this.chosen; }
+
+  /** A fixed level, or null: Auto (starts high again and steps down by itself if frames run slow). */
+  choose(q: Quality | null): void {
     this.chosen = q;
-    try { localStorage.setItem(KEY, q); } catch { /* storage unavailable */ }
-    this.stage.setQuality(q);
+    try { if (q) localStorage.setItem(KEY, q); else localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
+    this.stage.setQuality(q ?? 'high');
+    if (!q) { this.frames = []; this.elapsed = 0; this.settle = 3; }
   }
 
   /** Feed real frame times; steps down one level if the median frame is slow. */

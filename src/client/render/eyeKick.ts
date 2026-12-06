@@ -4,6 +4,7 @@
 // as a small turn of the camera (and a little shake of its position); the top-down camera has its
 // own (render/camera.ts). One for the game: anything that blows up can call `eyeKick.blast`.
 import * as THREE from 'three';
+import { shakeScale } from '../game/accessSettings';
 
 /** How quickly a kick settles (1/s): about 0.15 s back to rest. */
 const SETTLE = 22;
@@ -42,7 +43,7 @@ export class EyeKick {
 
   /** A jolt of `t` trauma (0..1; the shake is its square, so small jolts stay small). */
   shake(t: number): void {
-    this.trauma = Math.min(1, this.trauma + t);
+    this.trauma = Math.min(1, this.trauma + t * shakeScale());
   }
 
   /** A hit taken from `side` (-1 left .. 1 right of where you look; 0 ahead or behind), `k` its weight. */
