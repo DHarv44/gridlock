@@ -281,7 +281,9 @@ export function ridePed(v: PedView, lean: number, aiming: boolean): void {
 
 /** This frame's pose for the weapon, before easing. */
 const TARGET = makePose();
-const inv = new THREE.Quaternion(), at = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Vector3();
+const inv = new THREE.Quaternion(), at = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Vector3(), hang = new THREE.Vector3();
+/** How quickly the other hand comes onto a handgun and goes back to the side (1/s). */
+const CUP_RATE = 14;
 
 /** Puts the weapon at a pose (aim frame: the root's, whatever the body is doing) and bends the
  *  arms onto it: the gun hand on the grip, the other on its support when both hold it. */
@@ -292,7 +294,13 @@ function place(v: PedView, p: Pose): void {
   v.gun.position.copy(at).multiplyScalar(S);
   v.gun.quaternion.copy(turn);
   reach(v.armR, v.foreR, SHOULDER_R, at, POLE_R);
-  if (p.left && v.hold?.support) reach(v.armL, v.foreL, SHOULDER_L, other.copy(v.hold.support).applyQuaternion(turn).add(at), POLE_L);
+  // The other hand on its hold, or part way between it and where it swings at the side.
+  const cup = p.cup ?? (p.left ? 1 : 0);
+  if (cup > 0.01 && v.hold?.support) {
+    other.copy(v.hold.support).applyQuaternion(turn).add(at);
+    if (cup < 0.99) other.lerp(handOf(v.armL, v.foreL, hang, S).divideScalar(S), 1 - cup);
+    reach(v.armL, v.foreL, SHOULDER_L, other, POLE_L);
+  }
 }
 
 /** Eases the held pose toward this frame's (`quick`: raising to fire or mid-blow), turns the body
@@ -307,6 +315,8 @@ function holdWeapon(v: PedView, dt: number, target: Pose, quick: boolean): void 
   p.q.slerp(target.q, k);
   p.yaw += (target.yaw - p.yaw) * k;
   p.left = target.left;
+  const want = p.left ? 1 : 0, was = p.cup ?? want;
+  p.cup = was + (want - was) * (1 - Math.exp(-dt * CUP_RATE));
   v.body.rotation.y = p.yaw;
   place(v, p);
 }
@@ -338,9 +348,10 @@ function punch(v: PedView, u: number): void {
   v.body.rotation.y = side * 0.3 * out;
 }
 
-/** Poses the ped for this frame. speed in m/s. */
+/** Poses the ped for this frame. speed in m/s. `aiming`: the weapon's up (aiming or firing);
+ *  `sight`: aiming down the sights, the only time a handgun takes both hands (weaponPose.ts). */
 export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false,
-  pose: 'dance' | 'pole' | 'sit' | 'lap' | 'lie' | 'carry' | 'pee' | null = null): void {
+  pose: 'dance' | 'pole' | 'sit' | 'lap' | 'lie' | 'carry' | 'pee' | null = null, sight = aiming): void {
   const b = v.body;
   // A hit pause: the blow and the one it landed on hang a beat before going on.
   if (v.holdT) { v.holdT = Math.max(0, v.holdT - dt); dt = 0; }
@@ -391,7 +402,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   const blowing = !!v.swingT && v.swingT > 0;
   if (blowing) v.swingT = Math.max(0, v.swingT! - dt);
   const u = blowing ? 1 - v.swingT! / SWING_TIME : null;
-  if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, aiming, s, u, TARGET), aiming || u !== null);
+  if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, aiming, s, u, TARGET, sight), aiming || u !== null);
   else if (u !== null) punch(v, u);
   if (v.stompT && v.stompT > 0) { v.stompT = Math.max(0, v.stompT - dt); stomping(v, 1 - v.stompT / STOMP_TIME); }
   if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / FLINCH_TIME); }

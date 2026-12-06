@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Pistols in one hand until you aim', items: [
+    'Pistols, revolvers, compact SMGs and the sawn-off are carried in one hand, with your other arm free at your side. Hold Aim and your other hand comes up onto the grip; let go and it drops back.',
+    'Firing without aiming, you shoot one-handed with your arm out. Other players see your grip just as you do, and gang members and police shooting at you hold theirs in both hands.',
+    'Rifles, shotguns and other long guns stay in both hands as before.',
+  ] },
   { id: 368, date: '2026-12-05', title: 'Tougher fights on foot', items: [
     'Gang members and the police fight smarter. They take a moment to bring their guns up when they first see you, fire in short bursts with pauses, step to the side between bursts, and duck behind a parked car or around a corner when one is close, coming out to shoot. Only two fire at you at once; the rest move up.',
     'Police at two stars and up come in shooting instead of walking up to cuff you, and so does an officer you point a gun at.',
