@@ -32,6 +32,9 @@ export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: nu
   /** A ranch (world/ranch.ts) or a rendering works (world/knacker.ts) rather than a zoo, and the
    *  ground a ranch paints. */
   kind?: 'ranch' | 'works' | 'junkyard'; ranch?: import('./ranch').RanchFloor;
+  /** A junkyard's pieces (world/junkyard.ts): each its model's id, footprint, height and facing
+   *  (rad: the way its front looks). Drawn as boxes until the models are in. */
+  junk?: { id: string; rect: Rect; h: number; angle: number }[];
   barriers: Barrier[]; props: GroundsProp[]; signs: { x: number; y: number; angle: number; animal: string }[]; yard: Rect;
   /** Where you stand at the keepers' hut to run the place (docs/ZOO.md: the office); a zoo's. */
   office?: { x: number; y: number };

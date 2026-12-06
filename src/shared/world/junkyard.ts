@@ -30,8 +30,13 @@ export function layoutJunkyard(lot: Lot, spec: ServiceSpec, place: number, obsta
   const R = lot.rect, front = groundsFront(lot), ns = front === Dir.N || front === Dir.S;
   const long = ns ? rectW(R) : rectH(R), short = ns ? rectH(R) : rectW(R);
   const L = Math.min(long - 8, MAX_L), D = Math.min(short - 4, MAX_D), f = frameOf(R, front, (long - L) / 2);
-  const box = (u0: number, u1: number, v0: number, v1: number, h: number, color: string, kind: Obstacle['kind']) =>
-    obstacles.push({ rect: f.at(u0, u1, v0, v1), h, color, kind });
+  const junk: NonNullable<Grounds['junk']> = [];
+  const box = (u0: number, u1: number, v0: number, v1: number, h: number, color: string, kind: Obstacle['kind'], id?: string) => {
+    const rect = f.at(u0, u1, v0, v1);
+    obstacles.push({ rect, h, color, kind });
+    // Its front toward the road (the shack) or the lane in front of it (a pile).
+    if (id) junk.push({ id, rect, h, angle: f.ang(0, -1) });
+  };
   // The fence, open at the gate.
   const t = FENCE.t;
   box(0, DRIVE - GATE / 2, 0, t, FENCE.h, FENCE.color, 'fence');
@@ -41,7 +46,7 @@ export function layoutJunkyard(lot: Lot, spec: ServiceSpec, place: number, obsta
   box(L - t, L, 0, D, FENCE.h, FENCE.color, 'fence');
   // The shack, its window onto the yard behind it.
   const [su, sv, sw, sd] = SHACK;
-  box(su, su + sw, sv, sv + sd, 3.2, '#8a8270', 'country');
+  box(su, su + sw, sv, sv + sd, 3.2, '#8a8270', 'country', 'junk_shack');
   // Rows of wrecks behind, the drive running on up the middle of them as the main lane.
   const paths = [f.at(DRIVE - 3, DRIVE + 3, 0, D - 2)];
   let k = place * 7;
@@ -49,15 +54,15 @@ export function layoutJunkyard(lot: Lot, spec: ServiceSpec, place: number, obsta
     paths.push(f.at(2, L - 2, v - LANE + 0.5, v - 0.5));
     for (let u = DRIVE + 4; u < L - 3;) {
       const w = Math.min(PILE[0] + ((k * 5) % (PILE[1] - PILE[0] + 1)), L - 3 - u);
-      if (w >= 4) box(u, u + w, v, v + ROW, k % 3 === 0 ? 2.8 : 1.4, WRECKS[k % WRECKS.length], 'country');
+      if (w >= 4) box(u, u + w, v, v + ROW, k % 3 === 0 ? 2.8 : 1.4, WRECKS[k % WRECKS.length], 'country', k % 3 === 0 ? 'wreck_stack' : 'wreck_pile');
       u += w + PILE_GAP;
       k++;
     }
     // West of the drive too, past the shack's end.
-    for (let u = 3; u + 4 <= DRIVE - 4; u += 6) box(u, Math.min(u + 4.5, DRIVE - 4), v, v + ROW, 1.4, WRECKS[k++ % WRECKS.length], 'country');
+    for (let u = 3; u + 4 <= DRIVE - 4; u += 6) box(u, Math.min(u + 4.5, DRIVE - 4), v, v + ROW, 1.4, WRECKS[k++ % WRECKS.length], 'country', 'wreck_pile');
   }
   const g: Grounds = { place, lot: lot.id, kind: 'junkyard', rect: f.at(0, L, 0, D), gate: f.pt(DRIVE, 1), pens: [], paths, barriers: [],
-    props: [], signs: [], pieces: [], yard: f.at(0.3, L - 0.3, 0.3, D - 0.3) };
+    props: [], signs: [], pieces: [], yard: f.at(0.3, L - 0.3, 0.3, D - 0.3), junk };
   const door = f.pt(su + sw / 2, sv + sd + 0.8);
   return { g, door, pad: { ...f.pt(DRIVE, sv + sd + 2), angle: f.ang(0, 1) } };
 }

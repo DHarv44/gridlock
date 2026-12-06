@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'The country out east', items: [
+    'Past the east suburbs the island turns to country: houses set well back on big plots, two trailer parks, Pine Acres and Shady Rest, and then farmland out to the coast.',
+    'Farms line the country roads: a farmhouse, a barn and silos by the road, and strips of crops running back behind them. Paved roads run out through the farmland from the city\'s main roads.',
+    'The two horse ranches and the glue works have moved out to the farmland, and Rusty\'s Salvage Yard, a fenced junkyard full of wrecks, is out there too.',
+    'Plots of open ground out there are kept for what\'s coming: a state prison, a livestock auction, a packing plant and a speedway.',
+    'Prospect Hill, Orchard Bend, Kestrel Ridge and Wolf Creek made way for the country. Every game starts its city over again with this update: the places you owned are refunded into your bank, and your own cars wait in storage, free to call for.',
+  ] },
   { id: 416, date: '2026-12-06', title: 'Burnouts no longer blow cars up', items: [
     'Hold a burnout long enough and the rear tires pop with a bang and a hiss. That\'s all now: they don\'t catch fire, and the car takes no damage, however beat up it already is.',
     'The blowout sound plays only at the moment a tire pops.',

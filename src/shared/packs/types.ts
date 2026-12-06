@@ -1194,8 +1194,8 @@ export interface WildSpec {
    *  with a ledge part way down, over about `cover` of the land; `river`: water along the floor.
    *  A trail crosses one on a timber trestle. */
   gorges?: { cover: number; depth: number; width: [number, number]; river?: boolean };
-  /** `paved`: the roads through it are paved country roads, not dirt trails (farmland's, with the
-   *  plows out on them in winter); still only along arterial lines (world/roadgen.ts). */
+  /** `paved`: the roads through it are paved country roads, not dirt trails (farmland's); still
+   *  only along arterial lines (world/roadgen.ts). */
   roads?: 'paved';
   /** Its land is cut into lots along its roads, `plots` m wide (a range), each running back from
    *  its road: farms, ranches (world/lotgen.ts). Absent: one lot of open ground. */
