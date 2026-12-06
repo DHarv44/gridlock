@@ -11,6 +11,23 @@ export const CHANGELOG: ChangeEntry[] = [
     'The host can switch the game between public and private from the pause menu\'s Online tab, and everyone in the game is told when it changes.',
     'Multiplayer lists every public game with someone in it, and keeps itself up to date every few seconds.',
   ] },
+  { id: 392, date: '2026-12-05', title: 'A map you can use', items: [
+    'With the city map open the mouse pointer shows, in every view and in a car too: drag to move around the map, scroll to zoom in and out, and click places and pins to set a waypoint.',
+    'While the map is up you stop moving: you stand still on foot, and a car rolls on with no gas. Nothing you press or click reaches the game, so you can\'t shoot, turn or get in and out by accident.',
+    'Close the map and the controls come back as they were. A key you were holding when you opened it doesn\'t keep you walking.',
+  ] },
+  { id: 391, date: '2026-12-05', title: 'A private console', items: [
+    'The console is yours alone now: other players are no longer told when you use a cheat from it, and what it prints only shows on your screen. What a cheat does to the world, like the time of day or the weather, still changes for everyone.',
+    'Cheats dialed on the phone are still announced to everyone, as before.',
+    'Auto-complete at the console works at every step and goes in alphabetical order: after cheat it steps through the cheats, after cheat gun through the weapons, and the same for cars, items, the weather, the month, the time, places to teleport to and more. It steps back the other way too, and a few letters typed first narrow the list.',
+    'cheat guns followed by a weapon\'s name now gives you just that one.',
+  ] },
+  { id: 390, date: '2026-12-05', title: 'Saved lives, long memories', items: [
+    'You can now get anyone back on their feet, not just other players. Stand over someone lying dead before they\'re taken away and hold the action button, the same way you help a friend up.',
+    'People remember it. Whoever you save thanks you on the spot, owes you their life from then on, and comes over to say so when they see you again. Their family thinks better of you too.',
+    'They also remember who killed them. Someone you killed who was brought back hates you for good: they run or come at you when they see you, and they have nothing kind to say.',
+    'Their info card says it either way: "You saved their life" or "You killed them once". It\'s all kept with the city, so it lasts from one session to the next.',
+  ] },
   { id: 389, date: '2026-12-05', title: 'Jump, climb and vault', items: [
     'Jumping is a real jump now: you crouch, push off with your arms swinging up, tuck your knees in the air and land with your knees giving. Jump at a sprint and you go higher and farther.',
     'Jump at a low wall, a fence, a crate or a ledge up to about head height and you climb it: hands on the top, a pull up, a leg swung over, then down the other side or standing up on top. Anything taller is too high to climb.',
