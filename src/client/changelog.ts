@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 391, date: '2026-12-05', title: 'A private console', items: [
+    'The console is yours alone now: other players are no longer told when you use a cheat from it, and what it prints only shows on your screen. What a cheat does to the world, like the time of day or the weather, still changes for everyone.',
+    'Cheats dialed on the phone are still announced to everyone, as before.',
+    'Auto-complete at the console works at every step and goes in alphabetical order: after cheat it steps through the cheats, after cheat gun through the weapons, and the same for cars, items, the weather, the month, the time, places to teleport to and more. It steps back the other way too, and a few letters typed first narrow the list.',
+    'cheat guns followed by a weapon\'s name now gives you just that one.',
+  ] },
   { id: 390, date: '2026-12-05', title: 'Saved lives, long memories', items: [
     'You can now get anyone back on their feet, not just other players. Stand over someone lying dead before they\'re taken away and hold the action button, the same way you help a friend up.',
     'People remember it. Whoever you save thanks you on the spot, owes you their life from then on, and comes over to say so when they see you again. Their family thinks better of you too.',
