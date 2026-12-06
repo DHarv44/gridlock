@@ -74,6 +74,10 @@ export function formatDate(d: CalendarDate, spec = calendarSpec()): string {
   return `${d.day} ${(spec.months[d.month - 1] ?? '').slice(0, 3)}`;
 }
 
+/** The real-world month (1-12) on this machine's clock: a new game starts in it, on the 1st, unless
+ *  its host picks another (front/screens/games.ts; the server's own clock if the browser sent none). */
+export const realMonth = (now = new Date()): number => now.getMonth() + 1;
+
 /** A month (1-12) as sent by a browser (a new game's starting month); anything else: none. */
 export function cleanMonth(raw: unknown): number | undefined {
   const m = Math.round(Number(raw));

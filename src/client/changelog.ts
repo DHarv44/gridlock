@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'New games start this month', items: [
+    'A new game now starts in the real month it is, on the 1st: a game started today begins on December 1, with December\'s daylight, weather and snow.',
+    'You can still pick another month under Starting month. It always starts on the 1st, and your pick is for that game only.',
+  ] },
   { id: 459, date: '2026-12-06', title: 'More holiday songs', items: [
     'Two new songs on 89.3 Holiday FM: "El Gordo" by the Bayhaven Children\'s Home Choir and "Ho" by Kai Delaney.',
     '"Ho" also plays on 106.1 Neon FM. Both are on Snotify and on jukeboxes too.',
