@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 385, date: '2026-12-05', title: 'Look before you talk', items: [
+    'Tap the action button to talk to someone or use what\'s in front of you, as before. Hold it for half a second to see their info card instead (people, cars, buildings and doors), without talking. A ring fills at the crosshair while you hold, and the card stays a few seconds after you let go. It works on the controller too.',
+    'In the top view the mouse moves the game\'s reticle freely, naming what\'s under it. It fades out when you leave the mouse still and comes back as soon as you move it. Clicking inspects what\'s under it.',
+    'In the top view a gun only fires while you aim, on every fire button: no shooting from the hip from above.',
+  ] },
   { id: 384, date: '2026-12-05', title: 'Sunsets where the sun is', items: [
     'At sunset and sunrise the warm glow now sits on the horizon where the sun is going down or coming up: gold right at the sun, orange to red off to each side, fading out a quarter of the way around.',
     'The other side of the sky stays cool: a dark blue band low down with a faint pink band above it, as on a real clear evening.',

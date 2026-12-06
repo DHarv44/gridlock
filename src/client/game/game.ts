@@ -46,7 +46,7 @@ import { StoryView } from '../story/storyView';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { gunStats } from '../../shared/weaponParts';
 import { PaintGarage } from '../hud/paintGarage';
-import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
+import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, WEAPONS, ZONES } from '../../shared/packs';
 import { solidBoxes } from '../../shared/placing';
 import { PlacedView } from '../render/placedView';
 import { gearItems } from '../hud/inventory/view';
@@ -86,9 +86,8 @@ import { routeFx } from './fxRouter';
 import { ThrowAim } from './throwAim';
 import { righting } from './righting';
 import { FreeAim } from './freeAim';
+import { Inspect } from './inspect';
 import { OwnRecoil } from './ownRecoil';
-import type { InspectionTarget } from '../../shared/protocol';
-import { InspectionPanel } from '../hud/inspectionPanel';
 import { PerformancePanel } from '../hud/performancePanel';
 import { OnFire } from '../hud/onFire';
 import { makeAimAssist } from './aimAssist';
@@ -171,11 +170,9 @@ export class Game {
   private predict: Predictor;
   private hud = new Hud();
   private onFire = new OnFire(this.hud.root);
-  private inspector = new InspectionPanel();
+  private inspect: Inspect;
   private performancePanel = new PerformancePanel(this.hud.root);
   private net = new NetStats();
-  private selected: InspectionTarget | null = null;
-  private inspectAfter = 0;
   private radar: Minimap;
   private radarHeading = new RadarHeading();
   /** How far to your waypoint and your job's objective (m, by road where there's a route). */
@@ -311,14 +308,17 @@ export class Game {
       return own ? this.autoAim(own.x, own.y, yaw, cone) : null;
     };
     this.input.onInspect = (x, y) => {
+      // Only from above (at eye level a click fires): the spot under the reticle, zoomed or not.
       if (!this.running || !this.you) return;
-      const top = this.viewMode === 'top';
-      const screenX = top ? this.input.anchorX + (x - this.input.anchorX) / this.cam.scope : x;
-      const screenY = top ? this.input.anchorY + (y - this.input.anchorY) / this.cam.scope : y;
-      this.selected = this.view.inspectAt(this.stage.camera, screenX, screenY, top ? undefined : this.you);
-      this.inspector.show(null);
-      this.inspectAfter = 0;
-      this.refreshInspection();
+      const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
+      const screenY = this.input.anchorY + (y - this.input.anchorY) / this.cam.scope;
+      this.inspect.pick(this.view.inspectAt(this.stage.camera, screenX, screenY));
+    };
+    // On foot the action waits to see if it's a tap (it acts) or a hold (a look: the 'look' case),
+    // unless something wants it held (getting a downed player up) or it's working a menu or build mode.
+    this.input.holdLooks = () => {
+      const you = this.you;
+      return !!you && you.mode === Mode.Foot && !you.down && !this.downNear && !this.builder.active && !this.pane.isOpen;
     };
     this.predict = new Predictor(statics, this.map);
     this.throwAim = new ThrowAim(this.stage.scene, statics);
@@ -337,6 +337,7 @@ export class Game {
     this.phone = new Phone(this.hud.root);
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
+    this.inspect = new Inspect(this.store, (m) => this.conn.send(m));
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
@@ -611,6 +612,9 @@ export class Game {
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
+      // The action held on foot, and let go (game/actionHold.ts): its card, which then goes a little later.
+      case 'look': this.lookAhead(); break;
+      case 'lookEnd': this.inspect.letGo(); break;
       case 'chat': this.openChat(false); break;
       case 'map': {
         const o = this.ownState(1);
@@ -660,15 +664,13 @@ export class Game {
     }
   }
 
-  private refreshInspection(): void {
-    if (!this.selected) return;
-    if (this.selected.kind === 'entity' && !this.store.all.has(this.selected.id)) {
-      this.selected = null;
-      this.inspector.show(null);
-    } else if (performance.now() >= this.inspectAfter) {
-      this.conn.send({ t: 'inspect', ...this.selected });
-      this.inspectAfter = performance.now() + 1000;
-    }
+  /** The action held: the card for whoever is under the crosshair (in the top view the reticle, or a
+   *  little way out the way you face), else whoever you're facing, else the building or car there. */
+  private lookAhead(): void {
+    if (!this.running || !this.you) return;
+    const p = this.crosshair.spot, near = this.faceTalk.ped;
+    const t = this.view.inspectAt(this.stage.camera, p.x, p.y, this.viewMode === 'top' ? undefined : this.you);
+    this.inspect.pick(near && t?.kind !== 'entity' ? { kind: 'entity', id: near } : t);
   }
 
   private onMessage(m: S2C): void {
@@ -685,17 +687,12 @@ export class Game {
         this.meetCard.show(m.ped, m.card);
         if (m.says) void this.talk.say([[m.card[0], m.says, m.ped, this.talk.pedColor(m.ped)]]);
         break;
-      case 'inspect':
-        if (this.selected && m.id === this.selected.id && (m.kind ?? 'entity') === this.selected.kind) {
-          this.inspector.show(m.info);
-          if (!m.info) this.selected = null;
-        }
-        break;
+      case 'inspect': this.inspect.answer(m); break;
       case 's':
         this.performancePanel.snapshot();
         if (!this.you) document.getElementById('loading')!.hidden = true;
         this.store.ingest(m.st, m.e, m.k, m.names);
-        this.refreshInspection();
+        this.inspect.refresh();
         this.gameMinutes = m.gt;
         this.gameDay = m.gd ?? this.gameDay;
         this.calendarDay = m.cd ?? this.gameDay;
@@ -871,6 +868,9 @@ export class Game {
     // keep driving.
     const phonePad = this.phone.capturing && !this.touch.active, wheel = this.you?.mode === Mode.Driver;
     this.input.pollPad(dt, this.inventory.isOpen || this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.smith.isOpen || this.tables.isOpen || (phonePad && !wheel), this.phone.ringingNow || (phonePad && wheel));
+    // From above, on foot, a gun fires only aimed: no hip fire in the top view (game/input.ts held).
+    const inHand = this.you?.w[this.you.wi], kind = inHand ? WEAPONS[inHand[0]]?.kind : undefined;
+    this.input.fireNeedsAim = this.viewMode === 'top' && this.you?.mode === Mode.Foot && (kind === 'hitscan' || kind === 'projectile' || kind === 'flame');
     this.builder.padTick(); // every frame: the HUD's update, which moves the ghost, runs every other one
     this.acc += dt;
     this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
@@ -1065,7 +1065,7 @@ export class Game {
     if (lands && own && !own.vid) this.crosshair.ahead(this.stage.camera, lands, this.input);
     else if (eyes && own && up && !own.vid) {
       this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(this.aimAngle) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(this.aimAngle) * 30 }, this.input);
-    } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
+    } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName, this.viewMode === 'top');
     this.offscreen.update(this.stage.camera, { players: this.players, meId: this.myId, at: (p) => this.playerSpot(p), me: up ?? null,
       it: this.jobs.it, follow: this.waypoint.following?.id });
     // The compass bar in first and third person: the way the camera looks on foot, the vehicle's in one.
@@ -1343,7 +1343,7 @@ export class Game {
     this.performancePanel.remove();
     this.ground.far.stopWorker();
     this.view.dispose();
-    this.inspector.remove();
+    this.inspect.remove();
     this.running = false;
     this.soundtrack.stop();
     this.venueMusic.stop();
