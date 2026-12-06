@@ -314,6 +314,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   4. Repo: normalize server/game/room.ts to LF line endings.
   5. Swifty errand robots starting beyond their 60–110 m range (server/game/systems/rovers.ts).
   6. The objective box covers the inspector's name and Activity rows (found by the tester).
+  - (Worker C's front-labels walk, 2026-12-06) Controls: the "Action: get in/out..." label is cut off
+    at 1024x700.
+  - (Worker C's front-labels walk, 2026-12-06) The title menu scrolls once an invite row shows.
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
