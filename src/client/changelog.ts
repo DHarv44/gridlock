@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'People in cars', items: [
+    'You can now see who\'s in a car: the driver and every passenger sit in their seats, seen through the windows, in every view.',
+    'Riding with friends, you see them beside you or in the back, and they see you. In first person you see everyone in there with you, hands on the wheel or in their laps.',
+    'Traffic, buses, cabs, police and ambulances have people in them too, each in their own clothes up close.',
+  ] },
   { id: 398, date: '2026-12-05', title: 'Standing in a doorway', items: [
     'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
   ] },
