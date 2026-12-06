@@ -1,6 +1,6 @@
 // Cheats, dialed on the phone like GTA IV's (client hud/phoneKeypad.ts): each universe lists its
 // numbers (Universe.cheats: number → command line) and this runs the commands: money, weapons, health,
-// god mode, the wanted level, a vehicle, repairs, the time of day, and teleporting (to your map
+// god mode, the wanted level, a vehicle, repairs, the time of day, the month, the weather, and teleporting (to your map
 // waypoint, a place or district by name, or coordinates). Everyone else in the game is told when
 // you use one, so nobody's fooled in a shared game.
 import { CHEATS, DISTRICTS, ITEMS, itemIndex, VEHICLES, WANTED, WEAPONS, vehicleIndex } from '../../../shared/packs';
@@ -12,6 +12,8 @@ import type { World } from '../world';
 import { addHeat, clearHeat } from './wanted';
 import { fixPart } from './mechanic';
 import { setWeather } from './weather';
+import { calendarSpec, dateOf, formatDate, shiftToMonth } from '../../../shared/calendar';
+import { WEATHER_KINDS } from '../../../shared/world/weather';
 import { forceStalk } from './stalker';
 
 interface Cheat { args: string; about: string; run: (w: World, pl: Player, me: Ped, a: string[]) => string }
@@ -80,14 +82,23 @@ const COMMANDS: Record<string, Cheat> = {
     fixPart(v, 'all'); v.dents = [0, 0, 0, 0]; v.burning = -1;
     return `${v.spec.name} repaired.`;
   } },
-  time: { args: '<hh[:mm]>', about: 'Set the time of day.', run: (w, _pl, _me, [t]) => {
-    const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(t ?? '');
-    if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) return 'Usage: time <hh[:mm]>, e.g. time 22:30';
+  time: { args: '<hh | hh:mm | hhmm>', about: 'Set the time of day (19, 19:30 or 1930).', run: (w, _pl, _me, [t]) => {
+    const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(t ?? '') ?? /^(\d{2})(\d{2})$/.exec(t ?? '');
+    if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) return 'Usage: time <hh | hh:mm | hhmm>, e.g. time 22:30 or time 1930';
     w.gameMinutes = Number(m[1]) * 60 + Number(m[2] ?? 0);
     return `It's ${m[1].padStart(2, '0')}:${(m[2] ?? '00')}.`;
   } },
-  weather: { args: '<clear | cloudy | rain | storm | fog>', about: 'Change the weather.', run: (w, _pl, _me, [k]) =>
-    setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : 'Usage: weather <clear | cloudy | rain | storm | fog>' },
+  month: { args: '<1-12 | name>', about: 'Set the month (the day and time stay); the season, daylight and weather follow.', run: (w, _pl, _me, [n]) => {
+    const spec = calendarSpec(), q = (n ?? '').toLowerCase();
+    const named = q.length >= 3 ? spec.months.findIndex((m) => m.toLowerCase().startsWith(q)) + 1 : 0;
+    const month = named || Math.round(Number(n));
+    if (!(month >= 1 && month <= 12)) return 'Usage: month <1-12 | name>, e.g. month 1 or month jan';
+    w.calendarShift += shiftToMonth(w.calendarDay, month, spec);
+    const d = dateOf(w.calendarDay, w.gameMinutes, spec);
+    return `It's ${formatDate(d, spec)} ${d.year}: ${d.season}.`;
+  } },
+  weather: { args: `<${WEATHER_KINDS.join(' | ')}>`, about: 'Change the weather.', run: (w, _pl, _me, [k]) =>
+    setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : `Usage: weather <${WEATHER_KINDS.join(' | ')}>` },
   stalk: { args: '', about: 'Something loose in the city goes for someone you can see.', run: (w, _pl, me) =>
     forceStalk(w, w.pedPos(me)) ? 'Watch the street.' : 'Nobody in sight it would go for.' },
   tip: { args: '', about: 'The nearest sidewalk robot, on its side in front of you (for a while).', run: (w, _pl, me) => {

@@ -41,6 +41,8 @@ export interface RoomSave {
   /** The host's server settings (shared/roomSettings.ts). */
   settings?: Partial<import('../shared/roomSettings').RoomSettings>;
   gameDay?: number;
+  /** Days the calendar runs ahead of the game day (World.calendarShift: the `month` cheat). */
+  calendarShift?: number;
   gameMinutes: number;
   /** Owned property: [property id, owner key, what it cost, its name] (the last two for a reset to
    *  refund it: server/reset.ts; saves before 2026-12-04 have only the first two). */

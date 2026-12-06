@@ -2,6 +2,8 @@
 import { BTN, type BuyKind, EK, type GearView, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
+import { setSeason } from './season';
+import { freezes } from '../../shared/world/weather';
 import type { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
@@ -63,7 +65,7 @@ import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { cullDetail } from '../render/detailReach';
 import { starLimit } from '../render/starMap';
-import { updateSeason, yearNow } from '../render/seasonLook';
+import { updateSeason } from '../render/seasonLook';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
 import { ListingPhotos } from '../render/listingPhotos';
@@ -85,6 +87,7 @@ import { routeFx } from './fxRouter';
 import { ThrowAim } from './throwAim';
 import { righting } from './righting';
 import { FreeAim } from './freeAim';
+import { OwnRecoil } from './ownRecoil';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
 import { PerformancePanel } from '../hud/performancePanel';
@@ -256,6 +259,8 @@ export class Game {
   private inventory!: InventoryScreen;
   private gameMinutes = 720;
   private gameDay = 0;
+  /** The date's day (shared/calendar.ts: the game day plus the `month` cheat's shift). */
+  private calendarDay = 0;
   private seq = 0;
   private acc = 0;
   private last = performance.now();
@@ -694,6 +699,7 @@ export class Game {
         this.refreshInspection();
         this.gameMinutes = m.gt;
         this.gameDay = m.gd ?? this.gameDay;
+        this.calendarDay = m.cd ?? this.gameDay;
         syncMarket(this.map.city, this.statics, m.gd, m.gt);
         this.weather.set(m.wx);
         // In the game, or back from the hospital: the camera comes down onto you.
@@ -702,7 +708,7 @@ export class Game {
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
         this.feel.pid = m.you.pid;
-        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.view.muzzle(pid), this.feel);
+        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.muzzle(pid, m.you.pid), this.feel);
         this.fpWeapon.events(m.fx, m.you.pid);
         this.view.shots(m.fx);
         break;
@@ -811,6 +817,8 @@ export class Game {
   private steering = new Steering();
   private throwAim: ThrowAim;
   private freeAim: FreeAim;
+  /** Your own gun's climb at eye level, shot by shot (game/ownRecoil.ts). */
+  private recoil = new OwnRecoil();
   private autoAim = makeAimAssist(this.store, () => this.you?.pid ?? 0, () => this.you?.w[this.you.wi]?.[0] ?? -1);
 
   private tick(own: OwnState | null): void {
@@ -839,6 +847,7 @@ export class Game {
       inp.takeWeaponWish(),
     ];
     if (aim) msg[8] = aim.pitch;
+    this.recoil.tick(STEP, this.you, msg[6], !!aim);
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
     this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
@@ -882,7 +891,7 @@ export class Game {
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
     this.soundtrack.update(this.venueStation ? 0 : this.sound.musicLevel,at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');
-    const clock = formatGameDayTime(this.gameDay, this.gameMinutes);
+    const clock = formatGameDayTime(this.gameDay, this.gameMinutes, this.calendarDay);
     this.phone.update(dt, this.you, clock);
     const aboard = this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger;
     // In a vehicle with a dash mount (VehicleSpec.dash) the phone sits on it, turned on its side.
@@ -942,6 +951,9 @@ export class Game {
     }
     // Aiming at eye level up against a wall or a car: hug it, lean out past its edge (game/coverView.ts).
     const leaning = !!eyes && !!own && !own.vid && this.input.fp && this.input.scoped;
+    // Your gun's recoil climbs your view on foot, settling back (game/ownRecoil.ts); the aim goes with it.
+    this.recoil.frame(dt);
+    if (eyes && own && !own.vid) { eyes.pitch = (eyes.pitch ?? 0) - this.recoil.r.up; eyes.angle += this.recoil.r.side; }
     this.cover.step(dt, leaning, own?.x ?? 0, own?.y ?? 0, upH + (own?.alt ?? 0), this.input.fpYaw, this.statics, this.predict.obstacles);
     // A weapon out on foot: the chase view over a shoulder (render/seatView.ts).
     this.seatView.armed = !sat && !own?.vid && this.armed.weapon;
@@ -955,9 +967,8 @@ export class Game {
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);
     const eyeLevel = this.seatView.inside && !!eyes;
     this.armed = this.feel.frame(dt, this.you, own, eyeLevel ? cameraFacing(this.stage.camera) : null, own ? Math.hypot(own.vx, own.vy) : 0,
-      !own?.vid && this.input.fp && this.input.scoped); // aiming at eye level tightens it, as the server's BTN.steady does
-    this.crosshair.armed = eyeLevel && this.armed.gun;
-    // Your own body's out of the way only looking out of your eyes.
+      !own?.vid && this.input.scoped, this.recoil); // aiming tightens it, as the server's BTN.aim does
+    this.crosshair.armed = eyeLevel && this.armed.gun;    // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
     // Helping a robot up, your eyes go down with you (game/righting.ts).
     if (this.view.firstPerson && !sat && this.you) righting.eye(this.stage.camera, this.you.pid);
@@ -974,6 +985,10 @@ export class Game {
     this.stage.fitShadow(Math.max(vr.x1 - vr.x0, vr.y1 - vr.y0) / 2 - 40);
     // Dev hook: window.__forceTime = minutes previews any time of day locally.
     const forced = (window as unknown as { __forceTime?: number }).__forceTime;
+    // The time of year (game/season.ts): the sun's hours, the stars and the foliage follow it.
+    const season = setSeason(this.calendarDay, this.gameMinutes);
+    this.stage.stars.yearT = season.yearT;
+    this.weather.freezing = freezes(season.season);
     this.stage.setTime(forced ?? this.gameMinutes, this.cam.x, this.cam.y);
     this.gulls.update(dt, forced ?? this.gameMinutes, this.you ? { x: this.cam.x, y: this.cam.y } : undefined);
     // The weather over it (render/weather.ts): rain, lightning, cloud and fog, kept out of the room
@@ -984,8 +999,9 @@ export class Game {
     const cp = this.stage.camera.position, R = 22;
     const rainRect = this.view.firstPerson ? { x0: cp.x - R, y0: cp.z - R, x1: cp.x + R, y1: cp.z + R } : vr;
     this.weather.update(dt, rainRect, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom() ?? cabin);
-    // The stars over it (render/starMap.ts): the day turns them, and the lights around you hide the faint ones.
-    Object.assign(this.stage.stars, { day: this.gameDay, limit: starLimit(this.map, this.cam.x, this.cam.y) });
+    // The stars over it (render/starMap.ts): the clock and the year turn them, and the lights around
+    // you hide the faint ones.
+    this.stage.stars.limit = starLimit(this.map, this.cam.x, this.cam.y);
     this.stage.applyWeather(this.weather.sky, this.weather.flash, this.dust);
     // Small detail past reach of the camera, now that it's placed and its eye level known (applyWeather).
     cullDetail(this.stage.camera.position);
@@ -994,8 +1010,7 @@ export class Game {
     this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.05 : 0.02));
     this.ground.setWet(this.wet);
     // The time of year on the city, and the snow lying (render/seasonLook.ts).
-    const year = yearNow(), sky = this.weather.sky as typeof this.weather.sky & { snow?: number };
-    updateSeason(dt, year.yearT, year.cold, sky.snow ?? 0, sky.storm);
+    updateSeason(dt, season.yearT, season.cold, this.weather.sky.snow, this.weather.sky.storm);
     const night = this.stage.lighting.night;
     // Lamps, lit signs and headlights come on in the dark: at night, or under a black sky by day.
     const lit = this.stage.lighting.gloom;
@@ -1071,6 +1086,13 @@ export class Game {
     if (!amount || !own) return;
     const up = groundOf(own.x, own.y);
     (this.cashPops ??= new CashPops(this.hud.root, this.stage.camera)).pop(amount, up.x, up.y, heightAt(own.x, own.y) + own.alt + 3);
+  }
+
+  /** Where `pid`'s shot leaves their gun as it's drawn (scene x, y over the map, z up): yours out of
+   *  your eyes is the gun in view (render/fpWeapon.ts). */
+  private muzzle(pid: number, me: number): { x: number; y: number; z: number } | null {
+    const fp = pid === me && this.view.firstPerson ? this.fpWeapon.muzzleAt(this.stage.camera) : null;
+    return fp ? { x: fp.x, y: fp.z, z: fp.y } : this.view.muzzle(pid);
   }
 
   /** What the first-person weapon needs this frame: the held weapon (its row: [weapon, ammo, clip,

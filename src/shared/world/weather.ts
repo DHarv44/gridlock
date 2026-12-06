@@ -2,29 +2,44 @@
 // them, from the universe's climate, WorldSpec.climate; snapshots carry it as `wx`). The client
 // draws it (render/weather.ts: rain, lightning; render/scene.ts: cloud, fog and the light).
 import type { ClimateSpec } from '../packs/types';
+import { WORLD } from './worldSpec';
 
-export const WEATHER_KINDS = ['clear', 'cloudy', 'rain', 'storm', 'fog'] as const;
+// (Snapshots send a kind's index: new kinds go on the end.)
+export const WEATHER_KINDS = ['clear', 'cloudy', 'rain', 'storm', 'fog', 'snow', 'blizzard'] as const;
 export type WeatherKind = typeof WEATHER_KINDS[number];
 
-/** How much of each there is (0..1): what a spell, or the drift between two, looks like. */
-export interface Sky { cloud: number; rain: number; storm: number; fog: number }
+/** How much of each there is (0..1): what a spell, or the drift between two, looks like. `snow`
+ *  falling (the climate only brings it in a cold season: ClimateSpec.seasons): a snow spell's
+ *  about half, a blizzard's all of it, with a storm's wind (and no lightning). */
+export interface Sky { cloud: number; rain: number; storm: number; fog: number; snow: number }
 
 const LOOK: Record<WeatherKind, Sky> = {
-  clear: { cloud: 0, rain: 0, storm: 0, fog: 0 },
-  cloudy: { cloud: 0.7, rain: 0, storm: 0, fog: 0.05 },
-  rain: { cloud: 0.9, rain: 0.55, storm: 0, fog: 0.15 },
-  storm: { cloud: 1, rain: 1, storm: 1, fog: 0.25 },
-  fog: { cloud: 0.75, rain: 0, storm: 0, fog: 1 },
+  clear: { cloud: 0, rain: 0, storm: 0, fog: 0, snow: 0 },
+  cloudy: { cloud: 0.7, rain: 0, storm: 0, fog: 0.05, snow: 0 },
+  rain: { cloud: 0.9, rain: 0.55, storm: 0, fog: 0.15, snow: 0 },
+  storm: { cloud: 1, rain: 1, storm: 1, fog: 0.25, snow: 0 },
+  fog: { cloud: 0.75, rain: 0, storm: 0, fog: 1, snow: 0 },
+  snow: { cloud: 0.85, rain: 0, storm: 0, fog: 0.3, snow: 0.55 },
+  blizzard: { cloud: 1, rain: 0, storm: 1, fog: 0.5, snow: 1 },
 };
 
-/** The sky between spell `from` and spell `to`, `t` of the way (indexes into WEATHER_KINDS). */
-export function skyOf(from: number, to: number, t: number, out: Sky): Sky {
-  const a = LOOK[WEATHER_KINDS[from] ?? 'clear'], b = LOOK[WEATHER_KINDS[to] ?? 'clear'];
+/** In a freezing season (ClimateSpec.freezes) rain falls as snow and a storm's a blizzard. */
+const FROZEN: Partial<Record<WeatherKind, WeatherKind>> = { rain: 'snow', storm: 'blizzard' };
+
+/** Does it freeze in `season` (ClimateSpec.freezes)? Then rain comes down as snow. */
+export const freezes = (season: import('../calendar').Season): boolean => !!WORLD.climate?.freezes?.includes(season);
+
+/** The sky between spell `from` and spell `to`, `t` of the way (indexes into WEATHER_KINDS);
+ *  `freezing`, rain as snow and a storm as a blizzard (freezes). */
+export function skyOf(from: number, to: number, t: number, out: Sky, freezing = false): Sky {
+  const kind = (i: number) => { const k = WEATHER_KINDS[i] ?? 'clear'; return freezing ? FROZEN[k] ?? k : k; };
+  const a = LOOK[kind(from)], b = LOOK[kind(to)];
   const k = Math.max(0, Math.min(1, t));
   out.cloud = a.cloud + (b.cloud - a.cloud) * k;
   out.rain = a.rain + (b.rain - a.rain) * k;
   out.storm = a.storm + (b.storm - a.storm) * k;
   out.fog = a.fog + (b.fog - a.fog) * k;
+  out.snow = a.snow + (b.snow - a.snow) * k;
   return out;
 }
 

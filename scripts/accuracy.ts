@@ -5,7 +5,7 @@ process.env.GRIDLOCK_DATA = 'data-smoke/accuracy';
 const { Room } = await import('../src/server/room');
 const { RULES, pedIndex, weaponIndex } = await import('../src/shared/packs');
 const { giveWeapon, spawnPed } = await import('../src/server/game/factory');
-const { tryFire } = await import('../src/server/game/combat/fire');
+const { tickWeapon, tryFire } = await import('../src/server/game/combat/fire');
 
 const room = new Room('ACCY', RULES.citySeed);
 room.stop();
@@ -34,6 +34,8 @@ const rate = (arch: string): number => {
     target.hp = 1e6; target.armor = 0; target.dead = false;
     tryFire(w, shooter);
     if (target.hp < 1e6) hits++;
+    // As NPCs pace their shots: the gun settles back from its recoil between pulls (shared/sim/recoil.ts).
+    tickWeapon(shooter, 0.6);
   }
   return hits / SHOTS;
 };

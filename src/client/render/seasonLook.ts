@@ -28,14 +28,6 @@ const MELT_S = 360;
 
 let started = false;
 
-/** TEMPORARY, until the calendar (game/season.ts) lands: high summer (the look before seasons), or
- *  the dev hook `window.__forceYear` (0..1 from January 1). */
-export function yearNow(): { yearT: number; cold: number } {
-  const forced = (window as unknown as { __forceYear?: number }).__forceYear;
-  const yearT = forced ?? 0.55;
-  return { yearT, cold: 0.5 + 0.5 * Math.cos(2 * Math.PI * yearT) };
-}
-
 /** Each frame: the time of year (`yearT` 0..1 from January 1; `cold` 1 at midwinter, 0 midsummer)
  *  and how hard it's snowing (`snow`, `storm`: sky, render/weather.ts). */
 export function updateSeason(dt: number, yearT: number, cold: number, snow: number, storm: number): void {

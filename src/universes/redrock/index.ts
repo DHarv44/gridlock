@@ -73,7 +73,19 @@ export const REDROCK: Universe = {
     terrain: { scale: 0.9 },
     // High desert: clear skies most days, a thunderstorm off the plains now and then, and dust
     // blowing in (its 'fog').
-    climate: { odds: { clear: 8, cloudy: 2, storm: 0.7, fog: 0.8 }, fog: '#c2a47c' },
+    // Summer brings the most storms and dust; winter is the clearest, with a dusting of snow on
+    // the rarest day.
+    climate: { odds: { clear: 8, cloudy: 2, storm: 0.7, fog: 0.8 }, fog: '#c2a47c', seasons: {
+      winter: { clear: 9, cloudy: 2.5, storm: 0.1, fog: 0.5, snow: 0.05 },
+      summer: { clear: 8, cloudy: 1.5, storm: 1.3, fog: 1.1 },
+    } },
+    // A week a month, as in town; the year's 1885 and it starts in spring.
+    calendar: {
+      daysPerMonth: 7,
+      months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+      seasons: { winter: [12, 1, 2], spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11] },
+      start: { month: 4, year: 1885 },
+    },
     // The railroad: one track down the middle of an east-west street (a Front Street), a depot in
     // each town it passes; a locomotive at each end of the train, two coaches between.
     railway: { style: 'grade', axis: 'h', at: 0.55, offset: 0, stationEvery: 3, trains: 1, cars: 4, car: 'coach', ends: 'locomotive',
