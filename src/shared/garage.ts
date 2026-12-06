@@ -4,14 +4,16 @@
 import { CAR_PARTS, GARAGE_MENU, PALETTE } from './packs';
 import type { CarMods, CarPart, GarageHeading, ModSlot, VehicleSpec } from './packs';
 import { materialOf } from './materials';
+import { tunable } from './sim/kinds';
 
 export type { CarMods, CarPart, ModSlot };
 
 export const partById = (id: string | undefined): CarPart | undefined => (id ? CAR_PARTS.find((p) => p.id === id) : undefined);
 
-/** Whether a vehicle takes a part (a horse takes none; armor only on what's marked for it). */
+/** Whether a vehicle takes a part (a horse takes none; armor only on what's marked for it; a part
+ *  that changes how it drives only on what rolls on tires). */
 export function takes(spec: VehicleSpec, part: CarPart): boolean {
-  return !!materialOf(spec).tuned && (!part.needs || !!spec[part.needs]);
+  return !!materialOf(spec).tuned && (!part.needs || !!spec[part.needs]) && (!part.tune || tunable(spec));
 }
 
 /** The parts a vehicle takes in a slot, in the pack's order (stock first where it is). */

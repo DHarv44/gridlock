@@ -72,6 +72,10 @@ export interface VehicleSpec {
   colors: number[] | 'civil' | 'bright' | 'dull';
   roles: string[];      // spawn roles: traffic, parked, police, ambulance, fire, military, ...
   siren?: boolean;
+  /** A work vehicle (a snow plow, a street sweeper): the horn button switches its work on and off
+   *  (VF.work): its blade down, its spinners turning, its amber beacons flashing (client
+   *  render/workParts.ts). Traffic doesn't pull over for it, as it does for a siren. */
+  works?: boolean;
   /** Sound voices (src/client/audio/sound.ts): the horn it honks and the engine heard while you
    *  drive it. Without them it has no horn / no engine sound. */
   horn?: string;
