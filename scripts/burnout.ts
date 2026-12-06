@@ -16,6 +16,7 @@ const { seatPed, spawnVehicle } = await import('../src/server/game/factory');
 const { fixPart } = await import('../src/server/game/systems/mechanic');
 const { onRims: rimmed } = await import('../src/shared/sim/parts');
 const { deterministic } = await import('../src/server/game/determinism');
+const { LANE_W } = await import('../src/shared/world/cityTypes');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -31,7 +32,12 @@ const pl = joined;
 room.stop();
 const w = room.world;
 const me = w.peds.get(pl.pid)!;
-const node = w.city.nodes[Math.floor(w.city.nodes.length / 4)];
+// The car faces east, so it waits in the eastbound lane a little way along a long street east: in the
+// middle of a junction it would stop the traffic both ways, which then stands in its path.
+const { nodes, segs } = w.city;
+const street = nodes.slice(Math.floor(nodes.length / 4)).flatMap((n) => n.segs.map((id) => segs[id]))
+  .find((s) => s.axis === 'h' && !s.alley && !s.trail && s.x1 - s.x0 > 100)!;
+const node = { x: nodes[street.a].x + 12, y: nodes[street.a].y + LANE_W / 2 };
 const car = spawnVehicle(w, vehicleIndex('sedan'), node.x, node.y, 0);
 me.body.x = node.x; me.body.y = node.y;
 seatPed(w, me, car, 0);
