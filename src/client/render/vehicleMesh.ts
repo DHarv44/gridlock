@@ -484,6 +484,6 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
     leg.add(s.m);
     leg.userData.shin = s.m;
   }
-  showStance(root, look, view.trailer);
+  showStance(root, look, view.trailer, spec.id);
   return view;
 }
