@@ -6,7 +6,7 @@ import { xray } from './xray';
 import { mirrors } from './mirrorView';
 import { atEyeLevel, watchEyeLevel } from './eyeLevel';
 import { cullDetail } from './detailReach';
-import { SkyDome, type StarSight } from './skyDome';
+import { SkyDome, type StarSight, type SunSight } from './skyDome';
 import { UNIVERSE } from '../../shared/packs';
 import { daylight, EQUINOX, sunHour } from '../../shared/daylight';
 import { SHADOW_ONLY } from './shadowLayer';
@@ -118,6 +118,9 @@ export class Stage {
   private lightX = new THREE.Vector3();
   private lightY = new THREE.Vector3();
   private sunDir = new THREE.Vector3();
+  /** Where the sun is, for the sky's dusk and dawn (skyDome.ts): the light's direction, and its
+   *  height on its arc (setTime). */
+  private sunSight: SunSight = { dir: this.sunDir, height: 1 };
 
   /** Fits the sun's shadow frustum to the visible area (fewer casters, sharper shadows). */
   fitShadow(viewHalf: number): void {
@@ -177,6 +180,7 @@ export class Stage {
     // Night falls quickly around 18:00-19:00 and lifts around 5:30-6:30.
     const night = 1 - THREE.MathUtils.smoothstep(s, -0.16, 0.12);
     this.lighting.night = night;
+    this.sunSight.height = s;
     const az = ((hour - 6) / 12) * Math.PI;
     const elev = 0.35 + day * 0.9;
     const dir = this.sunDir.set(Math.cos(az) * 0.8, elev, 0.45 + Math.sin(az) * 0.2).normalize();
@@ -234,7 +238,7 @@ export class Stage {
       fog.color.lerp(FLASH, flash * 0.5);
     }
     this.renderer.setClearColor(fog.color);
-    this.sky.update(this.camera, fog.color, n, grey, this.lighting.hour, this.stars, this.renderer.getPixelRatio());
+    this.sky.update(this.camera, fog.color, n, grey, this.lighting.hour, this.stars, this.renderer.getPixelRatio(), this.sunSight);
     this.lighting.gloom = Math.max(n, Math.min(0.7, 0.35 * s.cloud + 0.3 * s.storm + 0.35 * s.fog));
   }
 
@@ -250,7 +254,7 @@ export class Stage {
     const fog = this.scene.fog as THREE.Fog;
     fog.near = EYE_HAZE[0]; fog.far = EYE_HAZE[1];
     this.renderer.setClearColor(fog.color);
-    this.sky.update(camera, fog.color, this.lighting.night, 0, this.lighting.hour, this.stars, this.renderer.getPixelRatio());
+    this.sky.update(camera, fog.color, this.lighting.night, 0, this.lighting.hour, this.stars, this.renderer.getPixelRatio(), this.sunSight);
     this.renderer.render(this.scene, camera);
     watchEyeLevel(this.camera);
   }

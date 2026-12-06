@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 384, date: '2026-12-05', title: 'Sunsets where the sun is', items: [
+    'At sunset and sunrise the warm glow now sits on the horizon where the sun is going down or coming up: gold right at the sun, orange to red off to each side, fading out a quarter of the way around.',
+    'The other side of the sky stays cool: a dark blue band low down with a faint pink band above it, as on a real clear evening.',
+    'Overhead turns a deep blue as the sun goes down. Once it has set, the glow sinks toward where it went down and fades before the stars come out. Cloud and fog still mute it.',
+  ] },
   { id: 383, date: '2026-12-05', title: 'Gunplay: recoil, not luck', items: [
     'Fire from the hip in first person and the chase view: the fire button shoots on its own, no aiming needed, on mouse and controller. Hip shots spread wider; aim to tighten them. In these views the fire button no longer inspects what you\'re looking at.',
     'Your first shot goes where the crosshair is. Take your time, aim, stand still, and a single shot lands on the spot.',
