@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Aim up and down', items: [
+    'In the first-person and chase views on foot, your gun now aims wherever you look: up at a window or a rooftop, down at someone on the street below, not just straight ahead.',
+    'Shots land exactly where the crosshair is. Aim over someone\'s head and you miss; aim at someone lying on the ground and you hit them.',
+    'If something is in the way of your gun that you can see over, like a low wall or the hood of a car, the crosshair moves onto it so you know where the shot will really go.',
+    'Looking up in the chase view, the camera now comes in under your head instead of sinking into the ground. The top-down view aims as before.',
+  ] },
   { id: 370, date: '2026-12-05', title: 'Pistols in one hand until you aim', items: [
     'Pistols, revolvers, compact SMGs and the sawn-off are carried in one hand, with your other arm free at your side. Hold Aim and your other hand comes up onto the grip; let go and it drops back.',
     'Firing without aiming, you shoot one-handed with your arm out. Other players see your grip just as you do, and gang members and police shooting at you hold theirs in both hands.',
