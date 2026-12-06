@@ -10,12 +10,12 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-stalker-'));
 process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
-const { RULES, SERVICES, VEHICLES, ZONES, pedIndex } = await import('../src/shared/packs');
-const { spawnPed } = await import('../src/server/game/factory');
+const { RULES, SERVICES, STREET_PROPS, VEHICLES, ZONES, pedIndex } = await import('../src/shared/packs');
+const { removeVehicle, spawnPed } = await import('../src/server/game/factory');
 const { setTask } = await import('../src/server/game/ai/tasks');
 const { pedSpawn } = await import('../src/server/game/systems/spawnPoints');
 const { inSight } = await import('../src/server/game/systems/sightLines');
-const { currentHunt, forceStalk } = await import('../src/server/game/systems/stalker');
+const { currentHunt, forceStalk, updateStalkers } = await import('../src/server/game/systems/stalker');
 const { damageVehicle } = await import('../src/server/game/combat/damage');
 const { deterministic } = await import('../src/server/game/determinism');
 
@@ -52,9 +52,22 @@ const BUM = pedIndex('bum');
 const projects = ZONES.findIndex((z) => z.id === 'projects');
 const blocks = w.city.blocks.filter((b) => w.map.zoneAt((b.rect.x0 + b.rect.x1) / 2, (b.rect.y0 + b.rect.y1) / 2) === projects);
 const catOf = () => { const h = currentHunt(w); return h ? w.vehicles.get(h.vid) : undefined; };
+/** Whether the cat's straight run at him is clear of street furniture: a lamp post it gallops into
+ *  hurts it and it runs off (systems/breakables.ts), which isn't what this checks. */
+const clearRun = (bum: { body: { x: number; y: number } }) => {
+  const cat = catOf()!, x0 = cat.body.x, y0 = cat.body.y, dx = bum.body.x - x0, dy = bum.body.y - y0;
+  const l2 = dx * dx + dy * dy || 1, props = room.furniture.props;
+  let clear = true;
+  props.near((x0 + bum.body.x) / 2, (y0 + bum.body.y) / 2, Math.sqrt(l2) / 2 + 2, (i) => {
+    const p = props.list[i], t = Math.max(0, Math.min(1, ((p.x - x0) * dx + (p.y - y0) * dy) / l2));
+    if (Math.hypot(x0 + dx * t - p.x, y0 + dy * t - p.y) < cat.spec.width / 2 + STREET_PROPS[p.kind].radius + 0.3) clear = false;
+  });
+  return clear;
+};
 
 /** A bum loitering 12-40 m from the player (on a street in the projects, the `n`th block on), in
- *  plain sight, and the cat set on him; the first where it has somewhere to come from. */
+ *  plain sight, and the cat set on him; the first where it has somewhere to come from, with a clear
+ *  run at him. */
 function startOn(n: number) {
   for (let k = 0; k < blocks.length * 6; k++) {
     for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);
@@ -69,7 +82,10 @@ function startOn(n: number) {
     bum.ai!.post = { x: bum.body.x, y: bum.body.y, angle: 0 };
     setTask(bum, 'stand');
     w.rebuildHashes();
-    if (forceStalk(w, me.body)) return bum;
+    if (!forceStalk(w, me.body)) continue;
+    if (clearRun(bum)) return bum;
+    removeVehicle(w, catOf()!);
+    updateStalkers(w, 0); // its hunt ends with it
   }
   throw new Error('no bum in sight it could come at anywhere in the projects');
 }

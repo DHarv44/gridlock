@@ -43,7 +43,8 @@ const flagsOf = (id: number) => {
 
 // 1. By day they turn up in the projects, loitering or drifting: each someone from a camp.
 const projects = ZONES.findIndex((z) => z.id === 'projects');
-const block = w.city.blocks.find((b) => w.map.zoneAt((b.rect.x0 + b.rect.x1) / 2, (b.rect.y0 + b.rect.y1) / 2) === projects)!;
+const block = w.city.blocks.find((b) => w.map.zoneAt((b.rect.x0 + b.rect.x1) / 2, (b.rect.y0 + b.rect.y1) / 2) === projects
+  && b.lots.some((id) => { const l = w.city.lots[id]; return !!l.building && l.front >= 0; }))!; // part 2 needs a front wall
 me.body.x = (block.rect.x0 + block.rect.x1) / 2; me.body.y = block.rect.y0 - 4;
 w.gameMinutes = 13 * 60;
 tick(40);

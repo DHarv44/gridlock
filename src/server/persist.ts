@@ -15,9 +15,10 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  fishing harbor's district and its premises; v12: back alleys through the deep blocks,
  *  world/alleys.ts; v13: town squares, world/squares.ts; v14: the civic offices facing them, the bank
  *  and a diner there too, world/placegen.ts; v15: homeless camps under the L and their people,
- *  world/camps.ts, game/campCensus.ts); older saves are left unread (what players bought is
+ *  world/camps.ts, game/campCensus.ts; v16: Bayhaven half as wide again, running on east into the
+ *  country, world/worldSpec.ts MAP_W); older saves are left unread (what players bought is
  *  settled into their profiles: server/reset.ts). */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
   /** A horse owner's spare tack and grooming kit (server systems/tackStore.ts). */

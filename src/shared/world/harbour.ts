@@ -7,7 +7,7 @@
 // client agree.
 import type { Rect } from '../math';
 import { ZONES } from '../packs';
-import { type City, LAND0, LAND1, MAP_SIZE, type Obstacle, SIDEWALK_W } from './cityTypes';
+import { type City, LAND0, LAND_X1, LAND_Y1, MAP_H, MAP_W, type Obstacle, SIDEWALK_W } from './cityTypes';
 
 /** Which shore: the sea lies that way (n: toward y = 0, w: toward x = 0). As world/beaches.ts. */
 type Shore = 'n' | 's' | 'w' | 'e';
@@ -50,19 +50,21 @@ export function harbourRect(shore: Shore, quay: number, t0: number, t1: number, 
 
 export function placeHarbours(city: City, zoneAt: (x: number, y: number) => number): Harbour[] {
   if (city.edge !== 'sea' || city.authored || !ZONES.some((z) => z.layout === 'harbour')) return [];
-  const lo = LAND0 - SIDEWALK_W, hi = LAND1 + SIDEWALK_W;
+  const lo = LAND0 - SIDEWALK_W, hiX = LAND_X1 + SIDEWALK_W, hiY = LAND_Y1 + SIDEWALK_W;
   // The sea past the quay must hold the breakwater and a channel round it.
-  if (Math.min(lo, MAP_SIZE - hi) < MOLE_OUT + 12) return [];
+  if (Math.min(lo, MAP_W - hiX, MAP_H - hiY) < MOLE_OUT + 12) return [];
   const river = city.riverRow >= 0 ? { y0: city.ys[city.riverRow].pos, y1: city.ys[city.riverRow + 1].pos } : null;
   const railX = city.xs.filter((l) => l.rail).map((l) => l.pos), railY = city.ys.filter((l) => l.rail).map((l) => l.pos);
   const out: Harbour[] = [];
   for (const shore of ['n', 's', 'w', 'e'] as const) {
     const across = shore === 'n' || shore === 's';
-    const inl = shore === 'n' || shore === 'w' ? LAND0 + INLAND : LAND1 - INLAND;
+    // The shore's quay, how far the land runs along it, and a point inland of it.
+    const hi = shore === 's' ? hiY : hiX, along1 = across ? LAND_X1 : LAND_Y1;
+    const inl = shore === 'n' || shore === 'w' ? LAND0 + INLAND : (shore === 's' ? LAND_Y1 : LAND_X1) - INLAND;
     // Runs of harbor land along this shore, sampled every 5 m.
     let start = -1;
     const runs: [number, number][] = [];
-    for (let t = LAND0 + 40; t <= LAND1 - 40; t += 5) {
+    for (let t = LAND0 + 40; t <= along1 - 40; t += 5) {
       const z = across ? zoneAt(t, inl) : zoneAt(inl, t);
       const blocked = (across ? railX : railY).some((p) => Math.abs(p - t) < CLEAR)
         || (!across && !!river && t > river.y0 - CLEAR && t < river.y1 + CLEAR);
@@ -70,7 +72,7 @@ export function placeHarbours(city: City, zoneAt: (x: number, y: number) => numb
       if (ok && start < 0) start = t;
       if (!ok && start >= 0) { runs.push([start, t - 5]); start = -1; }
     }
-    if (start >= 0) runs.push([start, LAND1 - 40]);
+    if (start >= 0) runs.push([start, along1 - 40]);
     for (const [a, b] of runs) if (b - a >= MIN_SPAN) out.push(layout(shore, shore === 'n' || shore === 'w' ? lo : hi, a, b));
   }
   return out;
