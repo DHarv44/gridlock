@@ -1,6 +1,6 @@
 // On-foot AI tasks. Each sets the ped's controls/aim/trigger for this tick.
 import { angleDiff, dist } from '../../../shared/math';
-import { WEAPONS } from '../../../shared/packs';
+import { RULES, WEAPONS } from '../../../shared/packs';
 import { Mode } from '../../../shared/protocol';
 import type { Ped, TaskName } from '../entities';
 import { freeSeat, seatPed } from '../factory';
@@ -13,7 +13,7 @@ import { approach, MEDICAL_TIMEOUT, nextPatient, needsMedic } from './medicalSce
 import { reachDist } from './doors';
 import { soldierHostile } from './soldiers';
 import { route } from '../systems/lifts';
-import { getUp } from '../systems/revive';
+import { getUp, reviveNpc } from '../systems/revive';
 import { gunfight } from './combat';
 
 export function setTask(p: Ped, task: TaskName, target = 0, tx = 0, ty = 0): void {
@@ -233,21 +233,19 @@ export function revive(w: World, p: Ped, dt: number): boolean {
     }
   }
   stop(p);
+  // Kneeling at them, facing them: the hands warmed, then laid on (client render/revivePose.ts).
+  p.aim = p.body.angle = Math.atan2(y - p.body.y, x - p.body.x);
   ai.workT += dt;
-  if (ai.workT < 3) return false;
+  if (ai.workT < RULES.revive.medic) return false;
   // A player down (systems/revive.ts): up, paying the hospital's fee; gone already (WASTED, or got
   // up by someone else), there's no one to treat.
   if (body.player) {
     if (body.player.down) { getUp(w, body.player, body, true); w.notify('info', 'A paramedic got you up. Hospital fee paid.', body.player); }
     return !nextPatient(w, p);
   }
-  body.dead = false;
-  if (body.resident) delete body.resident.deceased;
-  body.hp = body.spec.hp * 0.5;
-  body.revived = true;
+  reviveNpc(w, body, p);
   const scene = w.squads.get(ai.squad)?.incident;
   if (scene) scene.expires = w.time + MEDICAL_TIMEOUT;
-  if (body.ai) { body.ai.block = -1; setTask(body, body.ai.post ? 'stand' : 'wander'); }
   return !nextPatient(w, p);
 }
 

@@ -654,6 +654,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Top camera at Normal sees past the no-spawn ring at speed** (Worker A, 2026-12-05): above about 30 m/s on 16:9,
   and sooner on ultrawide, the top view's leading edge passes the 85 m spawn ring, so cars can appear on screen.
   High and Highest are capped (#363); Normal isn't, because that would change the GTA2 camera.
+- **Parkour in Redrock** (integrator, 2026-12-05, after #389): `parkour` for Redrock fails its vault, fence, crate
+  and too-high checks because it finds no matching wall, fence or crate in the western's town. Either the
+  script needs Redrock targets (hitching rails, corral fences, barrels, porches), or Redrock has too
+  little to climb and needs some. CI runs parkour in Bayhaven only.
 - **Rain falls through things overhead** (the user's ask, 2026-12-05): rain comes straight through the
   elevated railroad tracks and anything else above the player (overpasses, awnings, bus shelters,
   roofs and canopies), so standing under cover still shows rain falling around you. Rain should stop

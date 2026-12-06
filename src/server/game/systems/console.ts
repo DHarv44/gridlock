@@ -2,10 +2,12 @@
 // word and its arguments; the registry below says what each does, so more can be added beside them.
 // `cheat` runs the phone's cheats (systems/cheats.ts) on you, or on another player named at the end:
 // "cheat money 100000", "cheat money 100000 Bailey Morales". Who may use it is `consoleAccess`:
-// anyone for now, the one place to lock it to the host or an admin password later.
+// anyone for now, the one place to lock it to the host or an admin password later. It's private:
+// what it prints goes only to whoever typed it, and nobody else is told a cheat was used (only what
+// the cheat does to the world, the time or the weather, shows to everyone).
 import type { Player } from '../entities';
 import type { World } from '../world';
-import { cheat, cheatList, cheatNames } from './cheats';
+import { cheat, cheatList, cheatNames, cheatWords } from './cheats';
 
 /** What the console's for: the world, the player typing, and whether they host the game. */
 export interface ConsoleCtx { w: World; pl: Player; host: boolean }
@@ -32,20 +34,24 @@ const COMMANDS: Record<string, Command> = {
     for (let k = Math.min(4, a.length - 1); k >= 1; k--) {
       const name = a.slice(-k).join(' ').toLowerCase();
       const who = players.find((p) => p.name.toLowerCase() === name);
-      if (who) return [cheat(w, who, a.slice(0, -k).join(' '), pl)];
+      if (who) return [cheat(w, who, a.slice(0, -k).join(' '), pl, true)];
     }
-    return [cheat(w, pl, a.join(' '))];
+    return [cheat(w, pl, a.join(' '), pl, true)];
   } },
 };
 /** A command by its word; only the registry's own (a typed `constructor` is no command). */
 const command = (word: string): Command | undefined => (Object.hasOwn(COMMANDS, word) ? COMMANDS[word] : undefined);
 
-/** What Tab completes at the console (client hud/devConsole.ts): the commands (''), and after each
- *  command the words its first argument can be. */
+/** What Tab completes at the console (client hud/devConsole.ts), by the words typed before it: ''
+ *  the commands, `help` the commands, `cheat` the cheats, `cheat gun` the weapons, `cheat weather` the
+ *  kinds of weather, and so on for every cheat that takes something. Each list in alphabetical order. */
 export function consoleWords(c: ConsoleCtx): Record<string, string[]> {
   if (!consoleAccess(c)) return {};
-  const commands = Object.keys(COMMANDS);
-  return { '': commands, help: commands, cheat: cheatNames() };
+  const abc = (list: string[]) => [...new Set(list)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const commands = abc(Object.keys(COMMANDS));
+  const out: Record<string, string[]> = { '': commands, help: commands, cheat: abc(cheatNames()) };
+  for (const [name, list] of Object.entries(cheatWords(c.w))) out[`cheat ${name}`] = abc(list);
+  return out;
 }
 
 /** Runs a line typed at the console; what it prints back. */

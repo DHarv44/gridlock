@@ -28,7 +28,7 @@ export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gal
  *  fixed (see padAxes). `button`: the classic layout, Custom's starting point (Default's is
  *  game/layouts.ts DEFAULT_PAD). */
 export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; group: string; button: number }[] = [
-  { id: 'jump', label: 'Jump', context: 'foot', group: 'On foot', button: 0 },
+  { id: 'jump', label: 'Jump, climb, vault', context: 'foot', group: 'On foot', button: 0 },
   // On a stick click, sprint is click to run, until the stick's let go (game/input.ts).
   { id: 'sprint', label: 'Sprint', context: 'foot', group: 'On foot', button: 10 },
   { id: 'call', label: 'Call your car / horse',context: 'foot', group: 'On foot', button: 1 },

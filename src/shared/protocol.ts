@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 57;
+export const PROTOCOL_VERSION = 61;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -152,14 +152,19 @@ export const EK = { Ped: 0, Veh: 1, Proj: 2, Pickup: 3, Fire: 4 } as const;
 /** A player's ped row ends with what they wear that shows, when they wear any: the rig's ITEMS
  *  index + 1, plus the backpack's index + 1 times this (server snapshot wornCode). */
 export const WORN_PACK = 1024;
+/** A ped row's [8] is the vehicle they're in (0: on foot) and [9] their seat in it; on foot [9] is how
+ *  far they are through getting someone up, 1..101 (0: they aren't: server snapshot reviveWork). */
+export const REVIVE_SLOT = 9;
 
 /** `roof`: up on a roof (body.alt), drawn at the roof's height under them. `pole`: dancing on a
  *  pole (packs PostPose). */
 /** `lap`: a dancer giving someone a lap dance (server systems/lapDances.ts). `carry`: a box held in
  *  both arms (a story delivery: server game/story/verbs/deliver.ts). `lie`: lying down asleep on the
  *  ground (packs PostPose: someone bedded down in a camp, server game/campLife.ts). `sight`: aiming
- *  down the sights (a player holding Aim, anyone else firing): a handgun in both hands. */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288 } as const;
+ *  down the sights (a player holding Aim, anyone else firing): a handgun in both hands.
+ *  `revivable`: someone (not a player) lying dead who can still be got up, by a medic or a player
+ *  holding the action button over them (server systems/revive.ts). */
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576 } as const;
 /** `open`: a sidewalk robot's lid broken open (server systems/rovers.ts): the client draws it hanging open.
  *  `awake`: a robot that's woken up (server systems/roverMinds.ts): its light flashes green twice. */
 /** `pee`: stood at a wall peeing on it (server ai/relief.ts): the client draws the stream and puddle.
@@ -176,11 +181,15 @@ export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven
 /** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
 export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 } as const;
 
-/** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?]: a shot fired; `end height`
- *  (m over the ground) when it was aimed up or down (free aim at eye level), else level.
+/** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?, start height?]: a shot
+ *  fired from (x0, y0), the gun's muzzle (shared/sim/gunHold.ts); the heights (m over the ground)
+ *  where it ended and where it left the gun, when given (a gun's shot always: level, both the same).
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11 } as const;
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12 } as const;
+/** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy, edge]: a jump, climb,
+ *  vault, hood slide or drop off something setting out (shared/sim/parkour.ts; server
+ *  systems/parkour.ts; client game/moves.ts). [12, ped, 0]: it ended early (a knock). */
 /** Rain: [10, x, y, bills, landing height (cm), from x, from y]: a bundle of bills thrown from
  *  (from x, from y) at a dancer at (x, y), fluttering down to the stage under her. */
 /** Lift: [11, helper ped, robot ped, how long (ms)]: someone heaving a knocked-over robot back onto its
@@ -226,7 +235,10 @@ export interface YouState {
   hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted
   down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up
-  rv?: [number, number];   // getting someone up: their player id, how far along 0..1 (hundredths)
+  rv?: [number, number];   // getting someone up: their ped id, how far along 0..1 (hundredths)
+  /** A jump, climb, vault, slide or drop under way (FX.Move's numbers after the ped): your client
+   *  predicts it from there (game/predict.ts). */
+  mv?: number[];
   rs: number[];            // respect per gang (GANGS order)
   mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
   mk?: number;             // what it is (shared/marks.ts MarkKind); absent: Go

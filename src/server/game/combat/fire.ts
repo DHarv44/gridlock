@@ -10,6 +10,7 @@ import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
 import { rayCircle } from '../../../shared/world/collision';
 import { rayObb } from '../../../shared/sim/dynamic';
 import { EYE, hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../../shared/sim/aimRay';
+import { hasMuzzle, muzzleAt } from '../../../shared/sim/gunHold';
 import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
 import { onNoise } from '../ai/reactions';
 import type { Ped, Vehicle } from '../entities';
@@ -178,11 +179,13 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
   // Leaning out past a wall or a car you're up against (combat/lean.ts): from out there.
   const lean = spec.kind === 'melee' ? NO_LEAN : leanOf(w, p);
   const x = p.body.x - Math.sin(p.aim) * lean.side, y = p.body.y + Math.cos(p.aim) * lean.side;
-  // A gun aimed at eye level fires along your line of sight, from your eyes (shared/sim/aimRay.ts
-  // EYE: the camera's there in first person, and the crosshair's on that line in the chase view);
-  // the tracer still leaves the gun as it's drawn (client game/fxRouter.ts).
-  if (spec.kind === 'hitscan' && p.aimPitch !== undefined) {
-    return { x: x + Math.cos(p.aim) * EYE.fwd, y: y + Math.sin(p.aim) * EYE.fwd, z: p.body.alt + EYE.h - (lean.hug ? EYE.hug : 0), angle: p.aim };
+  // A gun fires from its muzzle, held up as it's drawn (shared/sim/gunHold.ts): a handgun aimed down
+  // the sights by a player holding Aim or anyone else firing (systems/snapshot.ts PF.sight), else
+  // out at arm's length. Aimed at eye level it's turned at what the crosshair's on (client
+  // game/freeAim.ts), so it lands there unless something's between the gun and it.
+  if (hasMuzzle(spec)) {
+    const m = muzzleAt(spec, !!p.aimHeld || !p.player, x, y, p.body.alt, p.aim);
+    return { x: m.x, y: m.y, z: m.z - (lean.hug ? EYE.hug : 0), angle: p.aim };
   }
   const reach = 0.4 + spec.size * 0.6;
   // Up on a roof, from the roof (over its parapet, and walls lower than it).
@@ -251,11 +254,11 @@ function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: num
     }
   }
   // The shooter goes along so the tracer can leave their gun as it's drawn (the hit line itself
-  // runs from their body the way they aim). Aimed up or down: how high over the ground there it
-  // ended, for the tracer.
+  // runs from its muzzle as the server holds it), and how high over the ground the shot ended and
+  // started, for the tracer when the gun isn't drawn (level: both the gun's height).
   const x1 = x0 + dx * t, y1 = y0 + dy * t;
-  if (ray) w.emit(FX.Shot, r2(x0), r2(y0), r2(x1), r2(y1), wIndex, hitType, p.id, r2(z0 + dz * t - ground(x1, y1)));
-  else w.emit(FX.Shot, r2(x0), r2(y0), r2(x0 + dx * t), r2(y0 + dy * t), wIndex, hitType, p.id);
+  if (ray) w.emit(FX.Shot, r2(x0), r2(y0), r2(x1), r2(y1), wIndex, hitType, p.id, r2(z0 + dz * t - ground(x1, y1)), r2(z0 - ground(x0, y0)));
+  else w.emit(FX.Shot, r2(x0), r2(y0), r2(x1), r2(y1), wIndex, hitType, p.id, r2(z), r2(z));
 }
 
 function flame(w: World, p: Ped, x0: number, y0: number, aim: number, spec: WeaponSpec, wIndex: number): void {

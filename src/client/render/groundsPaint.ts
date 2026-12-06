@@ -40,6 +40,10 @@ export function paintGrounds(ctx: PaintContext, city: City, inView: (x0: number,
         : fy > 0 ? { x0: r.x0, x1: r.x1, y0: r.y1, y1: r.y1 + d } : { x0: r.x0, x1: r.x1, y0: r.y0 - d, y1: r.y0 };
       fill(bed, BED);
       speckle(ctx, bed, g.place * 613 + k * 29, FLOWERS, 0.06);
+      // Marked as a flower bed (alpha 0.8): the ground's shader follows the seasons in it (seasonLook.ts).
+      ctx.globalCompositeOperation = 'destination-out';
+      fill(bed, 'rgba(0,0,0,0.2)');
+      ctx.globalCompositeOperation = 'source-over';
     });
     fill(g.yard, YARD);
     speckle(ctx, g.yard, g.place * 389 + 1);

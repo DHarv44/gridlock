@@ -28,6 +28,8 @@ import { orderComing } from './roverOrders';
 import { roverOpen } from './rovers';
 import { isAwake } from './roverMinds';
 import { SIGHT } from './sightLines';
+import { revivable } from './revive';
+import { moveWire } from './parkour';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -42,7 +44,7 @@ function healthPct(p: Ped): number {
 const DRAWN = new Set(['attack', 'arrest', 'pursue']);
 function heldWeapon(p: Ped): number {
   const h = p.weapons[p.wi];
-  if (!h) return -1;
+  if (!h || p.player?.reviving) return -1; // both hands busy getting someone up
   return p.player || p.trigger || (p.ai && DRAWN.has(p.ai.task)) ? h.w : -1;
 }
 
@@ -53,9 +55,19 @@ function pedTail(p: Ped, worn: number): number[] {
   return parts.length ? [worn, ...parts] : worn ? [worn] : [];
 }
 
+/** On foot, the seat's slot of a ped's row: how far they are through getting someone up (systems/
+ *  revive.ts; a medic, ai/tasks.ts), 1..101 (0: they aren't). Everyone sees the hands warmed, then
+ *  laid on, in step with it (client render/revivePose.ts). */
+export function reviveWork(p: Ped): number {
+  const k = p.player?.reviving ? p.player.reviving.t / RULES.revive.hold
+    : p.ai?.task === 'revive' && p.ai.workT > 0 ? p.ai.workT / RULES.revive.medic : -1;
+  return k < 0 ? 0 : 1 + Math.round(Math.min(1, k) * 100);
+}
+
 export function pedFlags(p: Ped): number {
   let f = 0;
   if (p.dead) f |= PF.dead;
+  if (p.dead && revivable(p)) f |= PF.revivable;
   if (Math.hypot(p.body.vx, p.body.vy) > 3) f |= PF.fast;
   if (p.trigger || p.aimHeld) f |= PF.aim; // firing, or a player holding Aim: the weapon comes up
   // Aiming down the sights (a handgun in both hands): a player holding Aim, or anyone else firing
@@ -65,6 +77,7 @@ export function pedFlags(p: Ped): number {
   if (p.down > 0) f |= PF.down;
   if (p.player) f |= PF.player;
   if (p.ai && (p.ai.task === 'revive' || p.ai.task === 'extinguish') && p.ai.workT > 0) f |= PF.busy;
+  if (p.player?.reviving) f |= PF.busy; // kneeling over someone down, getting them up
   if (p.jumpT > 0) f |= PF.jump;
   if (p.ai?.task === 'surrender') f |= PF.hands;
   // At their spot and passing the time the way it says: dancing, sitting, lying down.
@@ -138,7 +151,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     if (p.vehicle || !near(p.body.x, p.body.y)) return;
     if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
     const worn = p.player ? wornCode(p.player) : 0;
-    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, 0, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, worn)]);
+    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, reviveWork(p), p.resident?.id ?? 0, healthPct(p), ...pedTail(p, worn)]);
   };
   w.pedHash.query(center.x, center.y, R, addPed);
   if (below.f > 0) w.pedHash.query(below.x, below.y, R, addPed);
@@ -224,7 +237,7 @@ function sameRow(a: number[], b: number[]): boolean {
 
 /** Events keyed by entity id are sent to everyone; the client ignores ids it doesn't know. (The
  *  rest carry a position first, which picks who's near enough to get them.) */
-const ID_EVENTS = new Set<number>([FX.Swing, FX.Horn, FX.Throw, FX.Hit, FX.Stomp, FX.Lift]);
+const ID_EVENTS = new Set<number>([FX.Swing, FX.Horn, FX.Throw, FX.Hit, FX.Stomp, FX.Lift, FX.Move]);
 
 function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const v = p?.vehicle ? w.vehicles.get(p.vehicle) : undefined;
@@ -242,7 +255,9 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     ...(w.city.railway ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
     // Down, and getting someone up (systems/revive.ts).
     ...(pl.down ? { down: Math.ceil(pl.down) } : {}),
-    ...(pl.reviving ? { rv: [pl.reviving.pl, Math.min(1, Math.round(pl.reviving.t / RULES.revive.hold * 100) / 100)] as [number, number] } : {}),
+    ...(pl.reviving ? { rv: [pl.reviving.pid, Math.min(1, Math.round(pl.reviving.t / RULES.revive.hold * 100) / 100)] as [number, number] } : {}),
+    // A jump, climb, vault or slide under way (systems/parkour.ts), exact for your prediction.
+    ...(p?.move && !v ? { mv: moveWire(p.move, true) } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,

@@ -8,7 +8,7 @@ import type { Behaviour } from '../../../shared/packs/types';
 import type { MeetCard, S2C } from '../../../shared/protocol';
 import { activeJob, onShift } from '../census';
 import type { Ped, Player, TaskName } from '../entities';
-import { feel, feelingWords, HATE } from '../feelings';
+import { type Bond, feel, feelingWords, HATE, killedBy, savedBy } from '../feelings';
 import { idleLife, residentTitle } from '../professions';
 import { setTask } from '../ai/tasks';
 import { talk } from '../missions/talk';
@@ -46,7 +46,9 @@ export function know(o: Ped, key: string, scared = false): void {
 
 /** How someone feels about a player, in the steps lines are picked by. */
 export function moodOf(o: Ped, key: string): Mood {
-  const f = o.resident?.feelings?.[key];
+  const r = o.resident, f = r?.feelings?.[key];
+  if (r && (f ?? 0) <= HATE && killedBy(r, key)) return 'killer';
+  if (r && (f ?? 0) > HATE && savedBy(r, key)) return 'saved';
   if (!f) return hasMet(o, key) ? 'known' : 'stranger';
   return f <= HATE ? 'hates' : f < 0 ? 'wary' : f >= 50 ? 'likes' : 'friendly';
 }
@@ -73,6 +75,15 @@ export function cardOf(w: World, o: Ped, key: string): MeetCard {
 /** A line with their first name and yours put in. */
 const fill = (line: string, o: Ped, pl: Player) =>
   line.replaceAll('{first}', (o.npcName ?? o.spec.name).split(' ')[0]).replaceAll('{you}', pl.name);
+
+/** Someone speaks up to a player unasked (game/feelings.ts): thanks for getting them up, or seeing
+ *  again whoever saved them or killed them. Their card and the line, as if you'd said hello. */
+export function bondLine(w: World, pl: Player, o: Ped, why: Bond): void {
+  const lines = why === 'thanks' ? CHATTER.thanks : CHATTER.greet[why];
+  const says = lines.length ? fill(w.rng.pick(lines), o, pl) : '';
+  pl.send({ t: 'meet', ped: o.id, card: cardOf(w, o, pl.ownerKey), says } satisfies S2C);
+  know(o, pl.ownerKey);
+}
 
 /** The player talks to someone with nothing scripted to say. `scared`: they're wanted or have a gun
  *  out. Sends the card and the answer. */

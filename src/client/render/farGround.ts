@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { UNIVERSE } from '../../shared/packs';
 import type { CityMap } from '../../shared/world/city';
 import { CHUNK, paintChunk } from './groundPaint';
+import { SEASON_GLSL, seasonUniforms } from './seasonLook';
 import { terrainGeo } from './terrainMesh';
 
 /** Pixels per meter of a far chunk, and its texture's side. */
@@ -59,13 +60,21 @@ export class FarGround {
     this.tex = tex;
     // Lambert (lit and fogged like the near ground), its color from the chunk's layer. alphaTest: a
     // trench's cut-out (groundPaint.ts) shows through.
+    // The time of year on its lawns and the snow lying, as on the near ground (seasonLook.ts).
     const mat = new THREE.MeshLambertMaterial({ alphaTest: 0.5 });
     mat.onBeforeCompile = (s) => {
       s.uniforms.farMap = { value: tex };
-      s.vertexShader = `attribute float farLayer;\nvarying vec3 vFar;\n${s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvFar = vec3(uv, farLayer);')}`;
-      s.fragmentShader = `uniform highp sampler2DArray farMap;\nvarying vec3 vFar;\n${s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture(farMap, vFar);')}`;
+      seasonUniforms(s);
+      s.vertexShader = `attribute float farLayer;\nvarying vec3 vFar;\nvarying vec3 vFarW;\n${s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvFar = vec3(uv, farLayer);\n\tvFarW = vec3(position.xz, normal.y);')}`;
+      s.fragmentShader = `uniform highp sampler2DArray farMap;\nvarying vec3 vFar;\nvarying vec3 vFarW;\n${s.fragmentShader
+        .replace('#include <common>', `#include <common>\n${SEASON_GLSL}`)
+        .replace('#include <map_fragment>', `diffuseColor *= texture(farMap, vFar);
+          diffuseColor.rgb = seasonBed(diffuseColor.rgb, diffuseColor.a);
+          float farGrass = smoothstep(0.02, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+          diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb), farGrass);
+          diffuseColor.rgb = mix(diffuseColor.rgb, snowGround(diffuseColor.rgb, vFarW.xy, farGrass), smoothstep(0.55, 0.8, vFarW.z));`)}`;
     };
-    mat.customProgramCacheKey = () => 'farGround';
+    mat.customProgramCacheKey = () => 'farGround|season';
     this.material = mat;
     this.mesh = new THREE.Mesh(this.buffers(0, 0), mat);
     this.mesh.frustumCulled = false; // (it's round the camera: always partly in view)
