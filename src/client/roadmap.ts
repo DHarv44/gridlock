@@ -10,7 +10,6 @@ export const ROADMAP: RoadmapGroup[] = [
   { state: 'In progress', items: [
     { title: 'Shooting from a car', line: 'Lean out of a car window to shoot while someone else drives.' },
     { title: 'Snow plows', line: 'A city utilities depot whose plows go out to clear the streets after a snowfall.' },
-    { title: 'Tire tracks', line: 'Cars leave tracks behind them in fresh snow.' },
     { title: 'Riding bareback', line: 'Ride a horse with no saddle on it.' },
     { title: 'A tuning garage', line: 'Fit your car out: tires (chains and studs too), engine, suspension, lift kits, nitrous, decals, armor, and metallic or matte paint.' },
     { title: 'Snowmobiles', line: 'Snowmobiles to ride across the snow.' },

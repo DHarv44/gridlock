@@ -27,6 +27,7 @@ import { newRide, type Ride, rideOver } from './vehicleRide';
 import { decodeDamage } from './vehicleDamage';
 import { NpcPicker } from './npcPicker';
 import { Skids } from './skids';
+import { SnowTracks } from './snowTracks';
 import type { BridgeFade } from './water';
 import type { RailFade } from './railFade';
 import { LampLight } from './lampLight';
@@ -161,6 +162,8 @@ export class WorldView {
 
   /** Tire marks and smoke; `skids.squeal` is the hardest slide this frame, for the tire sound. */
   readonly skids = new Skids();
+  /** Tire tracks in lying snow (snowTracks.ts): drawn once a frame by the game, after sync. */
+  readonly snowTracks = new SnowTracks();
 
   /** The roof's height under a point on the street map (collision.ts floorAt), for people up there. */
   roofUnder: (x: number, y: number) => number = () => 0;
@@ -246,6 +249,7 @@ export class WorldView {
     forgetJet(id);
     this.dropCarLabel(id);
     this.skids.forget(id);
+    this.snowTracks.forget(id);
   }
 
   private prune(seen: ReadonlyMap<number, ViewEntity>): void {
@@ -255,7 +259,7 @@ export class WorldView {
     this.rovers.prune(seen);
   }
 
-  dispose(): void { this.prune(new Map()); }
+  dispose(): void { this.prune(new Map()); this.snowTracks.dispose(); }
 
   /** Is something on strip f drawn? The street and the railway's viaduct always; a building's upper floor
    *  only when it's yours. */
@@ -616,6 +620,8 @@ export class WorldView {
     }
     // Tire marks and smoke when sliding.
     this.skids.update(this.fx, e.id, spec, x, y, a, mine ? own!.vx : e.vx, mine ? own!.vy : e.vy, above, dt, !!(flags & VF.burnout));
+    // Its tracks in the snow, on the street (not up on a deck or a viaduct).
+    this.snowTracks.vehicle(e.id, type, spec, v, x, y, a, trailerAngle, g.f === 0 && above < 0.3 && !wreck);
   }
 
   private projectile(e: ViewEntity): void {
