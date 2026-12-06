@@ -10,7 +10,7 @@ import type { YouState, PlayerInfo } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { atmsOf } from '../../shared/world/atms';
 import { groundOf } from '../../shared/world/levels';
-import { MAP_SIZE } from '../../shared/world/cityTypes';
+import { MAP_H, MAP_W } from '../../shared/world/cityTypes';
 import { type CardVenue, cardVenues } from '../../shared/world/tables';
 import { CARD_ICON, venueLabel } from './cardMarks';
 import type { Blip } from '../game/jobs';
@@ -54,8 +54,8 @@ const JOB_COLOR = '#ffd21f';
 
 export class BigMap {
   private baked: HTMLCanvasElement;
-  private cx = MAP_SIZE / 2;
-  private cy = MAP_SIZE / 2;
+  private cx = MAP_W / 2;
+  private cy = MAP_H / 2;
   private zoom = 0.9;
   /** Marker kinds the legend has switched off (the radar honors them too). */
   readonly hidden: Set<string>;
@@ -176,7 +176,7 @@ export class BigMap {
     ctx.fillRect(0, 0, w, h);
     ctx.imageSmoothingEnabled = this.zoom < 1.5;
     const [ox, oy] = this.toScreen(0, 0);
-    ctx.drawImage(this.baked, ox, oy, MAP_SIZE * this.zoom, MAP_SIZE * this.zoom);
+    ctx.drawImage(this.baked, ox, oy, MAP_W * this.zoom, MAP_H * this.zoom);
     this.labels(ctx);
     this.route(ctx, f);
     this.pins = [];
@@ -232,7 +232,8 @@ export class BigMap {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const d of DISTRICTS) {
-      const [px, py] = this.toScreen(d.x * MAP_SIZE, d.y * MAP_SIZE);
+      // (Seeds are fractions of the map's height on both axes: world/worldSpec.ts.)
+      const [px, py] = this.toScreen(d.x * MAP_H, d.y * MAP_H);
       ctx.font = `600 ${Math.round(11 + this.zoom * 3)}px ${FONT}`;
       halo(ctx, d.name.toUpperCase().split('').join(' '), px, py, 'rgba(235,238,242,0.75)');
       const gang = d.gang ? FACTIONS.find((g) => g.id === d.gang) : undefined;

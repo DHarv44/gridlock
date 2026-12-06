@@ -14,8 +14,8 @@ const { RULES, WEAPONS, weaponIndex } = await import('../src/shared/packs');
 const { BTN } = await import('../src/shared/protocol');
 const { explode } = await import('../src/server/game/combat/damage');
 const { giveWeapon, spawnPed } = await import('../src/server/game/factory');
-const { MAP_SIZE } = await import('../src/shared/world/worldSpec');
-const anywhere = () => ({ x: 200 + w.rng.next() * (MAP_SIZE - 400), y: 200 + w.rng.next() * (MAP_SIZE - 400) });
+const { MAP_H, MAP_W } = await import('../src/shared/world/worldSpec');
+const anywhere = () => ({ x: 200 + w.rng.next() * (MAP_W - 400), y: 200 + w.rng.next() * (MAP_H - 400) });
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };

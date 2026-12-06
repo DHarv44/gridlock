@@ -26,6 +26,8 @@ export interface CarPart {
   /** How it sits (shown to everyone): the body raised (+) or lowered (-) this far (m) over its
    *  wheels, and its wheels this much bigger (× their size). */
   stance?: { ride: number; wheels?: number };
+  /** Tires with something on the tread that shows (client render/garageLooks.ts treadWheels). */
+  tread?: 'chains' | 'studs';
   /** A nitrous kit: a bottle good for `seconds` of boost (held on the gallop action, in a car), the
    *  pull and top speed it gives (×), refilled at the garage for `refill`. */
   nitro?: { seconds: number; accel: number; maxSpeed: number; refill: number };

@@ -5,7 +5,7 @@
 // with its square, and marks the lots across its streets as facing it (markFacing). Server and
 // clients both run this: arithmetic only, no randomness.
 import { DISTRICTS, SQUARES, ZONES } from '../packs';
-import { MAP_SIZE } from './worldSpec';
+import { MAP_H } from './worldSpec';
 import { type Block, Dir, type Lot, type RoadLine } from './cityTypes';
 import type { Run } from './campus';
 
@@ -31,8 +31,9 @@ export function pickSquares(xs: RoadLine[], ys: RoadLine[], cellZone: Int16Array
       if (j === riverRow || [xs[i], xs[i + 1], ys[j], ys[j + 1]].some((l) => l.rail)) continue;
       const w = xs[i + 1].pos - xs[i].pos, h = ys[j + 1].pos - ys[j].pos;
       if (Math.min(w, h) < MIN_SIDE || Math.max(w, h) > MAX_SIDE) continue;
-      const u = (xs[i].pos + w / 2) / MAP_SIZE, v = (ys[j].pos + h / 2) / MAP_SIZE;
-      const score = Math.hypot(u - d.x, v - d.y) * MAP_SIZE + (Math.max(w, h) / Math.min(w, h) - 1) * 40;
+      // (District seeds are fractions of the map's height on both axes: worldSpec.ts.)
+      const u = (xs[i].pos + w / 2) / MAP_H, v = (ys[j].pos + h / 2) / MAP_H;
+      const score = Math.hypot(u - d.x, v - d.y) * MAP_H + (Math.max(w, h) / Math.min(w, h) - 1) * 40;
       if (score < bestScore) { best = { i0: i, j0: j, i1: i, j1: j }; bestScore = score; }
     }
     if (best) claim(best, si);

@@ -4,7 +4,7 @@
 // the arterials through them, and the coast road along its two sea sides is left out (roadgen.ts),
 // so the block runs to the sea wall and the runway's end is at the water.
 import type { AirportSpec, DistrictSpec } from '../packs/types';
-import { LAND0, LAND1, type RoadLine, SIDEWALK_W } from './cityTypes';
+import { LAND0, LAND_X1, LAND_Y1, MAP_H, MAP_W, type RoadLine, SIDEWALK_W } from './cityTypes';
 
 /** Grass between the sea wall and the runway's side; past the runway's sea end; past its inland end. */
 export const SEA_GAP = 16, SEA_END = 12, INLAND_END = 30;
@@ -24,9 +24,10 @@ export const airportLength = (a: AirportSpec) => SEA_END + a.runway.length + INL
 /** The cells an airport for district `d` takes (inclusive), or null where it won't fit. */
 export function airportCells(xs: RoadLine[], ys: RoadLine[], riverRow: number, d: DistrictSpec, a: AirportSpec):
   { i0: number; j0: number; i1: number; j1: number; sea: AirportSea } | null {
-  const west = d.x < 0.5, north = d.y < 0.5;
+  // (Its seed is in fractions of the map's height on both axes: worldSpec.ts.)
+  const west = d.x * MAP_H < MAP_W / 2, north = d.y < 0.5;
   const [needX, needY] = a.axis === 'ns' ? [airportDepth(a), airportLength(a)] : [airportLength(a), airportDepth(a)];
-  const sx = span(xs, west, needX), sy = span(ys, north, needY);
+  const sx = span(xs, west, needX, LAND_X1), sy = span(ys, north, needY, LAND_Y1);
   if (!sx || !sy) return null;
   const [i0, i1] = sx, [j0, j1] = sy;
   // Not over the river, nor across a railway's corridor.
@@ -37,14 +38,14 @@ export function airportCells(xs: RoadLine[], ys: RoadLine[], riverRow: number, d
 }
 
 /** Cells in from the low (or high) edge until the inner curb of the line past them is `need` m from
- *  the land's edge (and the sidewalk along it). */
-function span(lines: RoadLine[], low: boolean, need: number): [number, number] | null {
+ *  the land's edge (and the sidewalk along it); `land1`: the land's far edge on this axis. */
+function span(lines: RoadLine[], low: boolean, need: number, land1: number): [number, number] | null {
   const n = lines.length - 1;
   need += SIDEWALK_W + 2;
   if (low) {
     for (let k = 0; k < n; k++) if (lines[k + 1].pos - lines[k + 1].width / 2 - LAND0 >= need) return [0, k];
   } else {
-    for (let k = n - 1; k >= 0; k--) if (LAND1 - (lines[k].pos + lines[k].width / 2) >= need) return [k, n - 1];
+    for (let k = n - 1; k >= 0; k--) if (land1 - (lines[k].pos + lines[k].width / 2) >= need) return [k, n - 1];
   }
   return null;
 }

@@ -6,7 +6,7 @@
 import type { Rect } from '../math';
 import { ZONES } from '../packs';
 import { Rng } from '../rng';
-import { type City, LAND0, LAND1, type Obstacle, SIDEWALK_W } from './cityTypes';
+import { type City, LAND0, LAND_X1, LAND_Y1, type Obstacle, SIDEWALK_W } from './cityTypes';
 import { COAST_FIRST, COAST_STEP } from './moorings';
 import { WORLD } from './worldSpec';
 
@@ -26,17 +26,20 @@ export function placeBeaches(city: City, zoneAt: (x: number, y: number) => numbe
   const want = WORLD.beaches?.count ?? 0;
   if (!want || city.edge !== 'sea' || city.authored) return [];
   const rng = new Rng(city.seed ^ 0xbeac);
-  const lo = LAND0 - SIDEWALK_W, hi = LAND1 + SIDEWALK_W;
+  // The sea past the quay: west and north at `lo`; east at `hiX`, south at `hiY`.
+  const lo = LAND0 - SIDEWALK_W, hiX = LAND_X1 + SIDEWALK_W, hiY = LAND_Y1 + SIDEWALK_W;
   const r = city.riverRow >= 0 ? { y0: city.ys[city.riverRow].pos, y1: city.ys[city.riverRow + 1].pos } : null;
   const railX = city.xs.filter((l) => l.rail).map((l) => l.pos), railY = city.ys.filter((l) => l.rail).map((l) => l.pos);
-  // The gaps between moorings along a shore (the same stations as world/moorings.ts).
+  // The gaps between moorings along a shore (the same stations as world/moorings.ts), as far as
+  // that shore runs (the north and south ones are the map's width, the west and east its height).
   const stations: number[] = [];
-  for (let t = LAND0 + COAST_FIRST; t < LAND1 - COAST_FIRST; t += COAST_STEP) stations.push(t);
+  for (let t = LAND0 + COAST_FIRST; t < Math.max(LAND_X1, LAND_Y1) - COAST_FIRST; t += COAST_STEP) stations.push(t);
   const spots: { shore: Shore; a: number; b: number }[] = [];
   for (let k = 0; k + 1 < stations.length; k++) {
     const a = stations[k] + CLEAR, b = stations[k + 1] - CLEAR;
     for (const shore of ['n', 's', 'w', 'e'] as const) {
       const across = shore === 'n' || shore === 's';
+      if (stations[k + 1] >= (across ? LAND_X1 : LAND_Y1) - COAST_FIRST) continue;
       if ((across ? railX : railY).some((p) => p > a - CLEAR && p < b + CLEAR)) continue;
       if (!across && r && b > r.y0 - CLEAR && a < r.y1 + CLEAR) continue;
       // Not across a harbor's front (world/harbour.ts).
@@ -45,7 +48,7 @@ export function placeBeaches(city: City, zoneAt: (x: number, y: number) => numbe
       let ok = 0;
       for (let i = 0; i < 5; i++) {
         const t = a + ((b - a) * (i + 0.5)) / 5;
-        const inl = shore === 'n' || shore === 'w' ? LAND0 + INLAND : LAND1 - INLAND;
+        const inl = shore === 'n' || shore === 'w' ? LAND0 + INLAND : (shore === 's' ? LAND_Y1 : LAND_X1) - INLAND;
         const z = across ? zoneAt(t, inl) : zoneAt(inl, t);
         if (ZONES[z]?.beach) ok++;
       }
@@ -58,9 +61,9 @@ export function placeBeaches(city: City, zoneAt: (x: number, y: number) => numbe
     const a = s.a + rng.range(0, s.b - s.a - len), b = a + len;
     const d = rng.range(DEPTH[0], DEPTH[1]);
     const rect = s.shore === 'n' ? { x0: a, x1: b, y0: lo - d, y1: lo }
-      : s.shore === 's' ? { x0: a, x1: b, y0: hi, y1: hi + d }
+      : s.shore === 's' ? { x0: a, x1: b, y0: hiY, y1: hiY + d }
       : s.shore === 'w' ? { x0: lo - d, x1: lo, y0: a, y1: b }
-      : { x0: hi, x1: hi + d, y0: a, y1: b };
+      : { x0: hiX, x1: hiX + d, y0: a, y1: b };
     out.push({ rect, shore: s.shore });
   }
   return out;

@@ -109,7 +109,7 @@ export const ROADMAP: RoadmapItem[] = [
   { id: 'bigger-bayhaven', group: 'The city', title: 'A bigger Bayhaven', state: 'In progress',
     summary: 'Countryside to the east, with farms, trailer parks and a junkyard.',
     details: 'The map grows east past the suburbs into open country: fields with hedgerows and fences, farmhouses, barns and silos, country roads and dirt tracks, and a small village. Out there you\'ll meet pickups and tractors on the road, fewer people, and a sheriff instead of city patrols. Trailer parks and a junkyard sit out there too.',
-    progress: [] },
+    progress: [{ change: 414, line: 'The island runs on east, with new suburbs and Wolf Creek park, ready for the country beyond.' }] },
   { id: 'staying-dry', group: 'The city', title: 'Staying dry', state: 'Planned',
     summary: 'Rain that stops under the L, bridges, awnings and other cover.',
     details: 'Stand under the elevated tracks, a bus shelter or an awning and the rain stops around you, landing on top of the cover instead of falling through it.',

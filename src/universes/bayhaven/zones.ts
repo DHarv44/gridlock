@@ -174,7 +174,8 @@ export const ZONES: ZoneSpec[] = [
   AIRPORT_ZONE,
 ];
 
-// The city's districts. Each block takes the zone of its nearest district (x, y are 0..1).
+// The city's districts. Each block takes the zone of its nearest district (x, y are fractions of the
+// map's height, 2048 m: the city is 0..1 both ways, and the east past the city runs on to x = 1.5).
 // A district with a `gang` is that gang's turf: its members hang out there and tag the walls.
 // Turf is the rough side of town: Varrio 22 runs both housing projects and the barrio, Local 9
 // the industrial east, Argo 7 the docks it smuggles through and Delancey behind them.
@@ -205,6 +206,13 @@ export const DISTRICTS: DistrictSpec[] = [
   { name: 'Riverside', zone: 'residential', x: 0.5, y: 0.68 },
   { name: 'Delancey', zone: 'residential', x: 0.72, y: 0.84, gang: 'oro7' },
   { name: 'Shoreline Park', zone: 'park', x: 0.1, y: 0.66, weight: 0.7 },
+  // East of the city: suburbs for now, until the country's laid out past them.
+  { name: 'Eastfield', zone: 'suburbs', x: 1.12, y: 0.24 },
+  { name: 'Millbrook', zone: 'suburbs', x: 1.14, y: 0.78 },
+  { name: 'Prospect Hill', zone: 'suburbs', x: 1.36, y: 0.46 },
+  { name: 'Wolf Creek', zone: 'park', x: 1.3, y: 0.66, weight: 0.8 },
+  { name: 'Orchard Bend', zone: 'suburbs', x: 1.38, y: 0.86 },
+  { name: 'Kestrel Ridge', zone: 'suburbs', x: 1.36, y: 0.12 },
   // The airport takes its own corner, the one nearest this point (world/airportSite.ts).
   { name: 'Gannet Point', zone: 'airport', x: 0.04, y: 0.96 },
 ];

@@ -83,8 +83,9 @@ const spells = (month: number) => {
 };
 const july = spells(7), january = spells(1);
 check(!july.snow && !!climateOdds(w).snow, `July brings no snow (${JSON.stringify(july)})`);
-// (As often as the pack's winter odds have it: Bayhaven's a fifth of the spells, Redrock's a rare one.)
-const winterShare = (() => { const o = WORLD.climate?.seasons?.winter ?? {}; return (o.snow ?? 0) / (Object.values(o).reduce<number>((s, v) => s + (v ?? 0), 0) || 1); })();
+// (As often as the pack's January odds have it, its month's or else its winter's: Bayhaven's a
+// quarter of the spells, Redrock's a rare one.)
+const winterShare = (() => { const o = WORLD.climate?.months?.[1] ?? WORLD.climate?.seasons?.winter ?? {}; return (o.snow ?? 0) / (Object.values(o).reduce<number>((s, v) => s + (v ?? 0), 0) || 1); })();
 check((january.snow ?? 0) > 0 && (january.snow ?? 0) < 3000 * winterShare * 4, `January does, as its odds say (${january.snow} of 3000 spells; ${(winterShare * 100).toFixed(1)}% of the odds)`);
 const redrock = (await import('../src/universes/redrock')).REDROCK.world!.climate!;
 const share = (o: Partial<Record<string, number>>) => (o.snow ?? 0) / Object.values(o).reduce<number>((s, v) => s + (v ?? 0), 0);

@@ -3,7 +3,7 @@
 // trails cross the gorges. Towns, water and a railway's bed are held level, the land easing down to
 // them over FALL meters; plateaus keep back from the trails. Rng-free arithmetic, no trig.
 import { ZONES } from '../packs';
-import { MAP_SIZE } from './cityTypes';
+import { MAP_SPAN } from './cityTypes';
 import type { City } from './cityTypes';
 import type { CityMap } from './city';
 import { swell, vnoise } from './relief';
@@ -22,7 +22,8 @@ export function buildTerrain(city: City, map: CityMap): Terrain | undefined {
   const scale = WORLD.terrain?.scale ?? 0;
   if (scale <= 0) return undefined;
   const seed = city.seed;
-  const n = Math.ceil(MAP_SIZE / STEP) + 1, N = n * n;
+  // A square grid over the map's longer side (a wider map's south-east of it is never read).
+  const n = Math.ceil(MAP_SPAN / STEP) + 1, N = n * n;
   const f = () => new Float32Array(N);
   // Each zone's nouns on the grid (blended across zone edges below), and where the land is open.
   const amp = f(), mesaH = f(), mesaC = f(), gorgeD = f(), gorgeC = f(), gw0 = f(), gw1 = f(), river = f();

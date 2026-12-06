@@ -13,7 +13,8 @@ import { addCabinPart, bySide, type Cabin, type CabinTag, isCabinTag } from './c
 import { hubbed, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
 import { withSnow } from './seasonLook';
 import { lookOf } from '../../shared/garage';
-import { armorPlates, showStance } from './stance';
+import { showStance } from './stance';
+import { armorMesh } from './garageLooks';
 import { decalMesh } from './decals';
 
 const NAMED: Record<string, string> = {
@@ -371,12 +372,12 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
   if (glass) root.add(glass);
   const view: VehicleView = { root, turret: null, rotors: [], tailRotors: [], sirens: [], lamps: [], legs: [], gait: null, trailer: null, key: `${type}:${colorIdx}:${wrecked}:${look}`,
     paint: skin, cab: { body, shiny, lamps: null, glass }, dents: null };
-  // The garage's decal and armor (render/decals.ts, render/stance.ts).
+  // The garage's decal and armor kit (render/decals.ts, render/garageLooks.ts).
   const parts = look ? lookOf(look) : {};
   const decal = decalMesh(b.body, type, parts.decal);
   if (decal) { root.add(decal); view.decal = decal; }
-  const plates = armorPlates(b.body, look);
-  if (plates) root.add(plates);
+  const armor = parts.armor?.armor ? armorMesh(spec.id) : null;
+  if (armor) root.add(armor);
   if (spec.id === 'wrecker') {
     const arm = new THREE.Mesh(forkArm, forkMaterial);
     const cradle = new THREE.Group();
@@ -494,6 +495,6 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
     leg.add(s.m);
     leg.userData.shin = s.m;
   }
-  showStance(root, look, view.trailer);
+  showStance(root, look, view.trailer, spec.id);
   return view;
 }

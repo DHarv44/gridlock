@@ -612,15 +612,12 @@ export class WorldView {
     }
     if (flags & VF.burning) { this.fx.fire(x, y, spec.width); if (night > 0.1) this.fx.glow.put(x, y, alt - above + 0.1, 10, 1, 0, 1, 0.5, 0.15, 0.35 * night); }
     if (charred && Math.random() < dt * 3) this.fx.smoke(x, y, 1.5, 1);
-    // Blown rear tires on fire (a burnout held too long): flames at both rear wheels.
-    if (flags & VF.tyreFire && !wreck) {
-      const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.25), oy = c * (spec.width / 2 - 0.25);
-      this.fx.fire(bx + ox, by + oy, 0.7); this.fx.fire(bx - ox, by - oy, 0.7);
-      if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 6, 1, 0, 1, 0.5, 0.15, 0.25 * night);
-    }
-    // On its rims (the rear tires blown off): sparks off both rear wheels whenever it rolls.
+    // On its rims (the rear tires blown off): sparks off both rear wheels whenever it rolls, or
+    // whenever the bare rims spin on the spot (a burnout carried on past the pop), thrown out behind.
     if (flags & VF.rims && !wreck && above < 0.3) {
-      const vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
+      const spin = !!(flags & VF.burnout);
+      let vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
+      if (spin && speed < 9) { vx = -c * 9; vy = -s * 9; speed = 9; }
       if (speed > 1.5) {
         const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.2), oy = c * (spec.width / 2 - 0.2);
         const k = Math.min(1, speed / 15);

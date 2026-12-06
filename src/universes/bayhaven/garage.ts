@@ -31,9 +31,9 @@ const TIRES: CarPart[] = [
   { id: 'tires_offroad', slot: 'tires', name: 'Off-road', price: 1600, blurb: 'Deep tread for dirt and snow; a bit vague on pavement.',
     tune: { traction: 1.5, grip: 0.95, turnRate: 0.97, noise: 0.2 } },
   { id: 'tires_studded', slot: 'tires', name: 'Studded', price: 1400, blurb: 'Steel studs that bite into ice and packed snow. Loud and slippery on a dry road.',
-    tune: { traction: 1.9, grip: 0.93, noise: 0.5 } },
+    tune: { traction: 1.9, grip: 0.93, noise: 0.5 }, tread: 'studs' },
   { id: 'tires_chains', slot: 'tires', name: 'Snow chains', price: 900, blurb: 'The best in deep snow. Slow, loud and skittish on bare pavement.',
-    tune: { traction: 2.6, grip: 0.85, topSpeed: 22, noise: 1 } },
+    tune: { traction: 2.6, grip: 0.85, topSpeed: 22, noise: 1 }, tread: 'chains' },
 ];
 
 /** Engine stages: more pull, a little more top speed. */
