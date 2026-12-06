@@ -179,6 +179,7 @@ export const PEDS: PedArchetype[] = [
     loadout: [{ weapon: 'sawnoff', chance: 0.35, ammo: 10 }],
     look: { skin: SKIN, top: ['#16171a', '#f2f2ee'], bottom: ['#16171a'] } },
   { ...base, id: 'paramedic', name: 'Paramedic', behaviour: 'medic', faction: 'services', courage: 0.3, cash: [10, 60],
+    medKit: { bag: ['#c62a22', '#f2f2ee'], defib: true },
     look: { skin: SKIN, top: ['#f2f2ee'], bottom: ['#25324a'] } },
   { ...base, id: 'firefighter', name: 'Firefighter', behaviour: 'firefighter', faction: 'services', courage: 0.5, hp: 140, armor: 40, cash: [10, 60],
     look: { skin: SKIN, top: ['#c9a227'], bottom: ['#3a3a3a'], hat: ['#c62a22'], hatChance: 1, build: 1.1 } },

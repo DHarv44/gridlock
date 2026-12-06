@@ -89,6 +89,7 @@ export const CHECKS = [
   { script: 'calendar', universe: 'redrock', covers: ['src/shared/{calendar,daylight}.ts', 'src/server/game/systems/weather.ts', 'src/universes/redrock/index.ts'] },
   { script: 'help-swifty', covers: ['src/server/game/systems/{righting,roverChat,roverTalk,unit404,faceTalk,players}.ts'] },
   { script: 'revive', covers: ['src/server/game/systems/{revive,dispatch}.ts', 'src/server/game/ai/medicalScene.ts', 'src/server/fate.ts', 'src/server/game/missions/engine.ts'] },
+  { script: 'medics', weight: 3, covers: ['src/server/game/systems/{revive,dispatch,stationFleet,players}.ts', 'src/server/game/ai/{medicalScene,gurney,tasks,brain,driving}.ts', 'src/server/game/residentPool.ts', 'src/server/game/combat/damage.ts', 'src/shared/packs/defaults.ts'] },
   { script: 'revive-memory', covers: ['src/server/game/systems/{revive,meet}.ts', 'src/server/game/{feelings,kinship,inspection,lifeEvents}.ts', 'src/server/game/ai/medicalScene.ts'] },
   { script: 'revive-memory', universe: 'redrock', covers: ['src/server/game/systems/{revive,meet}.ts', 'src/server/game/feelings.ts', 'src/universes/redrock/chatter.ts'] },
   { script: 'coop', covers: ['src/server/game/missions/**', 'src/server/game/story/**', 'src/server/game/systems/{crews,meet}.ts', 'src/server/rounds.ts', 'src/universes/*/{missions,story}.ts', 'content/story/**'] },

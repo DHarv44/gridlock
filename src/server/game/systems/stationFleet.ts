@@ -66,7 +66,26 @@ export class StationFleet {
 
   dispatch(spec: SquadSpec, key: string, player: number, near: Point, task: (driver: number) => void): Squad | null {
     const type = key === 'medic' || key === 'fire' ? key : 'reserve';
-    if ((type === 'medic' || type === 'fire') && this.staff.units.filter(u => u.kind === type && u.squad).length >= SERVICE_CALLS[type].maxActive) return null;
+    if (type === 'medic' || type === 'fire') {
+      // One on its way home from its last call, crew aboard, turns around for this one: it's out
+      // on the road already, nearer than the station and with no crew to muster.
+      const homeward = this.staff.units.filter(u => u.kind === type && u.returning && u.squad).map(u => ({ u, sq: this.w.squads.get(u.squad!) }))
+        .filter((o): o is { u: Unit; sq: Squad } => !!o.sq && o.sq.members.every(id => { const p = this.w.peds.get(id); return !!p && !p.dead && p.vehicle === o.sq!.vehicle; }))
+        .sort((a, b) => distance(this.w.vehicles.get(a.sq.vehicle)!.body, near) - distance(this.w.vehicles.get(b.sq.vehicle)!.body, near));
+      // (Only if it's nearer than a station with a unit free to go.)
+      const station = Math.min(...this.staff.units.filter(u => u.kind === type && !u.squad).map(u => distance(near, this.stations.get(u.lot)!)));
+      const back = homeward[0] && distance(this.w.vehicles.get(homeward[0].sq.vehicle)!.body, near) < station ? homeward[0] : undefined;
+      if (back) {
+        back.u.returning = false;
+        back.sq.key = key; back.sq.player = player;
+        const v = this.w.vehicles.get(back.sq.vehicle)!;
+        delete v.serviceGoal;
+        task(v.seats[0]);
+        return back.sq;
+      }
+      // Out on calls (not those homeward): no more than the call allows at once.
+      if (this.staff.units.filter(u => u.kind === type && u.squad && !u.returning).length >= SERVICE_CALLS[type].maxActive) return null;
+    }
     const count = Math.min(spec.crew.length, VEHICLES[vehicleIndex(spec.vehicle)].seats);
     if (type === 'reserve') {
       // An on-beat car from the incident's precinct is the first choice for a routine police call.

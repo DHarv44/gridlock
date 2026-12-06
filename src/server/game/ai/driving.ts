@@ -456,10 +456,17 @@ function unstick(w: World, v: Vehicle, d: DriveState, wanted: number, dt: number
     v.ctl.handbrake = false;
     return true;
   }
-  if (wanted > 2 && Math.abs(forwardSpeed(v.body)) < 0.6) d.stuckT += dt; else d.stuckT = 0;
+  // How fast it's really going: pressed into a wall, a body can keep its speed while the wall puts
+  // it back where it was every tick, so the ground it covered counts too.
+  const last = lastAt.get(v), b = v.body;
+  const covered = last && Math.abs(w.time - dt - last.t) < dt / 2 ? Math.hypot(b.x - last.x, b.y - last.y) / dt : Infinity;
+  lastAt.set(v, { x: b.x, y: b.y, t: w.time });
+  if (wanted > 2 && Math.min(Math.abs(forwardSpeed(b)), covered) < 0.6) d.stuckT += dt; else d.stuckT = 0;
   if (d.stuckT > 2.5) { d.stuckT = 0; d.reverseT = 1.3; }
   return false;
 }
+/** Where each driven vehicle was when last checked for being wedged, and when (unstick). */
+const lastAt = new WeakMap<Vehicle, { x: number; y: number; t: number }>();
 
 /** Red: stop. Yellow: stop if you comfortably can (≤ `decel` m/s² to the line: 4, less in the
  *  snow), otherwise go on through. Green (or an unsignaled junction): go. */
