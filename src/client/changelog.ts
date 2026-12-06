@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 465, date: '2026-12-06', title: 'Silent Night', items: [
+    'A new song: "Silent Night" by Hoarfrost, on 89.3 Holiday FM and 98.2 The Spa. It\'s on Snotify and on jukeboxes too.',
+    '89.3 Holiday FM has a new look: its name now shows in an old-fashioned Christmas-card lettering.',
+  ] },
   { id: 464, date: '2026-12-06', title: 'A fresh start for saved games', items: [
     'With the new schools, the Children\'s Home and the Public Works yard, the city is laid out a little differently, so every saved game starts its world over with this update.',
     'Your characters keep their cash, their bank balance, their cars and everything they bought. Their own cars are in storage, ready to call from the phone\'s Cars app.',

@@ -27,8 +27,9 @@ export const RADIO: RadioStation[] = [
   // Anything that doesn't fit anywhere else.
   { id: 'wtf', name: '107.7 WTF', color: '#c86bff', font: 'Rubik Glitch' },
   // Holiday songs, sorted into a folder per holiday (content/radio/holliday/Christmas/). Last, as
-  // the jukebox numbers songs by station order. No studio of its own.
-  { id: 'holliday', name: '89.3 Holiday FM', color: '#2fae5f', font: 'Yellowtail' },
+  // the jukebox numbers songs by station order. No studio of its own. Blackletter, like an old
+  // Christmas card (The Gallows' font, in green).
+  { id: 'holliday', name: '89.3 Holiday FM', color: '#2fae5f', font: 'Pirata One' },
 ];
 
 /** Where they broadcast from. The talk shows share one tower downtown; the two country stations
