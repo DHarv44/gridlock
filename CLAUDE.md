@@ -17,8 +17,8 @@ Server-authoritative Node simulation + three.js browser client. Read `docs/STATU
 
 ## Changelog
 - Every push that changes the game adds one entry at the top of `src/client/changelog.ts` (next
-  `id`, date, a short title, a few plain player-facing lines). The lobby shows players what they
-  haven't seen after the update reloads the game (`src/client/lobby/whatsNew.ts`).
+  `id`, date, a short title, a few plain player-facing lines). The front end's What's new shows players
+  what they haven't seen after the update reloads the game (`src/client/front/screens/whatsNew.ts`).
 
 ## Architecture rules
 - **Universes.** The engine runs one "universe" per process (docs/ENGINE.md). Each is a folder
