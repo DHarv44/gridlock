@@ -44,12 +44,13 @@ export function keepUnit(w: World, x: number, y: number): void {
   u.id = q.id;
 }
 
-/** A player pressed E at a robot on its side: they set it back on its wheels. The unit thanks them
- *  (and their character remembers they helped, if they'd not hurt it first); any other grumbles. */
+/** A player's heaved a robot on its side back onto its wheels (systems/righting.ts). The unit thanks
+ *  them (and their character remembers they helped, if they'd not hurt it first); any other thanks
+ *  them in its mood. */
 export function helpUp(w: World, pl: Player, p: Ped): void {
   p.down = 0;
   clearTipped(p);
-  if (!isUnit(w, p)) { roverSays(w, p, 'righted', pl); return; }
+  if (!isUnit(w, p)) { roverSays(w, p, 'helped', pl); return; }
   recordOf(pl).unit ??= 'helped';
   mutter(w, p, w.rng.pick(p.spec.rover!.awake!.lines.helped), pl);
 }

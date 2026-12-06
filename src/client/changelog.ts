@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Help a Swifty back up', items: [
+    'Walk up to a Swifty robot that\'s been knocked over and press the action button to help it up, even with a weapon out or a car parked next to it.',
+    'You step up to it, crouch, get hold of it and heave it back onto its wheels, and everyone nearby sees it. You can\'t move until it\'s done, and getting hit stops you.',
+    'Once it\'s up it thanks you in its own way and carries on with its delivery. Unit 404 remembers you as before.',
+  ] },
   { id: 370, date: '2026-12-05', title: 'Pistols in one hand until you aim', items: [
     'Pistols, revolvers, compact SMGs and the sawn-off are carried in one hand, with your other arm free at your side. Hold Aim and your other hand comes up onto the grip; let go and it drops back.',
     'Firing without aiming, you shoot one-handed with your arm out. Other players see your grip just as you do, and gang members and police shooting at you hold theirs in both hands.',

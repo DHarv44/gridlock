@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { type BuyKind, EK, type GearView, type InputMsg, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { type BuyKind, EK, type GearView, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -81,6 +81,7 @@ import { downedInReach, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
 import { ThrowAim } from './throwAim';
+import { righting } from './righting';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
 import { PerformancePanel } from '../hud/performancePanel';
@@ -808,6 +809,14 @@ export class Game {
     const inp = this.input;
     if (!this.you || !own) return;
     const c = this.steering.step(inp, this.you, own.angle, STEP, own, this.autoAim);
+    // Helping a robot up: up to it if you're a step off, then still, facing it, as the server has you
+    // (server systems/righting.ts; game/righting.ts).
+    const robot = this.store.all.get(righting.robotOf(this.you.pid) ?? -1);
+    if (robot) {
+      const dx = robot.x - own.x, dy = robot.y - own.y, d = Math.hypot(dx, dy), step = d > LIFT_CLOSE;
+      c.mx = step ? dx / d : 0; c.my = step ? dy / d : 0;
+      c.aim = Math.atan2(dy, dx);
+    }
     this.aimAngle = c.aim;
     // On foot the gas slot carries how far you're aiming a throw, a share of its range (game/throwAim.ts).
     const msg: InputMsg = [
@@ -931,11 +940,13 @@ export class Game {
     this.crosshair.armed = eyeLevel && this.armed.gun;
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
+    // Helping a robot up, your eyes go down with you (game/righting.ts).
+    if (this.view.firstPerson && !sat && this.you) righting.eye(this.stage.camera, this.you.pid);
     this.throwAim.frame(shot || sat ? null : this.you, own, this.viewMode, this.input, this.cam, this.aimAngle, !!up && up.f !== 0);
     // On foot in your eyes, what you hold is in view (render/fpWeapon.ts), the arm drawn back while a
     // throw's held ready.
     this.fpWeapon.windUp = this.throwAim.windUp;
-    this.fpWeapon.update(dt, this.view.firstPerson && !sat && own && !own.vid ? this.fpState(own) : null);
+    this.fpWeapon.update(dt, this.view.firstPerson && !sat && own && !own.vid && righting.body(own.pid) === null ? this.fpState(own) : null);
     // A listing photo's taken before the frame's own lighting and render, which put everything back.
     this.photos.pump();
     const vr = this.cam.viewRect();
@@ -1122,15 +1133,16 @@ export class Game {
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).
     const facing = this.viewMode === 'top' ? own.angle : this.input.fpYaw;
-    // Not with a weapon out (nor to anyone fighting you: game/faceTalk.ts).
-    const chat = spot || you.mode !== Mode.Foot || this.armed.weapon ? null : this.faceTalk.find(own, own.alt + 2.9, facing, this.doorLeaves.facing(own.x, own.y, facing));
+    // Not with a weapon out, though a knocked-over robot can still be helped up (nor anyone fighting
+    // you: game/faceTalk.ts).
+    const chat = spot || you.mode !== Mode.Foot ? null : this.faceTalk.find(own, own.alt + 2.9, facing, this.doorLeaves.facing(own.x, own.y, facing), this.armed.weapon);
     // A seat to take, or get up off (client/game/seats.ts), as the action case weighs them.
     const seat = you.mode !== Mode.Foot ? (this.seats.verb = null) : this.seats.find(own);
     // Build mode, or a thing of yours to pick up (game/build.ts).
     const aim = this.viewMode === 'top' && this.input.mouseActive ? this.cam.screenToWorld(this.input.crosshair().x, this.input.crosshair().y) : null;
     const build = this.builder.prompt(own, aim, this.interiors.openIndex,this.profile.build ?? [], you.mode === Mode.Foot && !spot && !chat && !seat);
     this.downNear = downedInReach(you, own, this.players, this.myId, (p) => this.store.all.get(p.pid) ?? p);
-    const prompt = this.pane.isOpen ? null
+    const prompt = this.pane.isOpen || righting.body(you.pid) !== null ? null // (helping a robot up: game/righting.ts)
       : this.downNear ? revivePrompt(this.downNear, you)
       : this.builder.active ? build
       : this.seats.verb === 'stand' ? chat ?? seat

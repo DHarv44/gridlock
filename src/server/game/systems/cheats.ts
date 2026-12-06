@@ -90,6 +90,18 @@ const COMMANDS: Record<string, Cheat> = {
     setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : 'Usage: weather <clear | cloudy | rain | storm | fog>' },
   stalk: { args: '', about: 'Something loose in the city goes for someone you can see.', run: (w, _pl, me) =>
     forceStalk(w, w.pedPos(me)) ? 'Watch the street.' : 'Nobody in sight it would go for.' },
+  tip: { args: '', about: 'The nearest sidewalk robot, on its side in front of you (for a while).', run: (w, _pl, me) => {
+    let r: Ped | undefined, bd = 250;
+    for (const p of w.peds.values()) {
+      const d = Math.hypot(p.body.x - me.body.x, p.body.y - me.body.y);
+      if (p.spec.rover && !p.dead && !p.vehicle && d < bd) { r = p; bd = d; }
+    }
+    if (!r) return 'No sidewalk robot near.';
+    r.body.x = me.body.x + Math.cos(me.body.angle) * 1.8; r.body.y = me.body.y + Math.sin(me.body.angle) * 1.8;
+    r.body.vx = r.body.vy = 0;
+    r.down = Math.max(r.down, 60);
+    return `${r.npcName ?? r.spec.name} is on its side in front of you.`;
+  } },
   tp: { args: '[place | district | x y]', about: 'Teleport: to your map waypoint, or a place, district or point.', run: (w, pl, me, a) => {
     const goal = target(w, pl, a);
     if (typeof goal === 'string') return goal;

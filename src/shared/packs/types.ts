@@ -315,13 +315,14 @@ export type Behaviour = 'civilian' | 'gang' | 'police' | 'military' | 'medic' | 
 /** A sidewalk robot's character (PedArchetype.rover): `named` of them go by one of `names`, the rest
  *  by `unit` ({n}: a four-digit number). Each is in one of `moods` for good, and says its lines:
  *  `chat` when you talk to it, `pickup` and `drop` at a door when somebody's about, `robbed` when
- *  its lid's broken open, `righted` once it's back on its wheels after being knocked over. Robbed,
+ *  its lid's broken open, `righted` once it's back on its wheels after being knocked over (`helped`
+ *  instead when somebody helped it up, if it has lines for that). Robbed,
  *  it reports you, and the firm texts you as `sender` one of `texts` ({item}: what was taken). */
 export interface RoverPersona {
   names: string[];
   named: number;
   unit: string;
-  moods: { id: string; chat: string[]; pickup: string[]; drop: string[]; robbed: string[]; righted: string[] }[];
+  moods: { id: string; chat: string[]; pickup: string[]; drop: string[]; robbed: string[]; righted: string[]; helped?: string[] }[];
   sender: string;
   texts: string[];
 }

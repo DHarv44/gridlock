@@ -39,8 +39,9 @@ export class FaceTalk {
   }
 
   /** Every HUD tick: who's near enough to talk to (or, a dancer, to make it rain on). Returns the
-   *  prompt, or null. `h`: your head. */
-  find(own: { pid: number; vid: number; x: number; y: number }, h: number, facing: number, door: boolean): string | null {
+   *  prompt, or null. `h`: your head; `armed`: a weapon out, when the only one you'd go to is a robot
+   *  on its side, to help it up. */
+  find(own: { pid: number; vid: number; x: number; y: number }, h: number, facing: number, door: boolean, armed = false): string | null {
     this.h = h;
     this.target = null;
     if (own.vid) return null;
@@ -51,8 +52,9 @@ export class FaceTalk {
       if (e.kind === EK.Veh) { car = Math.min(car, d); continue; }
       if (e.kind !== EK.Ped || e.id === own.pid || d >= bd || e.data[8]) continue;
       const arch = PEDS[e.data[2]];
-      // A robot on its side you can help up; anyone else down, not.
+      // A robot on its side you can help up; anyone else down, not. With a weapon out, only that.
       if (e.data[6] & (PF.dead | PF.player | (arch?.rover ? 0 : PF.down))) continue;
+      if (armed && !(arch?.rover && e.data[6] & PF.down)) continue;
       // Nobody aiming at you or fighting you is up for a chat.
       if (e.data[6] & PF.aim || isFoe(e.id)) continue;
       if (arch?.rain) { best = e; bd = d; continue; }
@@ -62,12 +64,15 @@ export class FaceTalk {
       if (door && !talkerOf(e) && !arch?.serves && !arch?.rover) continue;
       best = e; bd = d;
     }
-    if (!best || car < bd) return null;
+    // A car nearer is what the action gets you into; but not over a robot you're facing on its side
+    // (often knocked over by that car).
+    const tipped = !!best && !!PEDS[best.data[2]]?.rover && !!(best.data[6] & PF.down);
+    if (!best || (car < bd && !tipped)) return null;
     this.target = best;
     const rain = PEDS[best.data[2]]?.rain;
     if (rain) return `Make it rain · $${rain}`;
     if (PEDS[best.data[2]]?.serves) return `Talk · ${PEDS[best.data[2]].name}`;
-    if (PEDS[best.data[2]]?.rover) return `${best.data[6] & PF.down ? 'Help' : 'Talk'} · ${best.npcName ?? PEDS[best.data[2]].name}`;
+    if (PEDS[best.data[2]]?.rover) return `${tipped ? 'Help up' : 'Talk'} · ${best.npcName ?? PEDS[best.data[2]].name}`;
     const who = CALLERS.find((c) => c.id === talkerOf(best));
     const name = who?.name ?? best.npcName?.split(' · ')[0];
     return name ? `Talk · ${name}` : 'Talk';

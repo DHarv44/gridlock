@@ -88,8 +88,10 @@ export class RoverViews {
 
   /** One robot this frame: at ground point (x, z) at height y, facing map angle `a`, rolling at
    *  `speed` (m/s); knocked over (`down`) or wrecked (`dead`); its lid broken open (`open`); woken
-   *  up (`awake`); drawn at all (`shown`). */
-  update(id: number, look: Look, x: number, y: number, z: number, a: number, speed: number, down: boolean, dead: boolean, open: boolean, awake: boolean, shown: boolean, dt: number): void {
+   *  up (`awake`); drawn at all (`shown`); being helped back up, how far (`rise`: 0 on its side, 1
+   *  on its wheels; game/righting.ts). */
+  update(id: number, look: Look, x: number, y: number, z: number, a: number, speed: number, down: boolean, dead: boolean, open: boolean, awake: boolean, shown: boolean, dt: number,
+    rise: number | null = null): void {
     this.t += dt / Math.max(1, this.views.size);
     let v = this.views.get(id);
     const model = robotModel(look.model);
@@ -109,7 +111,8 @@ export class RoverViews {
     v.root.rotation.y = -a;
     // Tipped onto its side (about its own length), resting on that side.
     const want = down || dead ? Math.PI / 2 : 0;
-    v.over += Math.sign(want - v.over) * Math.min(Math.abs(want - v.over), TIP * dt);
+    if (rise !== null && !dead) v.over = (Math.PI / 2) * (1 - rise);
+    else v.over += Math.sign(want - v.over) * Math.min(Math.abs(want - v.over), TIP * dt);
     v.tilt.rotation.x = v.over;
     v.tilt.position.y = Math.sin(v.over) * HALF_W;
     if (v.spin && !down && !dead) roll(v.spin, speed, dt);

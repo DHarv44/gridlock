@@ -176,9 +176,13 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
 
 /** Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10 } as const;
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11 } as const;
 /** Rain: [10, x, y, bills, landing height (cm), from x, from y]: a bundle of bills thrown from
  *  (from x, from y) at a dancer at (x, y), fluttering down to the stage under her. */
+/** Lift: [11, helper ped, robot ped, how long (ms)]: someone heaving a knocked-over robot back onto its
+ *  wheels (server systems/righting.ts; client game/righting.ts). 0 ms: called off, it's left lying.
+ *  Farther from it than LIFT_CLOSE (m), the helper steps up to it first (both ends walk them in). */
+export const LIFT_CLOSE = 1.1;
 export const HIT = { none: 0, flesh: 1, metal: 2, wall: 3 } as const;
 
 export const Mode = { Foot: 0, Driver: 1, Passenger: 2, Dead: 3, Busted: 4 } as const;

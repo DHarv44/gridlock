@@ -32,6 +32,8 @@ import { floatBoat } from './boats';
 import { forgetJet, jetPitch } from './airportView';
 import { HealthBars } from './healthBars';
 import { RoverViews } from './roverView';
+import { righting } from '../game/righting';
+import { liftDone, lifting } from './liftPose';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
@@ -319,6 +321,9 @@ export class WorldView {
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && this.myAim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
       flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null,
       isMe ? this.myAim : !!(flags & PF.sight));
+    // Helping a knocked-over robot up (game/righting.ts).
+    const helping = righting.pose(e.id);
+    if (helping) lifting(v, helping); else liftDone(v);
     pedShadowLod(v, !!own && (x - own.x) ** 2 + (y - own.y) ** 2 > SHADOW_NEAR ** 2);
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
@@ -335,7 +340,7 @@ export class WorldView {
     const flags = e.data[6], g = groundOf(e.x, e.y);
     const seen = atEyeLevel() || (g.x > this.seenRect.x0 && g.x < this.seenRect.x1 && g.y > this.seenRect.y0 && g.y < this.seenRect.y1);
     this.rovers.update(e.id, look, g.x, heightAt(e.x, e.y) + this.stairUnder(e.x, e.y), g.y, e.angle, Math.hypot(e.vx, e.vy),
-      !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.open), !!(flags & PF.awake), seen && this.shows(g.f), dt);
+      !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.open), !!(flags & PF.awake), seen && this.shows(g.f), dt, righting.rise(e.id));
   }
 
   /** A rider (sent with the vehicle id and seat): sits on that bike's saddle, moving with it. People
