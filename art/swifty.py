@@ -7,6 +7,8 @@
                 Two light-up eyes behind a dark visor on the front face, a flag on a whip off the
                 back corner, an orange chevron on the lid pointing the way it rolls.
 
+Also the Swift Pulse smartwatch (swift_pulse.py, model `swift_pulse`).
+
 On the ground, centered on the footprint, +X forward. Moving parts (build.py assemble):
   lid     anim `lid`, pivot on the hinge line (the back edge of the lid's seam)
   eyes    anim `eyes`, the two lenses (material role `lamp`: lit at night)
@@ -18,6 +20,7 @@ import math
 import kit
 import materials as M
 import parts
+import swift_pulse
 
 # The box: half-length, half-width, the seam between box and lid, the top.
 HX, HY = 0.335, 0.255
@@ -140,7 +143,7 @@ def swifty_rover(col):
     return out
 
 
-MODELS = {"swifty_rover": swifty_rover}
+MODELS = {"swifty_rover": swifty_rover, **swift_pulse.MODELS}
 
 
 def build(mid, col):
