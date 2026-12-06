@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 433, date: '2026-12-06', title: 'Deep snow', items: [
+    'Each street shows its own snow: up to six inches of it, with traffic wearing gray wheel paths and slush down the lanes.',
+    'Snow banks up along the curbs, and off the streets it drifts up to three feet, piled against walls, fences and parked cars.',
+    'People and cars sink a little into deep snow. Road paint disappears under it.',
+  ] },
   { id: 432, date: '2026-12-06', title: 'Decals and armor', items: [
     'The tuning garage now does decals: twin stripes, side flames, a checkered band, a lightning bolt and a race number. Everyone sees them on the street.',
     'Snow chains and studded tires now show on the wheels.',
