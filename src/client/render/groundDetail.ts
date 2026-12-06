@@ -40,6 +40,8 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         // How much of a lawn this is: green well over red and blue.
+        // A flower bed, by the time of year (seasonLook.ts).
+        diffuseColor.rgb = seasonBed(diffuseColor.rgb, diffuseColor.a);
         float gdGrass = smoothstep(0.02, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
         // The time of year on the lawns (seasonLook.ts).
         diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb), gdGrass);

@@ -12,6 +12,10 @@ export const CHANGELOG: ChangeEntry[] = [
     'Up on top of something you climbed, jump at the edge to drop back down.',
     'Everyone nearby sees it, in every view. In first person your view dips as you take off and land, and you see your own hands on the top as you climb or vault.',
   ] },
+  { id: 388, date: '2026-12-05', title: 'Flowers through the year', items: [
+    'The flowers in the park planters and the zoo\'s flower beds follow the seasons now. They come up in spring and bloom all summer.',
+    'In the fall they fade to dull browns, and by winter the beds and planters are bare soil, ready for the snow.',
+  ] },
   { id: 387, date: '2026-12-05', title: 'Snow and the seasons', items: [
     'Snow in winter: in Bayhaven the winter rain comes down as snow, and a winter storm is a blizzard. Out west in Redrock snow is very rare.',
     'Snow falls softly, drifting and swirling in the wind. In a blizzard it comes thick and driven sideways, and you can\'t see far.',
