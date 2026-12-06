@@ -164,7 +164,7 @@ export class Room {
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
     this.bails = loadRefunds(save?.bails);
-    w.registry.load(save?.vehicles ?? []);
+    w.registry.load(save?.vehicles ?? settled?.vehicles ?? []);
     // What places are worth: before the housing market, which asks it.
     w.estimates = this.estimates = new Sellestimate(w, save?.estimates);
     this.deals = new SellowDeals(w, () => this.market, save?.deals);
