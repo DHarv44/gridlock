@@ -199,6 +199,20 @@ back on (a dev URL flag such as `?ruralModels` is fine). Generated is the defaul
 2. The livestock auction and the packing plant.
 3. The prison, after Worker D's `feature/prison` reaches staging. D is finishing it with your models
    now, so don't touch that branch.
+4. **The Bayhaven Children's Home** (the user, 2026-12-06: "have the other machines worker add that to
+   it's list of things to build"). This is the city's orphanage, from docs/SANTA.md. Worker A on this
+   computer is choosing its lot and footprint as part of kids (queue 24) and draws it as a plain
+   generic building until yours lands. The lot, size and placement hook get added here when A
+   reports them. Build it with the city builder like every other building:
+   - **Outside:** a tired old brick building, two or three floors. The roof leaks: a tarp and buckets
+     show from above. A "Swiftbox Futures" banner hangs over the door ("Tomorrow's valued family,
+     today!"). A small fenced yard has an old swing set.
+   - **In December:** a Christmas tree made of stacked shipping boxes, in the yard or the window.
+   - **Inside:** use the interior system like the rest of the map. That means a front hall and
+     office, a dining room with long tables, a common room with a TV and worn couches, and bunk
+     dormitories. The kids live, eat and play there.
+   - **Later:** it's the drop target for Nicky Claus's last gift drop in El Gordo de Navidad, so the
+     roof and yard must be clear and visible from the air.
 
 **Handing over.** This is code outside `art/`, so each step goes by pull request into `staging`,
 titled `READY TO MERGE: <branch> <sha>`. Check out the branch first with the create-only push, e.g.

@@ -3,7 +3,7 @@
 // folder is <universe contentDir>/radio/<station id>/ in the project (Bayhaven: content/radio/).
 // Folders are read on each request, so dropping a new song in is enough. One server hosts every
 // universe, so the universe comes with each request (?u= / the path). Each station plays only the
-// commercials in its own folder.
+// commercials in its own folder. Songs may also sit one subfolder down (holliday/Christmas/).
 import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename, extname, join, resolve } from 'node:path';
@@ -51,6 +51,13 @@ export function lengthOf(full: string): number | null {
 /** Commercials (idents, jingles, ads) sit in this subfolder of a station's folder. */
 const ADS = 'commercials';
 
+/** A station's other subfolders, one level down (e.g. holliday/Christmas/): their songs play with
+ *  the ones at the top, named in tracks.json by their path in the station's folder
+ *  ("Christmas/Song.m4a"). A station with none plays just its top-level songs. */
+function songFolders(dir: string): string[] {
+  try { return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== ADS).map((e) => e.name).sort(); } catch { return []; }
+}
+
 /** Tracks in a folder with their lengths; `prefix` is the path the client asks for them by. */
 function listed(dir: string, prefix: string): RadioTrack[] {
   return tracks(dir).flatMap((f) => {
@@ -69,7 +76,7 @@ function names(dir: string): Record<string, { title?: string; artist?: string; a
 export function playlists(u: Radioed): Record<string, StationList> {
   return Object.fromEntries(Object.entries(folders(u)).map(([id, dir]) => {
     const meta = names(dir);
-    const songs = listed(dir, '').map((t) => {
+    const songs = [...listed(dir, ''), ...songFolders(dir).flatMap((sub) => listed(join(dir, sub), `${sub}/`))].map((t) => {
       const m = meta[t.file];
       return { ...t, title: typeof m?.title === 'string' ? m.title : t.file.replace(/\.[^.]+$/, ''), ...(typeof m?.artist === 'string' ? { artist: m.artist } : {}),
         ...(typeof m?.album === 'string' ? { album: m.album } : {}) };
@@ -97,14 +104,17 @@ export function radioRoutes(req: IncomingMessage, res: ServerResponse, url: URL,
     return true;
   }
   if (!path.startsWith('/radio/')) return false;
-  // /radio/<universe>/<station>/<file> or /radio/<universe>/<station>/commercials/<file>
+  // /radio/<universe>/<station>/<file>, /radio/<universe>/<station>/commercials/<file> or
+  // /radio/<universe>/<station>/<song folder>/<file>
   const parts = path.split('/');
   const u = universes.get(parts[2] ?? '');
   // Only the universe's own stations (a station named `constructor` is none).
   const all = u ? folders(u) : {}, id = parts[3] ?? '';
   const station = Object.hasOwn(all, id) ? all[id] : '';
-  const ad = parts.length === 6 && parts[4] === ADS;
-  const dir = station && (ad ? join(station, ADS) : parts.length === 5 ? station : '');
+  // A subfolder only if it is one the station's folder really holds: nothing outside it.
+  const sub = parts.length === 6 ? decodePart(parts[4] ?? '') : '';
+  const inSub = !!station && sub !== '' && sub !== ADS && songFolders(station).includes(sub);
+  const dir = station && (sub === ADS ? join(station, ADS) : inSub ? join(station, sub) : parts.length === 5 ? station : '');
   const file = basename(decodePart(parts[parts.length - 1] ?? ''));
   // Only files the listing would show: no paths outside the station's folders.
   if (!dir || !tracks(dir).includes(file)) { res.writeHead(404).end(); return true; }
