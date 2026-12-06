@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Carolers from the Children\'s Home', items: [
+    'In December, the Bayhaven Children\'s Home Choir sometimes goes caroling in the afternoon. A few kids from the Home and one of the staff walk a quiet neighborhood and sing at the doors.',
+    'They sing only their own songs, the same recordings Holiday FM plays. Everyone nearby hears the same song from them, louder as you get closer.',
+    'Each caroling kid holds a lit candle. Walk up to them on foot, and their next song is "El Gordo".',
+    'If there\'s trouble nearby, the staff member takes the kids straight home. As always, nothing can hurt them.',
+    'A new console cheat, "choir", sends them caroling near you in December.',
+  ] },
   { id: 466, date: '2026-12-06', title: 'Holiday songs in their month', items: [
     'Christmas songs now play only in December of your game\'s calendar, on the radio, on Snotify and on jukeboxes. In any other month, 89.3 Holiday FM is off the dial.',
     'If the month changes while a holiday song is playing, the song finishes first, and then a radio tuned to Holiday FM moves on to the next station.',
