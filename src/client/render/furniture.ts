@@ -39,6 +39,12 @@ function backed(p: Prop, room: Rect, seatH: number, arms: boolean): Part[] {
 
 /** The boxes a piece of furniture is drawn as (in the room's frame: rect over the floor, from `y` up `h`). */
 export function furnitureParts(p: Prop, room: Rect): Part[] {
+  const parts = partsOf(p, room);
+  // A piece drawn standing up off the floor (an upper tier's bars and bunks: world/siteInteriors.ts).
+  return p.on ? parts.map((q) => ({ ...q, y: q.y + p.on! })) : parts;
+}
+
+function partsOf(p: Prop, room: Rect): Part[] {
   const r = p.rect, w = Math.min(r.x1 - r.x0, r.y1 - r.y0);
   switch (p.kind) {
     case 'table': return [{ r, y: p.h - TOP, h: TOP, shade: 1 }, { r: centre(r, Math.max(0.1, w * 0.18)), y: 0, h: p.h - TOP, shade: DARK }];

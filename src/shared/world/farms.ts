@@ -2,12 +2,14 @@
 // plots along its roads) becomes one. Most have a farmyard by the road: the drive in, the farmhouse
 // on its lawn nearest the road, the barn, silo and sheds in a row behind it on the gravel; and
 // fields over the rest of the plot, strips of crops running back from the road. One plot in `bare`
-// is all fields. The buildings are solid (obstacles of kind 'country'), drawn as boxes until their
-// models are in. Laid out after the places (world/city.ts), before the trees, which keep clear of
-// it all. Server and clients both run this: arithmetic only, no randomness.
+// is all fields. The buildings are city buildings (world/city.ts adds them after the lots'), each
+// with its own front toward the road and walk-in use, drawn by generators (render/rural/), not as
+// masses. A FarmBuilding keeps the whole footprint, a farmhouse's porch and all; its Building
+// stops at the house's front wall. Laid out after the places (world/city.ts), before the trees,
+// which keep clear of it all. Server and clients both run this: arithmetic only, no randomness.
 import { type Rect, rectH, rectW } from '../math';
 import { type FarmBuildingSpec, type WildSpec, ZONES } from '../packs';
-import { Dir, type Lot, type Obstacle } from './cityTypes';
+import { type Building, Dir, type Lot } from './cityTypes';
 import { frameOf } from './grounds';
 
 type FarmsSpec = NonNullable<WildSpec['farms']>;
@@ -16,7 +18,7 @@ type FarmsSpec = NonNullable<WildSpec['farms']>;
 export interface Field { rect: Rect; crop: string; rowsX: boolean }
 /** A farm building: its model's id (FarmBuildingSpec), footprint, height and facing (rad: the way
  *  its front looks, toward the road). */
-export interface FarmBuilding { id: string; rect: Rect; h: number; angle: number }
+export interface FarmBuilding { id: string; rect: Rect; h: number; angle: number; building: Building }
 export interface Farm { lot: number; fields: Field[]; yard?: Rect; lawn?: Rect; drive?: Rect; buildings: FarmBuilding[] }
 
 /** Each strip of crop's width (m, along the road) at the least and most, the margin left round the
@@ -28,14 +30,14 @@ const GAP = 6, PAD = 5;
 /** A small hash of a lot's id: picks its crops and whether it has a farmyard. */
 const hash = (n: number) => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
 
-/** Lays out a farm on each farmland plot no place took. Its buildings go into `obstacles`; `clear`
+/** Lays out a farm on each farmland plot no place took (with its buildings' Buildings); `clear`
  *  tells the lot builder where no trees grow. */
-export function layoutFarms(lots: Lot[], obstacles: Obstacle[], clear: (lot: number, r: Rect) => void): Farm[] {
+export function layoutFarms(lots: Lot[], clear: (lot: number, r: Rect) => void): Farm[] {
   const out: Farm[] = [];
   for (const lot of lots) {
     const spec = ZONES[lot.zone].wild?.farms;
     if (!spec || lot.use !== 'wild' || lot.front < 0 || lot.service !== undefined) continue;
-    const farm = layoutFarm(lot, spec, obstacles);
+    const farm = layoutFarm(lot, spec);
     if (!farm) continue;
     out.push(farm);
     for (const r of [...farm.fields.map((x) => x.rect), ...farm.buildings.map((b) => b.rect), farm.yard, farm.lawn, farm.drive]) if (r) clear(lot.id, r);
@@ -43,7 +45,7 @@ export function layoutFarms(lots: Lot[], obstacles: Obstacle[], clear: (lot: num
   return out;
 }
 
-function layoutFarm(lot: Lot, spec: FarmsSpec, obstacles: Obstacle[]): Farm | null {
+function layoutFarm(lot: Lot, spec: FarmsSpec): Farm | null {
   const front = lot.front as Dir, ns = front === Dir.N || front === Dir.S;
   const L = ns ? rectW(lot.rect) : rectH(lot.rect), D = ns ? rectH(lot.rect) : rectW(lot.rect);
   if (L < 40 || D < 40) return null;
@@ -66,8 +68,10 @@ function layoutFarm(lot: Lot, spec: FarmsSpec, obstacles: Obstacle[]): Farm | nu
   const [house, ...rest] = spec.buildings;
   const put = (b: FarmBuildingSpec, u: number, v: number) => {
     const rect = f.at(u, u + b.size[0], v, v + b.size[1]);
-    farm.buildings.push({ id: b.id, rect, h: b.h, angle: f.ang(0, -1) });
-    obstacles.push({ rect, h: b.h, color: b.color, kind: 'country' });
+    // Its Building: the footprint short of a porch, facing the road, its own walk-in use.
+    const body = b.porch ? f.at(u, u + b.size[0], v + b.porch, v + b.size[1]) : rect;
+    const building: Building = { rect: body, h: b.h, wall: b.color, roof: '#5e5853', kind: b.kind, windows: 0, lot: lot.id, gen: b.gen, front, use: b.use };
+    farm.buildings.push({ id: b.id, rect, h: b.h, angle: f.ang(0, -1), building });
   };
   const hu = DRIVE + DRIVE_HALF + PAD, hv = 8;
   put(house, hu, hv);

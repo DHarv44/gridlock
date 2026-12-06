@@ -41,7 +41,7 @@ export function standUp(w: World, p: Ped): void {
   if (!s) return;
   p.sitAt = undefined;
   const i = seatRoomAt(w.city, s.x, s.y);
-  const blocked = (x: number, y: number) => !!i?.props.some(({ kind, rect: r }) => solidProp(kind) && x > r.x0 - CLEAR && x < r.x1 + CLEAR && y > r.y0 - CLEAR && y < r.y1 + CLEAR);
+  const blocked = (x: number, y: number) => !!i?.props.some(({ kind, rect: r, on }) => solidProp(kind, on) && x > r.x0 - CLEAR && x < r.x1 + CLEAR && y > r.y0 - CLEAR && y < r.y1 + CLEAR);
   const fx = s.x + Math.cos(s.angle) * STEP_OUT, fy = s.y + Math.sin(s.angle) * STEP_OUT;
   const out = !blocked(fx, fy) ? { x: fx, y: fy } : { x: s.x - Math.cos(s.angle) * STEP_OUT, y: s.y - Math.sin(s.angle) * STEP_OUT };
   p.body.x = out.x; p.body.y = out.y;

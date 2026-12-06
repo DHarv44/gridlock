@@ -7,7 +7,9 @@
 //   - a double fence around the rest, its front lines meeting the building's sides, with a vehicle gate
 //     through both on the other side from the parking lot, a booth outside it;
 //   - a tower inside each corner;
-//   - out back, the yard's pieces and closed buildings.
+//   - out back, the yard's pieces and its buildings: a block with a generator (WalledSpec.blocks `gen`)
+//     is a city building with its own front and walk-in (`halls`, added after every other building:
+//     world/city.ts), one without a closed box.
 // The fences, gate, towers and yard pieces collide (Obstacles of kind 'walled'); the client draws them
 // from the universe's models (render/walledView.ts). Every building's footprint, height and angle is
 // kept as data (`buildings`, like farms'), however it's drawn. Server and clients both run this:
@@ -45,7 +47,15 @@ export function walledBlock(b: Builder, block: Block, area: Rect, reserve: numbe
   const building: Building = { rect: out.building, h: spec.building.size[2], wall: spec.building.wall, roof: spec.building.roof, kind: 'block', windows: 0, lot: lot.id };
   lot.building = building;
   b.out.buildings.push(building);
-  sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces, buildings: out.buildings });
+  // Its halls: city buildings on the building's lot, their fronts on the site's front, in by their use.
+  const halls: Building[] = [];
+  spec.blocks.forEach((s, k) => {
+    const sb = out.buildings.find((x) => x.rect === out.blockRects[k]);
+    if (!s.gen || !sb) return;
+    sb.building = { rect: sb.rect, h: s.h, wall: s.color, roof: '#6f7275', kind: 'warehouse', windows: 0, lot: lot.id, gen: s.gen, front, use: s.use ?? 'none' };
+    halls.push(sb.building);
+  });
+  sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces, buildings: out.buildings, halls });
   b.later(() => {
     for (const r of out.open) {
       const o = b.addLot(block, r, 'reserve', -1);
@@ -62,12 +72,13 @@ export function walledBlock(b: Builder, block: Block, area: Rect, reserve: numbe
 export interface SitePiece { model: string; x: number; y: number; face: Dir }
 
 /** A building on a walled site, as farms keep theirs (world/farms.ts FarmBuilding): its footprint,
- *  height and the world angle its front faces. The data any way of drawing it starts from (today
- *  the booth and towers are models and the blocks boxes; the city builder can draw them all). */
-export interface SiteBuilding { id: string; rect: Rect; h: number; angle: number }
+ *  height and the world angle its front faces. `gen`: the generator that draws it (client
+ *  render/rural/), else its model; `building`: its city building, if it's one (a hall you walk
+ *  into). */
+export interface SiteBuilding { id: string; rect: Rect; h: number; angle: number; gen?: string; building?: Building }
 
 /** The world angle each Dir (N, E, S, W) faces. */
-const ANGLE = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+export const ANGLE = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
 
 /** A run of fence, end to end, its outside facing `face`. */
 export interface FenceRun { x0: number; y0: number; x1: number; y1: number; face: Dir }
@@ -82,6 +93,8 @@ export interface WalledSite {
   pieces: SitePiece[];
   /** Its buildings: the service's (also in city.buildings), the booth, the towers and the blocks. */
   buildings: SiteBuilding[];
+  /** The blocks that are city buildings (world/city.ts adds them after every other). */
+  halls: Building[];
 }
 
 /** What laying a site out makes: the lots to add (the building's, its parking lot, and the open
@@ -95,6 +108,8 @@ export interface WalledLayout {
   fences: FenceRun[];
   pieces: SitePiece[];
   buildings: SiteBuilding[];
+  /** Each of the spec's blocks' footprints, in order. */
+  blockRects: Rect[];
 }
 
 const FENCE_T = 0.3, FENCE_COLOR = '#8a8f94', STEEL = '#6f7a72';
@@ -109,7 +124,7 @@ export function frontToward(area: Rect, cx: number, cy: number): Dir {
 }
 
 /** The plot's frame: `u` along the front (from its left end, seen from outside), `v` in from it. */
-function frame(area: Rect, f: Dir) {
+export function frame(area: Rect, f: Dir) {
   const across = f === Dir.N || f === Dir.S;
   const L = across ? rectW(area) : rectH(area), D = across ? rectH(area) : rectW(area);
   const pt = (u: number, v: number): [number, number] => {
@@ -139,7 +154,7 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
   const bu0 = (L - bw) / 2, bu1 = bu0 + bw, bv0 = sb, bv1 = sb + bd;
   const fo = bv0 + meet, fi = fo + g;
   if (L < bw + 2 * (spec.parking + 3 * MARGIN) || D < bv1 + 60 || fi > bv1 - 1 || fo < MARGIN * 3) return null;
-  const obstacles: Obstacle[] = [], fences: FenceRun[] = [], pieces: SitePiece[] = [], buildings: SiteBuilding[] = [];
+  const obstacles: Obstacle[] = [], fences: FenceRun[] = [], pieces: SitePiece[] = [], buildings: SiteBuilding[] = [], blockRects: Rect[] = [];
   const solid = (r: Rect, h: number, color = STEEL) => obstacles.push({ rect: r, h, color, kind: 'walled' });
   const piece = (model: string, u: number, v: number, face: Dir) => { const [x, y] = F.pt(u, v); pieces.push({ model, x, y, face }); };
   /** A fence from (u0, v0) to (u1, v1), along u or along v, its outside `face`. */
@@ -176,14 +191,14 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
   piece(spec.gate.booth, boothU, boothV, front);
   const booth = F.rect(boothU - by / 2, boothU + by / 2, boothV - bx / 2, boothV + bx / 2);
   solid(booth, bz, '#b9b2a2');
-  buildings.push({ id: spec.gate.booth, rect: booth, h: bz, angle: ANGLE[front] });
+  buildings.push({ id: spec.gate.booth, rect: booth, h: bz, angle: ANGLE[front], ...(spec.gate.boothGen ? { gen: spec.gate.boothGen } : {}) });
   // A tower inside each corner of the inner fence, facing out the front or the back.
   const t = spec.tower.size, ti = g + t / 2 + 1;
   for (const [u, v, face] of [[ua + ti, fi + t / 2 + 1, front], [ub - ti, fi + t / 2 + 1, front], [ua + ti, vb - ti, F.back], [ub - ti, vb - ti, F.back]] as const) {
     piece(spec.tower.model, u, v, face);
     const r = F.rect(u - t / 2, u + t / 2, v - t / 2, v + t / 2);
     solid(r, spec.tower.h);
-    buildings.push({ id: spec.tower.model, rect: r, h: spec.tower.h, angle: ANGLE[face] });
+    buildings.push({ id: spec.tower.model, rect: r, h: spec.tower.h, angle: ANGLE[face], ...(spec.tower.gen ? { gen: spec.tower.gen } : {}) });
   }
   // Out back: the yard's pieces and the closed buildings, from the middle of the building's back.
   for (const y of spec.yard) {
@@ -196,8 +211,11 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
   for (const b of spec.blocks) {
     const u = mu + b.at[0], v = bv1 + b.at[1];
     const r = F.rect(u - b.size[0] / 2, u + b.size[0] / 2, v - b.size[1] / 2, v + b.size[1] / 2);
-    obstacles.push({ rect: r, h: b.h, color: b.color, kind: 'country' });
-    buildings.push({ id: b.id, rect: r, h: b.h, angle: ANGLE[front] });
+    blockRects.push(r);
+    // A hall with a generator is a building of its own (its Building is made once its lot is known:
+    // walledBlock); one without stands closed.
+    if (!b.gen) obstacles.push({ rect: r, h: b.h, color: b.color, kind: 'country' });
+    buildings.push({ id: b.id, rect: r, h: b.h, angle: ANGLE[front], ...(b.gen ? { gen: b.gen } : {}) });
   }
   // The lots: the building's, the parking lot on the low side, and the open ground around them.
   const lot0 = bu0 - MARGIN, lot1 = bu1 + MARGIN, lotD = bv1 + MARGIN;
@@ -213,6 +231,6 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
   return {
     buildingLot: F.rect(lot0, lot1, 0, lotD), building,
     parking: pu0 < lot0 ? F.rect(pu0, lot0, 0, pv1) : null,
-    open, obstacles, fences, pieces, buildings,
+    open, obstacles, fences, pieces, buildings, blockRects,
   };
 }

@@ -59,6 +59,10 @@ function merged(model: Model): { geo: THREE.BufferGeometry; bulbs: { p: THREE.Ve
   return geo ? { geo, bulbs } : null;
 }
 
+/** Pieces shown in December only, from elsewhere (render/rural/ruralView.ts: the children's home's
+ *  box tree), shown and hidden with the decorations. */
+export const decemberOnly: THREE.Object3D[] = [];
+
 /** Where a building's bulbs are in a set's cloud: the set, and the first and past-the-last point. */
 type Run = [number, number, number];
 
@@ -147,6 +151,7 @@ export class HolidayView {
       this.shown = on;
       this.group.visible = on;
       this.monuments.visible = !(on && this.tree);
+      for (const o of decemberOnly) o.visible = on;
     }
     if (!on) return;
     uGlow.value = 0.25 + lit * 1.5;

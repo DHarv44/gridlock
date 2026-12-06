@@ -964,7 +964,11 @@ export interface ServiceSpec {
   /** No interior of its own yet: the plain building on its lot keeps a walk-in ground floor of this
    *  generic kind, in the slot it had before the place took the lot (world/buildingUse.ts), so the
    *  interiors after it keep their indexes in old saves. */
-  plainInside?: 'home' | 'flats' | 'office' | 'workshop';
+  plainInside?: 'home' | 'flats' | 'office' | 'workshop' | 'orphanage';
+  /** Its building is drawn by this generator (client render/rural/), not as city masses; `yard` m
+   *  taken off the back of it, left as the lot's open yard (world/city.ts). */
+  gen?: string;
+  yard?: number;
   shelves?: ShelfGoods;        // what its shelves hold (default: the layout's)
   robbery?: RobberySpec;        // the counter can be held up
   /** Fills a run of whole blocks (the streets between them closed): `blocks` in a row, or one
@@ -1028,15 +1032,15 @@ export interface WalledSpec {
   fence: { panel: string; post: string; length: number; h: number; inset: number; gap: number; meet: number; span?: [number, number] };
   /** The vehicle gate in both fences, halfway between the building and the side: a leaf model
    *  `width` wide closing each, and a booth outside the outer one beside the drive. */
-  gate: { leaf: string; width: number; booth: string; boothSize: [number, number, number] };
+  gate: { leaf: string; width: number; booth: string; boothSize: [number, number, number]; boothGen?: string };
   /** A tower inside each corner of the inner fence. */
-  tower: { model: string; size: number; h: number };
+  tower: { model: string; size: number; h: number; gen?: string };
   /** Out back: models stood in the yard (`at`: across from the middle, left to right seen from the
    *  front, and back from the building's back; `face`: quarter turns clockwise on the map from
    *  facing the front, so 1 faces left and 3 right), and closed buildings (plain boxes until
    *  they have models). */
   yard: { model: string; size: [number, number]; h: number; at: [number, number]; face?: 0 | 1 | 2 | 3 }[];
-  blocks: { id: string; size: [number, number]; h: number; at: [number, number]; color: string }[];
+  blocks: { id: string; size: [number, number]; h: number; at: [number, number]; color: string; gen?: string; use?: GenUse }[];
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the
@@ -1055,7 +1059,7 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 
   /** A ranch's barn on its grounds (world/barnLayout.ts): the aisle, stalls, tack room, hay loft. */
   | 'barn'
   /** Plain buildings' generated ground floors (world/genericInteriors.ts), not for packs to name. */
-  | 'home' | 'flats' | 'office' | 'workshop'
+  | 'home' | 'flats' | 'office' | 'workshop' | 'stalls' | 'cells' | 'mess' | 'sale' | 'plant' | 'orphanage'
   /** A pack's own hand-made plan (its key in `interiorPlans`). */
   | (string & {});
 
@@ -1330,15 +1334,43 @@ export interface WildSpec {
   farms?: { crops: string[]; bare: number; buildings: FarmBuildingSpec[] };
 }
 
-/** A farm building (WildSpec.farms): its model's id, footprint (m, along the road and back from
- *  it), height and color (drawn as a box of that color until the model's in). */
-export interface FarmBuildingSpec { id: string; size: [number, number]; h: number; color: string }
+/** A farm building (WildSpec.farms): its model's id (art/rural.py, drawn with `?ruralModels`),
+ *  footprint (m, along the road and back from it), height and color. It's a city building
+ *  (world/farms.ts): `gen` names the generator that draws it (render/rural/ruralView.ts: 'farmhouse',
+ *  'barn', 'silo', 'bin', 'shed'), `use` its walk-in ground floor ('home', 'workshop', 'stalls', or
+ *  'none'), `kind` what the city takes it for (census: a house is a home); `porch` m of the
+ *  footprint's front left outside it (a farmhouse's porch). */
+export interface FarmBuildingSpec {
+  id: string; size: [number, number]; h: number; color: string;
+  gen: string; use: GenUse; kind: 'house' | 'warehouse'; porch?: number;
+}
+
+/** What a generated building is inside (world/genericInteriors.ts, siteInteriors.ts): a home, a
+ *  workshop, a barn's stalls, a cellblock's two tiers of cells, a mess hall, a sale barn's ring and
+ *  stands, a packing plant's floor, a children's home; 'none' for no way in. */
+export type GenUse = 'home' | 'workshop' | 'office' | 'stalls' | 'cells' | 'mess' | 'sale' | 'plant' | 'orphanage' | 'none';
+
+/** A place built on a plot kept for it before it has a service of its own (world/reserveSite.ts): its
+ *  buildings, drawn by generators (client render/rural/) and walked into by their `use`; pens of
+ *  pipe panels; models stood about. Laid out from the plot's front (the side nearest the middle of
+ *  the map): `at` is across from the plot's middle along the front (left to right seen from
+ *  outside) and back from the front, to a building's front or a piece's middle. Sizes in meters,
+ *  along the front, then deep. */
+export interface ReserveSiteSpec {
+  buildings: { id: string; gen: string; use: GenUse; kind: 'house' | 'warehouse'; size: [number, number]; h: number; at: [number, number]; color: string }[];
+  /** Blocks of pens: `size` along the front and deep, two rows either side of an alley up the
+   *  middle (deep), each pen `pen` m along; the pen panel and post models (a panel `length` long),
+   *  how high they collide; `shed` the roof model over them, a bay `bay` m along and `across` deep. */
+  pens?: { at: [number, number]; size: [number, number]; pen: number }[];
+  panel?: { model: string; post: string; length: number; h: number; shed?: string; bay?: number };
+  pieces?: { model: string; size: [number, number]; h: number; at: [number, number]; face?: 0 | 1 | 2 | 3 }[];
+}
 
 /** A plot of land kept for a place still to come (a prison, a speedway): the whole blocks whose
  *  middles lie inside `size` (m, west-east and north-south) around `at` (map fractions of the
  *  height, as district seeds), merged into one empty lot with paved roads all around it (Lot
  *  `reserve`; world/roadgen.ts). A service that later goes there takes it by its `id`. */
-export interface ReserveSpec { id: string; name: string; at: [number, number]; size: [number, number] }
+export interface ReserveSpec { id: string; name: string; at: [number, number]; size: [number, number]; site?: ReserveSiteSpec }
 
 /** A radio station: its folder under the universe's `<contentDir>/radio/`, the name players see,
  *  and `font`, the name's typeface (a CSS font family, bundled by client/audio/radioFonts.ts). */

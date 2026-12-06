@@ -21,7 +21,7 @@ import { modelTrees } from './treeModels';
 import { modelContainers } from './containerModels';
 import { docksModel } from './models';
 import { industrialKit } from './industrialKit';
-import { farmView } from './farmView';
+import { ruralView } from './rural/ruralView';
 import { walledView } from './walledView';
 import { HouseModels } from './houseModels';
 import { worksView } from './worksView';
@@ -138,6 +138,8 @@ export class CityMeshes {
     for (let bi = 0; bi < city.buildings.length; bi++) {
       yield;
       const b = city.buildings[bi];
+      // A generated building (a farm's) is drawn by its generator (rural/ruralView.ts), not as masses.
+      if (b.gen) continue;
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       const lot = city.lots[b.lot];
@@ -175,14 +177,15 @@ export class CityMeshes {
     const boxes = modelContainers(scene, city.obstacles.filter((o) => o.kind === 'container'), docksModel('container'));
     // Sheds' roller-door hoods, guard posts and services; compounds' chain-link (industrialKit.ts).
     const fenced = industrialKit(scene, city, masses);
-    // Farm buildings with a model (farmView.ts) aren't boxes.
-    const farmed = farmView(scene, city.farms ?? []);
+    // Generated buildings, and pieces drawn over what collides (rural/ruralView.ts; the models with
+    // ?ruralModels), whose boxes aren't drawn.
+    const generated = ruralView(scene, city, open);
     // City works yards (worksView.ts): their barns, domes and chain-link, once the models are in.
     const depots = worksView(scene, (city.grounds ?? []).flatMap((g) => (g.depot ? [g.depot] : [])));
     // A walled site's fences, gate, towers and yard with their models (walledView.ts) aren't boxes.
     const walled = walledView(scene, city);
     for (const o of city.obstacles) {
-      if (farmed.has(o.rect)) continue;
+      if (generated.has(o.rect)) continue;
       if (o.kind === 'walled' && walled) continue;
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
