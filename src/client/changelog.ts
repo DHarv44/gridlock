@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'A private console', items: [
+    'The console is yours alone now: other players are no longer told when you use a cheat from it, and what it prints only shows on your screen. What a cheat does to the world, like the time of day or the weather, still changes for everyone.',
+    'Cheats dialed on the phone are still announced to everyone, as before.',
+    'Auto-complete at the console works at every step and goes in alphabetical order: after cheat it steps through the cheats, after cheat gun through the weapons, and the same for cars, items, the weather, the month, the time, places to teleport to and more. It steps back the other way too, and a few letters typed first narrow the list.',
+    'cheat guns followed by a weapon\'s name now gives you just that one.',
+  ] },
   { id: 388, date: '2026-12-05', title: 'Flowers through the year', items: [
     'The flowers in the park planters and the zoo\'s flower beds follow the seasons now. They come up in spring and bloom all summer.',
     'In the fall they fade to dull browns, and by winter the beds and planters are bare soil, ready for the snow.',
