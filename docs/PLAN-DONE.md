@@ -220,6 +220,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - (done #447) (the user, 2026-12-06) "roadmap top down mini map should not rotate in the direction that the player
     is moving". In the top-down view the minimap stays north-up, whatever the heading-up setting. That
     setting (sprint 3, "Minimap turns with the player") still applies in the chase and first-person views.
+  - (done #453) (Worker A, 2026-12-06) Trailer homes still draw as boxes in the east country: hook Artist 3's
+    trailer_single and trailer_double models (ruralModel) into the house renderer for the trailer-park
+    lots (feature/east-country placed the farm buildings already).
 
 ### Items
 - (done #338) **Reset a character's progress** (the user's ask, 2026-12-04; the user put it in sprint 2; DECIDED 2026-12-04: owned places in
@@ -324,6 +327,21 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - (done #438, #439, #440) Trailer physics: realistic trucks and trailers, backing up included (SPRINT queue 31).
   - (done #415, #420, #425, #432) The tuning garage: paint finishes, tires, engines, suspension and
     nitrous, decals and armor.
+  - (done #458, PROTOCOL 80) The prison: Coldwater State Prison in the east country (SPRINT queue 10).
+    The jail timeskip and jailbreak (queue 12) stay in PLAN.md.
+
+### Items (moved 2026-12-06, second pass)
+- (done) **A fresh join had a Pistol at 0/0** (tester, 2026-12-04, seen on the camps branch, not caused by
+  it): not reproduced on staging; scripts/starter-kit.ts checks a new character and a new guest join
+  with the pistol loaded (60 rounds).
+- (done #456) **Rejoining hands out the starter kit again** (checked out 2026-12-06: fixes/rejoin-starter-kit, Worker F.
+  Tester, 2026-12-04, pre-existing; confirmed again on
+  the safety-net branch: every join adds 60 pistol rounds, 645 → 705 → 765 → 825, and the save keeps
+  them; equipStart runs on every join (room.ts:370); sprint 2,
+  high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
+  keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
+  profiles or to players with no sidearm. Done: room.ts join gives the kit only when no gear is saved for
+  the character or guest, else arms them from their gear; scripts/starter-kit.ts checks three rejoins.
 
 ### Items (continued)
 - (done #344) **Homeless camps look too organized** (the user's ask, 2026-12-04): the camps under the L read as neat
