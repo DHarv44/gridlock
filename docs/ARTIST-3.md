@@ -203,12 +203,15 @@ back on (a dev URL flag such as `?ruralModels` is fine). Generated is the defaul
    it's list of things to build"). This is the city's orphanage, from docs/SANTA.md. Worker A on this
    computer is choosing its lot and footprint as part of kids (queue 24) and draws it as a plain
    generic building until yours lands.
-   - **Where A put it** (feature/kids-in-city): lot 3118, "Bayhaven Children's Home, Delancey".
-     Residential, district 24.
-   - **The door** faces north at (1613, 1745) on street segment 509.
-   - **Sizes:** a 22 x 22 m lot, a 14 x 14 m building 9.2 m tall, angle 0.
-   - **Neighbors:** 65 m from Delancey General Hospital and 417 m from Harbor View Elementary.
-   - **The hook:** it's a late-placed service with verb `childrens_home`, so no existing ids move.
+   - **Where A put it** (feature/kids-in-city, moved 2026-12-06): lot 2044, "Bayhaven Children's
+     Home, Riverside". Residential, district 23. (It was lot 3118 in Delancey until the kids places
+     moved to the end of the services list.)
+   - **The door** faces north at (1019, 1117).
+   - **Sizes:** a 34.5 x 24.7 m lot, a 29.4 x 19.5 m building 11.6 m tall, axis-aligned.
+   - **Neighbors:** a park 128 m away, a hospital 345 m, Bayside and Harbor View elementaries
+     about 600 m.
+   - **The hook:** it's a service with verb `childrens_home`, in its own list at the very end of
+     the services, so no existing ids move.
      Wait for feature/kids-in-city to reach staging before you build on it.
    Build it with the city builder like every other building:
    - **Outside:** a tired old brick building, two or three floors. The roof leaks: a tarp and buckets
