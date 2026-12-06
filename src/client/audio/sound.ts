@@ -34,10 +34,8 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   throw: { file: 'swing', gain: 0.3, vary: 0.12 },
   slash: { file: 'slash', gain: 0.35, vary: 0.08 },
   boom: { file: 'boom', gain: 1, vary: 0.06 },
-  /** A tire blowing (FX.Blowout): its bang, then the air rushing out (`blowout`). Until the
-   *  recordings are prepared (ASSETS.md), `pop` stands in for the bang: the explosion, short and high. */
-  tire_pop: { file: 'tire_pop', gain: 0.6, vary: 0.06, gap: 0.05 },
-  pop: { file: 'boom', gain: 0.3, vary: 0.08, rate: 2.1, gap: 0.05 },
+  /** A tire blowing (FX.Blowout): its bang, then the air rushing out (`blowout`). */
+  tire_pop: { file: 'tire_pop', gain: 0.4, vary: 0.06, gap: 0.05 },
   tire_hiss: { file: 'tire_hiss', gain: 0.32, vary: 0.1, gap: 0.2 },
   crash: { file: 'crash', gain: 0.4, vary: 0.1, gap: 0.08 },
   /** Street furniture knocked over (game/propHits.ts): the same clank, lighter and a touch higher. */
@@ -314,7 +312,7 @@ export class Sound {
 
   /** A tire blowing at a world position: the bang, then the air rushing out. */
   blowout(x: number, y: number): void {
-    this.play(this.buffers.has(VOICES.tire_pop.file) ? 'tire_pop' : 'pop', x, y);
+    this.play('tire_pop', x, y);
     this.play('tire_hiss', x, y);
   }
 

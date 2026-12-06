@@ -2,14 +2,14 @@
 // cloud under the scene's sun and sky (render/scene.ts) so the smoke has body instead of reading as
 // flat cards. A burnout starts as a thin wisp off the rear tires; the hotter they get (`heat` 0..1
 // toward TYRES_BLOW_S) the faster and thicker it pours, each puff growing, rising and spreading as
-// it ages and drifting off on the breeze, and a long one piles into a cloud that hangs round the car
+// it ages and drifting off on the breeze, and a long one piles into a cloud that hangs around the car
 // and slowly clears once it stops. One pool for every car: when it's busy, cars puff less and the
 // oldest puffs go first.
 import * as THREE from 'three';
 import { groundAt } from '../../shared/world/terrain';
 
 /** The most puffs alive at once, every car together. */
-export const SMOKE_CAP = 900;
+export const SMOKE_CAP = 700;
 
 interface Puff {
   x: number; y: number; z: number;
@@ -71,7 +71,8 @@ const fragment = /* glsl */ `
     if (r > 1.0) discard;
     vec2 nuv = vP * 0.35 + vPuff.z * vec2(7.13, 3.71);
     float n = texture2D(uNoise, nuv).r, n2 = texture2D(uNoise, nuv * 2.3 + 0.5).r;
-    float body = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.55);
+    // (smoothstep's edges must rise: reversed, it's undefined, and some GPUs draw nothing.)
+    float body = 1.0 - smoothstep(0.15, 1.0, r + (n - 0.5) * 0.55);
     float a = body * (0.55 + 0.6 * n2) * vPuff.y;
     if (a < 0.004) discard;
     // A ball's normal under the quad, roughened by the noise.
@@ -79,7 +80,8 @@ const fragment = /* glsl */ `
     vec3 nw = normalize(vRight * p.x + vUp * p.y + vToCam * p.z);
     float sun = max(0.0, dot(nw, uSunDir)) * 0.75 + 0.25 * (0.5 + 0.5 * dot(nw, uSunDir));
     vec3 sky = mix(uGround, uSky, 0.5 + 0.5 * nw.y);
-    vec3 light = sky + uSun * sun * (0.55 + 0.45 * n);
+    // The ball's rim and the noise's hollows a little in its own shadow: depth, not a flat card.
+    vec3 light = sky * (0.65 + 0.35 * p.z) + uSun * sun * (0.4 + 0.8 * n);
     gl_FragColor = vec4(vPuff.x * light, min(1.0, a));
   }`;
 
@@ -129,8 +131,8 @@ export class TireSmoke {
       x: x + rnd(-0.2, 0.2), y: y + rnd(-0.2, 0.2), z: groundAt(x, y) + 0.3,
       vx: dx * throwK + rnd(-0.7, 0.7) * (1 + h), vy: dy * throwK + rnd(-0.7, 0.7) * (1 + h), vz: rnd(0.35, 0.9),
       size, grow: rnd(0.5, 0.8) + h * 1.6, top: size + 1.2 + h * rnd(2.5, 3.8),
-      life: 0, max: 1.3 + 6.5 * h ** 1.3 * rnd(0.75, 1.15),
-      a: 0.14 + 0.32 * h, shade: rnd(0.84, 0.92) - h * 0.24, seed: Math.random(),
+      life: 0, max: 1.3 + 9.5 * h ** 1.3 * rnd(0.75, 1.15),
+      a: 0.2 + 0.3 * h, shade: rnd(0.8, 0.94) - h * 0.26, seed: Math.random(),
     });
   }
 
