@@ -1,32 +1,30 @@
 # WIP: kids in the city and the Children's Home (queue 24, Worker A)
 
-Branch `feature/kids-in-city`, from origin/staging. Spec: docs/SPRINT.md item 24.
+Branch `feature/kids-in-city`, from origin/staging. Spec: docs/SPRINT.md item 24, plus the user's
+crying and grief addition (via the coordinator).
 
-## Goal
-- Census children (under 18) out in the world: walking with their family, at school, playing in yards and parks.
-- The Bayhaven Children's Home, an orphanage with its own lot. Tell Worker B when it lands (the El Gordo mission, item 25).
-- FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls).
-  - Vehicles brush past them, and aim skips them.
-  - They run inside when violence starts nearby.
-
-## Already on staging (art/kids, Artist 2)
-- Archetypes `child`, `child_summer`, `child_school` and `child_home`, at the end of PEDS (bayhaven peds.ts), with `child: true`.
-- The client never draws a child down, hurt or dead (pedMesh.ts).
-- Kids are in no zone pool.
-
-## Status
-- **Paused, 2026-12-06:** the user stopped all builders after their current feature. Nothing is built yet; this branch holds only this handoff. Resume only when told.
-
-## Found so far (for whoever picks it up)
-- Census children exist: under 18, role 'child', profession 'child' ("At school", `arch: 'civilian'` in bayhaven professions.ts; switch it to a kid archetype).
-- `outAlone()` (census.ts) keeps them off the street; `ResidentPool.nearby()` uses it.
-- Orphans: lifeEvents.ts `takeIn()` gives children with no grown-up to kin or a family nearby. The Children's Home would be the fallback there.
-- Families: families.ts (ADULT = 18).
+## Done (pushed)
+- Sounds: kid_cry_a/b/c (loops), kid_scream_a/b, from Freesound CC0, credited in ASSETS.md and
+  THIRD_PARTY_NOTICES.md. Sources in T:\Dev\gridlock-logs\2026-12-06\sfx-src\kids\.
+- The fixed rule (`shared/kids.ts` untouchable), checked at every damage path and target pick:
+  - damagePed, killPed, explode, hitscan (shots go on past), flame, projectiles, fires, burning;
+  - melee sweep, stomp, soft lock; car and trailer contacts (brushed aside, the car doesn't feel it);
+  - the dev knockdown, NPC attack and arrest (brain.ts), and the client aim help, crosshair and hit marker.
+- Places: `school` (3) and `childrens_home` (1) service verbs, late-placed, with map pins.
+  The Home is a census household (kids/kidPlaces.ts careHousehold), seeded with 6 named kids,
+  kept off the housing market. Orphans with no kin go there (lifeEvents.ts takeIn).
+- Kid life (server kids/): school-age kids (5-12) out by day:
+  - out front of the school at recess, back in after;
+  - in front of home and in parks after school, weekends and summer;
+  - with a parent (population.ts brings them along);
+  - the Home's kids out front of it.
+- Reactions (kids/kidMinds.ts):
+  - a kill nearby: crying, run to a parent and hold on till calm, else run inside;
+  - a parent killed: down by the body kicking and screaming (PF.grief, PF.cry);
+  - the body taken away (or 90 s): home to whoever's left, else kin, else the Children's Home.
+- Client: grief pose (render/griefPose.ts), quiet crying loops and a scream (game/kidCries.ts).
+- Check: scripts/kids.ts (29 checks, all pass), in the manifest.
 
 ## Next
-- Map the damage entry points (bullets, melee, vehicles, explosions, fire, falls), targeting (player aim assist, NPC target choice), fear and flee from violence, and how authored places (hospital, prison, zoo) get a lot.
-- Build in this order:
-  1. Invulnerability: one guard on `spec.child` at every damage path. Vehicles brush past, aim skips them.
-  2. Run inside on nearby violence.
-  3. Spawning: with family (follow a parent), in yards, in parks, at school.
-  4. The Children's Home lot and its kids (`child_home`). Then tell Worker B (item 25).
+- Regression checks (medics, npc-walking, npc-life, determinism), the perf guard, merge staging,
+  PROTOCOL one above staging, changelog, READY.

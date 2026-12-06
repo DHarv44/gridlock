@@ -33,6 +33,9 @@ export class KidLife {
   /** Residents out now (a ped each). */
   private out = new Set<Resident>();
   private homes: Home[] = [];
+  /** School-age kids by household, and those living at the children's home (as of the hour). */
+  private byHouse = new Map<number, Resident[]>();
+  private inCare: Resident[] = [];
   private hour = -1;
   /** Deaths already felt (ped ids). */
   private felt = new Set<string>();
@@ -54,9 +57,12 @@ export class KidLife {
     const schools = placesOf(this.w, 'school'), byHouse = new Map<number, Resident[]>();
     for (const r of this.census.residents) if (isKid(r)) (byHouse.get(r.household) ?? byHouse.set(r.household, []).get(r.household)!).push(r);
     this.homes = [];
+    this.byHouse = byHouse;
+    const care = careLot(this.w);
+    this.inCare = [...byHouse].filter(([id]) => this.census.households[id - 1].lot === care).flatMap(([, kids]) => kids);
     for (const [id, kids] of byHouse) {
       const h = this.census.households[id - 1];
-      if (h.gone || h.lot === careLot(this.w)) continue;
+      if (h.gone || h.lot === care) continue;
       const r = this.w.city.lots[h.lot].rect, x = (r.x0 + r.x1) / 2, y = (r.y0 + r.y1) / 2;
       let school = -1, sd = Infinity;
       schools.forEach((s, i) => { const d = dist(s.x, s.y, x, y); if (d < sd) { sd = d; school = i; } });
@@ -107,7 +113,8 @@ export class KidLife {
     this.asked.add(parent.id);
     if (this.asked.size > 4096) this.asked.clear();
     if ((r.age ?? 0) < 18 || hash(parent.id) % 1000 >= ALONG * 1000) return;
-    const kid = this.census.residents.find((o) => o.household === r.household && isKid(o) && !this.out.has(o));
+    this.index();
+    const kid = this.byHouse.get(r.household)?.find((o) => isKid(o) && !this.out.has(o));
     if (!kid || !roomToWalk(w)) return;
     const p = this.bring(kid, parent.body.x - Math.cos(parent.body.angle) * 0.7, parent.body.y - Math.sin(parent.body.angle) * 0.7, parent.body.angle);
     if (!p) return;
@@ -136,7 +143,7 @@ export class KidLife {
     // The children's home's kids, out front of it.
     const care = placesOf(w, 'childrens_home')[0];
     if (care && dist(care.x, care.y, x, y) < RANGE) {
-      this.fill(care, AT_HOME, this.census.residents.filter((r) => isKid(r) && inCare(w, this.census, r)), 5);
+      this.fill(care, AT_HOME, this.inCare, 5);
     }
     // Playing in front of home, a share of families at a time.
     for (const h of this.homes) {

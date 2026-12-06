@@ -151,10 +151,17 @@ export function stepKid(w: World, k: Kid, p: Ped, home: () => number): boolean {
         inside(w, p, home());
         return true;
       }
-      const a = hash(p.id) / 0xffffffff * Math.PI * 2;
-      const x = body.body.x + Math.cos(a) * k.side, y = body.body.y + Math.sin(a) * k.side;
+      // Their side of the body, or (up against a wall or a car: shoved there) the next clear one.
+      const bx = body.body.x, by = body.body.y, from = hash(p.id) / 0xffffffff * Math.PI * 2;
+      let a = from;
+      for (let j = 0; j < 4; j++) {
+        a = from + j * Math.PI / 2;
+        const q = { x: bx + Math.cos(a) * k.side, y: by + Math.sin(a) * k.side };
+        if (!w.statics.resolveCircle(q, 0.25) && !w.statics.raycast(bx, by, q.x, q.y, 0.5)) break;
+      }
+      const x = bx + Math.cos(a) * k.side, y = by + Math.sin(a) * k.side;
       // Run to them; down beside them (or across them) once there.
-      p.grieving = dist(p.body.x, p.body.y, x, y) < 0.6;
+      p.grieving = dist(p.body.x, p.body.y, x, y) < 0.6 || dist(p.body.x, p.body.y, bx, by) < 0.9;
       goTo(p, x, y, a + Math.PI, true, true);
       return true;
     }
