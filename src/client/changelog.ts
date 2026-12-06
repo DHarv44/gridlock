@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 448, date: '2026-12-06', title: 'Fair shuffle on Snotify', items: [
+    'Shuffling all your music now plays a song that\'s on two stations as often as any other, not twice as often.',
+    'All songs now counts each song once.',
+  ] },
   { id: 447, date: '2026-12-06', title: 'North up from above', items: [
     'In the top-down view the radar now keeps north at the top, like the view itself. In the chase and first-person views it still turns with you, unless you\'ve turned that off in Settings.',
   ] },
