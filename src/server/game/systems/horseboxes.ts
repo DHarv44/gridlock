@@ -8,6 +8,7 @@ import type { Player, Vehicle } from '../entities';
 import { removeVehicle, unseatPed } from '../factory';
 import { newVin, type Registration } from '../vehicleRegistry';
 import type { World } from '../world';
+import { laneSpawn } from './spawnPoints';
 
 /** How near the ramp a horse must be to walk up it (m), and slower than this (m/s). */
 const RAMP = 3.5, STILL = 1.5;
@@ -89,6 +90,32 @@ export function unboxHorse(w: World, pl: Player): Vehicle | undefined {
     pl.mount = v.id;
     return v;
   }
+}
+
+/** How far off a horse brought out of storage comes round the corner (m), out of sight. */
+const FETCH: [number, number] = [45, 80];
+
+/** The whistle, with no horse about and none in a trailer within earshot: one of yours kept in
+ *  storage (put away by the city's restart, server/reset.ts, or never out in this room yet,
+ *  systems/carDelivery.ts ensureOwned), or riding in a trailer that's in storage itself, comes round
+ *  a corner out of sight and on to you (systems/mounts.ts), free. `model`: that kind (the phone's
+ *  Cars app picking one). */
+export function storedHorse(w: World, pl: Player, model?: string): Vehicle | undefined {
+  const p = w.peds.get(pl.pid);
+  if (!p) return;
+  const r = [...w.registry.owned('player:' + pl.ownerKey) ?? []].find((x) => x.stored && !x.taken && !x.holder && x.impoundBay === undefined && (!model || x.model === model) &&
+    !!VEHICLES.find((s) => s.id === x.model)?.comesWhenCalled && !(x.boxedIn && liveBox(w, x.boxedIn)));
+  const at = w.pedPos(p);
+  const s = r && laneSpawn(w, at.x, at.y, FETCH[0], FETCH[1], at);
+  if (!r || !s) return;
+  w.registry.clearParking(r);
+  Object.assign(r, { at: { x: s.x, y: s.y }, angle: s.angle });
+  release(r);
+  const v = w.registry.show(r);
+  v.persistent = true;
+  v.owner = pl.id;
+  pl.mount = v.id;
+  return v;
 }
 
 function release(r: Registration): void {

@@ -75,8 +75,12 @@ export const forwardSpeed = (b: Body): number => b.vx * Math.cos(b.angle) + b.vy
 export function rollingYawRate(spec: VehicleSpec, speed: number): number {
   if (spec.minTurnRadius)
     return Math.min(speed / spec.minTurnRadius, (spec.maxLateral ?? 4) / Math.max(speed, 0.5));
-  return spec.turnRate * clamp(speed / 3.5, 0, 1) * (1.25 - 0.75 * clamp(speed / spec.maxSpeed, 0, 1));
+  return spec.turnRate * clamp(speed / 3.5, 0, 1) * (1.25 - 0.75 * ofTop(spec, speed));
 }
+
+/** How near its top speed it's going (0..1); something with none (a trailer left standing, which
+ *  only rolls) is always at it, never 0 / 0. */
+const ofTop = (spec: VehicleSpec, speed: number): number => spec.maxSpeed > 0 ? clamp(speed / spec.maxSpeed, 0, 1) : 1;
 
 /** On-foot movement. Returns true if the ped bumped into static geometry. */
 /** `key`: may open locked doors (everyone but players: world/doors.ts). */
@@ -152,7 +156,7 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   // Gravity along the slope: it labors up a hill and rolls on down one (world/terrain.ts).
   vf -= ROLL * world.gradeAt(b.x, b.y, fx, fy) * dt;
 
-  const speedK = clamp(Math.abs(vf) / spec.maxSpeed, 0, 1);
+  const speedK = ofTop(spec, Math.abs(vf));
   // Oversteer while turning (GTA2 turn_in): the rear lets go a little as you steer at speed.
   const turnIn = spec.turnIn ?? 0.15;
   let grip = spec.grip * (1 - turnIn * Math.abs(steer) * speedK * 1.6);

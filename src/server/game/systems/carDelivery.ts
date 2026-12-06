@@ -1,9 +1,12 @@
 // Having your car brought to you (the call button on foot, or the phone's Cars app): one of your own
-// road vehicles, wherever it's parked or stored, is driven up by a valet to a parking space near you
-// (systems/valet.ts), and you can watch it come on the map. Where no road or space can be found it's
-// just dropped off a little later. Not one someone's in, that's wrecked, burning or being towed, and
-// not while you're wanted.
+// road vehicles (shared/sim/kinds.ts callable: a rig or a team with its wagon too), wherever it's
+// parked or stored, is driven up by a valet to a parking space near you (systems/valet.ts), and you
+// can watch it come on the map. Where no road or space can be found, or for a trailer or wagon left
+// standing (nobody to drive it), it's just dropped off a little later. Not one someone's in, that's
+// wrecked, burning or being towed, and not while you're wanted.
 import { VEHICLES } from '../../../shared/packs';
+import { callable, drivenUp } from '../../../shared/sim/kinds';
+import { callHorse } from './mounts';
 import { removeVehicle, spawnVehicle } from '../factory';
 import type { Player } from '../entities';
 import type { Registration } from '../vehicleRegistry';
@@ -37,6 +40,9 @@ export function ensureOwned(w: World, pl: Player): void {
     if (!spec) continue;
     const n = have.get(spec.id) ?? 0;
     if (n > 0) { have.set(spec.id, n - 1); continue; }
+    // A rig left unhitched is the very one, in two (its cab and its trailer: systems/hitching.ts).
+    const wagon = spec.hitch?.wagon;
+    if (wagon && (have.get(wagon) ?? 0) > 0) { have.set(wagon, have.get(wagon)! - 1); continue; }
     // Registered, then put straight into storage: no car appears anywhere until it's called for.
     const car = spawnVehicle(w, vi, 1, 1, 0, -1, { owner });
     const record = w.registry.get(car);
@@ -50,28 +56,34 @@ export function ensureOwned(w: World, pl: Player): void {
 /** Calls a car: `model` a vehicle type you own (the phone), or your latest one (the button). */
 export function callCar(w: World, pl: Player, model?: number): void {
   const say = (text: string) => w.notify('info', text, pl);
+  // A horse picked in the app comes on its own (systems/mounts.ts).
+  if (model !== undefined && VEHICLES[model]?.comesWhenCalled) { callHorse(w, pl, model); return; }
   if (w.time < (pl.callT ?? 0)) return;
   const p = w.peds.get(pl.pid);
   if (!p || p.dead || p.vehicle) return;
   if ((orders.get(w) ?? []).some((o) => o.pl === pl)) { say('Your car is on its way.'); return; }
   pl.callT = w.time + 1.5;
   const owner = 'player:' + pl.ownerKey;
+  // A rig or a team asked for: it, or its pieces if it was left unhitched (the cab, the trailer).
+  const asked = model === undefined ? undefined : VEHICLES[model];
+  const pieces = asked && [asked.id, asked.hitch?.team, asked.hitch?.wagon];
   const mine = [...w.registry.owned(owner) ?? []].filter((r) => {
     const spec = VEHICLES.find((s) => s.id === r.model);
-    return spec?.movement === 'wheels' && !spec.trailer && r.impoundBay === undefined && (model === undefined || VEHICLES[model]?.id === r.model);
+    return !!spec && callable(spec) && r.impoundBay === undefined && (!pieces || pieces.includes(r.model));
   });
   if (!mine.length) { say(model === undefined ? "You don't own a car to have brought." : "You don't own one of those."); return; }
   if (pl.wanted > 0) { say('Lose the cops first.'); return; }
-  // The one you've had delivered last, or any that can be moved.
-  const last = w.vehicles.get(pl.garageCar)?.vin;
+  // The one you've had delivered last, else any that can be moved, not one standing right here.
+  const pos = w.pedPos(p), last = w.vehicles.get(pl.garageCar)?.vin;
+  const here = (x: Registration) => { const at = w.registry.location(x); return !x.stored && !!w.registry.liveVehicle(x.vin) && Math.hypot(at.x - pos.x, at.y - pos.y) < HERE; };
   const free = mine.filter((r) => canDeliver(w, r));
-  const r = free.find((x) => x.vin === last) ?? free[0];
+  const r = free.find((x) => x.vin === last && !here(x)) ?? free.find((x) => !here(x)) ?? free[0];
   if (!r) { say('Your car is in use, wrecked or being towed.'); return; }
-  const at = w.registry.location(r), pos = w.pedPos(p);
-  const name = VEHICLES.find((s) => s.id === r.model)!.name;
-  if (!r.stored && Math.hypot(at.x - pos.x, at.y - pos.y) < HERE && w.registry.liveVehicle(r.vin)) { say(`Your ${name} is right here.`); return; }
+  const spec = VEHICLES.find((s) => s.id === r.model)!, name = spec.name;
+  if (here(r)) { say(`Your ${name} is right here.`); return; }
   const list = orders.get(w) ?? [];
-  const valet = startValet(w, pl, r, pos) ?? undefined;
+  // A trailer or wagon standing on its own has nobody to drive it: it's just dropped off.
+  const valet = drivenUp(spec) ? startValet(w, pl, r, pos) ?? undefined : undefined;
   list.push({ pl, vin: r.vin, at: w.time + ON_ITS_WAY, valet });
   orders.set(w, list);
   pl.callT = w.time + AGAIN;

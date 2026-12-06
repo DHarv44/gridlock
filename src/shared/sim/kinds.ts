@@ -26,15 +26,17 @@ export interface MovementTraits {
   trunk?: boolean;
   /** Moved by a system of its own (trains, airliners): no physics step, set where it is each tick. */
   scripted?: boolean;
+  /** Brought to its owner when they call for it (the phone's Cars app: server systems/carDelivery.ts). */
+  called?: boolean;
 }
 
 export const MOVEMENTS: Record<Movement, MovementTraits> = {
-  wheels: { skids: true, marksSnow: true, handbrakeTurns: true, trunk: true },
-  bike: { astride: true, marksSnow: true, handbrakeTurns: true },
+  wheels: { skids: true, marksSnow: true, handbrakeTurns: true, trunk: true, called: true },
+  bike: { astride: true, marksSnow: true, handbrakeTurns: true, called: true },
   tracks: { marksSnow: true },
-  rotor: { flies: true },
+  rotor: { flies: true, called: true },
   boat: { floats: true },
-  legs: { legs: true, astride: true },
+  legs: { legs: true, astride: true, called: true },
   rail: { rails: true, scripted: true },
   jet: { flies: true, scripted: true },
 };
@@ -52,3 +54,11 @@ export const floats = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].f
 export const skids = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].skids === true;
 export const marksSnow = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].marksSnow === true;
 export const handbrakeTurns = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].handbrakeTurns === true && !spec.minTurnRadius;
+
+/** Brought to you when you call for it (the phone's Cars app): a car, truck, bike or helicopter, a
+ *  rig or a team with what it pulls, or a trailer or wagon left standing. Not a horse: it comes to
+ *  your whistle (server systems/horseboxes.ts storedHorse). */
+export const callable = (spec: VehicleSpec): boolean => !spec.comesWhenCalled && MOVEMENTS[spec.movement].called === true;
+/** Called for, it's driven up the road (it has a driver's seat and goes, on the ground); else it's
+ *  dropped off in a space near you. */
+export const drivenUp = (spec: VehicleSpec): boolean => spec.seats > 0 && spec.maxSpeed > 0 && !flies(spec);
