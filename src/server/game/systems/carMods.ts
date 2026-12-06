@@ -4,7 +4,7 @@
 // they join (applyMods, from carDelivery.ts ensureOwned).
 import { SERVICES } from '../../../shared/packs';
 import { fitted, has, partById, plain, takes, withPart } from '../../../shared/garage';
-import type { CarMods } from '../../../shared/packs/garageTypes';
+import type { CarMods, CarPart } from '../../../shared/packs/garageTypes';
 import type { Place } from '../../../shared/world/cityTypes';
 import type { Ped, Player, Vehicle } from '../entities';
 import type { World } from '../world';
@@ -15,12 +15,22 @@ export function fitPart(w: World, pl: Player, p: Ped, place: Place, id: string, 
   if (SERVICES[place.spec].verb !== 'respray' || !v || p.seat !== 0) return 'Drive in first.';
   const part = partById(id);
   if (!part || !takes(v.spec, part)) return 'That does not fit this vehicle.';
-  if (fitted(v.spec, v.mods, part.slot) === part) return null;
+  if (fitted(v.spec, v.mods, part.slot) === part) return part.nitro ? refill(w, pl, v, part.nitro, pay) : null;
   const free = has(v.mods, part);
   if (!free && !pay(part.price)) return 'Not enough money.';
   v.mods = withPart(v.mods, part);
   keepMods(w, pl, v);
   w.notify('money', free ? `${part.name} fitted` : `${part.name} fitted · -$${part.price.toLocaleString('en-US')}`, pl);
+  return null;
+}
+
+/** The nitrous kit's already on: its bottle filled up, if it isn't full. */
+function refill(w: World, pl: Player, v: Vehicle, nitro: NonNullable<CarPart['nitro']>, pay: (price: number) => boolean): string | null {
+  if ((v.mods?.nitro ?? 0) >= nitro.seconds - 0.01) return 'The bottle\'s full.';
+  if (!pay(nitro.refill)) return 'Not enough money.';
+  v.mods = { fit: {}, own: [], ...v.mods, nitro: nitro.seconds };
+  keepMods(w, pl, v);
+  w.notify('money', `Nitrous refilled · -$${nitro.refill.toLocaleString('en-US')}`, pl);
   return null;
 }
 

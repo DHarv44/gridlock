@@ -1,6 +1,6 @@
 // Client-side prediction of the local avatar (on foot or driving) with server reconciliation.
 import { type CarMods, PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
-import { tunedSpec } from '../../shared/sim/tuning';
+import { driveSpec } from '../../shared/sim/tuning';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
@@ -95,8 +95,9 @@ export class Predictor {
     c.down = (btn & BTN.down) !== 0;
     const b = this.body;
     if (this.mode === Mode.Driver && this.vtype >= 0) {
-      // Its parts as the server fits them (shared/sim/tuning.ts): tires, engine, suspension.
-      const spec = tunedSpec(VEHICLES[this.vtype], this.mods);
+      // Its parts as the server fits them (shared/sim/tuning.ts): tires, engine, suspension, and
+      // nitrous while the gallop action's held (the bottle as the server last said).
+      const spec = driveSpec(VEHICLES[this.vtype], this.mods, (btn & BTN.sprint) !== 0, throttle);
       stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear, this.snow.at(this.map, b.x, b.y));
       // Other vehicles: the same bump the server gives you (shared/sim/dynamic.ts), against a
       // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).

@@ -23,6 +23,12 @@ export interface CarPart {
   paint?: { metalness: number; roughness: number; clearcoat?: number; pearl?: number };
   /** How it changes the way the car drives (shared/sim/tuning.ts): only on what the garage can tune. */
   tune?: PartTune;
+  /** How it sits (shown to everyone): the body raised (+) or lowered (-) this far (m) over its
+   *  wheels, and its wheels this much bigger (× their size). */
+  stance?: { ride: number; wheels?: number };
+  /** A nitrous kit: a bottle good for `seconds` of boost (held on the gallop action, in a car), the
+   *  pull and top speed it gives (×), refilled at the garage for `refill`. */
+  nitro?: { seconds: number; accel: number; maxSpeed: number; refill: number };
 }
 
 /** A part's effect on the car's spec: multipliers (1, or absent: no change), except `topSpeed`, a cap
@@ -42,5 +48,5 @@ export interface GarageHeading { name: string; slots: ModSlot[]; paint?: boolean
 export interface GarageCatalog { menu: GarageHeading[]; parts: CarPart[] }
 
 /** What's been done to a car: its parts fitted (by slot), the parts it has (bought: free to fit
- *  again), and its paint (a palette index; absent, as it came). */
-export interface CarMods { fit: Partial<Record<ModSlot, string>>; own: string[]; color?: number }
+ *  again), its paint (a palette index; absent, as it came), and the seconds of nitrous left in its bottle. */
+export interface CarMods { fit: Partial<Record<ModSlot, string>>; own: string[]; color?: number; nitro?: number }

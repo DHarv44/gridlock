@@ -34,7 +34,7 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
   { id: 'call', label: 'Call your car / horse',context: 'foot', group: 'On foot', button: 1 },
   { id: 'handbrake', label: 'Handbrake', context: 'car', group: 'Car', button: 0 },
   { id: 'horn', label: 'Horn / siren / music', context: 'car', group: 'Car', button: 10 },
-  { id: 'gallop', label: 'Gallop (on horseback)', context: 'car', group: 'Car', button: 1 },
+  { id: 'gallop', label: 'Gallop (on horseback) / nitrous', context: 'car', group: 'Car', button: 1 },
   { id: 'hitch', label: 'Hitch / unhitch trailer or wagon (stopped)', context: 'car', group: 'Car', button: 2 },
   // In a vehicle it has D-pad down from Scores (game/input.ts).
   { id: 'radioPrev', label: 'Previous radio station', context: 'car', group: 'Car', button: 13 },

@@ -13,7 +13,17 @@ export const partById = (id: string | undefined): CarPart | undefined => (id ? C
 /** Whether a vehicle takes a part (a horse takes none; armor only on what's marked for it; a part
  *  that changes how it drives only on what rolls on tires). */
 export function takes(spec: VehicleSpec, part: CarPart): boolean {
-  return !!materialOf(spec).tuned && (!part.needs || !!spec[part.needs]) && (!part.tune || tunable(spec));
+  return !!materialOf(spec).tuned && (!part.needs || !!spec[part.needs]) && ((!part.tune && !part.nitro && !part.stance) || tunable(spec));
+}
+
+/** The nitrous kit fitted (its bottle), if any. */
+export const nitroOf = (spec: VehicleSpec, mods: CarMods | undefined) => fitted(spec, mods, 'nitrous')?.nitro;
+
+/** How far its body sits raised (+) or lowered (-) and how big its wheels are, from its suspension and lift. */
+export function stanceOf(parts: Partial<Record<ModSlot, CarPart>>): { ride: number; wheels: number } {
+  let ride = 0, wheels = 1;
+  for (const p of Object.values(parts)) if (p?.stance) { ride += p.stance.ride; wheels *= p.stance.wheels ?? 1; }
+  return { ride, wheels };
 }
 
 /** The parts a vehicle takes in a slot, in the pack's order (stock first where it is). */
@@ -42,14 +52,15 @@ export function withPart(mods: CarMods | undefined, part: CarPart): CarMods {
   const fit = { ...mods?.fit };
   if (part.stock) delete fit[part.slot]; else fit[part.slot] = part.id;
   const own = mods?.own.includes(part.id) || part.stock ? [...(mods?.own ?? [])] : [...(mods?.own ?? []), part.id];
-  return { ...mods, fit, own };
+  // A nitrous kit comes with its bottle full.
+  return { ...mods, fit, own, ...(part.nitro && !has(mods, part) ? { nitro: part.nitro.seconds } : {}) };
 }
 
 /** Nothing done to it at all. */
 export const plain = (m: CarMods | undefined): boolean => !m || (!Object.keys(m.fit).length && !m.own.length && m.color === undefined);
 
 /** The slots that show on a car (everyone sees them), in the order they're packed into its look. */
-export const LOOK_SLOTS: ModSlot[] = ['finish', 'decal', 'lift', 'armor', 'tires'];
+export const LOOK_SLOTS: ModSlot[] = ['finish', 'decal', 'lift', 'armor', 'tires', 'suspension'];
 
 /** A car's look as one number for its snapshot row: each showing slot's fitted part, its place
  *  among that slot's parts + 1 (0: stock, or nothing). */
@@ -80,7 +91,7 @@ export function lookOf(code: number): Partial<Record<ModSlot, CarPart>> {
 /** Saved mods made safe: known parts in their own slots, a real palette color. */
 export function cleanMods(raw: unknown): CarMods | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as { fit?: unknown; own?: unknown; color?: unknown };
+  const r = raw as { fit?: unknown; own?: unknown; color?: unknown; nitro?: unknown };
   const fit: CarMods['fit'] = {};
   for (const [slot, id] of Object.entries(r.fit && typeof r.fit === 'object' ? r.fit : {})) {
     const part = partById(String(id));
@@ -89,7 +100,9 @@ export function cleanMods(raw: unknown): CarMods | undefined {
   const own = [...new Set((Array.isArray(r.own) ? r.own : []).map(String))].filter((id) => { const p = partById(id); return !!p && !p.stock; });
   for (const id of Object.values(fit)) if (!own.includes(id!)) own.push(id!);
   const color = Number(r.color);
-  const m: CarMods = { fit, own, ...(Number.isInteger(color) && color >= 0 && color < PALETTE.length ? { color } : {}) };
+  const nitro = Number(r.nitro), bottle = Math.max(0, ...own.map((id) => partById(id)?.nitro?.seconds ?? 0));
+  const m: CarMods = { fit, own, ...(Number.isInteger(color) && color >= 0 && color < PALETTE.length ? { color } : {}),
+    ...(bottle && Number.isFinite(nitro) ? { nitro: Math.max(0, Math.min(bottle, nitro)) } : {}) };
   return plain(m) ? undefined : m;
 }
 
