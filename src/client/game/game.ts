@@ -1066,9 +1066,10 @@ export class Game {
     }
     this.throwAim.frame(shot || sat ? null : this.you, own, this.viewMode, this.input, this.cam, this.aimAngle, !!up && up.f !== 0);
     // On foot in your eyes, what you hold is in view (render/fpWeapon.ts), the arm drawn back while a
-    // throw's held ready.
+    // throw's held ready; in a vehicle, the same while you lean out or put your arm out to shoot.
     this.fpWeapon.windUp = this.throwAim.windUp;
-    this.fpWeapon.update(dt, this.view.firstPerson && !sat && own && !own.vid && righting.body(own.pid) === null ? this.fpState(own) : null);
+    const fpHands = own && (!own.vid || this.view.leaning(own.pid));
+    this.fpWeapon.update(dt, this.view.firstPerson && !sat && fpHands && righting.body(own.pid) === null ? this.fpState(own) : null);
     // A listing photo's taken before the frame's own lighting and render, which put everything back.
     this.photos.pump();
     const vr = this.cam.viewRect();

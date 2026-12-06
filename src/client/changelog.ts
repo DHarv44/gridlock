@@ -5,6 +5,32 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 457, date: '2026-12-06', title: 'Pick your starting month', items: [
+    'Starting a new game, you can now choose the month it begins in, under Starting month. Leave it be and games start in October as before.',
+    'The season is right from the first minute: the daylight, the weather and, in a winter month, snow already on the ground.',
+  ] },
+  { id: 456, date: '2026-12-06', title: 'No free ammo for rejoining', items: [
+    'Your starting pistol and its 60 rounds come once, with a new character. Rejoining a game no longer hands out another pistol or more ammo.',
+    'Whatever you had when you left is what you have when you come back: rounds you fired stay fired, a gun you stashed stays in the stash and one you sold stays sold.',
+  ] },
+  { id: 455, date: '2026-12-06', title: 'Holiday FM', items: [
+    'A new station is on the air: 89.3 Holiday FM, playing holiday songs. It comes last when you flip through the stations in a car.',
+    'Its first song is "We\'re Not Leaving" by the Bayhaven Children\'s Home Choir. You can find it on Snotify and on jukeboxes too.',
+  ] },
+  { id: 454, date: '2026-12-06', title: 'First person at the wheel', items: [
+    'Driving in first person now works like first person on foot: none of your own head or body gets in the way, and your field of view setting applies in vehicles too.',
+    'Shooting from a vehicle in first person, you now see your gun in your hands, just like on foot. Everyone else still sees you lean or reach out of the window.',
+  ] },
+  { id: 453, date: '2026-12-06', title: 'Trailer homes', items: [
+    'The trailer parks out east, Pine Acres and Shady Rest, now have real trailer homes instead of plain boxes: single-wides and double-wides with skirting, steps, decks and porches, some with a satellite dish, and a few rough ones up on cinder blocks under a tarp.',
+    'Like every other house, they get snow on their roofs in winter and lights in their windows at night.',
+  ] },
+  { id: 452, date: '2026-12-06', title: 'Slippery when wet', items: [
+    'Rain now makes the roads a little slippery, and you\'ll feel it: you take longer to stop and the back steps out sooner. It stays that way for a few hours after the rain stops, until the roads dry.',
+    'Snowy streets are a notch more slippery than before. The slush tracks in the driving lanes still grip better than fresh snow.',
+    'The handbrake is dialed back: a handbrake turn swings the car around less violently, and it slides further on a wet road and further still in snow.',
+    'Busy roads handle the weather better than quiet ones. Main roads and streets with plenty of traffic hold less snow and stay grippier in rain and snow. Residential streets and back alleys get the worst of it.',
+  ] },
   { id: 451, date: '2026-12-06', title: 'Ambulances find you', items: [
     'An ambulance no longer turns off a riverside street into a block and gets stuck there.',
     'Someone down on a sidewalk behind a hedge gets an ambulance stopping right beside them, not one racing past.',
