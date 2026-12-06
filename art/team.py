@@ -6,12 +6,28 @@
   shafts  one horse between a buggy's shafts, its traces to the singletree on their crossbar.
 `horse` is a horse style (horse.py) and `horse_size` its [length, width, height] in meters; `x` puts
 the horses forward of the model's center, `spread` is each horse's distance off the center line.
+`bells: true` hangs a strap of sleigh bells down each horse's flanks (Bayhaven's sleigh teams, whose
+sleighs are sleigh.py).
 The hitch (where the wagon's front edge is) comes from the game's trailer spec. Each horse's legs are
 moving parts (leg_fl...) kept apart per horse."""
 import horse
 import kit
 import materials as M
 import tack
+
+
+def bells(h, col):
+    """Sleigh bells (`bells: true`): a leather strap along each flank from the shoulder to the
+    back pad, a row of brass bells riveted down it."""
+    out = []
+    xs = tack._xs(h, 0.3, -0.2, 9)
+    r = 0.026 * h.su
+    for sd in (1, -1):
+        out.append(kit.tube("bell_strap", [h.on_barrel(x, sd * 1.22, 0.012) for x in xs], 0.024, col, M.get("leather_black"), n=4))
+        for x in xs:
+            out.append(kit.lathe("bell", [(-r, 0.0), (-0.45 * r, 0.9 * r), (0.45 * r, 0.9 * r), (r, 0.0)], col, M.get("brass"), n=5,
+                                 axis='Y', at=h.on_barrel(x, sd * 1.22, 0.012 + r)))
+    return out
 
 
 def build(vid, st, dims, col):
@@ -35,6 +51,8 @@ def build(vid, st, dims, col):
             ends = [(xd + 0.04, sd * spread + 0.3, zt), (xd + 0.04, sd * spread - 0.3, zt)] if pole else None
             out += tack.harness(h, hs.get("harness", {}), ends)
             out += tack.bridle(h, dict(hs.get("bridle", {}), blinkers=True), reins="driven", to=reins_to)
+            if st.get("bells"):
+                out += bells(h, col)
             if pole:  # the strap from the collar's foot down to the neck yoke
                 cb = tack.collar_bottom(h, hs.get("harness", {}))
                 out.append(kit.tube("yoke_strap", [cb, (cb[0] + 0.05, sd * (spread - 0.12), 0.97)], 0.014, col, M.get("leather_black"), n=4))
@@ -54,6 +72,8 @@ def build(vid, st, dims, col):
         xs = -hitch + 0.08
         out += tack.harness(h, hs.get("harness", {}), [(xs + 0.03, 0.3, 0.74), (xs + 0.03, -0.3, 0.74)])
         out += tack.bridle(h, dict(hs.get("bridle", {}), blinkers=True), reins="driven", to=reins_to)
+        if st.get("bells"):
+            out += bells(h, col)
         xt = hx + 0.55 * hdims["length"] / hs["ref"][0]
         sm = M.get(st.get("shafts", "lacquer"))
         for sd in (1, -1):
