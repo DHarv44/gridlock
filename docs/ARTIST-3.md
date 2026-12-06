@@ -204,16 +204,12 @@ back on (a dev URL flag such as `?ruralModels` is fine). Generated is the defaul
    it's list of things to build"). This is the city's orphanage, from docs/SANTA.md. Worker A on this
    computer chose its lot and footprint as part of kids (queue 24), built and READY on
    feature/kids-in-city. It draws as a plain generic building until yours lands.
-   - **Where it is: the lot is to be confirmed after the merge.** Kids is in the integrator's batch
-     with snow plows, which may move it. The last known spot (feature/kids-in-city) was lot 2044,
-     "Bayhaven Children's Home, Riverside", residential, district 23, its door facing north at
-     (1019, 1117). (Before that it was lot 3118 in Delancey.) The confirmed lot goes on this page
-     once the batch is on staging. Don't build to these numbers until then.
-   - **Sizes (last known):** a 34.5 x 24.7 m lot, a 29.4 x 19.5 m building 11.6 m tall, axis-aligned.
-   - **Neighbors (last known):** a park 128 m away, a hospital 345 m, Bayside and Harbor View
-     elementaries about 600 m.
-   - **The hook:** it's a service with verb `childrens_home`.
-     Wait for feature/kids-in-city to reach staging before you build on it.
+   - **Where it is (confirmed, on staging fb3fdeb2, #460):** lot 590, block 83, Brickfield,
+     "Bayhaven Children's Home". The door pad is at (488.7, 403.1), angle 1.6. (It was lot 2044 in
+     Riverside and lot 3118 in Delancey on the branch, before snow plows merged.)
+   - **Sizes:** a 26.4 x 19.9 m lot (x 475.4-501.9, y 408.7-428.6), a 22 x 15.6 m building about
+     10 m tall.
+   - **The hook:** it's a service with verb `childrens_home`. It's on staging now; build on it.
    - **The choir** (queue 49): the Home's kids go caroling in December with candles, and lead the
      player to the El Gordo mission later (docs/SANTA.md). Nothing for you to model yet beyond the
      Home itself.
@@ -402,8 +398,7 @@ Bounds are curb to curb, in the current build:
 
 - **2026-12-06, late, status:** you're working again: the vehicle interiors overhaul first
   (feature/vehicle-interiors), then the building conversion (feature/rural-buildings), then the
-  Children's Home, whose lot is to be confirmed after the integrator's batch (kids and snow plows)
-  merges. Received on staging and main: your prison buildings (art/prison-buildings) and the
+  Children's Home, on lot 590 in Brickfield (confirmed once kids and snow plows merged, #460/#461). Received on staging and main: your prison buildings (art/prison-buildings) and the
   livestock auction (art/livestock-auction). The prison landed as #458 and your trailer homes are
   hooked into the trailer parks (#453): nothing more to do on either. Main and staging are at
   534c61a7 (#459).

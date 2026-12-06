@@ -63,11 +63,11 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 
 | Who | Now, and what waits for the user's word |
 |---|---|
-| Worker A | Next: the caroling choir (49) on feature/kids-choir, once the integrator's batch lands (it needs kids). Done: kids + Children's Home (24, in the batch), street crowds (#449), medics fix (#451). Waiting: corn and scarecrow (23), bay doors (33), fireworks (22; the sound download needs the user's OK), rural traffic (40) |
-| Worker B | Stopped. Done: snow plows (5, in the batch). Waiting: snow that stays (16), snowmen in yards (17) and igloos in camps (21) (models on staging, not placed yet), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14), ambulances and fire engines on the map (48); then Nicky Claus (20), El Gordo (25) |
-| Worker C | Holiday songs only in the game's December, Holiday FM hidden in other months (45, feature/holiday-months), then stop. Done: driver's arm and 95° arc (#446), north-up minimap (#447), Snotify shuffle dedupe (#448), first person at the wheel (#454). Waiting: Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
-| Worker D | Stopped. Done: Coldwater State Prison (#458). Waiting: jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
-| Worker E | Stopped. Done: weather grip, wet roads, handbrake, busy vs back roads (28, #452); new games start in the real month, day 1 (46, in the batch). Waiting: bridges like other roads (30) |
+| Worker A | NOW: the caroling choir (49) on feature/kids-choir. Done: kids + Children's Home (24, #460), street crowds (#449), medics fix (#451). Waiting: corn and scarecrow (23), bay doors (33), fireworks (22; the sound download needs the user's OK), rural traffic (40) |
+| Worker B | NOW (the user: "finish any snow plow work"): close the gaps in snow plows on fixes/snow-plows-finish, then stop. Done: snow plows (5, #461). Waiting: snow that stays (16), snowmen in yards (17) and igloos in camps (21) (models on staging, not placed yet), snowballs (18), sleighs (19), ambulances and fire engines on the map (48); then Nicky Claus (20), El Gordo (25) |
+| Worker C | NOW (the user: "finish skating rinks"): skating rinks (14) on feature/ice-rink, using the art/rink kit, then stop. Done: holiday songs only in their month (45, #466), driver's arm and 95° arc (#446), north-up minimap (#447), Snotify shuffle dedupe (#448), first person at the wheel (#454). Waiting: Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
+| Worker D | NOW (the user: "finish snowmobiles"): snowmobiles (11) on feature/snowmobiles, using the Northfang model, then stop. Done: Coldwater State Prison (#458). Waiting: jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
+| Worker E | NOW: the speedway on feature/speedway, in slices, design in docs/SPEEDWAY.md (the user, 2026-12-06: "Go with E, I won't check it's design", so E makes the design calls). Done: weather grip, wet roads, handbrake, busy vs back roads (28, #452); new games start in the real month, day 1 (46, #463); parallel checks (fixes/parallel-checks, merging). Waiting: bridges like other roads (30) |
 | Worker F (other computer) | Active (team 2). Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450), rejoin starter kit (#456), starting month (#457) |
 | Artist | Idle. Snowmen and igloo models on staging (art/snowmen, art/igloos) |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
@@ -80,20 +80,16 @@ Integrator 2, once Coordinator 2 confirms the user has tested them. The Integrat
 
 ### Waiting to merge
 
-The integrator's batch, tested together, not on staging yet:
-- Kids in the city (24, feature/kids-in-city, Worker A): census kids, the Bayhaven Children's Home,
-  three schools, and grief and crying reactions. PROTOCOL 81. The Home's lot is to be confirmed after
-  the merge, since snow plows may move it (last known: lot 2044, Riverside).
-- Snow plows (5, feature/snow-plows, Worker B): road crews, plows and sweepers, shown on the maps.
-- A SAVE_VERSION bump (from 17): old worlds are wiped; characters and bought gear carry over.
-- "Merry Christmas, Mister Devil" by the Bayhaven Children's Home Choir on Holiday FM.
-- New games start in the real-world month, on the 1st (46, fixes/start-real-month, Worker E).
+- Parallel checks (fixes/parallel-checks f8ac0b3d, Worker E): test-all runs 8 checks at once; 89/89 in 3.9 min.
 
-Right after the batch: "Silent Night" by Hoarfrost on Holiday FM and The Spa, and Holiday FM's logo
-font switched to Pirata One (the Mountains of Christmas font download is dropped).
+Merged to staging fb3fdeb2 (main follows on GREEN): #460 kids (Children's Home on lot 590,
+Brickfield; schools on lots 187, 3281 and 2423), #461 snow plows (yard on lot 687, Ironworks), #462
+Merry Christmas, Mister Devil, #463 new games start this month, #464 SAVE_VERSION 18 (worlds start
+over; characters keep everything), #465 Silent Night (Hoarfrost) and Holiday FM in Pirata One, #466
+holiday songs only in their month. PROTOCOL 81.
 
-Next ids after the batch: the integrator assigns them at merge (staging is at changelog #459,
-PROTOCOL 80, SAVE_VERSION 17).
+Testing (the user, 2026-12-06): the integrator runs only tsc, the build and the checks a merge
+touches, then pushes staging. GitHub's matrix run is the full sweep and the gate for main.
 
 ### Branches
 
