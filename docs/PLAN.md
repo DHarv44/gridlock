@@ -920,18 +920,18 @@ item reports before-and-after numbers measured the same way. The tester checks n
       turn rate and scrub retuned); the wheel-lift rig needs retuning to the new handbrake.
       Now its own backlog item, "Heavy tow maneuvering since the handbrake change" (end of this
       section); the check's test-setup fixes are on fixes/towing-checks.
-    - scripts/npc-tow.ts (CI: `strictEqual` expects 'parking:1552', a hard-coded place) and
-      :1195: in the blocked-exit case the flatbed sits "waiting for signal"
-      about 90 s near the wedged junction while hauling, and misses the 180 s delivery.
-    - scripts/tow-yards.ts:232: a returning flatbed waits forever behind an occupied bus stopped
-      in the middle of a junction. It needs to back off and reroute.
+    - scripts/tow-yards.ts:232 (the user, 2026-12-06: backlog, like heavy-tow): a returning wrecker
+      waits forever behind an occupied bus stopped in the middle of a junction. Every exit fails
+      exitClear, so divertFlatbed (ai/driving.ts) has nowhere to go. It needs to turn back and
+      reroute around the held junction (the route planner only counts 'head-on standoff' drivers).
+      (npc-tow is fixed and back in every run: fixes/towing-checks.)
     - scripts/service-shifts.ts:138: an outgoing recovery operator doesn't reach their next
       place in ten minutes. This is new on staging (it passed in changelog 276).
     - scripts/placing.ts (never in `npm test`): "a pot down (You can only put things down in a room of yours.)".
       Suspects: server/reset.ts settle clearing owners, owned places in Profile.places, the room.ts merge.
-    - The tow scripts still hard-code places in some scenarios (heavy-tow's recorded curb and
-      junction scenes, npc-tow, tow-yards). The next layout change will break them again unless
-      they find their places by shape.
+    - The tow scripts still hard-code places in some scenarios (heavy-tow's junction scenes,
+      tow-yards). The next layout change will break them again unless they find their places by
+      shape (heavy-tow's curb scenes now slide with the recorded curb space).
   - (done #328) Front-menu once-over, not started: no truncated labels on any front screen (the view rows
     in shared/roomSettings.ts), the selected character posed beside every front menu, a visible
     "‹ Back" row on every submenu that also works with a gamepad, and a per-character games list.
