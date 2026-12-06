@@ -81,12 +81,13 @@ import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
-import { downedInReach, revivePrompt } from '../hud/revivePrompt';
+import { downedInReach, type Patient, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
 import { drawShot, routeFx } from './fxRouter';
 import { ShotLag } from './shotLag';
 import { ThrowAim } from './throwAim';
 import { righting } from './righting';
+import { eyeDip, moves } from './moves';
 import { FreeAim } from './freeAim';
 import { Inspect } from './inspect';
 import { OwnRecoil } from './ownRecoil';
@@ -156,6 +157,8 @@ const ORDER_COLOR = '#39e07a';
 const CROW_M = 150;
 /** The keys the open phone takes on foot, game keys or not (hud/phone.ts onKey). */
 const PHONE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Backspace']);
+/** The buttons that still work with the city map open; the rest are the game's, and wait. */
+const OVER_MAP = new Set(['map', 'menu', 'inventory', 'chat', 'lookEnd', 'scoreOn', 'scoreOff', 'songPrev', 'songNext']);
 
 export class Game {
   private map: CityMap;
@@ -253,7 +256,7 @@ export class Game {
   private you: YouState | null = null;
   private players: PlayerInfo[] = [];
   /** A downed player you're standing over: the action key held gets them up (hud/revivePrompt.ts). */
-  private downNear: PlayerInfo | null = null;
+  private downNear: Patient | null = null;
   private owners = new Map<number, string>();
   private profile: Profile = { garage: [], owned: [] };
   /** Your inventory as the server last sent it (server game/items), and its screen (hud/inventory). */
@@ -362,6 +365,7 @@ export class Game {
     // On foot the open phone takes the arrows, Enter and Backspace (to move, choose and go back) even
     // where they're the game's keys; in a vehicle they stay the game's. The mouse is let go for it.
     this.phone.gameKey = (code) => (this.input.inVehicle || !PHONE_KEYS.has(code)) && this.input.bindings.actionsFor(code).length > 0;
+    // (The city map lets the mouse go too, in a vehicle or not: below, once it's made.)
     this.input.wantsCursor = () => this.phone.isOpen && !this.input.inVehicle;
     // The wheel zooms the chase view and the top view (game/cameraZoom.ts), but while the phone's
     // open it scrolls that.
@@ -432,6 +436,11 @@ export class Game {
       else this.bigMap.nav(c);
     };
     this.bigMap = new BigMap(this.hud.bigmap, this.hud.bigmapCanvas, this.map);
+    // The city map open: the mouse is let go and shows, to drag, zoom and click the map, and the
+    // game's controls stop (you stand, a car rolls on with no gas) until it closes.
+    const phoneCursor = this.input.wantsCursor;
+    this.input.wantsCursor = () => this.bigMap.isOpen || phoneCursor();
+    this.input.paused = () => this.bigMap.isOpen;
     this.waypoint = new Waypoint(city);
     this.jobRoute = new JobRoute(city);
     // Your waypoint goes to the server too: whoever rides with you sees it, in your color.
@@ -590,6 +599,8 @@ export class Game {
   }
 
   private ui(a: string): void {
+    // The city map open: only what works over it (closing it, the menu, the bag, chat, the scores).
+    if (this.bigMap.isOpen && !OVER_MAP.has(a)) return;
     switch (a) {
       case 'action':
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
@@ -626,7 +637,12 @@ export class Game {
       case 'chat': this.openChat(false); break;
       case 'map': {
         const o = this.ownState(1);
-        if (this.bigMap.isOpen) this.bigMap.close(); else this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);
+        if (this.bigMap.isOpen) this.bigMap.close();
+        else {
+          // What's held as it opens is let go, so a key still down when it closes doesn't walk on.
+          this.input.release();
+          this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);
+        }
         break;
       }
       case 'phone':
@@ -911,6 +927,14 @@ export class Game {
       if (e) { e.x += k.dx; e.y += k.dy; }
     }
     const own = this.ownState(this.acc / STEP);
+    // A jump, climb, vault, slide or drop of yours (game/moves.ts), from your prediction: you're at its
+    // height meanwhile (the camera too).
+    const mine = this.predict.moveNow(this.acc / STEP);
+    moves.myPid = this.you?.pid ?? 0;
+    moves.delay = this.store.delay;
+    moves.own(mine.m, mine.t);
+    const myMove = own && !own.vid ? moves.at(own.pid, true) : null;
+    if (own && myMove) own.alt = myMove.z;
     // Where you are over the map (upstairs, world/levels.ts: over your building, at your floor's
     // height; on a train's viaduct, over its corridor at the track's height: world/ways.ts).
     const up = own ? groundOf(own.x, own.y) : null;
@@ -946,7 +970,8 @@ export class Game {
     // A chase camera stops under the ceiling or the floor above (game/headroom.ts).
     const ceil = own && up ? headroom(this.map.city, up, upH, own.vid ? undefined : walkIn) : undefined;
     // On stairs your eyes climb with the treads under you, eased (game/stairEye.ts).
-    const stood = !own ? 0 : own.vid ? upH + own.alt : this.stairEye.step(dt, upH + own.alt + this.statics.stairs.liftAt(own.x, own.y));
+    // (Mid-move your eyes go with you at once, not eased as up stairs.)
+    const stood = !own ? 0 : own.vid ? upH + own.alt : this.stairEye.step(myMove ? 60 : dt, upH + own.alt + this.statics.stairs.liftAt(own.x, own.y));
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
       ? viewSpot(this.viewMode, own, up, stood, this.input, walkIn, riding, seat, ceil) : null;
     if (eyes && up && up.f !== 0) eyes.clear = false; // upstairs the street's things aren't round you
@@ -978,10 +1003,17 @@ export class Game {
     const eyeLevel = this.seatView.inside && !!eyes;
     this.armed = this.feel.frame(dt, this.you, own, eyeLevel ? cameraFacing(this.stage.camera) : null, own ? Math.hypot(own.vx, own.vy) : 0,
       !own?.vid && this.input.scoped, this.recoil); // aiming tightens it, as the server's BTN.aim does
-    this.crosshair.armed = eyeLevel && this.armed.gun;    // Your own body's out of the way only looking out of your eyes.
+    this.crosshair.armed = eyeLevel && this.armed.gun;
+    // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
     // Helping a robot up, your eyes go down with you (game/righting.ts).
     if (this.view.firstPerson && !sat && this.you) righting.eye(this.stage.camera, this.you.pid);
+    // Taking off, landing, coming over the top: your knees bend, your eyes dip (game/moves.ts).
+    if (this.view.firstPerson && !sat && myMove) {
+      const dip = eyeDip(myMove);
+      this.stage.camera.position.y -= dip.drop;
+      this.stage.camera.rotateX(-dip.pitch);
+    }
     this.throwAim.frame(shot || sat ? null : this.you, own, this.viewMode, this.input, this.cam, this.aimAngle, !!up && up.f !== 0);
     // On foot in your eyes, what you hold is in view (render/fpWeapon.ts), the arm drawn back while a
     // throw's held ready.
@@ -1116,7 +1148,7 @@ export class Game {
     return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, speed: Math.hypot(own.vx, own.vy),
       yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, fire: this.input.held('fire'), optic: this.seatView.optic,
       revive: you.rv ? you.rv[1] : -1,
-      who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look } };
+      who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look }, move: moves.at(own.pid, true) };
   }
 
   /** Tag: where whoever's it is now (their smooth on-screen position when known). */
@@ -1203,7 +1235,7 @@ export class Game {
     // Build mode, or a thing of yours to pick up (game/build.ts).
     const aim = this.viewMode === 'top' && this.input.mouseActive ? this.cam.screenToWorld(this.input.crosshair().x, this.input.crosshair().y) : null;
     const build = this.builder.prompt(own, aim, this.interiors.openIndex,this.profile.build ?? [], you.mode === Mode.Foot && !spot && !chat && !seat);
-    this.downNear = downedInReach(you, own, this.players, this.myId, (p) => this.store.all.get(p.pid) ?? p);
+    this.downNear = downedInReach(you, own, this.players, this.myId, (p) => this.store.all.get(p.pid) ?? p, this.store.all.values());
     const prompt = this.pane.isOpen || righting.body(you.pid) !== null ? null // (helping a robot up: game/righting.ts)
       : this.downNear ? revivePrompt(this.downNear, you)
       : this.builder.active ? build

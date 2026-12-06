@@ -42,7 +42,25 @@ export const CHATTER: Chatter = {
       "There they are! Come here.",
       "Always a pleasure, {you}.",
     ],
+    saved: [
+      "{you}! I'd be dead if it wasn't for you. I mean that.",
+      "Hey, it's you. I still think about that day. Thank you.",
+      "There's the person who saved my life. Anything you need, {you}.",
+      "{you}. I owe you everything, you know that?",
+    ],
+    killer: [
+      "Stay away from me! You killed me, and I remember every second of it.",
+      "You! Get away from me! Somebody help!",
+      "I know your face, {you}. I'll never forget it.",
+      "Don't come any closer. I'm not going through that again.",
+    ],
   },
+  thanks: [
+    "Wh-what happened? ...You got me up? Thank you. Thank you so much.",
+    "I thought I was gone. You saved my life, {you}.",
+    "Oh god. I'm alive. I won't forget this, I swear.",
+    "Thank you. I don't even know what to say. Thank you.",
+  ],
   scared: [
     "Whoa, whoa! I don't want any trouble!",
     "Please, I've got a family!",

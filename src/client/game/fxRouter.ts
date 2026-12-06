@@ -8,6 +8,7 @@ import type { Effects } from '../render/effects';
 import { eyeKick } from '../render/eyeKick';
 import type { CombatFeel } from './combatFeel';
 import { meleeHit } from './meleeHit';
+import { moves as footMoves } from './moves';
 import { righting } from './righting';
 
 /** Your own gun's jolt at eye level, per radian of its recoil's kick (render/eyeKick.ts strength). */
@@ -78,6 +79,8 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
       case FX.Rain: fx.rain(e[1], e[2], e[3], e[4] / 100, e[5], e[6]); break;
       // Someone heaving a knocked-over robot back onto its wheels (game/righting.ts).
       case FX.Lift: righting.start(e[1], e[2], e[3] / 1000); break;
+      // A jump, climb, vault, hood slide or drop (game/moves.ts; your own's predicted already).
+      case FX.Move: footMoves.start(e[1], e.slice(2)); break;
       case FX.Hit: {
         // A blow landing (game/meleeHit.ts): a thud, a flash, a flinch, a hit pause.
         const [, by, on, wi, finisher] = e;
