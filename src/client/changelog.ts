@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 394, date: '2026-12-05', title: 'A roadmap', items: [
+    'The main menu has a Roadmap beside What\'s new: what\'s being worked on for the game right now, and what\'s planned after that.',
+    'Each item has a line saying what it is. Like What\'s new, it works with the mouse, the keyboard and a controller.',
+  ] },
   { id: 393, date: '2026-12-05', title: 'A new game menu', items: [
     'The menu in a game is rebuilt: Resume, Map, Character, Online, Settings and Leave game. Leaving asks first.',
     'Settings has a tab for each part: Gameplay, Camera, Controls, Graphics, Audio, HUD and Accessibility, the same as the title screen\'s Settings. Every setting has its value on the right, and left and right change it, on the keyboard and the controller alike. Each tab can restore its defaults.',
