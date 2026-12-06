@@ -8,7 +8,8 @@ spinning wheels. The rest are at real size, Z up, +X forward:
 - `lift_shock`: a lift kit's long shock in its coil, from Z 0 (the axle) to Z 1 (the frame); the
   client stretches it in Z to the gap.
 - `armor_pushbar`: a push bar for the front, 1 m wide across Y (stretched to the car), its back at X 0.
-- `nos_kit`: two nitrous bottles in cradles on a base plate, 0.5 m by 0.85 m, for a bed or trunk.
+- `nos_bottle`: one nitrous bottle strapped to a small plate, lying across, for a bed, a trunk or
+  behind an open car's seats.
 - `<vehicle id>_armor` (armor.py) and `<vehicle id>_lift` (lift.py): kits built on each car itself.
 """
 import math
@@ -20,16 +21,18 @@ import materials as M
 
 
 def chains(col):
-    """Eight ladder links across the tread, a side chain round each shoulder."""
+    """Eight ladder links across the tread and down over each shoulder (the game's tires round off
+    in their outer fifth, art/parts.py wheel), a side chain round each sidewall holding them."""
     out = []
     steel = M.get("gp_chain")
+    path = [(0.86, -0.47), (1.03, -0.39), (1.045, 0.0), (1.03, 0.39), (0.86, 0.47)]  # (radius, across)
     for k in range(8):
         a = 2 * math.pi * k / 8
         c, s = math.cos(a), math.sin(a)
-        out.append(kit.tube("link", [(1.035 * c, -0.5, 1.035 * s), (1.045 * c, 0.0, 1.045 * s), (1.035 * c, 0.5, 1.035 * s)], 0.03, col, steel, n=4, caps=False))
+        out.append(kit.tube("link", [(r * c, y, r * s) for r, y in path], 0.03, col, steel, n=4, caps=False))
     for y in (-0.47, 0.47):
         n = 16
-        ring = [(0.98 * math.cos(2 * math.pi * k / n), y, 0.98 * math.sin(2 * math.pi * k / n)) for k in range(n + 1)]
+        ring = [(0.86 * math.cos(2 * math.pi * k / n), y, 0.86 * math.sin(2 * math.pi * k / n)) for k in range(n + 1)]
         out.append(kit.tube("side", ring, 0.022, col, steel, n=3, caps=False))
     return out
 
@@ -81,22 +84,25 @@ def armor_pushbar(col):
     return out
 
 
-def nos_kit(col):
-    """Two bottles lying across, strapped into cradles on a base plate, gauges and a braided line."""
-    out = [kit.box("base", -0.25, 0.25, -0.43, 0.43, 0.0, 0.025, col, M.get("gp_bar"))]
-    for x in (-0.12, 0.12):
-        prof = [(-0.36, 0.0), (-0.36, 0.07), (-0.34, 0.1), (0.28, 0.1), (0.34, 0.07), (0.37, 0.03), (0.4, 0.025), (0.4, 0.0)]
-        out.append(kit.lathe("bottle", prof, col, M.get("gp_bottle"), n=14, axis='Y', at=(x, 0, 0.125)))
-        out.append(kit.lathe("band", [(-0.06, 0.103), (0.12, 0.103)], col, M.get("gp_band"), n=14, axis='Y', at=(x, 0, 0.125), caps=False))
-        out.append(kit.lathe("valve", [(0.4, 0.03), (0.47, 0.03), (0.47, 0.0)], col, M.get("gp_band"), n=8, axis='Y', at=(x, 0, 0.125)))
-        for y in (-0.22, 0.18):
-            out.append(kit.lathe("strap", [(y - 0.02, 0.108), (y + 0.02, 0.108)], col, M.get("gp_bar"), n=14, axis='Y', at=(x, 0, 0.125), caps=False))
-            out.append(kit.box("cradle", x - 0.1, x + 0.1, y - 0.02, y + 0.02, 0.02, 0.06, col, M.get("gp_bar")))
-    out.append(kit.tube("line", [(-0.12, 0.47, 0.125), (-0.12, 0.52, 0.2), (0.12, 0.52, 0.2), (0.12, 0.47, 0.125)], 0.012, col, M.get("gp_line"), n=5))
+def nos_bottle(col):
+    """One nitrous bottle lying across (along Y), strapped into two brackets on a small base plate:
+    a colored band, a valve and gauge on its neck, a braided line off it. 0.24 m by 0.68 m, 0.22 tall,
+    the plate's middle at the origin."""
+    z = 0.11
+    out = [kit.box("base", -0.1, 0.1, -0.24, 0.2, 0.0, 0.015, col, M.get("gp_bar"))]
+    prof = [(-0.3, 0.0), (-0.3, 0.07), (-0.28, 0.095), (0.2, 0.095), (0.26, 0.065), (0.29, 0.03), (0.32, 0.024), (0.32, 0.0)]
+    out.append(kit.lathe("bottle", prof, col, M.get("gp_bottle"), n=14, axis='Y', at=(0, 0, z)))
+    out.append(kit.lathe("band", [(-0.04, 0.098), (0.1, 0.098)], col, M.get("gp_band"), n=14, axis='Y', at=(0, 0, z), caps=False))
+    out.append(kit.lathe("valve", [(0.32, 0.028), (0.38, 0.028), (0.38, 0.0)], col, M.get("gp_band"), n=8, axis='Y', at=(0, 0, z)))
+    out.append(kit.lathe("gauge", [(-0.015, 0.03), (0.015, 0.03)], col, M.get("gp_rod"), n=8, axis='X', at=(0.03, 0.35, z + 0.045)))
+    for y in (-0.18, 0.12):
+        out.append(kit.lathe("strap", [(y - 0.018, 0.1), (y + 0.018, 0.1)], col, M.get("gp_bar"), n=14, axis='Y', at=(0, 0, z), caps=False))
+        out.append(kit.box("bracket", -0.09, 0.09, y - 0.018, y + 0.018, 0.015, 0.05, col, M.get("gp_bar")))
+    out.append(kit.tube("line", [(0, 0.38, z), (0, 0.42, z + 0.03), (-0.06, 0.44, 0.05), (-0.1, 0.44, 0.02)], 0.01, col, M.get("gp_line"), n=5))
     return out
 
 
-MODELS = {"chains": chains, "studs": studs, "lift_shock": lift_shock, "armor_pushbar": armor_pushbar, "nos_kit": nos_kit,
+MODELS = {"chains": chains, "studs": studs, "lift_shock": lift_shock, "armor_pushbar": armor_pushbar, "nos_bottle": nos_bottle,
           **{vid + "_armor": (lambda col, v=vid: armor.build(v, col)) for vid in armor.ARMORED},
           **{vid + "_lift": (lambda col, v=vid: lift.build(v, col)) for vid in lift.LIFTED}}
 
