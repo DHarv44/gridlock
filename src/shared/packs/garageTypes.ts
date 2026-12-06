@@ -1,0 +1,34 @@
+// A tuning garage's parts (nouns; what fitting one does lives in shared/garage.ts and the systems
+// that read it). A part is fitted to one car and stays with it: bought once, it's that car's for
+// good, and swapping back to a part it already has costs nothing.
+
+/** Where a part goes on a car: one of each at a time. */
+export type ModSlot = 'finish' | 'tires' | 'engine' | 'suspension' | 'lift' | 'nitrous' | 'decal' | 'armor';
+
+/** What a vehicle must be marked as to take a part (VehicleSpec.armorable, VehicleSpec.liftable). */
+export type PartNeeds = 'armorable' | 'liftable';
+
+export interface CarPart {
+  id: string;
+  slot: ModSlot;
+  name: string;
+  price: number;
+  /** One short line under its name in the garage. */
+  blurb?: string;
+  /** Every car has it to start with (free, fitted unless something else is): one per slot. */
+  stock?: boolean;
+  /** Only vehicles marked so take it. */
+  needs?: PartNeeds;
+  /** A paint finish: how the paint takes the light (0..1). `pearl`: a color shift at a glancing look. */
+  paint?: { metalness: number; roughness: number; clearcoat?: number; pearl?: number };
+}
+
+/** A heading in the garage's menu and the slots it lists (in order). `paint`: it also offers a new
+ *  coat of paint (the color chips). */
+export interface GarageHeading { name: string; slots: ModSlot[]; paint?: boolean }
+
+export interface GarageCatalog { menu: GarageHeading[]; parts: CarPart[] }
+
+/** What's been done to a car: its parts fitted (by slot), the parts it has (bought: free to fit
+ *  again), and its paint (a palette index; absent, as it came). */
+export interface CarMods { fit: Partial<Record<ModSlot, string>>; own: string[]; color?: number }
