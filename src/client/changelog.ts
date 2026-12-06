@@ -11,7 +11,18 @@ export const CHANGELOG: ChangeEntry[] = [
     'They also remember who killed them. Someone you killed who was brought back hates you for good: they run or come at you when they see you, and they have nothing kind to say.',
     'Their info card says it either way: "You saved their life" or "You killed them once". It\'s all kept with the city, so it lasts from one session to the next.',
   ] },
-  { id: 0, date: '2026-12-05', title: 'Healing hands', items: [
+  { id: 388, date: '2026-12-05', title: 'Flowers through the year', items: [
+    'The flowers in the park planters and the zoo\'s flower beds follow the seasons now. They come up in spring and bloom all summer.',
+    'In the fall they fade to dull browns, and by winter the beds and planters are bare soil, ready for the snow.',
+  ] },
+  { id: 387, date: '2026-12-05', title: 'Snow and the seasons', items: [
+    'Snow in winter: in Bayhaven the winter rain comes down as snow, and a winter storm is a blizzard. Out west in Redrock snow is very rare.',
+    'Snow falls softly, drifting and swirling in the wind. In a blizzard it comes thick and driven sideways, and you can\'t see far.',
+    'It settles: the lawns go white first, then the sidewalks, the roofs and the tops of parked cars. The roads only ever get a gray slush. Once it stops it melts, faster in a mild month.',
+    'The trees follow the seasons: fresh light green with some blossom in spring, deep green in summer, orange, red and gold in the fall as the crowns thin out, and bare branches in winter. The pines stay green.',
+    'The grass dries to a winter brown. The wild west hardly changes.',
+  ] },
+  { id: 386, date: '2026-12-05', title: 'Healing hands', items: [
     'Getting a downed player up now shows: you kneel beside them, put your weapon away and rub your palms together briskly to warm them up.',
     'Just before they\'re back on their feet, you lay both hands flat on their chest for a moment, and then they sit up and get to their feet instead of popping upright.',
     'Everyone nearby sees it, in every view. In first person you see your own hands at work, and your view drops as you kneel. Let go early and you stand straight back up.',

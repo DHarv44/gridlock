@@ -8,6 +8,7 @@
 // colored, and `flush` packs them again after a tile or an instance comes or goes.
 import * as THREE from 'three';
 import { lampHeadMaterial } from './lampLight';
+import { withSnow } from './seasonLook';
 import { tileKey } from './instancing';
 import { StreetPropPass, type PropRange } from './streetPropPass';
 
@@ -34,6 +35,7 @@ material.onBeforeCompile = (shader) => {
     .replace('#include <tonemapping_fragment>', '#include <tonemapping_fragment>\nif (vGlow > 1.5) gl_FragColor.rgb = diffuseColor.rgb;');
 };
 material.customProgramCacheKey = () => 'tileBatch';
+withSnow(material); // snow on the tops of things (seasonLook.ts)
 
 /** A map tile: drawn while near enough (breakables.ts switches `visible`). */
 class Tile {

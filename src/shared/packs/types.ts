@@ -575,6 +575,9 @@ export interface ZoneSpec {
 export interface SkySpec {
   latitude: number;
   stars: number;
+  /** How much the trees and lawns follow the seasons (client render/seasonLook.ts): 1 (default) bare
+   *  in winter and gold in autumn, near 0 a dry country whose few trees and scrub hardly change. */
+  seasons?: number;
 }
 
 /** One of a harbor's premises (a fish market, a cannery, a net loft...): the lot laid out for it

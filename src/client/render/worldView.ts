@@ -408,7 +408,6 @@ export class WorldView {
     this.labels.set(id, s);
   }
 
-  /** Where a ped's gun muzzle is drawn right now (game x, y and height), for shots to leave it. */
   /** The nearest one lying dead within reach of a reviver `id` at (x, y): who they're getting up. */
   private downNear(id: number, x: number, y: number): { x: number; y: number } | null {
     let best: { x: number; y: number } | null = null, bd = (RULES.revive.reach + 0.5) ** 2;
@@ -420,6 +419,7 @@ export class WorldView {
     return best;
   }
 
+  /** Where a ped's gun muzzle is drawn right now (game x, y and height), for shots to leave it. */
   muzzle(pid: number): { x: number; y: number; z: number } | null {
     const v = this.peds.get(pid);
     const m = v ? muzzleOf(v) : null;

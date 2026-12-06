@@ -11,6 +11,7 @@ import { type Model, type ModelPart, vehicleModel } from './models';
 import { type Dents, makeDents, setDents } from './vehicleDamage';
 import { addCabinPart, bySide, type Cabin, type CabinTag, isCabinTag } from './cabinView';
 import { hubbed, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
+import { withSnow } from './seasonLook';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -232,7 +233,7 @@ function buildParts(spec: VehicleSpec, model: Part[], body: string, wrecked: boo
 }
 
 // Paint reflects the scene environment (set up in Stage); glass and chrome are mirror-like.
-const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.38 });
+const bodyMat = withSnow(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.38 }), 0.15);
 /** Animals (`material: 'flesh'`): coat and hide are matte and lit like the world's other props
  *  (Lambert, no environment reflection, which washed a gray elephant out white), so their colors
  *  show as authored. */
