@@ -2,14 +2,16 @@
 // it's laid out on the plot kept for it, the same every time; the cellhouse is walk-in from the
 // street, its cells locked all around, a prisoner placed in each one's front half by its bars; the
 // fences, gate and towers close off the rest (nobody walks out of the yard); long sentences go to it
-// and short ones to the county jail; its people are the town's, its inmates there around the clock.
+// and short ones to the county jail; its people are the town's, its inmates there around the clock;
+// and adding it moved no index a save keeps.
 // `npx tsx scripts/prison.ts [seed]`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { RULES, SERVICES } from '../src/shared/packs';
+import { RESERVES, RULES, SERVICES } from '../src/shared/packs';
 import { generateCity } from '../src/shared/world/city';
 import { StaticWorld } from '../src/shared/world/collision';
+import type { Block, Lot } from '../src/shared/world/cityTypes';
 import type { Rect } from '../src/shared/math';
 
 let failed = 0;
@@ -107,6 +109,34 @@ if (prison) {
   check(held.length === 10 && held.every((p) => p.staff.length === 1 && p.staff[0]!.job!.duration === 1440), 'ten inmates, each a resident there around the clock');
   room.stop();
   rmSync(dir, { recursive: true, force: true });
+}
+
+{
+  // Adding the prison moved nothing (saves keep indexes: camps' households their lots, cars their
+  // parking spots): the town generated without it is, array by array, the start of the one with it.
+  // The one change is the plot's own lot, kept for it before: it's the cellhouse's lot now.
+  const i = SERVICES.findIndex((s) => s.walled);
+  const [spec] = SERVICES.splice(i, 1);
+  const before = generateCity(seed) as unknown as Record<string, unknown>;
+  SERVICES.splice(i, 0, spec);
+  const after = city as unknown as Record<string, unknown>;
+  const plot = (before.lots as Lot[]).find((l) => l.reserve !== undefined && RESERVES[l.reserve].id === spec.walled!.reserve);
+  const moved: string[] = [];
+  let kept = 0;
+  for (const [key, a] of Object.entries(before)) {
+    if (!Array.isArray(a)) continue;
+    const b = after[key] as unknown[];
+    if (!Array.isArray(b) || b.length < a.length) { moved.push(`${key} shorter`); continue; }
+    a.forEach((e, n) => {
+      if (plot && ((key === 'lots' && n === plot.id) || (key === 'blocks' && n === plot.block))) return;
+      if (JSON.stringify(e) === JSON.stringify(b[n])) kept++;
+      else if (moved.length < 5) moved.push(`${key}[${n}]`);
+    });
+  }
+  const pb = plot && (before.blocks as Block[])[plot.block], ab = plot && city.blocks[plot.block];
+  check(!!plot && !before.walled && (before.services as unknown[]).length === city.services.length - 1 && !moved.length, `every lot, parking spot, building, prop, camp and place there was keeps its index (${kept} the same${moved.length ? `; moved: ${moved.join(' ')}` : ''})`);
+  check(!!plot && site.lot === plot.id && city.lots[plot.id].campus === i && JSON.stringify(ab!.lots.slice(0, pb!.lots.length)) === JSON.stringify(pb!.lots),
+    'the plot\'s own lot is the cellhouse\'s now; the prison\'s other lots come after every other');
 }
 
 console.log(failed ? `${failed} FAILED` : 'all ok');
