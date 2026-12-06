@@ -11,6 +11,8 @@ export interface OnlineDeps {
   privacy: () => { public: boolean; host: boolean } | null; setPublic: (pub: boolean) => void;
   /** The game's rules: the host switches them. */
   settings: () => RoomSettings | null; setSetting: (patch: Partial<RoomSettings>) => void;
+  /** Cheats have been used in this game (for the rest of its life). */
+  cheats?: () => boolean;
 }
 
 /** The page's rows; made once per menu, so the invite links and "Copied" keep between redraws. */
@@ -24,6 +26,8 @@ export function onlineRows(d: OnlineDeps): () => MenuRow[] {
     // (The words the front end's new game uses: front/screens/games.ts.)
     if (p) rows.push({ group: 'This game', name: 'Who can join', disabled: !host,
       value: { kind: 'select', text: p.public ? 'Anyone' : 'Invite only', step: () => d.setPublic(!p.public) } });
+    // Marked for good once anyone's used a cheat, as the Multiplayer list shows it.
+    if (d.cheats?.()) rows.push({ group: 'This game', name: 'Cheats', fixed: 'Cheats used' });
     rows.push(...invites());
     const s = d.settings();
     if (s) for (const spec of SETTINGS) {

@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 401, date: '2026-12-05', title: 'Cheats out in the open', items: [
+    'Cheats are now announced to everyone in the game, whether they\'re dialed on the phone or typed at the console: who used one, which one, and on whom.',
+    'The console itself stays private. Nobody else sees what you type there or what it answers.',
+    'Once a cheat has been used, the game shows "Cheats used" in Multiplayer and on the menu\'s Online page, for good: it stays marked when the game is continued.',
+  ] },
   { id: 400, date: '2026-12-05', title: 'Doing your time', items: [
     'A Jail Time sentence now survives a server restart or an update: you\'re still in your cell and in uniform, with the same time left, and your clothes and things wait at the desk until you walk out.',
     'While you\'re inside, a booking slip under your wanted stars shows your sentence and the time left counting down.',

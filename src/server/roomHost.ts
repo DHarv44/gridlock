@@ -19,6 +19,8 @@ export interface RoomHost {
   readonly size: number;
   readonly tickMs: number;
   readonly emptySince: number;
+  /** Cheats have been used in it (World.cheated): the Multiplayer list says so. */
+  readonly cheated: boolean;
   names(): string[];
   /** Seats a guest (name only) or a character (raw, as the browser sent it; checked where the room
    *  runs). A worker answers later. */
@@ -44,6 +46,7 @@ export class LocalRoom implements RoomHost {
   get size(): number { return this.room.size; }
   get tickMs(): number { return this.room.tickMs; }
   get emptySince(): number { return this.room.emptySince; }
+  get cheated(): boolean { return this.room.world.cheated; }
   names(): string[] { return this.room.names(); }
 
   join(name: string, conn: Conn, character: unknown): JoinResult {

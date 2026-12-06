@@ -25,6 +25,8 @@ export interface MenuDeps {
   character: () => { name: string; cash: number; bank: number; cars: number; places: number };
   /** Public or private, and whether you're the host (who can switch it). */
   privacy: () => { public: boolean; host: boolean } | null; setPublic: (pub: boolean) => void;
+  /** Cheats have been used in this game (menuOnline.ts). */
+  cheats?: () => boolean;
   /** The game's rules (shared/roomSettings.ts): the host switches them. */
   settings: () => RoomSettings | null; setSetting: (patch: Partial<RoomSettings>) => void;
 }
