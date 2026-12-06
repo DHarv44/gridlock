@@ -132,19 +132,32 @@ def assemble(set_name, mid, objs, slot):
     return root, kit.tris(parts)
 
 
+def style_named(styles, name):
+    """A style by name; `<universe>:<style>` borrows another universe's (Bayhaven's sleigh teams
+    are harnessed in Redrock's `horse`)."""
+    if ":" not in name:
+        return styles[name]
+    u, n = name.split(":", 1)
+    with open(os.path.join(ART, "specs", u, "vehicles.json")) as f:
+        return json.load(f)["styles"][n]
+
+
 def build_vehicles(only):
     game, looks = spec("game")["vehicles"], spec("vehicles")
     styles = looks["styles"]
+    # A model drawn before its pack entry exists says its own `size` (the game's, trailer and all)
+    # until scripts/model-specs.ts writes it into game.json.
+    game = {**{vid: look["size"] for vid, look in looks["vehicles"].items() if "size" in look}, **game}
     total = 0
     for slot, (vid, look) in enumerate(looks["vehicles"].items()):
         if only and vid not in only:
             continue
-        st = merged(styles[look["style"]], look.get("over", {})) if "style" in look else look
+        st = merged(style_named(styles, look["style"]), look.get("over", {})) if "style" in look else look
         # Trucks: the cab is a car style. Teams and buggies: the horse in harness is a horse style.
         # A monster truck's shell is a car style.
         for sub in ("cab", "horse", "shell"):
             if isinstance(st.get(sub), dict) and "style" in st[sub]:
-                st[sub] = merged(styles[st[sub]["style"]], st[sub])
+                st[sub] = merged(style_named(styles, st[sub]["style"]), st[sub])
         kind = st.get("kind", "car")
         dims = game[vid] if vid in game else game[look["dims"]]["trailer"] if "dims" in look else None
         mod = importlib.import_module(kind)
