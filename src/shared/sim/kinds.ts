@@ -30,17 +30,24 @@ export interface MovementTraits {
   tunable?: boolean;
   /** Brought to its owner when they call for it (the phone's Cars app: server systems/carDelivery.ts). */
   called?: boolean;
+  /** On skis and a track, made for snow (sim/sled.ts): it holds and flies along on snow, bogs
+   *  down and grinds on bare ground, and kicks off the plowed berms into the air. No wheels drawn. */
+  skis?: boolean;
+  /** A road vehicle someone owns and parks in a space: a household's when found unowned, left in
+   *  the space it stops in (server vehicleRegistry.ts). */
+  parks?: boolean;
 }
 
 export const MOVEMENTS: Record<Movement, MovementTraits> = {
-  wheels: { skids: true, marksSnow: true, handbrakeTurns: true, trunk: true, tunable: true, called: true },
-  bike: { astride: true, marksSnow: true, handbrakeTurns: true, called: true },
+  wheels: { skids: true, marksSnow: true, handbrakeTurns: true, trunk: true, tunable: true, called: true, parks: true },
+  bike: { astride: true, marksSnow: true, handbrakeTurns: true, called: true, parks: true },
   tracks: { marksSnow: true },
   rotor: { flies: true, called: true },
   boat: { floats: true },
   legs: { legs: true, astride: true, called: true },
   rail: { rails: true, scripted: true },
   jet: { flies: true, scripted: true },
+  sled: { skis: true, astride: true, marksSnow: true, handbrakeTurns: true, called: true, parks: true },
 };
 
 export const onRails = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].rails === true;
@@ -56,6 +63,8 @@ export const flies = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].fl
 export const floats = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].floats === true;
 export const skids = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].skids === true;
 export const marksSnow = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].marksSnow === true;
+export const onSkis = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].skis === true;
+export const parks = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].parks === true;
 export const handbrakeTurns = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].handbrakeTurns === true && !spec.minTurnRadius;
 
 /** Brought to you when you call for it (the phone's Cars app): a car, truck, bike or helicopter, a

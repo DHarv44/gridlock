@@ -501,7 +501,6 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Working bay doors on the industrial roller shutters (SPRINT queue 33).
   - Fireworks on New Year's Eve and the Fourth of July (SPRINT queue 22).
   - Corn fields on the farms, and a scarecrow (SPRINT queue 23).
-  - Snowmobiles: the model is in the pack (art/sled.py, no roles yet); the feature is SPRINT queue 11.
   - Horse-drawn sleighs and sleigh horses on snow (SPRINT queue 19).
   - An ice rink (SPRINT queue 14).
 - **Street races across the city** (the user's ask, 2026-12-04; backlog, not sprint 3): race routes laid

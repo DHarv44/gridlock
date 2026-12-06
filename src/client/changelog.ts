@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 475, date: '2026-12-06', title: 'Snowmobiles', items: [
+    'The Northfang Trail 600 snowmobile is out. It seats a rider and a passenger, and it flies across deep snow and plowed streets, holding a turn where a car would slide.',
+    'On bare pavement or dry ground it bogs down to a crawl, and its skis scrape and spark. Hit a plowed bank of snow fast and it jumps.',
+    'Once the snow is down, you\'ll find them parked by country homes and farm sheds, and see people out riding them. When the snow melts, they\'re put away.',
+    'Prestige Motors sells them. A snowmobile you buy is yours to keep, and you can call it from the phone\'s Cars app.',
+  ] },
   { id: 474, date: '2026-12-06', title: 'Delete your games', items: [
     'The host of a game can now delete it from the Games screen, under Delete or remove games, once nobody is in it. Its world goes for good, for everyone.',
     'Nothing anyone bought there is lost. Places are refunded into the bank, bought things go in a safe deposit box at any bank, and your own cars wait in storage. It all turns up in the next game you join, with a note.',

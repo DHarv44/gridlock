@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 83;
+export const PROTOCOL_VERSION = 84;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -275,6 +275,7 @@ export interface YouState {
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot) | VF.reined (a halter: no gallop)
   mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred
+  sk?: [number, number];   // your snowmobile: [speed up in the air off a berm, the depth it last rode on] (sim/sled.ts), absent: not on one
   ms?: number;             // how sharply your mount answers a turn (× its breed's; by the mane, less), absent: as bred
   hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted

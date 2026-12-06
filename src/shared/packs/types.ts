@@ -21,8 +21,9 @@ export type Paint = 'body' | 'glass' | 'dark' | 'chrome' | 'trim' | 'headlight' 
   | 'red' | 'blue' | 'white' | 'black' | 'yellow' | 'olive' | 'tire' | `#${string}`;
 
 /** `legs`: a ridden animal (a horse, a team pulling a wagon): no wheels, the rider sits astride.
- *  `jet`: an airliner, flown by its airport's timetable (no wheels drawn: its model has its gear). */
-export type Movement = 'wheels' | 'bike' | 'tracks' | 'rotor' | 'boat' | 'legs' | 'rail' | 'jet';
+ *  `jet`: an airliner, flown by its airport's timetable (no wheels drawn: its model has its gear).
+ *  `sled`: a snowmobile: skis steer, a track drives (no wheels drawn), ridden astride (sim/sled.ts). */
+export type Movement = 'wheels' | 'bike' | 'tracks' | 'rotor' | 'boat' | 'legs' | 'rail' | 'jet' | 'sled';
 
 export interface CrimeSpec {
   /** Heat added when a lawful unit sees it (civilian witnesses report half). */
@@ -644,7 +645,11 @@ export interface ZoneSpec {
   traffic: WeightedId[];
   parked: WeightedId[];
   parkedDensity: number;        // parked cars per 100 m of curb
-  roadDrop: number;             // chance a minor road segment is removed
+  /** Snowmobiles (`model`, a vehicle on skis) kept here for winter (server systems/sledYards.ts):
+   *  out beside the house at this share of its homes, and in the farmyard at this share of its
+   *  farms, while snow lies; put away the rest of the year. */
+  sleds?: { model: string; homes?: number; farms?: number };
+  roadDrop: number;            // chance a minor road segment is removed
   fenced?: boolean;
   windows: number;              // 0 no windows .. 1 glass towers
   /** Its buildings are warehouses (big sheds) rather than blocks and towers. */

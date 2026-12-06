@@ -9,7 +9,7 @@ import { tackCode } from '../../../shared/tack';
 import { lookCode, plain } from '../../../shared/garage';
 import { tackYou } from './tackStore';
 import { levelOf } from '../../../shared/levels';
-import { flies, isJet } from '../../../shared/sim/kinds';
+import { flies, isJet, onSkis } from '../../../shared/sim/kinds';
 import { armsOut, leansOut } from '../../../shared/sim/leanOut';
 import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
@@ -297,6 +297,8 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     ...(skatesOn(w, pl) ? { sk: rinkIced(w) ? 1 : 2, ...(pl.rinkRental !== undefined ? { skr: 1 as const } : {}) } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
+    // A snowmobile's jump and the depth it last rode on, exact for your prediction (sim/sled.ts).
+    ...(v && onSkis(v.spec) ? { sk: [a2(v.body.vz ?? 0), v.body.bed ?? -1] as [number, number] } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
     // Its parts (the driver's prediction drives on them; the mechanic's menu prices them).
     ...(v && !allFresh(v.parts) ? { vparts: packParts(v.parts) } : {}),
