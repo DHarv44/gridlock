@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Kids in town', items: [
+    'Kids are out around town by day: out front of the schools at recess, playing in front of home and in the parks after school, on weekends and all summer, and out walking with their mom or dad.',
+    'Bayhaven has three elementary schools and the Bayhaven Children\'s Home, all on the map.',
+    'Nothing can hurt a kid. Shots go right past them, cars brush them aside, and blasts, fists and fire never touch them. Nobody can go after them.',
+    'Violence scares them: a kid who sees someone killed starts crying and runs to their parent, or inside if there\'s no parent around.',
+    'A kid whose parent is killed falls down beside the body, kicking and screaming. Once the body is taken away they go home, or to the Children\'s Home if there\'s nobody left.',
+  ] },
   { id: 457, date: '2026-12-06', title: 'Pick your starting month', items: [
     'Starting a new game, you can now choose the month it begins in, under Starting month. Leave it be and games start in October as before.',
     'The season is right from the first minute: the daylight, the weather and, in a winter month, snow already on the ground.',
