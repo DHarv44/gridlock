@@ -50,7 +50,7 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 
 | Who | Group: items in order |
 |---|---|
-| Worker A | World and people: street crowds (39), kids + Children's Home (24), corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
+| Worker A | NOW (the user: "finish kids."): kids + Children's Home (24) on feature/kids-in-city, then stop. Done: street crowds (#449), medics fix (#451). Later: corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
 | Worker B | Winter, then Christmas: snow plows (5, gl-plow), snow that stays (16), snowmen (17), igloos (21), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14); then Nicky Claus (20), El Gordo (25, needs A's Children's Home) |
 | Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
 | Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
