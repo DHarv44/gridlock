@@ -6,7 +6,8 @@
 // A street's value is its depth in half inches (up to 6 inches: traffic packs and pushes the rest
 // aside onto the curbs) and PACKED once a plow has been along. Off the road (curbs, lots, parks)
 // it's the ground's, which drifts up to 3 feet. A surface code, what physics reads, is a depth (up
-// to 9 inches counts), PACKED, and how wet the road is from rain (0..3).
+// to 9 inches counts), PACKED, how wet the road is from rain (0..3) and how much use the street
+// gets (USE_*: a busy road's traffic and salt keep it better than a quiet street or an alley).
 import { clamp } from '../math';
 import type { VehicleSpec } from '../packs/types';
 import type { CityMap } from '../world/city';
@@ -24,25 +25,35 @@ const DEEPEST = 18;
 export const PACKED = 32;
 const DEPTH = 31;
 const WET_SHIFT = 6;
+export const USE_SHIFT = 8;
+
+/** How much use a street gets (server systems/roadUse.ts: its class and the traffic that actually
+ *  drives it), and so how hard the weather hits it: an ordinary street, a busy one (main roads,
+ *  avenues), a quiet one (residential, little traffic), a back alley. */
+export const USE_ORDINARY = 0, USE_BUSY = 1, USE_QUIET = 2, USE_ALLEY = 3;
+/** The weather's slickness on a street, by its use: less on a busy road, more on a quiet one. */
+const USE_SLICK = [1, 0.7, 1.2, 1.35];
 
 /** The snow lying in the city, as the server sends it. */
 export class RoadSnow {
   /** Each street's (by segment id): depth in half inches, | PACKED. */
   seg: Uint8Array;
+  /** Each street's use (USE_*), sent with its snow. */
+  use: Uint8Array;
   /** Off the road: half inches. */
   ground = 0;
   /** How wet the roads are from rain, 0..3. */
   wet = 0;
   /** `any`, kept up by `read` and the server's tick, so `at` costs nothing on a dry day. */
   live = false;
-  constructor(segments: number) { this.seg = new Uint8Array(segments); }
+  constructor(segments: number) { this.seg = new Uint8Array(segments); this.use = new Uint8Array(segments); }
 
   /** Anything on the roads at all (else everything drives as it always has). */
   get any(): boolean { return this.ground > 0 || this.wet > 0 || this.seg.some((v) => v > 0); }
 
-  /** The surface code under (x, y): its street's snow, or off the road the ground's. In the
-   *  driving lanes traffic has worn it to slush tracks (three quarters of the depth); the parking
-   *  lanes and the gutters keep it all. */
+  /** The surface code under (x, y): its street's snow and use, or off the road the ground's. In
+   *  the driving lanes traffic has worn it to slush tracks (three quarters of the depth); the
+   *  parking lanes and the gutters keep it all. A dry, bare street: 0. */
   at(map: CityMap, x: number, y: number): number {
     if (!this.live) return 0;
     const wet = this.wet << WET_SHIFT;
@@ -51,40 +62,46 @@ export class RoadSnow {
     const ux = s.ux ?? (s.axis === 'h' ? 1 : 0), uy = s.uy ?? (s.axis === 'v' ? 1 : 0);
     const across = Math.abs((y - s.y0) * ux - (x - s.x0) * uy);
     const depth = across < s.lanes * LANE_W ? ((v & DEPTH) * 3 + 2) >> 2 : v & DEPTH;
-    return depth | (v & PACKED) | wet;
+    return depth || wet ? depth | (v & PACKED) | wet | (this.use[s.id] << USE_SHIFT) : 0;
   }
 
   /** For a snapshot: [ground, wet, 1, every street's value...] in full, or [ground, wet, 0, id,
-   *  value, id, value...] for the streets in `changed`. */
+   *  value, id, value...] for the streets in `changed`. A street's value is its snow | its use << 6. */
   wire(changed?: number[]): number[] {
     const out = [this.ground, this.wet, changed ? 0 : 1];
-    if (changed) for (const id of changed) out.push(id, this.seg[id]);
-    else for (const v of this.seg) out.push(v);
+    if (changed) for (const id of changed) out.push(id, this.seg[id] | (this.use[id] << 6));
+    else for (let i = 0; i < this.seg.length; i++) out.push(this.seg[i] | (this.use[i] << 6));
     return out;
   }
 
   /** A snapshot's `sn` (wire). */
   read(sn: number[]): void {
     this.ground = sn[0]; this.wet = sn[1];
-    if (sn[2]) for (let i = 0; i < this.seg.length; i++) this.seg[i] = sn[3 + i] ?? 0;
-    else for (let i = 3; i + 1 < sn.length; i += 2) if (sn[i] < this.seg.length) this.seg[sn[i]] = sn[i + 1];
+    const put = (i: number, v: number) => { this.seg[i] = v & 63; this.use[i] = (v >> 6) & 3; };
+    if (sn[2]) for (let i = 0; i < this.seg.length; i++) put(i, sn[3 + i] ?? 0);
+    else for (let i = 3; i + 1 < sn.length; i += 2) if (sn[i] < this.seg.length) put(sn[i], sn[i + 1]);
     this.live = this.any;
   }
 }
 
-/** A surface code's depth (inches) and whether it's packed and how wet. */
+/** A surface code's depth (inches), whether it's packed, how wet and the street's use. */
 export const snowDepthIn = (code: number): number => (code & DEPTH) * SNOW_STEP_IN;
 export const isPacked = (code: number): boolean => (code & PACKED) !== 0;
-export const wetOf = (code: number): number => code >> WET_SHIFT;
+export const wetOf = (code: number): number => (code >> WET_SHIFT) & 3;
+export const useOf = (code: number): number => (code >> USE_SHIFT) & 3;
 
-/** How bad a surface is for an ordinary car: 0 dry, about 1 on six inches of fresh snow, up to 1.5
- *  in the drifts off the road. A dusting barely matters; packed snow holds better than fresh; a wet
- *  road takes a little off. */
+/** Slickness per step of wetness (0..3): soaked, a little slippery, and you notice it. */
+const WET_SLICK = 0.09;
+
+/** How bad a surface is for an ordinary car: 0 dry, about 1.15 on six inches of fresh snow on an
+ *  ordinary street, up to 1.7 in the drifts off the road. A dusting barely matters; packed snow
+ *  holds better than fresh (and the slush tracks, shallower, better than the parking lane); a
+ *  soaked road takes a little off. A busy road feels less of it all, a quiet one or an alley more. */
 export function slickness(code: number): number {
   const d = snowDepthIn(code);
-  let s = d <= 0.5 ? d * 0.1 : 0.05 + ((d - 0.5) / 5.5) * 0.95;
+  let s = d <= 0.5 ? d * 0.12 : 0.06 + ((d - 0.5) / 5.5) * 1.09;
   if (isPacked(code)) s *= 0.6;
-  return s + wetOf(code) * 0.04;
+  return (s + wetOf(code) * WET_SLICK) * USE_SLICK[useOf(code)];
 }
 
 /** What slickness `s` (for this vehicle) leaves of its tires' hold, its brakes, its pull, its top

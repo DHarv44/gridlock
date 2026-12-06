@@ -187,8 +187,10 @@ export class WorldView {
   /** The people in vehicles' seats (seated.ts), and this frame's player tags for their looks. */
   private seated: Seated;
   private tagsNow = new Map<number, PlayerTag>();
-  /** Is this ped leaning out of their seat (leanOut.ts: as of last frame), so drawn as a ped? */
-  private leaning = (pid: number): boolean => (this.peds.get(pid)?.leanK ?? 0) > 0;
+  /** Is this ped leaning out of their seat, or a driver's arm out of the window (leanOut.ts: as of
+   *  last frame), so drawn as a ped? Yours, out of your own eyes: what you hold is in view as on
+   *  foot (game.ts, render/fpWeapon.ts). */
+  readonly leaning = (pid: number): boolean => (this.peds.get(pid)?.leanK ?? 0) > 0;
 
   /** Lamps and car lights reflected in a wet road at eye level (wetStreaks.ts). */
   private streaks: WetStreaks;
@@ -314,11 +316,10 @@ export class WorldView {
     const fromInside = this.firstPerson && !!own && own.pid === e.id;
     v.torso.visible = !fromInside;
     if (this.ride(e, v, tags, dt, !!own && own.pid === e.id)) {
-      // From your own eyes your rider's head and torso aren't drawn (the camera sits in them). At the
-      // wheel with an arm out of the window (leanOut.ts armOutPed), your arms are, the gun in hand;
-      // otherwise (on a saddle, as on foot; a passenger leaning out, the eyes left in the seat) none
-      // of you is.
-      if (fromInside && !(v.leanK && e.data[9] === 0)) v.root.visible = false;
+      // From your own eyes none of you is drawn, as on foot (on a saddle, leaning out, an arm out of
+      // the window): leaning or with your arm out, the gun in your hands is in view as it is on foot
+      // (game.ts, render/fpWeapon.ts), where you look. Everyone else sees you lean out.
+      if (fromInside) v.root.visible = false;
       pedShadowLod(v, false); v.root.matrixWorldAutoUpdate = true; return;
     }
     if (v.root.parent !== this.scene) {
