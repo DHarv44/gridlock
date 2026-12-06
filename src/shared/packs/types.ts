@@ -441,9 +441,9 @@ export interface PedArchetype {
    *  briefs (`top` and `bottom`), bare arms, midriff and legs, heels in the top's color; 'summer':
    *  short sleeves and shorts (bare forearms and shins). `size`: the whole figure against a grown-up
    *  (a child about half); `head`: the head (with its hair and hat) against a grown-up's, so a small
-   *  figure keeps a child's big head. */
+   *  figure keeps a child's big head. `hair`: their hair colors (unset: anyone's, grays included). */
   look: { skin: string[]; top: string[]; bottom: string[]; hat?: string[]; hatChance?: number; build?: number; outfit?: 'bare' | 'summer';
-    size?: number; head?: number;
+    size?: number; head?: number; hair?: string[];
     /** Some carry a bag on their back: worn items' ids (ItemSpec.container), and how many of them do. */
     pack?: string[]; packChance?: number };
   /** A child (docs/SPRINT.md item 24): drawn with children's hair, and never shown down, hurt or

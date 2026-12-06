@@ -68,7 +68,7 @@ export function dressOf(id: number, arch: number, playerColor: string | null, ch
     : spec.child ? KIDS_HAIR[(hash32(h + 8) >>> 0) % KIDS_HAIR.length] : hash32(h + 8) % 3 === 0 ? 1 : 0;
   const shoes = bare ? top : pick(SHOES, 7), head = look.head ?? 1;
   return finish({
-    skin, hair: pick(HAIR, 6), hairStyle, top: bare ? BARE_TOP : summer ? TEE_TOP : PLAIN_TOP, bottom: bare ? BARE_BOTTOM : summer ? SHORTS : PLAIN_BOTTOM,
+    skin, hair: pick(look.hair ?? HAIR, 6), hairStyle, top: bare ? BARE_TOP : summer ? TEE_TOP : PLAIN_TOP, bottom: bare ? BARE_BOTTOM : summer ? SHORTS : PLAIN_BOTTOM,
     shoes: PLAIN_SHOES, hat: hat ? PLAIN_CAP : [], extras: [], colours: { top, bottom, shoes, hat }, body: AVERAGE, height: 1, head,
     key: `n${skin}${top}${bottom}${shoes}${hat}${hairStyle}${look.outfit ?? ''}${head}`,
   });

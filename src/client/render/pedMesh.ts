@@ -97,6 +97,9 @@ export interface PedView {
   stride?: number;
   /** A child (PedArchetype.child): never drawn down, dead or flinching from a blow. */
   child?: boolean;
+  /** What's worn on the back or chest against the body (pedGear.ts): bigger on a small figure, as a
+   *  child's schoolbag is. */
+  bag?: number;
   lookKey?: string;         // what the look was built from (players rebuild when it changes)
   /** The held weapon's muzzle in the gun's own space (setPedWeapon), where shots leave it. */
   muzzle?: THREE.Vector3 | null;
@@ -244,7 +247,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     body.add(head);
   }
   return { root, body, torso, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
-    stride: 1 / size, child: !!PEDS[arch].child,
+    stride: 1 / size, child: !!PEDS[arch].child, bag: Math.sqrt(1 / size),
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 
