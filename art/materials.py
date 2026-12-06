@@ -311,6 +311,19 @@ PALETTE = {
     "in_red":      ((0.72, 0.12, 0.10), 0.00, 0.40, "fixed"),
     "in_wire":     ((0.42, 0.43, 0.43), 0.60, 0.50, "fixed"),
     "in_chain":    ((0.60, 0.62, 0.62), 0.60, 0.50, "chain"),
+    # December (holiday.py): the tree's needles, ornaments and wrapping; the bulbs (role `bulb`:
+    # lit in their own color at night, render/holidayView.ts) in a warm white and four colors
+    "hl_needle":   ((0.07, 0.20, 0.10), 0.00, 0.85, "fixed"),
+    "hl_red":      ((0.66, 0.05, 0.07), 0.40, 0.30, "fixed"),
+    "hl_gold":     ((0.85, 0.62, 0.18), 0.85, 0.30, "fixed"),
+    "hl_silver":   ((0.78, 0.80, 0.84), 0.90, 0.20, "fixed"),
+    "hl_white":    ((0.92, 0.92, 0.90), 0.00, 0.60, "fixed"),
+    "hl_green":    ((0.10, 0.42, 0.20), 0.10, 0.50, "fixed"),
+    "hl_bulb_warm":  ((1.00, 0.78, 0.45), 0.00, 0.30, "bulb"),
+    "hl_bulb_red":   ((1.00, 0.15, 0.12), 0.00, 0.30, "bulb"),
+    "hl_bulb_green": ((0.20, 1.00, 0.30), 0.00, 0.30, "bulb"),
+    "hl_bulb_blue":  ((0.25, 0.45, 1.00), 0.00, 0.30, "bulb"),
+    "hl_bulb_gold":  ((1.00, 0.70, 0.15), 0.00, 0.30, "bulb"),
     # the fishing harbor (harbour.py): weathered deck planks, tarred piles, weed at the waterline,
     # rough concrete and rubble, the light's white and red; armor stone (colored per stone)
     "hb_deck":     ((0.47, 0.41, 0.34), 0.00, 0.85, "fixed"),
