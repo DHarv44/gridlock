@@ -4,6 +4,10 @@ The last slice of the vehicle interiors overhaul (docs/ARTIST-3.md; docs/CAR-INT
 It branches from slice 4 (`feature/vehicle-interiors-signature`), which holds slices 1 to 3, so
 merge those first. After that, this pull request shows only slice 5.
 
+Staging took changelog ids 460 to 466 while the slices were open, so this branch moves the five
+slices' entries to 467 to 471 (slice 1 is 467, this slice is 471). When slices 1 to 4 merge,
+their changelog conflicts resolve to these numbers.
+
 ## What was wrong
 - **Bikes:** the handlebars were fixed to the frame. The brief asks for them to turn the way a car's
   wheel does. There were no levers, switches or mirrors.
