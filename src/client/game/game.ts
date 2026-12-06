@@ -119,6 +119,7 @@ import { stopCabinet } from '../arcade/screen';
 import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
 import { rinkHut } from '../hud/rinkHut';
+import { rinkTune } from '../audio/rinkMusic';
 import { setZoo, standBoxes } from './zooState';
 import { syncMarket } from './marketState';
 import { setOwned } from './ownedState';
@@ -1175,7 +1176,10 @@ export class Game {
     this.sound.ambience(this.weatherSound.update(dt, this.weather.sky, this.weather.strikes, own?.vid ? 'car' : indoors ? 'in' : 'out', beds, this.sound));
     const venue = onFoot && up ? venueAt(this.map, up) : null;
     this.venueStation = venue ? this.barTune(venue) : null;
-    this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel, this.snotify.playing);
+    // Out in a park by a rink: its speakers (audio/rinkMusic.ts), fading with distance.
+    const rink = !venue && onFoot && up && up.f === 0 ? rinkTune(this.map.city, up.x, up.y, this.gameMinutes) : null;
+    if (rink) this.venueStation = rink.tune;
+    this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel * (rink?.level ?? 1), this.snotify.playing);
     this.stage.render();
     this.fpWeapon.draw(this.stage.renderer, this.stage.camera, this.stage);
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).

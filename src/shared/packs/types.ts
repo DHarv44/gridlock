@@ -259,6 +259,8 @@ export interface StreetPropSpec {
 export interface RinkSpec {
   /** What the map calls it. */
   name: string;
+  /** Its pin on the map (at the hut) and legend row. */
+  icon: MapIcon;
   /** The surface: its length and width and its corners' radius (m), as the models are built. */
   length: number; width: number; corner: number;
   /** The months (1-12) it's ice; the rest of the year it's a roller court. */

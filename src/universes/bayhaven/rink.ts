@@ -5,6 +5,7 @@ import type { RinkSpec } from '../../shared/packs/types';
 
 export const RINK: RinkSpec = {
   name: 'Skating rink',
+  icon: { color: '#9fdcf5', glyph: 'skate', label: 'Skating rink', group: 'sights' },
   length: 32, width: 16, corner: 4,
   ice: [12, 1, 2],
   models: { board: 'rink_board', gate: 'rink_gate', corner: 'rink_corner', ice: 'rink_ice', court: 'rink_court', hut: 'skate_hut', bench: 'rink_bench' },
