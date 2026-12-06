@@ -6,7 +6,8 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 
 export const CHANGELOG: ChangeEntry[] = [
   { id: 409, date: '2026-12-05', title: 'More on the roadmap', items: [
-    'The Roadmap is now grouped by part of the game, from driving and winter to work and game modes, with each item marked In progress or Planned.',
+    'The Roadmap is now grouped by part of the game, from getting around and the seasons to work and game modes, with each item marked In progress or Planned.',
+    'There\'s a lot more on it too: everything that\'s planned so far, from snowballs and fireworks to new ways to play.',
     'Pick an item to read more about it: what it is and what it adds. Once a piece of it has come out, its progress shows too, with the update it came in, and you can open that update to read it.',
   ] },
   { id: 408, date: '2026-12-05', title: 'Bail', items: [
