@@ -268,12 +268,13 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   };
 }
 
-/** Your mount: rearing, lame, or held to a canter by a halter (VF bits), its gallop's pace under
- *  its saddle, and the tack on the horse you've got with you (systems/tackStore.ts). */
-function youTack(w: World, pl: Player, p: Ped | undefined, v: Vehicle | undefined): Pick<YouState, 'ml' | 'mp' | 'hk'> {
+/** Your mount: rearing, lame, or held to a canter by a halter or the mane (VF bits), its gallop's
+ *  pace under its saddle, how sharply it turns, and the tack on the horse you've got with you
+ *  (systems/tackStore.ts). */
+function youTack(w: World, pl: Player, p: Ped | undefined, v: Vehicle | undefined): Pick<YouState, 'ml' | 'mp' | 'ms' | 'hk'> {
   const t = tackYou(w, pl, p);
   const ml = v ? (v.rearT > 0 ? VF.rearing : 0) | (isLame(v) ? VF.lame : 0) | (t.reined ? VF.reined : 0) : 0;
-  return { ml, ...(t.mp ? { mp: t.mp } : {}), ...(t.hk !== undefined ? { hk: t.hk } : {}) };
+  return { ml, ...(t.mp ? { mp: t.mp } : {}), ...(t.ms ? { ms: t.ms } : {}), ...(t.hk !== undefined ? { hk: t.hk } : {}) };
 }
 
 /** Your car on its way, and your order's robot, for the map. */

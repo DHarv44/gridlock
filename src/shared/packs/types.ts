@@ -1323,6 +1323,9 @@ export interface Universe {
    *  ridden as they are. */
   tack?: import('./tackTypes').TackSpec[];
   horseGoods?: import('./tackTypes').HorseGoodSpec[];
+  /** How a horse rides with no saddle, or nothing on its head (packs/tackTypes.ts BareRides): absent,
+   *  no different. */
+  bareRides?: import('./tackTypes').BareRides;
   /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
   story?: import('../story/types').StoryMission[];
 }

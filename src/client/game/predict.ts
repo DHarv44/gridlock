@@ -58,6 +58,8 @@ export class Predictor {
   private wind = -1;
   /** Your mount's state from the server (VF.rearing | VF.lame). */
   private mount = 0;
+  /** How sharply your mount answers a turn (you.ms; by the mane, less), as the server rides it. */
+  private steerK = 1;
 
   private onRoad: (x: number, y: number) => boolean;
   /** A jump, climb, vault, slide or drop under way on foot, and jump held since it set one off. */
@@ -78,7 +80,8 @@ export class Predictor {
     // Your horse rearing won't go; lame, it won't go faster than a trot (as the server holds it).
     if (this.mode === Mode.Driver && this.mount & VF.rearing) { c.throttle = 0; c.steer = 0; c.sprint = false; }
     if (this.mode === Mode.Driver && this.mount & VF.lame) { c.throttle = Math.min(c.throttle, 0.7); c.sprint = false; }
-    if (this.mode === Mode.Driver && this.mount & VF.reined) c.sprint = false; // a halter: no gallop
+    if (this.mode === Mode.Driver && this.mount & VF.reined) c.sprint = false; // a halter (or the mane): no gallop
+    if (this.mode === Mode.Driver && this.steerK !== 1) c.steer *= this.steerK; // by the mane: slow to turn
     c.up = (btn & BTN.up) !== 0;
     c.down = (btn & BTN.down) !== 0;
     const b = this.body;
@@ -178,6 +181,7 @@ export class Predictor {
     this.wind = you.st;
     this.mount = you.ml;
     this.ctl.pace = you.mp; // its gallop under its saddle (shared/tack.ts), as the server rides it
+    this.steerK = you.ms ?? 1;
     if (!predictable) { this.active = false; this.pending.length = 0; return; }
     const [x, y, angle, vx, vy, av, alt, trailer, skid] = you.body;
     const beforeX = this.body.x, beforeY = this.body.y;

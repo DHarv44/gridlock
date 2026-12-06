@@ -12,7 +12,7 @@ import { callMount, canGallop } from './mounts';
 import { callCar } from './carDelivery';
 import { toggleHitch } from './hitching';
 import { reinIn } from './spook';
-import { leadInstead, reinByTack } from './tack';
+import { mounted, reinByTack } from './tack';
 import { onAttacked } from '../ai/reactions';
 import { holdsKey } from '../items/gear';
 import { reload, tickWeapon, tryFire } from '../combat/fire';
@@ -240,9 +240,9 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
   }
   if (v.owner !== pl.id) v.stolenBy = pl.id;
   v.spot = -1;
-  if (leadInstead(w, pl, v)) return; // nothing on its head to ride it by: led on foot (systems/tack.ts)
   seatPed(w, p, v, 0);
   v.ctl.throttle = 0; v.ctl.steer = 0;
+  mounted(w, pl, v); // nothing on its head: ridden by the mane, said once (systems/tack.ts)
 }
 
 export function bust(w: World, pl: Player, p: Ped): void {
