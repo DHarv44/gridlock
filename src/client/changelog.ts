@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 417, date: '2026-12-06', title: 'Smoother view switch', items: [
+    'The first time you switch from the top-down view down to the street, the camera no longer freezes for up to a second partway down. The game now gets the street view ready while it loads.',
+  ] },
   { id: 416, date: '2026-12-06', title: 'Burnouts no longer blow cars up', items: [
     'Hold a burnout long enough and the rear tires pop with a bang and a hiss. That\'s all now: they don\'t catch fire, and the car takes no damage, however beat up it already is.',
     'The blowout sound plays only at the moment a tire pops.',
