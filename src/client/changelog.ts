@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Racing at Saltmarsh', items: [
+    'Start a race at the speedway\'s race office, in the base of the control tower. Pick the course, 3, 5 or 10 laps, and up to 8 cars. Everyone in the game hears about it and has a minute to come and enter.',
+    'Race the car you drove in, or the speedway lends you one: a Brute on the oval, a Spyder on the Infield Course, an Arrow GT on the Grand Prix Course. Computer drivers fill out the field.',
+    'A countdown on the grid, then the green. A race panel shows your place, your lap and lap times, and the running order. The pylon shows it too. Cutting the course doesn\'t count a lap.',
+    'The top three win prize money, more for longer races. Each course\'s five fastest laps by players go up on the board at the race office.',
+  ] },
   { id: 0, date: '2026-12-06', title: 'Saltmarsh Motor Speedway', items: [
     'Out in the farmland east of town, Saltmarsh Motor Speedway is open: a mile-long oval with steep banked turns, a pit road, garages and three big grandstands.',
     'Two road courses share the oval\'s straights: the Infield Course winds through the middle, and the Grand Prix Course loops out around the back.',

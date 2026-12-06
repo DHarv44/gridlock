@@ -51,7 +51,8 @@ export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'proper
   | 'lapdance'                                 // a private dance at a club's bar (place: the property)
   | 'item' | 'goods' | 'fence'
   | 'own' | 'till'                             // buy a service (ServiceSpec.owned), empty its till
-  | 'knacker';                                 // sell the animal you're riding at a works' gate
+  | 'knacker'                                  // sell the animal you're riding at a works' gate
+  | 'race';                                    // a race office (server systems/races.ts): start:<course>:<laps>:<cars>, join, leave
 
 /** A service a player can own (server game/ownedServices.ts): who does, its staff and how many are on
  *  shift now; `till` only to its owner. */
@@ -475,6 +476,9 @@ export type S2C =
   /** Who in the game is doing Jail Time with bail on it (server systems/bail.ts): sent to everyone
    *  when it changes, for the bail bonds counter, the phone's Bail app and the charge sheet. */
   | { t: 'inside'; list: Inmate[] }
+  /** A race at a speedway (server systems/races.ts; null: none on) and the race offices' best-laps
+   *  boards: twice a second while there's a race, and on joining. */
+  | { t: 'race'; race: import('./race').RaceView | null; board: import('./race').BestLaps }
   /** A table you're playing at, as you see it (null: you've left table `id`; a seat can be held at a
    *  bar game while you play at another table, so there can be two). */
   | { t: 'table'; v: TableView | null; id?: number }

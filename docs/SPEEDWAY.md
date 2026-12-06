@@ -69,8 +69,9 @@ are E's calls. PLAN.md "A speedway, after the east expansion" has the ask.
    - Lap timing:
      - A car's progress is the nearest point of the course's line, looked for just behind and ahead of where it was. A car that strays more than 14 m past the edge makes no progress until it's back, and after 20 s it's out.
      - Two sector gates: a lap counts only over the line with both gates passed in order, never backing over the line.
+     - The grid is lap −1, its gates passed: over the line from there starts lap one (untimed), so a car that's crossed it runs ahead of one still behind it.
      - The race HUD shows your place, lap, this lap's running time, your last and best, and the running order. The pylon shows the car numbers in order.
-   - Computer drivers follow the line by pure pursuit, as the AI's own steering does. Each point's corner speed comes from the car's yaw limit (physics `rollingYawRate`, more on the banking), and they brake in time for what's ahead. They change lanes now and then, back out when stuck, and each has a pace of 90-100%.
+   - Computer drivers follow the line by pure pursuit, as the AI's own steering does. Each point's corner speed comes from the car's yaw limit (physics `rollingYawRate`, more on the banking), and they brake in time for what's ahead. They change lanes now and then, move over a lane for a car just ahead of them, and back out when stuck. Each has a pace of 86-98%. On the oval the cars run out of speed before grip, so only a pace under about 94% is slower there (laps of about 42-47 s in a Brute).
    - Results: the first three are paid a purse ($400 a lap for the winner, half for second, a quarter for third), and the room is told the podium. Each course's five best laps (players' only) are the board, kept with the room's save. Nothing else of a race is saved.
    - Check: `scripts/races.ts`.
 3. **Garage and street-race tie-ins:**

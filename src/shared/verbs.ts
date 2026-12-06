@@ -20,6 +20,8 @@ export interface VerbTraits {
   shop?: boolean;
   /** Its counter posts bail for whoever in the game is doing time (server systems/bail.ts). */
   bail?: boolean;
+  /** Its counter enters races on its circuit (server systems/races.ts, client hud/raceRows.ts). */
+  races?: boolean;
 }
 
 export const VERBS: Record<ServiceVerb, VerbTraits> = {
@@ -72,7 +74,7 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   // A city works yard (world/worksGrounds.ts): its trucks come and go by the gate (ServiceSpec.roadCrew).
   yard: { site: 'grounds', automatic: true },
   // A racing circuit (world/circuit.ts): walk into the race office under the control tower.
-  raceway: { site: 'storefront', automatic: true },
+  raceway: { site: 'storefront', races: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */

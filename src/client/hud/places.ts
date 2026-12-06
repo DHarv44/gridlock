@@ -6,6 +6,7 @@ import type { Place } from '../../shared/world/cityTypes';
 import { ownedOf } from '../game/ownedState';
 import { verbOf } from '../../shared/verbs';
 import { bailCounter } from './bailRows';
+import { raceCounter } from './raceRows';
 import { fenceRows, shopRows } from './itemRows';
 import type { MenuContent, MenuRow } from './menuModal';
 import { saddleryContent, tackRoomRows } from './tackRows';
@@ -46,6 +47,7 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
   if (place.verb === 'lift') return liftContent(place, buy);
   const spec = SERVICES[place.spec];
   if (verbOf(spec.verb)?.bail) return bailCounter(place, you); // who's doing time (hud/bailRows.ts)
+  if (verbOf(spec.verb)?.races) return raceCounter(place); // a race office (hud/raceRows.ts)
   const cash = you.cash + you.bank; // shops take cash first, then the bank
   const rows: MenuRow[] = [];
   const driving = you.mode === Mode.Driver;

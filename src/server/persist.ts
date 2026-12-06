@@ -73,6 +73,8 @@ export interface RoomSave {
   crews?: [string, string, string][];
   /** Bail paid in full, owed back (game/systems/bail.ts): [payer's key, dollars, when, prisoner]. */
   bails?: [string, number, number, string][];
+  /** The race offices' best-laps boards (game/systems/races.ts): course key → [name, seconds]. */
+  races?: import('../shared/race').BestLaps;
   /** The bars' jukeboxes (game/systems/jukeboxQueue.ts): what's on, what's waiting, what played lately. */
   jukeboxes?: import('./game/systems/jukeboxQueue').SavedBox[];
   /** The arcade cabinets' high-score tables (game/systems/arcade.ts). */
