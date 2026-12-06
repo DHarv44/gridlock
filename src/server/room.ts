@@ -88,6 +88,7 @@ import { ZooBook } from './game/zoo/zooBook';
 import { Market as SquareMarkets } from './game/systems/market';
 import { OwnedServices } from './game/ownedServices';
 import { loadGear, saveGear } from './game/items/gearSave';
+import { arm } from './game/items/gearGuns';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
@@ -398,7 +399,10 @@ export class Room {
     const resume = fate?.release || fate?.jail ? null : resumeSpot(w, character?.last);
     const spawn = fate?.release ?? resume ?? this.spawnPoint(pl);
     const ped = makeAvatar(w, pl, spawn.x, spawn.y);
-    equipStart(ped);
+    // The starter kit is for a new arrival only: anyone with gear saved has had it, and what they did
+    // with it since (stashed, sold, shot off) stands. Their guns come from that gear (items/gearGuns.ts arm).
+    if (prof.gear === undefined) equipStart(ped);
+    else arm(pl.gear, ped);
     if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume, this.code); }
     w.players.set(pl.id, pl);
     if (fate?.jail) {
