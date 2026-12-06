@@ -63,9 +63,9 @@ export class Kit {
   }
 
   /** Model `id` at ground point (x, y), raised `z`, its +X out along world angle `angle`; `along`
-   *  stretches it along the wall (its Blender Y), `up` heightwise, `out` along its +X. */
-  add(id: string, x: number, y: number, angle: number, along = 1, up = 1, z = 0, out = 1): void {
-    for (const p of this.parts(id) ?? []) { p.batch.owner = this.owner; p.batch.add(x, z, y, out, up, along, p.color, -angle); }
+   *  stretches it along the wall (its Blender Y), `up` heightwise. */
+  add(id: string, x: number, y: number, angle: number, along = 1, up = 1, z = 0): void {
+    for (const p of this.parts(id) ?? []) { p.batch.owner = this.owner; p.batch.add(x, z, y, 1, up, along, p.color, -angle); }
   }
 
   build(scene: THREE.Scene): void {
