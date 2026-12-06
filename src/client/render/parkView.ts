@@ -21,9 +21,11 @@ const BANDSTAND_R = 4;
 const MODEL = { bench: 'bench', lamp: 'park_lamp', bin: 'park_bin', planter: 'planter', memorial: 'square_memorial', statue: 'square_statue',
   bandstand: 'bandstand', clock: 'square_clock' } as const;
 
-/** Draws them; `lamps` are the park lamps' heads, for the night glow (render/lampLight.ts). */
-export function buildParks(scene: THREE.Scene, city: City): { x: number; y: number; h: number }[] {
-  const props = new PropBatches(parkModel);
+/** Draws them; `lamps` are the park lamps' heads, for the night glow (render/lampLight.ts). The
+ *  squares' monuments go into `monuments` on their own, so December's tree can stand in their place
+ *  (render/holidayView.ts). */
+export function buildParks(scene: THREE.Scene, city: City, monuments: THREE.Object3D = scene): { x: number; y: number; h: number }[] {
+  const props = new PropBatches(parkModel), heart = new PropBatches(parkModel);
   const boxes = new Batch(UNIT.box(), lambert());
   const lamps: { x: number; y: number; h: number }[] = [];
   for (const p of parkPieces(city)) {
@@ -35,6 +37,7 @@ export function buildParks(scene: THREE.Scene, city: City): { x: number; y: numb
       continue;
     }
     const scale = p.kind === 'planter' ? (p.r ?? 1.1) / 1.1 : p.kind === 'bandstand' ? (p.r ?? BANDSTAND_R) / BANDSTAND_R : 1;
+    if (p.kind === 'memorial' || p.kind === 'statue') { heart.add(MODEL[p.kind], p.x, p.y, p.angle); continue; }
     if (props.add(MODEL[p.kind], p.x, p.y, p.angle, scale, 1, scale)) {
       if (p.kind === 'lamp') lamps.push({ x: p.x, y: p.y, h: LANTERN_Y });
       continue;
@@ -48,6 +51,7 @@ export function buildParks(scene: THREE.Scene, city: City): { x: number; y: numb
     }
   }
   props.build(scene);
+  heart.build(monuments);
   boxes.build(scene);
   return lamps;
 }
