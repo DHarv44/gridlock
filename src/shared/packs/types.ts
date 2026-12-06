@@ -828,7 +828,9 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
   /** A junkyard out in the country: rows of wrecks behind a chain fence (world/junkyard.ts). */
   | 'junkyard'
   /** A city works yard: a barn of trucks, a salt dome and pumps behind chain-link (world/worksGrounds.ts). */
-  | 'yard';
+  | 'yard'
+  /** A motor racing circuit on a reserved plot (world/circuit.ts): its race office is the door. */
+  | 'raceway';
 
 /** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
  *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
@@ -1022,7 +1024,55 @@ export interface ServiceSpec {
     minDays?: number };
   /** It takes a plot kept for it (a RESERVES id) and fences it in (world/walledSite.ts). */
   walled?: WalledSpec;
+  /** It takes a plot kept for it (a RESERVES id) and lays a racing circuit out on it (world/circuit.ts). */
+  circuit?: CircuitSpec;
 }
+
+/** A motor racing circuit on a reserved plot (world/circuit.ts; docs/SPEEDWAY.md). Meters, in the
+ *  circuit's frame: `u` along the oval (its middle 0), `w` across it, + toward the front stretch (the
+ *  side of the plot nearest the middle of the map). The oval runs counterclockwise seen from above:
+ *  down the front stretch toward -u. */
+export interface CircuitSpec {
+  reserve: string;
+  /** The oval: its straights' length, the turns' radius (to the middle of the track), the track's
+   *  width, the turns' banking (its rise a meter across: 0.29 is about 16 degrees) and how far along
+   *  each straight it eases in. */
+  oval: { straight: number; radius: number; width: number; bank: number; ease: number; name: string };
+  /** The courses that leave the oval: each a name, a kind (what races it: CourseKind), its width off
+   *  the oval, and its route as legs: a run of the oval (`oval`: from and to, as distances along it from
+   *  the start/finish line) or control points through the infield or outside (`via`: [u, w, corner]
+   *  each, `corner` how far each side of the point its curve starts). Each course is a closed loop. */
+  courses: { name: string; kind: CourseKind; width: number; legs: ({ oval: [number, number] } | { via: [number, number, number][] })[] }[];
+  /** The oval's kind (what races it). */
+  kind: CourseKind;
+  /** The outer wall (out from the track's edge, height on the flat, color) and the catch fence on it. */
+  wall: { gap: number; h: number; color: string; fence: number };
+  /** Openings in the outer wall where a course leaves and rejoins (along the oval, from and to). */
+  gaps: [number, number][];
+  /** Pit road, inside the front stretch: out from the track's inner edge, its width, the pit wall's
+   *  height, and how far along the front stretch it runs each way from the middle. */
+  pit: { offset: number; width: number; wall: number; run: number };
+  /** The buildings, generated (the city builder draws them). `at`: [u, w] of the middle in the
+   *  circuit's frame; `size`: along u, across; the race office is the service's own (its door on
+   *  pit road's side, the front of its lot), the rest closed. */
+  office: { at: [number, number]; size: [number, number]; h: number; wall: string; roof: string };
+  buildings: { id: string; at: [number, number]; size: [number, number]; h: number; wall: string; roof: string; kind?: 'stand' | 'block' }[];
+  /** Tire barriers: a row stands outside each road-course corner that turns at least this much (1 -
+   *  the cosine of the turn: 0.25 is about 41 degrees), where it's clear of every course. */
+  tires: { turn: number; color: string };
+  /** The scoring pylon in the infield: where, its base's size, the display's height and colors. */
+  pylon: { at: [number, number]; base: number; h: number; color: string; face: string };
+  /** The house colors (paint, signs, the pylon's lettering) and its lettering. */
+  colors: { asphalt: string; apron: string; infield: string; paddock: string; lines: string; accent: string; name: string };
+  /** Races (server systems/races.ts): the car each kind of course lends whoever comes without one
+   *  (a vehicle id), the computer drivers (a ped archetype, their names, at most how many), the lap
+   *  counts to pick from, the purse for the first places (each a share of `prize` a lap) and how long
+   *  a race takes entries (s). None: no races. */
+  racing?: { cars: Record<CourseKind, string>; driver: string; names: string[]; field: number; laps: number[]; prize: number; purse: number[]; open: number };
+}
+
+/** What a course races (docs/SPEEDWAY.md): stock cars on the oval, open-wheel and GT on the road courses. */
+export type CourseKind = 'stock' | 'open' | 'gt';
 
 /** A fenced-in site on a reserved plot (world/walledSite.ts), laid out from the side nearest the
  *  middle of the map (its front). Its building stands back from the front with the service's door;

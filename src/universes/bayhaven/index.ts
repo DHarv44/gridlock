@@ -46,6 +46,7 @@ import { DISTRICTS, ZONES } from './zones';
 import { AMBIENCE } from './ambience';
 import { JUNKYARDS, RESERVES } from './country';
 import { PRISONS } from './prison';
+import { SPEEDWAYS } from './speedway';
 
 // (No welcome caller or mentor: the story brings newcomers in. The old Benny Lutz, fence and
 // mentor, was retired for the story's Benny: git tag `old-benny` has him.)
@@ -71,8 +72,9 @@ export const BAYHAVEN: Universe = {
   // glueWorks.ts, tack.ts, country.ts): placed late, after everything else in town.
   // (The prison next: a late service, so adding it moved nothing else.) The schools and the
   // children's home after all of them (places.ts KIDS_PLACES), so nothing before them moves.
-  // New services go on the end: a place's index is its id, and saves hold ids.
-  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY, ...JUNKYARDS, ...PRISONS, ...KIDS_PLACES],
+  // New services go on the end: a place's index is its id, and saves hold ids. (The speedway last:
+  // speedway.ts.)
+  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY, ...JUNKYARDS, ...PRISONS, ...KIDS_PLACES, ...SPEEDWAYS],
   properties: PROPERTIES,
   professions: [...PROFESSIONS, ...HARBOUR_PROFESSIONS],
   carsByMeans: CARS_BY_MEANS,

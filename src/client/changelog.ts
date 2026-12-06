@@ -5,11 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 478, date: '2026-12-06', title: 'Real window tint', items: [
+  { id: 479, date: '2026-12-06', title: 'Real window tint', items: [
     'Every vehicle\'s windows now have the same tint whether anyone\'s inside or not. Parked cars no longer have black mirror glass.',
     'Windshields are clear, with a darker sun strip across the top. From outside you can see the driver, the wheel and the dash.',
     'Front side windows have a light tint. SUVs, vans and limos have dark privacy glass in the back; everyday cars stay light all round.',
     'Up close you can see the seats inside any car, empty or not. The speedboat\'s windshield is see-through now too.',
+  ] },
+  { id: 478, date: '2026-12-06', title: 'Saltmarsh Motor Speedway', items: [
+    'Out in the farmland east of town, Saltmarsh Motor Speedway is open: a mile-long oval with steep banked turns, a pit road, garages and three big grandstands.',
+    'Two road courses share the oval\'s straights: the Infield Course winds through the middle, and the Grand Prix Course loops out around the back.',
+    'The banking holds a car in the turns, so you can carry more speed through them than on a flat road. It\'s on the map under Sights.',
+    'The speedway took over its plot in the country, so every saved game starts its world over with this update. Your characters keep their cash, cars and everything they bought, as last time.',
   ] },
   { id: 477, date: '2026-12-06', title: 'Plows that keep up', items: [
     'The plows now keep the main roads open in a steady snow instead of falling behind. A blizzard can still bury the city faster than they can clear it.',

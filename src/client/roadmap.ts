@@ -48,10 +48,10 @@ export const ROADMAP: RoadmapItem[] = [
     summary: 'Races through the streets, with start points all over the city.',
     details: 'Start a race and invite the other players, and everyone who accepts is brought to the start line. Routes run through the city\'s own streets, from starts scattered all over town.',
     progress: [] },
-  { id: 'speedway', group: 'Getting around', title: 'A speedway', state: 'Planned',
+  { id: 'speedway', group: 'Getting around', title: 'A speedway', state: 'In progress',
     summary: 'A stock-car oval out east, with road courses for open-wheel and GT racing.',
     details: 'A motorsport park in the new countryside: a banked oval with a pit road and grandstands, and road courses through the infield and around the outside. Start a race or join one, with lap times and computer drivers to fill out the field.',
-    progress: [] },
+    progress: [{ change: 478, line: 'Saltmarsh Motor Speedway opens out in the farmland: the banked oval, its road courses, pit road and grandstands, free to drive.' }] },
   // Seasons and holidays
   { id: 'snow-plows', group: 'Seasons and holidays', title: 'Snow plows', state: 'In progress',
     summary: 'Plows head out from the city depot to clear the streets after a snowfall.',

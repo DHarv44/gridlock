@@ -6,6 +6,7 @@ import type { CityMap } from '../../shared/world/city';
 import { MAP_H, MAP_W } from '../../shared/world/cityTypes';
 import { turfGang } from '../../shared/world/gangTurf';
 import { drawAuthoredMap } from './mapArtAuthored';
+import { paintSpeedways } from '../render/speedwayPaint';
 
 export const MAP_COLORS = { water: '#0e2431', land: '#15181d', road: '#3a404a', arterial: '#4b525e', rock: '#3a2a22', sand: '#8a7a58',rail: '#8f96a3', station: '#d8dde6' };
 
@@ -71,6 +72,8 @@ export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
     ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = 3; ctx.setLineDash([24, 18]);
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.setLineDash([]);
   }
+  // A speedway's courses, pit road and lots, as on the ground (render/speedwayPaint.ts).
+  paintSpeedways(ctx, city, () => true);
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   for (const bd of city.buildings) ctx.fillRect(bd.rect.x0, bd.rect.y0, bd.rect.x1 - bd.rect.x0, bd.rect.y1 - bd.rect.y0);
   // Solid fixtures (a church, a barn) show as buildings do.

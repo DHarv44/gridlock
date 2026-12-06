@@ -1,0 +1,84 @@
+# Saltmarsh Motor Speedway
+
+The speedway on the east-country plot kept for it (country.ts RESERVES `speedway`, about x 1985-2973,
+y 1317-1949). The user handed the design to Worker E ("Go with E, I won't check its design"), so these
+are E's calls. PLAN.md "A speedway, after the east expansion" has the ask.
+
+## The place
+- **Name and look:** Saltmarsh Motor Speedway, after the coastal flats it stands on. Our own name, with
+  no real series, track or brand.
+  - House colors: deep teal (#1f5d63) with signal orange (#e8742a) and white.
+  - The scoring pylon and the grandstand fascias carry SALTMARSH.
+- **One complex, three courses, sharing the oval's straights** the way combined circuits do:
+  - **Saltmarsh Oval** (stock cars). About 1.7 km, a long oval:
+    - Two 400 m straights and two 150 m-radius turns, 20 m wide.
+    - The turns are banked 16° and ease from flat over the last 40 m of each straight.
+    - It runs counterclockwise: left turns, as ovals do.
+  - **Infield Course** (open-wheel):
+    - Down the front straight into turn 1.
+    - Off the banking at its exit, into a tight infield section: a hairpin, the esses, a long sweeper.
+    - Back onto the back straight halfway down, then turns 3-4 and home.
+  - **Grand Prix Course** (GT):
+    - The front straight and turns 1-2.
+    - Out through a gap in the outer wall early on the back straight, into an outer loop behind the back stretch (a fast kink, a chicane, a hairpin).
+    - Back in through a second gap before turn 3, then home.
+- **Front stretch:**
+  - The straight on the side of the plot nearest the city's middle, with the grandstands outside it.
+  - Pit road runs inside it, behind a low pit wall, from turn 4's exit to turn 1's entry.
+  - The pit garages are a long row of bays opening onto pit road.
+  - The control tower stands at turn 4's end of pit road, with the race office in its base.
+  - The scoring pylon stands in the infield, across from the start/finish line.
+- **Walls and fences:**
+  - A concrete outer wall runs all around the oval, as tall as the banking plus a meter on the turns.
+  - A catch fence stands on top of it.
+  - The two gaps for the Grand Prix loop sit on the back straight. In an oval race nothing closes them: the open world is open.
+  - Tire barriers stand on the outside of the infield and outer course corners.
+- **Buildings:**
+  - The city builder draws them all with the shared building shader. They are generated, not glb models: grandstand sections, the pit garage row and the control tower.
+  - Walk-in interiors go where people go:
+    - Slice 1: the race office (a counter, timing screens, trophies, benches).
+    - Slice 3: the pit garages, where cars are set up for the track.
+  - Walls, catch fences, tire barriers and the pylon's display are props, drawn by render/speedwayView.ts.
+- **Banking:** Bayhaven's ground is flat, and the physics has no slope across a road. So the bank is two shared, pure things:
+  - A turn and grip bonus in the banked turns (StaticWorld `bankAt`, read in physics stepVehicle). A car turns tighter and holds on harder there, so it can carry more speed, as on real banking.
+  - The bank's height, for drawing (world/circuit.ts `circuitLift`, installed with the ground lift): the track ribbon is built at that height, and cars and people on it ride up it.
+- **Map:** the speedway gets its own pin and legend row (a service with its own verb, `raceway`). The open reserve lots are named after it, as the prison's are, so the old "Speedway site" goes away.
+- **Engine and pack:**
+  - The pack (universes/bayhaven/speedway.ts) holds the nouns: names, sizes, colors, the courses' shapes as control points, the buildings.
+  - The engine (shared/world/circuit.ts) lays out any service with a `circuit` on its reserve. It names no pack id.
+  - Generation is arithmetic only:
+    - Turns are rational-parametrized semicircles.
+    - Corners are quadratic Béziers.
+    - Points are spaced by arc length using sqrt, with no trig.
+- **Ids and saves:**
+  - The site's lots, buildings, obstacles and interior go after everything else's, as the prison's do (lotgen `later`).
+  - SAVE_VERSION is bumped anyway, since the reserve's lots change.
+  - Race state is not saved, except a short best-laps table (slice 2), so the save stays flat.
+
+## Slices
+1. **The site, drivable** (feature/speedway):
+   - The courses, banking, walls, fences, tire barriers, pylon, pit road and buildings.
+   - The race office interior.
+   - The pin and legend.
+   - Ground and big-map painting.
+   - Check: `scripts/speedway.ts`.
+2. **Races** (server systems/races.ts, raceGrid.ts, raceDriver.ts; shared/race.ts; client hud/raceRows.ts, raceHud.ts):
+   - Start one at the race office counter: pick a course, laps (3, 5 or 10) and how many cars (up to 8). It's announced to the room. Others enter at the counter within a minute. (Classes come with slice 3, when the car you bring matters.)
+   - The grid: two by two behind the start/finish line. Players race the car they drove in, or the speedway lends one (a Brute on the oval, a Spyder on the Infield Course, an Arrow GT on the Grand Prix Course). Computer drivers fill the field. The cars are held through a six-second countdown, then the green.
+     - Call: a standing start, not a rolling one. A pace lap needs every player to hold station behind a pace car, which the open world can't enforce. Each car's first lap is timed from when it crosses the line, so it's a flying lap either way.
+   - Lap timing:
+     - A car's progress is the nearest point of the course's line, looked for just behind and ahead of where it was. A car that strays more than 14 m past the edge makes no progress until it's back, and after 20 s it's out.
+     - Two sector gates: a lap counts only over the line with both gates passed in order, never backing over the line.
+     - The race HUD shows your place, lap, this lap's running time, your last and best, and the running order. The pylon shows the car numbers in order.
+   - Computer drivers follow the line by pure pursuit, as the AI's own steering does. Each point's corner speed comes from the car's yaw limit (physics `rollingYawRate`, more on the banking), and they brake in time for what's ahead. They change lanes now and then, back out when stuck, and each has a pace of 90-100%.
+   - Results: the first three are paid a purse ($400 a lap for the winner, half for second, a quarter for third), and the room is told the podium. Each course's five best laps (players' only) are the board, kept with the room's save. Nothing else of a race is saved.
+   - Check: `scripts/races.ts`.
+3. **Garage and street-race tie-ins:**
+   - The pit garages become a walk-in tuning garage: the tuning garage's parts and setups, fitted at the track.
+   - Classes use the tuned car's performance (stock, sport, open), so tuning matters for which race you can enter.
+   - The race engine takes any course of gates, so street races (roadmap `street-races`) run on it: a street circuit through town, started from the race office or by text.
+   - Check: `scripts/race-classes.ts`.
+
+## Known limits
+- Snow lies on open ground but not on the track ribbon. The speedway is kept clear, which is a call, not a bug.
+- NPC traffic doesn't drive onto the track outside races.

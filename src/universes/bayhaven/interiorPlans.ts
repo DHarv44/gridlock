@@ -2,6 +2,7 @@ import type { InteriorLayout, InteriorPlan } from '../../shared/packs/types';
 import { CIVIC_PLANS } from './civicPlans';
 import { JAIL_PLAN } from './jailPlan';
 import { PRISON_PLAN } from './prisonPlan';
+import { RACE_OFFICE_PLAN } from './speedway';
 import { STRIP_CLUBS } from './stripClubs';
 
 // Hand-made ground floors (shared/world/interiors.ts places them behind the street door). Meters:
@@ -75,6 +76,7 @@ export const INTERIOR_PLANS: Partial<Record<InteriorLayout, InteriorPlan>> = {
   },
   jail: JAIL_PLAN,
   prison: PRISON_PLAN,
+  race_office: RACE_OFFICE_PLAN,
   // A vet's office: the waiting room out front (a bench down the left wall, a rack of pet food
   // against the partition), the front desk on the right with the receptionist behind it, and the
   // consulting room behind the partition (its doorway on the left): the steel exam table with the vet
