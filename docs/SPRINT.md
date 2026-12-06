@@ -177,7 +177,14 @@ the same game. Staging matches with only docs commits on top.
     - What they sing: only their own songs from the radio files: "We're Not Leaving", "El Gordo", "Merry Christmas, Mister Devil" (artist Bayhaven Children's Home Choir in holliday/tracks.json; read the list from there, so new choir songs join by themselves). Sung live from the group as positional sound, heard by everyone nearby.
     - Candles: only the caroling choir kids hold candles (the user: "only the kids in the choir that are singing should have candles in their hands"). Other kids in the city never carry one. Each choir kid holds a lit candle while out caroling: a small warm light with a flicker, and only a few real lights for the whole group, for cost. Prop model by an artist.
     - El Gordo hook: when a player comes near on foot and the choir isn't already singing El Gordo, El Gordo is their next song. After it, they ask the player in speech bubbles to help Nicky Claus; the player can say yes or no. Yes starts the El Gordo de Navidad mission (25) for the player or party. Until 20 and 25 exist, they sing El Gordo and the ask is skipped.
-    - Everyone sees the same choir (protocol). Owner: Worker A (feature/kids-choir), starting once the integrator's batch with kids (24) lands.
+    - Everyone sees the same choir (protocol). Owner: Worker A (feature/kids-choir). Done, #472.
+50. Players can delete their games (the user, 2026-12-06: "allow players to delete their games"). Today nothing in the Games screen or the lobby deletes a saved game.
+    - Who: the game's host (whoever created it) deletes it from the Games screen, behind a clear confirm that names the game and says it can't be undone.
+    - Not while anyone is in it: the game must be empty, or deleting it ends it for everyone with a plain message.
+    - What it removes: the world save on the server, and the game from every list (yours, recent, public).
+    - What survives: characters and everything bought. Players who had things in that world get them settled into their profiles the way a world reset does (server/reset.ts: places refunded, bought items to a safe deposit box, own cars to storage), with the usual join note.
+    - A player who only joined someone else's game can remove it from their own list ("forget"), without deleting it for the host.
+    - Owner: Perf (feature/delete-games; the user: "give the delete game to the next idle agent").
 
 ## Sprint 3 (started 2026-12-04)
 

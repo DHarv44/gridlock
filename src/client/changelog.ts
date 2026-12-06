@@ -13,6 +13,13 @@ export const CHANGELOG: ChangeEntry[] = [
     'The Children\'s Home is a tired brick building now, with a yard and a swing set, and a box tree out back in December. The salvage yard has a proper office shack.',
     'Their windows light up at night, and their roofs take snow.',
   ] },
+  { id: 472, date: '2026-12-06', title: 'Carolers from the Children\'s Home', items: [
+    'In December, the Bayhaven Children\'s Home Choir sometimes goes caroling in the afternoon. A few kids from the Home and one of the staff walk a quiet neighborhood and sing at the doors.',
+    'They sing only their own songs, the same recordings Holiday FM plays. Everyone nearby hears the same song from them, louder as you get closer.',
+    'Each caroling kid holds a lit candle. Walk up to them on foot, and their next song is "El Gordo".',
+    'If there\'s trouble nearby, the staff member takes the kids straight home. As always, nothing can hurt them.',
+    'A new console cheat, "choir", sends them caroling near you in December.',
+  ] },
   { id: 471, date: '2026-12-06', title: 'Helms for bikes, boats and helicopters', items: [
     'On a motorcycle the handlebars turn as you steer, with levers and switches on them. Street and police bikes have mirrors that show the road behind.',
     'The speedboat, the skiff and the cabin cruiser have proper models. Each has a helm with a wheel that turns, live gauges and a throttle. The skiff is steered by its tiller outboard.',

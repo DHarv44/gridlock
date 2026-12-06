@@ -361,7 +361,7 @@ export class WorldView {
     setPedGear(v, d[12] || (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && (this.myAim || this.myFire)), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
-      flags & PF.grief ? 'grief' : flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null,
+      flags & PF.grief ? 'grief' : flags & PF.candle ? 'candle' : flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null,
       isMe ? this.myAim : !!(flags & PF.sight));
     // Helping a knocked-over robot up (game/righting.ts).
     const helping = righting.pose(e.id);

@@ -13,7 +13,40 @@ brief. Written by the coordinator on 2026-12-06. The user, the product owner, ch
    If the user has set up the workbench MCP on your computer, `blender_run` does the same live.
 4. Run the game with `npm run dev` and look at your models in it, muted.
 
-## NEW, FIRST: overhaul the vehicle interiors (the user, 2026-12-06 late)
+## UPDATE: credits are running low (the user, 2026-12-06, later)
+
+Finish the piece you're on now, push it to staging as described below, and then STOP. Don't start
+the next item (window tint, leftovers) until this page says so again.
+
+## YOUR ORDER NOW (the user, 2026-12-06, overnight; paused after the current piece, see above)
+
+The vehicle interiors (slices 1-5) are done and on main (#467-#471). The user set your order from
+here, and wants each piece on main as soon as it's done:
+
+1. **Finish the building conversion**: "NEW, next: generate the buildings, like the city's" below
+   (farm buildings, auction, packing plant, prison, speedway buildings, the Children's Home on lot
+   590 in Brickfield). Worker E is building the speedway feature on feature/speedway; read
+   docs/SPEEDWAY.md before you do its buildings, and match its track layout.
+2. **Then the window tint by pane**: item 5 of the vehicle interiors brief below. Windshields are
+   clear (a light factory tint at most and a darker sun strip), front side windows light, rear and
+   privacy glass darker on SUVs, vans and limos. It never depends on who's inside. It also fixes the
+   speedboat's windshield, which reads as dark glass from outside.
+3. **Then your smaller leftovers** from the interiors handoffs:
+   - the dirt bike's gauges: they sit on the bars but don't turn with them;
+   - the trawler and the lobster boat (art/workboat.py): real wheelhouses with a helm, like the
+     other boats;
+   - the tow truck: a real model and cab in place of the box.
+   Also the three small follow-ups under "Requests and answers" (docs/wip files, "around", glb size).
+
+**How to hand over, from now on (overnight):** finish a piece, then run `npx tsc --noEmit`,
+`npm run build` and `node scripts/test-all.mjs --changed origin/staging` (it runs 8 checks at once
+now). Merge origin/staging once, then push straight to staging, the way you did the interiors, with a
+changelog entry, the next free changelog number and no PROTOCOL change unless you need one. The
+integrator reviews it after it lands, and the coordinator pushes main once GitHub's checks pass. Delete
+your docs/wip handoff file in the same push. If GitHub's checks go red on your push, fix it forward
+first, before the next piece. Small pieces, often: one push per piece, not one big one at the end.
+
+## NEW, FIRST: overhaul the vehicle interiors (the user, 2026-12-06 late; DONE, #467-#471)
 
 The user: "have the artist on the other machine do the interior work", and then, on seeing a
 plain restore: "It needs to be more than this. it needs to overhaul the vehicles interiors".
@@ -420,3 +453,15 @@ Bounds are curb to curb, in the current build:
   direct push and are on main (b4e1656a). The integrator reviewed them: budget, the models.ts hook,
   tsc and build are all fine. The merged art/trailer-homes and art/farm-buildings branches were
   deleted. Worker A's east-country places them.
+- **2026-12-06, received: vehicle interiors, slices 1-5** (merged straight to staging at 1ce38453,
+  changelog #467-#471, on main). The integrator reviewed it and found no bugs. Good work. Three
+  small follow-ups, on your next branch (don't block the building conversion for them):
+  1. Delete the five handoff files in docs/wip (feature-vehicle-interiors.md, -live, -trucks,
+     -signature, -bikes-boats), or say here if any is still in use. The READY commit should drop them.
+  2. American English in comments: "round" → "around" in art/boat.py:10, art/boat_cruiser.py:2,
+     art/boat_helm.py:103, art/parts.py:162 and worldView.ts ("Its coarse cabin round the people in
+     it"). Fix the older art files' habit as you touch them.
+  3. vehicles.glb grew from 2.6 to 3.7 MB, so every player downloads about 1.1 MB more. Fine for
+     now; keep an eye on it, and if a pass can trim unseen interior detail (LOD, shared parts),
+     take it.
+  Handing over: see "YOUR ORDER NOW" at the top of this page.
