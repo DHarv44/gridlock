@@ -14,7 +14,11 @@ END of the table below, so ids already placed keep their order.
   prison_cellblock.py  the walk-in cellblock (two tiers), its loft and roof, the cell door
   prison_halls.py      the walk-in admin building and mess hall, their roofs
   prison_parts.py      walls, windows, bars, stairs and roofs the walk-ins share
+  auction_barn.py      the livestock auction's sale barn (ring, stands, auctioneer's block), its roof
+  auction_yard.py      its pens, gates, pen sheds, trough, loading chute and road sign
 Each model stands on the origin, Z up, its front toward +X (the road or lane it faces)."""
+import auction_barn
+import auction_yard
 import corn
 import farm_barn
 import farm_fence
@@ -30,7 +34,8 @@ import trailers
 
 MODELS = {**trailers.MODELS, **farm_barn.MODELS, **farm_yard.MODELS, **farmhouse.MODELS, **farm_fence.MODELS, **corn.MODELS,
           **junk_cars.MODELS, **junk_yard.MODELS, **prison_perimeter.MODELS, **prison_yard.MODELS,
-          **prison_cellblock.MODELS, **prison_halls.MODELS}
+          **prison_cellblock.MODELS, **prison_halls.MODELS,
+          **auction_barn.MODELS, **auction_yard.MODELS}
 
 
 def build(mid, col):
