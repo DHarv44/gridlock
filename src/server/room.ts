@@ -20,6 +20,7 @@ import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
 import { Robberies } from './game/systems/robbery';
 import { LapDances } from './game/systems/lapDances';
+import { Rinks } from './game/systems/rinks';
 import { AirportTravellers } from './game/systems/airportTravellers';
 import { DancerChats } from './game/systems/dancerChats';
 import { dialDancer } from './game/systems/dancerNumbers';
@@ -231,6 +232,7 @@ export class Room {
     w.useDoor = (p) => this.doorways.use(p);
     this.robberies = new Robberies(w, this.econ.owners, this.business);
     this.lapDances = new LapDances(w);
+    this.rinks = new Rinks(w);
     this.dancerChats = new DancerChats(w, this.lapDances);
     this.travellers = new AirportTravellers(w);
     this.furniture = new StreetFurniture(w);
@@ -330,6 +332,8 @@ export class Room {
   readonly doorways: Doorways;
   readonly robberies: Robberies;
   readonly lapDances: LapDances;
+  /** The parks' skating rinks: the huts, who's skating, the rinks' own skaters (game/systems/rinks.ts). */
+  readonly rinks: Rinks;
   /** Dancers stepping off the stage to talk (game/systems/dancerChats.ts). */
   readonly dancerChats: DancerChats;
   /** Travelers sitting airside at an airport's gates and bar (game/systems/airportTravellers.ts). */
@@ -694,6 +698,7 @@ export class Room {
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
         break;
       }
+      case 'rink': this.rinks.handle(pl, msg); break;
       case 'table': {
         if (msg.op === 'meet') meetFriend(this.world, pl, Number(msg.table));
         else if (this.jukeboxes.wants(msg)) this.jukeboxes.handle(pl, msg);
@@ -994,6 +999,8 @@ export class Room {
     if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
     g.run('Spatial index', () => w.rebuildHashes());
     g.run('Doorways', () => this.doorways.update());
+    // Who's on skates on a rink, before anyone moves (game/systems/rinks.ts).
+    g.run('Rinks', () => this.rinks.update());
     g.run('Players', () => processPlayers(w, DT));
     mark?.('Inputs and spatial index');
     g.run('NPC AI', () => updateAi(w, DT, traceWalk));

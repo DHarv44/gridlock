@@ -5,6 +5,9 @@ import { angleDiff, approach } from '../../../shared/math';
 import { flies, floats, isScripted } from '../../../shared/sim/kinds';
 import { FX } from '../../../shared/protocol';
 import { stepFoot, stepVehicle, wearOf } from '../../../shared/sim/physics';
+import { stepSkate } from '../../../shared/sim/skate';
+import { untouchable } from '../../../shared/kids';
+import { RINK } from '../../../shared/packs';
 import { tunedSpec } from '../../../shared/sim/tuning';
 import { surfaceUnder } from './roadSnow';
 import { holdOnRoof } from '../../../shared/sim/roofWalk';
@@ -18,6 +21,9 @@ import { clearBody, following, moveBody } from '../ai/wheelLift';
 import { grazing } from './graze';
 import { bolting } from './spook';
 
+/** Down this long (s) after a spill on skates. */
+const SPILL_S = 1.6;
+
 export function stepPedBody(w: World, p: Ped, dt: number, speed: number): void {
   const b = p.body;
   const ox = b.x, oy = b.y;
@@ -29,6 +35,11 @@ export function stepPedBody(w: World, p: Ped, dt: number, speed: number): void {
     b.x += b.vx * dt; b.y += b.vy * dt;
     w.statics.resolveCircle(b, 0.35, b.alt, true);
     holdOnRoof(b, ox, oy, w.statics);
+  } else if (p.skating) {
+    // On skates on a rink (systems/rinks.ts): gliding. A hard enough jolt (the boards, a hard stop
+    // at full tilt) puts you down; never a kid (shared/kids.ts).
+    const jolt = stepSkate(b, p.ctl, RINK.skate, p.skating === 1, dt, w.statics);
+    if (jolt > RINK.skate.fall && !untouchable(p.spec)) p.down = Math.max(p.down, SPILL_S);
   } else {
     // Players have no keys to staff-only doors (world/doors.ts); everyone else does.
     stepFoot(b, p.ctl, speed, dt, w.statics, !p.player);

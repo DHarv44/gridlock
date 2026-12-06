@@ -34,6 +34,7 @@ import { SIGHT } from './sightLines';
 import { revivable } from './revive';
 import { occupantDelta, occupantRow } from './occupants';
 import { moveWire } from './parkour';
+import { rinkIced, skatesOn } from './rinks';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -100,6 +101,7 @@ export function pedFlags(p: Ped): number {
   if (p.vehicle && p.armAcross) f |= PF.across; // the driver's gun arm across the car (shared/sim/leanOut.ts)
   if (p.crying) f |= PF.cry; // a kid (kids/kidMinds.ts)
   if (p.grieving) f |= PF.grief;
+  if (p.skating && !p.vehicle && !p.dead) f |= PF.skate; // on a rink in skates (systems/rinks.ts)
   return f;
 }
 
@@ -290,6 +292,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     ...(pl.givingUp ? { gu: Math.min(1, Math.round(pl.givingUp / RULES.revive.giveUp * 100) / 100) } : {}),
     // A jump, climb, vault or slide under way (systems/parkour.ts), exact for your prediction.
     ...(p?.move && !v ? { mv: moveWire(p.move, true) } : {}),
+    ...(skatesOn(w, pl) ? { sk: rinkIced(w) ? 1 : 2 } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
