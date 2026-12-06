@@ -4,15 +4,30 @@ The findings, the measuring commands and the numbers are in docs/wip/perf-wide-m
 perf/wide-map-notes.
 
 ## On this branch
-- **Fix 1a:** in `ResidentPool.stationTraffic`'s `nearby()` check, the cheap test comes first: the origin lot's distance to the stop. Same spawns; `nearby()` goes from 2.45 to 0.99 ms; a pass averages 27 → 3.6 ms, worst 69 → 19 ms (prototype numbers, 5 min busy).
-- **Fix 2:** `Doorways.update` walks the doors with a plain loop instead of forEach: 0.40 → 0.025 ms a tick at 36,564 doors.
-- **Fix 1b (slicing the pass):** left out. With 1a, the worst passes are one `nearby()` call (19 ms, which slicing can't split) or about 6 ms.
+- **Fix 1a:** in `ResidentPool.stationTraffic`'s `nearby()` check, the cheap test comes first: the origin lot's distance to the stop. It gives the same spawns.
+- **Fix 1b:** a search that finds nobody asks about every other stop. It's now sliced at `STATION_SLICE_MS` (3 ms) a pass and resumes at the same stop and destination on the next population pass.
+  - 1a alone wasn't enough: still 50 runs over 10 ms, worst 55 ms.
+- **Fix 2:** `Doorways.update` walks the doors with a plain loop instead of forEach.
 - Changelog id 423.
 
-## Still to do
-- [ ] Busy soak, ABBA: old staging 6de3e089, staging 6f94b125 (with the wide map), this branch.
-  - Run `node --expose-gc --import tsx scripts/performance.ts 5 busy`, one run at a time.
-- [ ] READY to the integrator with the before/after numbers, and a one-line copy to the coordinator.
+## Results
+All runs are 5-minute busy soaks, 9,000 ticks.
 
-## Soak results
-(pending)
+| Measurement | Staging 6f94b125 (wide map) | This branch |
+|---|---|---|
+| Station traffic, runs over 10 ms | 53 | 4 |
+| Station traffic, worst run | 48 ms | 22 ms |
+| Station traffic, biggest step on late ticks | 50 | 49 (it still runs often, but each run is short) |
+| Spawns from Station traffic (stcount) | 29 | 29 |
+| Doorways.update per tick | 359 µs | 55 µs |
+
+- For comparison, the old staging 6de3e089: Station traffic had 3 runs over 10 ms, and Doorways.update was 304 µs.
+- The 1a-only commit 3af420b7 had 50 Station traffic runs over 10 ms, worst 55 ms.
+- **Whole-tick soak:** this machine was too loaded during the runs to compare whole ticks.
+  - Over-budget ticks varied 47–306 for the old staging alone, and the per-minute means ran 12–20 ms.
+  - Pair 1 (old staging / wide map / this branch): 306 / 383 / 237.
+  - Pair 2: 47 / 78 / 124. That pair ran the 1a-only commit 3af420b7.
+- The per-step numbers above are the reliable ones.
+
+## Still to do
+- [ ] READY to the integrator with the before/after numbers, and a one-line copy to the coordinator.

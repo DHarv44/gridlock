@@ -30,6 +30,8 @@ import type { World } from './world';
 const CELL = 120;
 const PARKING_SWEEP_SECONDS = 3;
 const PARKING_SLICE_MS = 1.5;
+/** A pass of the station leg's search (stationTraffic); a nearby() is about 1 ms. */
+const STATION_SLICE_MS = 3;
 const WALK_TO_WORK = 160; // meters along the sidewalk route
 /** How far (m) the clerk going off has to be from the till before the next shift steps up to it. */
 const HANDOVER = 2.5;
@@ -623,8 +625,12 @@ export class ResidentPool {
 
   private nextStationTraffic = 0;
   private stationCursor = 0;
+  /** Where a search cut short by its slice carries on: the next destination from `stationCursor`. */
+  private stationDest = 1;
 
-  /** Stream the station leg of offscreen commutes as an observer approaches the L. */
+  /** Stream the station leg of offscreen commutes as an observer approaches the L. A search that
+   *  finds nobody asks about every other stop, so it's sliced (STATION_SLICE_MS a pass) and carries
+   *  on at the next population pass. */
   stationTraffic(): void {
     const w = this.w, rail = w.city.railway;
     if (!rail?.strip || !w.players.size || w.time < this.nextStationTraffic || w.peds.size >= RULES.pedCap) return;
@@ -632,6 +638,7 @@ export class ResidentPool {
     const busStops = feederRoute(w.city)?.stops ?? [];
     const approaching = approachingBusStops(w);
     const stops = [...rail.stations.map(s => s.exits[0]), ...busStops];
+    const until = aiNow() + STATION_SLICE_MS;
     for (let n = 0; n < stops.length; n++) {
       const si = (this.stationCursor + n) % stops.length;
       const entry = stops[si], busIndex = si - rail.stations.length;
@@ -640,7 +647,10 @@ export class ResidentPool {
       let waiting = 0;
       for (const p of w.peds.values()) if (!p.vehicle && (byBus ? p.busTrip?.from === busIndex : p.railTrip?.from === si)) waiting++;
       if (waiting >= 3) continue;
-      for (let j = 1; j < stops.length; j++) {
+      const from = n === 0 ? this.stationDest : 1;
+      this.stationDest = 1;
+      for (let j = from; j < stops.length; j++) {
+        if (aiNow() >= until) { this.stationCursor = si; this.stationDest = j; this.nextStationTraffic = w.time; return; }
         const di = (si + j) % stops.length;
         const dest = stops[di];
         if (!byBus && di >= rail.stations.length) continue;
