@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 428, date: '2026-12-06', title: 'Another new song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "One World" by Jaxon Moon.',
+  ] },
   { id: 427, date: '2026-12-06', title: 'Holiday lights', items: [
     'In December, about a third of the city puts up holiday lights: strings along the eaves and up the gables of houses, along rooflines, and swagged over shopfronts. Most in the suburbs and on the shopping streets, fewer in the industrial parts and the projects.',
     'Warm white, the old multicolor, or icy white and blue, lit from dusk, and some of them twinkle.',
