@@ -14,7 +14,7 @@ const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
 const { calendarSpec, dateOf, formatDate, seasonOf } = await import('../src/shared/calendar');
 const { daylight, sunHour } = await import('../src/shared/daylight');
-const { formatGameDayTime } = await import('../src/shared/gameTime');
+const { formatGameDayTime, formatGameMonthTime } = await import('../src/shared/gameTime');
 const { WEATHER_KINDS, freezes, skyOf } = await import('../src/shared/world/weather');
 const { climateOdds, tickWeather } = await import('../src/server/game/systems/weather');
 const { cheat } = await import('../src/server/game/systems/cheats');
@@ -35,6 +35,7 @@ check([12, 1, 2].every((m) => seasonOf(m) === 'winter') && seasonOf(4) === 'spri
 const t0 = dateOf(toJan).yearT, t1 = dateOf(toJan, 720).yearT, tEnd = dateOf(toJan + 12 * dpm - 1, 1439).yearT;
 check(t0 === 0 && t1 > 0 && t1 < 1 / (12 * dpm) && tEnd > 0.99 && tEnd < 1, `the year runs 0..1 smoothly (1 Jan noon ${t1.toFixed(4)}, 31 Dec late ${tEnd.toFixed(4)})`);
 check(formatGameDayTime(0, 19 * 60, toJan) === `Mon 1 Jan, 7:00 PM`, `the clock reads "${formatGameDayTime(0, 19 * 60, toJan)}"`);
+check(formatGameMonthTime(0, 19 * 60, toJan + 3) === `January, Mon 7:00 PM`, `the HUD's clock reads "${formatGameMonthTime(0, 19 * 60, toJan + 3)}", the month without its day`);
 
 // Daylight by the month, at the universe's latitude.
 const lat = UNIVERSE.sky.latitude, at = (m: number) => daylight((m - 0.5) / 12, lat);
