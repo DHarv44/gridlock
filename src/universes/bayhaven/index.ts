@@ -42,6 +42,7 @@ import { ARMOR_MODEL } from './weaponModels';
 import { WEAPONS } from './weapons';
 import { DISTRICTS, ZONES } from './zones';
 import { AMBIENCE } from './ambience';
+import { JUNKYARDS, RESERVES } from './country';
 
 // (No welcome caller or mentor: the story brings newcomers in. The old Benny Lutz, fence and
 // mentor, was retired for the story's Benny: git tag `old-benny` has him.)
@@ -63,9 +64,9 @@ export const BAYHAVEN: Universe = {
   factions: FACTIONS,
   zones: ZONES,
   districts: DISTRICTS,
-  // The ranches, the glue works and the feed & tack store last (ranches.ts, glueWorks.ts, tack.ts):
-  // placed late, after everything else in town.
-  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY],
+  // The ranches, the glue works, the feed & tack store and the junkyard last (ranches.ts,
+  // glueWorks.ts, tack.ts, country.ts): placed late, after everything else in town.
+  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY, ...JUNKYARDS],
   properties: PROPERTIES,
   professions: [...PROFESSIONS, ...HARBOUR_PROFESSIONS],
   carsByMeans: CARS_BY_MEANS,
@@ -92,6 +93,9 @@ export const BAYHAVEN: Universe = {
   sky: { latitude: 40.5, stars: 4.5 },
   studios: STUDIOS,
   squares: SQUARES,
+  // Out in the country: the prison's, the livestock auction's, the packing plant's and the
+  // speedway's plots, kept for them (country.ts).
+  reserves: RESERVES,
   camps: CAMPS,
   cheats: CHEATS,
   palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL, shop: PAINT_SHOP },

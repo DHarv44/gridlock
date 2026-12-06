@@ -64,6 +64,8 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   // The bondsman's counter: who in the game is doing time, and their bail (server systems/bail.ts).
   bail_bonds: { site: 'storefront', bail: true },
   lawyer: { site: 'storefront', automatic: true },
+  // A junkyard (world/junkyard.ts): walk in at the gate and look round its wrecks.
+  junkyard: { site: 'grounds', automatic: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */

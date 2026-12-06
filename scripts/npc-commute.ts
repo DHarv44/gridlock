@@ -13,6 +13,7 @@ import { laneOf } from '../src/server/game/ai/route';
 import { destination, pickupDestination, walkPosition } from '../src/server/game/ai/commute';
 import { updateAi } from '../src/server/game/ai/brain';
 import { updateNpcPeds, updateVehicles } from '../src/server/game/systems/movement';
+import { resolveContacts } from '../src/server/game/systems/contacts';
 import { roomAt } from '../src/server/game/ai/doors';
 import type { Resident } from '../src/server/game/census';
 
@@ -251,12 +252,16 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
     staff.persistent = true;
     staff.ai = null;
   }
-  for (let frame = 0; frame < 5400; frame++) {
+  // The walk from the workplace to the lot can go around the block, so allow five minutes.
+  for (let frame = 0; frame < 9000; frame++) {
     reopened.time += 1 / 30;
     reopened.gameMinutes = (reopened.gameMinutes + RULES.gameMinutesPerSecond / 30) % 1440;
     reopened.rebuildHashes();
     if (frame % 15 === 0) manager2.update();
     updateAi(reopened, 1 / 30); updateNpcPeds(reopened, 1 / 30); updateVehicles(reopened, 1 / 30);
+    // As in a room tick: a parked car streamed in beside someone walking to theirs pushes them
+    // clear. Without this they stay inside its footprint and it waits on them forever.
+    reopened.rebuildHashes(); resolveContacts(reopened);
     const v = reopened.registry.liveVehicle(vin);
     if (v?.seats[0] && Math.hypot(v.body.x - origin.x, v.body.y - origin.y) > 8) break;
   }

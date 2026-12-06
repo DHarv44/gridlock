@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 436, date: '2026-12-06', title: 'The country out east', items: [
+    'Past the east suburbs the island turns to country: houses set well back on big plots, two trailer parks, Pine Acres and Shady Rest, and then farmland out to the coast.',
+    'Farms line the country roads: a farmhouse, a barn and silos by the road, and strips of crops running back behind them. Paved roads run out through the farmland from the city\'s main roads.',
+    'The two horse ranches and the glue works have moved out to the farmland, and Rusty\'s Salvage Yard, a fenced junkyard full of wrecks, is out there too.',
+    'Plots of open ground out there are kept for what\'s coming: a state prison, a livestock auction, a packing plant and a speedway.',
+    'Prospect Hill, Orchard Bend, Kestrel Ridge and Wolf Creek made way for the country. Every game starts its city over again with this update: the places you owned are refunded into your bank, and your own cars wait in storage, free to call for.',
+    'Ambulances, police and tow trucks on a call keep to their own side of the road until their turn, and pass oncoming traffic up the middle, so they no longer end up stuck nose to nose with it. A tow truck hauling a big rig out of a lot no longer stalls in the driveway.',
+  ] },
   { id: 435, date: '2026-12-06', title: 'Fewer hitches on the bigger map', items: [
     'The game no longer stalls for a moment every few seconds near train stations and bus stops when the streets are quiet. Since the map grew, the search for commuters to bring onto the platforms could hold everything up.',
   ] },

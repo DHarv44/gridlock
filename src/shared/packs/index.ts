@@ -12,7 +12,7 @@ import type { BareRides, HorseGoodSpec, TackSpec } from './tackTypes';
 import type { CarPart, GarageHeading } from './garageTypes';
 import type {
   AmbienceSpec, Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, HedgeSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, ReserveSpec, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, HedgeSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
@@ -55,6 +55,8 @@ export const RADIO: RadioStation[] = [];
 export const STUDIOS: StudioSpec[] = [];
 /** The town squares (SquareSpec; world/squares.ts). */
 export const SQUARES: SquareSpec[] = [];
+/** Plots of land kept for places still to come (ReserveSpec; world/roadgen.ts). */
+export const RESERVES: ReserveSpec[] = [];
 /** The kinds of homeless camp (CampSpec; world/camps.ts). */
 export const CAMPS: CampSpec[] = [];
 /** Phone numbers that work cheats (dialed on the keypad; digits only) → the command they run (server systems/cheats.ts). */
@@ -140,7 +142,7 @@ export function installUniverse(u: Universe): void {
   refillObj(ROLE_CREWS, u.roleCrews);
   refillObj(RULES, { ...DEFAULT_RULES, ...u.rules });
   refillObj(RESPECT, { ...DEFAULT_RESPECT, ...u.respect });
-  refill(RADIO, u.radio); refill(STUDIOS, u.studios ?? []); refill(SQUARES, u.squares ?? []); refill(CAMPS, u.camps ?? []);
+  refill(RADIO, u.radio); refill(STUDIOS, u.studios ?? []); refill(SQUARES, u.squares ?? []); refill(RESERVES, u.reserves ?? []); refill(CAMPS, u.camps ?? []);
   refillObj(CHEATS, Object.fromEntries(Object.entries(u.cheats ?? {}).map(([n, c]) => [n.replace(/\D/g, ''), c])));
   refill(PALETTE, u.palette.colors); refill(PALETTE_NAMES, u.palette.names);
   refill(PAINT_SHOP, u.palette.shop ?? u.palette.colors.map((_, i) => i));

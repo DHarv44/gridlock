@@ -1,0 +1,78 @@
+// Bayhaven's country, east of the city: the suburbs thin out into the countryside (houses well
+// back on big plots, the odd trailer park), then farmland out to the coast, cut into farms along
+// paved country roads (WildSpec.plots, farms), with the ranches, the glue works and a junkyard out
+// on its plots. Plots kept for places still to come (ReserveSpec): the state prison, the livestock
+// auction, the packing plant and the speedway.
+import type { ReserveSpec, ServiceSpec, ZoneSpec } from '../../shared/packs/types';
+import { AMB } from './ambience';
+
+const noLot = { min: 999, max: 999, setback: [0, 0] as [number, number], height: [0, 0] as [number, number], coverage: 0 };
+
+const ruralTraffic = [
+  { id: 'pickup', weight: 8 }, { id: 'suv', weight: 4 }, { id: 'sedan', weight: 3 }, { id: 'wagon', weight: 2 },
+  { id: 'minivan', weight: 1.5 }, { id: 'hatchback', weight: 1.5 }, { id: 'dually', weight: 2 }, { id: 'van', weight: 1 },
+  { id: 'dirtbike', weight: 0.6 }, { id: 'boxtruck', weight: 0.8 }, { id: 'police', weight: 0.8 }, { id: 'police_suv', weight: 1 },
+];
+const ruralParked = [
+  { id: 'pickup', weight: 8 }, { id: 'suv', weight: 3 }, { id: 'sedan', weight: 3 }, { id: 'wagon', weight: 2 },
+  { id: 'hatchback', weight: 1.5 }, { id: 'dually', weight: 2 }, { id: 'dirtbike', weight: 0.8 }, { id: 'muscle', weight: 0.6 },
+];
+
+export const COUNTRY_ZONES: ZoneSpec[] = [
+  {
+    // Houses well back on big plots, a pickup in the drive, trees between them.
+    id: 'countryside', name: 'Countryside', mapColor: '#5f7a45', ground: '#76924f', sidewalk: '#a9a79a',
+    lot: { min: 32, max: 54, setback: [8, 16], height: [4.5, 7], coverage: 0.3, width: [10, 15], yard: { hedges: false, pool: 0.12 } }, layout: 'houses',
+    wall: ['#e8e2d0', '#d8ccb0', '#c8a888', '#b8c4c8', '#e0d4b8', '#a8b898', '#c86a4a'], roof: ['#5a3a30', '#3f4a55', '#4a4a4a', '#6b4a3a', '#7a7f85'],
+    trees: 1.6, parkingChance: 0, plazaChance: 0, pedDensity: 0.6,
+    peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 3 }, { id: 'ranch_hand', weight: 1 }, { id: 'worker', weight: 1 }],
+    trafficDensity: 0.3, traffic: ruralTraffic, parked: ruralParked, parkedDensity: 0.4, roadDrop: 0.3, windows: 0.3, homePrice: 260,
+    ambience: AMB.country, stars: 4.4,
+  },
+  {
+    // A trailer park: single- and double-wides, end on to the lane, close together.
+    id: 'trailers', name: 'Trailer park', mapColor: '#7a7a62', ground: '#7f8a5a', sidewalk: '#a39f90',
+    lot: { min: 11, max: 14, setback: [2, 4], height: [3.6, 4.2], coverage: 0.5, width: [6.2, 8.6], depth: [15, 19], yard: { hedges: false, pool: 0 } }, layout: 'houses',
+    wall: ['#ecebe4', '#e2dcc8', '#c9d6d8', '#d8cfa8', '#b8c8b0', '#e0d0c8', '#d6d6d0'], roof: ['#a9adb0', '#8f9497', '#b8b8b0', '#9a9a92'],
+    trees: 0.8, parkingChance: 0, plazaChance: 0, pedDensity: 1.8,
+    peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 2 }, { id: 'worker', weight: 2 }, { id: 'dealer', weight: 0.4 }, { id: 'kid', weight: 0.6 }],
+    drifters: [{ id: 'bum', count: 1 }],
+    trafficDensity: 0.3, traffic: ruralTraffic, parked: [...ruralParked, { id: 'compact', weight: 2 }, { id: 'lowrider', weight: 0.5 }],
+    parkedDensity: 0.8, roadDrop: 0.1, windows: 0.2, homePrice: 120, ambience: AMB.country, stars: 4.3,
+  },
+  {
+    // Farmland: open fields in strips, a farmyard by the road, paved country roads between.
+    id: 'farmland', name: 'Farmland', mapColor: '#8a8a4a', ground: '#7d9050', sidewalk: '#7d9050', lot: noLot, layout: 'wild',
+    wild: { rocks: 0, rockSize: [4, 8], rockHeight: [1, 2], rockColor: ['#8a8578'], ponds: 0.04, pondSize: [12, 30],
+      ground: ['#7d9050', '#86975a', '#748a4a', '#8f9a5e'], trail: '#8a7356', roads: 'paved', plots: [100, 170],
+      farms: {
+        crops: ['#c9b062', '#6f9a3e', '#5f8a3a', '#7a5c3e', '#86a548', '#a89a5a', '#b8a050'],
+        bare: 4,
+        buildings: [
+          { id: 'farmhouse_country', size: [12, 10], h: 7, color: '#e8e2d0' },
+          { id: 'barn_country', size: [20, 14], h: 10, color: '#8a2f25' },
+          { id: 'silo', size: [6, 6], h: 16, color: '#b8bcbc' },
+          { id: 'grain_bin', size: [5, 5], h: 8, color: '#c0c4c4' },
+          { id: 'machine_shed', size: [18, 10], h: 6, color: '#7a7f85' },
+        ],
+      } },
+    wall: ['#888'], roof: ['#666'], trees: 0.15, parkingChance: 0, plazaChance: 0, pedDensity: 0.12,
+    peds: [{ id: 'ranch_hand', weight: 3 }, { id: 'civilian', weight: 2 }, { id: 'elder', weight: 1 }],
+    trafficDensity: 0.22, traffic: [...ruralTraffic, { id: 'horse_rig', weight: 1 }, { id: 'semi', weight: 0.5 }],
+    parked: ruralParked, parkedDensity: 0.2, roadDrop: 0, windows: 0, ambience: AMB.country, stars: 4.6,
+  },
+];
+
+/** Plots kept for places still to come, out in the country (world/reserves.ts). */
+export const RESERVES: ReserveSpec[] = [
+  { id: 'prison', name: 'State prison site', at: [1.37, 0.12], size: [360, 300] },
+  { id: 'livestock_auction', name: 'Livestock auction site', at: [1.24, 0.52], size: [160, 120] },
+  { id: 'packing_plant', name: 'Packing plant site', at: [1.36, 0.52], size: [220, 150] },
+  { id: 'speedway', name: 'Speedway site', at: [1.245, 0.81], size: [960, 640] },
+];
+
+/** The junkyard: rows of wrecks behind a chain fence, out on a farm plot by the countryside. */
+export const JUNKYARDS: ServiceSpec[] = [
+  { id: 'junkyard', name: 'Rusty\'s Salvage Yard', verb: 'junkyard', zones: ['farmland'], count: 1, sign: '#a8865a', signText: 'SALVAGE',
+    late: true, near: 'countryside' },
+];

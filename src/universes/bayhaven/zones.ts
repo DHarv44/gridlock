@@ -1,6 +1,7 @@
 import type { DistrictSpec, MapIcon, PremisesStaff, ZoneSpec } from '../../shared/packs/types';
 import { AMB } from './ambience';
 import { AIRPORT_ZONE } from './airport';
+import { COUNTRY_ZONES } from './country';
 
 /** The harbor's map pins shared by more than one of its premises. */
 const NET_LOFT: MapIcon = { color: '#b8a888', glyph: '#', label: 'Net loft', group: 'work' };
@@ -159,7 +160,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 3.5, parkingChance: 0, plazaChance: 0, pedDensity: 2.2,
     peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 2 }, { id: 'tourist', weight: 1 }, { id: 'dealer', weight: 0.4 }, { id: 'cop', weight: 0.4 }],
     drifters: [{ id: 'bum', count: 3 }, { id: 'bum_woman', count: 1 }], camps: 0.3,
-    // Horse country (the ranches are on park lots): duallies on the lanes and shoulders.
+    // Duallies and horse rigs on the lanes and shoulders, out to the riding trails.
     trafficDensity: 0.4, traffic: [...civTraffic, { id: 'dually', weight: 3 }, { id: 'horse_rig', weight: 1 }], parked: [...civParked, { id: 'dually', weight: 2.5 }], parkedDensity: 0.3, roadDrop: 0.5, windows: 0, ambience: AMB.park, beach: true, stars: 4.2,
   },
   {
@@ -172,6 +173,7 @@ export const ZONES: ZoneSpec[] = [
     parked: [{ id: 'jeep', weight: 2 }, { id: 'humvee', weight: 3 }, { id: 'army_truck', weight: 3 }, { id: 'mrap', weight: 2 }], parkedDensity: 0.6, roadDrop: 0, fenced: true, windows: 0.1, ambience: AMB.base, stars: 4,
   },
   AIRPORT_ZONE,
+  ...COUNTRY_ZONES,
 ];
 
 // The city's districts. Each block takes the zone of its nearest district (x, y are fractions of the
@@ -206,13 +208,19 @@ export const DISTRICTS: DistrictSpec[] = [
   { name: 'Riverside', zone: 'residential', x: 0.5, y: 0.68 },
   { name: 'Delancey', zone: 'residential', x: 0.72, y: 0.84, gang: 'oro7' },
   { name: 'Shoreline Park', zone: 'park', x: 0.1, y: 0.66, weight: 0.7 },
-  // East of the city: suburbs for now, until the country's laid out past them.
-  { name: 'Eastfield', zone: 'suburbs', x: 1.12, y: 0.24 },
-  { name: 'Millbrook', zone: 'suburbs', x: 1.14, y: 0.78 },
-  { name: 'Prospect Hill', zone: 'suburbs', x: 1.36, y: 0.46 },
-  { name: 'Wolf Creek', zone: 'park', x: 1.3, y: 0.66, weight: 0.8 },
-  { name: 'Orchard Bend', zone: 'suburbs', x: 1.38, y: 0.86 },
-  { name: 'Kestrel Ridge', zone: 'suburbs', x: 1.36, y: 0.12 },
+  // East of the city (country.ts): suburbs, thinning out into the countryside and its trailer
+  // parks, then farmland out to the coast.
+  { name: 'Eastfield', zone: 'suburbs', x: 1.03, y: 0.2 },
+  { name: 'Ashby', zone: 'suburbs', x: 1.03, y: 0.46 },
+  { name: 'Millbrook', zone: 'suburbs', x: 1.03, y: 0.8 },
+  { name: 'Harrow Corners', zone: 'countryside', x: 1.15, y: 0.1 },
+  { name: 'Pike\'s Crossing', zone: 'countryside', x: 1.15, y: 0.42 },
+  { name: 'Cedar Hollow', zone: 'countryside', x: 1.2, y: 0.98, weight: 0.7 },
+  { name: 'Pine Acres', zone: 'trailers', x: 1.17, y: 0.26, weight: 0.55 },
+  { name: 'Shady Rest', zone: 'trailers', x: 1.18, y: 0.56, weight: 0.5 },
+  { name: 'Cooper Flats', zone: 'farmland', x: 1.34, y: 0.2 },
+  { name: 'Mill Run', zone: 'farmland', x: 1.34, y: 0.45 },
+  { name: 'Dry Fork', zone: 'farmland', x: 1.42, y: 0.86 },
   // The airport takes its own corner, the one nearest this point (world/airportSite.ts).
   { name: 'Gannet Point', zone: 'airport', x: 0.04, y: 0.96 },
 ];

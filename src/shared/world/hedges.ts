@@ -5,7 +5,7 @@
 // flattened each length is; worked out from the city alone otherwise, so the server, the client's
 // prediction and the drawing agree. Shared physics: pure, apart from `flat` the server sets.
 import { clamp } from '../math';
-import { HEDGE, type VehicleSpec } from '../packs';
+import { HEDGE, type VehicleSpec, ZONES } from '../packs';
 import { Rng } from '../rng';
 import type { Body } from '../sim/physics';
 import type { City, Lot } from './cityTypes';
@@ -27,8 +27,10 @@ const GONE = 0.98;
 const CELL = 16;
 
 /** The hedges round a yard: along its sides and back, the front left open (the path and the drive
- *  come in there). Each is a run along one edge, `t` thick, inset from the lot line. */
+ *  come in there). Each is a run along one edge, `t` thick, inset from the lot line. None where the
+ *  zone leaves its yards open (ZoneSpec.lot.yard). */
 export function yardHedges(lot: Lot): R[] {
+  if (ZONES[lot.zone]?.lot.yard?.hedges === false) return [];
   const r = lot.rect, t = 0.6, out: R[] = [];
   const n: R = { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y0 + t }, s: R = { x0: r.x0, x1: r.x1, y0: r.y1 - t, y1: r.y1 };
   const w: R = { x0: r.x0, x1: r.x0 + t, y0: r.y0 + t, y1: r.y1 - t }, e: R = { x0: r.x1 - t, x1: r.x1, y0: r.y0 + t, y1: r.y1 - t };

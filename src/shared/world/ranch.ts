@@ -10,7 +10,7 @@
 import { type Rect, rectH, rectW } from '../math';
 import type { ServiceSpec } from '../packs/types';
 import { Dir, type Lot, type Obstacle } from './cityTypes';
-import { type BarrierKind, frameOf, type Grounds, SPEC } from './grounds';
+import { type BarrierKind, frameOf, type Grounds, groundsFront, groundsRoomy, SPEC } from './grounds';
 
 /** What a ranch paints besides its paddocks' grass: the arena's and round pens' sand, the lawn. */
 export interface RanchFloor { arena: Rect; rounds: { x: number; y: number; r: number }[]; lawn: Rect }
@@ -27,20 +27,16 @@ const HOUSE = [13, 9], BARN = [26, 13], SHED = [10, 7], BARN_AT = [24, 35];
 const ROUNDS = [[46, 30.5], [46, 49]], ROUND_R = 7, ROUND_SIDES = 12;
 
 type Run = Exclude<BarrierKind, 'pier'>;
-const along = (lot: Lot) => rectW(lot.rect) >= rectH(lot.rect);
 
-/** A park lot big enough for a ranch. */
-export function ranchFit(lot: Lot): boolean {
-  const long = Math.max(rectW(lot.rect), rectH(lot.rect)), short = Math.min(rectW(lot.rect), rectH(lot.rect));
-  return lot.use === 'park' && lot.square === undefined && long - 8 >= MIN_L && short - 4 >= MIN_D;
-}
+/** A park lot or a farm plot big enough for a ranch. */
+export const ranchFit = (lot: Lot): boolean => groundsRoomy(lot, MIN_L, MIN_D);
 
-/** Lays a ranch out on a park lot against its long side (the south or east one): its fences and
- *  buildings go into `obstacles`. `door`: where its horses are sold (the barn's door); `pad`:
- *  where a bought one's delivered (the yard). */
+/** Lays a ranch out on a park lot against its long side (the south or east one), or on a farm plot
+ *  against its road: its fences and buildings go into `obstacles`. `door`: where its horses are
+ *  sold (the barn's door); `pad`: where a bought one's delivered (the yard). */
 export function layoutRanch(lot: Lot, spec: ServiceSpec, place: number, obstacles: Obstacle[]):
   { g: Grounds; door: { x: number; y: number }; pad: { x: number; y: number; angle: number } } {
-  const R = lot.rect, ns = along(lot), front = ns ? Dir.S : Dir.E;
+  const R = lot.rect, front = groundsFront(lot), ns = front === Dir.N || front === Dir.S;
   const long = ns ? rectW(R) : rectH(R), short = ns ? rectH(R) : rectW(R);
   const L = Math.min(long - 8, MAX_L), D = Math.min(short - 4, MAX_D), f = frameOf(R, front, (long - L) / 2);
   const yard1 = Math.min(D - 3, YARD_BACK), e = 0.2;

@@ -31,6 +31,7 @@ export function paintGrounds(ctx: PaintContext, city: City, inView: (x0: number,
     if (!inView(z.x0, z.y0, z.x1, z.y1)) continue;
     if (g.kind === 'ranch') { paintRanch(ctx, g, fill); continue; }
     if (g.kind === 'works') { paintWorks(ctx, g, fill); continue; }
+    if (g.kind === 'junkyard') { paintJunkyard(ctx, g, fill); continue; }
     // The park's lawn stays between the pens; its own cross paths and fountain don't run through.
     fill(z, '#5c8a43');
     g.pens.forEach((pen, k) => {
@@ -87,4 +88,14 @@ function paintWorks(ctx: PaintContext, g: Grounds, fill: (r: R, c: string) => vo
   speckle(ctx, g.rect, s + 1, undefined, 5);
   for (const p of [g.yard, ...g.paths]) { fill(p, CONCRETE); speckle(ctx, p, s + 7, STAIN, 1.5); }
   g.pens.forEach((pen, k) => { fill(pen.rect, pen.ground); speckle(ctx, pen.rect, s + 31 * k + 3, undefined, 4); });
+}
+
+const DIRT = '#7d6f58', LANE_DIRT = '#8e8170', OIL = ['rgba(20,18,15,0.22)', 'rgba(60,40,20,0.16)', 'rgba(30,30,30,0.14)'];
+
+/** A junkyard (world/junkyard.ts): oily packed dirt, its lanes worn lighter. */
+function paintJunkyard(ctx: PaintContext, g: Grounds, fill: (r: R, c: string) => void): void {
+  const s = g.place * 541;
+  fill(g.rect, DIRT);
+  speckle(ctx, g.rect, s + 1, OIL, 3);
+  for (const p of g.paths) { fill(p, LANE_DIRT); speckle(ctx, p, s + 7); }
 }

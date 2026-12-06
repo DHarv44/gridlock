@@ -220,7 +220,17 @@ export function manoeuvre(w: World, truck: Vehicle, goal: Pose, dt: number,
   const t = Math.min(1, (car ? 2.8 : 3.4) * dt / Math.max(d, 4 * Math.abs(angleDiff(truck.body.angle, target.angle)), 0.001));
   const next = blend(truck.body, target, t);
   const node: Step = { ...truck.body, load: car?.body, cost: 0, direction: 0, parent: -1 };
-  if (!advance(w, s, truck, car, node, next)) { s.tight = true; s.retry = w.time + 0.5; return false; }
+  if (!advance(w, s, truck, car, node, next)) {
+    // On the way out of a lot the goal is a waypoint, and the search took "near" it as there. If the
+    // last little hop onto it can't be made (a load folded to the bend limit can't straighten on it),
+    // near is there: retrying would only find the same one-hop path again, for ever.
+    if (s.leavingLot && s.path!.length === 1 && near(truck.body, goal) &&
+      (!s.loadGoal || (car && near(car.body, s.loadGoal)))) {
+      searches.delete(truck);
+      return true;
+    }
+    s.tight = true; s.retry = w.time + 0.5; return false;
+  }
   truck.recoveryPose = next;
   truck.ctl.handbrake = false;
   if (t < 1) return false;

@@ -56,6 +56,8 @@ export function paintLot(ctx: PaintContext, lot: Lot, ground: string): void {
     case 'containers': fill('#6f6c66'); break;
     // An airport's airside: mown grass (its paving goes over it: airportPaint.ts).
     case 'airfield': fill('#6b8a4c'); grass(ctx, r, lot.id * 31 + 7); break;
+    // A plot kept for a place still to come (world/reserves.ts): rough grass.
+    case 'reserve': fill('#748a50'); grass(ctx, r, lot.id * 31 + 7); break;
     case 'fleet': paintFleet(ctx, lot); break;
     case 'pad': {
       // A concrete pad; before concrete, a packed-earth yard (a parade ground).

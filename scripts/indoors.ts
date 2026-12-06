@@ -76,8 +76,12 @@ seatPed(w, driver, car, 0);
 setTask(driver, 'pursue', me.id);
 t = chase(60, () => !driver.vehicle && roomAt(w, driver.body.x, driver.body.y) === shop);
 check(t >= 0, `the assigned patrol driver enters the shop (${t.toFixed(1)} s)`);
-const parked = Math.hypot(car.body.x - outside.x, car.body.y - outside.y);
-check(parked < 15 && Math.hypot(car.body.vx, car.body.vy) < 1, `the car stopped outside the door (${parked.toFixed(1)} m away), not against the wall behind you`);
+// Out in the street in front of the shop (pulled in at the curb a few car lengths along it is fine),
+// not up against its wall.
+const cdx = car.body.x - door.x, cdy = car.body.y - door.y;
+const out = cdx * door.fx + cdy * door.fy, along = -cdx * door.fy + cdy * door.fx;
+check(out > 2 && out < 14 && Math.abs(along) < 22 && Math.hypot(car.body.vx, car.body.vy) < 1,
+  `the car stopped outside the door (${out.toFixed(1)} m out, ${Math.abs(along).toFixed(1)} m along the street), not against the wall behind you`);
 
 // 4. Up a tower: the suspect is on floor 2, the cop in the street.
 clearCops();
