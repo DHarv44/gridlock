@@ -308,11 +308,11 @@ export class Game {
       return own ? this.autoAim(own.x, own.y, yaw, cone) : null;
     };
     this.input.onInspect = (x, y) => {
+      // Only from above (at eye level a click fires): the spot under the reticle, zoomed or not.
       if (!this.running || !this.you) return;
-      const top = this.viewMode === 'top';
-      const screenX = top ? this.input.anchorX + (x - this.input.anchorX) / this.cam.scope : x;
-      const screenY = top ? this.input.anchorY + (y - this.input.anchorY) / this.cam.scope : y;
-      this.inspect.pick(this.view.inspectAt(this.stage.camera, screenX, screenY, top ? undefined : this.you));
+      const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
+      const screenY = this.input.anchorY + (y - this.input.anchorY) / this.cam.scope;
+      this.inspect.pick(this.view.inspectAt(this.stage.camera, screenX, screenY));
     };
     // On foot the action waits to see if it's a tap (it acts) or a hold (a look: the 'look' case),
     // unless something wants it held (getting a downed player up) or it's working a menu or build mode.
