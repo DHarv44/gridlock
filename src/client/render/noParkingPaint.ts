@@ -1,3 +1,4 @@
+import { paintCanvas, type PaintCanvas, type PaintContext } from './paintCanvas';
 // No parking, marked the way a real city marks it and drawn so the camera overhead can read it.
 // The spans are shared/world/driveway.ts paintedCurbs, the same as the red gutter stripe
 // (roadMarkings.ts): the no-parking zones the parking AI and tow trucks go by, broken where a
@@ -21,7 +22,7 @@ const FONT_UNIT = 32;
 
 type InView = (x0: number, y0: number, x1: number, y1: number) => boolean;
 
-export function paintNoParking(ctx: CanvasRenderingContext2D, map: CityMap, inView: InView): void {
+export function paintNoParking(ctx: PaintContext, map: CityMap, inView: InView): void {
   const city = map.city;
   for (const [id, zones] of paintedCurbs(map)) {
     const s = city.segs[id], h = s.axis === 'h', hw = s.width / 2, mid = h ? s.y0 : s.x0;
@@ -56,7 +57,7 @@ export function paintNoParking(ctx: CanvasRenderingContext2D, map: CityMap, inVi
 }
 
 /** NO PARKING along the curb, reading left to right on screen (bottom to top on a north-south road). */
-function stencil(ctx: CanvasRenderingContext2D, rng: Rng, along: number, across: number, h: boolean): void {
+function stencil(ctx: PaintContext, rng: Rng, along: number, across: number, h: boolean): void {
   const i = Math.floor(rng.next() * WORN);
   const art = worn[i] ??= wornStencil(WORN_SEED + i);
   ctx.save();
@@ -70,9 +71,9 @@ function stencil(ctx: CanvasRenderingContext2D, rng: Rng, along: number, across:
 const WORN = 4, WORN_SEED = 4243;
 /** Room round the letters, as a share of their height; how much taller than the font road letters are. */
 const PAD = 1.3, STRETCH = 1.4;
-const worn: HTMLCanvasElement[] = [];
-function wornStencil(seed: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
+const worn: PaintCanvas[] = [];
+function wornStencil(seed: number): PaintCanvas {
+  const c = paintCanvas();
   const wide = TEXT_LEN * FONT_UNIT, tall = TEXT_H * PAD * FONT_UNIT;
   c.width = wide; c.height = tall;
   const g = c.getContext('2d')!, rng = new Rng(seed);

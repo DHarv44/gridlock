@@ -15,6 +15,7 @@ const MODULES = realpathSync(`${HERE}node_modules`);
 export default defineConfig({
   root: 'src/client',
   publicDir: false,
+  worker: { format: 'es' },
   cacheDir: `${HERE}.vite`,
   build: {
     outDir: '../../dist',

@@ -75,6 +75,7 @@ export class Backdrop {
     this.gone = true;
     cancelAnimationFrame(this.raf);
     this.veil.style.opacity = '1';
+    this.cs?.ground.far.stopWorker();
     this.stage?.dispose();
     this.stage = null; this.cs = null; this.whole = null; this.build = null; this.aside = [];
   }

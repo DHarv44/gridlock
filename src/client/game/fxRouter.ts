@@ -26,9 +26,9 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
     switch (e[0]) {
       case FX.Shot: {
         // From the shooter's gun as it's drawn, when we can see it; else from where the server fired.
-        const [, x0, y0, x1, y1, wi, hit, by] = e;
+        const [, x0, y0, x1, y1, wi, hit, by, end] = e;
         const m = by ? muzzle(by) : null;
-        fx.shot(m?.x ?? x0, m?.y ?? y0, x1, y1, wi, hit, m?.z);
+        fx.shot(m?.x ?? x0, m?.y ?? y0, x1, y1, wi, hit, m?.z, end);
         if (WEAPONS[wi]) sound.play(WEAPONS[wi].sound, x0, y0);
         // Your own shot kicks the view back against it, harder the heavier the gun (a rocket most).
         const w = WEAPONS[wi];

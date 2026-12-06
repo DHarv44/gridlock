@@ -39,9 +39,8 @@ export class FaceTalk {
   }
 
   /** Every HUD tick: who's near enough to talk to (or, a dancer, to make it rain on). Returns the
-   *  prompt, or null. `h`: your head; `armed`: a weapon out, when the only one you'd go to is a robot
-   *  on its side, to help it up. */
-  find(own: { pid: number; vid: number; x: number; y: number }, h: number, facing: number, door: boolean, armed = false): string | null {
+   *  prompt, or null. `h`: your head. */
+  find(own: { pid: number; vid: number; x: number; y: number }, h: number, facing: number, door: boolean): string | null {
     this.h = h;
     this.target = null;
     if (own.vid) return null;
@@ -52,9 +51,8 @@ export class FaceTalk {
       if (e.kind === EK.Veh) { car = Math.min(car, d); continue; }
       if (e.kind !== EK.Ped || e.id === own.pid || d >= bd || e.data[8]) continue;
       const arch = PEDS[e.data[2]];
-      // A robot on its side you can help up; anyone else down, not. With a weapon out, only that.
+      // A robot on its side you can help up; anyone else down, not.
       if (e.data[6] & (PF.dead | PF.player | (arch?.rover ? 0 : PF.down))) continue;
-      if (armed && !(arch?.rover && e.data[6] & PF.down)) continue;
       // Nobody aiming at you or fighting you is up for a chat.
       if (e.data[6] & PF.aim || isFoe(e.id)) continue;
       if (arch?.rain) { best = e; bd = d; continue; }
@@ -76,6 +74,13 @@ export class FaceTalk {
     const who = CALLERS.find((c) => c.id === talkerOf(best));
     const name = who?.name ?? best.npcName?.split(' · ')[0];
     return name ? `Talk · ${name}` : 'Talk';
+  }
+
+  /** Nobody to talk to this tick (aiming, at a door or counter, not on foot): E mustn't reach
+   *  whoever was found last. */
+  clear(): null {
+    this.target = null;
+    return null;
   }
 
   /** E pressed: the ped to talk to, if there is one. */

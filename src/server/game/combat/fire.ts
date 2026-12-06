@@ -8,6 +8,7 @@ import { FX, HIT } from '../../../shared/protocol';
 import { bloomCool, bloomShot, bloomSpread, newBloom } from '../../../shared/sim/spreadBloom';
 import { rayCircle } from '../../../shared/world/collision';
 import { rayObb } from '../../../shared/sim/dynamic';
+import { hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../../shared/sim/aimRay';
 import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
 import { onNoise } from '../ai/reactions';
 import type { Ped, Vehicle } from '../entities';
@@ -145,9 +146,12 @@ export function tryFire(w: World, p: Ped): void {
     case 'melee': melee(w, p, spec, aim); break;
     case 'hitscan': {
       const pellets = spec.pellets ?? 1;
+      // Aimed freely at eye level, up or down as well (shared/sim/aimRay.ts), the spread's both ways.
+      const pitch = p.vehicle ? undefined : p.aimPitch;
       for (let k = 0; k < pellets; k++) {
         const a = aim + (w.rng.next() - 0.5) * 2 * spec.spread * npcSpread;
-        hitscan(w, p, origin.x, origin.y, origin.z, a, spec, index, mounted?.id ?? p.vehicle);
+        const pa = pitch === undefined ? undefined : pitch + (w.rng.next() - 0.5) * 2 * spec.spread * npcSpread;
+        hitscan(w, p, origin.x, origin.y, origin.z, a, spec, index, mounted?.id ?? p.vehicle, pa);
       }
       break;
     }
@@ -191,24 +195,33 @@ export function rayVehicle(x0: number, y0: number, dx: number, dy: number, v: Ve
   return rayObb(x0, y0, dx, dy, { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2, hw: v.spec.width / 2 });
 }
 
-function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: number, spec: WeaponSpec, wIndex: number, ownVeh: number): void {
-  const dx = Math.cos(angle) * spec.range, dy = Math.sin(angle) * spec.range;
+/** `pitch`: aimed freely at eye level (rad, + down), the shot runs up or down that way and hits only
+ *  what's at the height it passes (shared/sim/aimRay.ts, the client's crosshair the same); otherwise
+ *  it's level, everyone in its line at any height. */
+function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: number, spec: WeaponSpec, wIndex: number, ownVeh: number, pitch?: number): void {
+  const ray = pitch === undefined ? null : shotRay(angle, pitch, spec.range);
+  const dx = ray ? ray.dx : Math.cos(angle) * spec.range, dy = ray ? ray.dy : Math.sin(angle) * spec.range, dz = ray ? ray.dz : 0;
   // From the air, aimed down past what's under the gun; on foot (a roof too), level.
-  const wall = w.statics.raycast(x0, y0, x0 + dx, y0 + dy, p.vehicle ? (z > 4 ? z - 2 : 1.2) : z);
-  let t = wall ? wall.t : 1;
+  const wallT = ray ? wallHit(w.statics, x0, y0, z, dx, dy, dz)
+    : w.statics.raycast(x0, y0, x0 + dx, y0 + dy, p.vehicle ? (z > 4 ? z - 2 : 1.2) : z)?.t ?? null;
+  let t = wallT ?? 1;
   let hitPed: Ped | null = null, hitVeh: Vehicle | null = null;
-  const mx = x0 + dx / 2, my = y0 + dy / 2, rr = spec.range / 2 + 2;
+  const mx = x0 + dx / 2, my = y0 + dy / 2, rr = Math.hypot(dx, dy) / 2 + 2;
   w.pedHash.query(mx, my, rr, (o) => {
     if (o === p || o.dead) return;
-    const h = rayCircle(x0, y0, dx, dy, o.body.x, o.body.y, o.down > 0 ? 0.3 : 0.45);
-    if (h && h.t < t) { t = h.t; hitPed = o; hitVeh = null; }
+    const down = o.down > 0, r = down ? 0.3 : 0.45, b = o.body;
+    const ht = ray ? hitCylinder(x0, y0, z, dx, dy, dz, b.x, b.y, r, b.alt, b.alt + pedTop(down))
+      : rayCircle(x0, y0, dx, dy, b.x, b.y, r)?.t ?? null;
+    if (ht !== null && ht < t) { t = ht; hitPed = o; hitVeh = null; }
   });
   w.vehHash.query(mx, my, rr + 8, (v) => {
     if (v.id === ownVeh) return;
-    const ht = rayVehicle(x0, y0, dx, dy, v);
+    const b = v.body;
+    const ht = ray ? hitBox(x0, y0, z, dx, dy, dz, { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2, hw: v.spec.width / 2 }, b.alt, b.alt + v.spec.height)
+      : rayVehicle(x0, y0, dx, dy, v);
     if (ht !== null && ht < t) { t = ht; hitVeh = v; hitPed = null; }
   });
-  let hitType: number = wall && t === wall.t ? HIT.wall : HIT.none;
+  let hitType: number = wallT !== null && t === wallT ? HIT.wall : HIT.none;
   if (hitPed) {
     damagePed(w, hitPed, spec.damage, p.id);
     hitType = HIT.flesh;
@@ -234,7 +247,9 @@ function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: num
   }
   // The shooter goes along so the tracer can leave their gun as it's drawn (the hit line itself
   // runs from their body the way they aim).
-  w.emit(FX.Shot, r2(x0), r2(y0), r2(x0 + dx * t), r2(y0 + dy * t), wIndex, hitType, p.id);
+  // Aimed up or down: how high it ended, for the tracer.
+  if (ray) w.emit(FX.Shot, r2(x0), r2(y0), r2(x0 + dx * t), r2(y0 + dy * t), wIndex, hitType, p.id, r2(z + dz * t));
+  else w.emit(FX.Shot, r2(x0), r2(y0), r2(x0 + dx * t), r2(y0 + dy * t), wIndex, hitType, p.id);
 }
 
 function flame(w: World, p: Ped, x0: number, y0: number, aim: number, spec: WeaponSpec, wIndex: number): void {

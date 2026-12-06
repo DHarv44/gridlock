@@ -7,6 +7,7 @@ import { type RoomSettings, SETTINGS } from '../../shared/roomSettings';
 import type { Sound } from '../audio/sound';
 import type { Input } from '../game/input';
 import type { QualityGovernor } from '../game/quality';
+import { MIRROR_LABEL, MIRROR_ABOUT, mirrorReflections, setMirrorReflections } from '../game/mirrorSettings';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../game/steerAssist';
 import { compassPrefs, compassRows } from '../game/compassSettings';
 import { CHASE_ZOOM, TOP_ZOOM } from '../game/cameraZoom';
@@ -114,6 +115,8 @@ export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
           { name: `Top camera height · ${TOP_ZOOM.label()}`, sub: TOP_ZOOM.about(),
             onClick: () => { TOP_ZOOM.step(); menu.refresh(); } },
           ...LEVELS.map((l) => ({ name: `${l.label}${quality.current === l.q ? '  ✓' : ''}`, sub: l.sub, group: 'Graphics', onClick: () => quality.choose(l.q) })),
+          { name: `${MIRROR_LABEL} · ${mirrorReflections() ? 'On' : 'Off'}`, sub: MIRROR_ABOUT, group: 'Graphics',
+            onClick: () => { setMirrorReflections(!mirrorReflections()); menu.refresh(); } },
           { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics', onClick: () => d.performance.toggle() },
           { name: 'Steer assist in every view ' + (assistEveryView() ? '· On' : '· Off'), sub: STEER_ASSIST_ABOUT, group: 'Driving',
             onClick: () => { setAssistEveryView(!assistEveryView()); menu.refresh(); } },

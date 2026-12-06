@@ -54,8 +54,15 @@ function takeTurn(w: World, p: Ped, target: number, until: number): boolean {
   let busy = 0;
   for (const [id, end] of m) {
     // A turn lapses at its end, or once its shooter's down, dead or on to something else.
+    // Its burst ends with it (a shooter knocked down, or not back to the fight in time, otherwise
+    // stays mid-burst while someone else takes the turn).
     const o = w.peds.get(id);
-    if (end <= w.time || !o || o.dead || o.down > 0 || o.ai?.task !== 'attack' || o.ai.target !== target) { m.delete(id); continue; }
+    if (end <= w.time || !o || o.dead || o.down > 0 || o.ai?.task !== 'attack' || o.ai.target !== target) {
+      m.delete(id);
+      const f = o?.ai?.task === 'attack' && o.ai.target === target ? o.ai.fight : undefined;
+      if (f?.phase === 'burst') { f.phase = 'gap'; f.until = 0; }
+      continue;
+    }
     if (id !== p.id) busy++;
   }
   if (busy >= MAX_SHOOTERS) return false;

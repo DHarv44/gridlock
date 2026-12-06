@@ -62,6 +62,9 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
+  { script: 'render-streaming', engine: false, covers: ['src/client/render/**', 'src/client/game/{game,input,mirrorSettings}.ts', 'src/client/hud/performancePanel.ts', 'vite.config.ts'] },
+  { script: 'inventory', covers: [...SERVER_TOP, 'src/server/game/items/**', 'src/server/game/sellowDeals.ts'] },
+  { script: 'market', covers: ['src/server/game/systems/market.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/{market,stalls,squareLayout}.ts'] },
   { script: 'invites', engine: false },
   { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad}.ts', 'src/client/arcade/screen.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
@@ -73,6 +76,7 @@ export const CHECKS = [
   { script: 'melee', covers: ['src/server/game/combat/**'] },
   { script: 'combat-ai', covers: ['src/server/game/combat/**', 'src/server/game/ai/{combat,cover,arrest,tasks}.ts', 'src/shared/sim/{coverLean,spreadBloom}.ts'] },
   { script: 'combat-feel', covers: ['src/server/game/combat/**', 'src/shared/sim/spreadBloom.ts', 'src/server/game/systems/{players,economy}.ts', 'src/server/game/items/{loot,inventory}.ts'] },
+  { script: 'free-aim', covers: ['src/server/game/combat/**', 'src/shared/sim/aimRay.ts', 'src/client/game/freeAim.ts', 'src/server/game/systems/players.ts'] },
   { script: 'molotov-fire', covers: ['src/server/game/combat/**', 'src/server/game/systems/projectiles.ts'] },
   { script: 'grenades', covers: ['src/server/game/combat/**', 'src/server/game/systems/{projectiles,players}.ts', 'src/shared/sim/lob.ts'] },
   { script: 'help-swifty', covers: ['src/server/game/systems/{righting,roverChat,roverTalk,unit404,faceTalk,players}.ts'] },

@@ -4,8 +4,8 @@
 // turned door-end either way. cityMeshes.ts draws plain boxes when the model isn't there.
 import * as THREE from 'three';
 import type { Obstacle } from '../../shared/world/cityTypes';
-import { Batch, lambert } from './instancing';
-import { docksModel } from './models';
+import { byTile, lambert } from './instancing';
+import type { Model } from './models';
 
 /** The model's size (docks.py): length along x, width, height. */
 const L = 6.06, W = 2.44, H = 2.59;
@@ -61,29 +61,70 @@ function corrugated(): THREE.MeshLambertMaterial {
   return mat;
 }
 
-/** Draws `containers` as models; false (draw nothing) if the model isn't loaded. */
-export function modelContainers(scene: THREE.Scene, containers: Obstacle[]): boolean {
-  const m = docksModel('container');
-  if (!m || containers.length === 0) return !!m;
-  const parts = m.parts.map((p) => ({
-    paint: p.role === 'paint',
-    fixed: `#${p.color.getHexString(THREE.SRGBColorSpace)}`,
-    batch: new Batch(p.geometry, p.role === 'paint' ? corrugated() : lambert()),
+// A yard can span several blocks. Let the nearest cells keep their hardware as you drive past.
+const CELL = 128, DETAIL_REACH = 75, SWITCH_BAND = 10;
+const tiersOf = (o: Obstacle): number => Math.max(1, Math.round(o.h / TIER));
+
+/** Draws the loaded model up close and a painted box per tier farther away. */
+export function modelContainers(scene: THREE.Scene, containers: Obstacle[], model: Model | undefined): boolean {
+  if (!model || !containers.length) return !!model;
+  const paint = corrugated();
+  const box = new THREE.BoxGeometry(L, H, W).translate(0, H / 2, 0);
+  const parts = model.parts.map(p => ({
+    geometry: p.geometry, painted: p.role === 'paint',
+    material: p.role === 'paint' ? paint : new THREE.MeshLambertMaterial({ color: p.color.getHex(THREE.SRGBColorSpace) }),
   }));
-  for (const o of containers) {
-    const r = o.rect, cx = o.obb ? o.obb.cx : (r.x0 + r.x1) / 2, cz = o.obb ? o.obb.cy : (r.y0 + r.y1) / 2;
-    const len = o.obb ? o.obb.hl * 2 : Math.max(r.x1 - r.x0, r.y1 - r.y0);
-    const wid = o.obb ? o.obb.hw * 2 : Math.min(r.x1 - r.x0, r.y1 - r.y0);
-    const base = o.obb ? Math.atan2(-o.obb.uy, o.obb.ux) : r.x1 - r.x0 >= r.y1 - r.y0 ? 0 : Math.PI / 2;
-    const tiers = Math.max(1, Math.round(o.h / TIER));
-    for (let t = 0; t < tiers; t++) {
-      const h = hash(cx + t * 3.1, cz);
-      const color = shade(t === 0 ? o.color : COLORS[Math.floor(h * COLORS.length)], 0.86 + 0.2 * hash(cz, cx + t));
-      const rot = base + (hash(cx, cz + t * 7.7) < 0.5 ? 0 : Math.PI);
-      const sy = (o.h / tiers) / H;
-      for (const p of parts) p.batch.add(cx, t * (o.h / tiers), cz, len / L, sy, wid / W, p.paint ? color : p.fixed, rot);
+  const cells = byTile(containers, ({ rect: r }) => [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2], CELL);
+  const pose = new THREE.Object3D(), point = new THREE.Vector3(), tint = new THREE.Color();
+  for (const stacks of cells.values()) {
+    const bounds = new THREE.Box3();
+    let count = 0;
+    for (const o of stacks) {
+      const r = o.rect;
+      bounds.expandByPoint(point.set(r.x0, 0, r.y0));
+      bounds.expandByPoint(point.set(r.x1, o.h, r.y1));
+      count += tiersOf(o);
     }
+    const lod = new THREE.LOD();
+    bounds.getCenter(lod.position);
+    const far = new THREE.InstancedMesh(box, paint, count);
+    let index = 0;
+    for (const o of stacks) {
+      const r = o.rect, cx = o.obb ? o.obb.cx : (r.x0 + r.x1) / 2, cz = o.obb ? o.obb.cy : (r.y0 + r.y1) / 2;
+      const len = o.obb ? o.obb.hl * 2 : Math.max(r.x1 - r.x0, r.y1 - r.y0);
+      const wid = o.obb ? o.obb.hw * 2 : Math.min(r.x1 - r.x0, r.y1 - r.y0);
+      const base = o.obb ? Math.atan2(-o.obb.uy, o.obb.ux) : r.x1 - r.x0 >= r.y1 - r.y0 ? 0 : Math.PI / 2;
+      const tiers = tiersOf(o), height = o.h / tiers;
+      pose.scale.set(len / L, height / H, wid / W);
+      for (let t = 0; t < tiers; t++) {
+        const h = hash(cx + t * 3.1, cz);
+        const color = shade(t === 0 ? o.color : COLORS[Math.floor(h * COLORS.length)], 0.86 + 0.2 * hash(cz, cx + t));
+        pose.position.set(cx - lod.position.x, t * height - lod.position.y, cz - lod.position.z);
+        pose.rotation.y = base + (hash(cx, cz + t * 7.7) < 0.5 ? 0 : Math.PI);
+        pose.updateMatrix();
+        far.setMatrixAt(index, pose.matrix);
+        far.setColorAt(index++, tint.set(color));
+      }
+    }
+    far.castShadow = far.receiveShadow = true;
+    far.computeBoundingSphere();
+    const near = new THREE.Group();
+    for (const p of parts) {
+      const mesh = new THREE.InstancedMesh(p.geometry, p.material, 0);
+      mesh.count = count;
+      mesh.instanceMatrix = far.instanceMatrix;
+      if (p.painted) mesh.instanceColor = far.instanceColor;
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      near.add(mesh);
+    }
+    // Distance to the cell's edge keeps the closest stack detailed. The band prevents
+    // repeated switches when a stationary camera moves slightly at the boundary.
+    const distance = DETAIL_REACH + bounds.getSize(point).length() / 2;
+    lod.addLevel(near);
+    lod.addLevel(far, distance, SWITCH_BAND / distance);
+    far.visible = false;
+    scene.add(lod);
   }
-  for (const p of parts) p.batch.build(scene);
   return true;
 }

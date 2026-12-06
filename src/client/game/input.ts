@@ -2,6 +2,7 @@
 // until the next sim tick consumes them; UI actions fire callbacks immediately. Analog sticks and
 // triggers are read by Steering straight from `pad`.
 import { BTN } from '../../shared/protocol';
+import { AIM_PITCH } from '../../shared/sim/aimRay';
 import { type Action, ACTIONS, Bindings } from './controls';
 import { CHASE_ZOOM, type CameraZoom } from './cameraZoom';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
@@ -20,8 +21,9 @@ const KIND = new Map(ACTIONS.map((a) => [a.id, a.kind]));
 const PAD_IDS = new Set<string>(PAD_ACTIONS.map((d) => d.id));
 /** With the mouse this close (px) to your character, aiming doesn't turn you. */
 const AIM_DEAD = 6;
-/** First person: how far a pixel of mouse turns your head (rad), and how far up or down it goes. */
-const FP_MOUSE = 0.0025, FP_PITCH = 1.2;
+/** First person: how far a pixel of mouse turns your head (rad), and how far up or down it goes
+ *  (nearly straight, as far as a gun aims: shared/sim/aimRay.ts). */
+const FP_MOUSE = 0.0025, FP_PITCH = AIM_PITCH;
 /** The left trigger pulled this far is Aim held, on foot. */
 const PAD_AIM = 0.3;
 const NAV: [number, NavCmd][] = [[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right'], [PAD.a, 'ok'], [PAD.b, 'back'], [PAD.rb, 'zoomIn'], [PAD.lb, 'zoomOut'], [PAD.x, 'use'], [PAD.y, 'turn']];
@@ -129,14 +131,18 @@ export class Input {
       // While the mouse is let go for the phone, a click on the game does nothing (one on the phone
       // isn't on the game's canvas at all), so working the phone never fires.
       if (this.freed && e.target === canvas) return;
-      // First person: a click takes the mouse back (after Esc let it go), then the left button fires.
-      if (this.fp && e.target === canvas && this.enabled) {
-        if (document.pointerLockElement !== canvas) { this.lock = canvas; canvas.requestPointerLock(); return; }
-        this.press(`Mouse${e.button}`, true);
+      // After Esc, the first click only recaptures the mouse.
+      if (this.fp && e.target === canvas && this.enabled && document.pointerLockElement !== canvas) {
+        this.takeMouse();
         return;
       }
       if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2')) {
-        if (this.enabled && !this.navMode) this.onInspect(e.clientX, e.clientY);
+        if (this.enabled && !this.navMode) {
+          if (this.fp) {
+            const rect = canvas.getBoundingClientRect();
+            this.onInspect(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          } else this.onInspect(e.clientX, e.clientY);
+        }
         return;
       }
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);

@@ -16,20 +16,21 @@ export class NpcPicker {
     return id && !this.aimRay.intersectObjects(shells, false).length ? id : 0;
   }
 
-  inspect(camera: THREE.Camera, x: number, y: number, store: EntityStore, peds: Views, vehs: Views, scene: THREE.Scene): InspectionTarget | null {
-    const id = this.entityAlongRay(camera, x, y, store, peds, vehs);
+  inspect(camera: THREE.Camera, x: number, y: number, store: EntityStore, peds: Views, vehs: Views, scene: THREE.Scene, own?: { pid: number; vid: number }): InspectionTarget | null {
+    const id = this.entityAlongRay(camera, x, y, store, peds, vehs, own);
     const lot = buildingAt(this.aimRay, scene);
     if (lot !== undefined) return { kind: 'building', id: lot };
     return id ? { kind: 'entity', id } : null;
   }
 
   /** Leave the ray bounded by the nearest person or vehicle for the occlusion check. */
-  private entityAlongRay(camera: THREE.Camera, x: number, y: number, store: EntityStore, peds: Views, vehs: Views): number {
+  private entityAlongRay(camera: THREE.Camera, x: number, y: number, store: EntityStore, peds: Views, vehs: Views, own?: { pid: number; vid: number }): number {
     this.aimRay.far = Infinity;
     this.pointer.set(x, y);
     this.aimRay.setFromCamera(this.pointer, camera);
     let nearest = Infinity, id = 0;
     for (const entity of store.all.values()) {
+      if (entity.id === own?.pid || entity.id === own?.vid) continue;
       if (entity.kind !== EK.Ped && entity.kind !== EK.Veh) continue;
       const vehicle = entity.kind === EK.Veh;
       const root = vehicle ? vehs.get(entity.id)?.root : peds.get(entity.id)?.root;

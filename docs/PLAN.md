@@ -703,10 +703,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   from your bank balance, request money from one, a feed of payments with a short note each. Today
   the phone has no way to send cash. Open for planning: whether residents can be paid with it too,
   limits, and whether the police can trace it (dirty money).
-- **First-person aim in any direction** (the user's ask, 2026-12-04): in first person, aiming is held to the
-  horizontal; the player should be able to aim anywhere, up and down too. The mouse already tips the view
-  (fpPitch); the aim, the shot and the hit check need the pitch as well (shots at people on stairs, roofs,
-  balconies, in cars below). Check how the server's shot and hit tests treat height first.
+- (done) **First-person aim in any direction** (the user's ask, 2026-12-04): at eye level on foot (first
+  person and the chase view) the gun points where the view's middle is, up and down too; the input carries
+  the pitch (BTN.eye), the server's hit check follows it in 3D (shared/sim/aimRay.ts, combat/fire.ts) and
+  the crosshair sits where that shot lands (client game/freeAim.ts). Top-down stays level.
 - **Players revive players** (the user's ask, 2026-12-04; the user put it in sprint 3): any player can revive
   another player, whether they're in the same crew or not. Today only paramedics revive, and only residents.
   Decided by the user: a killed player goes down for a window before WASTED and is protected while down
@@ -1757,6 +1757,15 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Still to design with the user: the road and transit tools, zone types and densities, utilities
   as physical networks or coverage areas, the disaster list, the planner UI, and how much of
   today's city generator becomes the zone grower.
+  - **Cities in the cloud, joined by a shared highway** (the user's idea, 2026-12-05; roadmap, not
+    designed). Besides the shared region map, a player can build their own city and keep it in the
+    cloud, and other players' cities link to it along one long shared highway (a named route,
+    something like "Highway 99"). Leaving your city on the highway, the game hands over to the
+    highway itself: open road with small things along the way (gas stations, diners, billboards,
+    rest stops, scenery). Further on, an off-ramp leads into another player's city. To design with
+    the user alongside the region map: how cities are stored and hosted in the cloud, the order and
+    spacing of cities along the route, what lives on the highway stretch, and visiting a city whose
+    owner is offline.
 - **Out-of-town commuters (asked 2026-12-04).** The user: "another way to get more population is
   commuters from different towns cities that aren't on our map". To build after the failing-check
   fixes, and after census homes scale with floor area (both touch census.ts).

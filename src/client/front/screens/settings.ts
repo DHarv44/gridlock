@@ -4,6 +4,7 @@ import { VOLUME } from '../../audio/sound';
 import { RADIO_DEFAULT_ABOUT, RADIO_DEFAULT_LABEL, radioDefaultName, stepRadioDefault } from '../../audio/radioDefault';
 import { QUALITY_KEY } from '../../game/quality';
 import { PERFORMANCE_KEY } from '../../hud/performancePanel';
+import { MIRROR_LABEL, MIRROR_ABOUT, mirrorReflections, setMirrorReflections } from '../../game/mirrorSettings';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../../game/steerAssist';
 import { compassPrefs, compassRows } from '../../game/compassSettings';
 import { CHASE_ZOOM, TOP_ZOOM } from '../../game/cameraZoom';
@@ -53,6 +54,11 @@ export function settingsScreen(f: Front): Screen {
           group: 'Graphics', label: 'Quality', value: () => QUALITIES[q].name,
           step: (d) => write(QUALITY_KEY, QUALITIES[(q + d + QUALITIES.length) % QUALITIES.length].id),
           detail: () => card(`Quality: ${QUALITIES[q].name}`, [QUALITIES[q].about]),
+        },
+        {
+          label: MIRROR_LABEL, value: () => mirrorReflections() ? 'On' : 'Off',
+          step: () => setMirrorReflections(!mirrorReflections()),
+          detail: () => card(MIRROR_LABEL, [MIRROR_ABOUT]),
         },
         {
           label: 'Performance monitor', value: () => (perf ? 'On' : 'Off'),

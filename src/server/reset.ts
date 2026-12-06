@@ -39,6 +39,14 @@ export function settle(old: Partial<RoomSave>): Settled {
     (p.notes ??= []).push(note);
   };
 
+  // The new city has no old listings. Return outstanding bids and unpaid proceeds, including rent.
+  for (const offer of old.deals?.offers ?? []) {
+    refund(offer.from, offer.amount, `The city changed: your outstanding offer of ${$(offer.amount)} was returned to your bank.`);
+  }
+  for (const [key, amount] of old.deals?.due ?? []) {
+    refund(key, amount, `The city changed: the ${$(amount)} owed to you through ${RULES.listings.name} was paid into your bank.`);
+  }
+
   // Property, and the cash in its safe.
   const safes = new Map(old.safes ?? []);
   for (const [id, key, price, name] of old.owners ?? []) {

@@ -219,10 +219,10 @@ export class WorldView {
       this.store, this.peds, this.vehs, this.shells);
   }
 
-  inspectAt(camera: THREE.Camera, x: number, y: number) {
+  inspectAt(camera: THREE.Camera, x: number, y: number, own?: { pid: number; vid: number }) {
     if (!this.store) return null;
     return this.npcPicker.inspect(camera, x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2,
-      this.store, this.peds, this.vehs, this.scene);
+      this.store, this.peds, this.vehs, this.scene, own);
   }
 
   private dropVehicle(id: number, v: VehicleView): void {

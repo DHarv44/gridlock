@@ -32,6 +32,9 @@ const AIM_ZOOM = 0.5, AIM_RATE = 8;
 const SHOULDER = 0.6, SHOULDER_IN = 0.35, SHOULDER_ZOOM = 0.12;
 /** Hugging cover, the view comes down this far (m). */
 const HUG_DROP = 0.22;
+/** Looking up from behind, the chase camera stays this far over the floor, and at least this far
+ *  back from you (m). */
+const FLOOR_GAP = 0.3, MIN_BACK = 0.6;
 /** On foot with a weapon out (not aiming) the chase view stands this share of SHOULDER aside too,
  *  so you aren't in the middle of the screen over what you're pointing at. */
 const ARMED_SIDE = 0.85;
@@ -141,6 +144,8 @@ export class SeatView {
     const fwd = chase ? 0 : this.spot.fwd ?? EYE_FWD;
     if (chase) back = this.clearBack(x, y, back, dx, dz, side, head, this.spot.eye ?? EYE_H, dt);
     else this.reach = -1;
+    // Looking up from behind, the camera comes in under your head rather than into the ground.
+    if (chase && dy > 0) back = Math.min(back, Math.max(MIN_BACK, ((this.spot.eye ?? EYE_H) - FLOOR_GAP) / dy));
     // Your right is a quarter turn clockwise from the way you face (y runs south).
     this.eye.set(
       x + Math.cos(head) * fwd - dx * back - Math.sin(head) * side,

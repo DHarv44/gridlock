@@ -16,14 +16,14 @@ const p = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
 const c = new THREE.Color();
 
-export const tileKey = (x: number, z: number): number => Math.floor(z / TILE) * 1000 + Math.floor(x / TILE);
+export const tileKey = (x: number, z: number, size = TILE): number => Math.floor(z / size) * 1000 + Math.floor(x / size);
 
 /** Groups items by map tile. */
-export function byTile<T>(items: T[], pos: (t: T) => [number, number]): Map<number, T[]> {
+export function byTile<T>(items: T[], pos: (t: T) => [number, number], size = TILE): Map<number, T[]> {
   const out = new Map<number, T[]>();
   for (const it of items) {
     const [x, z] = pos(it);
-    const k = tileKey(x, z);
+    const k = tileKey(x, z, size);
     let arr = out.get(k);
     if (!arr) { arr = []; out.set(k, arr); }
     arr.push(it);
