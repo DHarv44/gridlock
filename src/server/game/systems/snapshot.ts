@@ -5,9 +5,11 @@ import { trainPositions, fellowPassengers } from './trains';
 import { r2 } from '../../../shared/math';
 import { GANGS, RULES, TACK } from '../../../shared/packs';
 import { tackCode } from '../../../shared/tack';
+import { lookCode, plain } from '../../../shared/garage';
 import { tackYou } from './tackStore';
 import { levelOf } from '../../../shared/levels';
 import { flies, isJet } from '../../../shared/sim/kinds';
+import { armsOut, leansOut } from '../../../shared/sim/leanOut';
 import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { objectiveKind, objectivePoint } from '../missions/kinds';
@@ -94,6 +96,7 @@ export function pedFlags(p: Ped): number {
   if (p.spec.rover && roverOpen(p)) f |= PF.open; // its lid broken open (systems/rovers.ts)
   if (p.spec.rover && isAwake(p)) f |= PF.awake; // woken up (systems/roverMinds.ts)
   if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
+  if (p.vehicle && p.armAcross) f |= PF.across; // the driver's gun arm across the car (shared/sim/leanOut.ts)
   return f;
 }
 
@@ -104,7 +107,6 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.tune && !v.wrecked) f |= VF.tune;
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;
-  if (v.tyreFire) f |= VF.tyreFire;
   if (onRims(v.parts)) f |= VF.rims;
   if (v.doorsOpen) f |= VF.doors;
   if (!v.wrecked && (v.heat ?? 0) >= STEAM_FROM) f |= VF.steam;
@@ -126,6 +128,9 @@ function vehFlags(w: World, v: Vehicle): number {
 
 /** How far off (m) an airliner's sent: the camera's far plane. */
 const JET_SIGHT = 900;
+/** How long (s) after a passenger stops aiming they're still sent: the client's hold after a shot
+ *  (render/pedMesh.ts FIRE_HOLD) and their slide back in. */
+const LEAN_SENT = 1.8;
 
 export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Collect pedestrians');
@@ -171,23 +176,28 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     const dmg = damageLevels(v).reduce((acc, l, i) => acc | (l << (2 + i * 2)), overall);
     const driver = w.peds.get(v.seats[0]);
     const driverId = driver && !driver.player && driver.npcName ? driver.id : 0;
-    // Driver id precedes the optional wheel-lift fields in the vehicle row.
+    // Driver id and its look (shared/garage.ts lookCode: finish, decals...) precede the optional
+    // wheel-lift fields in the vehicle row.
     if (full || pl.sent.get(v.id)?.[12] !== driverId) names.push([v.id, driverId ? shownName(driver!.npcName!, driver!.resident) : '']);
-    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId,
+    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, lookCode(v.spec, v.mods),
       // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
       ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
     // Who's in its seats (systems/occupants.ts). Riders on saddles (bikes, open-top cars, horses) are
-    // sent as peds carrying the vehicle and the seat they're on.
+    // sent as peds carrying the vehicle and the seat they're on. So is a passenger leaning out to shoot,
+    // or a driver with an arm out of the window (shared/sim/leanOut.ts), from any vehicle, facing where
+    // they aim, and for a moment after they stop, so they're seen coming back in (the client draws a
+    // seated rider sent as a ped as that ped, not in the seat as well: render/seated.ts).
     occ.push(occupantRow(w, v));
     const saddles = v.spec.saddles;
-    if (saddles) {
-      v.seats.forEach((pid, seat) => {
-        const p = pid && seat < saddles.length ? w.peds.get(pid) : undefined;
-        if (!p) return;
-        if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
-        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
-      });
-    }
+    v.seats.forEach((pid, seat) => {
+      const p = pid ? w.peds.get(pid) : undefined;
+      if (!p) return;
+      if ((leansOut(v.spec, seat) || armsOut(v.spec, seat)) && (p.trigger || p.aimHeld)) p.leanUntil = w.time + LEAN_SENT;
+      const leaning = p.leanUntil !== undefined && w.time < p.leanUntil;
+      if (!leaning && !(saddles && seat < saddles.length)) return;
+      if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
+      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
+    });
   }
   w.traceStep?.(pl.pid, 'Collect other entities and effects');
   for (const pr of w.projectiles.values()) {
@@ -266,6 +276,8 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
     // Its parts (the driver's prediction drives on them; the mechanic's menu prices them).
     ...(v && !allFresh(v.parts) ? { vparts: packParts(v.parts) } : {}),
+    // What the garage's done to it (the garage's menu shows what it has).
+    ...(v && !plain(v.mods) ? { vmods: v.mods } : {}),
     ...(v?.heat ? { vheat: a2(v.heat) } : {}),
     // A blown mount reads 0 (no gallop, as the server will have it); otherwise never quite 0.
     ...youTack(w, pl, p, v),

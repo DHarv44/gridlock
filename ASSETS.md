@@ -77,6 +77,8 @@ Test with the game muted (`?mute`); never play sounds out loud while testing.
 | `tire_pop` | [843249 "Explosion 3 (Burning Car rec by Ñado)"](https://freesound.org/s/843249/) | qubodup | CC0 | 2026-12-05 | A tire blowing: the bang (0.44 s) |
 | `tire_hiss` | [457443 "DEFLATING TYRE"](https://freesound.org/s/457443/) | SamuelGremaud | CC0 | 2026-12-05 | A tire blowing: the air rushing out (the first 1.5 s) |
 | `rim_grind` | [385939 "S023_Metal_Rail_Scrape_Mono.wav"](https://freesound.org/s/385939/) | Pól | CC0 | 2026-12-05 | A car on its bare rims: metal grinding on the road (a 2.4 s loop) |
+| `rustle` | [106114 "bushmovement.wav"](https://freesound.org/s/106114/) | j1987 | CC0 | 2026-12-06 | Pushing through a hedge on foot (the first 1.2 s) |
+| `hedge_break` | [106113 "bushhit.wav"](https://freesound.org/s/106113/) | j1987 | CC0 | 2026-12-06 | A car breaking through a hedge (0.96 s) |
 
 ## Music
 

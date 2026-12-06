@@ -92,12 +92,12 @@ export function unboxHorse(w: World, pl: Player): Vehicle | undefined {
   }
 }
 
-/** How far off a horse brought out of storage comes round the corner (m), out of sight. */
+/** How far off a horse brought out of storage comes around the corner (m), out of sight. */
 const FETCH: [number, number] = [45, 80];
 
 /** The whistle, with no horse about and none in a trailer within earshot: one of yours kept in
  *  storage (put away by the city's restart, server/reset.ts, or never out in this room yet,
- *  systems/carDelivery.ts ensureOwned), or riding in a trailer that's in storage itself, comes round
+ *  systems/carDelivery.ts ensureOwned), or riding in a trailer that's in storage itself, comes around
  *  a corner out of sight and on to you (systems/mounts.ts), free. `model`: that kind (the phone's
  *  Cars app picking one). */
 export function storedHorse(w: World, pl: Player, model?: string): Vehicle | undefined {

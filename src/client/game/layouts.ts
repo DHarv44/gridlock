@@ -35,10 +35,12 @@ export const DEFAULT_KEYS: Record<Action, string[]> = {
  *  down, left, right). */
 export const DEFAULT_PAD: Record<PadAction, number> = {
   // L3 sprints on foot (click to run) and sounds the horn driving; R3 changes the view; A calls
-  // your car; the touchpad hitches.
+  // your car; the touchpad hitches. B reloads everywhere (a driver or pilot fires one-handed), so
+  // the radio is D-pad down in a vehicle (taken from Scores: game/input.ts) and descending is X.
+  // Every car button's taken, so the previous station is left for Custom.
   jump: 2, sprint: 10, call: 0, reload: 1, view: 11,
-  handbrake: 0, horn: 10, gallop: 2, hitch: 17, radio: 1, radioPrev: 13,
-  climb: 0, descend: 1,
+  handbrake: 0, horn: 10, gallop: 2, hitch: 17, radio: 13, radioPrev: -1,
+  climb: 0, descend: 2,
   fire: 5, prevWeapon: 14, nextWeapon: 15,
   action: 3, phone: 12, map: 8, scores: 13, menu: 9, inventory: 4,
 };

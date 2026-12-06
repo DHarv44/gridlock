@@ -11,6 +11,7 @@ import { removeVehicle, spawnVehicle } from '../factory';
 import type { Player } from '../entities';
 import type { Registration } from '../vehicleRegistry';
 import type { World } from '../world';
+import { applyMods } from './carMods';
 import { freeSpace, placeCar, startValet, stepValet, type Valet, valetAt } from './valet';
 
 /** Seconds till a car that isn't driven up is left for you; seconds before you can call again. */
@@ -51,6 +52,8 @@ export function ensureOwned(w: World, pl: Player): void {
     record.stored = true;
     removeVehicle(w, car, true);
   }
+  // What the garage's done to them (paint and parts) comes with the character.
+  applyMods(w, pl);
 }
 
 /** Calls a car: `model` a vehicle type you own (the phone), or your latest one (the button). */

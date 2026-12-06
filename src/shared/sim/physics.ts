@@ -90,6 +90,8 @@ export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world:
   if (m > 1) { mx /= m; my /= m; }
   // Slower up a hill, a little quicker down one (world/terrain.ts).
   if (m > 1e-3) speed *= slopeFactor(world.gradeAt(b.x, b.y, c.mx / m, c.my / m));
+  // Pushing through a hedge (world/hedges.ts): a crawl, quicker where it's been flattened.
+  if (m > 1e-3 && b.alt <= ROOF_MIN) speed *= world.hedges.footPace(b.x, b.y, PED_RADIUS);
   // GTA2-style: full speed the instant a key is down, dead stop when released.
   b.vx = mx * speed;
   b.vy = my * speed;

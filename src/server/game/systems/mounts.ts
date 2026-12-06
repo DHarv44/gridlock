@@ -64,7 +64,7 @@ export function callMount(w: World, pl: Player): void {
   if (leadAtHand(w, pl)) return;
   let v = pl.mount ? w.vehicles.get(pl.mount) : undefined;
   // None about: one riding in a trailer nearby comes down the ramp, else one in storage is brought
-  // round (systems/horseboxes.ts).
+  // around (systems/horseboxes.ts).
   if (!v || v.wrecked) v = unboxHorse(w, pl) ?? storedHorse(w, pl);
   if (!v) { w.notify('info', 'No horse answers your whistle.', pl); return; }
   come(w, pl, v, 'You whistle for your horse.');

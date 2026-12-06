@@ -6,16 +6,73 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 
 export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-06', title: 'Horses and trailers come to you', items: [
-    'Horses kept in the stables come when you whistle, round a corner and on to you. You don\'t need a home to fetch them from.',
+    'Horses kept in the stables come when you whistle, around a corner and on to you. You don\'t need a home to fetch them from.',
     'The Cars app on your phone now lists your horses too, so you can pick which one comes, along with your trucks and horse trailers, bikes and helicopter.',
     'A truck and trailer is driven up to you like any car. A trailer you\'d left standing is dropped off nearby for you to hitch on.',
     'A trailer left standing no longer vanishes from where you parked it.',
   ] },
-  { id: 0, date: '2026-12-05', title: 'A bigger Bayhaven', items: [
+  { id: 421, date: '2026-12-06', title: 'Hang out of the window', items: [
+    'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
+    'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
+    'Aim back and you kneel up in the seat, turned to face the back window.',
+    'Driving, aim or fire and you put your arm out of your window with the gun, one hand still on the wheel. Your shots come from that gun, outside the car.',
+    'Aim over past straight ahead to the passenger\'s side and you swap hands: the other one goes on the wheel and you reach across the passenger seat to fire from that side.',
+    'With one hand on the wheel, a driver can only use a one-handed gun. Get in behind the wheel holding a rifle or shotgun and you switch to your best pistol or SMG, or your fists if you have none. Get out, or move over to a passenger seat, and you\'re holding what you had when you got in.',
+    'In the chase view and first person, the crosshair now sits where the camera looks, in any seat, and moves with it as you swing the camera around. Your shots go where it points. Turn it somewhere you can\'t shoot from your seat and it fades instead of jumping away.',
+    'Stop aiming and you slide back into your seat, or bring your arm back in, a moment later. Everyone else sees it too.',
+    'Fixed: in first person in a back seat or on the bus you were looking out of someone else\'s head. You see from your own seat again, the cabin and the people in it around you.',
+    'At the wheel in first person you now see your own arm and gun out of the window when you aim.',
+  ] },
+  { id: 420, date: '2026-12-06', title: 'Winter tires', items: [
+    'The tuning garage now sells tires: all-season, studded, snow chains, off-road and performance. You can always switch back to the factory tires for free.',
+    'Snow chains are the best in deep snow, and studded tires come next (they bite best on packed snow and ice). Both slide more on a dry road, and with chains on you can\'t drive fast.',
+    'Performance tires grip hard on dry pavement but are poor in snow. All-seasons are a little better in snow and no worse anywhere else.',
+  ] },
+  { id: 419, date: '2026-12-06', title: 'Hedges you can hear', items: [
+    'Pushing through a hedge on foot now rustles the leaves, and a car breaking through one crashes through the branches.',
+  ] },
+  { id: 418, date: '2026-12-06', title: 'Reload and the radio on their own buttons', items: [
+    'Reloading in a car no longer changes the radio station. Drivers can reload too, now that they fire one-handed out of the window.',
+    'On the keyboard, the Custom layout\'s radio is now on the same keys as the Default layout\'s. If your saved Custom keys had the radio on the reload key, the radio moves and reload stays where it was. The tank turret\'s nudge keys move with it, to the Default layout\'s.',
+    'On a controller\'s Default layout, the radio is now on the D-pad in a vehicle, and descending in a helicopter has its own button, so neither shares the reload button anymore.',
+    'The controls list in Settings shows the new buttons.',
+  ] },
+  { id: 417, date: '2026-12-06', title: 'Smoother view switch', items: [
+    'The first time you switch from the top-down view down to the street, the camera no longer freezes for up to a second partway down. The game now gets the street view ready while it loads.',
+  ] },
+  { id: 416, date: '2026-12-06', title: 'Burnouts no longer blow cars up', items: [
+    'Hold a burnout long enough and the rear tires pop with a bang and a hiss. That\'s all now: they don\'t catch fire, and the car takes no damage, however beat up it already is.',
+    'The blowout sound plays only at the moment a tire pops.',
+    'Keep the burnout going after the pop and the bare rims grind and throw sparks on the spot.',
+  ] },
+  { id: 415, date: '2026-12-06', title: 'The tuning garage opens', items: [
+    'The body shops are now tuning garages. Drive in and pick from a list of what can be done to your car, starting with Paint.',
+    'Paint comes in finishes on top of the color: gloss, metallic, pearlescent (it shifts color as you go around it), satin, matte and chrome. Each one shows on the car before you buy it, and everyone sees it on the street.',
+    'A part you buy stays with that car for good. Switching back to one it already has costs nothing.',
+    'Your own cars keep their paint and finish when you save, and they come back that way in any game you join.',
+  ] },
+  { id: 414, date: '2026-12-06', title: 'A bigger Bayhaven', items: [
     'The island now runs on east of the city, half as far again: new suburbs, Eastfield, Millbrook, Prospect Hill, Orchard Bend and Kestrel Ridge, and Wolf Creek park out past them. The country beyond is on its way.',
     'The districts, the river, the L, the harbor and the airport are where they were, but the streets and buildings have all been laid out afresh, so the map is worth a new look.',
     'Every game starts its city over with this update. The places you owned are refunded into your bank, and the things you kept there wait in a safe deposit box at any bank.',
     'Your own cars come through just as you left them, the same paint and the same dents, waiting in storage: call for them from the Cars app on your phone, free.',
+  ] },
+  { id: 413, date: '2026-12-05', title: 'Trees in every season', items: [
+    'In full leaf, the trees\' branches no longer poke out through their leaves. The branch tips come back into view as the leaves drop in the fall, and winter\'s bare trees are just as they were.',
+    'Leaves now come and go in leafy clumps instead of square patches, and spring blossom shows in sprays across the crown.',
+    'In early spring, before the leaves are out, the bare twigs take on a haze of young green as the buds break.',
+  ] },
+  { id: 412, date: '2026-12-05', title: 'Weather by the month', items: [
+    'Bayhaven\'s weather now follows the month. The first snow mixes with the rain in November, and December brings more snow than rain.',
+    'January and February bring snow and never rain, and they\'re when blizzards are likeliest. March is a mix of snow and rain, and April has showers but no snow.',
+    'From May to October it\'s rain and summer storms as before, and no snow.',
+    'Blizzards now last six to twelve hours, long enough to bury the roads, and ease off through snow and cloud instead of clearing all at once. Ordinary snow falls for three to eight hours.',
+  ] },
+  { id: 411, date: '2026-12-05', title: 'Hedges', items: [
+    'The hedges around suburban yards are thick now. You can push through one on foot, but only at a crawl, with the leaves shaking and falling as you go. Walkers go around a hedge when there\'s a way.',
+    'Drive into a hedge slowly and it holds the car back hard, the more so the faster you go, so you squeeze through or wear a gap. Hit one fast and you break straight through, flattening that stretch in a burst of leaves and twigs, and lose most of your speed.',
+    'A hedge won\'t wreck your car, just scratch it. Bikes and motorbikes get slowed much more than cars, and heavy trucks hardly at all.',
+    'Everyone sees the gaps you leave, and the hedges grow back over a few days.',
   ] },
   { id: 410, date: '2026-12-05', title: 'Checking out early', items: [
     'Doing time under Jail Time, your charge sheet now has a way to check out early. It ends that character for good, after one last "are you sure".',

@@ -1,5 +1,6 @@
 // Client-side prediction of the local avatar (on foot or driving) with server reconciliation.
-import { PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
+import { type CarMods, PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
+import { tunedSpec } from '../../shared/sim/tuning';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
@@ -8,6 +9,7 @@ import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
 import { flies, floats } from '../../shared/sim/kinds';
 import { type Move, moveFromWire, planPress, stepMove } from '../../shared/sim/parkour';
 import type { StreetPropsView } from '../render/breakables';
+import type { HedgeView } from '../render/hedgeView';
 import type { CityMap } from '../../shared/world/city';
 import type { StaticWorld } from '../../shared/world/collision';
 
@@ -50,11 +52,15 @@ export class Predictor {
   /** Street props (render/breakables.ts): your car knocks them over at once, or stops at them when
    *  too slow, the same way the server does. */
   furniture: StreetPropsView | null = null;
+  /** Yard hedges (render/hedgeView.ts): your car's break through one shows at once. */
+  hedges: HedgeView | null = null;
   /** Your car ran into a street prop it was too slow to knock over (prop, speed into it m/s). */
   onBlocked: (i: number, into: number) => void = () => {};
 
   /** How beaten up your vehicle is (from the server), so the prediction drives it as the server does. */
   private wear = wearOf(1, 0);
+  /** What the garage's fitted to your car (you.vmods). */
+  private mods: CarMods | undefined;
   /** Your mount's wind from the server (0..1; -1: not on a mount). */
   private wind = -1;
   /** Your mount's state from the server (VF.rearing | VF.lame). */
@@ -92,7 +98,8 @@ export class Predictor {
     c.down = (btn & BTN.down) !== 0;
     const b = this.body;
     if (this.mode === Mode.Driver && this.vtype >= 0) {
-      const spec = VEHICLES[this.vtype];
+      // Its parts as the server fits them (shared/sim/tuning.ts): tires, engine, suspension.
+      const spec = tunedSpec(VEHICLES[this.vtype], this.mods);
       stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear, this.snow.at(this.map, b.x, b.y));
       // Other vehicles: the same bump the server gives you (shared/sim/dynamic.ts), against a
       // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).
@@ -112,6 +119,11 @@ export class Predictor {
         // Stopped dead by one (live ticks only: a replay would hear it again).
         f.props.meet(b, spec.length / 2, spec.width / 2, (i) => f.standing(i), (i, a) => f.knock(i, a), true,
           (i, into) => { if (this.live) this.onBlocked(i, into); });
+      }
+      // Yard hedges hold it up, or it breaks through (shared/world/hedges.ts, as the server's
+      // systems/hedges.ts): a break shows at once (live ticks only).
+      if (!floats(spec) && !(flies(spec) && b.alt > 1)) {
+        this.world.hedges.meet(b, spec, DT, (hit) => { if (hit.broke && this.live) this.hedges?.broke(hit.i); });
       }
       // A rig's trailer is predicted with the cab, so it answers the steering without lag.
       this.trailer = spec.trailer ? stepTrailer(b, spec, this.trailer, DT) : b.angle;
@@ -184,6 +196,7 @@ export class Predictor {
     this.vtype = you.vt;
     this.vid = you.vid;
     this.wear = wearOf(you.vhp, you.vid, you.vparts ? unpackParts(you.vparts) : undefined);
+    this.mods = you.vmods;
     this.wind = you.st;
     this.mount = you.ml;
     this.ctl.pace = you.mp; // its gallop under its saddle (shared/tack.ts), as the server rides it

@@ -17,7 +17,10 @@ import { putCarLights } from './carLights';
 import { HeadlightLights } from './headlightLight';
 import { WetStreaks } from './wetStreaks';
 import type { Effects } from './effects';
-import { animatePed, FIRE_HOLD, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
+import { animatePed, FIRE_HOLD, FLINCH_TIME, GUN_GRIPS, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
+import { armOutPed, leanPed } from './leanOut';
+import { armsOut, leansOut } from '../../shared/sim/leanOut';
+import { angleDiff } from '../../shared/math';
 import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { dropTack, showTack } from './tackView';
@@ -302,9 +305,14 @@ export class WorldView {
     // above. Set before a rider's early return, so a mounted player's tag follows the view too.
     const label = tag && this.labels.get(e.id);
     if (label) label.visible = !atEyeLevel();
-    if (this.ride(e, v, tags)) {
-      // Your own rider isn't drawn from your own eyes (the camera sits in its head), as on foot.
-      if (this.firstPerson && own && own.pid === e.id) v.root.visible = false;
+    const fromInside = this.firstPerson && !!own && own.pid === e.id;
+    v.torso.visible = !fromInside;
+    if (this.ride(e, v, tags, dt, !!own && own.pid === e.id)) {
+      // From your own eyes your rider's head and torso aren't drawn (the camera sits in them). At the
+      // wheel with an arm out of the window (leanOut.ts armOutPed), your arms are, the gun in hand;
+      // otherwise (on a saddle, as on foot; a passenger leaning out, the eyes left in the seat) none
+      // of you is.
+      if (fromInside && !(v.leanK && e.data[9] === 0)) v.root.visible = false;
       pedShadowLod(v, false); v.root.matrixWorldAutoUpdate = true; return;
     }
     if (v.root.parent !== this.scene) {
@@ -372,24 +380,44 @@ export class WorldView {
   }
 
   /** A rider (sent with the vehicle id and seat): sits on that bike's saddle, moving with it. People
-   *  are drawn larger than life to read from the air; on a life-size bike they're scaled to fit. */
-  private ride(e: ViewEntity, v: PedView, tags: Map<number, PlayerTag>): boolean {
+   *  are drawn larger than life to read from the air; on a life-size bike they're scaled to fit. A
+   *  passenger aiming or firing leans out of the window (render/leanOut.ts), in a closed car too,
+   *  where they're otherwise not drawn. */
+  private ride(e: ViewEntity, v: PedView, tags: Map<number, PlayerTag>, dt: number, isMe: boolean): boolean {
     const d = e.data;
     const vid = d[8] ?? 0, seat = d[9] ?? 0;
     const bike = vid ? this.vehs.get(vid) : undefined;
     const veh = vid ? this.store?.all.get(vid) : undefined;
-    const saddle = veh ? VEHICLES[veh.data[2]].saddles?.[seat] : undefined;
-    if (!bike || !saddle) return false;
+    const spec = veh ? VEHICLES[veh.data[2]] : undefined;
+    const saddle = spec?.saddles?.[seat];
+    const arm = armsOut(spec ?? VEHICLES[0], seat);
+    if (!bike || !spec || (!saddle && !leansOut(spec, seat) && !arm)) return false;
     const newSeat = v.root.parent !== bike.root;
     if (newSeat) bike.root.add(v.root);
     if (newSeat || v.weapon !== d[7] || (v.weaponParts ?? '') !== partsOf(d)) {
       setPedWeapon(v, d[7], partsOf(d));
-      setVesselOrder(v.root, VEHICLES[veh!.data[2]].movement === 'boat' ? -2 : 0);
+      setVesselOrder(v.root, spec.movement === 'boat' ? -2 : 0);
     }
     // Sitting in a car (side by side, front and back) they need to be smaller to fit than astride a bike.
-    const k = astride(VEHICLES[veh!.data[2]]) ? RIDER_SCALE : SEAT_SCALE;
+    const k = astride(spec) ? RIDER_SCALE : SEAT_SCALE;
     v.root.scale.setScalar(k);
-    v.root.rotation.set(0, 0, 0);
+    // Aiming or firing (and a moment after the last shot), a passenger with a gun leans out.
+    const gun = !!v.hold && v.gun.visible && GUN_GRIPS.has(v.hold.grip);
+    if (gun && ((d[6] & PF.aim) || (isMe && (this.myAim || this.myFire)))) v.upT = FIRE_HOLD;
+    else if (v.upT) v.upT = Math.max(0, v.upT - dt);
+    const out = gun && (v.upT ?? 0) > 0;
+    const rel = angleDiff(veh!.angle, e.angle);
+    if ((out || (v.leanK ?? 0) > 0) && gun
+      && (arm ? armOutPed(v, spec, rel, out, k, dt, (d[6] & PF.across) !== 0) : leansOut(spec, seat) && leanPed(v, spec, seat, rel, out, k, dt))) {
+      v.root.visible = bike.root.visible;
+      const tag = tags.get(e.id);
+      if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, false);
+      return true;
+    }
+    v.leanK = 0;
+    // Back in a closed car's seat: not drawn, as no one in one is.
+    if (!saddle) { v.root.visible = false; return true; }
+    v.root.quaternion.identity();
     // The model's left side is local -z (Blender +y), so + y (the driver's right) is + z.
     v.root.position.set(saddle.x - k * HIP_H * Math.sin(saddle.lean), saddle.z - k * HIP_H * Math.cos(saddle.lean), saddle.y ?? 0);
     v.root.visible = bike.root.visible;
@@ -494,11 +522,13 @@ export class WorldView {
     const charred = wreck && !!mat.charred;
     const boat = spec.movement === 'boat';
     const cutaway = onRails(spec) ? this.railFade : boat || flies(spec) ? undefined : this.bridgeFade;
-    const key = `${type}:${color}:${charred}`;
+    // Its look from the garage (shared/garage.ts lookCode: a paint finish...); a burnt-out wreck has none.
+    const look = charred ? 0 : d[13] ?? 0;
+    const key = `${type}:${color}:${charred}:${look}`;
     let v = this.vehs.get(e.id);
     if (!v || v.key !== key) {
       if (v) this.dropVehicle(e.id, v);
-      v = makeVehicle(type, color, charred);
+      v = makeVehicle(type, color, charred, look);
       if (boat) setVesselOrder(v.root, -2);
       if (cutaway) v.root.traverse((part) => {
         if (part instanceof THREE.Mesh) part.material = cutaway.material(part.material);
@@ -538,7 +568,7 @@ export class WorldView {
     v.root.rotation.y = -a;
     const lifted = flags & VF.liftFront ? 1 : flags & VF.liftRear ? -1 : 0;
     v.root.rotation.z = pitch + (lifted ? lifted * Math.atan2(e.alt, Math.abs(towAxle(spec, lifted === 1 ? -1 : 1))) : 0);
-    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[13], e.data[14], dt);
+    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[14], e.data[15], dt);
     // The wheels roll with it: its speed along its heading.
     if (v.wheels) roll(v.wheels, (mine ? own!.vx : e.vx) * Math.cos(a) + (mine ? own!.vy : e.vy) * Math.sin(a), dt);
     if (mat.liesDown || spec.temper) {
@@ -579,7 +609,7 @@ export class WorldView {
     for (const r of v.tailRotors) r.rotation.z += dt * (spinning ? 40 : 0);
     if (v.legs.length) animateLegs(v, VEHICLES[e.data[2]], e.x, e.y, dt, !!(flags & VF.lame));
     if (v.tack) v.tack.visible = !!(flags & VF.tack);
-    if (v.tackParts) showTack(v, e.data[13]); // what it's wearing (render/tackView.ts)
+    if (v.tackParts) showTack(v, e.data[14]); // what it's wearing (render/tackView.ts)
     const sirenOn = !!(flags & VF.siren);
     const phase = Math.floor(this.time * 6) % 2;
     for (const s of v.sirens) {
@@ -610,15 +640,12 @@ export class WorldView {
     }
     if (flags & VF.burning) { this.fx.fire(x, y, spec.width); if (night > 0.1) this.fx.glow.put(x, y, alt - above + 0.1, 10, 1, 0, 1, 0.5, 0.15, 0.35 * night); }
     if (charred && Math.random() < dt * 3) this.fx.smoke(x, y, 1.5, 1);
-    // Blown rear tires on fire (a burnout held too long): flames at both rear wheels.
-    if (flags & VF.tyreFire && !wreck) {
-      const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.25), oy = c * (spec.width / 2 - 0.25);
-      this.fx.fire(bx + ox, by + oy, 0.7); this.fx.fire(bx - ox, by - oy, 0.7);
-      if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 6, 1, 0, 1, 0.5, 0.15, 0.25 * night);
-    }
-    // On its rims (the rear tires blown off): sparks off both rear wheels whenever it rolls.
+    // On its rims (the rear tires blown off): sparks off both rear wheels whenever it rolls, or
+    // whenever the bare rims spin on the spot (a burnout carried on past the pop), thrown out behind.
     if (flags & VF.rims && !wreck && above < 0.3) {
-      const vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
+      const spin = !!(flags & VF.burnout);
+      let vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
+      if (spin && speed < 9) { vx = -c * 9; vy = -s * 9; speed = 9; }
       if (speed > 1.5) {
         const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.2), oy = c * (spec.width / 2 - 0.2);
         const k = Math.min(1, speed / 15);

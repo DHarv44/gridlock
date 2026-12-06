@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Rng } from '../../shared/rng';
-import { leafSeason } from './seasonLook';
+import { outOfCrown } from './crownCover';
+import { budSeason, leafSeason } from './seasonLook';
 
 const SIZE = 512, HALF = SIZE / 2;
 /** Where the wood's texels are (u, v): the solid part of the atlas. */
@@ -87,7 +88,7 @@ function card(a: number[], b: number[], c: number[], d: number[], uv: number[]):
   return g;
 }
 
-/** Only what the merge needs. */
+/** Only what the merge needs (`aOut`: the wood out past the crown, crownCover.ts; none on a card). */
 function bare(g: THREE.BufferGeometry, uv?: number[]): THREE.BufferGeometry {
   const out = new THREE.BufferGeometry();
   const src = g.index ? g.toNonIndexed() : g;
@@ -96,11 +97,17 @@ function bare(g: THREE.BufferGeometry, uv?: number[]): THREE.BufferGeometry {
   out.setAttribute('normal', src.getAttribute('normal'));
   const n = src.getAttribute('position').count;
   out.setAttribute('uv', uv ? new THREE.Float32BufferAttribute(new Array(n).fill(0).flatMap(() => uv), 2) : src.getAttribute('uv'));
+  out.setAttribute('aOut', src.getAttribute('aOut') ?? new THREE.Float32BufferAttribute(new Float32Array(n), 1));
   return out;
 }
 
-/** The wood (model space, y up) with twig cards in the crown (`crown`: the canopy's box). */
-export function withTwigs(wood: THREE.BufferGeometry, crown: THREE.Box3): THREE.BufferGeometry {
+/** The wood (model space, y up) with twig cards in the crown (`leaves`: the canopy), its tips out
+ *  past the canopy marked (hidden in full leaf). */
+export function withTwigs(wood: THREE.BufferGeometry, leaves: THREE.BufferGeometry): THREE.BufferGeometry {
+  wood = wood.clone();
+  wood.setAttribute('aOut', new THREE.Float32BufferAttribute(outOfCrown(wood, leaves), 1));
+  leaves.computeBoundingBox();
+  const crown = leaves.boundingBox!;
   const ctr = crown.getCenter(new THREE.Vector3()), h = crown.getSize(new THREE.Vector3()).multiplyScalar(0.5 * 0.88);
   const cards: THREE.BufferGeometry[] = [];
   // Upright, through the middle, a third of a turn apart: from the crown's foot to its top.
@@ -119,10 +126,39 @@ export function withTwigs(wood: THREE.BufferGeometry, crown: THREE.Box3): THREE.
   return mergeGeometries([bare(wood, WOOD_UV), ...cards.map((g) => bare(g))])!;
 }
 
-/** GLSL: the twigs are cut out in full leaf (the canopy's there) and drawn as it thins. */
-const HIDE = `if (vMapUv.y > 0.48 && uLeafSeason.x > 0.92) discard;`;
+/** GLSL: the twigs are cut out in full leaf (the canopy's there) and drawn as it thins; so are the
+ *  branch tips out past the canopy (crownCover.ts; cut near the crown's side of the branch, so no
+ *  stub shows), each tree's at a fullness of its own (in spring they go as its leaves fill in, in
+ *  the fall they're back as its leaves drop). */
+const HIDE = `if (vMapUv.y > 0.48 && uLeafSeason.x > 0.92) discard;
+  if (vOut > 0.2 && uLeafSeason.x > 0.55 + 0.3 * fract(sin(dot(vTwigTree, vec2(12.9898, 78.233))) * 43758.5453)) discard;`;
+/** GLSL: in early spring the twigs' buds break, a haze of young green in clumps over the crown. */
+const BUDS = `if (vMapUv.y > 0.48 && uBuds > 0.0) {
+    float b = smoothstep(0.38, 0.62, snNoise(vSnowW.xz * 2.3 + vec2(0.83, -0.57) * vSnowW.y * 2.3));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.17, 0.012), uBuds * (0.35 + 0.5 * b));
+  }`;
 /** GLSL: a card seen edge-on would squash its twigs into a dark streak, so it thins out instead. */
 const EDGE = `if (vMapUv.y > 0.48) diffuseColor.a *= smoothstep(0.12, 0.42, abs(dot(normalize(vNormal), normalize(vViewPosition))));`;
+
+/** Each vertex's mark (out past the crown) and its tree (instanced, a tree an instance). */
+const VARYINGS = 'varying float vOut;\nvarying vec2 vTwigTree;';
+const VERTEX = `vOut = aOut;
+  #ifdef USE_INSTANCING
+    vTwigTree = instanceMatrix[3].xz;
+  #else
+    vTwigTree = vec2(0.0);
+  #endif`;
+
+/** The season, and the out-past-the-crown marks, on a twig shader (its color's or its shadow's). */
+function seasoned(sh: THREE.WebGLProgramParametersWithUniforms, frag: string): void {
+  sh.uniforms.uLeafSeason = leafSeason;
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', `#include <common>\nattribute float aOut;\n${VARYINGS}`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX}`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>\nuniform vec4 uLeafSeason;\n${VARYINGS}`)
+    .replace('#include <alphatest_fragment>', frag);
+}
 
 /** The wood's material, twigs and all (`mat`: its seasonal base, withSnow): the atlas, cut out. */
 export function twigWood<M extends THREE.MeshLambertMaterial>(mat: M): M {
@@ -132,24 +168,18 @@ export function twigWood<M extends THREE.MeshLambertMaterial>(mat: M): M {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (sh, renderer) => {
     prev(sh, renderer);
-    sh.uniforms.uLeafSeason = leafSeason;
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 uLeafSeason;')
-      .replace('#include <alphatest_fragment>', `${EDGE}\n#include <alphatest_fragment>\n${HIDE}`);
+    sh.uniforms.uBuds = budSeason;
+    seasoned(sh, `${EDGE}\n#include <alphatest_fragment>\n${HIDE}\n${BUDS}`);
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec4 uLeafSeason;', 'uniform vec4 uLeafSeason;\nuniform float uBuds;');
   };
   mat.customProgramCacheKey = () => `${prevKey()}|twigs`;
   return mat;
 }
 
-/** The wood's shadow, twigs cut out the same way. */
+/** The wood's shadow, twigs (and the tips past the crown) cut out the same way. */
 export function twigDepth(): THREE.MeshDepthMaterial {
   const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: twigAtlas(), alphaTest: 0.5, side: THREE.DoubleSide });
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uLeafSeason = leafSeason;
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 uLeafSeason;')
-      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${HIDE}`);
-  };
+  mat.onBeforeCompile = (sh) => seasoned(sh, `#include <alphatest_fragment>\n${HIDE}`);
   mat.customProgramCacheKey = () => 'twig-depth';
   return mat;
 }

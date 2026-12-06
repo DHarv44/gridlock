@@ -24,18 +24,13 @@ export interface RoadmapItem {
 
 export const ROADMAP: RoadmapItem[] = [
   // Getting around
-  { id: 'shooting-from-a-car', group: 'Getting around', title: 'Shooting from a car', state: 'In progress',
-    summary: 'Lean out of a car window to shoot while someone else drives.',
-    details: 'Passengers lean out of their windows to shoot, and the driver can put an arm out with a pistol, one hand still on the wheel. Everyone else sees who is leaning out, and where the shots come from.',
-    progress: [
-      { change: 22, line: 'Passengers can fire long guns, and turn to shoot out of the back window.' },
-      { change: 202, line: 'Shots from a car go where the chase camera is looking.' },
-      { change: 396, line: 'Shots leave from the tip of the gun\'s barrel, the groundwork for shooting out of a window.' },
-    ] },
   { id: 'tuning-garage', group: 'Getting around', title: 'A tuning garage', state: 'In progress',
     summary: 'Fit your car out: tires, engine, suspension, nitrous, armor and paint.',
     details: 'A garage where you change how your car looks and drives: tires for the weather (chains and studs too), a stronger engine, stiffer suspension or a lift kit, nitrous, armor, decals, and metallic or matte paint. What you fit stays on the car.',
-    progress: [] },
+    progress: [
+      { change: 415, line: 'The body shops became tuning garages, starting with paint finishes from metallic to matte and chrome.' },
+      { change: 420, line: 'Tires for the weather: all-season, performance, off-road, studded and snow chains.' },
+    ] },
   { id: 'cars-that-take-off', group: 'Getting around', title: 'Cars that take off', state: 'Planned',
     summary: 'Hit a ramp, a curb or a bridge hump fast and your car leaves the ground.',
     details: 'Cars, trucks and bikes can get airborne off ramps, loading docks, a curb taken at an angle or the hump of a bridge. In the air they hold their heading and spin, and a hard landing hurts the car as much as the drop deserves. Everyone sees you fly, with your shadow on the ground below, and the monster truck gets big launches of its own.',
@@ -113,11 +108,7 @@ export const ROADMAP: RoadmapItem[] = [
   { id: 'bigger-bayhaven', group: 'The city', title: 'A bigger Bayhaven', state: 'In progress',
     summary: 'Countryside to the east, with farms, trailer parks and a junkyard.',
     details: 'The map grows east past the suburbs into open country: fields with hedgerows and fences, farmhouses, barns and silos, country roads and dirt tracks, and a small village. Out there you\'ll meet pickups and tractors on the road, fewer people, and a sheriff instead of city patrols. Trailer parks and a junkyard sit out there too.',
-    progress: [] },
-  { id: 'hedges', group: 'The city', title: 'Hedges', state: 'In progress',
-    summary: 'Hedges you can push through on foot, and crash through in a car.',
-    details: 'Push through a hedge on foot to cut across a yard or shake off a chase, or plow straight through one in a car. They give way around you instead of stopping you like a wall.',
-    progress: [] },
+    progress: [{ change: 414, line: 'The island runs on east, with new suburbs and Wolf Creek park, ready for the country beyond.' }] },
   { id: 'staying-dry', group: 'The city', title: 'Staying dry', state: 'Planned',
     summary: 'Rain that stops under the L, bridges, awnings and other cover.',
     details: 'Stand under the elevated tracks, a bus shelter or an awning and the rain stops around you, landing on top of the cover instead of falling through it.',

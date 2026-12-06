@@ -26,12 +26,14 @@ export interface MovementTraits {
   trunk?: boolean;
   /** Moved by a system of its own (trains, airliners): no physics step, set where it is each tick. */
   scripted?: boolean;
+  /** A tuning garage can fit parts that change how it drives (tires, engine, suspension: shared/garage.ts). */
+  tunable?: boolean;
   /** Brought to its owner when they call for it (the phone's Cars app: server systems/carDelivery.ts). */
   called?: boolean;
 }
 
 export const MOVEMENTS: Record<Movement, MovementTraits> = {
-  wheels: { skids: true, marksSnow: true, handbrakeTurns: true, trunk: true, called: true },
+  wheels: { skids: true, marksSnow: true, handbrakeTurns: true, trunk: true, tunable: true, called: true },
   bike: { astride: true, marksSnow: true, handbrakeTurns: true, called: true },
   tracks: { marksSnow: true },
   rotor: { flies: true, called: true },
@@ -45,6 +47,7 @@ export const onRails = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].
 export const isScripted = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].scripted === true;
 export const isJet = (spec: VehicleSpec): boolean => spec.movement === 'jet';
 export const hasTrunk = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].trunk === true;
+export const tunable = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].tunable === true && !spec.gaits;
 
 export const onLegs = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].legs === true;
 export const astride = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].astride === true;

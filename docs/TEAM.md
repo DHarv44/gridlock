@@ -24,6 +24,26 @@ dropped them. Workers do the work:
 The tester, QA/QC and performance sessions stand by and take no part unless the user asks for
 them. The "Change sizes" and "The life of a feature" sections below are history.
 
+## Checking out an item (the user, 2026-12-06)
+"agents should checkout backlog items so that no other agents or computers don't pick up that
+item". Before you write a line for an item, check it out; if someone already has it, don't touch
+it. The checkout is the item's branch on origin: whoever creates it first owns the item, on any
+computer.
+
+1. Fetch and look: `git fetch origin` then `git ls-remote --heads origin <branch>`. If it prints a
+   line, the item is taken: pick another or ask the coordinator.
+2. Claim it by creating the branch on origin, create-only (this fails if anyone got there first):
+   `git push --force-with-lease=refs/heads/<branch>: origin origin/staging:refs/heads/<branch>`
+   (the empty value after the colon means "only if it doesn't exist yet").
+3. If the push fails with "stale info" or "rejected", someone else has it. Stop, don't force it.
+4. Work on that branch and push to it as you go. The integrator deletes it after merging, which
+   frees the name.
+5. Branch names come from the item: `feature/<item>`, `fixes/<item>`, `art/<item>` (the queue in
+   docs/SPRINT.md shows the name). `git ls-remote --heads origin` lists everything checked out now.
+
+The coordinator still hands items out and keeps docs/SPRINT.md current; the checkout is what stops
+two agents, or two computers, starting the same thing.
+
 ## Roles
 
 | Role | Does | Never does |
@@ -31,10 +51,15 @@ them. The "Change sizes" and "The life of a feature" sections below are history.
 | **Coordinator** | Scrum master. Talks with the user (the product owner), runs the sprint board (docs/SPRINT.md), assigns work, routes hand-offs, turns every reported issue into a sprint or backlog item for the right agent, and keeps PLAN.md current | Builds features |
 | **Worker A, Worker B** | Build one roadmap item at a time on a feature branch, with the tests the change touches | Merge to staging or main |
 | **Artist** | Owns the look: Blender models, materials, textures, lighting, the style guide (docs/ART.md); builds a feature's art and reviews art the workers add | Gameplay code beyond what its art needs |
+| **Artist 2** | Vehicles, garage parts and the props later features need (sleighs, the festive helicopter, the watch, rink pieces), to the style guide | Gameplay code beyond what its art needs |
+| **Artist 3** (another computer, 2026-12-06) | The rural and east-country models: trailer homes, barns, silos, junkyard, farmhouses, fences, corn, the prison, livestock auction, packing plant, speedway. Brief: docs/ARTIST-3.md. Can't receive messages: hands work over as pull requests into staging titled READY TO MERGE, asks questions as GitHub issues titled "Artist 3: ..."; the coordinator relays | Gameplay code beyond what its art needs; other artists' lanes |
 | **Tester** | Plays a finished feature as a studio tester: the happy path, then tries to break it; files bugs with repro steps and, if it has one, a possible fix | Writes code of any kind |
 | **QA/QC** | Reviews a feature for UX, UI, gameplay design, performance, art fit and code quality; reports each issue with where it is and, if it has one, a possible fix | Writes code of any kind, even a typo fix |
 | **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), diagnoses, sets budgets and guards them with cheap checks, builds dev-only perf tools, verifies fixes before and after, and reviews the performance side of other work. Findings go to the coordinator, who decides who fixes them and when | Fixes game code or art itself |
-| **Integrator** | The only one who merges into staging (and clears items for `testing` as they go green on staging); numbers the changelog; cleans up branches. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
+| **Integrator** | The only one who merges into staging (and clears items for `testing` as they go green on staging); numbers the changelog; cleans up branches. Also merges Artist 3's pull requests (another computer): same checks, merged locally into staging like any branch, then the PR closed with the changelog number and its branch deleted; asks for changes as a PR comment. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
+| **Coordinator 2** (team 2, second computer, 2026-12-06) | Project manager for team 2: talks with the user, checks out items (docs/TEAM.md "Checking out an item") and assigns them to Worker F, routes team 2's hand-offs | Writes code |
+| **Integrator 2** (team 2, second computer, 2026-12-06) | Merges team 2's branches into staging, then fast-forwards `testing`; numbers the changelog; keeps team 2's rows on docs/SPRINT.md current; answers research questions about the code, lore and past decisions. Both integrators merge to staging, so each fetches right before merging and takes staging's latest changelog id + 1 (and PROTOCOL_VERSION / SAVE_VERSION + 1 if the branch bumps them) at merge time | Builds features; touches `main` |
+| **Worker F** (team 2, second computer, 2026-12-06) | Builds one checked-out item at a time on its branch, with the checks the change touches; sends READY TO MERGE to Integrator 2. Ports 5256-5257 | Merges to staging or main |
 
 ## Change sizes
 
@@ -210,7 +235,7 @@ below it never show as new. An entry not yet on main may be reworded or merged i
 - Browser checks run muted (`?mute`); the browser pane plays on the user's speakers. One short look,
   then close test servers and tabs.
 - Each role has its own ports so test servers never collide: Worker A 5244–5245, Worker B
-  5246–5247, Artist 5250–5251, Tester 5240–5241, QA/QC 5242–5243, Performance 5254–5255. The
+  5246–5247, Artist 5250–5251, Tester 5240–5241, QA/QC 5242–5243, Performance 5254–5255, Worker F 5256–5257, Integrator 2 5258–5259. The
   integrator and coordinator use
   the shared :5229.
 - See docs/PLAYTEST.md for how to play, the debug hooks and cheats, and known testing traps.

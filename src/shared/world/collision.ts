@@ -14,6 +14,7 @@ import { doorsOf } from './doors';
 import { DoorWorld } from './doorState';
 import { PlacedBoxes } from './placedBoxes';
 import { StairIndex } from './stairs';
+import { Hedges } from './hedges';
 import { gangSpots } from './gangSpots';
 import { WORLD_X } from './levels';
 import { KIND, massesFor } from './massing';
@@ -54,6 +55,9 @@ export class StaticWorld {
   /** Doors (world/doorState.ts) and stairwells (world/stairs.ts), walked through in sim/physics.ts. */
   readonly doors: DoorWorld;
   readonly stairs: StairIndex;
+  /** Yard hedges (world/hedges.ts): not walls, they hold you up. How flattened each is the server
+   *  sets; clients mirror it. */
+  readonly hedges: Hedges;
   /** Whether the query running now sees shut doors (moving and sight do; probes for a way don't). */
   private withDoors = false;
   private boxCells: number[][] = Array.from({ length: NX * N }, () => []);
@@ -129,6 +133,7 @@ export class StaticWorld {
     this.doors = new DoorWorld(doorsOf(city));
     for (const b of this.doors.boxes()) this.addBox(b);
     this.stairs = new StairIndex(city);
+    this.hedges = new Hedges(city);
     this.stamp = new Uint32Array(this.boxes.length);
     this.stampC = new Uint32Array(this.circles.length);
     // Roofs, by the blocks each building is drawn as (world/massing.ts: a tower's podium and shaft

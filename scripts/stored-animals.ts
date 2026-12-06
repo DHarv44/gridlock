@@ -1,5 +1,5 @@
 // Headless check that a player's horses and trailers come through a city restart (server/reset.ts)
-// and can be had with no home to take them out at: a horse in storage comes round a corner to the
+// and can be had with no home to take them out at: a horse in storage comes around a corner to the
 // whistle (systems/horseboxes.ts storedHorse), and a second, one that was riding in a trailer now in
 // storage, when it's picked in the phone's Cars app (systems/mounts.ts callHorse); a truck with its horse trailer is driven up from the phone's Cars app, and a rig left
 // unhitched comes in its two pieces, the cab driven up and the trailer dropped off at the curb
@@ -69,7 +69,7 @@ w.rebuildHashes();
 const run = (s: number) => { for (let t = 0; t < s * 30; t++) { pl.wanted = 0; pl.heat = 0; room.tick(); } };
 const far = (v: { body: { x: number; y: number } }) => Math.hypot(v.body.x - me.body.x, v.body.y - me.body.y);
 
-// The whistle: a horse in storage comes round a corner out of sight, and on to them.
+// The whistle: a horse in storage comes around a corner out of sight, and on to them.
 callMount(w, pl);
 const horse = w.vehicles.get(pl.mount ?? 0);
 const r1 = horse && registry.get(horse);

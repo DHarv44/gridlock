@@ -35,7 +35,7 @@ export function wearParts(w: World, v: Vehicle, amount: number, side: number, sh
 }
 
 /** Tire `i` (0 front left, 1 front right, 2 rear left, 3 rear right) goes with a bang and a rush of
- *  air (FX.Blowout); `cooked`: a burnout's, which catches fire too. */
+ *  air (FX.Blowout); `cooked`: a burnout's (a bigger cloud of smoke). */
 export function blowout(w: World, v: Vehicle, i: number, cooked: boolean): void {
   const b = v.body, c = Math.cos(b.angle), s = Math.sin(b.angle);
   const along = (i < 2 ? 0.33 : -0.33) * v.spec.length, across = (i % 2 ? 1 : -1) * (v.spec.width / 2 - 0.25);

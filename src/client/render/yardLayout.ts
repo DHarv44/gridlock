@@ -1,5 +1,5 @@
 // Where a house's yard puts things (street audit B3), shared by the ground paint (lotPaint.ts), the
-// 3D pieces standing on it (buildingDetail.ts: hedges, a pool's coping) and the curb (world/pavement.ts:
+// 3D pieces standing on it (buildingDetail.ts: a pool's coping; hedgeView.ts: the hedges) and the curb (world/pavement.ts:
 // it drops where a driveway crosses it). Only a modern town's yards (lot use 'yard') have them.
 import { Rng } from '../../shared/rng';
 import type { Lot } from '../../shared/world/cityTypes';
@@ -38,16 +38,5 @@ export function yardBack(lot: Lot): { pool?: R; patio?: R } {
 /** The pool's coping: this wide (m) round the water, standing this high. */
 export const COPING = 0.8, COPING_H = 0.08;
 
-/** The hedges round a yard: along its sides and back, the front left open (the path and the drive
- *  come in there). Each is a run along one edge, `t` thick, inset from the lot line. */
-export function yardHedges(lot: Lot): R[] {
-  const r = lot.rect, t = 0.6, out: R[] = [];
-  const n: R = { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y0 + t }, s: R = { x0: r.x0, x1: r.x1, y0: r.y1 - t, y1: r.y1 };
-  const w: R = { x0: r.x0, x1: r.x0 + t, y0: r.y0 + t, y1: r.y1 - t }, e: R = { x0: r.x1 - t, x1: r.x1, y0: r.y0 + t, y1: r.y1 - t };
-  // The front's edge stays open; the sides run on to the front corners.
-  if (lot.front !== 0) out.push(n);
-  if (lot.front !== 2) out.push(s);
-  if (lot.front !== 3) out.push(lot.front === 0 ? { ...w, y0: r.y0 } : lot.front === 2 ? { ...w, y1: r.y1 } : w);
-  if (lot.front !== 1) out.push(lot.front === 0 ? { ...e, y0: r.y0 } : lot.front === 2 ? { ...e, y1: r.y1 } : e);
-  return out;
-}
+/** The hedges round a yard (shared: they're in the way, world/hedges.ts). */
+export { yardHedges } from '../../shared/world/hedges';
