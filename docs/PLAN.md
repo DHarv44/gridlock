@@ -4,7 +4,8 @@ Agreed with the user on 2026-11-23. Killing stays part of the game but isn't the
 loop is building an empire (money, property, standing with the gangs). Work goes milestone by milestone;
 each ends playable, tested and pushed. Ask the user before starting the next milestone.
 Now (2026-12-06): who's building what, what waits to merge and the queue are on docs/SPRINT.md; what
-has shipped is in docs/STATUS.md and the changelog (src/client/changelog.ts, up to #440 on staging).
+has shipped is in docs/STATUS.md and the changelog (src/client/changelog.ts, up to #459 on main and
+staging).
 Finished items, and the parked Redrock and Dallas work, are in docs/PLAN-DONE.md (moved 2026-12-06).
 
 ## A. Find the work (small) → done, see docs/PLAN-DONE.md
@@ -146,9 +147,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
     and then in CI and full runs but pass every time locally. Find the order or timing dependency.
     Until then, the coordinator counts a run whose only failure is one of these (passing locally on
     that sha) as green.
-  - (Worker A, 2026-12-06) Trailer homes still draw as boxes in the east country: hook Artist 3's
-    trailer_single and trailer_double models (ruralModel) into the house renderer for the trailer-park
-    lots (feature/east-country placed the farm buildings already).
+  - (done #453) Trailer homes hooked into the trailer-park lots → docs/PLAN-DONE.md.
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
@@ -242,9 +241,6 @@ item reports before-and-after numbers measured the same way. The tester checks n
   game. A one-sided street and the angled look are the user's call.
 - **Job titles don't match workplaces** (tester, 2026-12-04, pre-existing): for example a butcher at
   Northgate Threads (a clothes shop) and a social worker at a restaurant.
-- (done) **A fresh join had a Pistol at 0/0** (tester, 2026-12-04, seen on the camps branch, not caused by
-  it): not reproduced on staging; scripts/starter-kit.ts checks a new character and a new guest join
-  with the pistol loaded (60 rounds).
 - **Fire looks flat at eye level** (the artist, 2026-12-04): the particle layer (render/particles.ts)
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
@@ -477,12 +473,27 @@ item reports before-and-after numbers measured the same way. The tester checks n
   (East country, #436, reserves a plot for it.)
 - **Big asks on the sprint board** (the user, 2026-12-05/06). Each has its detail in docs/SPRINT.md;
   these lines only point there so the backlog lists them:
-  - The prison, then a jail timeskip and a jailbreak (SPRINT queue 10 and 12).
+  - A jail timeskip, then a jailbreak (SPRINT queue 12). The prison itself is done (#458).
   - Ranching, then the livestock auction and the slaughterhouse (SPRINT queue 13).
   - Nicky Claus: in December he and his reindeer fly over the city dropping gifts, chased (SPRINT
     queue 20; docs/SANTA.md).
   - El Gordo de Navidad, a December mission escorting Nicky Claus (SPRINT queue 25; docs/SANTA.md).
+    The user will take it up later.
   - Kids in the city and the Bayhaven Children's Home; kids can never be hurt (SPRINT queue 24).
+    Built; in the integrator's batch, not on staging yet.
+  - Snow plows and street sweepers from a utilities depot, shown on the maps (SPRINT queue 5). Built;
+    in the integrator's batch.
+  - New games start in the real-world month, on the 1st (SPRINT queue 46). Built; in the batch.
+  - Rural traffic for the east country: no Swifty bots, Swiftbox vans and trucks, country vehicles
+    (SPRINT queue 40).
+  - The save is over the perf guard's size limit: find what grew and shrink it (SPRINT queue 43).
+  - Ambulances stuck in stopped traffic, the medics check's spot 0 (SPRINT queue 44).
+  - Christmas songs only in the game's December, and Holiday FM hidden in other months (SPRINT queue
+    45; Worker C, in progress).
+  - Map pins for the country sites, and the prison's own icon and legend row (SPRINT queue 47).
+  - Ambulances and fire engines as moving icons on the big map and the minimap (SPRINT queue 48).
+  - The Bayhaven Children's Home Choir out caroling in December with candles (SPRINT queue 49;
+    Worker A, after the batch; docs/SANTA.md).
   - The Swift watch, a Swiftbox smartwatch that tracks you and talks (SPRINT queue 36).
   - Crouching (SPRINT queue 32).
   - Blunt melee overhaul (SPRINT queue 37). Slices done: swings #423, animations #426, block and
@@ -516,14 +527,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
   "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
   keydown and blur. Check input.isConnected before remove().
-- (done) **Rejoining hands out the starter kit again** (checked out 2026-12-06: fixes/rejoin-starter-kit, Worker F.
-  Tester, 2026-12-04, pre-existing; confirmed again on
-  the safety-net branch: every join adds 60 pistol rounds, 645 → 705 → 765 → 825, and the save keeps
-  them; equipStart runs on every join (room.ts:370); sprint 2,
-  high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
-  keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
-  profiles or to players with no sidearm. Done: room.ts join gives the kit only when no gear is saved for
-  the character or guest, else arms them from their gear; scripts/starter-kit.ts checks three rejoins.
+- (done #456) **Rejoining hands out the starter kit again** → docs/PLAN-DONE.md.
 - **Renting polish** (tester, 2026-12-04): you can't find your own home (homeDoor falls back to a road
   node 4–6 buildings share; a map marker or a real door per lot); the building inspector shows a
   rented unit as "No current residents"; Move out has no confirmation; a small lobby leaves almost no

@@ -25,7 +25,8 @@ its branch on origin, create-only (docs/TEAM.md "Checking out an item"). A branc
 the item is taken, on any computer.
 
 **Freeze lifted (the user, 2026-12-06 late):** five builders each own a group, worked in order
-(below). The artists, Perf, the tester and QA/QC stay idle until the user says otherwise.
+(below). The artists on this computer, Perf, the tester and QA/QC stay idle until the user says
+otherwise; Artist 3 on the other computer is working (its brief is docs/ARTIST-3.md).
 **Then, the same night, from the user: "when agents finish thier feature have them stop".** Each
 builder finishes only the feature in hand, sends READY, and stops. The rest of each group waits in
 the table below for the user's word. Worker F on the other computer is working again.
@@ -34,6 +35,18 @@ the table below for the user's word. Worker F on the other computer is working a
 universes, just Bayhaven."** New work and tests target Bayhaven; other universes only need to
 compile. A failing check that only covers another universe goes to the coordinator, not fixed, and
 doesn't block a merge. Queue 15 (Redrock's doctor) is dropped.
+
+**Buildings are generated (the user, 2026-12-06):** anything with walls and a roof is made by the
+city builder, like the city's own buildings; models are for props. The old building models stay
+behind a switch (docs/ARTIST-3.md).
+
+**Merging (2026-12-06):** a builder merges origin/staging into its branch once, checks it, and sends
+READY. It doesn't keep re-merging while it waits. The integrator does the final merge and gives out
+the changelog id and any PROTOCOL_VERSION or SAVE_VERSION number.
+
+**Saves in early access (the user, 2026-12-06):** when a change breaks saved worlds, bump
+SAVE_VERSION and let the worlds be wiped, rather than bending the change to keep old saves (no
+append-only contortions). Characters and bought gear always carry over.
 
 **Save progress to git (the user, 2026-12-06: usage is running low):** any session can be cut off
 without warning. Every builder commits and pushes work-in-progress to its branch after each meaningful
@@ -46,65 +59,79 @@ Branches: feature → staging (the integrator) → `testing` (the integrator pus
 update, the user's call 2026-12-05) → main after every green staging push until the user says otherwise
 (the coordinator pushes it on the integrator's "GREEN <sha>").
 
-### Now (2026-12-06 late): five groups, one builder each, items in order
+### Now (2026-12-06 late): one feature each, then stop
 
-| Who | Group: items in order |
+| Who | Now, and what waits for the user's word |
 |---|---|
-| Worker A | Stopped. Kids + Children's Home (24) READY at feature/kids-in-city 91bcbe41, with the integrator. Done: street crowds (#449), medics fix (#451). Later: corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
-| Worker B | Winter, then Christmas: snow plows (5, gl-plow), snow that stays (16), snowmen (17), igloos (21), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14); then Nicky Claus (20), El Gordo (25, needs A's Children's Home) |
-| Worker C | NOW (the user, "Start both now"): holiday songs only in their month (45) on feature/holiday-months, then stop. Earlier: Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
-| Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
-| Worker E | NOW (the user, "Start both now"): new games start in the real month, day 1 (46) on fixes/start-real-month, then stop. Earlier: Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
-| Worker F (other computer) | Idle. Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450), rejoin starter kit (#456), starting month (#457) |
-| Artist | For Worker B's winter (the user, 2026-12-06): art/snowmen, then art/igloos (tent footprints, swap in place); then wait |
+| Worker A | Next: the caroling choir (49) on feature/kids-choir, once the integrator's batch lands (it needs kids). Done: kids + Children's Home (24, in the batch), street crowds (#449), medics fix (#451). Waiting: corn and scarecrow (23), bay doors (33), fireworks (22; the sound download needs the user's OK), rural traffic (40) |
+| Worker B | Stopped. Done: snow plows (5, in the batch). Waiting: snow that stays (16), snowmen in yards (17) and igloos in camps (21) (models on staging, not placed yet), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14), ambulances and fire engines on the map (48); then Nicky Claus (20), El Gordo (25) |
+| Worker C | Holiday songs only in the game's December, Holiday FM hidden in other months (45, feature/holiday-months), then stop. Done: driver's arm and 95° arc (#446), north-up minimap (#447), Snotify shuffle dedupe (#448), first person at the wheel (#454). Waiting: Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
+| Worker D | Stopped. Done: Coldwater State Prison (#458). Waiting: jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
+| Worker E | Stopped. Done: weather grip, wet roads, handbrake, busy vs back roads (28, #452); new games start in the real month, day 1 (46, in the batch). Waiting: bridges like other roads (30) |
+| Worker F (other computer) | Active (team 2). Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450), rejoin starter kit (#456), starting month (#457) |
+| Artist | Idle. Snowmen and igloo models on staging (art/snowmen, art/igloos) |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
-| Artist 3 (other computer) | Trailer homes, farm buildings, fences, corn and scarecrow pushed directly to staging. Trailer homes not yet hooked in (PLAN) |
-| Perf | Idle. wide-map-tick done (#435) |
-| Integrator | Merges whatever still arrives; "GREEN <sha>" after each green CI (GREEN* for a known flake) |
+| Artist 3 (other computer) | The vehicle interiors overhaul (feature/vehicle-interiors, five PR slices), then generating the rural buildings with the city builder (feature/rural-buildings), then the Children's Home art. Pushed to staging: trailer homes (hooked in, #453), farm buildings, fences, corn, scarecrow, the prison buildings and the livestock auction. Brief: docs/ARTIST-3.md |
+| Perf | Idle. wide-map-tick done (#435). Save size over the guard (43) waits for the user's word |
+| Integrator | Testing the batch below together, then merging it; "GREEN <sha>" after each green CI (GREEN* for a known flake) |
 
 **Team 2's branches** (Worker F's; none open right now) are merged only by
 Integrator 2, once Coordinator 2 confirms the user has tested them. The Integrator (team 1) leaves them alone.
 
 ### Waiting to merge
 
-Nothing. Next ids: changelog 458, PROTOCOL 80.
+The integrator's batch, tested together, not on staging yet:
+- Kids in the city (24, feature/kids-in-city, Worker A): census kids, the Bayhaven Children's Home,
+  three schools, and grief and crying reactions. PROTOCOL 81. The Home's lot is to be confirmed after
+  the merge, since snow plows may move it (last known: lot 2044, Riverside).
+- Snow plows (5, feature/snow-plows, Worker B): road crews, plows and sweepers, shown on the maps.
+- A SAVE_VERSION bump (from 17): old worlds are wiped; characters and bought gear carry over.
+- "Merry Christmas, Mister Devil" by the Bayhaven Children's Home Choir on Holiday FM.
+- New games start in the real-world month, on the 1st (46, fixes/start-real-month, Worker E).
+
+Right after the batch: "Silent Night" by Hoarfrost on Holiday FM and The Spa, and Holiday FM's logo
+font switched to Pirata One (the Mountains of Christmas font download is dropped).
+
+Next ids after the batch: the integrator assigns them at merge (staging is at changelog #459,
+PROTOCOL 80, SAVE_VERSION 17).
 
 ### Branches
 
 Main follows every green staging push until the user says otherwise (the integrator can't push main;
-the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volume 25%); main =
-6119a2ef (#444, House Call).
+the coordinator does on GREEN). main = 534c61a7 (up to #459, More holiday songs); testing = 4eb7e9c7,
+the same game. Staging matches with only docs commits on top.
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
-4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
-5. feature/snow-plows: utilities depot, 8 plows, main roads first. The user: "utility vehicles should be placed on the map as they drive around": plows (and any other city utility vehicle from the depot) show as moving icons on the map and the minimap (Worker B)
-8. The deep-snow look (Artist, after December lights)
-10. feature/prison, after east-country (Worker D)
+4. (done #430) fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
+5. (done, in the integrator's batch) feature/snow-plows: utilities depot, 8 plows, main roads first. The user: "utility vehicles should be placed on the map as they drive around": plows (and any other city utility vehicle from the depot) show as moving icons on the map and the minimap (Worker B)
+8. (done #433) The deep-snow look (Artist, after December lights)
+10. (done #458, Coldwater State Prison, PROTOCOL 80) feature/prison, after east-country (Worker D)
 11. feature/snowmobiles (Worker C)
 12. feature/jail-timeskip, then feature/jailbreak (design to the user first) (Worker D)
 13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
 14. feature/ice-rink (Worker C)
-15. Redrock's doctor too slow (Worker D)
+15. (dropped: Bayhaven only) Redrock's doctor too slow (Worker D)
 16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
-17. Snowmen in yards in the snowy months, like the December lights (Artist)
+17. Snowmen in yards in the snowy months, like the December lights (Artist). The four snowman models
+    are on staging (art/snowmen, snowmen.glb, snowmanModel); placing them in yards is still to do.
 18. feature/snowballs: players make and throw snowballs (whoever frees first)
 19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models READY on art/sleighs, sizes and seats in art/sleighs-art.md)
 20. feature/santa: in December, Nicky Claus (Santa; Swiftbox's lawyers took the name) and his reindeer fly over the city now and then, dropping gifts players can pick up. Each flight is a chase that escalates: one police helicopter, then more police, then Swiftbox's Halyard, then everything. Players can protect him by shooting the chasers, and he can be shot down: the sleigh crashes, the gifts spill, and he's back next December (whoever frees first; models from an artist). Lore, the chase steps and lines: docs/SANTA.md
-21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
+21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts). The igloo models are on staging (art/igloos: camp_igloo_dome and camp_igloo_ridge in park.glb); swapping them in is still to do.
 22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
 23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 3)
-24. Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
-25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus (the caroling choir asks, item 49); the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md)
-28. Snow a bit more slippery, and rain too: the user: "make roads in snow a bit more slippery" and "rain should be a little slippery too". Rain already leaves a touch of slip (#399) that the user didn't notice: make wet roads noticeably (but only a little) slippery while it rains and for a while after. Lower grip on snowy streets a notch, keeping slush lanes grippier than fresh snow and vehicle traction differences (shared/sim/snow.ts, VehicleSpec.traction in universes/*/vehicles.ts) (whoever frees first; small) Also the handbrake: the user: "overall, dial E break back a bit. E break in the snow and rain should also be adjusted accordingly". Soften the handbrake everywhere a bit, and scale it with the same wet and snow grip so it slides more in rain and snow (handbrake in sim/physics.ts stepVehicle). And by traffic: the user: "in weather, roads that are traveled more have less of the weather driving effects, but things like back alleys and residential roads should be effected more". Busy roads (main roads, avenues) lose less grip in rain and snow; alleys and residential streets lose more. Use the street's class and how much traffic actually drives it, for snow depth, wet slip and the handbrake alike.
+24. (done, in the integrator's batch, PROTOCOL 81) Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
+25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus (the caroling choir asks, item 49); the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md). Not started: the user will do the El Gordo mission later; Nicky Claus (20) waits with it
+28. (done #452, Slippery when wet) Snow a bit more slippery, and rain too: the user: "make roads in snow a bit more slippery" and "rain should be a little slippery too". Rain already leaves a touch of slip (#399) that the user didn't notice: make wet roads noticeably (but only a little) slippery while it rains and for a while after. Lower grip on snowy streets a notch, keeping slush lanes grippier than fresh snow and vehicle traction differences (shared/sim/snow.ts, VehicleSpec.traction in universes/*/vehicles.ts) (whoever frees first; small) Also the handbrake: the user: "overall, dial E break back a bit. E break in the snow and rain should also be adjusted accordingly". Soften the handbrake everywhere a bit, and scale it with the same wet and snow grip so it slides more in rain and snow (handbrake in sim/physics.ts stepVehicle). And by traffic: the user: "in weather, roads that are traveled more have less of the weather driving effects, but things like back alleys and residential roads should be effected more". Busy roads (main roads, avenues) lose less grip in rain and snow; alleys and residential streets lose more. Use the street's class and how much traffic actually drives it, for snow depth, wet slip and the handbrake alike.
 30. Bridges like other roads: the user: "Why are bridges so different than other roads? No snow on brigdes... make bridges like other roads. Bridges should be slipperier in bad weather". Bridge decks are drawn on their own (render/water.ts), apart from the street ground (streetGround.ts) and the per-street snow (shared/sim/snow.ts, server roadSnow.ts), so they get no snow, tracks or slush. Give bridge decks the same road look and snow, tracks and plowing as streets, plus extra slip in rain, snow and freezing weather, since bridges ice first (whoever frees first; Worker B knows the snow code)
 32. feature/crouch (Worker D, after melee-blunt): the user: "we need to add crouching to the game". A crouch action on foot (keyboard and controller, in both layouts, with no clash: check controls.ts and layouts.ts), toggle or hold per the settings. Crouched: slower walk, a lower body and camera (first person too), steadier aim, quieter, so NPCs and police notice you less, and low cover (walls, cars, planters) actually blocks shots at a crouched player. Blocky crouch pose and crouch-walk, seen by everyone (protocol). Sprint or jump stands you up (whoever frees first; Worker D knows combat and AI)
 33. feature/bay-doors: the user: "bay doors have buttons next to them. the bay doors buttons should open or close the doors". Today the roller shutters on industrial fronts are painted by the building shader (render/buildingStreetFloor.ts), with a push-button box from render/industrialKit.ts beside each: decoration only. Make each one a real roller door: press the button (the action, like any door) and it rolls up or down with a motor sound, everyone sees it (protocol), and an open bay shows a real ground-floor interior behind it (the generic workshop/warehouse floors, world/genericInteriors.ts) that people and vehicles can enter. Closed doors block. Keep it cheap: only nearby bays become real doors (whoever frees first)
 35. Swifty talk in bubbles: the user: "chatting with people or swifty should be the same... the little chatbubbles". Talking to a Swifty (walk up and talk, its shouts when robbed or knocked over, self-aware ones too) uses the same comic speech bubbles over it as talking to people (hud/talk.ts, game/faceTalk.ts, hud/meetCard.ts), not a different display. Find where Swifty lines show today and route them through Talk (whoever frees first; small)
 36. feature/swift-watch: the user: "we need a watch in the game. A Swift brand ... Like the song 'Little Computer' it shows your heart rate, monitor, health.. stuff like that" and "it also talks to you occasionally". (Little Computer is Swifty's song on the mullet station, album Priority Route; listen to it for the feel.) A Swiftbox smartwatch (name it in the brand voice, e.g. the Swift Pulse): bought like gear and owned for good; worn on the wrist, seen by everyone and up close in first person; raise your wrist (the action, through the controls list) to see its face: heart rate that really follows what you're doing (sprinting, fights, chases, getting shot, sleeping), health, the time and date, steps, and stats in the same vein. It talks now and then in Swifty's cheerful even voice, in the same comic bubbles as everyone (item 35), never during a cutscene and never more than every few minutes, e.g. a heart-rate spike in a chase: "Elevated heart rate detected. Have you considered Swiftbox Calm?"; after a fight: "Great workout, [name]! That's 4 minutes of cardio."; at low health: "Your health data has been shared with our insurance partners."; idle: "You've been sitting for 40 minutes." Lines go in pack data (nouns), the triggers in the engine. Watch model by Artist 2 (whoever frees first)
-37. feature/melee-blunt (Worker D, started; four slices, a READY each: phased server swing sweeping the arc with light/heavy, reactions everyone sees and new pipe/crowbar/club/nightstick; block, dodge and soft lock; animations, hit-stop and sounds; NPC and police melee. Findings: notes workerD-melee-blunt-findings.md): the user: "game play with blunt objects is terrible... fix it up". Start by playing it and listing what's wrong. Then make bats, pipes, crowbars, clubs, fists and the rest feel AAA: a proper wind-up, swing and recovery per weapon weight; hits land along the swing arc (not a range check) with honest reach; heavy hit-stop, camera kick and hit reactions (stagger, knockdown on heavy swings) that everyone sees; light and heavy swings; blocking and a dodge; soft target lock or aim assist on foot; NPCs and police use blunt weapons properly too; good first- and third-person swing animations (client/game/meleeHit.ts, combatFeel.ts, render/fpWeapon.ts, aimAssist.ts). Recorded impact sounds: approved by the user (CC0, Freesound)
+37. (slices 1-3 done #423, #426, #434; slice 4, NPC and police melee, parked) feature/melee-blunt (Worker D, started; four slices, a READY each: phased server swing sweeping the arc with light/heavy, reactions everyone sees and new pipe/crowbar/club/nightstick; block, dodge and soft lock; animations, hit-stop and sounds; NPC and police melee. Findings: notes workerD-melee-blunt-findings.md): the user: "game play with blunt objects is terrible... fix it up". Start by playing it and listing what's wrong. Then make bats, pipes, crowbars, clubs, fists and the rest feel AAA: a proper wind-up, swing and recovery per weapon weight; hits land along the swing arc (not a range check) with honest reach; heavy hit-stop, camera kick and hit reactions (stagger, knockdown on heavy swings) that everyone sees; light and heavy swings; blocking and a dodge; soft target lock or aim assist on foot; NPCs and police use blunt weapons properly too; good first- and third-person swing animations (client/game/meleeHit.ts, combatFeel.ts, render/fpWeapon.ts, aimAssist.ts). Recorded impact sounds: approved by the user (CC0, Freesound)
 38. Controller radio, previous station (small, whoever frees first): after fixes/radio-off-reload the Default pad has Next station on D-pad down in a vehicle and Previous unbound (every car button is taken). Make tap D-pad down = next and hold = previous, and list both in the controls list; also split the classic pad's shared X (Hitch and Reload)
-39. Street crowds back to the old level (the user: "Yes, queue it", 2026-12-06): since #414 the wide map holds about 204-214 pedestrians at the usual observer spots against about 264 before, because the same residents are spread over the new land's homes (pedCap 260 and the zones' pedDensity didn't change). Make the streets near players as busy as before the wide map, on the wide map and after east-country, without raising the server tick cost Perf is fixing (ResidentPool, residentPool.ts; Perf's numbers in docs/wip/perf-wide-map.md on perf/wide-map-notes) (Worker A after east-country; knows the wide map)
+39. (done #449, Busier sidewalks; the medics fix it needed is #451) Street crowds back to the old level (the user: "Yes, queue it", 2026-12-06): since #414 the wide map holds about 204-214 pedestrians at the usual observer spots against about 264 before, because the same residents are spread over the new land's homes (pedCap 260 and the zones' pedDensity didn't change). Make the streets near players as busy as before the wide map, on the wide map and after east-country, without raising the server tick cost Perf is fixing (ResidentPool, residentPool.ts; Perf's numbers in docs/wip/perf-wide-map.md on perf/wide-map-notes) (Worker A after east-country; knows the wide map)
 40. Rural traffic (the user, 2026-12-06: "the rural part of the map needs traffic. no swifty bots, swift deleivery trucks for sure, add additional vehicles that make sense for that region"). The east country's roads get their own traffic mix, as country zone data (nouns in the Bayhaven pack, not engine code).
     - No Swifty delivery bots out there.
     - Swiftbox Vans and Trucks for sure.
@@ -113,8 +140,10 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - New country vehicles, models by Artist 2 (vehicle lane): a farm tractor (slow, holds up traffic), a tractor with a hay wagon, a cattle hauler semi, a grain truck, a milk or fuel tanker, a rural mail carrier, a school bus, and a dually (art/dually.py exists) as a common pickup.
     - Density lower than the city, but the roads never feel empty near players.
     - Keep the server tick cost flat (Perf's budgets).
-    Owner: Worker A, who knows the east country and traffic. Bayhaven only.
-42. First-person driving camera and car interiors (the user, 2026-12-06: "the camera is inside the drivers head", "it should be just like when the player is walking around. We should see passengers in the car for sure", "this issue was supposed to go with the car interiors missing"). This is the MUST-FIX from #406 that was folded into feature/lean-out on 2026-12-05 and slipped through: lean-out never touched seated.ts or cabinGlass.ts.
+    Owner: Worker A, who knows the east country and traffic. Bayhaven only. Not started; waits for
+    the user's word.
+41. (done #457, Pick your starting month) Choose the starting month for a new game (Worker F).
+42. (camera done #454, First person at the wheel; the interiors are Artist 3's, in progress) First-person driving camera and car interiors (the user, 2026-12-06: "the camera is inside the drivers head", "it should be just like when the player is walking around. We should see passengers in the car for sure", "this issue was supposed to go with the car interiors missing"). This is the MUST-FIX from #406 that was folded into feature/lean-out on 2026-12-05 and slipped through: lean-out never touched seated.ts or cabinGlass.ts.
     - Vehicle interiors: moved to Artist 3 on the other computer and widened to a full overhaul (the user: "have the artist on the other machine do the interior work", "It needs to be more than this. it needs to overhaul the vehicles interiors"). The work is on feature/vehicle-interiors, in five PR slices ahead of the building conversion: cabins built from parts, a dash per dash kind, live gauges and wheel, signature interiors, and LOD. Details in docs/ARTIST-3.md.
     - Make the first-person camera in a vehicle match first person on foot.
     - Show passengers fully, hiding only your own head, for you.
@@ -127,12 +156,12 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Make it data: the subfolder → month mapping lives in the Bayhaven pack (radio.ts), so other holidays can be added later as folders.
     - Use the game calendar's month, not the real-world month.
     - Leaving a holiday month mid-song lets the song finish. Then the station drops out, and a radio tuned to it moves to the next station.
-    - Owner: whoever the user restarts; the integrator knows server/radio.ts (#455, #459).
-46. New games start in the real-world month, on the 1st (the user, 2026-12-06: "New games should be created starting in real world month, 1st day of the month").
+    - Owner: Worker C, in progress on feature/holiday-months; the integrator knows server/radio.ts (#455, #459).
+46. (done, in the integrator's batch) New games start in the real-world month, on the 1st (the user, 2026-12-06: "New games should be created starting in real world month, 1st day of the month").
     - The new-game month picker (#457, front/screens/games.ts) defaults to today's real month instead of the pack's calendar start month. Today that's December.
     - The game always starts on day 1 of the chosen month.
     - The host can still pick another month.
-    - Owner: Worker F did #457; or whoever the user restarts.
+    - Owner: Worker E (fixes/start-real-month).
 47. Map pins for the new country places, and the prison's own icon (the user, 2026-12-06: "are all of our new buildings on the map as waypoints? Prison?", then "Queue it").
     - The prison is pinned today as "Coldwater State Prison", but with the county jail's verb icon (grey J) and the shared Jail legend toggle. Give it its own icon and legend row, in pack data (MapIcon, ServiceSpec.mapLabel), so the jail and the prison can be told apart and toggled apart.
     - The livestock auction, packing plant and speedway are reserve sites (country.ts RESERVES) with no pin, even where Artist 3's buildings stand. Pin each one by name, with an icon and legend group, as pack data (like ZoneSpec.premises icons). The engine must not name the reserve ids (nouns and verbs).
@@ -152,7 +181,7 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - What they sing: only their own songs from the radio files: "We're Not Leaving", "El Gordo", "Merry Christmas, Mister Devil" (artist Bayhaven Children's Home Choir in holliday/tracks.json; read the list from there, so new choir songs join by themselves). Sung live from the group as positional sound, heard by everyone nearby.
     - Candles: only the caroling choir kids hold candles (the user: "only the kids in the choir that are singing should have candles in their hands"). Other kids in the city never carry one. Each choir kid holds a lit candle while out caroling: a small warm light with a flicker, and only a few real lights for the whole group, for cost. Prop model by an artist.
     - El Gordo hook: when a player comes near on foot and the choir isn't already singing El Gordo, El Gordo is their next song. After it, they ask the player in speech bubbles to help Nicky Claus; the player can say yes or no. Yes starts the El Gordo de Navidad mission (25) for the player or party. Until 20 and 25 exist, they sing El Gordo and the ask is skipped.
-    - Everyone sees the same choir (protocol). Owner: decided when the user starts it; needs kids (24) merged.
+    - Everyone sees the same choir (protocol). Owner: Worker A (feature/kids-choir), starting once the integrator's batch with kids (24) lands.
 
 ## Sprint 3 (started 2026-12-04)
 

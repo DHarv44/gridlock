@@ -2,8 +2,8 @@
 
 A player can start one of their characters over. The character keeps its name, look and voice and
 loses everything it has earned or bought, in every game. Because the player chooses this, it is the
-one exception to the rule that what's bought is never lost. (PLAN.md section O, "Reset a character's
-progress"; decided 2026-12-04.)
+one exception to the rule that what's bought is never lost. (docs/PLAN-DONE.md section O, "Reset a
+character's progress", done #338; decided 2026-12-04.)
 
 ## Where it is
 - Characters screen, beside Delete: **Start <name> over**. Hold to confirm, like Delete.

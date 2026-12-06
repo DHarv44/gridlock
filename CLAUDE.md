@@ -2,6 +2,8 @@
 
 Top-down multiplayer crime sandbox (original city "Bayhaven"), up to 6 players per room.
 Server-authoritative Node simulation + three.js browser client. Read `docs/STATUS.md` first.
+Who is on what and the queue: `docs/SPRINT.md`; the backlog: `docs/PLAN.md`; how the team works:
+`docs/TEAM.md`.
 
 ## Run
 - `npm run dev` — game server (tsx watch, port 5228) + Vite client (port 5229, proxies `/ws` and `/api`).
@@ -34,6 +36,14 @@ Server-authoritative Node simulation + three.js browser client. Read `docs/STATU
   universes, just Bayhaven." New work, content, fixes and testing target Bayhaven only. Other universes
   must keep compiling, nothing more; a check that only covers another universe is reported to the
   coordinator, not fixed. Keep the engine/universe split (nouns and verbs) as it is.
+- **Buildings are generated (the user, 2026-12-06).** Anything with walls and a roof is made by the
+  city builder (render/cityMeshes.ts and the shared building shader), with its inside from the
+  interior system, like every city building. Blender models are for props. Older building models
+  stay behind a switch, not deleted (docs/ARTIST-3.md).
+- **Saves in early access (the user, 2026-12-06).** New world elements don't have to be appended to
+  keep old saves working. When a change breaks saved worlds, bump `SAVE_VERSION`
+  (src/server/persist.ts) and the worlds are wiped. Characters and bought gear always carry over
+  (bought is owned). No save migrations.
 - **Nouns and verbs.** Universes hold all content. Engine code never names a pack id;
   it reads fields (`behaviour`, `verb`, `roles`, `movement`, ...). Add content by editing a universe only.
   What a verb or movement kind *does* lives in one engine table each: `src/shared/verbs.ts` (service
