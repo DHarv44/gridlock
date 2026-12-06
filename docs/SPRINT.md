@@ -24,11 +24,16 @@ docs/PLAN.md only.
 its branch on origin, create-only (docs/TEAM.md "Checking out an item"). A branch on origin means
 the item is taken, on any computer.
 
-**FREEZE (the user, 2026-12-06): "no more tasking should go out to any agents. They should wrap up
-their features and then wait for further notice."** Every builder finishes the feature or slice it's
-on, sends READY, and then waits. Nobody takes an item from the queue below until the user lifts the
-freeze. The integrator keeps merging those last READYs, and main follows each green build. Worker F
-and Artist 3 on the other computer: the same.
+**Freeze lifted (the user, 2026-12-06 late):** five builders each own a group, worked in order
+(below). The artists, Perf, the tester and QA/QC stay idle until the user says otherwise.
+**Then, the same night, from the user: "when agents finish thier feature have them stop".** Each
+builder finishes only the feature in hand, sends READY, and stops. The rest of each group waits in
+the table below for the user's word. Worker F on the other computer is working again.
+
+**Bayhaven only (the user, 2026-12-06): "From here on, we don't care about redrock or the other
+universes, just Bayhaven."** New work and tests target Bayhaven; other universes only need to
+compile. A failing check that only covers another universe goes to the coordinator, not fixed, and
+doesn't block a merge. Queue 15 (Redrock's doctor) is dropped.
 
 **Save progress to git (the user, 2026-12-06: usage is running low):** any session can be cut off
 without warning. Every builder commits and pushes work-in-progress to its branch after each meaningful
@@ -41,33 +46,34 @@ Branches: feature → staging (the integrator) → `testing` (the integrator pus
 update, the user's call 2026-12-05) → main after every green staging push until the user says otherwise
 (the coordinator pushes it on the integrator's "GREEN <sha>").
 
-### Now (FROZEN, 2026-12-06 night): nobody is working; resume only on the user's word
+### Now (2026-12-06 late): five groups, one builder each, items in order
 
-| Who | State; where to resume |
+| Who | Group: items in order |
 |---|---|
-| Worker A | Idle. east-country done (#436). Next would be queue 39 (street crowds back) |
-| Worker B | Idle. boom-sounds done (#430). Paused worktree gl-plow holds feature/snow-plows (queue 5) |
-| Worker C | Idle. truck-bed riders (#429) and the unpin (#431) done |
-| Worker D | Idle. feature/melee-blunt kept on origin: slices 1-3 done (#423, #426, #434); left: slice 4 (NPC and police melee, police nightstick) and recorded sounds; handoff docs/wip on the branch. Crouch (32) not started |
-| Worker E | Idle. Tuning garage done (#415, #425, #432). Queue 28 (weather grip) not started |
-| Worker F (other computer) | Idle. trailer-physics done (#438-#440; medics, semi-recovery, horse-trailers and trailer-* rerun on the merge). fixes/default-volume (queue 29) was claimed from that computer too |
-| Artist | Idle. December lights (#427) and deep snow (#433) done. Next: snowmen (17), igloos (21) |
+| Worker A | World and people: street crowds (39), kids + Children's Home (24), corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
+| Worker B | Winter, then Christmas: snow plows (5, gl-plow), snow that stays (16), snowmen (17), igloos (21), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14); then Nicky Claus (20), El Gordo (25, needs A's Children's Home) |
+| Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
+| Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
+| Worker E | Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
+| Worker F (other computer) | fixes/towing-checks (unpark the heavy-tow, npc-tow and tow-yards checks), then fixes/trailer-wording (the "Jackknifed." message and American spelling in the trailer code). Done: trailer-physics (#438-#440), default volume (#445) |
+| Artist | For Worker B's winter (the user, 2026-12-06): art/snowmen, then art/igloos (tent footprints, swap in place); then wait |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
 | Artist 3 (other computer) | Trailer homes, farm buildings, fences, corn and scarecrow pushed directly to staging. Trailer homes not yet hooked in (PLAN) |
 | Perf | Idle. wide-map-tick done (#435) |
 | Integrator | Merges whatever still arrives; "GREEN <sha>" after each green CI (GREEN* for a known flake) |
 
+**Team 2's branches** (Worker F's, now fixes/towing-checks and fixes/trailer-wording) are merged only by
+Integrator 2, once Coordinator 2 confirms the user has tested them. The Integrator (team 1) leaves them alone.
+
 ### Waiting to merge
 
-Nothing from this computer. Next ids: changelog 441, PROTOCOL 78.
+Nothing. Next ids: changelog 446, PROTOCOL 78.
 
 ### Branches
 
 Main follows every green staging push until the user says otherwise (the integrator can't push main;
-the coordinator does on GREEN). staging = testing = 92ec3492 (#440); main = c9b4e751 (#437).
-
-Since main: #438-#440 trailer physics (backing up for real, trailers with weight, wagons with weight;
-PROTOCOL 77).
+the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volume 25%); main =
+6119a2ef (#444, House Call).
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
@@ -100,6 +106,15 @@ PROTOCOL 77).
 37. feature/melee-blunt (Worker D, started; four slices, a READY each: phased server swing sweeping the arc with light/heavy, reactions everyone sees and new pipe/crowbar/club/nightstick; block, dodge and soft lock; animations, hit-stop and sounds; NPC and police melee. Findings: notes workerD-melee-blunt-findings.md): the user: "game play with blunt objects is terrible... fix it up". Start by playing it and listing what's wrong. Then make bats, pipes, crowbars, clubs, fists and the rest feel AAA: a proper wind-up, swing and recovery per weapon weight; hits land along the swing arc (not a range check) with honest reach; heavy hit-stop, camera kick and hit reactions (stagger, knockdown on heavy swings) that everyone sees; light and heavy swings; blocking and a dodge; soft target lock or aim assist on foot; NPCs and police use blunt weapons properly too; good first- and third-person swing animations (client/game/meleeHit.ts, combatFeel.ts, render/fpWeapon.ts, aimAssist.ts). Recorded impact sounds: approved by the user (CC0, Freesound)
 38. Controller radio, previous station (small, whoever frees first): after fixes/radio-off-reload the Default pad has Next station on D-pad down in a vehicle and Previous unbound (every car button is taken). Make tap D-pad down = next and hold = previous, and list both in the controls list; also split the classic pad's shared X (Hitch and Reload)
 39. Street crowds back to the old level (the user: "Yes, queue it", 2026-12-06): since #414 the wide map holds about 204-214 pedestrians at the usual observer spots against about 264 before, because the same residents are spread over the new land's homes (pedCap 260 and the zones' pedDensity didn't change). Make the streets near players as busy as before the wide map, on the wide map and after east-country, without raising the server tick cost Perf is fixing (ResidentPool, residentPool.ts; Perf's numbers in docs/wip/perf-wide-map.md on perf/wide-map-notes) (Worker A after east-country; knows the wide map)
+40. Rural traffic (the user, 2026-12-06: "the rural part of the map needs traffic. no swifty bots, swift deleivery trucks for sure, add additional vehicles that make sense for that region"). The east country's roads get their own traffic mix, as country zone data (nouns in the Bayhaven pack, not engine code).
+    - No Swifty delivery bots out there.
+    - Swiftbox Vans and Trucks for sure.
+    - Mostly the vehicles we already have that fit: Haymaker Pickup, Homestead Wagon, Bastion SUV, Dirt Bike, Box Truck, Hauler Rig and semis.
+    - Pickups towing horse and stock trailers (Worker F's trailer physics).
+    - New country vehicles, models by Artist 2 (vehicle lane): a farm tractor (slow, holds up traffic), a tractor with a hay wagon, a cattle hauler semi, a grain truck, a milk or fuel tanker, a rural mail carrier, a school bus, and a dually (art/dually.py exists) as a common pickup.
+    - Density lower than the city, but the roads never feel empty near players.
+    - Keep the server tick cost flat (Perf's budgets).
+    Owner: Worker A, who knows the east country and traffic. Bayhaven only.
 
 ## Sprint 3 (started 2026-12-04)
 

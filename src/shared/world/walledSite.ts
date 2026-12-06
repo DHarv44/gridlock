@@ -21,6 +21,8 @@ import { MAP_H, MAP_W } from './worldSpec';
 /** What of the lot builder (world/lotgen.ts) a walled site's block needs. */
 interface Builder {
   addLot(block: Block, rect: Rect, use: Lot['use'], front: Dir | -1): Lot;
+  /** Runs `fn` once every block is filled. */
+  later(fn: () => void): void;
   readonly out: { obstacles: Obstacle[]; buildings: Building[] };
 }
 
@@ -39,12 +41,17 @@ export function walledBlock(b: Builder, block: Block, area: Rect, reserve: numbe
   const building: Building = { rect: out.building, h: spec.building.size[2], wall: spec.building.wall, roof: spec.building.roof, kind: 'block', windows: 0, lot: lot.id };
   lot.building = building;
   b.out.buildings.push(building);
-  if (out.parking) b.addLot(block, out.parking, 'parking', front);
-  for (const r of out.open) {
-    const open = b.addLot(block, r, 'reserve', -1);
-    open.reserve = reserve;
-    open.name = SERVICES[si].name;
-  }
+  // The rest of its lots after every other block's, so the plot's one lot (as it was when it was
+  // only kept) is the only one before them: no other lot's id moves (parks and trees are laid out
+  // by lot id).
+  b.later(() => {
+    if (out.parking) b.addLot(block, out.parking, 'parking', front);
+    for (const r of out.open) {
+      const open = b.addLot(block, r, 'reserve', -1);
+      open.reserve = reserve;
+      open.name = SERVICES[si].name;
+    }
+  });
   b.out.obstacles.push(...out.obstacles);
   sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces, buildings: out.buildings });
   return true;

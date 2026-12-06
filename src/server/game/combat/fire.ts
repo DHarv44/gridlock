@@ -5,7 +5,7 @@ import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { isArmored } from '../../../shared/garage';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
-import { armAcross, armMuzzle, armsOut, leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
+import { ARM_HOLD, armAcross, armMuzzle, armsOut, leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
 import { FX, HIT } from '../../../shared/protocol';
 import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
 import { bedSpot, exposed } from '../../../shared/sim/truckBed';
@@ -135,6 +135,9 @@ export function tryFire(w: World, p: Ped): void {
     else if (h.clip === 0) emptied(w, p, spec);
   }
   p.fireCd = 1 / spec.rate;
+  // At the wheel, the arm's out of the window with the gun till a moment after the last shot.
+  const car = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+  if (car && !mounted && armsOut(car.spec, p.seat)) p.armUntil = w.time + ARM_HOLD[0] + w.rng.next() * (ARM_HOLD[1] - ARM_HOLD[0]);
 
   const origin = muzzle(w, p, mounted, spec);
   // A suppressor's shot is heard and noticed closer in (its `noise`).

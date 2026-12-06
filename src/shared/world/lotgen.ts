@@ -46,6 +46,10 @@ function touchingSides(r: Rect, area: Rect): Dir[] {
 export class LotBuilder {
   readonly out: LotOutput = { airports: [], blocks: [], lots: [], buildings: [], trees: [], obstacles: [], rocks: [], fixtures: [], parking: [], ponds: [], walled: [] };
 
+  private deferred: (() => void)[] = [];
+  /** Runs `fn` once every block is filled (lots added then come after all the others). */
+  later(fn: () => void): void { this.deferred.push(fn); }
+
   /** A fixture's footprint on a lot (world/fixtures.ts): trees keep clear of it. */
   keepClear(lot: number, r: Rect): void {
     const c = this.wildClear.get(lot) ?? [];
@@ -98,6 +102,8 @@ export class LotBuilder {
     this.backs = new Set();
     this.sea = undefined;
     this.alleys = new Set();
+    // What waited for every block (a walled site's other lots: world/walledSite.ts).
+    for (const fn of this.deferred.splice(0)) fn();
     markFacing(this.out.blocks, this.out.lots);
     return this.out;
   }

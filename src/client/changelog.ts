@@ -5,10 +5,22 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 446, date: '2026-12-06', title: 'Coldwater State Prison', items: [
+  { id: 449, date: '2026-12-06', title: 'Coldwater State Prison', items: [
     'The state prison now stands out in the east country: a cellhouse behind a double fence with razor wire, a guarded gate and four towers, with a basketball court and weights in the yard.',
     'With Jail Time on, a sentence of five days or more is served there, in state blues. Shorter sentences are still served at the county jail.',
     'Its officers, desk sergeant and warden are townspeople on shifts. Ten inmates are always inside, in their cells or at the day room\'s tables.',
+  ] },
+  { id: 448, date: '2026-12-06', title: 'Fair shuffle on Snotify', items: [
+    'Shuffling all your music now plays a song that\'s on two stations as often as any other, not twice as often.',
+    'All songs now counts each song once.',
+  ] },
+  { id: 447, date: '2026-12-06', title: 'North up from above', items: [
+    'In the top-down view the radar now keeps north at the top, like the view itself. In the chase and first-person views it still turns with you, unless you\'ve turned that off in Settings.',
+  ] },
+  { id: 446, date: '2026-12-06', title: 'Arm out only to shoot', items: [
+    'Driving, your arm only goes out of the window when you actually shoot. Just aiming keeps both hands in the car.',
+    'After your last shot your arm stays out a moment, somewhere between under a second and a second and a half, then comes back in. Everyone sees it.',
+    'From behind the wheel you can now shoot from straight ahead around to just past the side of the car, but no further back.',
   ] },
   { id: 445, date: '2026-12-06', title: 'Quieter to start', items: [
     'The game now starts at 25% master volume. If you already set your own volume, it stays as you left it.',
