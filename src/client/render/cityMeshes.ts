@@ -23,6 +23,7 @@ import { docksModel } from './models';
 import { industrialKit } from './industrialKit';
 import { farmView } from './farmView';
 import { walledView } from './walledView';
+import { speedwayView } from './speedwayView';
 import { HouseModels } from './houseModels';
 import { worksView } from './worksView';
 import { groundAt, groundUnder } from '../../shared/world/terrain';
@@ -181,6 +182,8 @@ export class CityMeshes {
     const depots = worksView(scene, (city.grounds ?? []).flatMap((g) => (g.depot ? [g.depot] : [])));
     // A walled site's fences, gate, towers and yard with their models (walledView.ts) aren't boxes.
     const walled = walledView(scene, city);
+    // A speedway's banked turns, catch fence, canopies and scoring pylon (speedwayView.ts).
+    speedwayView(scene, city);
     for (const o of city.obstacles) {
       if (farmed.has(o.rect)) continue;
       if (o.kind === 'walled' && walled) continue;

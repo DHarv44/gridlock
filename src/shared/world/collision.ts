@@ -23,6 +23,8 @@ import { wayCollision } from './ways';
 import { type Box2, circleVsObb2, clearOf, type Hit, obbVsAabb, obbVsCircle, obbVsObb2, rayAabb, rayCircle, type RayHit, rayObb2 } from './shapes';
 import { inObb } from './mapTypes';
 import { cliff, grade, groundZ, type Terrain, terrainHit } from './terrain';
+import { type CircuitSite, circuitSpec, toCircuit } from './circuit';
+import { ovalBank } from './circuitTrack';
 
 /** `gate` on a Box2: a box that can open (a vault door: its interior's index); open gates are passed through. */
 export { type Box2, type Hit, type RayHit, obbVsAabb, obbVsCircle, rayAabb, rayCircle } from './shapes';
@@ -68,8 +70,12 @@ export class StaticWorld {
   /** The ground's height (world/terrain.ts); absent in a flat world. */
   readonly terrain: Terrain | undefined;
 
+  /** Racing circuits, for their banking (world/circuit.ts). */
+  private readonly circuits: CircuitSite[];
+
   constructor(city: City) {
     this.terrain = city.terrain;
+    this.circuits = city.circuits ?? [];
     this.shore = waterfront(city);
     // The landings, and a harbor's decks (world/harbour.ts): dry, no water for a boat.
     this.docks = [...moorings(city).filter((m) => !m.berth).map(dockRect), ...harbourDecks(city)];
@@ -178,6 +184,14 @@ export class StaticWorld {
   /** The ground's height at a point, and its rise per meter heading along (dx, dy). */
   groundAt(x: number, y: number): number { return groundZ(this.terrain, x, y); }
   gradeAt(x: number, y: number, dx: number, dy: number): number { return grade(this.terrain, x, y, dx, dy); }
+  /** How banked the track is here (0-1): a speedway's turns (world/circuitTrack.ts); 0 anywhere else. */
+  bankAt(x: number, y: number): number {
+    for (const c of this.circuits) {
+      const [u, w] = toCircuit(c, x, y), b = ovalBank(circuitSpec(c).oval, u, w);
+      if (b) return b;
+    }
+    return 0;
+  }
   /** Holds a body that moved from (px, py) back from a cliff (world/terrain.ts); the push-back normal. */
   cliff(b: { x: number; y: number }, px: number, py: number): { nx: number; ny: number } | null { return cliff(this.terrain, b, px, py); }
 

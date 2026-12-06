@@ -246,6 +246,8 @@ export interface City {
   farms?: import('./farms').Farm[];
   /** Fenced-in sites on reserved plots: a state prison (world/walledSite.ts). */
   walled?: import('./walledSite').WalledSite[];
+  /** Racing circuits on reserved plots: a speedway (world/circuit.ts). */
+  circuits?: import('./circuit').CircuitSite[];
   /** The ground's height in open country (world/terrain.ts); absent: flat. */
   terrain?: Terrain;
   /** Built from a hand-made map (world/authored.ts), not generated: its water, areas and ground,

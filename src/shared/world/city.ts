@@ -79,7 +79,7 @@ export function generateCity(seed: number): City {
   const farms = layoutFarms(lo.lots, lo.obstacles, (lot, r) => lotBuilder.keepClear(lot, r));
   lotBuilder.plantTrees();
   // A walled site's building (world/walledSite.ts) last, so adding one moved no other's index.
-  const walledLots = new Set(lo.walled.map((s) => s.lot));
+  const walledLots = new Set([...lo.walled.map((s) => s.lot), ...lo.circuits.map((s) => s.lot)]);
   const buildings = [...lo.lots.filter((l) => l.building && !walledLots.has(l.id)), ...lo.lots.filter((l) => l.building && walledLots.has(l.id))].map((l) => l.building!);
   const serviceLots = new Set(places.services.map((p) => p.lot));
   // Parking stalls on lots turned into services/pads are dropped.
@@ -119,6 +119,7 @@ export function generateCity(seed: number): City {
     parking, services: places.services, properties: places.properties, studios: places.studios, bridges, interiors: [], ways, tables: [],
     ...(railway ? { railway } : {}), ...(places.grounds.length ? { grounds: places.grounds } : {}), ...(farms.length ? { farms } : {}),
     ...(lo.airports.length ? { airports: lo.airports } : {}), ...(lo.walled.length ? { walled: lo.walled } : {}),
+    ...(lo.circuits.length ? { circuits: lo.circuits } : {}),
   };
   // Walk-in ground floors; their places do business at the counter inside.
   city.interiors = interiorsOf(city);
@@ -140,9 +141,11 @@ export function generateCity(seed: number): City {
   // A walled site's other lots, its parking stalls and what collides (world/walledSite.ts): after
   // everything else's, camps' too, so adding one moved no other lot's or spot's index (camps are
   // laid out by lot id; saves keep indexes). Its lot's driveway takes no curb spot.
-  const stalls = lo.parking.length;
+  const stalls = lo.parking.length, lotsBefore = lo.lots.length;
   lotBuilder.runLater();
   city.parking.push(...lo.parking.slice(stalls));
+  // A circuit's closed buildings (world/circuit.ts), on lots of their own added then: last of all.
+  for (const l of lo.lots.slice(lotsBefore)) if (l.building) city.buildings.push(l.building);
   // The ground's height in open country (world/terrain.ts), when the universe has hills: nothing
   // left standing on a cliff face or in a river.
   const terrain = buildTerrain(city, map);

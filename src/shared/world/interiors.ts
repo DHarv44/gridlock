@@ -333,10 +333,10 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
     const i = build(place, property, bIndex.get(lot.id) ?? -1, lot, layout, city.seed);
     if (i && i.building >= 0) to.push(i);
   };
-  // A walled site's (a state prison: world/walledSite.ts) goes last, so adding one moved no other's
-  // index (saves and sentences keep them).
+  // A walled site's (a state prison: world/walledSite.ts) or a circuit's race office (world/
+  // circuit.ts) goes last, so adding one moved no other's index (saves and sentences keep them).
   const late: Interior[] = [];
-  for (const s of city.services) add(s, false, SERVICES[s.spec].interior, SERVICES[s.spec].walled ? late : out);
+  for (const s of city.services) add(s, false, SERVICES[s.spec].interior, SERVICES[s.spec].walled || SERVICES[s.spec].circuit ? late : out);
   for (const p of city.properties) add(p, true, PROPERTIES[p.spec].interior);
   for (const g of city.grounds ?? []) for (const r of g.rooms ?? []) if (r.layout === 'barn') out.push(barnRoom(city.services[g.place], r));
   const taken = new Set([...out, ...late].map((i) => i.building));

@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Saltmarsh Motor Speedway', items: [
+    'Out in the farmland east of town, Saltmarsh Motor Speedway is open: a mile-long oval with steep banked turns, a pit road, garages and three big grandstands.',
+    'Two road courses share the oval\'s straights: the Infield Course winds through the middle, and the Grand Prix Course loops out around the back.',
+    'The banking holds a car in the turns, so you can carry more speed through them than on a flat road. It\'s on the map under Sights.',
+    'The speedway took over its plot in the country, so every saved game starts its world over with this update. Your characters keep their cash, cars and everything they bought, as last time.',
+  ] },
   { id: 466, date: '2026-12-06', title: 'Holiday songs in their month', items: [
     'Christmas songs now play only in December of your game\'s calendar, on the radio, on Snotify and on jukeboxes. In any other month, 89.3 Holiday FM is off the dial.',
     'If the month changes while a holiday song is playing, the song finishes first, and then a radio tuned to Holiday FM moves on to the next station.',

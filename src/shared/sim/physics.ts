@@ -118,6 +118,9 @@ export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world:
 
 const QUARTER = Math.PI / 2;
 const ASSIST_CONE = (25 * Math.PI) / 180;
+/** A fully banked turn: how much tighter a car turns on it, and how much more cornering its tires
+ *  hold before it slides (shares). */
+const BANK_TURN = 0.3, BANK_HOLD = 0.6;
 
 /**
  * Vehicle movement (wheels, bikes, tracks, rotors). Returns impact speed against static geometry.
@@ -180,15 +183,20 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
     const skid = hand ? (spec.minTurnRadius ? 1.3 : 1.5) : 1;
     targetAv = steer * rollingYawRate(spec, Math.abs(vf)) * Math.sign(vf) * skid;
   }
+  // A banked turn (a speedway's: world/circuitTrack.ts) holds the car into it: it turns tighter
+  // and holds on harder before it slides, the more so the steeper the bank.
+  // (A stand-in world for a check may have no circuits to ask.)
+  const bank = world.bankAt?.(b.x, b.y) ?? 0;
+  if (bank) targetAv *= 1 + BANK_TURN * bank;
   // Skidding, the spin a hit gave it carries on (the steering barely bites).
   b.av += (targetAv - b.av) * Math.min(1, (skid > 0 ? 2 : 12) * dt);
   b.angle += b.av * dt;
   // On snow the tires hold only so much around a corner (sim/snow.ts): turning harder than that,
   // its way doesn't swing all the way around with its nose, and the rest slides wide (as fast).
-  const demand = Math.abs(vf * b.av);
-  if (demand > limit) {
+  const demand = Math.abs(vf * b.av), hold = limit * (1 + BANK_HOLD * bank);
+  if (demand > hold) {
     const was = vf * vf + vl * vl;
-    vl -= (1 - limit / demand) * vf * Math.sin(b.av * dt);
+    vl -= (1 - hold / demand) * vf * Math.sin(b.av * dt);
     vf = Math.sign(vf) * Math.sqrt(Math.max(0, was - vl * vl));
   }
   if (onRoad && steer === 0 && throttle > 0 && vf > 3 && !hand && onRoad(b.x, b.y)) {
