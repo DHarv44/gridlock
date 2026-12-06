@@ -5,13 +5,15 @@
 // Three in a row on the same person is a finisher; someone lying in front of fists gets a boot.
 // A blow that lands first rocks the other out of their own wind-up.
 import { angleDiff } from '../../../shared/math';
-import { HEAVY, HEAVY_HOLD, REACT, reactionOf, swingOf, swingPhase, swingTimes } from '../../../shared/meleeSwing';
+import { GUARD, HEAVY, HEAVY_HOLD, REACT, reactionOf, swingOf, swingPhase, swingTimes } from '../../../shared/meleeSwing';
 import { WEAPONS, type WeaponSpec } from '../../../shared/packs';
 import { FX } from '../../../shared/protocol';
+import { MOVE } from '../../../shared/sim/parkour';
 import type { Ped } from '../entities';
 import type { World } from '../world';
 import { damagePed, damageVehicle } from './damage';
 import { rayVehicle } from './fire';
+import { dodging, guarding, meetGuard, softLock } from './meleeGuard';
 
 /** A swing under way on a ped. `dir`: the way it's aimed (locked once the arc starts); `side`: 1, or
  *  -1 mirrored (fists alternate); `k`: how far through the arc it's swept; `hit`: who it's landed on;
@@ -53,7 +55,7 @@ export function melee(w: World, p: Ped, spec: WeaponSpec, aim: number, wi: numbe
   const side = spec.hold === 'fist' ? -(p.lastSide ?? -1) : 1;
   p.lastSide = side;
   // An NPC's heavy swing is its own choice (ai/tasks.ts sets `heavyWish`), not a held trigger.
-  p.swing = { wi, t0: w.time, heavy: false, decided: false, wantHeavy: !!p.heavyWish, dir: aim, side, k: 0, hit: [], car: false, stopped: false };
+  p.swing = { wi, t0: w.time, heavy: false, decided: false, wantHeavy: !!p.heavyWish, dir: p.player ? softLock(w, p, aim, s.reach) : aim, side, k: 0, hit: [], car: false, stopped: false };
   emitSwing(w, p, wi, false, 0);
 }
 
@@ -69,8 +71,8 @@ export function stepSwing(w: World, p: Ped): boolean {
   if (!sw) return false;
   const spec = WEAPONS[sw.wi], s = swingOf(spec);
   const at = w.time - sw.t0;
-  // Rocked, floored or killed before the blow's under way: it never comes.
-  if (p.dead || p.down > 0 || ((p.stagger ?? 0) > 0 && at < swingTimes(s, sw.heavy).windUp) || p.weapons[p.wi]?.w !== sw.wi) {
+  // Rocked, floored or killed before the blow's under way: it never comes. A dodge gives it up.
+  if (p.dead || p.down > 0 || ((p.stagger ?? 0) > 0 && at < swingTimes(s, sw.heavy).windUp) || p.weapons[p.wi]?.w !== sw.wi || p.move?.k === MOVE.dodge) {
     p.swing = undefined;
     return false;
   }
@@ -80,8 +82,9 @@ export function stepSwing(w: World, p: Ped): boolean {
     if (p.player ? p.trigger : sw.wantHeavy) { sw.heavy = true; emitSwing(w, p, sw.wi, true, at); }
   }
   const t = swingTimes(s, sw.heavy), ph = swingPhase(t, at);
-  // Turning into it while winding up; once it's coming through, it goes where it was aimed.
-  if (ph.phase === 'windUp') sw.dir = p.aim;
+  // Turning into it while winding up (a player's onto whoever's nearest ahead); once it's coming
+  // through, it goes where it was aimed.
+  if (ph.phase === 'windUp') sw.dir = p.player ? softLock(w, p, p.aim, s.reach) : p.aim;
   if (ph.phase === 'active' || (ph.phase !== 'windUp' && sw.k < 1)) sweep(w, p, spec, sw, ph.phase === 'active' ? ph.k : 1);
   if (ph.phase === 'done') { p.swing = undefined; return false; }
   return true;
@@ -101,7 +104,7 @@ function sweep(w: World, p: Ped, spec: WeaponSpec, sw: SwingState, k: number): v
   const lo = Math.min(a0, a1), hi = Math.max(a0, a1);
   const found: { o: Ped; along: number }[] = [];
   w.pedsNear(p.body.x, p.body.y, reach + BODY_R + 0.2, (o) => {
-    if (o === p || o.dead || (o.vehicle && o.vehicle === p.vehicle) || sw.hit.includes(o.id)) return;
+    if (o === p || o.dead || (o.vehicle && o.vehicle === p.vehicle) || sw.hit.includes(o.id) || dodging(o)) return;
     const dx = o.body.x - p.body.x, dy = o.body.y - p.body.y, d = Math.hypot(dx, dy);
     if (d - BODY_R > reach || Math.abs(o.body.alt - p.body.alt) > 1.2) return;
     const rel = angleDiff(sw.dir, Math.atan2(dy, dx)), tol = Math.atan2(BODY_R, Math.max(d, BODY_R));
@@ -134,14 +137,24 @@ function sweep(w: World, p: Ped, spec: WeaponSpec, sw: SwingState, k: number): v
 /** The blow lands on `o`: the damage, the shove and how it rocks them (a flinch, a stagger, a knockdown). */
 function landBlow(w: World, p: Ped, o: Ped, spec: WeaponSpec, sw: SwingState, first: boolean): void {
   const s = swingOf(spec);
+  const away = Math.atan2(o.body.y - p.body.y, o.body.x - p.body.x);
+  // Into a guard: a light blow's turned aside (a chip of it gets through, and you're thrown back a
+  // beat); a heavy one breaks the guard and staggers them, for less than it would have.
+  const guard = meetGuard(w, o, p, sw.heavy);
+  if (guard === 'block') {
+    o.body.vx = Math.cos(away); o.body.vy = Math.sin(away);
+    p.stagger = Math.max(p.stagger ?? 0, GUARD.recoil);
+    w.emit(FX.Hit, p.id, o.id, sw.wi, 0, REACT.blocked, 0);
+    damagePed(w, o, spec.damage * GUARD.chip * (first ? 1 : CLEAVE), p.id, { melee: true });
+    return;
+  }
   // Three in a row on the same person is a finisher: it floors them, harder and further.
   const c = p.combo && p.combo.target === o.id && w.time - p.combo.t < COMBO_GAP ? p.combo : { target: o.id, hits: 0, t: 0 };
   c.hits++; c.t = w.time;
   p.combo = c;
-  const finisher = c.hits >= 3;
-  const react = reactionOf(s, sw.heavy, finisher);
+  const finisher = c.hits >= 3 && guard === 'none';
+  const react = guard === 'break' ? REACT.stagger : reactionOf(s, sw.heavy, finisher);
   // Shoved away from you, harder the more it rocks them.
-  const away = Math.atan2(o.body.y - p.body.y, o.body.x - p.body.x);
   const push = (spec.knockback ?? 3) * (react === REACT.down ? FINISH_PUSH : react === REACT.stagger ? 1 : 0.5);
   o.body.vx = Math.cos(away) * push; o.body.vy = Math.sin(away) * push;
   // (A player reels as long as ever: a crowd with knives mustn't hold you helpless.)
@@ -149,7 +162,7 @@ function landBlow(w: World, p: Ped, o: Ped, spec: WeaponSpec, sw: SwingState, fi
   o.stagger = Math.max(o.stagger ?? 0, reel);
   if (react === REACT.down) { o.down = Math.max(o.down, sw.heavy ? 1.4 : 1.0); c.hits = 0; }
   w.emit(FX.Hit, p.id, o.id, sw.wi, finisher ? 1 : 0, react, sw.heavy ? 1 : 0);
-  damagePed(w, o, spec.damage * (sw.heavy ? HEAVY.damage : 1) * (finisher ? FINISH_DAMAGE : 1) * (first ? 1 : CLEAVE), p.id, { melee: true });
+  damagePed(w, o, spec.damage * (sw.heavy ? HEAVY.damage : 1) * (finisher ? FINISH_DAMAGE : 1) * (first ? 1 : CLEAVE) * (guard === 'break' ? GUARD.breakDamage : 1), p.id, { melee: true });
 }
 
 /** Someone lying within reach in front (for a stomp). */
@@ -167,7 +180,7 @@ function nearestDown(w: World, p: Ped, reach: number, aim: number): Ped | null {
 /** How fast a ped moves while swinging, as a share of their pace (1 when they aren't). */
 export function swingPace(p: Ped, now: number): number {
   const sw = p.swing;
-  if (!sw) return 1;
+  if (!sw) return guarding(p, now) ? GUARD.pace : 1;
   const ph = swingPhase(swingTimes(swingOf(WEAPONS[sw.wi]), sw.heavy), now - sw.t0).phase;
   return ph === 'windUp' ? (sw.heavy ? PACE.heavyWindUp : PACE.windUp) : ph === 'active' ? PACE.active : ph === 'recovery' ? PACE.recovery : 1;
 }
@@ -176,5 +189,6 @@ export function swingPace(p: Ped, now: number): number {
 export function swingFacing(p: Ped, aim: number, now: number): number {
   const sw = p.swing;
   if (!sw) return aim;
-  return swingPhase(swingTimes(swingOf(WEAPONS[sw.wi]), sw.heavy), now - sw.t0).phase === 'windUp' ? aim : sw.dir;
+  // A player's wind-up turns onto who it's locked on (softLock), an NPC's onto its aim.
+  return swingPhase(swingTimes(swingOf(WEAPONS[sw.wi]), sw.heavy), now - sw.t0).phase === 'windUp' && !p.player ? aim : sw.dir;
 }
