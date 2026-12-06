@@ -129,8 +129,9 @@ export class Crosshair {
   }
 
   /** First person and the chase view: the crosshair marks `p`, a spot out the way you're facing at
-   *  chest height (where a shot goes), faint, and strong while Aim is held; up whenever a gun's out. */
-  ahead(camera: THREE.Camera, p: { x: number; h: number; y: number } | null, input: Input): void {
+   *  chest height (where a shot goes), faint, and strong while Aim is held; up whenever a gun's out.
+   *  `blocked`: in a vehicle, looking where a shot can't be taken from your seat (dimmed, not moved). */
+  ahead(camera: THREE.Camera, p: { x: number; h: number; y: number } | null, input: Input, blocked = false): void {
     let show = !!p && input.enabled && (this.armed || this.wanted(input));
     if (p) {
       this.v.set(p.x, p.h, p.y).project(camera);
@@ -141,7 +142,7 @@ export class Crosshair {
     const y = on ? (-this.v.y * 0.5 + 0.5) * window.innerHeight : window.innerHeight / 2;
     this.spot.x = x; this.spot.y = y;
     this.holding(input);
-    if (!this.state(show, input.scoped, false)) return;
+    if (!this.state(show, input.scoped, blocked)) return;
     if (this.label.textContent) this.label.textContent = '';
     this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   }
