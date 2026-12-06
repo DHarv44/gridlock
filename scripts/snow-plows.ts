@@ -175,14 +175,14 @@ check(sn.open.all > bz.open.all, 'a blizzard beats the plows more than a steady 
     .sort((a, b) => Math.hypot((a.x0 + a.x1) / 2 - yard.x, (a.y0 + a.y1) / 2 - yard.y) - Math.hypot((b.x0 + b.x1) / 2 - yard.x, (b.y0 + b.y1) / 2 - yard.y)).slice(0, 6);
   for (const g of left) { w.snow.depth[g.id] = 6; w.snow.field.seg[g.id] = 6; }
   w.snow.version += 2;
-  // Plowed: down to the packed layer in the first 150 s (2.5 game hours), long before it'd melt
-  // that far (some 5 game hours); then every truck home.
+  // Plowed, a run each way: down to the packed layer in the first 240 s (4 game hours), before it'd
+  // melt that far (some 5 game hours); then every truck home.
   let back = -1, sec = 0, cleared = 0;
   tick(6 * 60, () => {
-    if (++sec === 150) cleared = left.filter((g) => laneDepth(w, g.id) <= 1.05).length;
+    if (++sec === 240) cleared = left.filter((g) => laneDepth(w, g.id) <= 1.05).length;
     if (back < 0 && ![...w.vehicles.values()].some((v) => v.crawl) && left.every((g) => laneDepth(w, g.id) * SNOW_STEP_IN < 1)) back = w.time;
   });
-  console.log(`     after it stops: ${cleared} of ${left.length} side streets plowed both ways in 2.5 game hours, trucks all back ${back < 0 ? 'never' : 'in time'}`);
+  console.log(`     after it stops: ${cleared} of ${left.length} side streets plowed both ways in 4 game hours, trucks all back ${back < 0 ? 'never' : 'in time'}`);
   check(cleared >= 5, 'the side streets left get plowed, both lanes, once the main roads are done');
   check(back >= 0, 'with nothing left to plow the trucks go back to the yard');
   check(![...w.vehicles.values()].some((v) => v.work && !w.peds.get(v.seats[0])?.player), 'none still at work once they head home');

@@ -117,7 +117,7 @@ export function laneStrips(g: Segment): number[] {
 }
 /** A lane counts as plowed with this share of its strips done (a blade's narrower than a lane), and
  *  most of its length. */
-const LANE_DONE = 0.7, LENGTH_DONE = 0.75;
+const LANE_DONE = 0.7, LENGTH_DONE = 0.6;
 const bits = (m: number) => { let n = 0; for (m >>>= 0; m; m = (m & (m - 1)) >>> 0) n++; return n; };
 /** Is this lane (a laneStrips mask) of street `i` plowed? */
 export function lanePlowed(w: World, i: number, lane: number): boolean {

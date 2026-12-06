@@ -7,9 +7,10 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-06', title: 'Plows that keep up', items: [
     'The plows now keep the main roads open in a steady snow instead of falling behind. A blizzard can still bury the city faster than they can clear it.',
-    'A plow\'s blade scrapes a clear lane through the snow behind it as it drives.',
+    'A plow clears the snow only where its blade goes: a clean strip the blade\'s width behind it, while the lane beside it stays snowy until a plow comes down that one. Cars grip better in the plowed strip. The crews plow a street one lane at a time.',
+    'While a plow is plowing, its orange lights flash and light up the snow around it, brightest at night. With the blade up they go dark.',
     'Each plow has its own spot in front of the Public Works barn. It\'s parked there while its crew is in and gone while it\'s out on the streets. In summer the street sweepers stand there instead.',
-    'Drive a plow yourself with its blade down, and the streets you drive down get plowed.',
+    'Drive a plow yourself with its blade down, and it clears the snow wherever you take it.',
   ] },
   { id: 471, date: '2026-12-06', title: 'Helms for bikes, boats and helicopters', items: [
     'On a motorcycle the handlebars turn as you steer, with levers and switches on them. Street and police bikes have mirrors that show the road behind.',
