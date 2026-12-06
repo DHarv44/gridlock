@@ -16,8 +16,15 @@ brains and making them unharmable on the server are the feature's (item 24), not
   head 1.4. In no zone pool, so nothing spawns them yet.
 - cardPoker.ts: poker seats skip `child` archetypes (it draws from every civilian archetype).
 
-**Next:** look at them in the browser (dev servers artist2-server 5256 / artist2-client 5257), tune
-size/head/colors, a sheet to notes art/kids-sheet.png + art/kids-art.md, checks, READY.
+- Reviewed in the browser and tuned: ids renamed `child_*` (a story-cast teen already has `kid`), head 1.5, build
+  0.92, kids' hair colors (look `hair`, no grays), bigger schoolbags on small figures (PedView `bag`,
+  pedGear.ts). Sheets and notes: side-session-notes art/kids-*.jpg, art/kids-art.md.
+- tsc clean; perf guard within limits (5262).
+
+**Paused (2026-12-06):** the user froze all tasking. Work stopped here; resume only when told.
+
+**Next:** `node scripts/test-all.mjs --changed origin/staging` (long: ped code changed; it was stopped
+before finishing), merge origin/staging, delete this file in the READY commit, READY to the integrator.
 
 **Commands:** tsc, `node scripts/test-all.mjs --changed origin/staging`, perf guard on GUARD_PORT=5262,
 diff stat vs `--ignore-cr-at-eol`. In the browser: `await import('/src/client/render/pedMesh.ts')` gives
