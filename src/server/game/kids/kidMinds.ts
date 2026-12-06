@@ -152,13 +152,17 @@ export function stepKid(w: World, k: Kid, p: Ped, home: () => number): boolean {
         return true;
       }
       // The clear side of the body nearest them (never around to the far side through it: a car that
-      // shoved them past it leaves them on that side), else their own side.
+      // shoved them past it leaves them on that side) that nobody else is on (a brother or sister
+      // down across the body, a medic), else their own side.
       const bx = body.body.x, by = body.body.y, from = hash(p.id) / 0xffffffff * Math.PI * 2;
       let a = from, best = Infinity;
       for (let j = 0; j < 4; j++) {
         const c = from + j * Math.PI / 2;
         const q = { x: bx + Math.cos(c) * k.side, y: by + Math.sin(c) * k.side };
         if (w.statics.resolveCircle({ ...q }, 0.25) || w.statics.raycast(bx, by, q.x, q.y, 0.5)) continue;
+        let taken = false;
+        w.pedsNear(q.x, q.y, 0.45, (o) => { if (o !== p && o !== body && !o.dead && !o.vehicle) taken = true; });
+        if (taken) continue;
         const d = dist(p.body.x, p.body.y, q.x, q.y);
         if (d < best - 0.05) { best = d; a = c; }
       }
