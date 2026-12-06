@@ -5,8 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 416, date: '2026-12-06', title: 'Hedges you can hear', items: [
+  { id: 418, date: '2026-12-06', title: 'Hedges you can hear', items: [
     'Pushing through a hedge on foot now rustles the leaves, and a car breaking through one crashes through the branches.',
+  ] },
+  { id: 417, date: '2026-12-06', title: 'Smoother view switch', items: [
+    'The first time you switch from the top-down view down to the street, the camera no longer freezes for up to a second partway down. The game now gets the street view ready while it loads.',
+  ] },
+  { id: 416, date: '2026-12-06', title: 'Burnouts no longer blow cars up', items: [
+    'Hold a burnout long enough and the rear tires pop with a bang and a hiss. That\'s all now: they don\'t catch fire, and the car takes no damage, however beat up it already is.',
+    'The blowout sound plays only at the moment a tire pops.',
+    'Keep the burnout going after the pop and the bare rims grind and throw sparks on the spot.',
   ] },
   { id: 415, date: '2026-12-06', title: 'The tuning garage opens', items: [
     'The body shops are now tuning garages. Drive in and pick from a list of what can be done to your car, starting with Paint.',
