@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Holiday songs in their month', items: [
+    'Christmas songs now play only in December of your game\'s calendar, on the radio, on Snotify and on jukeboxes. In any other month, 89.3 Holiday FM is off the dial.',
+    'If the month changes while a holiday song is playing, the song finishes first, and then a radio tuned to Holiday FM moves on to the next station.',
+  ] },
   { id: 459, date: '2026-12-06', title: 'More holiday songs', items: [
     'Two new songs on 89.3 Holiday FM: "El Gordo" by the Bayhaven Children\'s Home Choir and "Ho" by Kai Delaney.',
     '"Ho" also plays on 106.1 Neon FM. Both are on Snotify and on jukeboxes too.',
