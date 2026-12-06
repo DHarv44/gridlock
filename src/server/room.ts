@@ -54,7 +54,7 @@ import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
 import { giveUp, wasted } from './game/systems/revive';
 import { admit, endLife, sendDown, strikeOff } from './fate';
 import { clearHoldings, startedOverAt } from './startOver';
-import { jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
+import { gateOf, jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
 import { outLine } from '../shared/hardcore';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
@@ -389,7 +389,11 @@ export class Room {
     w.players.set(pl.id, pl);
     if (fate?.jail) {
       const j = fate.jail, k = j.jail !== undefined && jailsIn(w).includes(j.jail) ? j.jail : nearestJail(w, j.at?.[0] ?? spawn.x, j.at?.[1] ?? spawn.y);
-      if (k >= 0) lockUp(w, pl, ped, k, pickCell(w, k, pl, j.cell), j.until);
+      if (k >= 0) {
+        lockUp(w, pl, ped, k, pickCell(w, k, pl, j.cell), j.until);
+        // Where they're held now, on their card (the charge sheet names the jail; out of its gate).
+        fate.fate = { jail: { ...j, jail: k, cell: pl.jailed!.cell, at: j.at ?? gateOf(w.city.interiors[k]) } };
+      }
       else { strikeOff(character!.id); fate.fate = {}; } // nowhere in this town to keep them
     }
     ensureOwned(w, pl);
