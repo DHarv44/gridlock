@@ -62,11 +62,12 @@ export class Effects {
     this.flashes.push({ light, t: 0, max: dur, i: intensity });
   }
 
-  /** `z0`: how high (in the scene) it leaves the gun; the tracer runs from there to the hit, at body
-   *  height over the ground there. Without it, body height over the shooter's ground. */
-  shot(x0: number, y0: number, x1: number, y1: number, wi: number, hit: number, z0 = groundAt(x0, y0) + 1.2): void {
+  /** `z0`: how high (in the scene) it leaves the gun; the tracer runs from there to the hit, `end` m
+   *  over the ground there (aimed up or down), else at body height. Without `z0`, body height over
+   *  the shooter's ground. */
+  shot(x0: number, y0: number, x1: number, y1: number, wi: number, hit: number, z0 = groundAt(x0, y0) + 1.2, end?: number): void {
     const spec = WEAPONS[wi];
-    const z1 = groundAt(x1, y1) + 1.2;
+    const z1 = groundAt(x1, y1) + (end ?? 1.2);
     const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
     const ang = Math.atan2(dy, dx);
     if (spec.kind === 'flame') {
@@ -78,7 +79,12 @@ export class Effects {
       return;
     }
     const tc = new THREE.Color(spec.tracer);
-    this.add.spawn({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, size: 0.09, stretch: len / 0.09, rot: ang, max: 0.06, r: tc.r, g: tc.g, b: tc.b, a: 0.9 });
+    // A streak flat along the ground; climbing or dropping, a run of short ones down the slope.
+    const n = Math.min(24, Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.5)));
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n;
+      this.add.spawn({ x: x0 + dx * t, y: y0 + dy * t, z: z0 + (z1 - z0) * t, size: 0.09, stretch: Math.max(1, len / n / 0.09), rot: ang, max: 0.06, r: tc.r, g: tc.g, b: tc.b, a: 0.9 });
+    }
     // The muzzle flash, at the gun's mouth.
     this.add.spawn({ x: x0, y: y0, z: z0, size: 0.9, max: 0.05, r: 1, g: 0.8, b: 0.4, a: 1 });
     if (Math.random() < 0.35) this.flash(x0, y0, z0 + 0.8, 6, 0.06);
