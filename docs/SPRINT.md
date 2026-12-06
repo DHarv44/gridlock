@@ -59,6 +59,9 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 | Perf | Idle. wide-map-tick done (#435) |
 | Integrator | Merges whatever still arrives; "GREEN <sha>" after each green CI (GREEN* for a known flake) |
 
+**Team 2's branches** (Worker F's, now fixes/towing-checks and fixes/trailer-wording) are merged only by
+Integrator 2, once Coordinator 2 confirms the user has tested them. The Integrator (team 1) leaves them alone.
+
 ### Waiting to merge
 
 Nothing. Next ids: changelog 446, PROTOCOL 78.
