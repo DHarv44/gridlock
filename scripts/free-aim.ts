@@ -106,13 +106,14 @@ check(s[6] === HIT.flesh && s[8] === s[9] && Math.abs(s[9] - GUN_H) < 0.01, 'top
 // 4. Walls and roofs: up the side of a building it stops at the wall; over its roof it doesn't. Up
 // on a roof, aimed down, the roof stops it.
 if (target) { w.peds.delete((target as Ped).id); target = null; }
-// A plain block standing 8 m off clear ground to its south (y runs south: aimed north, up its face).
+// A plain block standing 8 m off clear ground to its south (y runs south: aimed north, up its face),
+// its wall solid there all the way up (not a doorway: the gap over a door is open).
 let wall: { x: number; y: number; d: number; h: number } | null = null;
 for (const b of w.city.buildings) {
   if (b.obb || b.kind !== 'block' || b.h < 8) continue;
   const x = (b.rect.x0 + b.rect.x1) / 2, y = b.rect.y1 + 8;
-  const hit = w.statics.raycast(x, y, x, y - 12, 1.2);
-  if (!hit || Math.abs(hit.t * 12 - 8) > 0.2 || w.statics.floorAt(x, y) > 0 || w.statics.floorAt(x, b.rect.y1 - 3, 1) !== b.h) continue;
+  const hit = w.statics.raycast(x, y, x, y - 12, 1.2), high = w.statics.raycast(x, y, x, y - 12, b.h - 2);
+  if (!hit || !high || Math.abs(hit.t * 12 - 8) > 0.2 || Math.abs(high.t - hit.t) * 12 > 0.2 || w.statics.floorAt(x, y) > 0 || w.statics.floorAt(x, b.rect.y1 - 3, 1) !== b.h) continue;
   wall = { x, y, d: hit.t * 12, h: b.h };
   break;
 }

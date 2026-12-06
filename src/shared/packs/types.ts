@@ -729,6 +729,8 @@ export interface AmbienceSpec {
 }
 
 export interface DistrictSpec {
+  /** `x`, `y`: its seed, as fractions of the map's height (WorldSpec.size) on both axes; on a map
+   *  wider than it's high, x runs past 1 in the east. */
   name: string; zone: string; x: number; y: number; weight?: number;
   /** Gang that holds this district: its members hang out here and tag the walls. */
   gang?: string;
@@ -1056,8 +1058,12 @@ export type CrimeKind = 'gunfire' | 'assault' | 'assaultLaw' | 'murder' | 'murde
  * blocks) shaped by these settings. Defaults (shared/world/worldSpec.ts) are Bayhaven's island.
  */
 export interface WorldSpec {
-  /** Side of the square map, meters. */
+  /** The map's height (north-south), meters; its width too unless `width`. Map fractions (district
+   *  seeds, the river, the railway, ...) are fractions of this on both axes (world/worldSpec.ts). */
   size: number;
+  /** The map's width (east-west), meters, if wider than it's high: what's east of `size` is laid out
+   *  past fraction 1. */
+  width?: number;
   /** Width of the border outside the land: sea (boats, swimming) or cliffs (solid). */
   margin: number;
   edge: 'sea' | 'cliffs';
@@ -1099,14 +1105,22 @@ export interface WorldSpec {
 }
 
 /** A place's weather: how often each kind of spell comes round (relative odds), and the color of
- *  its fog (a desert's is dust). Fog comes mostly in the early morning. `seasons`: the odds in a
- *  season, in place of `odds` (snow only where a cold season lists it). `freezes`: the seasons cold
- *  enough that rain falls as snow and a storm comes as a blizzard. */
+ *  its fog (a desert's is dust). Fog comes mostly in the early morning. `months`: the odds in a
+ *  month (1 January..12), in place of its season's; `seasons`: the odds in a season, in place of
+ *  `odds` (snow only where a cold month or season lists it). `freezes`: the seasons cold enough that
+ *  rain falls as snow and a storm comes as a blizzard (for a climate that doesn't name its snow). */
 export interface ClimateSpec {
   odds: Partial<Record<import('../world/weather').WeatherKind, number>>;
+  months?: Partial<Record<number, Partial<Record<import('../world/weather').WeatherKind, number>>>>;
   seasons?: Partial<Record<import('../calendar').Season, Partial<Record<import('../world/weather').WeatherKind, number>>>>;
   freezes?: import('../calendar').Season[];
   fog?: string;
+  /** How long a spell of each kind lasts, [shortest, longest] in game hours, by the kind as it falls
+   *  (a freezing season's storm counts as a blizzard). Default: 4 to 10 hours. */
+  spells?: Partial<Record<import('../world/weather').WeatherKind, [number, number]>>;
+  /** What a spell of each kind eases into, rather than a fresh pick (a blizzard into snow, snow into
+   *  cloud): a short spell, half its kind's length. */
+  tapers?: Partial<Record<import('../world/weather').WeatherKind, import('../world/weather').WeatherKind>>;
 }
 
 /** A railway along one road line. 'elevated': on a viaduct over the street (a city's L), on its own

@@ -115,20 +115,33 @@ export const BAYHAVEN: Universe = {
   // The island's map is the default (worldSpec.ts), plus the L: an elevated railway north-south
   // through town, two trains of three cars.
   world: {
+    // The island runs on east of the city, half as far again, into the country (zones.ts DISTRICTS:
+    // seeds past x = 1).
+    width: 3072,
     // People drawn life size, true to the cars, doors and furniture round them.
     pedScale: 1,
     householdParking: true,
     beaches: { count: 3, sand: '#dcc9a0', wet: '#a8916a' },
     railway: { style: 'elevated', axis: 'v', at: 0.3, stationEvery: 3, trains: 2, cars: 3, car: 'metro', speed: 16, dwell: 9, stationName: 'Station', line: 'L' },
     // A harbor city's weather: mostly fair, often gray, rain off the sea now and then, the odd
-    // storm, and sea fog rolling in on the early mornings. Through the year: snow in winter, gray
-    // and wet springs, summer thunderstorms, foggy falls.
-    climate: { odds: { clear: 5, cloudy: 3, rain: 2, storm: 0.8, fog: 1.5 }, seasons: {
-      winter: { clear: 4, cloudy: 4, rain: 1, storm: 0.1, fog: 1, snow: 2.5 },
+    // storm, and sea fog rolling in on the early mornings. Through the year: the first snow mixed
+    // with the rain in November, more snow than rain in December, nothing but snow in January and
+    // February (blizzards likeliest then), snow and rain in March, April's showers; then gray, wet
+    // springs, summer thunderstorms and foggy falls (by season).
+    climate: { odds: { clear: 5, cloudy: 3, rain: 2, storm: 0.8, fog: 1.5 }, months: {
+      11: { clear: 5, cloudy: 3.5, fog: 2, rain: 1.6, storm: 0.3, snow: 0.7 },
+      12: { clear: 4, cloudy: 4, fog: 1, rain: 0.8, snow: 2.4, blizzard: 0.3 },
+      1: { clear: 4, cloudy: 4, fog: 1, snow: 3, blizzard: 0.6 },
+      2: { clear: 4, cloudy: 4, fog: 1, snow: 3, blizzard: 0.5 },
+      3: { clear: 5, cloudy: 3, fog: 1.5, rain: 1.4, snow: 1.2 },
+      4: { clear: 5, cloudy: 3, fog: 1.5, rain: 2.5, storm: 0.4 },
+    }, seasons: {
       spring: { clear: 5, cloudy: 3, rain: 2.5, storm: 0.6, fog: 1.5 },
       summer: { clear: 7, cloudy: 2, rain: 1.2, storm: 1.4, fog: 0.8 },
       autumn: { clear: 5, cloudy: 3.5, rain: 2, storm: 0.6, fog: 2 },
-    }, freezes: ['winter'] }, // (winter's rain falls as snow, its storms come as blizzards)
+    },
+    // A blizzard blows long enough to bury the roads, then eases off through snow and cloud.
+    spells: { blizzard: [6, 12], snow: [3, 8] }, tapers: { blizzard: 'snow', snow: 'cloudy' } },
     // A week a month: a year is 84 game days (about 34 hours of play), a season three weeks. A new
     // game starts on the first of October.
     calendar: {

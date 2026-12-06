@@ -35,7 +35,7 @@ const w = room.world;
   const { xs, ys } = w.city;
   const east = xs.at(-1)!.pos, south = ys.at(-1)!.pos;
   const sites = [
-    [1963.65, 1108.55], [east, 1108.55], [xs[0].pos - 3, 1108.55],
+    [east + 3.65, 1108.55], [east, 1108.55], [xs[0].pos - 3, 1108.55],
     [1000, south + 3], [1000, south], [1000, ys[0].pos - 3], [east + 3, south + 3]
   ];
   for (const [x, y] of sites) {
@@ -1051,8 +1051,10 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
 // vehicleRegistry.ts availableParking), on a pair of curb spaces, and releases both pulling out.
 {
   const scene = new World(1337);
+  // (On a street with curb parking to fall back on.)
   const [id, gate] = [...driveways(scene.map)].find(([id, g]) =>
-    g.fy === 1 && !scene.map.nearestSegment(g.x, g.y).seg.alley && lotLayout(scene.city.lots[id])!.rows === 1 &&
+    g.fy === 1 && !scene.map.nearestSegment(g.x, g.y).seg.alley && scene.map.nearestSegment(g.x, g.y).seg.parking &&
+    lotLayout(scene.city.lots[id])!.rows === 1 &&
     lotLayout(scene.city.lots[id])!.count >= 3 && Math.abs(scene.map.nearestNode(g.x,g.y).x-g.x) > 25)!;
   const layout = lotLayout(scene.city.lots[id])!;
   const street = scene.map.nearestSegment(gate.x, gate.y).seg;

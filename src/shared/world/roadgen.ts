@@ -4,7 +4,7 @@
 import { clamp, type Rect } from '../math';
 import { DISTRICTS, ZONES, zoneIndex } from '../packs';
 import type { Rng } from '../rng';
-import { LAND0, LAND1, LANE_W, MAP_SIZE, PARK_W, type RoadLine, type RoadNode, type Segment } from './cityTypes';
+import { LAND0, LAND_X1, LAND_Y1, LANE_W, MAP_H, PARK_W, type RoadLine, type RoadNode, type Segment } from './cityTypes';
 import { WORLD } from './worldSpec';
 import { riverChannel } from './waterfront';
 import { insertCorridors } from './corridors';
@@ -23,16 +23,18 @@ function makeLine(pos: number, arterial: boolean): RoadLine {
     : { pos, arterial, lanes: 1, parking: true, width: 2 * LANE_W + 2 * PARK_W + 0.4 };
 }
 
+/** Closest near the middle of the map's square part (a wider map's east only spreads out). */
 function spacingAt(pos: number, rng: Rng): number {
-  const t = clamp(Math.abs(pos - MAP_SIZE / 2) / (MAP_SIZE * 0.42), 0, 1);
+  const t = clamp(Math.abs(pos - MAP_H / 2) / (MAP_H * 0.42), 0, 1);
   const { near, far } = WORLD.spacing;
   return (near + (far - near) * t) * rng.range(0.85, 1.18);
 }
 
 const isWild = (z: number) => z >= 0 && ZONES[z].layout === 'wild';
 
-/** Generates road line positions along one axis; optionally inserts a river row. */
-export function genLines(rng: Rng, riverAt: number | null): { lines: RoadLine[]; riverRow: number } {
+/** Generates road line positions along one axis, from LAND0 to `land1` (the land's far edge on it);
+ *  optionally inserts a river row. */
+export function genLines(rng: Rng, riverAt: number | null, land1: number): { lines: RoadLine[]; riverRow: number } {
   const pos: number[] = [LAND0 + 8];
   let riverRow = -1;
   for (;;) {
@@ -44,10 +46,10 @@ export function genLines(rng: Rng, riverAt: number | null): { lines: RoadLine[];
       pos.push(start, start + WORLD.river!.width);
       continue;
     }
-    if (next > LAND1 - 8 - MIN_GAP) break;
+    if (next > land1 - 8 - MIN_GAP) break;
     pos.push(next);
   }
-  pos.push(LAND1 - 8);
+  pos.push(land1 - 8);
   const n = pos.length;
   const lines = pos.map((p, i) => makeLine(p, i === 0 || i === n - 1 || i % WORLD.arterialEvery === 0));
   return { lines, riverRow };
@@ -69,8 +71,8 @@ export interface RoadLayout {
 }
 
 export function genLayout(rng: Rng): RoadLayout {
-  const { lines: xs } = genLines(rng, null);
-  const g = genLines(rng, WORLD.river ? MAP_SIZE * WORLD.river.at : null);
+  const { lines: xs } = genLines(rng, null, LAND_X1);
+  const g = genLines(rng, WORLD.river ? MAP_H * WORLD.river.at : null, LAND_Y1);
   const ys = g.lines;
   // An elevated railway's corridor through the blocks (world/corridors.ts).
   const riverRow = insertCorridors(xs, ys, g.riverRow);
@@ -82,8 +84,8 @@ export function genLayout(rng: Rng): RoadLayout {
     for (let i = 0; i < nx; i++) {
       const k = j * nx + i;
       if (j === riverRow) { cellZone[k] = -1; cellDistrict[k] = -1; continue; }
-      const u = (xs[i].pos + xs[i + 1].pos) / 2 / MAP_SIZE + (rng.next() - 0.5) * 0.045;
-      const v = (ys[j].pos + ys[j + 1].pos) / 2 / MAP_SIZE + (rng.next() - 0.5) * 0.045;
+      const u = (xs[i].pos + xs[i + 1].pos) / 2 / MAP_H + (rng.next() - 0.5) * 0.045;
+      const v = (ys[j].pos + ys[j + 1].pos) / 2 / MAP_H + (rng.next() - 0.5) * 0.045;
       let best = 0, bestD = Infinity;
       DISTRICTS.forEach((d, di) => {
         // An airport's district takes its own rectangle (below), not a share of the cells.

@@ -2,7 +2,7 @@
 import { insetRect, type Rect, rectH, rectW } from '../math';
 import { SERVICES, SQUARES, ZONES, type ZoneSpec } from '../packs';
 import type { Rng } from '../rng';
-import { type Block, type Building, Dir, type Fixture, LAND0, LAND1, type Lot, type Obstacle, type ParkSpot, type Rock, SIDEWALK_W, type Tree } from './cityTypes';
+import { type Block, type Building, Dir, type Fixture, LAND0, LAND_X1, LAND_Y1, type Lot, type Obstacle, type ParkSpot, type Rock, SIDEWALK_W, type Tree } from './cityTypes';
 import { wildFixtures } from './fixtures';
 import { WORLD } from './worldSpec';
 import { lotStalls } from './parkingLayout';
@@ -85,8 +85,8 @@ export class LotBuilder {
       // An airport's runs to the sea wall on its sea sides, where there's no coast road (world/airportSite.ts).
       const sea = c.airport;
       if (sea) {
-        if (sea.west) rect.x0 = LAND0; else rect.x1 = LAND1;
-        if (sea.north) rect.y0 = LAND0; else rect.y1 = LAND1;
+        if (sea.west) rect.x0 = LAND0; else rect.x1 = LAND_X1;
+        if (sea.north) rect.y0 = LAND0; else rect.y1 = LAND_Y1;
       }
       const block: Block = { id: this.out.blocks.length, rect, zone: zi, district: L.cellDistrict[c.j0 * nx + c.i0], lots: [],
         ...(c.campus !== undefined ? { campus: c.campus } : {}), ...(c.square !== undefined ? { square: c.square } : {}) };

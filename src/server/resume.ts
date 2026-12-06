@@ -11,8 +11,8 @@ import type { World } from './game/world';
 export function resumeSpot(w: World, last: CharacterLast | undefined): CharacterLast | null {
   if (!last) return null;
   const { x, y } = last;
-  const { lo, hi } = w.map.shore;
-  if ((!(x >= lo && x <= hi && y >= lo && y <= hi) && !w.map.onDock(x, y)) || w.map.isWater(x, y)) return null;
+  const { lo, hiX, hiY } = w.map.shore;
+  if ((!(x >= lo && x <= hiX && y >= lo && y <= hiY) && !w.map.onDock(x, y)) || w.map.isWater(x, y)) return null;
   let inside = false;
   w.statics.near(x - 0.5, y - 0.5, x + 0.5, y + 0.5, (b) => { if (b.h > 0.5 && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) inside = true; });
   return inside ? null : last;

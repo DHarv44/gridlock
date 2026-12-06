@@ -7,7 +7,7 @@
 import { type Rect, rectH, rectW } from '../math';
 import type { PremisesSpec, ZoneSpec } from '../packs/types';
 import type { Rng } from '../rng';
-import { type Block, type Building, Dir, LAND0, LAND1, type Lot } from './cityTypes';
+import { type Block, type Building, Dir, LAND0, LAND_X1, LAND_Y1, type Lot } from './cityTypes';
 
 /** What the lot builder lends the harbor's layout. */
 export interface LotHost {
@@ -49,8 +49,8 @@ const OPPOSITE = [Dir.S, Dir.W, Dir.N, Dir.E] as const;
 export function harbourBlock(host: LotHost, block: Block, area: Rect, z: ZoneSpec, backs: Set<Dir>): void {
   const r = block.rect;
   // The side facing the water, if the block is on the shore.
-  const sea: Dir | -1 = LAND1 - r.y1 < SHORE_NEAR ? Dir.S : r.y0 - LAND0 < SHORE_NEAR ? Dir.N
-    : LAND1 - r.x1 < SHORE_NEAR ? Dir.E : r.x0 - LAND0 < SHORE_NEAR ? Dir.W : -1;
+  const sea: Dir | -1 = LAND_Y1 - r.y1 < SHORE_NEAR ? Dir.S : r.y0 - LAND0 < SHORE_NEAR ? Dir.N
+    : LAND_X1 - r.x1 < SHORE_NEAR ? Dir.E : r.x0 - LAND0 < SHORE_NEAR ? Dir.W : -1;
   const wide = rectW(area) >= rectH(area);
   const front: Dir = sea >= 0 ? (sea as Dir) : wide ? (backs.has(Dir.S) ? Dir.N : Dir.S) : (backs.has(Dir.E) ? Dir.W : Dir.E);
   const ns = front === Dir.N || front === Dir.S;
