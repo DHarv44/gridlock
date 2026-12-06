@@ -6,7 +6,8 @@ import { xray } from './xray';
 import { mirrors } from './mirrorView';
 import { atEyeLevel, watchEyeLevel } from './eyeLevel';
 import { cullDetail } from './detailReach';
-import { SkyDome } from './skyDome';
+import { SkyDome, type StarSight } from './skyDome';
+import { UNIVERSE } from '../../shared/packs';
 import { SHADOW_ONLY } from './shadowLayer';
 
 export type Quality = 'high' | 'medium' | 'low';
@@ -60,6 +61,8 @@ export class Stage {
   private overcast = new THREE.Color();
   /** The sky overhead at eye level (skyDome.ts). */
   private sky: SkyDome;
+  /** The game's day and how faint a star shows where you are (the game sets them each frame). */
+  readonly stars: StarSight = { day: 0, limit: UNIVERSE.sky.stars };
 
   constructor(canvas: HTMLCanvasElement) {
     // A stencil for the x-ray of you through what covers you (xray.ts).
@@ -226,7 +229,7 @@ export class Stage {
       fog.color.lerp(FLASH, flash * 0.5);
     }
     this.renderer.setClearColor(fog.color);
-    this.sky.update(this.camera, fog.color, n, grey);
+    this.sky.update(this.camera, fog.color, n, grey, this.lighting.hour, this.stars, this.renderer.getPixelRatio());
     this.lighting.gloom = Math.max(n, Math.min(0.7, 0.35 * s.cloud + 0.3 * s.storm + 0.35 * s.fog));
   }
 
@@ -242,7 +245,7 @@ export class Stage {
     const fog = this.scene.fog as THREE.Fog;
     fog.near = EYE_HAZE[0]; fog.far = EYE_HAZE[1];
     this.renderer.setClearColor(fog.color);
-    this.sky.update(camera, fog.color, this.lighting.night, 0);
+    this.sky.update(camera, fog.color, this.lighting.night, 0, this.lighting.hour, this.stars, this.renderer.getPixelRatio());
     this.renderer.render(this.scene, camera);
     watchEyeLevel(this.camera);
   }

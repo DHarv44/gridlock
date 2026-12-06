@@ -89,6 +89,16 @@ stored in this repository. Each package's own LICENSE file gives the font's copy
 | Special Elite | `@fontsource/special-elite` | Apache License 2.0 |
 | Yellowtail | `@fontsource/yellowtail` | Apache License 2.0 |
 
+## Star catalog
+
+The night sky's stars (`src/client/render/starCatalog.ts`, baked by `scripts/bake-stars.ts`) are the
+921 stars down to magnitude 4.5 from the `stars.6.json` file of
+[d3-celestial](https://github.com/ofrohn/d3-celestial), Copyright (c) 2015 Olaf Frohn, BSD 3-Clause
+License (the full notice is in the file's header). Their positions, magnitudes and colors come from
+XHIP: An Extended Hipparcos Compilation (Anderson, E. and Francis, C., 2012, Astronomy Letters 38,
+331), CDS VizieR catalog V/137D. This research has made use of the VizieR catalogue access tool,
+CDS, Strasbourg, France.
+
 ## Libraries
 
 The following are installed from npm (see package.json) and not stored in this repository.

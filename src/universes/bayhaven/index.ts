@@ -84,6 +84,8 @@ export const BAYHAVEN: Universe = {
   respect: RESPECT,
   radio: RADIO,
   ambience: AMBIENCE,
+  // A Northeast harbor city's latitude; its suburbs, the darkest edge of town, see the whole catalog.
+  sky: { latitude: 40.5, stars: 4.5 },
   studios: STUDIOS,
   squares: SQUARES,
   camps: CAMPS,
