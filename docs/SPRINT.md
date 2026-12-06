@@ -52,9 +52,9 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 |---|---|
 | Worker A | Stopped. Kids + Children's Home (24) READY at feature/kids-in-city 91bcbe41, with the integrator. Done: street crowds (#449), medics fix (#451). Later: corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
 | Worker B | Winter, then Christmas: snow plows (5, gl-plow), snow that stays (16), snowmen (17), igloos (21), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14); then Nicky Claus (20), El Gordo (25, needs A's Children's Home) |
-| Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
+| Worker C | NOW (the user, "Start both now"): holiday songs only in their month (45) on feature/holiday-months, then stop. Earlier: Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
 | Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
-| Worker E | Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
+| Worker E | NOW (the user, "Start both now"): new games start in the real month, day 1 (46) on fixes/start-real-month, then stop. Earlier: Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
 | Worker F (other computer) | Idle. Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450), rejoin starter kit (#456), starting month (#457) |
 | Artist | For Worker B's winter (the user, 2026-12-06): art/snowmen, then art/igloos (tent footprints, swap in place); then wait |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
@@ -121,6 +121,24 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Check every seat and vehicle class. The #446 arm must still look right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.
 43. Save size over the perf guard's limit (the integrator, 2026-12-06). Staging at 55e57934 already saves 4333-4349 KiB against the 4300 KiB limit (street crowds #449 adds only about 4-16). Likely the wide map or the east country. Find what grew and shrink the save; don't raise the limit without the user's word. Logs: T:\Dev\gridlock-logs\2026-12-06\perf-guard-staging-55e57934-*.log. Owner: Perf, when the user restarts work.
 44. Ambulance stuck in stopped traffic (Worker A, 2026-12-06). The medics check fails 1 of 8 spots: spot 0 at (1217, 989), where the ambulance sits in stopped traffic and never reaches the victim. Worker B reproduced it on a branch with no kid code, so it's a staging bug that kids-in-city only exposed by moving the spots. Fix: ambulances (and other sirens) get past stopped traffic, by traffic yielding or the ambulance using the other lane or the curb. Owner: whoever the user restarts first; Worker A knows the medics code (#451).
+45. Holiday songs only in their month (the user, 2026-12-06: "songs in the Christmas folder should only play in december. if holliday channel doesn't have a holiday that month it doesn't show up").
+    - Songs in a station's Christmas subfolder play only in the game's December. That includes ones shared to another station, like "Ho" on KISS (`"from": "holliday"`).
+    - Holiday FM shows in the station list (car radio, Snotify, pad next/previous) only in a month where it has a playable holiday song. Today that's December only.
+    - Make it data: the subfolder → month mapping lives in the Bayhaven pack (radio.ts), so other holidays can be added later as folders.
+    - Use the game calendar's month, not the real-world month.
+    - Leaving a holiday month mid-song lets the song finish. Then the station drops out, and a radio tuned to it moves to the next station.
+    - Owner: whoever the user restarts; the integrator knows server/radio.ts (#455, #459).
+46. New games start in the real-world month, on the 1st (the user, 2026-12-06: "New games should be created starting in real world month, 1st day of the month").
+    - The new-game month picker (#457, front/screens/games.ts) defaults to today's real month instead of the pack's calendar start month. Today that's December.
+    - The game always starts on day 1 of the chosen month.
+    - The host can still pick another month.
+    - Owner: Worker F did #457; or whoever the user restarts.
+47. Map pins for the new country places, and the prison's own icon (the user, 2026-12-06: "are all of our new buildings on the map as waypoints? Prison?", then "Queue it").
+    - The prison is pinned today as "Coldwater State Prison", but with the county jail's verb icon (grey J) and the shared Jail legend toggle. Give it its own icon and legend row, in pack data (MapIcon, ServiceSpec.mapLabel), so the jail and the prison can be told apart and toggled apart.
+    - The livestock auction, packing plant and speedway are reserve sites (country.ts RESERVES) with no pin, even where Artist 3's buildings stand. Pin each one by name, with an icon and legend group, as pack data (like ZoneSpec.premises icons). The engine must not name the reserve ids (nouns and verbs).
+    - Pins only; no new places to visit. When one gets a real service later, its service pin replaces the reserve pin.
+    - Check the big map, the minimap, the legend toggles and zoomed-out clusters.
+    - Owner: whoever the user restarts; small.
 
 ## Sprint 3 (started 2026-12-04)
 
