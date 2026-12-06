@@ -1,7 +1,7 @@
 // Headless checks of a trailer's mass (shared/sim/trailerBody.ts, server systems/trailers.ts): a
 // loaded semi pulls away slower and stops longer than with a weightless trailer; it shoves the
 // tractor wide in a bend; it sways at speed and settles; braking hard in a bend it holds on dry
-// pavement and jack-knifes on a wet or snowy road; the bumper-pull horse trailer sways more than the
+// pavement and jackknifes on a wet or snowy road; the bumper-pull horse trailer sways more than the
 // gooseneck and both settle; and the server's step is the one the client predicts.
 // `npx tsx scripts/trailer-weight.ts`
 export {};
@@ -78,7 +78,7 @@ const brakeTo0 = (v: Rig, pedal: number) => (v.body.vx * Math.cos(v.body.angle) 
 {
   const bend = (wl: boolean) => drive('semi', cruise(12, () => 0.25), 6, 0, 12, wl).slice(60).reduce((a, r) => a + Math.abs(r.slip), 0) / 120;
   const loaded = bend(false), light = bend(true);
-  check(loaded > light * 1.5 && loaded > 0.05, `round a bend at 43 km/h the tractor's rear is shoved out at ${loaded.toFixed(2)} m/s (${light.toFixed(2)} weightless)`);
+  check(loaded > light * 1.5 && loaded > 0.05, `around a bend at 43 km/h the tractor's rear is shoved out at ${loaded.toFixed(2)} m/s (${light.toFixed(2)} weightless)`);
 }
 
 // 3. Sway: a flick of the wheel at speed sets it swinging past straight; it settles. At a crawl it doesn't.
@@ -98,7 +98,7 @@ function sway(id: string, speed: number): { over: number; settled: boolean; peak
   check(flat.settled && flat.peak < 0.5, `flat out (100 km/h) the bumper-pull still settles (swung ${deg(flat.peak)})`);
 }
 
-// 4. Braking hard in a bend: holds on dry pavement, jack-knifes on a wet or snowy road.
+// 4. Braking hard in a bend: holds on dry pavement, jackknifes on a wet or snowy road.
 function brakeInBend(surface: number): { fold: number; jack: boolean } {
   const run = drive('semi', (t, v) => (t < 3 ? cruise(13, () => 0.25)(t, v) : [brakeTo0(v, 1), 0.25]), 9, surface, 13);
   return { fold: Math.max(...run.map((r) => Math.abs(r.rel))), jack: run.some((r) => r.jack) };
@@ -106,9 +106,9 @@ function brakeInBend(surface: number): { fold: number; jack: boolean } {
 {
   const dry = brakeInBend(0), wet = brakeInBend(WET), snow = brakeInBend(SNOW);
   check(dry.fold < 0.2 && !dry.jack, `dry: braking hard in a bend it holds its line (folds ${deg(dry.fold)})`);
-  check(wet.fold > 0.61, `wet: the trailer swings round on the cab, a jackknife (folds ${deg(wet.fold)})`);
+  check(wet.fold > 0.61, `wet: the trailer swings around on the cab, a jackknife (folds ${deg(wet.fold)})`);
   check(snow.fold > 0.52, `snow: so it does in the snow (folds ${deg(snow.fold)})`);
-  // Gently, it gets round.
+  // Gently, it makes it around.
   const gentle = drive('semi', (t, v) => (t < 3 ? cruise(10, () => 0.25)(t, v) : [brakeTo0(v, 0.35), 0.25]), 9, SNOW, 10);
   check(Math.max(...gentle.map((r) => Math.abs(r.rel))) < 0.5, 'braking gently on snow it stays in one piece');
 }

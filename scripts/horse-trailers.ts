@@ -1,7 +1,7 @@
 // Headless checks of horse country's dually and horse trailers (pack horseTrailers.ts, engine
 // systems/hitching.ts, trailers.ts, horseboxes.ts): the dually backs up to a standing two-horse
 // trailer and hitches on; the trailer follows and swings through a turn; backed carelessly it
-// jack-knifes and jams; the Hitch key leaves it standing. Your horse walks up the ramp and rides
+// jackknifes and jams; the Hitch key leaves it standing. Your horse walks up the ramp and rides
 // inside, a stranger's horse doesn't, the trailer fills; the horse comes back down to your whistle
 // wherever the trailer's been towed. The gooseneck couples over the rear axle.
 // `npx tsx scripts/horse-trailers.ts`
@@ -79,7 +79,7 @@ for (let t = 0; t < 12 * 30 && !jammed; t++) {
   jammed = !!truck.jackknifed;
 }
 const fold = Math.abs(wrapAngle(truck.trailer - truck.body.angle));
-check(jammed && fold >= trailerFold(truck.spec) - 0.03, `backed carelessly it jack-knifes (${(fold * 57.3).toFixed(0)}°)`);
+check(jammed && fold >= trailerFold(truck.spec) - 0.03, `backed carelessly it jackknifes (${(fold * 57.3).toFixed(0)}°)`);
 check(truck.hp < hp0, 'and dents the cab');
 // Pulled forward down the street (the whole folded rig turned back along it), it straightens out.
 truck.trailer = wrapAngle(truck.trailer - truck.body.angle);

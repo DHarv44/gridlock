@@ -41,7 +41,7 @@ function jackknife(w: World, v: Vehicle, bound: boolean, hit: boolean): void {
   v.jackknifed = true;
   v.hp = Math.max(1, v.hp - v.spec.hp * 0.02);
   const pl = v.seats[0] ? w.peds.get(v.seats[0])?.player : undefined;
-  if (pl) w.notify('info', 'Jack-knifed. Pull forward to straighten it out.', pl);
+  if (pl) w.notify('info', 'Jackknifed. Pull forward to straighten it out.', pl);
 }
 
 /** Pushes cars and people out of the trailer's box; a fast-swinging trailer knocks people down. */
