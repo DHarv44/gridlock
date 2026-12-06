@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 449, date: '2026-12-06', title: 'Farms you can walk into', items: [
+    'Every farm out in the country now looks like its own place: two-story houses, story-and-a-half houses with dormers and ranch houses, with different porches, colors, roofs and chimneys. Barns, silos, grain bins and machine sheds vary too.',
+    'You can walk into farmhouses, barns and machine sheds. Farmhouses have a bedroom, kitchen and living room; barns have stalls down a center aisle; sheds are workshops.',
+    'Farmhouse windows light up at night.',
+  ] },
   { id: 448, date: '2026-12-06', title: 'Fair shuffle on Snotify', items: [
     'Shuffling all your music now plays a song that\'s on two stations as often as any other, not twice as often.',
     'All songs now counts each song once.',

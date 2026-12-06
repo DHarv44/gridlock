@@ -28,29 +28,43 @@ The brief is in docs/ARTIST-3.md, "NEW, do this next". This page is the handoff:
     all vary.
   - `barn.ts`: gambrel or gable roof, four paints, a lean-to now and then, 0 to 2 cupolas with a
     vane, a barn quilt now and then.
-  - `farmYard.ts`: a concrete or blue silo, a grain bin, and a machine shed in six colors that
-    sometimes has bales.
-- `ruralView.ts` draws each farm's buildings as one mesh per look per farm.
+  - `farmYard.ts`: a concrete or blue silo, a grain bin, and a machine shed in six colors. The
+    shed's front is closed, with a sliding door in each bay and a walk door in the middle, to
+    match its walk-in.
+- `ruralView.ts` draws each farm's buildings as one mesh per look per farm. A building you can walk
+  into gets its own meshes, which hide with the walk-in cutaway (hideable.ts).
   - Dev flag `?ruralModels` draws the old Blender models instead (farmView.ts).
-  - cityMeshes.ts calls ruralView where it used to call farmView.
+  - cityMeshes.ts calls ruralView where it used to call farmView, and skips the boxes of any
+    building with a `gen`.
+
+## Farm buildings are city buildings
+The user chose (a), real city buildings (2026-12-06).
+- `FarmBuildingSpec` (packs/types.ts) gained `gen` (which generator draws it), `use` (its walk-in:
+  `home`, `workshop`, `stalls` or `none`), `kind` and `porch` (m of the footprint left outside the
+  walls). Bayhaven's are in universes/bayhaven/country.ts.
+- world/farms.ts makes a `Building` for each farm building, with its own `front`. city.ts appends
+  them after the lots' buildings, so the older indexes don't move. Farm buildings no longer go in
+  as `country` obstacles.
+- buildingUse.ts `plainLayout` takes `b.use` first. interiors.ts frames a building with a `front`
+  as if it were its lot's, and doesn't stack stories on a `gen` building.
+- New generic layout `stalls` (genericInteriors.ts): an aisle from the door to the back wall,
+  stalls down both sides, rails on their fronts, racks on the back wall. It uses the ranch barn's
+  look (plank floor, red boards, beams, hanging lamps; interiorKit.ts, interiors.ts,
+  roomCeiling.ts) and gets no exit sign (wallDetails.ts).
+- City 1337: 48 generated buildings, 29 walk-ins (10 homes, 10 barns, 9 sheds).
 
 ## Status
 Step 1 (farms):
-- [x] Generated look, with variety. Checked in the game on several farms (shots in the Artist 3
-  out folder, pr-rural-buildings).
-- [ ] Interiors and entering. Farm buildings are `country` obstacles on a farm lot, not entries in
-  `City.buildings`, so the interior system (world/interiors.ts, keyed by building index and
-  `lot.building`) can't reach them yet. Two ways to do it:
-  - (a) Give each farm building a `Building` entry of its own. This needs a lot or frame for it,
-    plus server collision. It's shared generation, so keep it deterministic.
-  - (b) Let an `Interior` take a footprint and a front instead of a lot, like the grounds rooms do
-    (`building: -1`), but furnished by genericInteriors.ts.
-  - (a) gives picking, the fade, the generated floors and the doors in one go. Decide with the
-    coordinator before starting.
-  - The layouts wanted: barn (stalls and a center aisle), farmhouse (`home`), machine shed and grain
-    bin (`workshop`).
-- [ ] Snow on the roofs: the `roof` material uses withSnow. Check it in the game in winter
+- [x] Generated look, with variety. Checked in the game on several farms.
+- [x] Walk-ins: farmhouse (home), barn (stalls), machine shed (workshop). Checked in the game: the
+  shell hides, the doorway lines up with the generated door, collision holds.
+- [x] Lit windows at night.
+- [ ] Snow on the roofs: the `roof` material uses withSnow. Not checked in the game in winter yet
   (`window.__forceTime` sets the hour, not the season).
+- Known: a wraparound porch reaches past the footprint onto the lawn (no collision there). The
+  porch hides with the house while you're inside.
+
+Shots are in the Artist 3 out folder, art/out/pr-rural-buildings (1-11).
 
 Still to convert:
 - the livestock auction's sale barn (`auction_barn`, `auction_barn_roof`), with the sale ring and
@@ -69,5 +83,7 @@ crushed cars, trailer homes, pens and chutes, the pen shed, troughs, signs, and 
 
 ## Checks
 - `npx tsc --noEmit -p .` is clean.
-- Perf guard: not run yet. On this machine it needs Chrome's throttling off; see
-  art/out/pr-prison-perimeter/NOTES.md outside the repo.
+- `npm run smoke 30`: avg 3.6 ms/tick, NaN 0.
+- Server perf guard: all within limits (save size 4294 KiB, limit 4300).
+- Client draw guard: all within limits (top 386 calls, chase 1058, first 983; 13.2 K objects,
+  limit 14.6 K). On this machine it needs Chrome's throttling off (the stock run times out).
