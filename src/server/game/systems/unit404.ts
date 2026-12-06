@@ -18,9 +18,11 @@ const STUCK = 1e6, AWAY = 45, BEG = 12, BEG_GAP = 20;
 
 const begged = new WeakMap<Ped, number>();
 
-/** Called with each player's street position as the population ticks: the unit turns up stuck near
- *  them if it isn't out (and its time's come round), and begs them if they come close. */
-export function keepUnit(w: World, x: number, y: number): void {
+/** Called with each player's street position as the population ticks: the unit turns up near them
+ *  if it isn't out (and its time's come round), and begs them if they come close. Stuck on its side
+ *  for someone who's yet to find it; for whoever already has (helped it up, or hurt it), on its
+ *  wheels, about its rounds: it doesn't fall straight back over for them. */
+export function keepUnit(w: World, x: number, y: number, pl?: Player): void {
   const u = unitOf(w);
   const p = u.id !== undefined ? w.peds.get(u.id) : undefined;
   if (p && !p.dead) {
@@ -40,7 +42,7 @@ export function keepUnit(w: World, x: number, y: number): void {
   if (!q) return;
   q.npcName = q.spec.rover!.awake!.unit.name;
   wake(q);
-  q.down = STUCK;
+  if (!pl?.robots?.unit) q.down = STUCK;
   u.id = q.id;
 }
 

@@ -8,7 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-05', title: 'Help a Swifty back up', items: [
     'Walk up to a Swifty robot that\'s been knocked over and press the action button to help it up, even with a weapon out or a car parked next to it.',
     'You step up to it, crouch, get hold of it and heave it back onto its wheels, and everyone nearby sees it. You can\'t move until it\'s done, and getting hit stops you.',
-    'Once it\'s up it thanks you in its own way and carries on with its delivery. Unit 404 remembers you as before.',
+    'Once it\'s up it thanks you in its own way and carries on with its delivery. Unit 404 remembers you as before, and once you\'ve found it, it no longer turns up stuck on its side again for you.',
   ] },
   { id: 377, date: '2026-12-05', title: 'Aiming on hills', items: [
     'Out on the hills of the western, a shot now flies in a straight line up or down the slope instead of rising and falling with the ground under it.',

@@ -4,7 +4,8 @@
 // off; none of the rest are awake on
 // day 0, about `perDay` a day more after; they take each player by their kill count (the unit by
 // what they did for it): friendly, wary, hostile (going for you on foot), fleeing; they stop to
-// huff; and wrecked, the unit's back elsewhere after its `respawn`.
+// huff; and wrecked, the unit's back elsewhere after its `respawn`: on its wheels for whoever's
+// already found it, stuck again only for someone who hasn't.
 // `npx tsx scripts/unit404.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -115,9 +116,22 @@ if (now) {
   const u = unitOf(w);
   check(now.dead && u.id === undefined && u.back - w.time > awake.unit.respawn - 5, `wrecked, it's gone for ${Math.round(u.back - w.time)} s`);
   u.back = w.time;
+  pl.robots = { wrecked: 1, robbed: 0, tipped: 0, unit: 'helped' }; // (you'd helped it up, before)
   tick(2);
   const again = robots().find((r) => r.id === unitOf(w).id);
   check(!!again && again !== now && again.npcName === awake.unit.name, `then it turns up again elsewhere (${again ? Math.round(Math.hypot(again.body.x - now.body.x, again.body.y - now.body.y)) + ' m off' : 'not yet'})`);
+  // Near someone who's already found it (helped it up), it's on its wheels; near someone who
+  // hasn't, stuck on its side again.
+  check(!!again && again.down <= 0 && pl.robots?.unit === 'helped', `for you, who helped it, it's back on its wheels (down ${again?.down.toFixed(1)})`);
+  if (again) {
+    damagePed(w, again, 999, me.id);
+    tick(1);
+    pl.robots = { wrecked: 0, robbed: 0, tipped: 0 };
+    unitOf(w).back = w.time;
+    tick(2);
+    const fresh = robots().find((r) => r.id === unitOf(w).id);
+    check(!!fresh && fresh.down > 1000, `for someone who's yet to find it, it's stuck on its side (down ${fresh?.down.toFixed(0)})`);
+  }
 } else check(false, 'the unit out to wreck');
 
 console.log(failures ? `${failures} check(s) failed` : 'all unit checks passed');
