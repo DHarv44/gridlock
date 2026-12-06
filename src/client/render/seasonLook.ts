@@ -12,8 +12,12 @@ import * as THREE from 'three';
 import { UNIVERSE } from '../../shared/packs';
 
 /** How much snow is lying (0..1). */
-export const snowCover = { value: 0 };/** The lawns' tint: rgb a multiplier, w how far they've dried to winter straw. */
+export const snowCover = { value: 0 };
+/** The lawns' tint: rgb a multiplier, w how far they've dried to winter straw. */
 export const grassTint = { value: new THREE.Vector4(1, 1, 1, 0) };
+/** Flower beds and planters: x how much is in bloom (0 none .. 1), y how far the blooms have faded
+ *  (autumn), z how much green is up in the beds (0 bare soil in winter). */
+export const flowerSeason = { value: new THREE.Vector3(1, 0, 1) };
 /** Deciduous leaves: x how full the crown is (0 bare .. 1), y autumn's turn (0..1), z spring's
  *  freshness (0..1), w blossom (0..1). */
 export const leafSeason = { value: new THREE.Vector4(1, 0, 0, 0) };
@@ -53,6 +57,11 @@ export function updateSeason(dt: number, yearT: number, cold: number, snow: numb
     1 + k * (-0.1 * fresh - 0.15 * late),
     k * dry * 0.75,
   );
+  // Flowers: up in April, in bloom through the summer, fading from late September, gone by
+  // November; the beds' green leaves come a little before and go a little after.
+  const bloom = ss(y, 0.26, 0.34) * (1 - ss(y, 0.76, 0.86));
+  const leafy = ss(y, 0.2, 0.3) * (1 - ss(y, 0.84, 0.94));
+  flowerSeason.value.set(1 - k * (1 - bloom), k * ss(y, 0.66, 0.8), 1 - k * (1 - leafy));
 }
 
 /** GLSL: the uniforms, value noise, and the snow's color. */
@@ -89,12 +98,58 @@ export const SEASON_GLSL = /* glsl */ `
     float road = (1.0 - lawn) * (1.0 - smoothstep(0.26, 0.4, l));
     float s = snowAt(p, (1.0 - lawn) * 0.08 + road * 0.5) * (1.0 - 0.6 * road);
     return mix(c, SNOW, s);
+  }
+  uniform vec3 uFlowers;
+  // A flower's color as it fades: dull, browning.
+  vec3 wilted(vec3 c) {
+    float l = dot(c, vec3(0.3, 0.59, 0.11));
+    return mix(c, vec3(l * 0.9, l * 0.6, l * 0.32), uFlowers.y * 0.85);
+  }
+  // A painted flower bed (groundsPaint.ts marks its pixels with alpha 0.8: a): the flowers (bright
+  // on the dark soil) fade in autumn and are gone in winter, and the beds' leaves go too.
+  const vec3 BED_SOIL = vec3(0.069, 0.042, 0.023);
+  vec3 seasonBed(vec3 c, float a) {
+    float bed = 1.0 - smoothstep(0.04, 0.08, abs(a - 0.82));
+    if (bed <= 0.0) return c;
+    float green = smoothstep(0.02, 0.05, c.g - max(c.r, c.b));
+    // (Brighter than the soil, or redder: the deep reds are hardly brighter.)
+    float flower = max(smoothstep(0.07, 0.13, dot(c, vec3(0.3, 0.59, 0.11))), smoothstep(0.06, 0.16, c.r - c.g)) * (1.0 - green);
+    vec3 d = mix(c, wilted(c), flower);
+    d = mix(d, BED_SOIL, flower * (1.0 - uFlowers.x));
+    d = mix(d, BED_SOIL, green * (1.0 - uFlowers.z));
+    return mix(c, d, bed);
   }`;
 
 /** Puts the shared uniforms on a shader (in an onBeforeCompile). */
 export function seasonUniforms(sh: THREE.WebGLProgramParametersWithUniforms): void {
   sh.uniforms.uSnowCover = snowCover;
   sh.uniforms.uGrassTint = grassTint;
+  sh.uniforms.uFlowers = flowerSeason;
+}
+
+/** A planter's flowers (propBatches.ts): they come up out of the soil in spring (sunk below it
+ *  when not in bloom, each planter a little ahead of or behind the next), fade in autumn, and
+ *  take the snow like everything else. */
+export function withFlowers<M extends THREE.Material>(mat: M): M {
+  withSnow(mat);
+  const prev = mat.onBeforeCompile.bind(mat);
+  mat.onBeforeCompile = (sh, renderer) => {
+    prev(sh, renderer);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uFlowers;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        {
+          float lag = 0.0;
+          #ifdef USE_INSTANCING
+            lag = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453) * 0.3;
+          #endif
+          transformed.y -= 0.3 * (1.0 - smoothstep(lag, lag + 0.7, uFlowers.x));
+        }`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = wilted(diffuseColor.rgb);');
+  };
+  mat.customProgramCacheKey = () => 'flowers|snow';
+  return mat;
 }
 
 /** Snow on whatever of `mat` faces the sky: its own onBeforeCompile (if any) runs first. `start`:
