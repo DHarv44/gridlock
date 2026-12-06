@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 398, date: '2026-12-05', title: 'Standing in a doorway', items: [
+    'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
+  ] },
   { id: 397, date: '2026-12-05', title: 'Paramedics', items: [
     'When you go down you now have three minutes for someone to get you up, and an ambulance is called for you straight away. A paramedic who gets to you gets you back on your feet for the hospital fee.',
     'Don\'t want to wait? Hold the action button for three seconds to respawn. A ring fills while you hold it, and a tap does nothing.',
