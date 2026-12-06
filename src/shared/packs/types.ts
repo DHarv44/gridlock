@@ -935,6 +935,9 @@ export interface ServiceSpec {
   /** What the map legend calls every place with this verb (the first service that says; default
    *  the engine's generic name for the verb: "Guns", "Car dealer"). */
   mapLabel?: string;
+  /** Its own pin and legend row on the maps instead of its verb's (the state prison, apart from
+   *  the county jail), toggled on its own. */
+  icon?: MapIcon;
   zones: string[];
   count: number;
   sign: string;
@@ -1433,7 +1436,8 @@ export interface ReserveSiteSpec {
  *  middles lie inside `size` (m, west-east and north-south) around `at` (map fractions of the
  *  height, as district seeds), merged into one empty lot with paved roads all around it (Lot
  *  `reserve`; world/roadgen.ts). A service that later goes there takes it by its `id`. */
-export interface ReserveSpec { id: string; name: string; at: [number, number]; size: [number, number]; site?: ReserveSiteSpec }
+/** `icon`: its pin on the maps (named by the icon's label), with its own legend row; none: unmarked. */
+export interface ReserveSpec { id: string; name: string; at: [number, number]; size: [number, number]; site?: ReserveSiteSpec; icon?: MapIcon }
 
 /** A radio station: its folder under the universe's `<contentDir>/radio/`, the name players see,
  *  and `font`, the name's typeface (a CSS font family, bundled by client/audio/radioFonts.ts). */

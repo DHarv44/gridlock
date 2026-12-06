@@ -108,8 +108,10 @@ const PACKING: ReserveSiteSpec = {
 /** Plots kept for places still to come, out in the country (world/reserves.ts). */
 export const RESERVES: ReserveSpec[] = [
   { id: 'prison', name: 'State prison site', at: [1.37, 0.12], size: [360, 300] },
-  { id: 'livestock_auction', name: 'Livestock auction site', at: [1.24, 0.52], size: [160, 120], site: AUCTION },
-  { id: 'packing_plant', name: 'Packing plant site', at: [1.36, 0.52], size: [220, 150], site: PACKING },
+  { id: 'livestock_auction', name: 'Livestock auction site', at: [1.24, 0.52], size: [160, 120], site: AUCTION,
+    icon: { color: '#c9a05a', glyph: '♉', label: 'Livestock auction', group: 'work' } },
+  { id: 'packing_plant', name: 'Packing plant site', at: [1.36, 0.52], size: [220, 150], site: PACKING,
+    icon: { color: '#8fcbe0', glyph: '❄', label: 'Packing plant', group: 'work' } },
   { id: 'speedway', name: 'Speedway site', at: [1.245, 0.81], size: [960, 640] },
 ];
 

@@ -3,7 +3,7 @@
 // engine's generic name), a place's own icon from its MapIcon, the railway's from RailSpec.line.
 import { tractorIcon, yardIcon } from './impoundIcon';
 import { heavyImpound, impound } from '../../shared/world/impound';
-import { PROPERTIES, RINK, RULES, SERVICES, STORY, STUDIOS } from '../../shared/packs';
+import { PROPERTIES, RESERVES, RINK, RULES, SERVICES, STORY, STUDIOS } from '../../shared/packs';
 import { rinks } from '../../shared/world/rinks';
 import { worksIcon } from './worksMarks';
 import { studioColor, studioStations } from '../../shared/world/studios';
@@ -14,7 +14,7 @@ import { feederRoute } from '../../shared/world/busRoute';
 import { CARD_ICON } from './cardMarks';
 import { glyphCanvas } from './mapGlyphs';
 import { iconKey, STUDIO_GLYPH, studioKey } from './mapPlaces';
-import { AIRPORT_ICON, BLIP_KIND, PLACE_ICON, type PlacePin, premisesIcon, STATION_ICON, STATIONS, VERB_GROUP, verbLabel } from './placePins';
+import { AIRPORT_ICON, BLIP_KIND, PLACE_ICON, type PlacePin, premisesIcon, reservePins, STATION_ICON, STATIONS, VERB_GROUP, verbLabel } from './placePins';
 import { dot, house, phone } from './legendIcons';
 
 const FONT = 'Bahnschrift, "Segoe UI", sans-serif';
@@ -45,6 +45,10 @@ export function legendRows(map: CityMap, places: PlacePin[], cards: boolean): { 
   }
   for (const lot of city.lots) { const icon = premisesIcon(lot); if (icon) icons.set(icon.label, icon); }
   if (rinks(city).length) icons.set(RINK.icon.label, RINK.icon); // the parks' skating rinks (placePins.ts)
+  // Places with an icon of their own rather than their verb's (the state prison), and the kept
+  // plots' sites (the livestock auction, the packing plant): each its own row.
+  for (const s of city.services) { const icon = SERVICES[s.spec].icon; if (icon) icons.set(icon.label, icon); }
+  for (const lot of reservePins(city)) { const icon = RESERVES[lot.reserve!].icon!; icons.set(icon.label, icon); }
   count.set('property', plain);
   count.set('yours', 0); // the big map counts them as they come (BigMap.draw)
   const line = lineName(city), rail = city.railway;

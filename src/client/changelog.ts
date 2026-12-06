@@ -10,6 +10,10 @@ export const CHANGELOG: ChangeEntry[] = [
     'The seasons, the weather and the holiday months go by at that pace, and everyone in the game sees the same date.',
     'Rent, jail time and other things counted in days don\'t change. Games you already have keep 7-day months.',
   ] },
+  { id: 482, date: '2026-12-06', title: 'The state prison on the map', items: [
+    'Coldwater State Prison has its own pin and its own State prison row in the map legend, so you can tell it from the county jail and show or hide each one.',
+    'The livestock auction and the packing plant out in the country now have pins and legend rows under Work.',
+  ] },
   { id: 481, date: '2026-12-06', title: 'Racing at Saltmarsh', items: [
     'Start a race at the speedway\'s race office, in the base of the control tower. Pick the course, 3, 5 or 10 laps, and up to 8 cars. Everyone in the game hears about it and has a minute to come and enter.',
     'Race the car you drove in, or the speedway lends you one: a Brute on the oval, a Spyder on the Infield Course, an Arrow GT on the Grand Prix Course. Computer drivers fill out the field.',

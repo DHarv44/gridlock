@@ -10,6 +10,8 @@ import type { ServiceSpec } from '../../shared/packs/types';
 export const PRISONS: ServiceSpec[] = [
   { id: 'prison', name: 'Coldwater State Prison', verb: 'jail', zones: ['farmland'], count: 1, sign: '#4f5a66', signText: 'STATE PRISON',
     late: true, interior: 'prison', jobs: 18,
+    // Its own pin and legend row, apart from the county jail's.
+    icon: { color: '#d0683a', glyph: '▦', label: 'State prison', group: 'services' },
     jail: { minDays: 5, uniform: { top: 'Long sleeve', topColor: '#5c7fa3', bottom: 'Track pants', bottomColor: '#2c3e57', shoes: 'Sneakers', shoesColor: '#f2f2ee', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } },
     walled: {
       reserve: 'prison',
