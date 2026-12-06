@@ -49,6 +49,17 @@ export function snowUnder(x: number, y: number): number {
   return snowDepthIn(lying.snow.at(lying.map, x, y)) * 0.0254;
 }
 
+/** The surface code under (x, y) as physics reads it (shared/sim/snow.ts; 0 bare or indoors), and
+ *  whether it's a street (a snowmobile's skis spark on one bare: render/worldView.ts). */
+export function surfaceUnder(x: number, y: number): { code: number; street: boolean } {
+  if (!lying) return { code: 0, street: false };
+  const street = lying.map.onRoad(x, y);
+  if (!lying.snow.live) return { code: 0, street };
+  const i = Math.floor(x / CELL), j = Math.floor(y / CELL);
+  if (i >= 0 && j >= 0 && i < lying.cols && lying.roofed[j * lying.cols + i]) return { code: 0, street };
+  return { code: lying.snow.at(lying.map, x, y), street };
+}
+
 /** How deep the snow lies off the streets (m): what a plow's blade still finds to throw on a street
  *  it's packed (render/workParts.ts). */
 export const snowOffRoad = (): number => (lying?.snow.live ? lying.snow.ground * SNOW_STEP_IN * 0.0254 : 0);

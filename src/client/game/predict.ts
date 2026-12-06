@@ -217,6 +217,8 @@ export class Predictor {
     const beforeX = this.body.x, beforeY = this.body.y;
     const b = this.body;
     b.x = x; b.y = y; b.angle = angle; b.vx = vx; b.vy = vy; b.av = av; b.alt = alt; b.skid = skid ?? 0;
+    // A snowmobile's jump and the depth it last rode on (shared/sim/sled.ts).
+    b.vz = you.sk?.[0] ?? 0; b.bed = you.sk && you.sk[1] >= 0 ? you.sk[1] : undefined;
     this.trailer = trailer ?? angle;
     const [, , , , , , , , , rate, tvx, tvy] = you.body;
     this.trailerMotion = { rate: rate ?? 0, vx: tvx ?? 0, vy: tvy ?? 0, at: rate === undefined ? NaN : this.trailer };

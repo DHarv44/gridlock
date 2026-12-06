@@ -5,7 +5,8 @@ import { type CharLook, PEDS, RULES, VEHICLES, WEAPONS } from '../../shared/pack
 import { EK, FX, PF, PK, REVIVE_SLOT, VF } from '../../shared/protocol';
 import { reviveK, reviveTime } from './revivePose';
 import { medGear, ON_GURNEY } from './medGear';
-import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
+import { astride, flies, isJet, onRails, onSkis } from '../../shared/sim/kinds';
+import { grinding } from '../../shared/sim/sled';
 import { animateLegs } from './legs';
 import { poseThrown, thrownModel } from './thrownView';
 import { materialOf } from '../../shared/materials';
@@ -27,7 +28,7 @@ import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, typ
 import { dropTack, showTack } from './tackView';
 import { showCargoDoors } from './cargoDoors';
 import { animateWork, plowSpray } from './workParts';
-import { snowOffRoad, snowUnder } from './roadSnowMap';
+import { snowOffRoad, snowUnder, surfaceUnder } from './roadSnowMap';
 import { roll } from './wheelSpin';
 import { newRide, type Ride, rideOver } from './vehicleRide';
 import { decodeDamage } from './vehicleDamage';
@@ -687,6 +688,15 @@ export class WorldView {
         this.skids.grind(x, y, k);
         if (Math.random() < 0.4 + k * 0.6) { this.fx.rimSparks(bx + ox, by + oy, vx, vy, k); this.fx.rimSparks(bx - ox, by - oy, vx, vy, k); }
         if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 3, 1, 0, 1, 0.7, 0.35, 0.15 * k * night);
+      }
+    }
+    // A snowmobile on bare ground (shared/sim/sled.ts): its skis grind, sparking on a street.
+    if (onSkis(spec) && !wreck && above < 0.3) {
+      const vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy), under = surfaceUnder(rx, ry);
+      if (grinding(under.code, speed)) {
+        const k = Math.min(1, speed / 12);
+        this.skids.grind(x, y, k * 0.8);
+        if (under.street && Math.random() < k * 0.5) this.fx.rimSparks(x + c * spec.length * 0.25, y + s * spec.length * 0.25, vx, vy, k * 0.6);
       }
     }
     // Tire marks and smoke when sliding.
