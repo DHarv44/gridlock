@@ -35,7 +35,7 @@ check([12, 1, 2].every((m) => seasonOf(m) === 'winter') && seasonOf(4) === 'spri
 const t0 = dateOf(toJan).yearT, t1 = dateOf(toJan, 720).yearT, tEnd = dateOf(toJan + 12 * dpm - 1, 1439).yearT;
 check(t0 === 0 && t1 > 0 && t1 < 1 / (12 * dpm) && tEnd > 0.99 && tEnd < 1, `the year runs 0..1 smoothly (1 Jan noon ${t1.toFixed(4)}, 31 Dec late ${tEnd.toFixed(4)})`);
 check(formatGameDayTime(0, 19 * 60, toJan) === `Mon 1 Jan, 7:00 PM`, `the clock reads "${formatGameDayTime(0, 19 * 60, toJan)}"`);
-check(formatGameMonthTime(0, 19 * 60, toJan + 3) === `January, Mon 7:00 PM`, `the HUD's clock reads "${formatGameMonthTime(0, 19 * 60, toJan + 3)}", the month without its day`);
+check(formatGameMonthTime(19 * 60, toJan + 3) === `January, 7:00 PM`, `the HUD's clock reads "${formatGameMonthTime(19 * 60, toJan + 3)}", the month without its day`);
 
 // Daylight by the month, at the universe's latitude.
 const lat = UNIVERSE.sky.latitude, at = (m: number) => daylight((m - 0.5) / 12, lat);

@@ -1236,7 +1236,7 @@ export class Game {
     this.compass.update(facing, disp ?? { x: 0, y: 0 }, this.compassMarks);
     this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
     // (The HUD shows the month, never the day of it; the phone keeps the full date.)
-    this.updateHud(own, disp, formatGameMonthTime(this.gameDay, this.gameMinutes, this.calendarDay));
+    this.updateHud(own, disp, formatGameMonthTime(this.gameMinutes, this.calendarDay));
     this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
   }
 

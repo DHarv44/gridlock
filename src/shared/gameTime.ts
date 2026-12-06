@@ -16,9 +16,9 @@ export const weekday = (day: number) => ((day % WEEK) + WEEK) % WEEK;
 /** "Wed 9:30 AM"; with the calendar day (shared/calendar.ts), "Wed 12 Jan, 9:30 AM". */
 export const formatGameDayTime = (day: number, minutes: number, cday?: number) =>
   `${DAY_NAMES[weekday(day)].slice(0, 3)} ${cday === undefined ? '' : `${formatDate(dateOf(cday))}, `}${formatGameTime(minutes)}`;
-/** The HUD's clock: the month, never the day of it: "June, Wed 9:30 AM" ("Wed 9:30 AM" without the calendar day). */
-export const formatGameMonthTime = (day: number, minutes: number, cday?: number) =>
-  `${cday === undefined ? '' : `${calendarSpec().months[dateOf(cday).month - 1] ?? ''}, `}${DAY_NAMES[weekday(day)].slice(0, 3)} ${formatGameTime(minutes)}`;
+/** The HUD's clock: the month and the time, no weekday or day of the month: "December, 9:30 AM". */
+export const formatGameMonthTime = (minutes: number, cday?: number) =>
+  `${cday === undefined ? '' : `${calendarSpec().months[dateOf(cday).month - 1] ?? ''}, `}${formatGameTime(minutes)}`;
 
 export function formatGameTimeRange(start: number, end: number): string {
   return `${formatGameTime(start)}–${formatGameTime(end)}`;
