@@ -12,8 +12,10 @@ for snow depth, wet slip and the handbrake alike. Bayhaven only.
   ALLEY); slickness × [1, 0.7, 1.2, 1.35] by use; snow curve ×1.15 (≈1.15 at six inches fresh);
   wet 0.09 a step (was 0.04). `RoadSnow.use` travels in the `sn` wire as value | use << 6.
   `wetOf` masks now (trailerBody used it).
-- `src/shared/sim/physics.ts`: HANDBRAKE_FRICTION 0.65 → 0.52, HANDBRAKE_SPIN 1.7 → 1.5. Weather
-  already reaches it through snowSpec's grip and brake.
+- `src/shared/sim/physics.ts`: HANDBRAKE_SPIN 1.7 → 1.5, HANDBRAKE_SLEW 0.5 → 0.56 (a gentler,
+  longer handbrake turn). HANDBRAKE_FRICTION stays 0.65: AI drivers hold and emergency-stop on the
+  handbrake held straight, and softening that made an ambulance miss a spot in scripts/medics.ts.
+  Weather already reaches it through snowSpec's grip and brake.
 - `src/server/game/systems/roadUse.ts` (new): class (alley; lanes > 1 busy; trail or a zone of
   layout 'houses' quiet; else ordinary), then traffic counted around players (decaying, per meter,
   against the city's watched mean), with slack so it doesn't flip. Called once a second from

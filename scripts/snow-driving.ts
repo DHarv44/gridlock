@@ -90,15 +90,21 @@ const wetBy = [USE_BUSY, USE_ORDINARY, USE_QUIET, USE_ALLEY].map((u) => stopping
 const snowBy = [USE_BUSY, USE_ORDINARY, USE_QUIET, USE_ALLEY].map((u) => stopping(sedan, onUse(surface(3), u)));
 console.log(`     stopping from 20 m/s, soaked / 3 in: busy ${wetBy[0].toFixed(1)} / ${snowBy[0].toFixed(1)} m, ordinary ${wetBy[1].toFixed(1)} / ${snowBy[1].toFixed(1)}, quiet ${wetBy[2].toFixed(1)} / ${snowBy[2].toFixed(1)}, alley ${wetBy[3].toFixed(1)} / ${snowBy[3].toFixed(1)}`);
 check([wetBy, snowBy].every((a) => a[0] < a[1] && a[1] < a[2] && a[2] < a[3]), 'a busy road holds better in the rain and snow than a quiet street, an alley worst');
-// The handbrake: softer than it was, and it slides further on a wet road and further still in snow.
-const handbrakeSlide = (code: number) => {
+// The handbrake turn: swings round less violently than it did (the spin was 1.7× the turn rate),
+// and slides further on a wet road and further still in snow.
+const handbrakeTurn = (code: number) => {
   const b = moving(15);
-  for (let i = 0; i < 30 * 6 && Math.hypot(b.vx, b.vy) > 0.3; i++) stepVehicle(b, sedan, ctl({ handbrake: true }), DT, open, true, undefined, undefined, code);
-  return b.x;
+  let path = 0, spin = 0;
+  for (let i = 0; i < 30 * 6 && Math.hypot(b.vx, b.vy) > 0.3; i++) {
+    const x = b.x, y = b.y;
+    stepVehicle(b, sedan, ctl({ handbrake: true, steer: 1 }), DT, open, true, undefined, undefined, code);
+    path += Math.hypot(b.x - x, b.y - y); spin = Math.max(spin, Math.abs(b.av));
+  }
+  return { path, spin };
 };
-const [hDry, hWet, hSnow] = [0, surface(0, false, 3), surface(3)].map(handbrakeSlide);
-console.log(`     handbrake from 15 m/s, straight: ${hDry.toFixed(1)} m dry, ${hWet.toFixed(1)} wet, ${hSnow.toFixed(1)} in 3 in of snow`);
-check(hDry > 15 * 15 / (2 * sedan.brake * 0.65) && hWet > hDry * 1.1 && hSnow > hWet, 'the handbrake is softer, and slides further wet and further still in snow');
+const [hDry, hWet, hSnow] = [0, surface(0, false, 3), surface(3)].map(handbrakeTurn);
+console.log(`     handbrake turn from 15 m/s: slides ${hDry.path.toFixed(1)} m dry, ${hWet.path.toFixed(1)} wet, ${hSnow.path.toFixed(1)} in 3 in of snow; spins at most ${(hDry.spin / sedan.turnRate).toFixed(2)}x its turn rate`);
+check(hDry.spin < sedan.turnRate * 1.6 && hWet.path > hDry.path * 1.1 && hSnow.path > hWet.path, 'a handbrake turn is gentler, and slides further wet and further still in snow');
 const rec = recovery(sedan, surface(6));
 check(rec < 3, `a slide in six inches still comes back in line (${rec.toFixed(1)} s once the wheel's straight)`);
 

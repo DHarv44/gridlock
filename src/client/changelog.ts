@@ -8,7 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-06', title: 'Slippery when wet', items: [
     'Rain now makes the roads a little slippery, and you\'ll feel it: you take longer to stop and the back steps out sooner. It stays that way for a few hours after the rain stops, until the roads dry.',
     'Snowy streets are a notch more slippery than before. The slush tracks in the driving lanes still grip better than fresh snow.',
-    'The handbrake is a little softer everywhere, and it slides further on a wet road and further still in snow.',
+    'The handbrake is dialed back: a handbrake turn swings the car around less violently and slides a little longer, further on a wet road and further still in snow.',
     'Busy roads handle the weather better than quiet ones. Main roads and streets with plenty of traffic hold less snow and stay grippier in rain and snow. Residential streets and back alleys get the worst of it.',
   ] },
   { id: 447, date: '2026-12-06', title: 'North up from above', items: [
