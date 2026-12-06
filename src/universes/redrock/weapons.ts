@@ -36,7 +36,22 @@ const CARRY: Record<string, Pick<WeaponSpec, 'cells' | 'carry'>> = {
   gatling: { cells: [6, 3] },
 };
 
-const W = (w: WeaponSpec): WeaponSpec => { const parts = gunSlots(w.id); return { ...w, model: MODELS[w.id], ...CARRY[w.id], ...(parts ? { parts } : {}) }; };
+/** How each gun kicks and spreads (WeaponSpec.recoil, shared/sim/recoil.ts; radians): the climb and
+ *  the drift aside per shot, how fast it settles (rad/s), the cone aimed and standing still, the most
+ *  sustained fire adds to it, and how much wider on the run and from the hip. Black powder kicks
+ *  hard: a revolver jumps and comes back, a long gun shoves and groups tight, the Gatling walks. */
+const R = (kick: number, drift: number, recover: number, cone: number, bloom: number, move: number, hip: number) =>
+  ({ recoil: { kick, drift, recover, cone, bloom, move, hip } });
+const RECOIL: Record<string, Pick<WeaponSpec, 'recoil'>> = {
+  derringer: R(0.06, 0.008, 0.4, 0.008, 0.02, 2, 1.6),
+  revolver: R(0.075, 0.006, 0.4, 0.004, 0.015, 2.5, 2),
+  shotgun: R(0.1, 0.012, 0.35, 0.006, 0.01, 1.6, 1.3),
+  lever_rifle: R(0.05, 0.004, 0.3, 0.003, 0.012, 2.5, 2.5),
+  long_rifle: R(0.13, 0.008, 0.22, 0.001, 0.004, 4, 6),
+  gatling: R(0.006, 0.003, 0.07, 0.014, 0.035, 2, 1.3),
+};
+
+const W = (w: WeaponSpec): WeaponSpec => { const parts = gunSlots(w.id); return { ...w, model: MODELS[w.id], ...CARRY[w.id], ...RECOIL[w.id], ...(parts ? { parts } : {}) }; };
 
 export const WEAPONS: WeaponSpec[] = [
   W({ id: 'fists', name: 'Fists', kind: 'melee', slot: 0, damage: 9, rate: 2.5, range: 1.3, spread: 0.9, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'punch', stomp: 12, hold: 'fist', size: 0 }),
