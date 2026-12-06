@@ -13,8 +13,9 @@ interface Game { public: boolean; mode: string; slots: number; name: string; sin
 export class GameDirectory {
   private games = new Map<string, Game>();
 
-  /** A game starting. One reopened from its save (Continue) comes back private: nobody chose to
-   *  list it this time; its name comes back from the player's own list of their games. */
+  /** A game starting. One reopened from its save (Continue) comes back as its host last left it
+   *  (public unless they made it private: the player's own list of their games remembers, and its
+   *  name). */
   open(code: string, opts: { public: boolean; mode: string; slots: number; name: string }): void {
     if (!this.games.has(code)) this.games.set(code, { ...opts, since: Date.now(), members: [] });
   }
@@ -40,12 +41,15 @@ export class GameDirectory {
     if (was === m) this.tell(g); // someone else is host now
   }
 
-  /** The host's choice; anyone else's is ignored. */
+  /** The host's choice; anyone else's is ignored. Everyone in it is told. */
   setPublic(code: string, m: Member, pub: boolean): void {
     const g = this.games.get(code);
     if (!g || g.members[0] !== m || g.public === pub) return;
     g.public = pub;
     this.tell(g);
+    const text = pub ? `${m.name} made this game public: anyone can join it from Multiplayer.`
+      : `${m.name} made this game private: only the code or an invite link gets you in.`;
+    for (const x of g.members) x.send({ t: 'msg', kind: 'info', text });
   }
 
   /** Whether `m` hosts their game (the one there longest). */

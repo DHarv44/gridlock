@@ -115,7 +115,7 @@ function newCharacter(): void {
 
 if (guest) {
   front.hidden = true;
-  launch(deps, guest, isCode(hash) ? { room: hash } : { create: { mode: MODES[0]?.id ?? 'free', public: false, slots: RULES.maxPlayers } });
+  launch(deps, guest, isCode(hash) ? { room: hash } : { create: { mode: MODES[0]?.id ?? 'free', public: true, slots: RULES.maxPlayers } });
 } else {
   drawWho();
   drawNews();

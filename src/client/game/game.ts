@@ -83,7 +83,8 @@ import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { downedInReach, type Patient, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
-import { routeFx } from './fxRouter';
+import { drawShot, routeFx } from './fxRouter';
+import { ShotLag } from './shotLag';
 import { ThrowAim } from './throwAim';
 import { righting } from './righting';
 import { eyeDip, moves } from './moves';
@@ -225,6 +226,8 @@ export class Game {
   private crosshair: Crosshair;
   /** Hits landing and taken, the spread and the reload ring (game/combatFeel.ts); what you hold. */
   private feel: CombatFeel;
+  /** Others' shots, drawn when the world's drawn at the moment they fired (game/shotLag.ts). */
+  private shotLag = new ShotLag();
   private armed = { weapon: false, gun: false };
   private gas: GasStations;
   private interiors: Interiors;
@@ -725,7 +728,7 @@ export class Game {
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
         this.feel.pid = m.you.pid;
-        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.muzzle(pid, m.you.pid), this.feel);
+        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.muzzle(pid, m.you.pid), this.feel, (e) => this.shotLag.hold(m.st, e));
         this.fpWeapon.events(m.fx, m.you.pid);
         this.view.shots(m.fx);
         break;
@@ -993,7 +996,7 @@ export class Game {
     // At eye level on foot, the gun points where the view's middle is (game/freeAim.ts), before a kick moves it.
     this.freeAim.frame(this.stage.camera, eyes && own && up && !own.vid && !sat && this.seatView.inside
       ? { x: own.x, y: own.y, alt: own.alt, pid: own.pid, ox: up.x - own.x, oy: up.y - own.y, oh: upH - this.statics.groundAt(own.x, own.y), weapon: held?.[0] ?? -1,
-        steady: this.input.fp && this.input.scoped, cars: this.predict.obstacles } : null);
+        steady: this.input.fp && this.input.scoped, sight: this.input.aimingNow, cars: this.predict.obstacles } : null);
     // At eye level, a shot's kick, a blast's shake, a hit's flinch (render/eyeKick.ts); and how the
     // fight's going (game/combatFeel.ts): the crosshair up whenever a gun's out.
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);
@@ -1072,6 +1075,8 @@ export class Game {
     this.view.myAim = this.input.scoped;
     this.view.myFire = this.input.held('fire');
     this.view.sync(this.store, dt, own, this.tags(), lit, vr);
+    const me = this.you?.pid ?? 0;
+    this.shotLag.due(this.store.renderTime, (e) => drawShot(e, this.fx, (pid) => this.muzzle(pid, me)));
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
     this.fx.update(dt);

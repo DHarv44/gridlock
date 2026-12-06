@@ -2,8 +2,10 @@
 // points, how far the body turns into it and whether the other hand holds it too, at rest, firing
 // and through a melee blow. Everything is in the ped's aim frame (x the way it faces, y up, z to the
 // right, life size) before the body turns; pedMesh.ts carries it into the body and bends the arms.
+// Raised to fire, the grips are shared/sim/gunHold.ts's: the server fires from the muzzle there.
 import * as THREE from 'three';
 import type { WeaponSpec } from '../../shared/packs/types';
+import { HEAVY_HIP, HEAVY_UP, HEAVY_YAW, LAUNCHER, LAUNCHER_YAW, LONG_YAW, longGrip, PISTOL_HIP, PISTOL_HIP_TURN, PISTOL_SIGHT } from '../../shared/sim/gunHold';
 import { SHOULDER_R } from './armIk';
 
 /** Ways of holding: a handgun, a long gun to the shoulder, a heavy gun at the hip, a launcher on the
@@ -60,12 +62,6 @@ function aim(d: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
   return out.setFromRotationMatrix(basis.makeBasis(n, up, side));
 }
 
-/** A point turned about the vertical by `a` (as the body turns: + swings the front to the left). */
-function turned(p: THREE.Vector3, a: number, out: THREE.Vector3): THREE.Vector3 {
-  const c = Math.cos(a), s = Math.sin(a);
-  return out.set(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
-}
-
 /** Keyframes of a blow: [time 0..1, grip x y z, pointing x y z, body turn]. */
 type Key = readonly [number, number, number, number, number, number, number, number];
 const BLADE: Key[] = [
@@ -116,27 +112,26 @@ export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: nu
       // Carried at the low ready: both hands on it across the body, the muzzle down and to the
       // left, at nobody; aimed or fired, the butt in the shoulder and the body bladed into it.
       if (!firing) { out.yaw = -0.3; out.g.set(0.25, 1.2, 0.12); aim(dir(-0.45, -0.55), out.q); return out; }
-      out.yaw = -0.55;
-      const d = dir(0, 0, db);
-      turned(SHOULDER_R, out.yaw, out.g).add(da.set(0.07, -0.03, -0.12)).addScaledVector(d, -h.butt);
-      aim(d, out.q);
+      out.yaw = LONG_YAW;
+      out.g.set(...longGrip(h.butt));
+      aim(dir(0, 0), out.q);
       return out;
     }
     case 'pistol':
       // Aimed: up in both hands, in front of the face. Fired from the hip: the gun arm out straight
       // from its shoulder, the other hand left at the side.
-      if (sight) { out.g.set(0.5, 1.4, 0.08); out.yaw = -0.1; aim(dir(0, 0), out.q); return out; }
-      if (firing) { out.left = false; out.g.set(0.6, 1.42, 0.26); out.yaw = -0.05; aim(dir(0, 0.02), out.q); return out; }
+      if (sight) { out.g.set(...PISTOL_SIGHT); out.yaw = -0.1; aim(dir(0, 0), out.q); return out; }
+      if (firing) { out.left = false; out.g.set(...PISTOL_HIP); out.yaw = -0.05; aim(dir(0, PISTOL_HIP_TURN), out.q); return out; }
       // Carried: hanging in the gun hand at the side, muzzle down, the arm swinging as you walk.
       out.left = false;
       break;
     case 'hip':
       // A heavy gun at the hip, its muzzle well down while it's carried.
-      out.yaw = -0.6; out.g.set(0.26, 1.12, 0.14);
-      aim(dir(firing ? 0.02 : -0.4, 0), out.q);
+      out.yaw = HEAVY_YAW; out.g.set(...HEAVY_HIP);
+      aim(dir(firing ? HEAVY_UP : -0.4, 0), out.q);
       return out;
     case 'shoulder':
-      out.yaw = -0.3; out.g.set(0.1, 1.55, 0.27);
+      out.yaw = LAUNCHER_YAW; out.g.set(...LAUNCHER);
       aim(dir(firing ? 0 : h.tilt, 0), out.q);
       return out;
     case 'bat':

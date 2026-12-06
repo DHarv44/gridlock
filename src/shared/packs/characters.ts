@@ -150,5 +150,6 @@ export interface CharacterSave extends CharacterProgress {
 }
 
 /** A game a character has played in: its code, the name its host gave it, its mode, and when they
- *  first and last played in it (epoch ms). */
-export interface PlayedGame { code: string; name: string; mode: string; first: number; at: number }
+ *  first and last played in it (epoch ms). `private`: it was private when they were last in it, so
+ *  Continue reopens it private (otherwise it comes back public). */
+export interface PlayedGame { code: string; name: string; mode: string; first: number; at: number; private?: boolean }

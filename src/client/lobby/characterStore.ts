@@ -145,8 +145,9 @@ const GAMES_KEPT = 40;
  *  still finds their last game, CharacterLast.room). */
 export const gamesOf = (c: CharacterSave): PlayedGame[] => c.games ?? [];
 
-/** Notes a character's game: just joined, or more about it (its name and mode, from the server). */
-export function noteGame(id: string, code: string, about: Partial<Pick<PlayedGame, 'name' | 'mode'>> = {}): void {
+/** Notes a character's game: just joined, or more about it (its name, mode and whether it's private,
+ *  from the server). */
+export function noteGame(id: string, code: string, about: Partial<Pick<PlayedGame, 'name' | 'mode' | 'private'>> = {}): void {
   const list = loadAll();
   const c = list.find((x) => x.id === id);
   if (!c) return;
@@ -154,9 +155,10 @@ export function noteGame(id: string, code: string, about: Partial<Pick<PlayedGam
   store(list);
 }
 
-function played(c: CharacterSave, code: string, about: Partial<Pick<PlayedGame, 'name' | 'mode'>>): void {
+function played(c: CharacterSave, code: string, about: Partial<Pick<PlayedGame, 'name' | 'mode' | 'private'>>): void {
   const now = Date.now(), games = gamesOf(c);
   const was = games.find((g) => g.code === code);
   const g: PlayedGame = { code, name: about.name ?? was?.name ?? '', mode: about.mode ?? was?.mode ?? '', first: was?.first ?? now, at: now };
+  if (about.private ?? was?.private) g.private = true;
   c.games = [g, ...games.filter((x) => x.code !== code)].slice(0, GAMES_KEPT);
 }
