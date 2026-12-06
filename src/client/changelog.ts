@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 425, date: '2026-12-06', title: 'Engines, suspension and nitrous', items: [
+    'The tuning garage now does engines: Stage 1, 2 and 3, each pulling away quicker and going faster than the last.',
+    'Suspension: sport springs and a lowered setup corner and hold a slide better, but a lowered car sits low and struggles in snow. Trucks and SUVs can take a lift kit instead, riding high on bigger wheels: better in snow and off the road, worse in the corners.',
+    'Nitrous: hold the gallop button on the gas for a hard push while the bottle lasts. A bar shows what\'s left, and the garage refills it.',
+    'Each of your cars keeps its own parts and paint: tune one and your other car of the same model stays as it was.',
+  ] },
   { id: 424, date: '2026-12-06', title: 'Horses and trailers come to you', items: [
     'Horses kept in the stables come when you whistle, around a corner and on to you. You don\'t need a home to fetch them from.',
     'The Cars app on your phone now lists your horses too, so you can pick which one comes, along with your trucks and horse trailers, bikes and helicopter.',

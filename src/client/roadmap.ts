@@ -30,6 +30,7 @@ export const ROADMAP: RoadmapItem[] = [
     progress: [
       { change: 415, line: 'The body shops became tuning garages, starting with paint finishes from metallic to matte and chrome.' },
       { change: 420, line: 'Tires for the weather: all-season, performance, off-road, studded and snow chains.' },
+      { change: 425, line: 'Engines from Stage 1 to 3, sport or lowered suspension, lift kits, and nitrous.' },
     ] },
   { id: 'cars-that-take-off', group: 'Getting around', title: 'Cars that take off', state: 'Planned',
     summary: 'Hit a ramp, a curb or a bridge hump fast and your car leaves the ground.',

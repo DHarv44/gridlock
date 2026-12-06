@@ -4,7 +4,7 @@
 // after (sim/snow.ts snowSpec reads the tuned `traction`).
 import { CAR_PARTS } from '../packs';
 import type { CarMods, PartTune, VehicleSpec } from '../packs';
-import { fitted } from '../garage';
+import { fitted, nitroOf } from '../garage';
 
 const cache = new WeakMap<VehicleSpec, Map<string, VehicleSpec>>();
 
@@ -35,6 +35,24 @@ function apply(s: VehicleSpec, t: PartTune): void {
   s.brake *= t.brake ?? 1;
   s.mass *= t.mass ?? 1;
   if (t.turnIn) s.turnIn = Math.max(0, Math.min(0.75, (s.turnIn ?? 0.15) + t.turnIn));
+}
+
+/** On nitrous this step: a kit fitted, gas down, the gallop action held and something in the bottle. */
+export function nitroOn(spec: VehicleSpec, mods: CarMods | undefined, held: boolean, throttle: number): boolean {
+  return held && throttle > 0 && (mods?.nitro ?? 0) > 0 && !!nitroOf(spec, mods);
+}
+
+const boostCache = new WeakMap<VehicleSpec, VehicleSpec>();
+/** The spec it drives with this step: tuned, and boosted while it's on nitrous. */
+export function driveSpec(spec: VehicleSpec, mods: CarMods | undefined, held: boolean, throttle: number): VehicleSpec {
+  const tuned = tunedSpec(spec, mods);
+  if (!nitroOn(spec, mods, held, throttle)) return tuned;
+  let out = boostCache.get(tuned);
+  if (!out) {
+    const n = nitroOf(spec, mods)!;
+    boostCache.set(tuned, (out = { ...tuned, accel: tuned.accel * n.accel, maxSpeed: tuned.maxSpeed * n.maxSpeed }));
+  }
+  return out;
 }
 
 /** How loud its tires are on a bare road (chains clatter, studs buzz): 0 quiet. */

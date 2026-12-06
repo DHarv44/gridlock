@@ -40,7 +40,7 @@ export const ACTIONS: ActionDef[] = [
   A('steerRight', 'Steer right', 'held', 'car', 'Car', ['KeyD', 'ArrowRight']),
   A('handbrake', 'Handbrake', 'held', 'car', 'Car', ['Space']),
   A('horn', 'Horn / siren / music', 'edge', 'car', 'Car', ['KeyH']),
-  A('gallop', 'Gallop (on horseback)', 'held', 'car', 'Car', ['ShiftLeft']),
+  A('gallop', 'Gallop (on horseback) / nitrous', 'held', 'car', 'Car', ['ShiftLeft']),
   A('hitch', 'Hitch / unhitch trailer or wagon (stopped)', 'edge', 'car', 'Car', ['KeyG']),
   A('heliForward', 'Fly forward', 'held', 'air', 'Helicopter', ['KeyW', 'ArrowUp']),
   A('heliBack', 'Fly back', 'held', 'air', 'Helicopter', ['KeyS', 'ArrowDown']),
