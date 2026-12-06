@@ -23,6 +23,8 @@ type Obb = import('../src/shared/sim/dynamic').Obb;
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
+/** A city with nothing of the sort to try (a universe without it, like Redrock's): skipped, not failed. */
+const none = (what: string) => console.log(`skip ${what}: none in this city`);
 
 const room = new Room('PARKOUR', RULES.citySeed);
 room.stop();
@@ -78,7 +80,7 @@ if (wall) {
   before(wall.rect, 3);
   const r = go(1, 0, 1.6, 12, true);
   check(KIND[r.kind] === 'vault' && r.x > wall.rect.x1 && r.top > wall.h, `a ${wall.h} m ${wall.kind}: ${KIND[r.kind]} over it (cleared ${r.top.toFixed(2)} m, landed ${(r.x - wall.rect.x1).toFixed(2)} m past)`);
-} else check(false, 'a waist-high wall to vault');
+} else none('a waist-high wall to vault');
 
 // Climb over: a chest-high fence, too high to vault, thin.
 const fence = w.city.obstacles.find((o) => !o.obb && o.h > VAULT && o.h <= CLIMB && o.rect.x1 - o.rect.x0 < 0.8 && o.rect.y1 - o.rect.y0 > 1.5 && before(o.rect, 0.2) && !w.statics.resolveCircle({ x: o.rect.x1 + 0.9, y: (o.rect.y0 + o.rect.y1) / 2 }, 0.36, 0, true));
@@ -86,7 +88,7 @@ if (fence) {
   before(fence.rect, 0.2);
   const r = go(1, 0, 3, 2);
   check(KIND[r.kind] === 'climb' && r.x > fence.rect.x1 && r.alt === 0, `a ${fence.h} m ${fence.kind}: ${KIND[r.kind]} over it, down the far side (top ${r.top.toFixed(2)})`);
-} else check(false, 'a chest-high fence to climb');
+} else none('a chest-high fence to climb');
 
 // Climb onto: a crate (a perch), then drop off it.
 const crate = w.city.obstacles.find((o) => !o.obb && o.h > VAULT && o.h <= CLIMB && o.rect.x1 - o.rect.x0 >= 1 && o.rect.y1 - o.rect.y0 >= 1 && before(o.rect, 0.2));
@@ -98,7 +100,7 @@ if (crate) {
   check(walk.alt === crate.h && walk.x < crate.rect.x1, 'up there, walking to its edge doesn\'t step off it');
   const drop = go(1, 0, 2, 2);
   check(KIND[drop.kind] === 'drop' && drop.alt === 0 && drop.x > crate.rect.x1, `jump at its edge: ${KIND[drop.kind]} down off it`);
-} else check(false, 'a crate to climb onto');
+} else none('a crate to climb onto');
 
 // Too high: a tall fence or a container, a jump and you're still this side.
 const tall = w.city.obstacles.find((o) => !o.obb && o.h > CLIMB && o.h < 4 && o.rect.y1 - o.rect.y0 > 1.5 && before(o.rect, 0.2));
@@ -106,7 +108,7 @@ if (tall) {
   before(tall.rect, 0.2);
   const r = go(1, 0, 1.5, 2);
   check(KIND[r.kind] === 'jump' && r.x < tall.rect.x0 && r.alt === 0, `a ${tall.h} m ${tall.kind}: too high, only a jump (${KIND[r.kind]}), still this side`);
-} else check(false, 'something too high to climb');
+} else none('something too high to climb');
 
 /** A road with 20 m clear to the east (no walls, water or cars): stands you at its west end. */
 function openRun(): boolean {
