@@ -78,7 +78,9 @@ export function generateCity(seed: number): City {
   for (const g of places.grounds) lotBuilder.keepClear(g.lot, g.rect);
   const farms = layoutFarms(lo.lots, lo.obstacles, (lot, r) => lotBuilder.keepClear(lot, r));
   lotBuilder.plantTrees();
-  const buildings = lo.lots.filter((l) => l.building).map((l) => l.building!);
+  // A walled site's building (world/walledSite.ts) last, so adding one moved no other's index.
+  const walledLots = new Set(lo.walled.map((s) => s.lot));
+  const buildings = [...lo.lots.filter((l) => l.building && !walledLots.has(l.id)), ...lo.lots.filter((l) => l.building && walledLots.has(l.id))].map((l) => l.building!);
   const serviceLots = new Set(places.services.map((p) => p.lot));
   // Parking stalls on lots turned into services/pads are dropped.
   const removedLots = new Set<number>();
@@ -100,12 +102,7 @@ export function generateCity(seed: number): City {
     const outward = dx * a.fx + dy * a.fy;
     return outward >= 0 && outward < 12 && Math.abs(dx * a.fy - dy * a.fx) < DRIVE_WIDTH / 2 + 4;
   }));
-  const lotSpots = lo.parking.filter((p) => p.lot === undefined || (!serviceLots.has(p.lot) && !removedLots.has(p.lot)));
-  // A walled site's parking lot (world/walledSite.ts) after the curbs, so adding one moved no other
-  // spot's index (saved vehicles keep them).
-  const walledBlocks = new Set(lo.walled.map((s) => lo.lots[s.lot].block));
-  const late = (p: (typeof lotSpots)[number]) => p.lot !== undefined && walledBlocks.has(lo.lots[p.lot].block);
-  const parking = [...lotSpots.filter((p) => !late(p)), ...curbs, ...lotSpots.filter(late)];
+  const parking = [...lo.parking.filter((p) => p.lot === undefined || (!serviceLots.has(p.lot) && !removedLots.has(p.lot))), ...curbs];
   // A landlocked map ends in cliffs all round: solid rock over the margin.
   if (WORLD.edge === 'cliffs') {
     const W = MAP_W, H = MAP_H, a = LAND0, bx = LAND_X1, by = LAND_Y1, rock = '#8a6a4f', h = 26;
@@ -140,6 +137,12 @@ export function generateCity(seed: number): City {
   // Homeless camps under the L (world/camps.ts): lots of their own, after every block's.
   const camps = placeCamps(city, (x, y) => map.zoneAt(x, y), (x, y) => map.blockAt(x, y), (x, y) => map.isWater(x, y));
   if (camps.length) city.camps = camps;
+  // A walled site's other lots, its parking stalls and what collides (world/walledSite.ts): after
+  // everything else's, camps' too, so adding one moved no other lot's or spot's index (camps are
+  // laid out by lot id; saves keep indexes). Its lot's driveway takes no curb spot.
+  const stalls = lo.parking.length;
+  lotBuilder.runLater();
+  city.parking.push(...lo.parking.slice(stalls));
   // The ground's height in open country (world/terrain.ts), when the universe has hills: nothing
   // left standing on a cliff face or in a river.
   const terrain = buildTerrain(city, map);

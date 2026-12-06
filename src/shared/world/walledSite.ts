@@ -21,7 +21,7 @@ import { MAP_H, MAP_W } from './worldSpec';
 /** What of the lot builder (world/lotgen.ts) a walled site's block needs. */
 interface Builder {
   addLot(block: Block, rect: Rect, use: Lot['use'], front: Dir | -1): Lot;
-  /** Runs `fn` once every block is filled. */
+  /** Runs `fn` once the whole town's laid out (world/city.ts). */
   later(fn: () => void): void;
   readonly out: { obstacles: Obstacle[]; buildings: Building[] };
 }
@@ -35,27 +35,25 @@ export function walledBlock(b: Builder, block: Block, area: Rect, reserve: numbe
   const front = frontToward(area, MAP_W / 2, MAP_H / 2);
   const out = layoutWalled(area, front, spec);
   if (!out) return false;
-  const open = (r: Rect) => {
-    const o = b.addLot(block, r, 'reserve', -1);
-    o.reserve = reserve;
-    o.name = SERVICES[si].name;
-  };
-  // One piece of open ground where the plot's one lot was when it was only kept; the rest (the
-  // building's lot last of all), its building and what collides after every other block's. So no
-  // other lot's, building's or interior's index moves (parks and trees are laid out by lot id, and
-  // the buildings are the lots' in order; saves keep indexes).
-  open(out.open[0]);
+  // The building's lot where the plot's one lot was when it was only kept (the service takes it:
+  // world/placegen.ts; nothing else does). Its other lots, their parking and what collides come once
+  // the whole town's laid out, camps and all (world/city.ts runs `later`); its building goes last in
+  // the city's (city.ts). So no other lot's, building's, interior's or parking spot's index moves:
+  // camps and parks are laid out by lot id, and saves keep indexes.
+  const lot = b.addLot(block, out.buildingLot, 'building', front);
+  lot.campus = si;
+  const building: Building = { rect: out.building, h: spec.building.size[2], wall: spec.building.wall, roof: spec.building.roof, kind: 'block', windows: 0, lot: lot.id };
+  lot.building = building;
+  b.out.buildings.push(building);
+  sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces, buildings: out.buildings });
   b.later(() => {
-    for (const r of out.open.slice(1)) open(r);
+    for (const r of out.open) {
+      const o = b.addLot(block, r, 'reserve', -1);
+      o.reserve = reserve;
+      o.name = SERVICES[si].name;
+    }
     if (out.parking) b.addLot(block, out.parking, 'parking', front);
-    const lot = b.addLot(block, out.buildingLot, 'building', front);
-    // (The service takes it, world/placegen.ts; nothing else does.)
-    lot.campus = si;
-    const building: Building = { rect: out.building, h: spec.building.size[2], wall: spec.building.wall, roof: spec.building.roof, kind: 'block', windows: 0, lot: lot.id };
-    lot.building = building;
-    b.out.buildings.push(building);
     b.out.obstacles.push(...out.obstacles);
-    sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces, buildings: out.buildings });
   });
   return true;
 }
