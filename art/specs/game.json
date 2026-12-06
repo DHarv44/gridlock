@@ -941,6 +941,28 @@
    "siren": false,
    "openTop": true,
    "armored": false
+  },
+  "plow": {
+   "name": "Snow Plow",
+   "length": 9.4,
+   "width": 2.55,
+   "height": 3.4,
+   "movement": "wheels",
+   "paint": "#d9661b",
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
+  "sweeper": {
+   "name": "Street Sweeper",
+   "length": 6.3,
+   "width": 2.45,
+   "height": 3,
+   "movement": "wheels",
+   "paint": "#f2f2ee",
+   "siren": false,
+   "openTop": false,
+   "armored": false
   }
  },
  "weapons": {
