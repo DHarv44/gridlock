@@ -920,7 +920,11 @@ export interface ServiceSpec {
   saddlery?: { tack: string[]; goods: string[] };
   atm?: boolean;              // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
-  shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
+  /** No interior of its own yet: the plain building on its lot keeps a walk-in ground floor of this
+   *  generic kind, in the slot it had before the place took the lot (world/buildingUse.ts), so the
+   *  interiors after it keep their indexes in old saves. */
+  plainInside?: 'home' | 'flats' | 'office' | 'workshop';
+  shelves?: ShelfGoods;        // what its shelves hold (default: the layout's)
   robbery?: RobberySpec;        // the counter can be held up
   /** Fills a run of whole blocks (the streets between them closed): `blocks` in a row, or one
    *  fewer where that many don't fit (world/campus.ts). `fleet`: a van lot this wide (m) beside
