@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 56;
+export const PROTOCOL_VERSION = 57;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -180,7 +180,10 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  (m over the ground) when it was aimed up or down (free aim at eye level), else level.
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11 } as const;
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12 } as const;
+/** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy]: a jump, climb,
+ *  vault, hood slide or drop off something setting out (shared/sim/parkour.ts; server
+ *  systems/parkour.ts; client game/moves.ts). [12, ped, 0]: it ended early (a knock). */
 /** Rain: [10, x, y, bills, landing height (cm), from x, from y]: a bundle of bills thrown from
  *  (from x, from y) at a dancer at (x, y), fluttering down to the stage under her. */
 /** Lift: [11, helper ped, robot ped, how long (ms)]: someone heaving a knocked-over robot back onto its
@@ -227,6 +230,9 @@ export interface YouState {
   respawn: number;         // seconds until respawn while dead/busted
   down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up
   rv?: [number, number];   // getting someone up: their player id, how far along 0..1 (hundredths)
+  /** A jump, climb, vault, slide or drop under way (FX.Move's numbers after the ped): your client
+   *  predicts it from there (game/predict.ts). */
+  mv?: number[];
   rs: number[];            // respect per gang (GANGS order)
   mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
   mk?: number;             // what it is (shared/marks.ts MarkKind); absent: Go

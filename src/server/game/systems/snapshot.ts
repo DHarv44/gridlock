@@ -27,6 +27,7 @@ import { orderComing } from './roverOrders';
 import { roverOpen } from './rovers';
 import { isAwake } from './roverMinds';
 import { SIGHT } from './sightLines';
+import { moveWire } from './parkour';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -217,7 +218,7 @@ function sameRow(a: number[], b: number[]): boolean {
 
 /** Events keyed by entity id are sent to everyone; the client ignores ids it doesn't know. (The
  *  rest carry a position first, which picks who's near enough to get them.) */
-const ID_EVENTS = new Set<number>([FX.Swing, FX.Horn, FX.Throw, FX.Hit, FX.Stomp, FX.Lift]);
+const ID_EVENTS = new Set<number>([FX.Swing, FX.Horn, FX.Throw, FX.Hit, FX.Stomp, FX.Lift, FX.Move]);
 
 function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const v = p?.vehicle ? w.vehicles.get(p.vehicle) : undefined;
@@ -236,6 +237,8 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     // Down, and getting someone up (systems/revive.ts).
     ...(pl.down ? { down: Math.ceil(pl.down) } : {}),
     ...(pl.reviving ? { rv: [pl.reviving.pl, Math.min(1, Math.round(pl.reviving.t / RULES.revive.hold * 100) / 100)] as [number, number] } : {}),
+    // A jump, climb, vault or slide under way (systems/parkour.ts), exact for your prediction.
+    ...(p?.move && !v ? { mv: moveWire(p.move, true) } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
