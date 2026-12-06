@@ -30,9 +30,9 @@ when the user says.
 | Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
 | Worker B | fixes/monthly-weather (weather odds by month, longer tapering blizzards) |
 | Worker C | feature/roadmap-details (list plus details pane with shipped progress) |
-| Worker D | feature/bail (bail yourself or another player; charge sheet in game time) |
+| Worker D | feature/check-out-early (end a jailed character: fade and card) |
 | Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
-| Artist | fixes/winter-trees (bare branching trees, snow on boughs; buildingFinish smoothstep) |
+| Artist | feature/snow-plow-art (plow, sweeper, utilities depot) |
 | Artist 2 | the snowmobile model |
 | Integrator | merges; roadmap content once feature/roadmap-details lands |
 
@@ -42,9 +42,8 @@ when the user says.
 3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
 5. feature/snow-plows: utilities depot, 8 plows, main roads first (Worker B)
-6. feature/check-out-early: end a jailed character, fade and card (Worker D)
 7. feature/garage-base, then -tires, -performance, -looks-armor (Worker E)
-8. Plow, sweeper and depot art, then December lights, then the deep-snow look (Artist)
+8. December lights, then the deep-snow look (Artist)
 9. Garage parts, east-country models, rink pieces (Artist 2)
 10. feature/prison, after east-country (Worker D)
 11. feature/snowmobiles (Worker C)
@@ -52,6 +51,9 @@ when the user says.
 13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
 14. feature/ice-rink (Worker C)
 15. Redrock's doctor too slow (Worker D)
+16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
+17. Snowmen in yards in the snowy months, like the December lights (Artist)
+18. feature/snowballs: players make and throw snowballs (whoever frees first)
 
 ## Sprint 3 (started 2026-12-04)
 
