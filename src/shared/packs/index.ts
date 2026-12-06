@@ -22,7 +22,7 @@ export { PART_SLOTS } from './partTypes';
 export { CHATTER, type Chatter, type Mood } from './chatter';
 
 /** The installed universe's id, name and blurb (saves and characters are tagged with the id), the
- *  ambience that follows what's round you (client audio/ambience.ts) and its night sky (render/starMap.ts). */
+ *  ambience that follows what's around you (client audio/ambience.ts) and its night sky (render/starMap.ts). */
 const DEFAULT_SKY: SkySpec = { latitude: 40, stars: 4.5 };
 export const UNIVERSE: { id: string; name: string; blurb: string; contentDir: string; ambience?: AmbienceSpec; sky: SkySpec } = { id: '', name: '', blurb: '', contentDir: '', sky: DEFAULT_SKY };
 

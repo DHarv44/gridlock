@@ -117,7 +117,7 @@ export class StarMap {
     const u = this.uniforms;
     u.uStrength.value = strength; u.uLimit.value = this.limit; u.uPx.value = px; u.uTime.value = now % 1000;
     this.points.position.copy(camera.position);
-    // Local sidereal time: the sun's right ascension (creeping round the sky a little each day) and
+    // Local sidereal time: the sun's right ascension (creeping around the sky a little each day) and
     // the hour angle the clock gives it; turns the celestial sphere into the city's sky.
     const sunRa = SUN_RA0 + (day + hour / 24) * 24 / 365.2422, lst = ((sunRa + hour - 12) / 24) * 2 * Math.PI;
     const lat = UNIVERSE.sky.latitude;
