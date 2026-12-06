@@ -121,6 +121,7 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - The choice is saved with the game. Season, weather, snow, December lights and holidays all follow it from the first minute (e.g. pick January and the snow is already lying).
     - Existing saves keep their dates.
     - Owner: whoever frees first. Small. Bayhaven only.
+42. First-person driving camera (the user, 2026-12-06: "the camera is inside the drivers head"; for whoever has finished). The eye goes at real eye height just ahead of the face; your own head and anything clipping isn't drawn for you; every seat and vehicle class is checked; the #446 arm still looks right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.
 
 ## Sprint 3 (started 2026-12-04)
 
