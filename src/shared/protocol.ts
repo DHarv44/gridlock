@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 59;
+export const PROTOCOL_VERSION = 60;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -348,8 +348,9 @@ export type S2C =
   /** The game's server settings: on joining, and whenever the host changes them. */
   | { t: 'settings'; settings: RoomSettings }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. gd: the
-   *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). */
-  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
+   *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). sn:
+   *  the snow on the streets when it's changed (shared/sim/snow.ts RoadSnow.wire). */
+  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; sn?: number[]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
   | { t: 'players'; list: PlayerInfo[] }
   | { t: 'owners'; list: [number, string | null][] }
   | { t: 'profile'; p: Profile }

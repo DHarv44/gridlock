@@ -57,6 +57,10 @@ export function dateOf(cday: number, minutes = 0, spec = calendarSpec()): Calend
   return { month, day, year: spec.start.year + Math.floor(months / 12), season: seasonOf(month, spec), yearT: (month - 1 + (day - 1 + into) / dpm) / 12 };
 }
 
+/** How cold it is `yearT` through the year: 0 at midsummer to 1 at midwinter, smoothly (coldest
+ *  mid-January, a few weeks after the shortest day). */
+export const coldOf = (yearT: number): number => 0.5 + 0.5 * Math.cos(2 * Math.PI * (yearT - 15 / 365));
+
 /** The calendar day with the month set to `month` (1-12), the day of the month kept: the shift to
  *  add to get there going forward (0 if it's that month already). */
 export function shiftToMonth(cday: number, month: number, spec = calendarSpec()): number {

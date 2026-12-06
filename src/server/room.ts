@@ -37,6 +37,7 @@ import { updateCargoDoors } from './game/systems/cargoDoors';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
+import { tickRoadSnow } from './game/systems/roadSnow';
 import { coverOp, devWreck, loadCover, tickInsurance } from './game/systems/insurance';
 import { cancelOrder, orderRover } from './game/systems/roverOrders';
 import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelivery';
@@ -928,6 +929,7 @@ export class Room {
     mark?.('NPC AI');
     g.run('Towing', () => updateTowing(w, DT));
     g.run('Weather', () => tickWeather(w, DT));
+    g.run('Road snow', () => tickRoadSnow(w));
     if (Math.floor(w.time) !== Math.floor(w.time - DT)) { g.run('Insurance', () => tickInsurance(w)); g.run('Jail time', () => this.serveTime()); }
     mark?.('Towing');
     w.traceStep?.('room', 'Pedestrian movement');

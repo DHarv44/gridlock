@@ -719,6 +719,7 @@ export class Game {
         this.calendarDay = m.cd ?? this.gameDay;
         syncMarket(this.map.city, this.statics, m.gd, m.gt);
         this.weather.set(m.wx);
+        if (m.sn) this.predict.snow.read(m.sn);
         // In the game, or back from the hospital: the camera comes down onto you.
         if (this.you?.pid !== m.you.pid) this.cam.arrive();
         this.you = m.you;

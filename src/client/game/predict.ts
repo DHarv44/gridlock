@@ -3,6 +3,7 @@ import { PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
+import { RoadSnow } from '../../shared/sim/snow';
 import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
 import { flies, floats } from '../../shared/sim/kinds';
 import { type Move, moveFromWire, planPress, stepMove } from '../../shared/sim/parkour';
@@ -64,8 +65,13 @@ export class Predictor {
   private move: Move | null = null;
   private held = false;
 
+  /** The snow on the streets, as the server last sent it (snapshot `sn`): your car slides on it
+   *  just as the server's does. The renderer reads it too. */
+  readonly snow: RoadSnow;
+
   constructor(private world: StaticWorld, private map: CityMap) {
     this.onRoad = (x, y) => map.onRoad(x, y);
+    this.snow = new RoadSnow(map.city.segs.length);
   }
 
   private step(inp: InputMsg): void {
@@ -84,7 +90,7 @@ export class Predictor {
     const b = this.body;
     if (this.mode === Mode.Driver && this.vtype >= 0) {
       const spec = VEHICLES[this.vtype];
-      stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear);
+      stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear, this.snow.at(this.map, b.x, b.y));
       // Other vehicles: the same bump the server gives you (shared/sim/dynamic.ts), against a
       // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).
       for (const o of this.obstacles) {

@@ -13,6 +13,7 @@ import type { World } from '../world';
 import { addHeat, clearHeat } from './wanted';
 import { fixPart } from './mechanic';
 import { setWeather } from './weather';
+import { setSnow } from './roadSnow';
 import { calendarSpec, dateOf, formatDate, shiftToMonth } from '../../../shared/calendar';
 import { WEATHER_KINDS } from '../../../shared/world/weather';
 import { forceStalk } from './stalker';
@@ -109,6 +110,11 @@ const COMMANDS: Record<string, Cheat> = {
   } },
   weather: { args: `<${WEATHER_KINDS.join(' | ')}>`, about: 'Change the weather.', words: () => [...WEATHER_KINDS], run: (w, _pl, _me, [k]) =>
     setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : `Usage: weather <${WEATHER_KINDS.join(' | ')}>` },
+  snow: { args: '<inches>', about: 'Lay snow on every street (up to 6 inches), and three times as much off them; 0 clears it.', run: (w, _pl, _me, [n]) => {
+    const inches = Number(n);
+    if (!(inches >= 0)) return 'Usage: snow <inches>, e.g. snow 6 or snow 0';
+    return `${setSnow(w, inches)} inches on the streets.`;
+  } },
   stalk: { args: '', about: 'Something loose in the city goes for someone you can see.', run: (w, _pl, me) =>
     forceStalk(w, w.pedPos(me)) ? 'Watch the street.' : 'Nobody in sight it would go for.' },
   tip: { args: '', about: 'The nearest sidewalk robot, on its side in front of you (for a while).', run: (w, _pl, me) => {
