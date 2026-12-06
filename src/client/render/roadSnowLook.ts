@@ -98,7 +98,7 @@ export const ROAD_SNOW_GLSL = /* glsl */ `
       loose = mix(loose, mix(RS_SLUSH, c * 0.5, 0.2) * (0.85 + 0.3 * snNoise(p * 1.9)), core * busy * fresh * 0.75);
       // Plowed: a pale packed skin, the blade's streaks along it.
       float streak = snNoise(vec2(r.along * 0.06, r.across * 4.0));
-      vec3 skin = mix(c, SNOW * vec3(0.8, 0.82, 0.86) * (0.9 + 0.14 * streak), 0.8);
+      vec3 skin = mix(c, SNOW * vec3(0.66, 0.68, 0.72) * (0.88 + 0.16 * streak), 0.78);
       col = mix(col, mix(loose, skin, r.packed), r.on);
       lying = mix(lying, max(fresh, r.packed * 0.8), r.on);
     }
@@ -109,7 +109,7 @@ export const ROAD_SNOW_GLSL = /* glsl */ `
     if (r.berm > 0.005) {
       float b = smoothstep(0.0, 0.06, r.berm);
       vec3 tone = r.sun < 1.0 ? mix(vec3(0.62, 0.68, 0.84), vec3(1.0), (r.sun - 0.45) / 0.55) : vec3(r.sun);
-      vec3 heap = SNOW * (0.94 + 0.1 * snNoise(vec2(r.along * 0.7, r.across * 1.3))) * tone;
+      vec3 heap = SNOW * (1.0 + 0.1 * snNoise(vec2(r.along * 0.7, r.across * 1.3))) * tone;
       col = mix(col, heap, b);
     }
     return col;

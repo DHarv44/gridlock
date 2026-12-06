@@ -60,7 +60,7 @@ export function animateWork(w: WorkParts, on: boolean, speed: number, dt: number
 }
 
 /** Snow a plow throws (puffs a second at full tilt: a working blade over 3 inches at 10 m/s). */
-const SPRAY = 60;
+const SPRAY = 90;
 
 /** Each frame for a work vehicle at (x, y, ground z) facing `a`, `half` its half width: with its blade
  *  down, moving and in snow `deep` (m) or more, a white spray thrown off the blade's right end, the
@@ -76,6 +76,6 @@ export function plowSpray(w: WorkParts, fx: ParticleLayer, x: number, y: number,
     const out = 2 + speed * 0.3 + Math.random() * 2, on = speed * (0.5 + Math.random() * 0.3);
     fx.spawn({ x: bx - s * Math.random() * 0.6, y: by + c * Math.random() * 0.6, z: z + 0.3 + Math.random() * 0.4,
       vx: c * on - s * out, vy: s * on + c * out, vz: 1.5 + Math.random() * 2.5, fall: 7, land: z + 0.05,
-      size: 0.3 + Math.random() * 0.3, grow: 1.2, max: 0.7 + Math.random() * 0.5, r: 0.9, g: 0.92, b: 0.96, a: 0.85, drag: 1.5 });
+      size: 0.4 + Math.random() * 0.4, grow: 1.5, max: 0.7 + Math.random() * 0.5, r: 0.9, g: 0.92, b: 0.96, a: 0.85, drag: 1.5 });
   }
 }
