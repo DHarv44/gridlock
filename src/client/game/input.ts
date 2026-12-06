@@ -36,9 +36,6 @@ export class Input {
   readonly pad = new Pad();
   /** On foot the right trigger fires (in vehicles it is the gas); set by Steering each tick. */
   triggerFires = true;
-  /** A weapon out on foot (not bare fists): set by the game each frame. At eye level a click then
-   *  fires it, from the hip without Aim; with nothing in hand a click looks at what's there. */
-  armed = false;
   onInspect: (x: number, y: number) => void = () => {};
   private mouseFireTap = false;
   onNav: (c: NavCmd) => void = () => {};
@@ -142,20 +139,17 @@ export class Input {
         this.takeMouse();
         return;
       }
-      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2') && !(this.fp && this.armed)) {
-        if (this.enabled && !this.navMode) {
-          if (this.fp) {
-            const rect = canvas.getBoundingClientRect();
-            this.onInspect(rect.left + rect.width / 2, rect.top + rect.height / 2);
-          } else this.onInspect(e.clientX, e.clientY);
-        }
+      // From above a click inspects what's under the pointer (Aim held: it fires). At eye level (first
+      // person, the chase view) a click is always the fire button: from the hip, or aimed.
+      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2') && !this.fp) {
+        if (this.enabled && !this.navMode) this.onInspect(e.clientX, e.clientY);
         return;
       }
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);
     });
     window.addEventListener('mouseup', (e) => {
-      // Letting go of Aim stops the fire it allowed; at eye level with a weapon out, fire's its own.
-      if (e.button === 2 && !(this.fp && this.armed)) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
+      // From above, letting go of Aim stops the fire it allowed; at eye level fire's its own.
+      if (e.button === 2 && !this.fp) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
       this.press(`Mouse${e.button}`, false);
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());

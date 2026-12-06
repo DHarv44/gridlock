@@ -6,7 +6,7 @@ export interface ChangeEntry { id: number; date: string; title: string; items: s
 
 export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-05', title: 'Gunplay: recoil, not luck', items: [
-    'Fire from the hip in first person and the chase view: with a weapon out, the fire button shoots on its own, no aiming needed. Hip shots spread wider; aim to tighten them. With nothing in your hands, the same click still inspects whatever you\'re looking at.',
+    'Fire from the hip in first person and the chase view: the fire button shoots on its own, no aiming needed, on mouse and controller. Hip shots spread wider; aim to tighten them. In these views the fire button no longer inspects what you\'re looking at.',
     'Your first shot goes where the crosshair is. Take your time, aim, stand still, and a single shot lands on the spot.',
     'Every shot kicks your view up and a little to one side, each gun its own way. Pistols snap up and settle quickly, SMGs climb steadily, a shotgun gives one big kick, and rifles kick harder but group tighter. Hold the trigger and pull down against the climb to stay on target; tap and each shot is as good as the first.',
     'The crosshair opens up with sustained fire and while you move, and closes again when you aim and stand still. It shows what your next shot will really do.',
