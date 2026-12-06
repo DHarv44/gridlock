@@ -26,6 +26,9 @@ the item is taken, on any computer.
 
 **Freeze lifted (the user, 2026-12-06 late):** five builders each own a group, worked in order
 (below). The artists, Perf, the tester and QA/QC stay idle until the user says otherwise.
+**Then, the same night, from the user: "when agents finish thier feature have them stop".** Each
+builder finishes only the feature in hand, sends READY, and stops. The rest of each group waits in
+the table below for the user's word. Worker F on the other computer is working again.
 
 **Bayhaven only (the user, 2026-12-06): "From here on, we don't care about redrock or the other
 universes, just Bayhaven."** New work and tests target Bayhaven; other universes only need to
@@ -52,12 +55,15 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 | Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
 | Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
 | Worker E | Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
-| Worker F (other computer) | Idle. trailer-physics (#438-#440) and default volume (#445) done |
+| Worker F (other computer) | fixes/towing-checks (unpark the heavy-tow, npc-tow and tow-yards checks), then fixes/trailer-wording (the "Jackknifed." message and American spelling in the trailer code). Done: trailer-physics (#438-#440), default volume (#445) |
 | Artist | For Worker B's winter (the user, 2026-12-06): art/snowmen, then art/igloos (tent footprints, swap in place); then wait |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
 | Artist 3 (other computer) | Trailer homes, farm buildings, fences, corn and scarecrow pushed directly to staging. Trailer homes not yet hooked in (PLAN) |
 | Perf | Idle. wide-map-tick done (#435) |
 | Integrator | Merges whatever still arrives; "GREEN <sha>" after each green CI (GREEN* for a known flake) |
+
+**Team 2's branches** (Worker F's, now fixes/towing-checks and fixes/trailer-wording) are merged only by
+Integrator 2, once Coordinator 2 confirms the user has tested them. The Integrator (team 1) leaves them alone.
 
 ### Waiting to merge
 
