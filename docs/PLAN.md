@@ -997,7 +997,6 @@ item reports before-and-after numbers measured the same way. The tester checks n
     - The waterfront teleport at (1972, 1880) drops you in the sea.
     - A teleport into a container has no collision.
     - Fog clamps camera height to 26 m, so it sits wrong at eye level.
-    - `cheat weather fog` does nothing.
     - Traffic and pedestrians visibly pop in ahead at eye level.
     - The fade stipple dithers tree crowns and the station.
     - Street lamps don't light the ground.
