@@ -20,6 +20,10 @@ backlog." So nobody parks or reorders a feature in flight. New asks wait in the 
 builder sends READY, the coordinator hands them the next item and updates this list. "Backlog" means
 docs/PLAN.md only.
 
+**Checkout (the user, 2026-12-06):** nobody starts an item until they've checked it out by creating
+its branch on origin, create-only (docs/TEAM.md "Checking out an item"). A branch on origin means
+the item is taken, on any computer.
+
 Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
 update, the user's call 2026-12-05) → main only when the user says (the coordinator pushes).
 

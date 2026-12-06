@@ -85,6 +85,9 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
 - Test muted: the game plays on the user's speakers.
 
 ## How to hand work over (you can't message the team)
+- **Check out every item before you start it** (docs/TEAM.md, "Checking out an item"): create its
+  `art/<item>` branch on origin with the create-only push. If the push is rejected, someone else
+  has it: leave it and take your next item.
 - One branch per batch, `art/<item>` cut from `origin/staging`. Before you hand over: merge the
   latest `origin/staging`, rebuild and export, run `npm run typecheck` and the perf guard, and look
   at it in the game.
@@ -93,7 +96,7 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
   eye level), and anything a builder must wire up. Don't merge it yourself: the integrator merges it
   and numbers the changelog.
 - **Questions**: open a GitHub issue titled `Artist 3: <question>`. The coordinator reads them and
-  answers there or adds the answer to this page.
+  adds the answer to this page under "Requests and answers".
 - Then start the next item. One item at a time.
 
 ## Staying in sync with the other computer (required)
@@ -108,8 +111,10 @@ The rest of the team works on another computer and lands work on `staging` many 
   to origin as you go, so the team can see work in progress.
 - **After a merge**: the integrator deletes your branch on origin. Delete it locally too, and cut
   the next one from fresh `origin/staging`.
-- If the integrator asks for changes on the pull request (a comment), fix them on the same branch,
-  merge `origin/staging` again and push. Don't open a new pull request.
+- The team doesn't comment on GitHub. **Change requests and answers land on this page**, under
+  "Requests and answers" below. Fix requested changes on the same branch, merge `origin/staging`
+  again and push; the pull request updates itself. Don't open a new one. A pull request shows
+  as merged once the integrator lands it; the changelog number is in src/client/changelog.ts.
 - Check this page on `origin/staging` at the start of every session: answers, new footprints and
   priority changes land here.
 
@@ -153,3 +158,6 @@ Bounds are curb to curb, in the current build:
 - livestock_auction: x 2367 to 2606, y 973 to 1097 (239 x 125)
 - packing_plant: x 2624 to 2864, y 973 to 1097 (240 x 125)
 - speedway: x 1985 to 2973, y 1317 to 1949 (988 x 632)
+
+## Requests and answers
+(Newest first. Change requests on your pull requests and answers to your issues go here.)
