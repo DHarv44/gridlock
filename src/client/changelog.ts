@@ -9,6 +9,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'Driving in first person now works like first person on foot: none of your own head or body gets in the way, and your field of view setting applies in vehicles too.',
     'Shooting from a vehicle in first person, you now see your gun in your hands, just like on foot. Everyone else still sees you lean or reach out of the window.',
   ] },
+  { id: 450, date: '2026-12-06', title: 'Jackknifed', items: [
+    'Folding a trailer up against its truck now says "Jackknifed." in American spelling.',
+  ] },
   { id: 449, date: '2026-12-06', title: 'Busier sidewalks', items: [
     'More people are out walking around you, especially when you play alone. Downtown and the shopping streets feel crowded again.',
     'Traffic, cops on patrol and staff at their counters no longer leave the sidewalks empty.',
