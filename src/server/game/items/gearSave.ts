@@ -81,7 +81,9 @@ export function loadGear(raw: unknown): Gear {
 
 export function loadGrid(raw: unknown, size: [number, number]): Grid {
   const g = newGrid(size);
-  loadInto(g, raw, { left: MAX_THINGS });
+  // This grid comes from the server's room file. A growing deposit box (including the
+  // contents of bags inside it) can legitimately outgrow the browser character limit.
+  loadInto(g, raw, { left: Infinity });
   return g;
 }
 

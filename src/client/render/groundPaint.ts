@@ -1,3 +1,4 @@
+import { paintCanvas, type PaintCanvas, type PaintContext } from './paintCanvas';
 import { openings } from '../../shared/world/driveway';
 // Paints a square chunk of the city ground (roads, markings, sidewalks, lots, water) to a canvas.
 import { Rng } from '../../shared/rng';
@@ -25,10 +26,10 @@ function roadSurface(s: Segment): string {
   return s.trail || !WORLD.modern ? TRAIL() : s.lanes > 1 ? ASPHALT_ART : ASPHALT;
 }
 
-let noise: HTMLCanvasElement | null = null;
-function noisePattern(): HTMLCanvasElement {
+let noise: PaintCanvas | null = null;
+function noisePattern(): PaintCanvas {
   if (noise) return noise;
-  noise = document.createElement('canvas');
+  noise = paintCanvas();
   noise.width = noise.height = 256;
   const ctx = noise.getContext('2d')!;
   const img = ctx.createImageData(256, 256);
@@ -44,7 +45,7 @@ function noisePattern(): HTMLCanvasElement {
 
 /** Paints one chunk's ground. A generator: it pauses now and then (render/ground.ts spreads a
  *  chunk's painting over frames). */
-export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCanvasElement, px = GROUND_PX): Generator<void> {
+export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintCanvas, px = GROUND_PX): Generator<void> {
   const city = map.city;
   const size = CHUNK * px;
   canvas.width = canvas.height = size;
@@ -166,7 +167,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
 
 /** Where a wall meets the ground, the sky's light can't reach: a soft dark rim round the footprint,
  *  darkest at the wall (the building stands over the inside). */
-function contactShadow(ctx: CanvasRenderingContext2D, b: { x0: number; y0: number; x1: number; y1: number } | undefined): void {
+function contactShadow(ctx: PaintContext, b: { x0: number; y0: number; x1: number; y1: number } | undefined): void {
   if (!b) return;
   ctx.fillStyle = 'rgba(0,0,0,0.08)';
   for (const d of [0.2, 0.45, 0.75, 1.1]) ctx.fillRect(b.x0 - d, b.y0 - d, b.x1 - b.x0 + 2 * d, b.y1 - b.y0 + 2 * d);
@@ -179,7 +180,7 @@ const TRAIL = (): string => (trailColor ??= ZONES.find((z) => z.wild)?.wild?.tra
 /** Open country's fine grain over its ground (groundRelief.ts paints the ground itself): pebbles,
  *  dry tufts and scuffed dirt, small and round, wherever the country is open (trails go over it).
  *  Per chunk from its own seed. The brush is 3D (brush.ts). */
-function grain(ctx: CanvasRenderingContext2D, map: CityMap, cx: number, cy: number): void {
+function grain(ctx: PaintContext, map: CityMap, cx: number, cy: number): void {
   const rng = new Rng((cy * 4099 + cx) * 7907 + 3);
   const X0 = cx * CHUNK, Y0 = cy * CHUNK;
   for (let k = 0; k < (CHUNK * CHUNK) / 10; k++) {

@@ -1,3 +1,4 @@
+import { type PaintContext } from './paintCanvas';
 // Lots and blocks on the ground canvas (groundPaint.ts calls these): parks, yards, plazas, parking,
 // pads and service aprons, a town's walks. A modern city (WORLD.modern) gets lawns, driveways,
 // hedges, pools, paving; an older era gets packed earth, split-rail fences, garden
@@ -11,7 +12,7 @@ import { paintFleet } from './fleetPaint';
 import { WORLD } from '../../shared/world/worldSpec';
 import { behind, COPING, type R, yardBack, yardDrive, yardHedges } from './yardLayout';
 
-function grass(ctx: CanvasRenderingContext2D, r: R, seed: number): void {
+function grass(ctx: PaintContext, r: R, seed: number): void {
   const rng = new Rng(seed);
   const n = Math.min(900, Math.floor(((r.x1 - r.x0) * (r.y1 - r.y0)) / 3));
   for (let k = 0; k < n; k++) {
@@ -21,7 +22,7 @@ function grass(ctx: CanvasRenderingContext2D, r: R, seed: number): void {
   }
 }
 
-export function paintLot(ctx: CanvasRenderingContext2D, lot: Lot, ground: string): void {
+export function paintLot(ctx: PaintContext, lot: Lot, ground: string): void {
   const r = lot.rect, w = r.x1 - r.x0, h = r.y1 - r.y0;
   const fill = (c: string) => { ctx.fillStyle = c; ctx.fillRect(r.x0, r.y0, w, h); };
   if (lot.use === 'park' || (lot.use === 'yard' && WORLD.modern)) { fill(lot.use === 'park' ? '#5c8a43' : '#6a9150'); grass(ctx, r, lot.id * 31 + 7); }
@@ -76,7 +77,7 @@ export function paintLot(ctx: CanvasRenderingContext2D, lot: Lot, ground: string
 
 /** A town square's walks and round plazas (world/squareLayout.ts): York stone flags inside a curb of
  *  setts, the plazas paved in rings. */
-function squareWalks(ctx: CanvasRenderingContext2D, walks: Walk[], rounds: { x: number; y: number; r: number }[]): void {
+function squareWalks(ctx: PaintContext, walks: Walk[], rounds: { x: number; y: number; r: number }[]): void {
   const pave = (kerb: number, c: string) => {
     ctx.strokeStyle = ctx.fillStyle = c;
     ctx.lineCap = 'square';
@@ -93,7 +94,7 @@ function squareWalks(ctx: CanvasRenderingContext2D, walks: Walk[], rounds: { x: 
 
 // Lay out whole panels in world coordinates so adjacent streamed chunks share their joints.
 // A sidewalk reserves one full-width panel at either end, forming square corner slabs.
-function slabJoints(ctx: CanvasRenderingContext2D, r: R, target: number, corners = false): void {
+function slabJoints(ctx: PaintContext, r: R, target: number, corners = false): void {
   const cuts = (lo: number, hi: number, joint: (at: number) => void) => {
     if (corners && hi - lo >= 3 * target) {
       lo += target;
@@ -112,7 +113,7 @@ function slabJoints(ctx: CanvasRenderingContext2D, r: R, target: number, corners
   ctx.stroke();
 }
 
-export function sidewalk(ctx: CanvasRenderingContext2D, r: R): void {
+export function sidewalk(ctx: PaintContext, r: R): void {
   const curb = 0.25;
   const slabs = { x0: r.x0 + curb, y0: r.y0 + curb, x1: r.x1 - curb, y1: r.y1 - curb };
   slabJoints(ctx, slabs, SIDEWALK_W - curb, true);
@@ -121,7 +122,7 @@ export function sidewalk(ctx: CanvasRenderingContext2D, r: R): void {
   ctx.strokeRect(r.x0 + curb / 2, r.y0 + curb / 2, r.x1 - r.x0 - curb, r.y1 - r.y0 - curb);
 }
 
-function paintDriveway(ctx: CanvasRenderingContext2D, lot: Lot): void {
+function paintDriveway(ctx: PaintContext, lot: Lot): void {
   // Across the front yard and on over the sidewalk to the road, where the curb drops (world/pavement.ts).
   const d = yardDrive(lot);
   if (!d) return;
@@ -143,7 +144,7 @@ function paintDriveway(ctx: CanvasRenderingContext2D, lot: Lot): void {
 
 /** The beds the hedges stand in, and a pool or a patio behind the house (yardLayout.ts; the hedges
  *  and the pool's coping stand up in 3D: buildingDetail.ts). */
-function backyard(ctx: CanvasRenderingContext2D, lot: Lot): void {
+function backyard(ctx: PaintContext, lot: Lot): void {
   ctx.fillStyle = 'rgba(40,52,26,0.85)';
   for (const h of yardHedges(lot)) ctx.fillRect(h.x0 - 0.1, h.y0 - 0.1, h.x1 - h.x0 + 0.2, h.y1 - h.y0 + 0.2);
   const { pool, patio } = yardBack(lot);
@@ -165,7 +166,7 @@ function backyard(ctx: CanvasRenderingContext2D, lot: Lot): void {
 }
 
 /** Plank walks round a town block (its sidewalk ring): boards laid across the walk. */
-export function boardwalk(ctx: CanvasRenderingContext2D, r: R): void {
+export function boardwalk(ctx: PaintContext, r: R): void {
   const W = SIDEWALK_W;
   ctx.fillStyle = '#7a5a3a';
   for (const s of [[r.x0, r.y0, r.x1, r.y0 + W], [r.x0, r.y1 - W, r.x1, r.y1], [r.x0, r.y0, r.x0 + W, r.y1], [r.x1 - W, r.y0, r.x1, r.y1]]) ctx.fillRect(s[0], s[1], s[2] - s[0], s[3] - s[1]);
@@ -183,7 +184,7 @@ export function boardwalk(ctx: CanvasRenderingContext2D, r: R): void {
 
 /** A homestead's yard before lawns: packed dirt and dry grass, a split-rail fence round it, wagon
  *  ruts from the road to the door, and a garden plot in rows behind the house. */
-function homestead(ctx: CanvasRenderingContext2D, lot: Lot, ground: string): void {
+function homestead(ctx: PaintContext, lot: Lot, ground: string): void {
   const r = lot.rect, b = lot.building?.rect;
   const rng = new Rng(lot.id * 131 + 5);
   ctx.fillStyle = ground;
@@ -223,7 +224,7 @@ function homestead(ctx: CanvasRenderingContext2D, lot: Lot, ground: string): voi
   }
 }
 
-function helipad(ctx: CanvasRenderingContext2D, r: R): void {
+function helipad(ctx: PaintContext, r: R): void {
   const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
   ctx.fillStyle = '#3d4046';
   ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();

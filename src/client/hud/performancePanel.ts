@@ -93,7 +93,7 @@ export class PerformancePanel {
     this.panel.textContent = [
       `${fps.toFixed(fps < 10 ? 1 : 0)} FPS · ${(elapsed / this.frames).toFixed(1)} ms/frame · 1m worst ${Math.round(worstFrame)} ms`,
       `Browser JS heap  ${heap === undefined ? 'unavailable' : heap + ' MiB · peak ' + this.peakHeap + ' MiB'}`,
-      `Renderer  ${info.render.calls} draws · ${info.memory.geometries} geometries · ${info.memory.textures} textures`,
+      `Renderer  ${info.render.calls} draws · ${info.render.triangles.toLocaleString()} triangles · ${info.memory.geometries} geometries · ${info.memory.textures} textures`,
       `Network  ${Math.round(this.snapshots * 1000 / elapsed)}/${TICK_HZ / SNAP_EVERY} snapshots/s · last ${age} · ping ${ping ? Math.round(ping) + ' ms' : '…'}`,
       room ? `Room  ${room.tickHz}/${TICK_HZ} ticks/s · ${room.meanMs.toFixed(1)} ms/tick · 1m worst ${slowest?.worstMs ?? 0} ms` : 'Room  waiting for sample',
       ...(room && slowest?.worstPhase && slowest.worstMs >= 1000 / TICK_HZ

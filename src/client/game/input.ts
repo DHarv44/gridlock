@@ -131,14 +131,18 @@ export class Input {
       // While the mouse is let go for the phone, a click on the game does nothing (one on the phone
       // isn't on the game's canvas at all), so working the phone never fires.
       if (this.freed && e.target === canvas) return;
-      // First person: a click takes the mouse back (after Esc let it go), then the left button fires.
-      if (this.fp && e.target === canvas && this.enabled) {
-        if (document.pointerLockElement !== canvas) { this.lock = canvas; canvas.requestPointerLock(); return; }
-        this.press(`Mouse${e.button}`, true);
+      // After Esc, the first click only recaptures the mouse.
+      if (this.fp && e.target === canvas && this.enabled && document.pointerLockElement !== canvas) {
+        this.takeMouse();
         return;
       }
       if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2')) {
-        if (this.enabled && !this.navMode) this.onInspect(e.clientX, e.clientY);
+        if (this.enabled && !this.navMode) {
+          if (this.fp) {
+            const rect = canvas.getBoundingClientRect();
+            this.onInspect(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          } else this.onInspect(e.clientX, e.clientY);
+        }
         return;
       }
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);

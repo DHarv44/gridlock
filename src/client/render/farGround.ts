@@ -6,6 +6,7 @@
 // that goes is folded away where it lies (its triangles collapsed to a point), each sending only its
 // own part to the GPU. Only once half of it is folded away, or it's full, is it all laid out afresh.
 import * as THREE from 'three';
+import { UNIVERSE } from '../../shared/packs';
 import type { CityMap } from '../../shared/world/city';
 import { CHUNK, paintChunk } from './groundPaint';
 import { terrainGeo } from './terrainMesh';
@@ -34,6 +35,9 @@ export class FarGround {
   private tex: THREE.DataArrayTexture;
   private mesh: THREE.Mesh;
   readonly material: THREE.MeshLambertMaterial;
+  private worker?: Worker;
+  private canUseWorker = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
+  private painting?: { k: number; i: number; j: number; hills: THREE.BufferGeometry | null; used: number; cancelled: boolean };
   private canvas = document.createElement('canvas');
   private flat = new THREE.PlaneGeometry(CHUNK, CHUNK).rotateX(-Math.PI / 2);
   /** Built and waiting to go into the mesh (at the next update). */
@@ -71,20 +75,55 @@ export class FarGround {
   }
 
   has(k: number): boolean { return this.chunks.has(k); }
-  /** No layer free: nothing more can be built till some go. */
-  get full(): boolean { return !this.free.length; }
+  /** Reserve at most one worker job, and only if the result can fit in the texture. */
+  get full(): boolean { return !this.free.length || !!this.painting; }
   /** Wanted this frame (out along the view, or under the full chunk still being built). */
-  touch(k: number, frame: number): void { const c = this.chunks.get(k); if (c) c.used = frame; }
+  touch(k: number, frame: number): void {
+    const c = this.chunks.get(k);
+    if (c) c.used = frame;
+    if (this.painting?.k === k) this.painting.used = frame;
+  }
 
   /** A far chunk built over frames (a job, ground.ts): its land's shape, then its paint. */
   *build(k: number, i: number, j: number, frame: number): Generator<void> {
     if (this.full) return;
     const hills = yield* terrainGeo(i * CHUNK, j * CHUNK, CHUNK);
+    if (this.canUseWorker) {
+      try {
+        if (!this.worker) {
+          this.worker = new Worker(new URL('./farGroundWorker.ts', import.meta.url), { type: 'module' });
+          this.worker.onmessage = ({ data }: MessageEvent<Uint8ClampedArray | null>) => {
+            const tile = this.painting;
+            if (!tile) return;
+            if (!data) { this.stopWorker(); return; }
+            this.painting = undefined;
+            if (!tile.cancelled) this.store(tile.k, tile.i, tile.j, tile.used, tile.hills, data);
+          };
+          this.worker.onerror = () => this.stopWorker();
+        }
+        this.worker.postMessage({ seed: this.map.city.seed, universe: UNIVERSE.id, i, j });
+        this.painting = { k, i, j, hills, used: frame, cancelled: false };
+        return;
+      } catch { this.stopWorker(); }
+    }
     yield* paintChunk(this.map, i, j, this.canvas, FAR_PX);
+    const px = this.canvas.getContext('2d')!.getImageData(0, 0, SIDE, SIDE).data;
+    this.store(k, i, j, frame, hills, px);
+  }
+
+  /** Release the worker when leaving this city, or fall back to the local painter on error. */
+  stopWorker(): void {
+    this.worker?.terminate();
+    this.worker = undefined;
+    this.canUseWorker = false;
+    this.painting?.hills?.dispose();
+    this.painting = undefined;
+  }
+
+  private store(k: number, i: number, j: number, frame: number, hills: THREE.BufferGeometry | null, px: Uint8ClampedArray): void {
     const layer = this.free.pop();
     if (layer === undefined) { hills?.dispose(); return; }
     // Into its layer, bottom row first (a canvas texture's flipped; layers can't be).
-    const px = this.canvas.getContext('2d')!.getImageData(0, 0, SIDE, SIDE).data;
     const data = this.tex.image.data as Uint8Array, row = SIDE * 4, base = layer * SIDE * row;
     for (let r = 0; r < SIDE; r++) data.set(px.subarray((SIDE - 1 - r) * row, (SIDE - r) * row), base + r * row);
     this.tex.addLayerUpdate(layer);
@@ -97,6 +136,11 @@ export class FarGround {
   /** The full chunk's built here (or the far one isn't wanted): it goes, folded away at once (so it
    *  never shows through the full chunk built in its place). */
   drop(k: number): void {
+    if (this.painting?.k === k) {
+      this.painting.hills?.dispose();
+      this.painting.hills = null;
+      this.painting.cancelled = true;
+    }
     const c = this.chunks.get(k);
     if (!c) return;
     if (c.iAt >= 0) {

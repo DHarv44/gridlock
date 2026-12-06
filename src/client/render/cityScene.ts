@@ -76,6 +76,13 @@ function* onStage(seed: number, city: City, map: CityMap, stage: Stage): Generat
   const before = new Set(scene.children);
   const meshes = new CityMeshes(scene, city, true);
   yield* sliced(meshes.steps());
+  scene.onBeforeRender = (renderer, world, camera) => {
+    const shadow = stage.sun.shadow;
+    const drawShadows = renderer.shadowMap.enabled && (renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate)
+      && stage.sun.castShadow && (shadow.autoUpdate || shadow.needsUpdate);
+    if (drawShadows) shadow.updateMatrices(stage.sun);
+    meshes.furniture.batches.prepare(world, camera, camera === stage.camera, drawShadows ? shadow.getFrustum() : null);
+  };
   freeze(scene.children.filter((c) => !before.has(c)));
   yield null;
   const ground = new Ground(scene, map, stage.renderer);

@@ -5,6 +5,24 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 376, date: '2026-12-05', title: 'Lighter storefronts on shopping streets', items: [
+    'Shop doorframes, garage-door trim and For Sale boards now draw in groups, reducing the work of looking down a shopping street on every graphics preset.',
+  ] },
+  { id: 375, date: '2026-12-05', title: 'Lighter container yards', items: [
+    'Distant shipping containers now use simpler models when you look toward the docks. Each stack keeps its shape and colors, and the detailed doors, rails and fittings appear as you get closer.',
+  ] },
+  { id: 374, date: '2026-12-05', title: 'Lighter streets and optional mirror reflections', items: [
+    'Street props such as lamp posts, traffic lights and hydrants now draw in groups that each camera can see. This cuts the work of looking down a busy street or checking your mirrors.',
+    'Turn off Mirror reflections in Settings to disable the rearview and both door mirrors at any graphics quality. You can switch them during a drive from the pause menu. The game remembers your choice on this device.',
+  ] },
+  { id: 373, date: '2026-12-05', title: 'Smoother camera turns and safer saves', items: [
+    'In first person and chase view, distant streets and hills paint in the background as you turn. In the driver’s seat, mirrors update less often to leave more time to draw the road ahead.',
+    'Safe deposit boxes keep every stored item when a room reopens, including boxes holding more than 300 items.',
+    'When a world update resets a room, you get your outstanding Sellow offers back on your next visit. Unpaid rent and refunds also reach your bank.',
+    'Market stalls bring vendors on duty over several ticks, easing the pause at opening time.',
+    'In first person and chase, a plain click inspects whatever is under the crosshair, just as it does under the pointer in the top view; aim first, then fire.',
+    'The Performance panel counts draws and triangles for the whole frame, including mirrors and effects.',
+  ] },
   { id: 372, date: '2026-12-05', title: 'Aim up and down', items: [
     'In the first-person and chase views on foot, your gun now aims wherever you look: up at a window or a rooftop, down at someone on the street below, not just straight ahead.',
     'Shots land exactly where the crosshair is. Aim over someone\'s head and you miss; aim at someone lying on the ground and you hit them.',

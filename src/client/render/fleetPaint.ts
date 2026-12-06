@@ -1,3 +1,4 @@
+import { type PaintContext } from './paintCanvas';
 // A van lot on the ground canvas (world/fleetLot.ts): asphalt, a planted strip round it, the bays
 // lined in white with their numbers at the aisle, each row's letter, one-way arrows in at one gate,
 // round the back and out at the other, and the gates' IN / OUT and stop line.
@@ -7,7 +8,7 @@ import { EDGE, fleetLayout, VAN_AISLE, VAN_BAY_W } from '../../shared/world/flee
 const ASPHALT = '#45484d', VERGE = '#5f7f45', LINE = '#e4e2da', YELLOW = '#d9b23a';
 
 /** Text painted on the ground at (u, v), `size` m tall, turned `rot` (0: read driving in). */
-function stencil(ctx: CanvasRenderingContext2D, text: string, u: number, v: number, size: number, rot: number, color: string): void {
+function stencil(ctx: PaintContext, text: string, u: number, v: number, size: number, rot: number, color: string): void {
   ctx.save();
   ctx.translate(u, -v);
   ctx.rotate(rot);
@@ -21,7 +22,7 @@ function stencil(ctx: CanvasRenderingContext2D, text: string, u: number, v: numb
 }
 
 /** An arrow painted at (u, v) pointing along (du, dv). */
-function arrow(ctx: CanvasRenderingContext2D, u: number, v: number, du: number, dv: number): void {
+function arrow(ctx: PaintContext, u: number, v: number, du: number, dv: number): void {
   ctx.save();
   ctx.translate(u, -v);
   ctx.rotate(Math.atan2(-dv, du));
@@ -34,7 +35,7 @@ function arrow(ctx: CanvasRenderingContext2D, u: number, v: number, du: number, 
   ctx.restore();
 }
 
-export function paintFleet(ctx: CanvasRenderingContext2D, lot: Lot): void {
+export function paintFleet(ctx: PaintContext, lot: Lot): void {
   const f = fleetLayout(lot);
   if (!f) return;
   const r = lot.rect;

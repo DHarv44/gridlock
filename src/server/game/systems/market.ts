@@ -18,6 +18,7 @@ export class Market {
   private state: string | null = null;
   private rostered = false;
   private at = -1;
+  private hiring: { lot: number; key: string; start: number; square: number }[] = [];
   /** Each stall's holder in the world, by `lot/key`. */
   private peds = new Map<string, number>();
 
@@ -26,7 +27,10 @@ export class Market {
   /** About once a second: the stalls up or down as the hour says, their holders at their tables. */
   update(): void {
     const w = this.w;
-    if (w.time - this.at < 1) return;
+    if (w.time - this.at < 1) {
+      this.hireNext();
+      return;
+    }
     this.at = w.time;
     const squares = marketSquares(w.city);
     if (!squares.length) return;
@@ -36,6 +40,7 @@ export class Market {
       this.rostered = roster;
       this.sync(squares);
     }
+    this.hireNext();
     this.stand(squares);
   }
 
@@ -45,17 +50,28 @@ export class Market {
   private sync(squares: MarketSquare[]): void {
     const w = this.w, roster = w.services;
     w.statics.placed.set(marketBoxes(w.city, w.gameDay, w.gameMinutes), 'market');
+    this.hiring.length = 0;
     if (!roster) return;
     for (const s of squares) {
       const on = this.open(s.square), spec = SQUARES[s.square].market!;
       s.stalls.forEach((_, k) => {
-        if (on) { roster.addPost(s.lot, keyOf(k), TRADER, [spec.open * 60], true); return; }
+        if (on) {
+          if (!roster.posts.has(s.lot + '/' + keyOf(k))) this.hiring.push({ lot: s.lot, key: keyOf(k), start: spec.open * 60, square: s.square });
+          return;
+        }
         const id = this.peds.get(s.lot + '/' + keyOf(k)), p = id ? w.peds.get(id) : undefined;
         if (p && !p.dead) roster.release(p);
         this.peds.delete(s.lot + '/' + keyOf(k));
         roster.dropPost(s.lot, keyOf(k));
       });
     }
+  }
+
+  /** Put the stalls up together, then staff one per simulation tick. A new hire may need
+   *  a household, name and schedule, which used to happen for the whole square on one tick. */
+  private hireNext(): void {
+    const next = this.hiring.shift();
+    if (next && this.open(next.square)) this.w.services?.addPost(next.lot, next.key, TRADER, [next.start], true);
   }
 
   /** On shift and arrived: behind their table. (Out of everyone's sight, nobody's drawn.) */

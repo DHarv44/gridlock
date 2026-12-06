@@ -1,3 +1,4 @@
+import { type PaintContext } from './paintCanvas';
 // A hand-made map's ground (world/authored.ts): its painted patches (yards, fields, dust), water
 // with a muddy bank, and roads at any angle, each by what it's made of: paved (center dashes),
 // red brick, or dirt (wheel ruts, no curb). Called by groundPaint.ts for each chunk it paints.
@@ -23,7 +24,7 @@ function band(s: Segment, half: number, ext: number): Pt[] {
   return [{ x: ax + nx, y: ay + ny }, { x: bx + nx, y: by + ny }, { x: bx - nx, y: by - ny }, { x: ax - nx, y: ay - ny }];
 }
 
-function fillPoly(ctx: CanvasRenderingContext2D, pts: Pt[], color: string): void {
+function fillPoly(ctx: PaintContext, pts: Pt[], color: string): void {
   ctx.fillStyle = color;
   ctx.beginPath();
   pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -35,7 +36,7 @@ const boundsOf = (pts: Pt[]) => pts.reduce((b, p) => ({ x0: Math.min(b.x0, p.x),
   { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
 const seen = (inView: View, pts: Pt[], pad = 0) => { const b = boundsOf(pts); return inView(b.x0 - pad, b.y0 - pad, b.x1 + pad, b.y1 + pad); };
 
-export function paintAuthored(ctx: CanvasRenderingContext2D, map: CityMap, inView: View, chunkSeed: number): void {
+export function paintAuthored(ctx: PaintContext, map: CityMap, inView: View, chunkSeed: number): void {
   const city = map.city, a = city.authored!;
   // Ground patches first: yards, fields, a cement works' dust, vacant lots.
   for (const g of a.map.ground ?? []) if (seen(inView, g.poly)) fillPoly(ctx, g.poly, g.color);
@@ -64,7 +65,7 @@ export function paintAuthored(ctx: CanvasRenderingContext2D, map: CityMap, inVie
   }
 }
 
-function disc(ctx: CanvasRenderingContext2D, p: Pt, r: number, color: string): void {
+function disc(ctx: PaintContext, p: Pt, r: number, color: string): void {
   ctx.fillStyle = color;
   ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
 }
@@ -78,7 +79,7 @@ function rail(s: Segment, side: number): Pt[] {
 }
 
 /** Paved: a dashed center line, kept off the junctions. */
-function dashes(ctx: CanvasRenderingContext2D, s: Segment): void {
+function dashes(ctx: PaintContext, s: Segment): void {
   const ux = s.ux ?? 1, uy = s.uy ?? 0, len = segLength(s), keep = s.width * 0.7;
   ctx.strokeStyle = DASH; ctx.lineWidth = 0.18; ctx.setLineDash([3, 4]);
   ctx.beginPath();
@@ -89,7 +90,7 @@ function dashes(ctx: CanvasRenderingContext2D, s: Segment): void {
 }
 
 /** Dirt: two wheel ruts, darker, a little uneven. */
-function ruts(ctx: CanvasRenderingContext2D, s: Segment, rng: Rng): void {
+function ruts(ctx: PaintContext, s: Segment, rng: Rng): void {
   const ux = s.ux ?? 1, uy = s.uy ?? 0, len = segLength(s), nx = -uy, ny = ux;
   ctx.strokeStyle = 'rgba(60,44,28,0.28)'; ctx.lineWidth = 0.55; ctx.lineCap = 'round';
   for (const off of [-0.8, 0.8]) {
@@ -104,7 +105,7 @@ function ruts(ctx: CanvasRenderingContext2D, s: Segment, rng: Rng): void {
 }
 
 /** Red brick: courses across the road. */
-function bricks(ctx: CanvasRenderingContext2D, s: Segment): void {
+function bricks(ctx: PaintContext, s: Segment): void {
   const ux = s.ux ?? 1, uy = s.uy ?? 0, len = segLength(s), nx = -uy, ny = ux, h = s.width / 2;
   ctx.strokeStyle = 'rgba(40,20,14,0.22)'; ctx.lineWidth = 0.08;
   ctx.beginPath();
