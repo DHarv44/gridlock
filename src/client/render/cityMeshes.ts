@@ -6,6 +6,7 @@ import { Rng } from '../../shared/rng';
 import type { City, Lot } from '../../shared/world/cityTypes';
 import { roofDoors } from '../../shared/world/roofDoors';
 import { addFireEscapes } from './fireEscapes';
+import { BuildingTrim } from './buildingTrim';
 import { buildingMaterial, type BuildingUniforms } from './buildingMaterial';
 import { turfGang } from '../../shared/world/gangTurf';
 import { decorate, type DetailBatches, type Mass, massesFor } from './buildingDetail';
@@ -97,6 +98,7 @@ function doorAlong(m: Mass, lot: Lot | undefined): number {
 }
 
 export class CityMeshes {
+  readonly trim = new BuildingTrim();
   readonly shells: THREE.InstancedMesh[] = [];
   // Set as they're built (steps), all of them by the end.
   uniforms!: BuildingUniforms;
@@ -160,7 +162,7 @@ export class CityMeshes {
         continue;
       }
       for (const batch of Object.values(out)) { batch.owner = owner; batch.lot = b.lot; }
-      const deco = decorate(b, lot, ms, rng, out, doors.get(bi));
+      const deco = decorate(b, lot, ms, rng, out, doors.get(bi), this.trim, owner);
       // Gang turf: the model's paintable spots, for the graffiti layer.
       const gang = lot ? turfGang(city.blocks[lot.block]?.district ?? -1) : null;
       if (gang) for (const s of graffitiSpots(b, lot, ms, deco)) this.graffitiSpots.push({ ...s, gang });
@@ -170,6 +172,7 @@ export class CityMeshes {
     yield* this.buildMasses(scene, masses, rng);
     yield;
     for (const batch of Object.values(out)) batch.build(scene);
+    this.trim.build(scene);
     homes.build(scene);
     yield;
 

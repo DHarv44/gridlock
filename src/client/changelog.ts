@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 482, date: '2026-12-06', title: 'Lighter rooftops and shop canopies', items: [
+    'Driving through town, distant roof equipment and shop awnings now use simpler shapes. Their small fittings and canvas stripes come into view as you approach.',
+  ] },
   { id: 481, date: '2026-12-06', title: 'Racing at Saltmarsh', items: [
     'Start a race at the speedway\'s race office, in the base of the control tower. Pick the course, 3, 5 or 10 laps, and up to 8 cars. Everyone in the game hears about it and has a minute to come and enter.',
     'Race the car you drove in, or the speedway lends you one: a Brute on the oval, a Spyder on the Infield Course, an Arrow GT on the Grand Prix Course. Computer drivers fill out the field.',

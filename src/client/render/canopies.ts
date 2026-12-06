@@ -5,6 +5,8 @@
 import type { Rect } from '../../shared/math';
 import type { Rng } from '../../shared/rng';
 import { DIR_VEC } from '../../shared/world/cityTypes';
+import { Color } from 'three';
+import type { TrimLevels } from './buildingTrim';
 import type { DetailBatches } from './buildingDetail';
 
 const W = (r: Rect) => r.x1 - r.x0;
@@ -35,16 +37,17 @@ const CANVAS = ['#b0302a', '#2f6a3a', '#24508f', '#d9a32a', '#7a2a5a', '#2a7a7a'
 const TRIM = '#efe9dc', STEEL = '#3b3f45';
 
 /** Shop awnings along a modern building's street front: one per shop (one to three), each its own. */
-export function awnings(r: Rect, front: number, rng: Rng, out: DetailBatches): void {
-  const { span, place } = frontage(r, front, out);
+export function awnings(r: Rect, front: number, rng: Rng, levels: TrimLevels): void {
+  const { span, place } = frontage(r, front, levels.near);
+  const distant = frontage(r, front, levels.far).place;
   const shops = span > 20 ? rng.int(2, 3) : span > 11 ? rng.int(1, 2) : 1;
   const gap = 0.9, usable = span * 0.9;
   const each = (usable - gap * (shops - 1)) / shops;
   for (let k = 0; k < shops; k++) {
     const s = -usable / 2 + each / 2 + k * (each + gap);
     const kind = rng.next();
-    if (kind < 0.2) glassCanopy(place, s, each, rng);
-    else canvas(place, s, each, rng, kind < 0.65);
+    if (kind < 0.2) glassCanopy(place, distant, s, each, rng);
+    else canvas(place, distant, s, each, rng, kind < 0.65);
   }
 }
 
@@ -52,10 +55,14 @@ type Place = ReturnType<typeof frontage>['place'];
 
 /** A canvas awning: two slats stepping down as it slopes out, striped or plain with a trim edge,
  *  a valance hanging at the front, a cheek at each end, arms underneath. */
-function canvas(place: Place, s: number, w: number, rng: Rng, striped: boolean): void {
+function canvas(place: Place, distant: Place, s: number, w: number, rng: Rng, striped: boolean): void {
   const depth = rng.range(1.3, 1.9), top = 3.25, drop = 0.18;
   const main = rng.pick(CANVAS), second = striped ? TRIM : shade(main, 0.82);
   const slats = 2, slat = depth / slats;
+  // The two slats and the hanging edge keep the outline from down the road.
+  const tint = striped ? new Color(main).lerp(new Color(second), 0.5).getStyle() : main;
+  for (let i = 0; i < slats; i++) distant('box', s, slat * (i + 0.5), top - drop * (i + 1), w, 0.07, slat + 0.02, tint);
+  distant('box', s, depth + 0.01, top - drop * slats - 0.28, w, 0.28, 0.03, striped ? main : TRIM);
   // Stripes run out from the wall; plain canvas gets one strip in a darker fold either side.
   const stripe = striped ? 0.42 : w;
   const n = Math.max(1, Math.round(w / stripe)), sw = w / n;
@@ -79,8 +86,10 @@ function canvas(place: Place, s: number, w: number, rng: Rng, striped: boolean):
 }
 
 /** A glass canopy: a steel frame (edge beams and ribs back to the wall) under clear glass. */
-function glassCanopy(place: Place, s: number, w: number, rng: Rng): void {
+function glassCanopy(place: Place, distant: Place, s: number, w: number, rng: Rng): void {
   const depth = rng.range(1.5, 2.2), y = 3.35;
+  distant('glass', s, depth / 2, y + 0.06, w, 0.04, depth, '#a9c4d4');
+  distant('box', s, depth, y, w, 0.12, 0.1, STEEL);
   place('glass', s, depth / 2, y + 0.06, w, 0.04, depth, '#a9c4d4');
   place('box', s, depth, y, w, 0.12, 0.1, STEEL); // front beam
   place('box', s, 0.05, y, w, 0.12, 0.1, STEEL); // wall plate

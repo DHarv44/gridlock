@@ -214,3 +214,37 @@ signs.setOwners(new Map());
 assert.equal(block.count, 3); assert.equal(pickShop(4), 101); assert.equal(pickShop(500), 104);
 block.visible = false; assert.equal(pickShop(4), undefined);
 console.log('Storefront batches preserve lot picking, colors and sale-board removal and restoration.');
+
+const { BuildingTrim } = await import('../src/client/render/buildingTrim');
+const { Batch, UNIT } = await import('../src/client/render/instancing');
+const { setHidden } = await import('../src/client/render/hideable');
+const trim = new BuildingTrim(), trimScene = new THREE.Scene();
+const unit = new Batch(UNIT.box(), new THREE.MeshLambertMaterial());
+const layers = { box: unit, flat: unit, cyl: unit, glass: unit, gable: unit };
+for (const [x, owner] of [[0, 701], [10, 702]]) {
+  const { near, far } = trim.forBuilding({ x0: x, x1: x + 8, y0: 0, y1: 12 }, layers, owner, owner);
+  near.box.add(x, 0, 8, 2, 2, 2, '#ff0000');
+  near.flat.add(x, 2, 8, 2, 0.2, 2, '#eeeeee');
+  far.box.add(x, 0, 8, 2, 2.1, 2, '#ff0000');
+}
+trim.build(trimScene);
+trimScene.updateMatrixWorld(true);
+const [fineTrim, coarseTrim] = trimScene.children, driver = new THREE.PerspectiveCamera();
+const trimAt = (x: number) => buildingAt(new THREE.Raycaster(new THREE.Vector3(x, 1, 20), new THREE.Vector3(0, 0, -1)), trimScene);
+const checkTrim = (x: number, height: number, fine: boolean, overhead = false) => {
+  driver.position.set(x, height, 8); driver.rotation.x = overhead ? -Math.PI / 2 : 0;
+  trim.update(driver);
+  assert.equal(fineTrim.visible, fine); assert.equal(coarseTrim.visible, !fine);
+};
+checkTrim(0, 1, true); assert.equal(trimAt(0), 701);
+checkTrim(150, 1, false); assert.equal(trimAt(10), 702);
+setHidden(701, true); assert.equal(trimAt(0), undefined);
+checkTrim(0, 1, true); assert.equal(trimAt(0), undefined); assert.equal(trimAt(10), 702);
+setHidden(701, false); assert.equal(trimAt(0), 701);
+checkTrim(150, 1, false);
+driver.zoom = 2; checkTrim(150, 1, true);
+driver.zoom = 1; checkTrim(150, 1, false);
+checkTrim(150, 35, true);
+checkTrim(800, 40, true, true);
+checkTrim(800, 1, false); assert.equal(trimAt(0), 701);
+console.log('Roof and canopy levels preserve nearby detail, aerial views, lot picking and walk-in cutaways.');
