@@ -1766,6 +1766,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
     the user alongside the region map: how cities are stored and hosted in the cloud, the order and
     spacing of cities along the route, what lives on the highway stretch, and visiting a city whose
     owner is offline.
+- **Night sky follow-ups after the real star map** (the user approved the star map v1, 2026-12-05:
+  real HYG stars with a credit, turning with the game clock). Later, each its own item: the Moon
+  (lighting the scene and its phases), the Milky Way (Redrock's dark sky only; invisible from a lit
+  city), and the bright planets.
 - **Out-of-town commuters (asked 2026-12-04).** The user: "another way to get more population is
   commuters from different towns cities that aren't on our map". To build after the failing-check
   fixes, and after census homes scale with floor area (both touch census.ts).
