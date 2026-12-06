@@ -586,9 +586,8 @@ export class Game {
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
         // otherwise get into the nearest car or out of this one.
         if (this.pane.isOpen) { this.pane.close(); break; }
-        // Down: giving up (WASTED now), once the first moments are past so a key still being mashed
-        // from the fight doesn't throw the wait away (systems/revive.ts).
-        if (this.you?.down) { if (this.you.down < RULES.revive.window - 2) this.conn.send({ t: 'giveUp' }); break; }
+        // Down: a tap does nothing; held, it's giving up (input.ts sends it held; systems/revive.ts).
+        if (this.you?.down) break;
         if (this.downNear) break; // held, it's getting them up (input.ts sends it held)
         if (this.builder.active) { this.builder.place(); break; }
         if (this.builder.pickUp && !this.interact.current) { this.conn.send({ t: 'place', op: 'take', id: this.builder.pickUp.id }); break; }
@@ -1197,9 +1196,9 @@ export class Game {
     this.hud.setPrompt(prompt);
     // Touch: one chip for whatever the action would do now (the E prompt's place without its
     // district, someone to talk to, or getting in/out). Hidden while the phone has the screen. Down,
-    // giving up, once it works (the action case).
+    // held to respawn (systems/revive.ts).
     const riding = you.mode === Mode.Driver || you.mode === Mode.Passenger;
-    this.touchLabel = you.down ? (you.down < RULES.revive.window - 2 ? 'Give up' : null)
+    this.touchLabel = you.down ? 'Hold to respawn'
       : this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
       : you.mode !== Mode.Foot ? null : prompt?.split(', ')[0] ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
     this.touch.update();

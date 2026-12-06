@@ -5,6 +5,7 @@ import { flies } from '../../../shared/sim/kinds';
 import { Mode } from '../../../shared/protocol';
 import { BEHAVIOURS } from '../ai/behaviours';
 import { MEDICAL_RADIUS, MEDICAL_TIMEOUT, needsMedic } from '../ai/medicalScene';
+import { onAGurney } from '../ai/gurney';
 import { streetGoal } from '../ai/doors';
 import { setTask } from '../ai/tasks';
 import type { Squad } from '../entities';
@@ -103,10 +104,12 @@ export class Dispatch {
   private medics(): void {
     const w = this.w, call = SERVICE_CALLS.medic;
     const active = [...w.squads.values()].filter(s => s.key === 'medic' && s.incident);
+    // Left on a gurney nobody's wheeling (the paramedic called off: ai/gurney.ts): back on the ground.
+    for (const p of w.peds.values()) if (p.onGurney && !onAGurney(w, p)) { p.onGurney = undefined; p.persistent = false; }
     for (const p of w.peds.values()) {
       if (active.length >= call.maxActive) return;
-      // A player down calls no ambulance of their own: one already at a scene gets them up (systems/revive.ts).
-      if (!needsMedic(p) || p.player || p.deadT < 3) continue;
+      // A body down a few seconds calls one: a resident, or a player waiting to be got up (systems/revive.ts).
+      if (!needsMedic(p) || p.deadT < 3) continue;
       const { x, y } = p.body;
       if (active.some(s => dist2(x, y, s.incident!.x, s.incident!.y) <= MEDICAL_RADIUS ** 2)) continue;
       if (w.nearestPlayerDist2(x, y) > 150 * 150) continue;

@@ -72,6 +72,8 @@ export interface Ai {
   face?: number;
   /** In a gun fight (ai/combat.ts): bursts, cover, the wind-up. */
   fight?: import('./ai/combat').Fight;
+  /** A paramedic's gurney run for a patient too badly hurt to get up where they lie (ai/gurney.ts). */
+  gurney?: import('./ai/gurney').GurneyRun;
 }
 
 export interface Ped {
@@ -134,6 +136,12 @@ export interface Ped {
   lastHitBy: number; lastHitT: number;
   persistent: boolean;
   revived: boolean;
+  /** Down too badly for a paramedic to get up where they lie: the gurney and the hospital
+   *  (ai/gurney.ts; set as they fall, combat/damage.ts). */
+  badlyHurt?: boolean;
+  /** A paramedic wheeling the gurney (ai/gurney.ts); on the patient, the paramedic wheeling them on it. */
+  wheeling?: boolean;
+  onGurney?: number;
   swimT: number;
   jumpT: number;            // seconds left in a hop (GTA2 jump)
 }
@@ -316,6 +324,8 @@ export interface Player {
    *  long so far (s). */
   actHeld?: boolean;
   reviving?: { pl: number; t: number };
+  /** Down, the action key held to give up: for how long so far (s; RULES.revive.giveUp ends it). */
+  givingUp?: number;
   garage: number[];
   /** Car insurance (systems/insurance.ts). */
   cover: import('../../shared/packs/characters').CarCover;

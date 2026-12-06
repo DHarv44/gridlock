@@ -73,6 +73,8 @@ export function pedFlags(p: Ped): number {
   }
   if (p.sitAt) f |= PF.sit;
   if (p.carrying) f |= PF.carry;
+  if (p.wheeling) f |= PF.wheel; // the gurney in front of him (ai/gurney.ts)
+  if (p.onGurney) f |= PF.stretcher;
   if (p.ai?.task === 'pee' && p.ai.workT > 0) f |= PF.pee; // at the wall (ai/relief.ts)
   if (p.spec.rover && roverOpen(p)) f |= PF.open; // its lid broken open (systems/rovers.ts)
   if (p.spec.rover && isAwake(p)) f |= PF.awake; // woken up (systems/roverMinds.ts)
@@ -236,6 +238,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     // Down, and getting someone up (systems/revive.ts).
     ...(pl.down ? { down: Math.ceil(pl.down) } : {}),
     ...(pl.reviving ? { rv: [pl.reviving.pl, Math.min(1, Math.round(pl.reviving.t / RULES.revive.hold * 100) / 100)] as [number, number] } : {}),
+    ...(pl.givingUp ? { gu: Math.min(1, Math.round(pl.givingUp / RULES.revive.giveUp * 100) / 100) } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,

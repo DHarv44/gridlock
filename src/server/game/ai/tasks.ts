@@ -15,11 +15,14 @@ import { soldierHostile } from './soldiers';
 import { route } from '../systems/lifts';
 import { getUp } from '../systems/revive';
 import { gunfight } from './combat';
+import { gurneyRun, startGurney, wantsGurney } from './gurney';
 
 export function setTask(p: Ped, task: TaskName, target = 0, tx = 0, ty = 0): void {
   const ai = p.ai!;
   resetFootRoute(p);
   ai.task = task; ai.t = 0; ai.target = target; ai.tx = tx; ai.ty = ty; ai.workT = 0; ai.fight = undefined;
+  // Called off a gurney run: the gurney's let go (whoever's on it is left where they are: ai/gurney.ts).
+  if (ai.gurney) { ai.gurney = undefined; p.wheeling = false; }
   if (task !== 'wander') ai.crossing = 'none';
 }
 
@@ -215,6 +218,8 @@ export function attack(w: World, p: Ped, dt: number): boolean {
 
 export function revive(w: World, p: Ped, dt: number): boolean {
   const ai = p.ai!;
+  // Wheeling someone to the ambulance on the gurney (ai/gurney.ts), then on to the next.
+  if (ai.gurney) return gurneyRun(w, p, dt) ? !nextPatient(w, p) : false;
   const body = w.peds.get(ai.target);
   if (!body || !needsMedic(body)) {
     stop(p);
@@ -235,6 +240,8 @@ export function revive(w: World, p: Ped, dt: number): boolean {
   stop(p);
   ai.workT += dt;
   if (ai.workT < 3) return false;
+  // Looked over: too badly hurt to get up here, they go on the gurney (ai/gurney.ts).
+  if (wantsGurney(w, p, body)) { startGurney(p, body); return false; }
   // A player down (systems/revive.ts): up, paying the hospital's fee; gone already (WASTED, or got
   // up by someone else), there's no one to treat.
   if (body.player) {

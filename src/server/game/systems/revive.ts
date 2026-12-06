@@ -10,6 +10,7 @@
 import { dist } from '../../../shared/math';
 import { RULES } from '../../../shared/packs';
 import { Mode } from '../../../shared/protocol';
+import { reachable } from '../ai/medicalScene';
 import { deathDrops, WASTED_S } from '../combat/damage';
 import type { Ped, Player } from '../entities';
 import type { World } from '../world';
@@ -22,6 +23,7 @@ export function wasted(w: World, pl: Player, p: Ped): void {
   const by = pl.downBy ?? null;
   pl.down = 0;
   pl.downBy = undefined;
+  reachable(p);
   deathDrops(w, p);
   pl.deaths++;
   pl.respawnT = WASTED_S;
@@ -35,6 +37,7 @@ export function wasted(w: World, pl: Player, p: Ped): void {
 export function getUp(w: World, pl: Player, p: Ped, fee: boolean): void {
   pl.down = 0;
   pl.downBy = undefined;
+  reachable(p); // a medic who couldn't get to them before tries again next time
   pl.mode = Mode.Foot;
   pl.respawnT = 0;
   p.dead = false;
@@ -57,11 +60,14 @@ export function downedNear(w: World, p: Ped): { pl: Player; p: Ped } | null {
   return best;
 }
 
-/** A downed player's clock (each tick, while they're down): true while they're still down. */
+/** A downed player's clock (each tick, while they're down): true while they're still down. Holding
+ *  the action key RULES.revive.giveUp seconds gives up (WASTED now); letting go starts it over, so a
+ *  tap, or a key still being mashed from the fight, throws nothing away. */
 export function downTick(w: World, pl: Player, p: Ped, dt: number): boolean {
-  if (!pl.down) return false;
+  if (!pl.down) { pl.givingUp = undefined; return false; }
+  pl.givingUp = pl.actHeld ? (pl.givingUp ?? 0) + dt : undefined;
   pl.down -= dt;
-  if (pl.down <= 0) wasted(w, pl, p);
+  if (pl.down <= 0 || (pl.givingUp ?? 0) >= RULES.revive.giveUp) { pl.givingUp = undefined; wasted(w, pl, p); }
   return true;
 }
 
