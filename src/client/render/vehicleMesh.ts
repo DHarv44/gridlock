@@ -14,6 +14,9 @@ import { hubbed, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
 import { withSnow } from './seasonLook';
 import { addWorkPart, type WorkParts } from './workParts';
 import { lookOf } from '../../shared/garage';
+import { showStance } from './stance';
+import { armorMesh } from './garageLooks';
+import { decalMesh } from './decals';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -304,6 +307,8 @@ export interface VehicleView {
   cabin?: Cabin;
   /** Its wheels' turn (render/wheelSpin.ts roll), cab and trailer alike. */
   wheels?: WheelSpin;
+  /** Its decal (render/decals.ts): lost once it's badly dented. */
+  decal?: THREE.Mesh;
   /** A work vehicle's blade, spinners and beacons (render/workParts.ts). */
   work?: WorkParts;
 }
@@ -315,6 +320,7 @@ function addWheels(view: VehicleView, geo: THREE.BufferGeometry | null | undefin
   const m = spinMesh(geo, view.wheels);
   m.castShadow = true;
   m.receiveShadow = true;
+  m.userData.wheel = true;
   into.add(m);
 }
 
@@ -328,6 +334,7 @@ export function showDamage(v: VehicleView, spec: VehicleSpec, seed: number, side
     if (v.cab.shiny) v.cab.shiny.material = v.dents.shiny;
   }
   setDents(v.dents, sides);
+  if (v.decal) v.decal.visible = !sides.some((s) => s >= 2);
 }
 
 /** The lamp material to use this frame (the dented one if the cab is damaged). */
@@ -370,6 +377,12 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
   if (glass) root.add(glass);
   const view: VehicleView = { root, turret: null, rotors: [], tailRotors: [], sirens: [], lamps: [], legs: [], gait: null, trailer: null, key: `${type}:${colorIdx}:${wrecked}:${look}`,
     paint: skin, cab: { body, shiny, lamps: null, glass }, dents: null };
+  // The garage's decal and armor kit (render/decals.ts, render/garageLooks.ts).
+  const parts = look ? lookOf(look) : {};
+  const decal = decalMesh(b.body, type, parts.decal);
+  if (decal) { root.add(decal); view.decal = decal; }
+  const armor = parts.armor?.armor ? armorMesh(spec.id) : null;
+  if (armor) root.add(armor);
   if (spec.id === 'wrecker') {
     const arm = new THREE.Mesh(forkArm, forkMaterial);
     const cradle = new THREE.Group();
@@ -489,5 +502,6 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
     leg.add(s.m);
     leg.userData.shin = s.m;
   }
+  showStance(root, look, view.trailer, spec.id);
   return view;
 }

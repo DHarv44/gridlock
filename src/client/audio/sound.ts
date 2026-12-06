@@ -1,11 +1,13 @@
 // Game sounds: CC0 recordings from Freesound (ASSETS.md), prepared by tools/blender/prep_audio.py
 // into src/client/sfx/ and all leveled alike, so the mix lives in VOICES below. Distance-attenuated.
 // The siren is one looping voice that follows the nearest siren; engines are in engines.ts.
+import { BOOM } from '../../shared/protocol';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
 import { ENGINES, EngineVoice, TRAFFIC } from './engines';
 import { LoopVoice } from './loopVoice';
 import { playTune } from './handset';
+import { glassBuffer } from './glass';
 import { type Line, playOnLine } from './phoneVoice';
 
 /** Every voice the game plays: its recording, gain, pitch wobble (random ± fraction) and the least
@@ -34,6 +36,13 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   throw: { file: 'swing', gain: 0.3, vary: 0.12 },
   slash: { file: 'slash', gain: 0.35, vary: 0.08 },
   boom: { file: 'boom', gain: 1, vary: 0.06 },
+  /** A grenade (protocol BOOM.sharp): the boom tighter and higher, with a rifle's crack on top. */
+  grenade: { file: 'boom', gain: 0.85, vary: 0.05, rate: 1.3 },
+  grenade_crack: { file: 'rifle', gain: 0.5, vary: 0.05, rate: 0.7 },
+  /** A molotov bursting (BOOM.fire): the bottle smashing (made in code: audio/glass.ts), then the
+   *  fire catching with a whoosh. */
+  glass: { file: 'glass', gain: 0.42, vary: 0.08 },
+  ignite: { file: 'flame', gain: 0.55, vary: 0.1, rate: 0.85 },
   /** A tire blowing (FX.Blowout): its bang, then the air rushing out (`blowout`). */
   tire_pop: { file: 'tire_pop', gain: 0.4, vary: 0.06, gap: 0.05 },
   tire_hiss: { file: 'tire_hiss', gain: 0.32, vary: 0.1, gap: 0.2 },
@@ -186,6 +195,7 @@ export class Sound {
       this.master.connect(this.dull).connect(comp).connect(ctx.destination);
       const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'rim_grind', 'hydrant', ...Object.keys(ENGINES)]);
       for (const name of names) this.load(name);
+      this.buffers.set('glass', glassBuffer(ctx));
     } catch { this.ctx = null; }
     return this.ctx;
   }
@@ -312,6 +322,14 @@ export class Sound {
     if (!this.ctx || !this.master || !buf) return;
     const want = k > 0 && !this.muted ? SKID_GAIN * (0.4 + 0.6 * k) * this.falloff(x, y) : 0;
     this.skidLoop.set(this.ctx, this.master, buf, want, 0.92 + 0.16 * k, 0.04, 0.12);
+  }
+
+  /** Something blowing up at a world position, by its kind (protocol BOOM): a molotov's glass and
+   *  whoosh, a grenade's crack, or the deep boom. */
+  blast(kind: number, x: number, y: number): void {
+    if (kind === BOOM.fire) { this.play('glass', x, y); this.play('ignite', x, y); return; }
+    if (kind === BOOM.sharp) { this.play('grenade', x, y); this.play('grenade_crack', x, y); return; }
+    this.play('boom', x, y);
   }
 
   /** A tire blowing at a world position: the bang, then the air rushing out. */

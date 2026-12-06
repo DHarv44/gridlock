@@ -12,6 +12,53 @@ export const CHANGELOG: ChangeEntry[] = [
     'Plots of open ground out there are kept for what\'s coming: a state prison, a livestock auction, a packing plant and a speedway.',
     'Prospect Hill, Orchard Bend, Kestrel Ridge and Wolf Creek made way for the country. Every game starts its city over again with this update: the places you owned are refunded into your bank, and your own cars wait in storage, free to call for.',
   ] },
+  { id: 432, date: '2026-12-06', title: 'Decals and armor', items: [
+    'The tuning garage now does decals: twin stripes, side flames, a checkered band, a lightning bolt and a race number. Everyone sees them on the street.',
+    'Snow chains and studded tires now show on the wheels.',
+    'Sedans, pickups, SUVs, vans, limos and a few others can be armored. Armor plating halves the damage the car takes, keeps gunfire from reaching anyone inside, and its run-flat tires can\'t be shot out. Nobody can pull you out of it either.',
+    'Armor is heavy: the car is slower off the line and on top speed, and it hits harder in a crash.',
+  ] },
+  { id: 431, date: '2026-12-06', title: 'What\'s new in date order', items: [
+    'First-person view is no longer pinned to the top of What\'s new and the front page\'s news. The latest update comes first.',
+  ] },
+  { id: 430, date: '2026-12-06', title: 'Explosions that sound right', items: [
+    'A molotov now smashes like a bottle and goes up with a whoosh of fire. It no longer makes a splash.',
+    'Grenades, thrown or fired from the grenade launcher, go off with a sharp crack instead of the deep boom of a car going up.',
+    'Rockets, tank shells and cars blowing up keep their big boom. The splash is only ever for something landing in the water.',
+  ] },
+  { id: 429, date: '2026-12-06', title: 'Ride in the back of a pickup', items: [
+    'When a pickup\'s cab is full, more players can still get in: they ride in the back, sitting in the bed, two to a side. Everyone sees them back there.',
+    'Aim or fire from the bed and you kneel up and lean out over the side you\'re aiming at, the way passengers lean out of a window. A rifle or shotgun works too.',
+    'Out in the open back there, you can be hit by gunfire and knocked around in a crash much more easily than the people in the cab.',
+  ] },
+  { id: 428, date: '2026-12-06', title: 'Another new song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "One World" by Jaxon Moon.',
+  ] },
+  { id: 427, date: '2026-12-06', title: 'Holiday lights', items: [
+    'In December, about a third of the city puts up holiday lights: strings along the eaves and up the gables of houses, along rooflines, and swagged over shopfronts. Most in the suburbs and on the shopping streets, fewer in the industrial parts and the projects.',
+    'Warm white, the old multicolor, or icy white and blue, lit from dusk, and some of them twinkle.',
+    'Wreaths on many front doors, and lit trees in some front yards.',
+    'Each town square puts up a big decorated tree with a star on top, presents underneath and a little white fence around it.',
+    'They\'re up from the first of December and come down for the New Year.',
+  ] },
+  { id: 426, date: '2026-12-06', title: 'Swings you can feel', items: [
+    'Melee swings now use the whole body. The swinger draws back onto the back foot and twists away, then steps in and turns the hips and shoulders through the blow, leaning into it. The swing follows through and settles back.',
+    'Bats and clubs are swung with both hands. A pipe or crowbar cuts across in one hand, the other hand out on guard. A heavy swing raises it high, with the other hand up beside it, and chops it down.',
+    'A heavy swing looks heavy: a bigger wind-up, a longer step in and a deeper lean. Fists throw a quick jab, or a big hook when you hold the attack.',
+    'In first person, a bat swings across your whole view, from over your right shoulder to over your left, and your view turns a little with the swing.',
+  ] },
+  { id: 425, date: '2026-12-06', title: 'Engines, suspension and nitrous', items: [
+    'The tuning garage now does engines: Stage 1, 2 and 3, each pulling away quicker and going faster than the last.',
+    'Suspension: sport springs and a lowered setup corner and hold a slide better, but a lowered car sits low and struggles in snow. Trucks and SUVs can take a lift kit instead, riding high on bigger wheels: better in snow and off the road, worse in the corners.',
+    'Nitrous: hold the gallop button on the gas for a hard push while the bottle lasts. A bar shows what\'s left, and the garage refills it.',
+    'Each of your cars keeps its own parts and paint: tune one and your other car of the same model stays as it was.',
+  ] },
+  { id: 424, date: '2026-12-06', title: 'Horses and trailers come to you', items: [
+    'Horses kept in the stables come when you whistle, around a corner and on to you. You don\'t need a home to fetch them from.',
+    'The Cars app on your phone now lists your horses too, so you can pick which one comes, along with your trucks and horse trailers, bikes and helicopter.',
+    'A truck and trailer is driven up to you like any car. A trailer you\'d left standing is dropped off nearby for you to hitch on.',
+    'A trailer left standing no longer vanishes from where you parked it.',
+  ] },
   { id: 423, date: '2026-12-06', title: 'Swings with weight', items: [
     'Bats, blades and fists now wind up, swing through and recover. Heavier weapons take longer at each step, and you move slower while you swing.',
     'A blow lands only as the weapon comes through, on whoever its arc actually reaches. It never hits someone behind you or through a wall. Bats, pipes, crowbars and clubs carry on into a second person standing beside the first.',
@@ -1411,7 +1458,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'People are drawn life size, true to the cars, doors and furniture round them, instead of half as big again.',
     'First person gets proper controls: the mouse is your head, W and S walk the way you look, A and D sidestep.',
   ] },
-  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', pinned: true, items: [
+  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', items: [
     'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
     'The mouse is your head: move it to look around. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',

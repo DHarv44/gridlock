@@ -24,13 +24,6 @@ export interface RoadmapItem {
 
 export const ROADMAP: RoadmapItem[] = [
   // Getting around
-  { id: 'tuning-garage', group: 'Getting around', title: 'A tuning garage', state: 'In progress',
-    summary: 'Fit your car out: tires, engine, suspension, nitrous, armor and paint.',
-    details: 'A garage where you change how your car looks and drives: tires for the weather (chains and studs too), a stronger engine, stiffer suspension or a lift kit, nitrous, armor, decals, and metallic or matte paint. What you fit stays on the car.',
-    progress: [
-      { change: 415, line: 'The body shops became tuning garages, starting with paint finishes from metallic to matte and chrome.' },
-      { change: 420, line: 'Tires for the weather: all-season, performance, off-road, studded and snow chains.' },
-    ] },
   { id: 'cars-that-take-off', group: 'Getting around', title: 'Cars that take off', state: 'Planned',
     summary: 'Hit a ramp, a curb or a bridge hump fast and your car leaves the ground.',
     details: 'Cars, trucks and bikes can get airborne off ramps, loading docks, a curb taken at an angle or the hump of a bridge. In the air they hold their heading and spin, and a hard landing hurts the car as much as the drop deserves. Everyone sees you fly, with your shadow on the ground below, and the monster truck gets big launches of its own.',
@@ -67,10 +60,6 @@ export const ROADMAP: RoadmapItem[] = [
   { id: 'snowmobiles', group: 'Seasons and holidays', title: 'Snowmobiles', state: 'In progress',
     summary: 'Snowmobiles to ride across the snow.',
     details: 'A rider and one passenger, astride. Fast and sure-footed on deep snow, slow and scraping on bare road. Sold in winter, and found parked out in the suburbs and the country when the snow is down.',
-    progress: [] },
-  { id: 'christmas-lights', group: 'Seasons and holidays', title: 'Christmas lights', state: 'In progress',
-    summary: 'Christmas lights in December, and a tree in the town square.',
-    details: 'Through December, houses and streets put up their lights, and a big tree goes up in the town square.',
     progress: [] },
   { id: 'skating-rinks', group: 'Seasons and holidays', title: 'Skating rinks', state: 'In progress',
     summary: 'An ice rink you can skate on, and a roller rink in the warmer months.',

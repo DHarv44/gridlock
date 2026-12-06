@@ -46,8 +46,10 @@ function itemScreen(menu: Menu, it: RoadmapItem): Screen {
       ...it.progress.map((p, i): Row => {
         const u = update(p.change);
         return {
-          label: u?.title ?? `Update ${p.change}`, sub: `Update ${p.change} · ${p.line}`, ...(i === 0 ? { group: 'Progress' } : {}),
-          detail: u ? () => card(u.title, [`Update ${u.id} · ${u.date}`], list(u.items)) : detail,
+          // What it did for this item on the update's card beside it (a small screen hasn't the room
+          // under the row).
+          label: u?.title ?? `Update ${p.change}`, sub: `Update ${p.change}`, ...(i === 0 ? { group: 'Progress' } : {}),
+          detail: u ? () => card(u.title, [`Update ${u.id} · ${u.date}`, p.line], list(u.items)) : detail,
           ...(u ? { act: () => menu.push(updateScreen(u)) } : { off: true }),
         };
       }),

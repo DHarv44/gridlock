@@ -26,8 +26,8 @@ export interface SavedProfile { name?: string; cash: number; bank?: number; gara
   tack?: { id: string; colour: number }[]; groom?: boolean;
   /** What they've done to the sidewalk robots (server systems/roverTrouble.ts). */
   robots?: import('../shared/packs/characters').RobotRecord;
-  /** What the tuning garage's done to their cars, by model (server systems/carMods.ts). */
-  mods?: Record<string, import('../shared/packs/garageTypes').CarMods>;
+  /** What the tuning garage's done to their cars, one entry a car (server systems/carMods.ts). */
+  mods?: import('../shared/packs/garageTypes').CarModsOf[];
   /** Owed from a reset (server/reset.ts): paid into the bank when they next join, with `notes` told them. */
   refund?: number; notes?: string[];
   /** Texts sent while they were away ([from, body]), delivered when they next join (game/movingOut.ts). */
