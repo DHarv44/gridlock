@@ -62,6 +62,21 @@ export function crewDue(w: World, spec: RoadCrewSpec): CrewWork | null {
   return spec.sweeper && hour >= SWEEP_HOURS[0] && hour < SWEEP_HOURS[1] ? 'sweep' : null;
 }
 
+/** Every work vehicle (VehicleSpec.works) a crew's driving, for the maps (YouState.works): where it
+ *  is and its type. Worked out once a tick, however many players are sent it. */
+const onMap = new WeakMap<World, { at: number; list: [number, number, number][] }>();
+export function worksPositions(w: World): [number, number, number][] {
+  let m = onMap.get(w);
+  if (m?.at === w.time) return m.list;
+  const list: [number, number, number][] = [];
+  for (const v of w.vehicles.values()) {
+    if (!v.spec.works || v.wrecked || !v.seats[0] || w.peds.get(v.seats[0])?.player) continue;
+    list.push([Math.round(v.body.x), Math.round(v.body.y), v.type]);
+  }
+  onMap.set(w, m = { at: w.time, list });
+  return m.list;
+}
+
 /** A truck going out: the vehicle for the work, which the fleet then puts on the road. */
 export const crewVehicle = (spec: RoadCrewSpec, work: CrewWork): string => work === 'sweep' && spec.sweeper ? spec.sweeper : spec.plow;
 

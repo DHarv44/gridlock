@@ -3,7 +3,8 @@
 // engine's generic name), a place's own icon from its MapIcon, the railway's from RailSpec.line.
 import { tractorIcon, yardIcon } from './impoundIcon';
 import { heavyImpound, impound } from '../../shared/world/impound';
-import { PROPERTIES, RULES, STORY, STUDIOS } from '../../shared/packs';
+import { PROPERTIES, RULES, SERVICES, STORY, STUDIOS } from '../../shared/packs';
+import { worksIcon } from './worksMarks';
 import { studioColor, studioStations } from '../../shared/world/studios';
 import type { MapGroup, MapIcon, ServiceVerb } from '../../shared/packs/types';
 import type { CityMap } from '../../shared/world/city';
@@ -67,6 +68,8 @@ export function legendRows(map: CityMap, places: PlacePin[], cards: boolean): { 
       { key: 'impound', label: 'Vehicle impound', icon: yardIcon(), group: 'towing' as const },
       { key: 'towTruck', label: 'Municipal flatbed', icon: yardIcon(true), group: 'towing' as const },
     ] : []),
+    // The road crews' plows and sweepers as they drive (hud/worksMarks.ts).
+    ...(city.services.some((p) => SERVICES[p.spec].roadCrew) ? [{ key: 'works', label: 'Plows and sweepers', icon: worksIcon(), group: 'services' as const }] : []),
     ...(heavyImpound(city) ? [
       { key: 'heavyYard', label: 'Heavy recovery yard', icon: yardIcon(false, true), group: 'towing' as const },
       { key: 'heavyTruck', label: 'Heavy wrecker', icon: yardIcon(true, true), group: 'towing' as const },
