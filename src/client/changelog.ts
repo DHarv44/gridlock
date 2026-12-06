@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Aiming on hills', items: [
+    'Out on the hills of the western, a shot now flies in a straight line up or down the slope instead of rising and falling with the ground under it.',
+    'Aim at someone up the hill or down it and you hit them where the crosshair is; aim over their head and you miss. A shot fired level into a rising hill goes into the ground where the hill meets it.',
+  ] },
   { id: 372, date: '2026-12-05', title: 'Aim up and down', items: [
     'In the first-person and chase views on foot, your gun now aims wherever you look: up at a window or a rooftop, down at someone on the street below, not just straight ahead.',
     'Shots land exactly where the crosshair is. Aim over someone\'s head and you miss; aim at someone lying on the ground and you hit them.',
