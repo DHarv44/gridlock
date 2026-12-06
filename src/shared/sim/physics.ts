@@ -27,8 +27,9 @@ export const HELI_CLIMB = 9;
 const HELI_DRAG = 0.45;
 /** Handbrake: share of the tires' grip left to pull a slide back in line, friction of the locked
  *  wheels (share of the brakes), how fast steering spins the car (share of its turn rate), and how
- *  much of the engine's pull a power slide gets. */
-const HANDBRAKE_GRIP = 0.16, HANDBRAKE_FRICTION = 0.65, HANDBRAKE_SPIN = 1.7, HANDBRAKE_POWER = 0.5;
+ *  much of the engine's pull a power slide gets. The grip and the brakes are the surface's (sim/
+ *  snow.ts snowSpec), so on a wet or snowy street it slides further and scrubs off less. */
+const HANDBRAKE_GRIP = 0.16, HANDBRAKE_FRICTION = 0.52, HANDBRAKE_SPIN = 1.5, HANDBRAKE_POWER = 0.5;
 /** A car knocked into a skid by a hit keeps this share of its grip (Body.skid). */
 const SKID_GRIP = 0.15;
 /** How much less the locked wheels scrub off while you steer (share of the brakes at full lock). */
