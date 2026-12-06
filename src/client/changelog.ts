@@ -11,6 +11,14 @@ export const CHANGELOG: ChangeEntry[] = [
     'The handbrake is a little softer everywhere, and it slides further on a wet road and further still in snow.',
     'Busy roads handle the weather better than quiet ones. Main roads and streets with plenty of traffic hold less snow and stay grippier in rain and snow. Residential streets and back alleys get the worst of it.',
   ] },
+  { id: 447, date: '2026-12-06', title: 'North up from above', items: [
+    'In the top-down view the radar now keeps north at the top, like the view itself. In the chase and first-person views it still turns with you, unless you\'ve turned that off in Settings.',
+  ] },
+  { id: 446, date: '2026-12-06', title: 'Arm out only to shoot', items: [
+    'Driving, your arm only goes out of the window when you actually shoot. Just aiming keeps both hands in the car.',
+    'After your last shot your arm stays out a moment, somewhere between under a second and a second and a half, then comes back in. Everyone sees it.',
+    'From behind the wheel you can now shoot from straight ahead around to just past the side of the car, but no further back.',
+  ] },
   { id: 445, date: '2026-12-06', title: 'Quieter to start', items: [
     'The game now starts at 25% master volume. If you already set your own volume, it stays as you left it.',
     'The menu clicks, the pool and darts sounds and the voice samples in the character builder now follow the master volume too.',

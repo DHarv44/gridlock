@@ -14,9 +14,10 @@ const { PEDS, RULES, VEHICLES, WEAPONS } = await import('../src/shared/packs');
 const { giveWeapon, seatPed, spawnPed, spawnVehicle } = await import('../src/server/game/factory');
 const { tryFire } = await import('../src/server/game/combat/fire');
 const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
-const { armAcross, armsOut, leanMuzzle, leansOut, seatHips } = await import('../src/shared/sim/leanOut');
+const { ARM_HOLD, armAcross, armsOut, leanMuzzle, leansOut, seatHips } = await import('../src/shared/sim/leanOut');
+const { canFireFrom } = await import('../src/shared/sim/firingArc');
 const { astride, flies } = await import('../src/shared/sim/kinds');
-const { EK, FX } = await import('../src/shared/protocol');
+const { EK, FX, PF } = await import('../src/shared/protocol');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -99,13 +100,27 @@ back.aimHeld = false;
 check(!!rowOf(), 'just stopped, still sent (sliding back in)');
 w.time += 3;
 check(!rowOf(), 'a moment later, back in the seat, not sent');
-// The driver with an arm out is sent too.
+// The driver's arm is out only while they shoot, and goes back in a random 0.75-1.5 s after the
+// last shot: they're sent with it out (the aim flag), and a moment more as it comes in.
 const driverRow = () => { pl.sent.clear(); const s = buildSnapshot(w, pl); return s.t === 's' ? s.e.find((r) => r[0] === driver.id && r[1] === EK.Ped) : undefined; };
-driver.trigger = false; driver.aimHeld = false; driver.leanUntil = undefined;
+driver.trigger = false; driver.aimHeld = false; driver.leanUntil = undefined; driver.armUntil = undefined;
 check(!driverRow(), 'the driver, just driving, isn\'t sent');
 driver.aimHeld = true;
-check(!!driverRow(), 'the driver aiming out of the window is sent');
+check(!driverRow(), 'aiming without shooting, their arm stays in');
 driver.aimHeld = false;
+shotFrom(driver, -0.5);
+const hold = (driver.armUntil ?? 0) - w.time, shot = driverRow();
+check(hold >= ARM_HOLD[0] && hold <= ARM_HOLD[1] && !!shot && (shot[6] & PF.aim) !== 0, `a shot puts the arm out, for ${hold.toFixed(2)} s after it`);
+const holds = Array.from({ length: 40 }, () => { shotFrom(driver, -0.5); return (driver.armUntil ?? 0) - w.time; });
+check(Math.min(...holds) >= ARM_HOLD[0] && Math.max(...holds) <= ARM_HOLD[1] && Math.max(...holds) - Math.min(...holds) > 0.3,
+  `how long it stays out is picked at random each shot (${Math.min(...holds).toFixed(2)}-${Math.max(...holds).toFixed(2)} s)`);
+w.time = (driver.armUntil ?? 0) + 0.1;
+const coming = driverRow();
+check(!!coming && (coming[6] & PF.aim) === 0, 'that long after the last shot, it\'s coming back in');
+w.time += 2;
+check(!driverRow(), 'and then it\'s in, the driver not sent');
+// Closed car: the driver fires from ahead around to just past square (about 95°), not behind.
+check(canFireFrom(spec, 0, 1.6) && !canFireFrom(spec, 0, 1.75) && !canFireFrom(spec, 0, -1.75), 'the driver fires from ahead to about 95° either way, not behind that');
 
 console.log(failures ? `${failures} check(s) failed` : 'all lean-out checks passed');
 process.exit(failures ? 1 : 0);

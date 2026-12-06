@@ -1,5 +1,6 @@
 // Which way up the radar is (hud/minimap.ts): by default it turns with you, the way you're facing
-// at the top, on foot and driving; the setting holds it north-up instead. Kept on this device; the
+// at the top, on foot and driving, in the chase and first-person views (the top-down view keeps it
+// north-up: game.ts); the setting holds it north-up instead. Kept on this device; the
 // pause menu and the front end's Settings list the same row. The big map is always north-up.
 
 export const RADAR_NORTH_KEY = 'gridlock.radarNorthUp';
@@ -35,4 +36,4 @@ export class RadarHeading {
 
 /** The setting's row, for the menus. */
 export const RADAR_LABEL = 'Radar turns with you';
-export const RADAR_ABOUT = 'On, the radar turns as you do, so the way you\'re going is always at the top. Off, north stays at the top. The big map always has north at the top.';
+export const RADAR_ABOUT = 'On, the radar turns as you do in the street-level views, so the way you\'re going is always at the top. Off, north stays at the top. Looking down on the city, and on the big map, north is always at the top.';
