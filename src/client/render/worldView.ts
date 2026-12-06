@@ -35,6 +35,8 @@ import { HealthBars } from './healthBars';
 import { RoverViews } from './roverView';
 import { righting } from '../game/righting';
 import { liftDone, lifting } from './liftPose';
+import { moves } from '../game/moves';
+import { moveDone, movePose } from './movePose';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
@@ -246,7 +248,7 @@ export class WorldView {
   }
 
   private prune(seen: ReadonlyMap<number, ViewEntity>): void {
-    for (const [id, v] of this.peds) if (!seen.has(id)) { v.dispose(); this.peds.delete(id); this.dropTag(id); this.hpBars.drop(id); }
+    for (const [id, v] of this.peds) if (!seen.has(id)) { v.dispose(); this.peds.delete(id); this.dropTag(id); this.hpBars.drop(id); moves.forget(id); }
     for (const [id, v] of this.vehs) if (!seen.has(id)) this.dropVehicle(id, v);
     for (const [id, o] of this.objs) if (!seen.has(id)) { this.scene.remove(o); this.objs.delete(id); }
     this.rovers.prune(seen);
@@ -300,17 +302,16 @@ export class WorldView {
     // Sitting, you're where the seat has you, facing its way (server systems/seating.ts), not your aim.
     const isMe = own && own.pid === e.id && !own.vid, mine = isMe && !(flags & PF.sit);
     if (isMe && !this.firstPerson) xray.mark(v.root);
-    const x = mine ? own!.x : e.x, y = mine ? own!.y : e.y, a = mine ? own!.angle : e.angle;
-    // Jump: a 0.5 s arc, started when the server says this ped is hopping.
-    if (flags & PF.jump && v.hop <= 0) v.hop = 0.5;
-    v.hop = Math.max(0, v.hop - dt);
-    const lift = v.hop > 0 ? Math.sin(Math.PI * (1 - v.hop / 0.5)) * 0.9 : 0;
+    // A jump, climb, vault, hood slide or drop under way (game/moves.ts): its height, facing its way.
+    const mv = flags & PF.sit ? null : moves.at(e.id, !!isMe);
+    const x = mine ? own!.x : e.x, y = mine ? own!.y : e.y, a = mv?.heading ?? (mine ? own!.angle : e.angle);
     // Upstairs (world/levels.ts): over the building, at the floor's height; on a train's viaduct,
     // over its corridor at the track's height.
     const g = groundOf(x, y);
-    // Up on a roof (out of a helicopter, or the roof door): at its height.
+    // Up on a roof (out of a helicopter, the roof door, or climbed onto a crate): at its height.
     const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
-    v.root.position.set(g.x, lift + (roof > 0.5 ? roof : heightAt(x, y) + this.stairUnder(x, y)), g.y);
+    const floor = heightAt(x, y) + this.stairUnder(x, y);
+    v.root.position.set(g.x, mv ? floor + mv.z : roof > 0.5 ? roof : floor, g.y);
     // Only your floor is drawn: people on another upper floor would float in mid-air. From above,
     // nobody off the screen's edge (and its margin, for shadows cast onto it) is drawn or posed into
     // the world at all: most of the people in town are.
@@ -334,6 +335,7 @@ export class WorldView {
     // Helping a knocked-over robot up (game/righting.ts).
     const helping = righting.pose(e.id);
     if (helping) lifting(v, helping); else liftDone(v);
+    if (mv && !(flags & (PF.down | PF.dead))) movePose(v, mv, PED_S, speed); else moveDone(v);
     pedShadowLod(v, !!own && (x - own.x) ** 2 + (y - own.y) ** 2 > SHADOW_NEAR ** 2);
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);

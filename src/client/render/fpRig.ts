@@ -139,6 +139,7 @@ export class FpRig {
   reach(leftAt: THREE.Vector3 | null, drop = 0, cup = 1): void {
     this.root.updateMatrixWorld(true);
     const inRoot = (p: THREE.Vector3, from: THREE.Object3D) => this.root.worldToLocal(from.localToWorld(p.clone()));
+    this.right.visible = true;
     this.right.reach(ELBOW_R, inRoot(new THREE.Vector3(), this.hand));
     const twoHanded = this.support && cup > 0.01 && this.grip !== 'blade' && this.grip !== 'stab' && this.grip !== 'throw';
     this.left.visible = !!(twoHanded || leftAt);
@@ -146,6 +147,16 @@ export class FpRig {
       const on = inRoot(this.support!, this.gun).add(tmp.set(-0.4 * drop, -drop, 0.3 * drop));
       this.left.reach(ELBOW_L, cup < 0.99 ? on.lerp(LEFT_DOWN, 1 - cup) : on);
     } else if (leftAt) this.left.reach(ELBOW_L, leftAt);
+  }
+
+  /** Hands on a ledge, a wall's top or a car's hood (a climb, vault or slide: fpWeapon.ts) where
+   *  given, in eye space; what's held is out of sight meanwhile. */
+  grab(left: THREE.Vector3 | null, right: THREE.Vector3 | null): void {
+    this.gun.visible = false;
+    this.left.visible = !!left;
+    this.right.visible = !!right;
+    if (left) this.left.reach(ELBOW_L, left);
+    if (right) this.right.reach(ELBOW_R, right);
   }
 
   /** The left fist's rest, for a free left hand. */

@@ -82,6 +82,7 @@ export function spawnVehicle(w: World, type: number, x: number, y: number, angle
 
 export function seatPed(w: World, p: Ped, v: Vehicle, seat: number): void {
   if (p.vehicle) unseatPed(w, p, false);
+  p.move = null; p.jumpT = 0; // (any jump or climb under way ends: systems/parkour.ts)
   v.seats[seat] = p.id;
   if (seat === 0) {
     const slot = w.registry.get(v)?.slot;

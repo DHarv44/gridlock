@@ -5,7 +5,7 @@ import { PAD_ACTIONS, padAxes, padButtonName, type PadAction } from '../game/gam
 import type { Input } from '../game/input';
 
 const SUMMARY: [Action[], string][] = [
-  [['footUp', 'footLeft', 'footDown', 'footRight'], 'Move'], [['jump'], 'Jump'], [['sprint'], 'Sprint'],
+  [['footUp', 'footLeft', 'footDown', 'footRight'], 'Move'], [['jump'], 'Jump / climb'], [['sprint'], 'Sprint'],
   [['gas', 'brake'], 'Accelerate / brake'], [['steerLeft', 'steerRight'], 'Steer'], [['handbrake'], 'Handbrake'],
   [['fire'], 'Fire / swing (auto-aims ahead)'], [['aim'], 'Aim: hold, then the mouse turns you'],
   [['action'], 'Action: get in/out, carjack, shops, property'], [['prevWeapon', 'nextWeapon'], 'Switch weapon'],
