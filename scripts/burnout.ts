@@ -50,7 +50,9 @@ function hold(s: number, burn: boolean, drive = false): void {
     pl.wanted = 0; pl.heat = 0;
     pl.queue.push([++seq, 0, 0, burn || drive ? 1 : 0, 0, me.aim, burn ? BTN.handbrake : 0, -1]);
     room.tick();
-    booms += w.fx.filter((e) => e[0] === FX.Boom).length;
+    // A bang: both rear tires blowing at once (FX.Blowout, cooked).
+    const blown = w.fx.filter((e) => e[0] === FX.Blowout && e[4] === 1).length;
+    if (blown) { booms++; if (blown !== 2) check(false, `both rear tires blow together (${blown})`); }
   }
 }
 

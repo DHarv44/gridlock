@@ -346,6 +346,8 @@ export interface Player {
   /** Quantized entity rows from this player's last snapshot, keyed by entity id. */
   sent: Map<number, number[]>;
   snapCount: number;
+  /** Who was in each vehicle as last sent to this player (systems/occupants.ts), by vehicle id. */
+  sentOcc?: Map<number, string>;
   /** The road snow's version this player has (systems/roadSnow.ts snowWire). */
   snowSeen?: number;
   /** XP at the bar games, by game (shared/games/barSkill.ts; saved with the character). */
@@ -383,6 +385,8 @@ export interface Player {
    *  whistle again (systems/mounts.ts). */
   mount?: number;
   callT?: number;
+  /** Told once, this session, how a horse with nothing on its head rides (systems/tack.ts mounted). */
+  maneTold?: boolean;
   /** Their spare tack, owned for good (fitted to a horse it's on the horse instead), and whether
    *  they've a grooming kit (systems/tack.ts; saved with the character). */
   tackRoom?: import('../../shared/tack').Fitted[];
@@ -402,7 +406,9 @@ export interface Player {
   close?: () => void;
   /** Serving a Jail Time sentence (systems/jail.ts): where (the city's interior index, its cell),
    *  till when (epoch ms), the look they came in with, and what they carried (held till they're out). */
-  jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear };
+  jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear;
+    /** The bail on this sentence (systems/bail.ts), none where there's no bail. */
+    bail?: number };
 }
 
 export interface MissionState {

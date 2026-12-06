@@ -13,6 +13,9 @@ export interface ViewEntity {
   vx: number; vy: number;
   data: number[];            // latest raw data
   npcName?: string;
+  /** A vehicle's people in their seats (server systems/occupants.ts): per seat ped (0: empty),
+   *  archetype, resident. */
+  occ?: number[];
   seen: number;              // snapshot serial when last present
   /** Last frame's interpolated place and speed, and the jump still being eased out (entities.ts place). */
   raw?: { x: number; y: number; vx?: number; vy?: number; ex: number; ey: number };
@@ -35,7 +38,7 @@ export class EntityStore {
   private late: number[] = [];
   private lastWall = 0;
 
-  ingest(st: number, list: number[][], kept: number[], names: [number, string][] = []): void {
+  ingest(st: number, list: number[][], kept: number[], names: [number, string][] = [], occ: number[][] = []): void {
     const now = performance.now();
     const off = st - now;
     if (!this.offsetInit) { this.offset = this.clockAt = off; this.offsetInit = true; }
@@ -72,6 +75,10 @@ export class EntityStore {
     for (const [id, name] of names) {
       const e = this.all.get(id);
       if (e) e.npcName = name;
+    }
+    for (const row of occ) {
+      const e = this.all.get(row[0]);
+      if (e) e.occ = row.length > 1 ? row.slice(1) : undefined;
     }
     for (const [id, e] of this.all) if (e.seen !== this.serial) this.all.delete(id);
   }

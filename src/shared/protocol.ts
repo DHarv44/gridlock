@@ -9,11 +9,13 @@ export type StoryBubble = [name: string, text: string, ped: number, color: strin
 /** Someone you've walked up and talked to (server systems/meet.ts): their name, what they do
  *  ('' nothing to say), how they feel about you, and what they're up to (on shift, off work...). */
 export type MeetCard = [name: string, title: string, feeling: string, state: string];
+/** A player doing time with bail on it: their player id, name, the bail, when they're out (epoch ms). */
+export type Inmate = [id: number, name: string, bail: number, until: number];
 
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 62;
+export const PROTOCOL_VERSION = 65;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -95,6 +97,9 @@ export type C2S =
   | { t: 'giveUp' }                       // down (server systems/revive.ts): WASTED now
   | { t: 'cover'; op: 'buy' | 'claim'; n: number } // Insurance app: cover a car type (n), or claim open claim n
   | { t: 'order'; item: string }          // delivery app: a sidewalk robot brings you this item (server systems/roverOrders.ts)
+  // Posts bail for player `who` (yourself from the charge sheet; another at a bail bonds counter,
+  // `place`, or by phone): in full, or through a bondsman (`bond`). Server systems/bail.ts.
+  | { t: 'bail'; who: number; bond: boolean; place?: number }
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialed on the phone's keypad (cheat codes)
   | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)
@@ -189,7 +194,9 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  where it ended and where it left the gun, when given (a gun's shot always: level, both the same).
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12 } as const;
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13 } as const;
+/** Blowout: [13, x, y, vehicle, cooked (1: a burnout's, which catches fire)]: a tire going with a
+ *  bang and a rush of air (server combat/parts.ts blowout). */
 /** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy, edge]: a jump, climb,
  *  vault, hood slide or drop off something setting out (shared/sim/parkour.ts; server
  *  systems/parkour.ts; client game/moves.ts). [12, ped, 0]: it ended early (a knock). */
@@ -235,6 +242,7 @@ export interface YouState {
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot) | VF.reined (a halter: no gallop)
   mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred
+  ms?: number;             // how sharply your mount answers a turn (× its breed's; by the mane, less), absent: as bred
   hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted
   down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up
@@ -357,7 +365,10 @@ export type S2C =
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. gd: the
    *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). sn:
    *  the snow on the streets when it's changed (shared/sim/snow.ts RoadSnow.wire). */
-  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; sn?: number[]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
+  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; sn?: number[]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][];
+      /** Who sits in a vehicle, when it changes (server systems/occupants.ts): [vehicle, then per seat
+       *  ped (0: empty), archetype, resident]. */
+      oc?: number[][] }
   | { t: 'players'; list: PlayerInfo[] }
   | { t: 'owners'; list: [number, string | null][] }
   | { t: 'profile'; p: Profile }
@@ -426,6 +437,9 @@ export type S2C =
   /** A character's hardcore rules and fate as the server keeps them (server/fate.ts), to save with
    *  it: on joining, and when One Life ends them (the connection's cut after) or they're sent down. */
   | { t: 'fate'; id: string; rules?: import('./hardcore').HardRules; fate?: import('./hardcore').Fate }
+  /** Who in the game is doing Jail Time with bail on it (server systems/bail.ts): sent to everyone
+   *  when it changes, for the bail bonds counter, the phone's Bail app and the charge sheet. */
+  | { t: 'inside'; list: Inmate[] }
   /** A table you're playing at, as you see it (null: you've left table `id`; a seat can be held at a
    *  bar game while you play at another table, so there can be two). */
   | { t: 'table'; v: TableView | null; id?: number }
