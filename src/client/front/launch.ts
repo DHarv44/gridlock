@@ -7,6 +7,7 @@ import { Connection } from '../net/connection';
 import type { Backdrop } from './backdrop';
 import type { NewGame } from './context';
 import { gamesOf } from '../lobby/characterStore';
+import { exitHeld } from '../lobby/checkOutExit';
 
 export interface LaunchDeps {
   backdrop: Backdrop | null;
@@ -69,7 +70,8 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     busy = false;
     // No reason: the server ended this character's game (dead for good, or inside): back to the front,
     // where their card says so.
-    if (started && !reason) { location.hash = ''; location.reload(); return; }
+    // (Checked out: once the card's been shown, lobby/checkOutExit.ts.)
+    if (started && !reason) { void exitHeld().then(() => { location.hash = ''; location.reload(); }); return; }
     if (started) { alert(reason); location.reload(); return; }
     d.error(reason);
   };
