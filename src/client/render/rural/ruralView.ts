@@ -31,7 +31,7 @@ export const ruralModels = (): boolean => typeof location !== 'undefined' && new
 
 /** What a generator makes: the building's faces, and its lettering and December pieces if any. */
 type Made = Shapes | { s: Shapes; signs?: Sign[]; december?: Shapes };
-/** Room round a building on its lot: behind it (m), and its lot's half width along the front. */
+/** Room around a building on its lot: behind it (m), and its lot's half width along the front. */
 interface Room { back: number; half: number }
 
 /** The generators, by a building's `gen`: L along the front, D deep (the whole footprint), h tall,

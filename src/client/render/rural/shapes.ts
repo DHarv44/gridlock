@@ -39,7 +39,7 @@ export class Shapes {
     for (const p of flip ? [a, c, b] : [a, b, c]) { buf.pos.push(...p); buf.nor.push(...f); buf.col.push(...k); }
   }
 
-  /** A flat quad a-b-c-d (in order round its edge) facing `out`. */
+  /** A flat quad a-b-c-d (in order around its edge) facing `out`. */
   quad(a: V3, b: V3, c: V3, d: V3, out: V3, color: string, look: Look = 'body'): void {
     this.tri(a, b, c, out, color, look);
     this.tri(a, c, d, out, color, look);
@@ -78,7 +78,7 @@ export class Shapes {
     }
   }
 
-  /** A surface of revolution round the vertical through (cx, cy): `prof` [(z, r)] bottom to top.
+  /** A surface of revolution around the vertical through (cx, cy): `prof` [(z, r)] bottom to top.
    *  `caps` closes the ends that have a radius. */
   lathe(prof: [number, number][], cx: number, cy: number, n: number, color: string, look: Look = 'body', caps = true): void {
     const ring = (z: number, r: number) => Array.from({ length: n }, (_, k): V3 => {

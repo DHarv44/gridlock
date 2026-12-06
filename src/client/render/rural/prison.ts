@@ -4,9 +4,9 @@
 //              over the day room and rooftop units
 //   mess       the same block, high strip windows, its double doors, the kitchen's hood stack and the
 //              delivery door at the back under a canopy, a condenser
-//   booth      the gatehouse booth: concrete to the sills, glass all round, a flat roof overhanging,
+//   booth      the gatehouse booth: concrete to the sills, glass all around, a flat roof overhanging,
 //              CHECKPOINT on its front
-//   tower      a guard tower: steel legs braced up to the floor, the cab with windows all round and its
+//   tower      a guard tower: steel legs braced up to the floor, the cab with windows all around and its
 //              catwalk, a ladder, the searchlight
 // The walk-ins' walls stand on their footprints' edges, where the floor plans' are
 // (world/siteInteriors.ts). L along the front (Y), D deep (X), the front +X.
@@ -105,7 +105,7 @@ export function tower(L: number, D: number, h: number, _rng: Rng): Shapes {
   for (const x of [-leg, leg]) for (let z = 0.4; z + 2 <= floor; z += 2.2) {
     for (const [a, b] of [[-leg, leg], [leg, -leg]]) s.prism([[a, z], [a, z + 0.12], [b, z + 2.12], [b, z + 2]], x - 0.04, x + 0.04, PR.steel, 'body', 'x');
   }
-  // The floor and catwalk, its rail; the cab: solid to the sills, glass all round, the roof.
+  // The floor and catwalk, its rail; the cab: solid to the sills, glass all around, the roof.
   s.box(-hw, hw, -hw, hw, floor - 0.2, floor, PR.gray);
   for (const [a, b, c, d] of [[-hw, hw, -hw, -hw + 0.05], [-hw, hw, hw - 0.05, hw], [-hw, -hw + 0.05, -hw, hw], [hw - 0.05, hw, -hw, hw]]) {
     s.box(a, b, c, d, floor + 1.0, floor + 1.06, PR.steel);

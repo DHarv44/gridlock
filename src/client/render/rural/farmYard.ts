@@ -63,7 +63,7 @@ export function machineShed(L: number, D: number, h: number, rng: Rng, paint?: s
   const leaf = shadeHex(wall, 0.8), track = eave - 0.75, mid = 0.85;
   for (let k = 0; k < bays; k++) {
     const y0 = -hl + (2 * hl * k) / bays + 0.3, y1 = -hl + (2 * hl * (k + 1)) / bays - 0.3;
-    // Cut round the walk door.
+    // Cut around the walk door.
     const runs = y0 < mid && y1 > -mid ? [[y0, -mid], [mid, y1]] : [[y0, y1]];
     for (const [a, b] of runs) if (b - a > 1.4) {
       slab(s, '+x', hw, a, b, 0, 0.08, 0.08, track, leaf);
