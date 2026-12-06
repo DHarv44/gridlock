@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 407, date: '2026-12-05', title: 'Trees in winter', items: [
+    'The city\'s bare trees in winter now look like trees: a trunk that forks into limbs, then branches, then a fine haze of twigs at the crown\'s edge, from the street and from above. Their shadows on the ground are branching tree shadows too.',
+    'When it snows, it settles along the tops of the limbs and twigs, and the pines keep their needles with snow on their boughs.',
+    'There are two kinds of maple and two kinds of plane tree now, so a row of street trees no longer repeats the same tree.',
+    'In spring you see the branches through the thin new leaves, and in the fall through the turning ones as they drop.',
+  ] },
   { id: 406, date: '2026-12-05', title: 'People in cars', items: [
     'You can now see who\'s in a car: the driver and every passenger sit in their seats, seen through the windows, in every view.',
     'Riding with friends, you see them beside you or in the back, and they see you. In first person you see everyone in there with you, hands on the wheel or in their laps.',

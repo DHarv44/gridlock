@@ -166,8 +166,9 @@ export function withFlowers<M extends THREE.Material>(mat: M): M {
 }
 
 /** Snow on whatever of `mat` faces the sky: its own onBeforeCompile (if any) runs first. `start`:
- *  how far the cover's got before it settles here (0 at once; a car's warm hood, later). */
-export function withSnow<M extends THREE.Material>(mat: M, start = 0): M {
+ *  how far the cover's got before it settles here (0 at once; a car's warm hood, later). `edge`: how
+ *  far up a face must turn before snow lies on it (lower, it wraps further around: a thin limb). */
+export function withSnow<M extends THREE.Material>(mat: M, start = 0, edge = 0.45): M {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (sh, renderer) => {
     prev(sh, renderer);
@@ -187,12 +188,12 @@ export function withSnow<M extends THREE.Material>(mat: M, start = 0): M {
       .replace('#include <emissivemap_fragment>', `
         if (uSnowCover > 0.0) {
           float up = (vec4(normal, 0.0) * viewMatrix).y;
-          float s = snowAt(vSnowW.xz + vSnowW.y * 0.37, ${start.toFixed(2)}) * smoothstep(0.45, 0.8, up);
+          float s = snowAt(vSnowW.xz + vSnowW.y * 0.37, ${start.toFixed(2)}) * smoothstep(${edge.toFixed(2)}, ${(edge + 0.35).toFixed(2)}, up);
           diffuseColor.rgb = mix(diffuseColor.rgb, SNOW, s);
         }
         #include <emissivemap_fragment>`);
   };
-  mat.customProgramCacheKey = () => `${prevKey()}|snow${start}`;
+  mat.customProgramCacheKey = () => `${prevKey()}|snow${start}|${edge}`;
   return mat;
 }
 
