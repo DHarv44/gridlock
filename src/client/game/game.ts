@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { type BuyKind, EK, type GearView, type InputMsg, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { BTN, type BuyKind, EK, type GearView, type InputMsg, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -81,6 +81,7 @@ import { downedInReach, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
 import { ThrowAim } from './throwAim';
+import { FreeAim } from './freeAim';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
 import { PerformancePanel } from '../hud/performancePanel';
@@ -312,6 +313,7 @@ export class Game {
     };
     this.predict = new Predictor(statics, this.map);
     this.throwAim = new ThrowAim(this.stage.scene, statics);
+    this.freeAim = new FreeAim(statics, this.store);
     this.furniture = meshes.furniture;
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
@@ -802,20 +804,27 @@ export class Game {
   private hudFrame = 0;
   private steering = new Steering();
   private throwAim: ThrowAim;
+  private freeAim: FreeAim;
   private autoAim = makeAimAssist(this.store, () => this.you?.pid ?? 0, () => this.you?.w[this.you.wi]?.[0] ?? -1);
 
   private tick(own: OwnState | null): void {
     const inp = this.input;
     if (!this.you || !own) return;
     const c = this.steering.step(inp, this.you, own.angle, STEP, own, this.autoAim);
+    // At eye level on foot with a gun, it points where the view's middle is, up or down too (or onto
+    // whoever the pad's aim help turned you to): game/freeAim.ts.
+    const free = this.you.mode === Mode.Foot ? this.freeAim.aim : null;
+    const aim = free && c.aim !== inp.fpYaw ? this.freeAim.assisted(c.aim) ?? free : free;
+    if (aim) c.aim = aim.yaw;
     this.aimAngle = c.aim;
     // On foot the gas slot carries how far you're aiming a throw, a share of its range (game/throwAim.ts).
     const msg: InputMsg = [
       ++this.seq, c.mx, c.my, this.you.mode === Mode.Foot ? this.throwAim.share : c.throttle, c.steer,
       Math.round(c.aim * 1000) / 1000,
-      inp.takeButtons(),
+      inp.takeButtons() | (aim ? BTN.eye : 0),
       inp.takeWeaponWish(),
     ];
+    if (aim) msg[8] = aim.pitch;
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
     this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
@@ -922,6 +931,10 @@ export class Game {
     // A weapon out on foot: the chase view over a shoulder (render/seatView.ts).
     this.seatView.armed = !sat && !own?.vid && this.armed.weapon;
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
+    // At eye level on foot, the gun points where the view's middle is (game/freeAim.ts), before a kick moves it.
+    this.freeAim.frame(this.stage.camera, eyes && own && up && !own.vid && !sat && this.seatView.inside
+      ? { x: own.x, y: own.y, alt: own.alt, pid: own.pid, ox: up.x - own.x, oy: up.y - own.y, oh: upH, weapon: held?.[0] ?? -1,
+        steady: this.input.fp && this.input.scoped, cars: this.predict.obstacles } : null);
     // At eye level, a shot's kick, a blast's shake, a hit's flinch (render/eyeKick.ts); and how the
     // fight's going (game/combatFeel.ts): the crosshair up whenever a gun's out.
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);
@@ -1012,8 +1025,10 @@ export class Game {
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
     this.meetCard.update(this.stage.camera, own);
     // Aim held: a crosshair out the way you're aiming. In first person or behind you on foot, it
-    // marks where a shot goes, 30 m out.
-    if (eyes && own && up && !own.vid) {
+    // marks where a shot lands (game/freeAim.ts), without a gun 30 m out.
+    const lands = this.freeAim.aim;
+    if (lands && own && !own.vid) this.crosshair.ahead(this.stage.camera, lands, this.input);
+    else if (eyes && own && up && !own.vid) {
       this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(this.aimAngle) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(this.aimAngle) * 30 }, this.input);
     } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
     this.offscreen.update(this.stage.camera, { players: this.players, meId: this.myId, at: (p) => this.playerSpot(p), me: up ?? null,
