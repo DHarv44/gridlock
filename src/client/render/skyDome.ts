@@ -13,9 +13,9 @@ import { StarMap } from './starMap';
 /** Inside the camera's far plane (scene.ts: 900 m). */
 const R = 820;
 
-/** Where the stars are seen from: the game's day, and the faintest magnitude its lights let through
- *  (starMap.ts starLimit). */
-export interface StarSight { day: number; limit: number }
+/** Where the stars are seen from: how far through the year (shared/calendar.ts; the stage's daylight
+ *  follows it too: scene.ts), and the faintest magnitude its lights let through (starMap.ts starLimit). */
+export interface StarSight { yearT: number; limit: number }
 
 /** Where the sun is: the direction the scene's light comes from (scene.ts sunDir; only its bearing
  *  is read) and how high it is on its arc (-1 midnight, 0 on the horizon, 1 noon). */
@@ -97,7 +97,7 @@ export class SkyDome {
     // Stars come out only once the dusk's gone (and go before the dawn shows), and any cloud, fog or
     // haze soon hides them.
     const dark = smooth(night, 0.6, 1), clear = 1 - smooth(grey, 0, 0.3);
-    this.stars.update(camera, this.mesh.visible ? dark * dark * clear : 0, sight.day, hour, sight.limit, px);
+    this.stars.update(camera, this.mesh.visible ? dark * dark * clear : 0, sight.yearT, hour, sight.limit, px);
     if (!this.mesh.visible) return;
     this.mesh.position.copy(camera.position);
     const u = this.uniforms;

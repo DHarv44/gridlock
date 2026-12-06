@@ -1,0 +1,70 @@
+// The game's calendar: months and seasons on top of the game day (shared/gameTime.ts keeps the week).
+// A month is `daysPerMonth` game days (WorldSpec.calendar; the universe names the months and which
+// fall in which season). The date is the room's calendar day: its game day plus a shift the `month`
+// cheat sets (World.calendarShift), so jumping the season never moves rent, markets or the week.
+// The server picks the weather by it (systems/weather.ts); the client lights the day by it (the sun
+// rises later in winter: daylight.ts) and the artist's foliage follows it (client game/season.ts).
+import { WORLD } from './world/worldSpec';
+
+export const SEASONS = ['winter', 'spring', 'summer', 'autumn'] as const;
+export type Season = typeof SEASONS[number];
+
+/** A universe's calendar (WorldSpec.calendar). `months`: twelve names, January first. `seasons`:
+ *  the months (1-12) of each. `start`: the month and year of game day 0. */
+export interface CalendarSpec {
+  daysPerMonth: number;
+  months: string[];
+  seasons: Record<Season, number[]>;
+  start: { month: number; year: number };
+}
+
+/** Where nothing says otherwise: a week a month (a year is 84 game days, about 34 real hours at a
+ *  24-minute day), northern seasons, starting in October. */
+export const DEFAULT_CALENDAR: CalendarSpec = {
+  daysPerMonth: 7,
+  months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  seasons: { winter: [12, 1, 2], spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11] },
+  start: { month: 10, year: 2026 },
+};
+
+export const calendarSpec = (): CalendarSpec => WORLD.calendar ?? DEFAULT_CALENDAR;
+
+export interface CalendarDate {
+  /** 1-12. */
+  month: number;
+  /** 1..daysPerMonth. */
+  day: number;
+  year: number;
+  season: Season;
+  /** How far through the year (0 the start of 1 January, smooth through each day). */
+  yearT: number;
+}
+
+const mod = (a: number, n: number) => ((a % n) + n) % n;
+
+/** The season month `month` (1-12) is in. */
+export function seasonOf(month: number, spec = calendarSpec()): Season {
+  return SEASONS.find((s) => spec.seasons[s].includes(month)) ?? 'winter';
+}
+
+/** The date on calendar day `cday` (game day + World.calendarShift), `minutes` into it. */
+export function dateOf(cday: number, minutes = 0, spec = calendarSpec()): CalendarDate {
+  const dpm = Math.max(1, Math.floor(spec.daysPerMonth));
+  const d = Math.floor(cday);
+  const months = Math.floor(d / dpm) + spec.start.month - 1; // since January of the start year
+  const month = mod(months, 12) + 1, day = mod(d, dpm) + 1;
+  const into = Math.max(0, Math.min(1, minutes / 1440));
+  return { month, day, year: spec.start.year + Math.floor(months / 12), season: seasonOf(month, spec), yearT: (month - 1 + (day - 1 + into) / dpm) / 12 };
+}
+
+/** The calendar day with the month set to `month` (1-12), the day of the month kept: the shift to
+ *  add to get there going forward (0 if it's that month already). */
+export function shiftToMonth(cday: number, month: number, spec = calendarSpec()): number {
+  const dpm = Math.max(1, Math.floor(spec.daysPerMonth));
+  return mod(month - dateOf(cday, 0, spec).month, 12) * dpm;
+}
+
+/** "12 Jan". */
+export function formatDate(d: CalendarDate, spec = calendarSpec()): string {
+  return `${d.day} ${(spec.months[d.month - 1] ?? '').slice(0, 3)}`;
+}

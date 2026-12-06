@@ -28,6 +28,10 @@ export class World {
   readonly rng: Rng;
   time = 0;                 // seconds since room start
   gameDay = 0;
+  /** Days the calendar runs ahead of the game day (the `month` cheat: shared/calendar.ts); the date
+   *  is `calendarDay`. */
+  calendarShift = 0;
+  get calendarDay(): number { return this.gameDay + this.calendarShift; }
   /** The game's server settings, the host's to change (shared/roomSettings.ts). */
   settings: RoomSettings = defaultSettings();
   gameMinutes = 9 * 60;     // in-game clock (starts 09:00)
