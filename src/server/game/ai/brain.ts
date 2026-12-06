@@ -290,7 +290,7 @@ function passenger(w: World, p: Ped, v: Vehicle): void {
   const lethal = !t.player || t.player.lethal || p.spec.behaviour === 'military';
   armBest(p);
   const spec = WEAPONS[p.weapons[p.wi].w];
-  if (!lethal || !firesFromSeat(spec, p.seat)) return;
+  if (!lethal || !firesFromSeat(spec, p.seat, v.spec)) return;
   const pos = w.pedPos(t);
   const d = dist(v.body.x, v.body.y, pos.x, pos.y);
   if (d > Math.min(spec.range, 45)) return;

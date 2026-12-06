@@ -5,6 +5,23 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 421, date: '2026-12-06', title: 'Hang out of the window', items: [
+    'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
+    'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
+    'Aim back and you kneel up in the seat, turned to face the back window.',
+    'Driving, aim or fire and you put your arm out of your window with the gun, one hand still on the wheel. Your shots come from that gun, outside the car.',
+    'Aim over past straight ahead to the passenger\'s side and you swap hands: the other one goes on the wheel and you reach across the passenger seat to fire from that side.',
+    'With one hand on the wheel, a driver can only use a one-handed gun. Get in behind the wheel holding a rifle or shotgun and you switch to your best pistol or SMG, or your fists if you have none. Get out, or move over to a passenger seat, and you\'re holding what you had when you got in.',
+    'In the chase view and first person, the crosshair now sits where the camera looks, in any seat, and moves with it as you swing the camera around. Your shots go where it points. Turn it somewhere you can\'t shoot from your seat and it fades instead of jumping away.',
+    'Stop aiming and you slide back into your seat, or bring your arm back in, a moment later. Everyone else sees it too.',
+    'Fixed: in first person in a back seat or on the bus you were looking out of someone else\'s head. You see from your own seat again, the cabin and the people in it around you.',
+    'At the wheel in first person you now see your own arm and gun out of the window when you aim.',
+  ] },
+  { id: 420, date: '2026-12-06', title: 'Winter tires', items: [
+    'The tuning garage now sells tires: all-season, studded, snow chains, off-road and performance. You can always switch back to the factory tires for free.',
+    'Snow chains are the best in deep snow, and studded tires come next (they bite best on packed snow and ice). Both slide more on a dry road, and with chains on you can\'t drive fast.',
+    'Performance tires grip hard on dry pavement but are poor in snow. All-seasons are a little better in snow and no worse anywhere else.',
+  ] },
   { id: 419, date: '2026-12-06', title: 'Hedges you can hear', items: [
     'Pushing through a hedge on foot now rustles the leaves, and a car breaking through one crashes through the branches.',
   ] },

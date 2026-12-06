@@ -21,6 +21,18 @@ export interface CarPart {
   needs?: PartNeeds;
   /** A paint finish: how the paint takes the light (0..1). `pearl`: a color shift at a glancing look. */
   paint?: { metalness: number; roughness: number; clearcoat?: number; pearl?: number };
+  /** How it changes the way the car drives (shared/sim/tuning.ts): only on what the garage can tune. */
+  tune?: PartTune;
+}
+
+/** A part's effect on the car's spec: multipliers (1, or absent: no change), except `topSpeed`, a cap
+ *  (m/s), and `turnIn`, added. `traction` is how it copes with snow (VehicleSpec.traction); `grip`
+ *  its hold on any road, dry included. */
+export interface PartTune {
+  grip?: number; traction?: number; accel?: number; maxSpeed?: number; topSpeed?: number;
+  turnRate?: number; turnIn?: number; brake?: number; mass?: number;
+  /** How loud it is on a bare road, 0..1 (chains clatter, studs buzz). */
+  noise?: number;
 }
 
 /** A heading in the garage's menu and the slots it lists (in order). `paint`: it also offers a new

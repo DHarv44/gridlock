@@ -62,7 +62,7 @@ import { JobRoute, type Mark, Waypoint } from './waypoint';
 import { MenuModal } from '../hud/menuModal';
 import type { Connection } from '../net/connection';
 import { NetStats } from '../net/netStats';
-import { EntityStore } from '../net/entities';
+import { EntityStore, ownSeat } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { cullDetail } from '../render/detailReach';
 import { starLimit } from '../render/starMap';
@@ -128,7 +128,7 @@ import { holdExit } from '../lobby/checkOutExit';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { FpWeapon, type FpState } from '../render/fpWeapon';
-import { type ViewMode, viewSpot } from './viewMode';
+import { seatLook, type ViewMode, viewSpot } from './viewMode';
 import { CHASE_ZOOM, TOP_ZOOM } from './cameraZoom';
 import { nextAllowedView, pickView } from './viewChoice';
 import { headroom } from './headroom';
@@ -1001,8 +1001,9 @@ export class Game {
     // Sat down, the view comes down to your eyes until you stand (render/seatView.ts); \ (or L3)
     // takes it into your eyes, or behind you, anywhere (game/viewMode.ts).
     const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
-    // A passenger looks out from their own seat (the server sends it with your figure).
-    const seat = own?.vid && !own.driving ? this.store.all.get(own.pid)?.data[9] ?? 1 : 0;
+    // A passenger looks out from their own seat: where the vehicle's seats have you (net/entities.ts
+    // occ), else where your figure's sent (on a saddle, leaning out).
+    const seat = own?.vid && !own.driving ? ownSeat(this.store.all.get(own.vid)?.occ, own.pid) ?? this.store.all.get(own.pid)?.data[9] ?? 1 : 0;
     const walkIn = own && up && up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined;
     // A chase camera stops under the ceiling or the floor above (game/headroom.ts).
     const ceil = own && up ? headroom(this.map.city, up, upH, own.vid ? undefined : walkIn) : undefined;
@@ -1155,6 +1156,11 @@ export class Game {
     if (lands && own && !own.vid) this.crosshair.ahead(this.stage.camera, lands, this.input);
     else if (eyes && own && up && !own.vid) {
       this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(this.aimAngle) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(this.aimAngle) * 30 }, this.input);
+    } else if (eyes && own && up && own.vid && seatLook() !== null) {
+      // In a vehicle at eye level: where the camera looks, which is where a drive-by goes (game/steering.ts),
+      // swinging with it; dimmed where your seat can't fire, rather than jumping to the edge of the arc.
+      const a = own.angle + seatLook()!;
+      this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(a) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(a) * 30 }, this.input, this.input.fireBlocked);
     } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName, this.viewMode === 'top');
     this.offscreen.update(this.stage.camera, { players: this.players, meId: this.myId, at: (p) => this.playerSpot(p), me: up ?? null,
       it: this.jobs.it, follow: this.waypoint.following?.id });

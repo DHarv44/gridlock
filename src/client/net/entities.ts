@@ -21,6 +21,13 @@ export interface ViewEntity {
   raw?: { x: number; y: number; vx?: number; vy?: number; ex: number; ey: number };
 }
 
+/** The seat `pid` is in, from a vehicle's `occ` (undefined if they aren't in it). */
+export function ownSeat(occ: number[] | undefined, pid: number): number | undefined {
+  if (!occ) return undefined;
+  for (let i = 0; i < occ.length; i += 3) if (occ[i] === pid) return i / 3;
+  return undefined;
+}
+
 export class EntityStore {
   readonly all = new Map<number, ViewEntity>();
   private serial = 0;

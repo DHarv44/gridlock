@@ -9,6 +9,7 @@ import { onRoof, ROOF_MIN } from '../../shared/sim/roofWalk';
 import { flies } from '../../shared/sim/kinds';
 import type { Ai, HeldWeapon, Ped, Vehicle } from './entities';
 import { giveGun } from './items/gearGuns';
+import { sitWith, standWith } from './combat/driverGun';
 import { loose } from './determinism';
 import type { World } from './world';
 
@@ -93,6 +94,7 @@ export function seatPed(w: World, p: Ped, v: Vehicle, seat: number): void {
   }
   p.vehicle = v.id;
   p.seat = seat;
+  sitWith(p, v.spec, seat); // (at the wheel, a one-handed weapon only)
   p.body.x = v.body.x; p.body.y = v.body.y;
   p.body.vx = 0; p.body.vy = 0;
 }
@@ -111,6 +113,8 @@ export function unseatPed(w: World, p: Ped, place = true): void {
   }
   p.vehicle = 0;
   p.seat = -1;
+  p.armAcross = undefined;
+  standWith(p);
 }
 
 /** Out on `side` (-1 left), level with `at` (m forward of the middle: where they sat, on a saddle),
