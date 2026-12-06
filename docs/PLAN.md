@@ -326,6 +326,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     and then in CI and full runs but pass every time locally. Find the order or timing dependency.
     Until then, the coordinator counts a run whose only failure is one of these (passing locally on
     that sha) as green.
+  - (Worker A, 2026-12-06) Trailer homes still draw as boxes in the east country: hook Artist 3's
+    trailer_single and trailer_double models (ruralModel) into the house renderer for the trailer-park
+    lots (feature/east-country placed the farm buildings already).
   - (the user, 2026-12-06) The driver's arm out of the window: "driver should only have his arm out the
     window if he is shooting. and it goes back in after the final shot .75 seconds to 1.5 random
     number". The driver's arm (and gun) only leans out while shooting, and pulls back in a random
