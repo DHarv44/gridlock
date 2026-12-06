@@ -10,6 +10,7 @@ import { angleDiff } from '../math';
 import type { VehicleSpec, WeaponSpec } from '../packs';
 import { gunTip, raisedMuzzle, SHOULDER_R } from './gunHold';
 import { astride, flies } from './kinds';
+import { bedSpot, exposed } from './truckBed';
 
 /** Aimed further around than this from the heading (rad), out of the back window. */
 export const REAR = 2.3;
@@ -44,7 +45,7 @@ export function leanSide(heading: number, aim: number): 1 | -1 | 0 {
  *  right, z the hips off the ground. On a saddle where there is one; else beside the driver (left-hand
  *  drive) and in rows behind, as game/carEye.ts seats your eyes. */
 export function seatHips(spec: VehicleSpec, seat: number): SeatPoint {
-  const s = spec.saddles?.[seat];
+  const s = spec.saddles?.[seat] ?? bedSpot(spec, seat);
   if (s) return { x: s.x, y: s.y ?? 0, z: s.z };
   const { length: l, width: w, height: h } = spec;
   const cab = h > CAB_OVER, tail = -l / 2 + 0.7;
@@ -58,10 +59,11 @@ export function seatHips(spec: VehicleSpec, seat: number): SeatPoint {
   return { x: Math.max(tail, x - 0.85 * Math.floor(seat / 2)), y: seat % 2 ? y : -y, z };
 }
 
-/** The window's sill on `side` (1 right, -1 left): sitting on it, the hips are here. */
-function sill(spec: VehicleSpec, seat: SeatPoint, side: 1 | -1): SeatPoint {
+/** The window's sill on `side` (1 right, -1 left), or an open top's or a pickup bed's side: sitting
+ *  on it, the hips are here. */
+function sill(spec: VehicleSpec, seatNo: number, seat: SeatPoint, side: 1 | -1): SeatPoint {
   const h = spec.height;
-  return { x: seat.x, y: side * (spec.width / 2 - 0.04), z: spec.openTop ? seat.z + 0.12 : h > CAB_OVER ? h * 0.55 : h * 0.6 };
+  return { x: seat.x, y: side * (spec.width / 2 - 0.04), z: exposed(spec, seatNo) ? seat.z + 0.12 : h > CAB_OVER ? h * 0.55 : h * 0.6 };
 }
 
 /** Is the window on `side` the driver's, beside this passenger? Then they can't get to it: they sit
@@ -77,7 +79,7 @@ export function leanHips(spec: VehicleSpec, seatNo: number, side: 1 | -1 | 0, k:
   const seat = seatHips(spec, seatNo);
   const over = side !== 0 && driverThatSide(spec, seatNo, side);
   const to = side === 0 ? { x: seat.x - 0.15, y: seat.y, z: seat.z + KNEEL }
-    : over ? { ...sill(spec, seat, side === 1 ? -1 : 1), z: sill(spec, seat, side).z + OVER } : sill(spec, seat, side);
+    : over ? { ...sill(spec, seatNo, seat, side === 1 ? -1 : 1), z: sill(spec, seatNo, seat, side).z + OVER } : sill(spec, seatNo, seat, side);
   return { x: seat.x + (to.x - seat.x) * k, y: seat.y + (to.y - seat.y) * k, z: seat.z + (to.z - seat.z) * k };
 }
 

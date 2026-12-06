@@ -4,6 +4,7 @@
 // aircraft or armor can't be got into: those they wait out (or shoot at).
 import type { VehicleSpec } from '../../../shared/packs/types';
 import { flies, floats, onRails } from '../../../shared/sim/kinds';
+import { isArmored } from '../../../shared/garage';
 import type { Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
 import type { World } from '../world';
@@ -15,10 +16,11 @@ const STOPPED = 1.5;
 
 const canDragOut = (s: VehicleSpec) => !s.armored && !flies(s) && !floats(s) && !onRails(s) && !s.trailer && s.movement === 'wheels';
 
-/** The car player t sits in that someone could pull them out of, if any. */
+/** The car player t sits in that someone could pull them out of, if any (not one armored at the
+ *  garage either: its doors are locked steel). */
 export function draggable(w: World, t: Ped): Vehicle | undefined {
   const v = t.player && t.vehicle ? w.vehicles.get(t.vehicle) : undefined;
-  return v && !v.feeder && canDragOut(v.spec) ? v : undefined;
+  return v && !v.feeder && canDragOut(v.spec) && !isArmored(v.spec, v.mods) ? v : undefined;
 }
 
 /** How near a car's middle you have to be to reach its door. */

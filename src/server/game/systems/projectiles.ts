@@ -1,7 +1,7 @@
 // Projectile flight, impacts, grenade fuses, molotov fires and burning.
 import { WEAPONS } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
-import { FX } from '../../../shared/protocol';
+import { BOOM, FX } from '../../../shared/protocol';
 import { damagePed, damageVehicle, explode, spawnFire } from '../combat/damage';
 import { rayVehicle } from '../combat/fire';
 import type { Projectile } from '../entities';
@@ -65,14 +65,15 @@ function detonate(w: World, pr: Projectile, x = pr.x, y = pr.y): void {
   w.projectiles.delete(pr.id);
   if (w.map.isWater(x, y)) { w.emit(FX.Splash, Math.round(x), Math.round(y)); return; }
   if (p.fire) {
-    w.emit(FX.Boom, Math.round(x * 10) / 10, Math.round(y * 10) / 10, 2);
+    w.emit(FX.Boom, Math.round(x * 10) / 10, Math.round(y * 10) / 10, 2, BOOM.fire);
     for (let k = 0; k < 6; k++) {
       const a = w.rng.next() * Math.PI * 2, d = w.rng.range(0, p.radius * 0.7);
       spawnFire(w, x + Math.cos(a) * d, y + Math.sin(a) * d, w.rng.range(1.4, 2.4), w.rng.range(6, 10), pr.owner);
     }
     return;
   }
-  explode(w, x, y, p.radius, p.blast, pr.owner);
+  // A charge on a fuse (a grenade, thrown or launched) goes with a crack; a rocket or a shell booms.
+  explode(w, x, y, p.radius, p.blast, pr.owner, 0, p.fuse ? BOOM.sharp : BOOM.blast);
 }
 
 /** Each pulse (4 a second) a person standing in fire takes one hit, however many patches overlap

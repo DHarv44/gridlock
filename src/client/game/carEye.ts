@@ -5,6 +5,7 @@
 import type { VehicleSpec } from '../../shared/packs';
 import type { Input } from './input';
 import { vehicleModel } from '../render/models';
+import { bedSpot } from '../../shared/sim/truckBed';
 
 export interface EyePoint { x: number; y: number; z: number }
 
@@ -14,14 +15,22 @@ const CAB_OVER = 2.6;
 const RIDER_EYE = 0.8;
 /** On a motorcycle the head's down over the tank, chin toward the gauges. */
 const BIKE_EYE = 0.62;
+/** Sat down, the eyes over the hips and ahead of them (m; render/seated.ts draws them so). */
+export const BED_EYE_UP = 0.77, BED_EYE_AHEAD = 0.1;
 
 /** Meters from the vehicle's middle: x forward, y to the driver's right, z off the ground, for
  *  `seat` (0: the driver's). A passenger on a saddle is on theirs; in a seat, beside the driver
  *  (seat 1) or in the rows behind. */
 export function eyePoint(spec: VehicleSpec, seat = 0): EyePoint {
   if (seat <= 0) return driverEye(spec);
-  const s = spec.saddles?.[seat];
-  return s ? saddleEye(spec, s) : passengerEye(spec, driverEye(spec), seat);
+  const s = spec.saddles?.[seat], b = bedSpot(spec, seat);
+  return s ? saddleEye(spec, s) : b ? bedEye(b) : passengerEye(spec, driverEye(spec), seat);
+}
+
+/** Sat in a pickup's bed (shared/sim/truckBed.ts): over the hips, a little ahead of them the way
+ *  they face. */
+function bedEye(b: NonNullable<VehicleSpec['bed']>[number]): EyePoint {
+  return { x: b.x + Math.cos(b.facing) * BED_EYE_AHEAD, y: b.y + Math.sin(b.facing) * BED_EYE_AHEAD, z: b.z + BED_EYE_UP };
 }
 
 type Saddle = NonNullable<VehicleSpec['saddles']>[number];

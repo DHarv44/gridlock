@@ -5,11 +5,30 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 429, date: '2026-12-06', title: 'Block, dodge and lock on', items: [
+  { id: 433, date: '2026-12-06', title: 'Block, dodge and lock on', items: [
     'Hold aim with a melee weapon or your fists to raise your guard. A light blow from the front glances off, and the attacker is knocked back off it. A heavy swing smashes through your guard and staggers you, but hurts less than it would have.',
     'A guard only covers your front, and you move slower behind it.',
     'Jump while guarding to dodge: a quick step back, or whichever way you push. Blows pass right through you at the start of it.',
     'Your swings now turn onto whoever is closest in front of you, so they land without perfect aim.',
+  ] },
+  { id: 432, date: '2026-12-06', title: 'Decals and armor', items: [
+    'The tuning garage now does decals: twin stripes, side flames, a checkered band, a lightning bolt and a race number. Everyone sees them on the street.',
+    'Snow chains and studded tires now show on the wheels.',
+    'Sedans, pickups, SUVs, vans, limos and a few others can be armored. Armor plating halves the damage the car takes, keeps gunfire from reaching anyone inside, and its run-flat tires can\'t be shot out. Nobody can pull you out of it either.',
+    'Armor is heavy: the car is slower off the line and on top speed, and it hits harder in a crash.',
+  ] },
+  { id: 431, date: '2026-12-06', title: 'What\'s new in date order', items: [
+    'First-person view is no longer pinned to the top of What\'s new and the front page\'s news. The latest update comes first.',
+  ] },
+  { id: 430, date: '2026-12-06', title: 'Explosions that sound right', items: [
+    'A molotov now smashes like a bottle and goes up with a whoosh of fire. It no longer makes a splash.',
+    'Grenades, thrown or fired from the grenade launcher, go off with a sharp crack instead of the deep boom of a car going up.',
+    'Rockets, tank shells and cars blowing up keep their big boom. The splash is only ever for something landing in the water.',
+  ] },
+  { id: 429, date: '2026-12-06', title: 'Ride in the back of a pickup', items: [
+    'When a pickup\'s cab is full, more players can still get in: they ride in the back, sitting in the bed, two to a side. Everyone sees them back there.',
+    'Aim or fire from the bed and you kneel up and lean out over the side you\'re aiming at, the way passengers lean out of a window. A rifle or shotgun works too.',
+    'Out in the open back there, you can be hit by gunfire and knocked around in a crash much more easily than the people in the cab.',
   ] },
   { id: 428, date: '2026-12-06', title: 'Another new song on The Mullet', items: [
     '100.3 The Mullet has a new song: "One World" by Jaxon Moon.',
@@ -1438,7 +1457,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'People are drawn life size, true to the cars, doors and furniture round them, instead of half as big again.',
     'First person gets proper controls: the mouse is your head, W and S walk the way you look, A and D sidestep.',
   ] },
-  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', pinned: true, items: [
+  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', items: [
     'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
     'The mouse is your head: move it to look around. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',
