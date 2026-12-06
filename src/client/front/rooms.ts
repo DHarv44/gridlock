@@ -12,6 +12,25 @@ export async function fetchRooms(codes?: string[]): Promise<RoomListing[]> {
   } catch { return []; }
 }
 
+/** Which of a character's games they host, and which their host deleted (server/deleteGame.ts);
+ *  null when the server can't be reached. */
+export async function fetchAbout(id: string, codes: string[]): Promise<{ hosted: string[]; gone: string[] } | null> {
+  if (!codes.length) return { hosted: [], gone: [] };
+  try {
+    const r = await fetch(`/api/games/about?id=${encodeURIComponent(id)}&codes=${encodeURIComponent(codes.join(','))}`);
+    return r.ok ? (await r.json()) as { hosted: string[]; gone: string[] } : null;
+  } catch { return null; }
+}
+
+/** Asks the server to delete a game its host started: null when it's gone, or why not. */
+export async function requestDelete(code: string, id: string, name: string): Promise<string | null> {
+  try {
+    const r = await fetch('/api/games/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, id, name }) });
+    const m = (await r.json().catch(() => ({}))) as { error?: string };
+    return r.ok ? null : m.error ?? 'That game couldn\'t be deleted just now.';
+  } catch { return 'That game couldn\'t be deleted: the server can\'t be reached.'; }
+}
+
 /** A list that refreshes itself every few seconds while its screen is up; `changed` once per new list. */
 export class LiveRooms {
   rooms: RoomListing[] = [];
