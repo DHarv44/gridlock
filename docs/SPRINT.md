@@ -184,7 +184,7 @@ the same game. Staging matches with only docs commits on top.
     - What it removes: the world save on the server, and the game from every list (yours, recent, public).
     - What survives: characters and everything bought. Players who had things in that world get them settled into their profiles the way a world reset does (server/reset.ts: places refunded, bought items to a safe deposit box, own cars to storage), with the usual join note.
     - A player who only joined someone else's game can remove it from their own list ("forget"), without deleting it for the host.
-    - Owner: not assigned yet.
+    - Owner: Perf (feature/delete-games; the user: "give the delete game to the next idle agent").
 
 ## Sprint 3 (started 2026-12-04)
 

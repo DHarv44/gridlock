@@ -22,6 +22,7 @@ const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
 const { shiftToMonth } = await import('../src/shared/calendar');
 const { careLot, isKid, placesOf } = await import('../src/server/game/kids/kidPlaces');
 const { untouchable } = await import('../src/shared/kids');
+const { seenFrom } = await import('../src/server/game/systems/sightLines');
 type Ped = import('../src/server/game/entities').Ped;
 type Kid = import('../src/server/game/kids/kidMinds').Kid;
 
@@ -72,6 +73,18 @@ check(careKids.length >= 4 && careKids.every((r) => !!r.identity?.name), `kids l
 // 2. Recess: out front of the school, the school's own kids.
 const school = schools[0];
 const stand = (x: number, y: number) => { me.body.x = x; me.body.y = y; me.body.vx = me.body.vy = 0; };
+/** A clear spot about 110 m from (x, y) with no line of sight to it or the ground around it. */
+const unseen = (x: number, y: number): [number, number] => {
+  for (const d of [110, 100, 120]) {
+    for (let j = 0; j < 16; j++) {
+      const a = j * Math.PI / 8, q = { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d };
+      if (w.map.isWater(q.x, q.y) || w.statics.resolveCircle({ ...q }, 0.5)) continue;
+      if ([[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].some(([ox, oy]) => seenFrom(w, q, x + ox, y + oy))) continue;
+      return [q.x, q.y];
+    }
+  }
+  return [x + 110, y];
+};
 stand(school.x + 110, school.y);
 schoolDay(10 * 60 + 2);
 tick(20);
@@ -86,11 +99,15 @@ tick(10);
 check(kidsNear(school.x, school.y, 14).length === 0, 'none out there in class');
 
 // 3. After school, the children's home's kids out front of it.
-stand(home[0].x + 110, home[0].y);
+// (Out of sight of its front, as a player down the street would be: nobody's made where someone's
+// looking, systems/sightLines.ts.) A neighbor's kid may be out playing there too: the Home's on a
+// street of houses.
+stand(...unseen(home[0].x, home[0].y));
 w.gameMinutes = 16 * 60;
 tick(20);
-const atHome = kidsNear(home[0].x, home[0].y, 12);
-check(atHome.length >= 2 && atHome.every((p) => p.spec.kidWear === 'care'), `the children's home's kids out front of it (${atHome.length})`);
+const careOf = (p: Ped) => life.kids.get(p.id)?.safe === careLot(w);
+const atHome = kidsNear(home[0].x, home[0].y, 12).filter((p) => p.spec.kidWear === 'care' || careOf(p));
+check(atHome.length >= 2 && atHome.every((p) => p.spec.kidWear === 'care' && careOf(p)), `the children's home's kids out front of it, in its clothes (${atHome.length})`);
 clearKids();
 
 // 4. The fixed rule, on a kid standing in the open with nobody minding them.
