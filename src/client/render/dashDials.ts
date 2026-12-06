@@ -38,11 +38,11 @@ export function dial(c: CanvasRenderingContext2D, f: DashFaceSpec, cx: number, c
   c.fillStyle = f.dim; c.globalAlpha = 0.6; c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
 }
 
-/** The tell-tales lit now: headlights (green), brake (red), siren (blue), engine heat (amber) and
- *  fire (red), as small lamps in the free `slots` (x, y), in that order. */
-export function telltales(c: CanvasRenderingContext2D, flags: number, slots: [number, number][]): void {
+/** The tell-tales lit now: headlights (green; blue on high beam), brake (red), siren (blue), engine
+ *  heat (amber) and fire (red), as small lamps in the free `slots` (x, y), in that order. */
+export function telltales(c: CanvasRenderingContext2D, flags: number, slots: [number, number][], high = false): void {
   const lamps: [boolean, string, (x: number, y: number) => void][] = [
-    [!!(flags & VF.lights), '#38d86a', (x, y) => headlamp(c, x, y)],
+    [!!(flags & VF.lights), high ? '#3a7bff' : '#38d86a', (x, y) => headlamp(c, x, y, high)],
     [!!(flags & VF.brake), '#ff3a2a', (x, y) => ring(c, x, y, '!')],
     [!!(flags & VF.siren), '#3a7bff', (x, y) => ring(c, x, y, '✱')],
     [!!(flags & (VF.steam | VF.smoke)), '#ffb000', (x, y) => ring(c, x, y, '≈')],
@@ -57,9 +57,17 @@ export function telltales(c: CanvasRenderingContext2D, flags: number, slots: [nu
   }
 }
 
-function headlamp(c: CanvasRenderingContext2D, x: number, y: number): void {
+/** The headlamp's symbol: its rays dipped (low beam) or straight out (high). */
+function headlamp(c: CanvasRenderingContext2D, x: number, y: number, high = false): void {
   c.beginPath(); c.arc(x + 2, y, 6, Math.PI / 2, Math.PI * 1.5); c.closePath(); c.stroke();
-  for (const dy of [-4, 0, 4]) { c.beginPath(); c.moveTo(x - 7, y + dy); c.lineTo(x - 13, y + dy); c.stroke(); }
+  for (const dy of [-4, 0, 4]) { c.beginPath(); c.moveTo(x - 7, y + dy); c.lineTo(x - 13, y + dy + (high ? 0 : 3)); c.stroke(); }
+}
+
+/** The turn signal's green arrow at that edge of the face (`side` -1 left, 1 right), while it's lit. */
+export function signalArrow(c: CanvasRenderingContext2D, side: number, w: number, h: number): void {
+  const x = side < 0 ? 4 : w - 4, y = h / 2 + 2, d = -side;
+  c.fillStyle = '#38d86a';
+  c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * 11, y - 9); c.lineTo(x + d * 11, y + 9); c.closePath(); c.fill();
 }
 
 function ring(c: CanvasRenderingContext2D, x: number, y: number, mark: string): void {

@@ -1,17 +1,25 @@
 """A cabin's props by name (cabins.json `props`, per class or per vehicle): each takes the cabin's
 `Fit` (cabin.py) and returns its objects. Verbs only: which vehicle gets which is the JSON's call.
 
-  partition  a framed screen behind the front seats (taxi, limo; the clear panel itself isn't drawn)
+  partition  a framed screen behind the front seats (taxi, limo; the clear panel itself isn't
+             drawn), seen from outside, a cage's bars too
   cage       the same with steel bars (police)
   meter      a fare meter on the dash
   mdt        a laptop on a pole mount by the console (police, federal)
   farebox    the fare box on its post at the door (bus)
-  rows       pairs of seats either side of an aisle, down the length (bus)
+  rows       pairs of seats either side of an aisle, down the length (bus): seen from outside too
+  bay, grab, poles, shield: the working cabins' (cabin_props_work.py)
+  radio, lounge, freezer, shelves: the signature vehicles' (cabin_props_sig.py)
+  sleeper, stopsign, packer, plowctl: the working rigs' (cabin_props_rig.py)
+A prop returns its objects (the detail, seen from the seat), or (coarse, detail).
   bulkhead   a wall behind the seats with a grille at head height (vans, trucks: the load space)
   switches   a panel of toggles and a radio set in the dash (military)
   chrome     a chrome strip along the dash's lip (classic)
   wood       a wood strip along the dash's face (luxury)
 """
+import cabin_props_rig
+import cabin_props_sig
+import cabin_props_work
 import cabin_seats
 import kit
 import materials as M
@@ -30,6 +38,8 @@ def _screen_outline(f):
 
 
 def _frame(f, bars=0.0):
+    """(coarse, detail): the panel and frame show through the side glass from outside, a cage's bars
+    too; the pay tray only from the seat."""
     col = f.car.col
     x, yb, belt, yr, roof = _screen_outline(f)
     out = [kit.box("partition", x - 0.02, x, -yb, yb, f.ct + 0.1, belt, col, M.get("cabin_dark"), bev=0.006)]
@@ -40,10 +50,9 @@ def _frame(f, bars=0.0):
         for i in range(1, n):
             y = -yr + i * (2 * yr / n)
             out.append(kit.tube("pt_bar", [(x, y, belt), (x, y, roof)], 0.006, col, M.get("steel"), n=5))
-    else:
-        # The pay tray, in the middle at the belt.
-        out.append(kit.box("pt_tray", x - 0.03, x + 0.08, -0.14, 0.14, belt - 0.02, belt + 0.03, col, M.get("steel"), bev=0.006))
-    return out
+        return out, []
+    # The pay tray, in the middle at the belt.
+    return out, [kit.box("pt_tray", x - 0.03, x + 0.08, -0.14, 0.14, belt - 0.02, belt + 0.03, col, M.get("steel"), bev=0.006)]
 
 
 def partition(f):
@@ -96,7 +105,7 @@ def rows(f):
     col, s = car.col, f.c["seats"]
     pitch, w = 0.82, 0.42
     ct, h = f.floor + 0.45, 0.62
-    out = []
+    coarse, detail = [], []
     end = f.rear * car.L + 0.45
     for side in (1, -1):
         x = f.back - (0.9 if side > 0 else 1.9)
@@ -107,9 +116,12 @@ def rows(f):
                 continue
             for k in (0, 1):
                 y = side * (f.inner - 0.04 - w / 2 - k * w)
-                out += cabin_seats.chair(col, s.get("rows", "cabin_cloth"), x, y, w - 0.02, 0.46, ct, h, 0.2, f.floor, headrest=False)
+                c, d = cabin_seats.chair(col, s.get("rows", "cabin_cloth"), x, y, w - 0.02, 0.46, ct, h, 0.2, f.floor, headrest=False, plain=True)
+                coarse += c
+                detail += d
             x -= pitch
-    return out
+    # The seats show through the windows from outside, with the riders in them.
+    return coarse, detail
 
 
 def bulkhead(f):
@@ -160,3 +172,5 @@ def wood(f):
 
 PROPS = {"partition": partition, "cage": cage, "meter": meter, "mdt": mdt, "farebox": farebox, "rows": rows,
          "bulkhead": bulkhead, "switches": switches, "chrome": chrome, "wood": wood}
+for _m in (cabin_props_work, cabin_props_sig, cabin_props_rig):
+    PROPS.update(_m.PROPS)

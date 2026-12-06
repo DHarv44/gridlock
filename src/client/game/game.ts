@@ -1100,7 +1100,11 @@ export class Game {
     // Small detail past reach of the camera, now that it's placed and its eye level known (applyWeather).
     cullDetail(this.stage.camera.position);
     // Wet ground soaks in over a minute or so and dries slower.
-    const rain = this.view.rain = this.weather.sky.rain;
+    const live = this.view.cabinLive, rain = live.rain = this.weather.sky.rain;
+    // The rest the cabin you're in shows live (render/cabinView.ts). Out where the sky's dark (the
+    // zone's star limit: out of town), the high beams go on with the lights.
+    live.snow = this.weather.sky.snow; live.night = this.stage.lighting.night;
+    live.handbrake = this.input.held('handbrake'); live.dark = this.stage.stars.limit >= 4.25;
     this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.05 : 0.02));
     this.ground.setWet(this.wet);
     // The time of year on the city, and the snow lying (render/seasonLook.ts): as deep as the

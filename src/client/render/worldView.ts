@@ -48,8 +48,8 @@ import { moveDone, movePose } from './movePose';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
-import { Seated } from './seated';
-import { showCabin } from './cabinView';
+import { SEATED_NEAR, Seated } from './seated';
+import { showCabin, type CabinLive } from './cabinView';
 
 /** At eye level, lamp pools are drawn this far round you (m). */
 const POOLS = 160;
@@ -119,8 +119,9 @@ export class WorldView {
   myFire = false;
   /** The station your car radio has on air, by name, for the dash (render/dashFace.ts); set by the game. */
   onAir: () => string | null = () => null;
-  /** How hard it's raining (0..1), for your windshield (render/windscreen.ts); set by the game. */
-  rain = 0;
+  /** What the cabin you're in shows live (render/cabinView.ts): the weather on your windshield, the
+   *  night on its legends, the handbrake, the dark road; set by the game. Its radio is `onAir`'s. */
+  readonly cabinLive: CabinLive = { radio: null, rain: 0, snow: 0, night: 0, handbrake: false, dark: false };
   /** Sat down and seeing out of your own eyes (render/seatView.ts): your own body's not drawn, nor
    *  shown through what's in front of you (xray.ts). */
   firstPerson = false;
@@ -621,11 +622,13 @@ export class WorldView {
     // Sat in it, at the wheel or not, looking out of your own eyes: its cabin and glass from inside.
     const inside = !!own && own.vid === e.id && this.firstPerson;
     // Whoever's in its seats (seated.ts), made out through its tinted glass, in every view.
-    const fromX = own?.x ?? (sr.x0 + sr.x1) / 2, fromY = own?.y ?? (sr.y0 + sr.y1) / 2;
-    const sitting = this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, (rx - fromX) ** 2 + (ry - fromY) ** 2, this.store!, this.tagsNow,
+    const fromX = own?.x ?? (sr.x0 + sr.x1) / 2, fromY = own?.y ?? (sr.y0 + sr.y1) / 2, d2 = (rx - fromX) ** 2 + (ry - fromY) ** 2;
+    const sitting = this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, d2, this.store!, this.tagsNow,
       own?.pid ?? 0, own?.vid === e.id, this.firstPerson, this.leaning);
     cabinGlass(v, inside, !inside && sitting);
-    showCabin(v, spec, inside, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null, this.rain);
+    // Its coarse cabin round the people in it, where they're drawn whole (seated.ts).
+    if (inside) this.cabinLive.radio = this.onAir();
+    showCabin(v, spec, inside, !inside && sitting && d2 < SEATED_NEAR * SEATED_NEAR, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.cabinLive : null);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
     // Trailer swing relative to the cab: your own rig's is predicted with the cab; others' come
