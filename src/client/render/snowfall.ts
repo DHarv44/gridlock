@@ -52,6 +52,9 @@ const NOWHERE = new THREE.Vector4(1e9, 1e9, -1e9, -1e9);
 const SIZE_V = new THREE.Vector2();
 
 export class Snowfall {
+  /** Each flake this many times its size: 1 in a game; bigger for a camera far above it (the front
+   *  end's city, front/backdropSnow.ts), where real-sized flakes are too small to see. */
+  size = 1;
   private points: THREE.Points;
   private mat: THREE.ShaderMaterial;
 
@@ -89,7 +92,7 @@ export class Snowfall {
     const u = this.mat.uniforms, blizzard = Math.min(1, storm);
     // A steady snow draws half the flakes; a blizzard all of them, bigger (clumped, driven).
     this.points.geometry.setDrawRange(0, Math.floor(FLAKES * snow * tileShare * (0.5 + 0.5 * blizzard)));
-    u.uSize.value = SIZE * (1 + 0.5 * blizzard);
+    u.uSize.value = SIZE * this.size * (1 + 0.5 * blizzard);
     u.uTime.value = time;
     u.uTop.value = Math.min(top, 40);
     u.uSpan.value = tile;

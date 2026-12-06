@@ -9,9 +9,10 @@ import type { Building } from '../../shared/world/cityTypes';
 import { cityBuild, type CityScene, type CityView, finishBuild } from '../render/cityScene';
 import type { Stage } from '../render/scene';
 import { realMonth, shiftToMonth } from '../../shared/calendar';
-import { snowLiesIn, START_COVER_IN } from '../../shared/world/weather';
+import { snowLiesIn } from '../../shared/world/weather';
 import { setSeason } from '../game/season';
 import { restartSeason, updateSeason } from '../render/seasonLook';
+import { BackdropSnow } from './backdropSnow';
 
 /** Lets the page get on with anything waiting (input, the menus) before the next piece of work. */
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -62,6 +63,8 @@ export class Backdrop {
   /** The calendar day the city's shown on: the 1st of this month in the real world, the month a new
    *  game starts in (shared/calendar.ts realMonth), with its season, trees and December's lights. */
   private cday = shiftToMonth(0, realMonth());
+  /** In a snowy month, its fresh snow and the snow falling. */
+  private snow: BackdropSnow | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private veil: HTMLElement) {}
 
@@ -83,6 +86,7 @@ export class Backdrop {
     cancelAnimationFrame(this.raf);
     this.veil.style.opacity = '1';
     this.cs?.ground.far.stopWorker();
+    this.snow?.remove(); this.snow = null;
     this.stage?.dispose();
     this.stage = null; this.cs = null; this.whole = null; this.build = null; this.aside = [];
   }
@@ -159,6 +163,7 @@ export class Backdrop {
     const cs = this.whole ?? (this.build ? finishBuild(this.build) : undefined);
     this.cs = null; this.whole = null; this.build = null; this.stage = null;
     cs?.stage.camera.up.set(0, 0, -1);
+    this.snow?.remove(); this.snow = null;
     restartSeason(); // the game's snow is the server's, from its first frame
     return cs;
   }
@@ -193,11 +198,13 @@ export class Backdrop {
     cs.meshes.uniforms.uNight.value = cs.stage.lighting.night;
     cs.water.update(dt);
     // The month's look, by the game's own hooks (game.ts frame): the trees, lawns and snow lying
-    // (render/seasonLook.ts: a new game's cover, off the road), the rinks and December's lights.
-    // The sun keeps the film's afternoon.
+    // (render/seasonLook.ts), the rinks and December's lights. In a snowy month, a fresh cover on
+    // the streets and a light snow falling (front/backdropSnow.ts). The sun keeps the film's afternoon.
     const season = setSeason(this.cday, this.clock);
     const snowy = snowLiesIn(season.month, season.season);
-    updateSeason(dt, season.yearT, season.cold, 0, 0, snowy ? START_COVER_IN * 3 : 0);
+    if (snowy && !this.snow) this.snow = new BackdropSnow(cs);
+    this.snow?.update(dt, cs, f);
+    updateSeason(dt, season.yearT, season.cold, this.snow?.sky.snow ?? 0, this.snow?.sky.storm ?? 0, this.snow?.offRoad ?? 0);
     cs.holiday.update(season.month, cs.stage.lighting.gloom, performance.now() / 1000, snowy);
     cs.rinks.update(season.month);
   }
