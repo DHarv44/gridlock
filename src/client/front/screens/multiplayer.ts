@@ -22,10 +22,11 @@ export function multiplayerScreen(f: Front): Screen {
     return {
       group: first ? 'Public games' : undefined,
       label: name,
-      sub: `${modeName(r.mode)} · ${full ? 'full' : `${r.players} of ${r.max}`} · ${age(r.since)}`,
+      sub: `${modeName(r.mode)} · ${full ? 'full' : `${r.players} of ${r.max}`} · ${age(r.since)}${r.cheats ? ' · Cheats used' : ''}`,
       off: full,
       act: () => f.join(r.code),
-      detail: () => card(name, [`${modeName(r.mode)} · code ${r.code} · hosted by ${r.host}`, MODES.find((m) => m.id === r.mode)?.blurb ?? ''], list(r.names)),
+      detail: () => card(name, [`${modeName(r.mode)} · code ${r.code} · hosted by ${r.host}`, MODES.find((m) => m.id === r.mode)?.blurb ?? '',
+        ...(r.cheats ? ['Cheats have been used in this game.'] : [])], list(r.names)),
     };
   };
 

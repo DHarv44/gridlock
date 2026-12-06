@@ -18,7 +18,7 @@ export type FromWorker =
   | { t: 'joined'; cid: number; error?: string }
   | { t: 'send'; cid: number; data: string }
   | { t: 'drop'; cid: number }
-  | { t: 'info'; size: number; names: string[]; tickMs: number; emptySince: number }
+  | { t: 'info'; size: number; names: string[]; tickMs: number; emptySince: number; cheated: boolean }
   | { t: 'closed' };
 
 export interface WorkerRoomInit { code: string; universe: string; mode?: string }
@@ -29,6 +29,7 @@ export class WorkerRoom implements RoomHost {
   size = 0;
   tickMs = 0;
   emptySince = Date.now();
+  cheated = false;
   private list: string[] = [];
   private worker: Worker;
   private conns = new Map<number, Conn>();
@@ -121,7 +122,7 @@ export class WorkerRoom implements RoomHost {
       }
       case 'send': this.conns.get(m.cid)?.send(m.data); break;
       case 'drop': this.conns.get(m.cid)?.close(); break;
-      case 'info': this.size = m.size; this.list = m.names; this.tickMs = m.tickMs; this.emptySince = m.emptySince; break;
+      case 'info': this.size = m.size; this.list = m.names; this.tickMs = m.tickMs; this.emptySince = m.emptySince; this.cheated = m.cheated; break;
       case 'closed': void this.worker.terminate(); break;
     }
   }
