@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 390, date: '2026-12-05', title: 'Saved lives, long memories', items: [
+    'You can now get anyone back on their feet, not just other players. Stand over someone lying dead before they\'re taken away and hold the action button, the same way you help a friend up.',
+    'People remember it. Whoever you save thanks you on the spot, owes you their life from then on, and comes over to say so when they see you again. Their family thinks better of you too.',
+    'They also remember who killed them. Someone you killed who was brought back hates you for good: they run or come at you when they see you, and they have nothing kind to say.',
+    'Their info card says it either way: "You saved their life" or "You killed them once". It\'s all kept with the city, so it lasts from one session to the next.',
+  ] },
   { id: 389, date: '2026-12-05', title: 'Jump, climb and vault', items: [
     'Jumping is a real jump now: you crouch, push off with your arms swinging up, tuck your knees in the air and land with your knees giving. Jump at a sprint and you go higher and farther.',
     'Jump at a low wall, a fence, a crate or a ledge up to about head height and you climb it: hands on the top, a pull up, a leg swung over, then down the other side or standing up on top. Anything taller is too high to climb.',
