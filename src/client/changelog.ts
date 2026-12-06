@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 462, date: '2026-12-06', title: 'Merry Christmas, Mister Devil', items: [
+    'A new song on 89.3 Holiday FM: "Merry Christmas, Mister Devil" by the Bayhaven Children\'s Home Choir. It\'s on Snotify and on jukeboxes too.',
+  ] },
   { id: 461, date: '2026-12-06', title: 'Snow plows', items: [
     'Bayhaven Public Works has its yard in the industrial district: a barn of trucks, a salt dome and its own pumps behind a chain-link fence.',
     'Once the snow is two inches deep on the main roads, eight plows roll out of the yard with their blades down and their amber lights flashing.',
