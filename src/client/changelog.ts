@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 422, date: '2026-12-06', title: 'Backing up a trailer for real', items: [
+    'Trailers no longer straighten themselves out when you reverse. Like a real rig, the trailer swings the opposite way to your steering and keeps folding unless you keep correcting, so backing a semi or a horse trailer into a spot takes small, steady steering.',
+    'Fold it all the way against the cab and the rig binds up and won\'t back any further. Pull forward to straighten it out.',
+    'Going around a corner, the trailer cuts inside the turn like a real one, so swing wide with a semi.',
+    'A trailer that hits a wall now stops or drags the whole rig instead of slipping free along it.',
+  ] },
   { id: 421, date: '2026-12-06', title: 'Hang out of the window', items: [
     'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
     'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
