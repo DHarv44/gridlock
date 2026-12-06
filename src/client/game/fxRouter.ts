@@ -21,17 +21,27 @@ export interface MeleeMoves {
   hold(pid: number, s: number): void;
 }
 
+type Muzzle = (pid: number) => { x: number; y: number; z: number } | null;
+
+/** A shot's tracer and flash: from the shooter's gun as it's drawn, when we can see it; else from
+ *  where the server fired it (its muzzle, at the height it gives). */
+export function drawShot(e: number[], fx: Effects, muzzle: Muzzle): void {
+  const [, x0, y0, x1, y1, wi, hit, by, end, start] = e;
+  const m = by ? muzzle(by) : null;
+  fx.shot(m?.x ?? x0, m?.y ?? y0, x1, y1, wi, hit, m?.z, end, start);
+}
+
 /** `moves`: the bodies' melee animations; `myPid`: your own ped, whose blows landing (and blows
- *  landing on you) shake the camera. */
+ *  landing on you) shake the camera. `later`: someone else's shot, to draw when the world's drawn
+ *  at the moment they fired it (game/shotLag.ts); without it, drawn now. */
 export function routeFx(events: number[][], fx: Effects, sound: Sound, store: EntityStore, cam: ChaseCamera, moves: MeleeMoves | null = null, myPid = 0,
-  muzzle: (pid: number) => { x: number; y: number; z: number } | null = () => null, feel: CombatFeel | null = null): void {
+  muzzle: Muzzle = () => null, feel: CombatFeel | null = null, later: ((e: number[]) => void) | null = null): void {
   for (const e of events) {
     switch (e[0]) {
       case FX.Shot: {
-        // From the shooter's gun as it's drawn, when we can see it; else from where the server fired.
-        const [, x0, y0, x1, y1, wi, hit, by, end] = e;
-        const m = by ? muzzle(by) : null;
-        fx.shot(m?.x ?? x0, m?.y ?? y0, x1, y1, wi, hit, m?.z, end);
+        const [, x0, y0, x1, y1, wi, hit, by] = e;
+        if (later && by && by !== myPid) later(e);
+        else drawShot(e, fx, muzzle);
         if (WEAPONS[wi]) sound.play(WEAPONS[wi].sound, x0, y0);
         // Your own shot kicks the view back against it, harder the heavier the gun (a rocket most).
         // At eye level a gun's climb is your view's own (game/ownRecoil.ts): this is only the jolt

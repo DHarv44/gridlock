@@ -1,6 +1,6 @@
 // Free aim at eye level (first person, and the chase view on foot): the gun points where the middle
 // of the view does, up and down as well as around. The camera's line finds what's there; the shot,
-// from your eyes as the server fires it (server combat/fire.ts), is turned to hit that point; and
+// from the gun's muzzle as the server fires it (server combat/fire.ts), is turned to hit that point; and
 // the crosshair goes where the gun's line really lands (on a low wall in front of the gun the camera
 // sees over, say), by the same tests as the server's hit check (shared/sim/aimRay.ts).
 import * as THREE from 'three';
@@ -9,6 +9,7 @@ import { VEHICLES, WEAPONS } from '../../shared/packs';
 import { EK, PF } from '../../shared/protocol';
 import { AIM_PITCH, EYE, hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../shared/sim/aimRay';
 import { coverLean, NO_LEAN } from '../../shared/sim/coverLean';
+import { muzzleAt } from '../../shared/sim/gunHold';
 import { type Obb, rayObb } from '../../shared/sim/dynamic';
 import type { StaticWorld } from '../../shared/world/collision';
 import type { EntityStore } from '../net/entities';
@@ -31,8 +32,9 @@ const HELPED = 0.03;
 export interface AimFrom {
   x: number; y: number; alt: number; pid: number;
   ox: number; oy: number; oh: number;
-  /** The gun in your hands (weapon index); aiming steady (Aim held), leaning out past cover. */
-  weapon: number; steady: boolean; cars: Obb[];
+  /** The gun in your hands (weapon index); aiming steady (Aim held), leaning out past cover; down
+   *  its sights (Aim held: how a handgun's held up, shared/sim/gunHold.ts). */
+  weapon: number; steady: boolean; sight: boolean; cars: Obb[];
 }
 
 /** The way the gun points (rad: yaw, and pitch + down) and where its shot lands (in the scene). */
@@ -104,15 +106,16 @@ export class FreeAim {
     return { yaw, pitch, x: m.x + r.dx * t + f.ox, y: m.y + r.dy * t + f.oy, h: m.z + r.dz * t + f.oh };
   }
 
-  /** Where the server fires from aiming along `yaw`: your eyes (combat/fire.ts `muzzle`, shared/sim/
-   *  aimRay.ts EYE), out past cover you're leaning around (combat/lean.ts). */
+  /** Where the server fires from aiming along `yaw`: your gun's muzzle, held up (combat/fire.ts
+   *  `muzzle`, shared/sim/gunHold.ts), out past cover you're leaning around (combat/lean.ts). */
   private muzzle(yaw: number): { x: number; y: number; z: number } {
     const f = this.from!;
     const z = f.alt + GUN_H;
     const lean = f.steady ? coverLean(f.x, f.y, yaw, (x0, y0, x1, y1) =>
       !!this.statics.raycast(x0, y0, x1, y1, z) || f.cars.some((o) => rayObb(x0, y0, x1 - x0, y1 - y0, o) !== null)) : NO_LEAN;
     const x = f.x - Math.sin(yaw) * lean.side, y = f.y + Math.cos(yaw) * lean.side;
-    return { x: x + Math.cos(yaw) * EYE.fwd, y: y + Math.sin(yaw) * EYE.fwd, z: f.alt + EYE.h - (lean.hug ? EYE.hug : 0) + this.statics.groundAt(f.x, f.y) };
+    const m = muzzleAt(WEAPONS[f.weapon], f.sight, x, y, f.alt, yaw);
+    return { x: m.x, y: m.y, z: m.z - (lean.hug ? EYE.hug : 0) + this.statics.groundAt(f.x, f.y) };
   }
 
   /** Someone's feet: the ground under them, or the roof they're up on. */

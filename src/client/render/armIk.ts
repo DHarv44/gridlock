@@ -2,12 +2,13 @@
 // forearm (with the hand) hung from the elbow, both hanging along -y at rest. reach() bends one to put
 // the hand on a point, the elbow toward a pole, the way a person's arm finds a grip.
 import * as THREE from 'three';
+import { SHOULDER_R as GUN_SHOULDER } from '../../shared/sim/gunHold';
 
 /** Shoulder to elbow, and elbow to the middle of the hand, life size (meters before the ped scale). */
 export const UPPER = 0.33;
 export const FORE = 0.33;
 /** The shoulders in the body's own space, life size (x forward, y up, z to the right). */
-export const SHOULDER_R = new THREE.Vector3(0, 1.47, 0.34);
+export const SHOULDER_R = new THREE.Vector3(...GUN_SHOULDER);
 export const SHOULDER_L = new THREE.Vector3(0, 1.47, -0.34);
 /** Where each elbow points when it bends: down, a little back and out to its own side. */
 export const POLE_R = new THREE.Vector3(-0.35, -1, 0.55).normalize();
