@@ -23,11 +23,15 @@ export interface Bulb { x: number; y: number; z: number; color: number; set: num
 export interface Put { id: 'xmas_tree' | 'yard_tree' | 'wreath'; x: number; y: number; z: number; angle: number; owner: number }
 export interface Decorations { bulbs: Bulb[]; puts: Put[] }
 
-/** The strings' colors: warm white, the old multicolor, and icy white and blue. */
+/** The strings' colors, most often multicolor (saturated, to read at night): the full set (red,
+ *  green, blue, amber, purple, pink), the old four, red and green, then warm white, and icy white
+ *  and blue. */
 const SCHEMES: { p: number; colors: number[] }[] = [
-  { p: 0.5, colors: [0xffc979] },
-  { p: 0.35, colors: [0xff3326, 0x29d15a, 0x3d74ff, 0xffbf26] },
-  { p: 0.15, colors: [0xd6ebff, 0x5b8dff] },
+  { p: 0.4, colors: [0xff2a1f, 0x1fe05a, 0x2f6bff, 0xffb31a, 0xa64dff, 0xff4fb4] },
+  { p: 0.18, colors: [0xff3326, 0x29d15a, 0x3d74ff, 0xffbf26] },
+  { p: 0.1, colors: [0xff2a1f, 0x1fe05a] },
+  { p: 0.22, colors: [0xffc979] },
+  { p: 0.1, colors: [0xd6ebff, 0x5b8dff] },
 ];
 /** Bulbs this far apart along a string (m); a shopfront's string swags this far between hooks, and dips this much (m). */
 const SPACING = 0.45, SWAG = 2.2, DIP = 0.22;

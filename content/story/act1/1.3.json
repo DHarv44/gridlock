@@ -20,7 +20,7 @@
     "dana": { "arch": "civilian", "name": "Dana", "color": "#4f8a8a" }
   },
   "steps": [
-    { "do": "street", "near": "place:swiftbox", "zone": "suburbs", "houses": ["hollis", "ortega", "pruitt", "gary", "linda", "dana", "kim", "wexler"] },
+    { "do": "street", "near": "place:swiftbox", "zone": "suburbs", "houses": ["hollis", "ortega", "pruitt", "gary", "linda", "dana", "kim", "wexler"], "decorate": { "linda": "laser" } },
     { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "bay:swiftbox" },
     { "do": "spawn", "actor": "linda", "at": "lawn:linda", "near": 1 },
     { "do": "vehicle", "id": "kevin", "model": "camel", "at": "yard:linda" },

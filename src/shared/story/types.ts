@@ -83,8 +83,9 @@ type StepKind =
   /** A row of houses side by side on one street, named for the run: `houses` are their ids, in order
    *  along it (spots `house:`, `lawn:`, `yard:`, `kerb:` + id, and `inside:` in its front room). The
    *  same street every time (the row nearest `near`, at least `min` m off, in a `zone`), so a
-   *  character can live there. `walkIn`: houses that must have rooms to walk into. */
-  | { do: 'street'; near: SpotRef; houses: string[]; zone?: string; min?: number; walkIn?: string[] }
+   *  character can live there. `walkIn`: houses that must have rooms to walk into. `decorate`: a
+   *  house's own holiday decorations, by its id (`laser`: a laser projector's dots over it). */
+  | { do: 'street'; near: SpotRef; houses: string[]; zone?: string; min?: number; walkIn?: string[]; decorate?: Record<string, string> }
   /** A box from `vehicle` to a house's door (`at`): grab one from the back (unless you're carrying
    *  one), carry it there, knock (`knock` s); `who` (a cast member) comes to the door, or nobody
    *  does. Then `lines`, and the box is handed over, or (`keep`) you're still holding it. */
