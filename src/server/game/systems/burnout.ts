@@ -3,7 +3,7 @@
 // longer it lasts is the client's (render/skids.ts), counted from the same VF.burnout flag. With the
 // tires gone the car runs on its rims (VF.rims: sim/wear.ts, sparks in render/worldView.ts) until a
 // mechanic puts new ones on.
-import { FX } from '../../../shared/protocol';
+import { blowout } from '../combat/parts';
 import { burningOut, TYRES_BLOW_S } from '../../../shared/sim/physics';
 import { onRims } from '../../../shared/sim/parts';
 import { materialOf } from '../../../shared/materials';
@@ -29,7 +29,6 @@ export function updateBurnouts(w: World, dt: number): void {
     v.burnT = 0;
     v.tyreFire = TYRE_FIRE_S;
     v.parts.tyres[2] = 0; v.parts.tyres[3] = 0;
-    const r = v.spec.length * 0.33;
-    w.emit(FX.Boom, Math.round((b.x - Math.cos(b.angle) * r) * 10) / 10, Math.round((b.y - Math.sin(b.angle) * r) * 10) / 10, 1);
+    blowout(w, v, 2, true); blowout(w, v, 3, true);
   }
 }
