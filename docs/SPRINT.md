@@ -27,7 +27,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 
 | Builder | Current feature |
 |---|---|
-| Worker A | feature/wide-map: must-fix (saved cars kept, not lost), then READY again; next feature/east-country |
+| Worker A | feature/east-country (wide-map READY e0e1fff2, cars kept) |
 | Worker B | fixes/burnout-no-explode (monthly-weather READY aa03bdae) |
 | Worker C | feature/lean-out (passengers lean out, driver's arm out, one-handed while driving, reticle follows the camera; PROTOCOL 66) + MUST-FIX from #406: car interiors gone, first-person camera inside your own head (same files: seated.ts, cabinGlass.ts, worldView.ts). roadmap-details READY d8052437 |
 | Worker D | fixes/trees-all-seasons (check-out-early READY 552abbeb) |
@@ -39,6 +39,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
+1. fixes/stored-animals-after-reset (TOP: must land before wide-map goes to main): with the wide-map city restart (SAVE_VERSION 16) homes are refunded, but a stored horse or trailer only comes out at a home garage, so it's stuck: bought things are never lost. Let stored horses and trailers be collected at any stable or garage, or delivered free like the Cars app does for cars, and tell the owner on joining (whoever frees first)
 3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
 5. feature/snow-plows: utilities depot, 8 plows, main roads first. The user: "utility vehicles should be placed on the map as they drive around": plows (and any other city utility vehicle from the depot) show as moving icons on the map and the minimap (Worker B)
