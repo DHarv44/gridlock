@@ -133,6 +133,12 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - The game always starts on day 1 of the chosen month.
     - The host can still pick another month.
     - Owner: Worker F did #457; or whoever the user restarts.
+47. Map pins for the new country places, and the prison's own icon (the user, 2026-12-06: "are all of our new buildings on the map as waypoints? Prison?", then "Queue it").
+    - The prison is pinned today as "Coldwater State Prison", but with the county jail's verb icon (grey J) and the shared Jail legend toggle. Give it its own icon and legend row, in pack data (MapIcon, ServiceSpec.mapLabel), so the jail and the prison can be told apart and toggled apart.
+    - The livestock auction, packing plant and speedway are reserve sites (country.ts RESERVES) with no pin, even where Artist 3's buildings stand. Pin each one by name, with an icon and legend group, as pack data (like ZoneSpec.premises icons). The engine must not name the reserve ids (nouns and verbs).
+    - Pins only; no new places to visit. When one gets a real service later, its service pin replaces the reserve pin.
+    - Check the big map, the minimap, the legend toggles and zoomed-out clusters.
+    - Owner: whoever the user restarts; small.
 
 ## Sprint 3 (started 2026-12-04)
 
