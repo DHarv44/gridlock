@@ -56,6 +56,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 18. feature/snowballs: players make and throw snowballs (whoever frees first)
 19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models from Artist 2)
 20. feature/santa: in December, Santa's sleigh and reindeer fly over the city now and then, dropping gifts players can pick up (whoever frees first; model from an artist)
+21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
 
 ## Sprint 3 (started 2026-12-04)
 
