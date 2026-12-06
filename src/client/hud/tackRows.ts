@@ -20,7 +20,7 @@ export function tackRoomRows(place: Place, you: YouState, buy: Buy): MenuRow[] {
     const on = tackShown(you.hk!), shod = !!(you.hk! & SHOD);
     for (const t of on) rows.push({ name: tackName({ id: t.spec.id, colour: t.colour }), sub: SLOT_NAMES[t.slot], price: 'Take off', group: 'On your horse', onClick: () => buy('unfit', t.slot, place.id) });
     if (shod) rows.push({ name: 'Horseshoes', sub: SLOT_NAMES.shoes, price: 'Take off', group: 'On your horse', onClick: () => buy('unfit', 'shoes', place.id) });
-    if (!on.length && !shod) rows.push({ name: 'Nothing on it', sub: 'Bare: you can lead it, but not ride it', group: 'On your horse', disabled: true });
+    if (!on.length && !shod) rows.push({ name: 'Nothing on it', sub: 'Bare: ridden by the mane, no faster than a canter', group: 'On your horse', disabled: true });
   } else rows.push({ name: 'Bring your horse', sub: 'Ride it or lead it here, or whistle for it', group: 'On your horse', disabled: true });
   tackRoom().forEach((f, k) => rows.push({ name: tackName(f), sub: brought ? 'Put it on your horse' : 'In your tack room', price: brought ? 'Fit' : undefined,
     disabled: !brought, group: 'Your tack room', onClick: () => buy('fit', String(k), place.id) }));

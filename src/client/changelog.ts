@@ -10,6 +10,43 @@ export const CHANGELOG: ChangeEntry[] = [
     'Riding with friends, you see them beside you or in the back, and they see you. In first person you see everyone in there with you, hands on the wheel or in their laps.',
     'Traffic, buses, cabs, police and ambulances have people in them too, each in their own clothes up close.',
   ] },
+  { id: 405, date: '2026-12-05', title: 'Controls lists that match the game', items: [
+    'The controls lists now say what the mouse does in each view: from above it points and inspects what you click, firing only while you aim; in first person and the chase view it looks around and fires.',
+    'The action button\'s line now says it also talks to people, and that holding it on foot brings up the info card. The map zooms with the mouse wheel, and the list says so too.',
+  ] },
+  { id: 404, date: '2026-12-05', title: 'Burnouts that build', items: [
+    'Burnout smoke now builds. It starts as a thin wisp off the back tires and pours thicker and darker the longer you spin them.',
+    'The puffs grow, rise, spread and drift off on the breeze, lit by the sun and sky like real smoke. Hold a burnout long enough and it piles into a cloud that hangs around the car and clears slowly after you stop.',
+    'A tire that blows, from a burnout or a bullet, goes with a sharp bang, a burst of rubber smoke and a hiss of air instead of a splash of water.',
+    'Drive on bare rims and you hear the metal grinding on the road, louder and higher the faster you go.',
+  ] },
+  { id: 403, date: '2026-12-05', title: 'Ride bareback', items: [
+    'You can get on and ride any horse now, even one with no saddle or bridle. With nothing on its head you hang on by the mane: no faster than a canter, slow to answer a turn, and much easier to be thrown off.',
+    'With no saddle either, it\'s the roughest ride of all. A saddle and a bridle are still by far the best way to ride, so tack is worth buying.',
+    'To lead a horse on foot instead, whistle with your horse right beside you and it follows at your shoulder. Whistle again to let it go.',
+    'A horse you\'ve just gotten off or let go stands where you left it for a while before it wanders off to graze, so you can get straight back on.',
+  ] },
+  { id: 402, date: '2026-12-05', title: 'Tire tracks in the snow', items: [
+    'Once snow is lying, every car, truck and bike leaves tire tracks in it, yours and the traffic\'s: a darker, pressed-down rut along each wheel\'s own path. Two lines going straight, four through a turn.',
+    'Busy streets wear down to gray-brown slush along the wheel paths, while the curbs, the lots and the quiet streets nobody drives on stay white.',
+    'While it keeps snowing the tracks fill back in, faster in a blizzard. Once the snow stops they stay where they are until it melts.',
+  ] },
+  { id: 401, date: '2026-12-05', title: 'Cheats out in the open', items: [
+    'Cheats are now announced to everyone in the game, whether they\'re dialed on the phone or typed at the console: who used one, which one, and on whom.',
+    'The console itself stays private. Nobody else sees what you type there or what it answers.',
+    'Once a cheat has been used, the game shows "Cheats used" in Multiplayer and on the menu\'s Online page, for good: it stays marked when the game is continued.',
+  ] },
+  { id: 400, date: '2026-12-05', title: 'Doing your time', items: [
+    'A Jail Time sentence now survives a server restart or an update: you\'re still in your cell and in uniform, with the same time left, and your clothes and things wait at the desk until you walk out.',
+    'While you\'re inside, a booking slip under your wanted stars shows your sentence and the time left counting down.',
+    'The action button in your cell brings up your charge sheet: each charge and how many, the stars you were caught at, your sentence and the time left.',
+  ] },
+  { id: 399, date: '2026-12-05', title: 'Snow on the roads', items: [
+    'Snow now builds up on the streets while it falls, faster in a blizzard, up to six inches on the road and drifts of up to three feet beside it. It melts away after, slowly in the depths of winter.',
+    'The deeper it lies, the harder the driving: cars take longer to stop, spin their wheels pulling away and slide wide in the corners. A dusting barely matters; six inches of fresh snow is a real fight.',
+    'The lanes traffic has worn into slush hold a little better than the untouched snow by the curb, and rain leaves the roads a touch slippery for a while.',
+    'Pickups, SUVs and heavy trucks cope best, sports cars worse, and bikes worst of all. The city\'s drivers slow down and brake early when it\'s bad.',
+  ] },
   { id: 398, date: '2026-12-05', title: 'Standing in a doorway', items: [
     'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
   ] },

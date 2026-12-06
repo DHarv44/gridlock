@@ -1,9 +1,10 @@
 // Cheats, dialed on the phone like GTA IV's (client hud/phoneKeypad.ts): each universe lists its
 // numbers (Universe.cheats: number → command line) and this runs the commands: money, weapons, health,
 // god mode, the wanted level, a vehicle, repairs, the time of day, the month, the weather, and teleporting (to your map
-// waypoint, a place or district by name, or coordinates). Dialed on the phone, everyone else in the
-// game is told when you use one, so nobody's fooled in a shared game; typed at the console
-// (systems/console.ts) it's private, and only what it does to the world shows.
+// waypoint, a place or district by name, or coordinates). However it's run (dialed on the phone, or
+// typed at the console: systems/console.ts, whose typing and replies stay private), everyone in the
+// game is told who used which cheat, and on whom, so nobody's fooled in a shared game; and from the
+// first one on the game's marked as one where cheats were used (World.cheated).
 import { CHEATS, DISTRICTS, ITEMS, itemIndex, VEHICLES, WANTED, WEAPONS, vehicleIndex } from '../../../shared/packs';
 import { carried, stowItem } from '../items/gear';
 import { MAP_SIZE } from '../../../shared/world/cityTypes';
@@ -13,6 +14,7 @@ import type { World } from '../world';
 import { addHeat, clearHeat } from './wanted';
 import { fixPart } from './mechanic';
 import { setWeather } from './weather';
+import { setSnow } from './roadSnow';
 import { calendarSpec, dateOf, formatDate, shiftToMonth } from '../../../shared/calendar';
 import { WEATHER_KINDS } from '../../../shared/world/weather';
 import { forceStalk } from './stalker';
@@ -109,6 +111,11 @@ const COMMANDS: Record<string, Cheat> = {
   } },
   weather: { args: `<${WEATHER_KINDS.join(' | ')}>`, about: 'Change the weather.', words: () => [...WEATHER_KINDS], run: (w, _pl, _me, [k]) =>
     setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : `Usage: weather <${WEATHER_KINDS.join(' | ')}>` },
+  snow: { args: '<inches>', about: 'Lay snow on every street (up to 6 inches), and three times as much off them; 0 clears it.', run: (w, _pl, _me, [n]) => {
+    const inches = Number(n);
+    if (!(inches >= 0)) return 'Usage: snow <inches>, e.g. snow 6 or snow 0';
+    return `${setSnow(w, inches)} inches on the streets.`;
+  } },
   stalk: { args: '', about: 'Something loose in the city goes for someone you can see.', run: (w, _pl, me) =>
     forceStalk(w, w.pedPos(me)) ? 'Watch the street.' : 'Nobody in sight it would go for.' },
   tip: { args: '', about: 'The nearest sidewalk robot, on its side in front of you (for a while).', run: (w, _pl, me) => {
@@ -140,9 +147,8 @@ export function dial(w: World, pl: Player, number: string): string {
 }
 
 /** Runs one command line (`money 10000`) on `pl` (`by` someone else: the console, systems/console.ts);
- *  what to tell whoever ran it. Dialed on the phone, everyone else hears of it; `quiet` (the console)
- *  nobody does: what it does to the world (the time, the weather) is all anyone else sees. */
-export function cheat(w: World, pl: Player, line: string, by: Player = pl, quiet = false): string {
+ *  what to tell whoever ran it. Everyone in the game hears of it, and the game's marked for good. */
+export function cheat(w: World, pl: Player, line: string, by: Player = pl): string {
   const [word, ...args] = line.trim().split(/\s+/);
   const name = (word ?? '').toLowerCase();
   // Only the table's own entries (a typed `constructor` is no cheat).
@@ -151,11 +157,12 @@ export function cheat(w: World, pl: Player, line: string, by: Player = pl, quiet
   const me = w.peds.get(pl.pid);
   if (!me || me.dead) return by === pl ? 'Not while you\'re dead' : `Not while ${pl.name}'s dead`;
   const said = c.run(w, pl, me, args);
-  if (quiet) return said;
-  // Everyone else hears of it (on someone else: whose, and they're told what came of it).
-  const on = by === pl ? '' : ` on ${pl.name}`;
-  for (const o of w.players.values()) if (o !== by) o.send({ t: 'msg', kind: 'warn', text: `${by.name} used a cheat${on}: ${name}` });
+  // Everyone hears of it: who, which (with what it was given) and on whom; on someone else, they're
+  // told what came of it too.
+  const what = [name, ...args].join(' '), on = by === pl ? '' : ` on ${pl.name}`;
+  w.broadcast({ t: 'msg', kind: 'warn', text: `${by.name} used a cheat: ${what}${on}.` });
   if (by !== pl) pl.send({ t: 'msg', kind: 'info', text: said });
+  if (!w.cheated) { w.cheated = true; w.broadcast({ t: 'cheats' }); }
   return said;
 }
 

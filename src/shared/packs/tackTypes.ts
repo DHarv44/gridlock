@@ -17,9 +17,9 @@ export interface TackSpec {
   /** The colors it comes in (the first the default); none: it comes as it is. */
   colours?: TackColour[];
   /** A saddle: its gallop's top speed and the wind it spends (× the horse's), and how readily its
-   *  rider's thrown when the horse rears (× the breed's buck). Bareback: shared/tack.ts BAREBACK. */
+   *  rider's thrown when the horse rears (× the breed's buck). Bareback: BareRides.bareback. */
   ride?: TackRide;
-  /** A head piece: how far it lets you ride (none on the head: you lead it on foot). */
+  /** A head piece: how far it lets you ride (none on the head: by the mane, BareRides.mane). */
   rein?: 'canter' | 'gallop';
   /** Shoes: the share of its health it goes lame at (× the breed's `lame`). */
   lame?: number;
@@ -32,7 +32,13 @@ export interface TackSpec {
   blurb?: string;
 }
 
-export interface TackRide { speed: number; wind: number; buck: number }
+/** `steer`: how sharply it answers the reins (× its breed's turn; absent: 1). */
+export interface TackRide { speed: number; wind: number; buck: number; steer?: number }
+
+/** Riding without tack. `bareback`: no saddle (in place of a saddle's ride). `mane`: nothing on its
+ *  head, so you hold on by the mane: on top of the saddle's (or bareback's) ride, each number × the
+ *  other's, and no faster than its `rein`. */
+export interface BareRides { bareback: TackRide; mane: TackRide & { rein: 'canter' | 'gallop' } }
 
 /** A feed & tack store's other goods: `feed` (heals the horse with you by `amount` of its health),
  *  `treat` (it keeps its nerve for a game day), `groom` (a grooming kit, kept for good: your horses

@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 61;
+export const PROTOCOL_VERSION = 64;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -189,7 +189,9 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  where it ended and where it left the gun, when given (a gun's shot always: level, both the same).
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12 } as const;
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13 } as const;
+/** Blowout: [13, x, y, vehicle, cooked (1: a burnout's, which catches fire)]: a tire going with a
+ *  bang and a rush of air (server combat/parts.ts blowout). */
 /** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy, edge]: a jump, climb,
  *  vault, hood slide or drop off something setting out (shared/sim/parkour.ts; server
  *  systems/parkour.ts; client game/moves.ts). [12, ped, 0]: it ended early (a knock). */
@@ -235,6 +237,7 @@ export interface YouState {
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot) | VF.reined (a halter: no gallop)
   mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred
+  ms?: number;             // how sharply your mount answers a turn (× its breed's; by the mane, less), absent: as bred
   hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted
   down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up
@@ -352,9 +355,12 @@ export type S2C =
   | { t: 'privacy'; public: boolean; host: boolean; name: string; mode: string }
   /** The game's server settings: on joining, and whenever the host changes them. */
   | { t: 'settings'; settings: RoomSettings }
+  /** Cheats have been used in this game (server systems/cheats.ts): on joining one, and at the first. */
+  | { t: 'cheats' }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. gd: the
-   *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). */
-  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][];
+   *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). sn:
+   *  the snow on the streets when it's changed (shared/sim/snow.ts RoadSnow.wire). */
+  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; sn?: number[]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][];
       /** Who sits in a vehicle, when it changes (server systems/occupants.ts): [vehicle, then per seat
        *  ped (0: empty), archetype, resident]. */
       oc?: number[][] }
@@ -615,6 +621,8 @@ export interface RoomListing {
   mode: string; host: string; since: number; public: boolean;
   /** The name its host gave it ('' for none: roomSettings.ts gameName names it for the host). */
   name: string;
+  /** Cheats have been used in it (for the rest of its life). */
+  cheats?: boolean;
 }
 
 export const PLAYER_COLORS = ['#ff5a4f', '#4fa3ff', '#ffd34f', '#5fe07a', '#c77dff', '#ff9a3c', '#3ce0e0', '#ff6ec7'];

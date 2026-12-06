@@ -3,6 +3,7 @@ import { PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
+import { RoadSnow } from '../../shared/sim/snow';
 import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
 import { flies, floats } from '../../shared/sim/kinds';
 import { type Move, moveFromWire, planPress, stepMove } from '../../shared/sim/parkour';
@@ -58,14 +59,21 @@ export class Predictor {
   private wind = -1;
   /** Your mount's state from the server (VF.rearing | VF.lame). */
   private mount = 0;
+  /** How sharply your mount answers a turn (you.ms; by the mane, less), as the server rides it. */
+  private steerK = 1;
 
   private onRoad: (x: number, y: number) => boolean;
   /** A jump, climb, vault, slide or drop under way on foot, and jump held since it set one off. */
   private move: Move | null = null;
   private held = false;
 
+  /** The snow on the streets, as the server last sent it (snapshot `sn`): your car slides on it
+   *  just as the server's does. The renderer reads it too. */
+  readonly snow: RoadSnow;
+
   constructor(private world: StaticWorld, private map: CityMap) {
     this.onRoad = (x, y) => map.onRoad(x, y);
+    this.snow = new RoadSnow(map.city.segs.length);
   }
 
   private step(inp: InputMsg): void {
@@ -78,13 +86,14 @@ export class Predictor {
     // Your horse rearing won't go; lame, it won't go faster than a trot (as the server holds it).
     if (this.mode === Mode.Driver && this.mount & VF.rearing) { c.throttle = 0; c.steer = 0; c.sprint = false; }
     if (this.mode === Mode.Driver && this.mount & VF.lame) { c.throttle = Math.min(c.throttle, 0.7); c.sprint = false; }
-    if (this.mode === Mode.Driver && this.mount & VF.reined) c.sprint = false; // a halter: no gallop
+    if (this.mode === Mode.Driver && this.mount & VF.reined) c.sprint = false; // a halter (or the mane): no gallop
+    if (this.mode === Mode.Driver && this.steerK !== 1) c.steer *= this.steerK; // by the mane: slow to turn
     c.up = (btn & BTN.up) !== 0;
     c.down = (btn & BTN.down) !== 0;
     const b = this.body;
     if (this.mode === Mode.Driver && this.vtype >= 0) {
       const spec = VEHICLES[this.vtype];
-      stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear);
+      stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear, this.snow.at(this.map, b.x, b.y));
       // Other vehicles: the same bump the server gives you (shared/sim/dynamic.ts), against a
       // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).
       for (const o of this.obstacles) {
@@ -178,6 +187,7 @@ export class Predictor {
     this.wind = you.st;
     this.mount = you.ml;
     this.ctl.pace = you.mp; // its gallop under its saddle (shared/tack.ts), as the server rides it
+    this.steerK = you.ms ?? 1;
     if (!predictable) { this.active = false; this.pending.length = 0; return; }
     const [x, y, angle, vx, vy, av, alt, trailer, skid] = you.body;
     const beforeX = this.body.x, beforeY = this.body.y;

@@ -8,6 +8,7 @@ import { stepBoat } from './boat';
 import { stepMount } from './mount';
 import { handbrakeTurns } from './kinds';
 import { type Wear, wearPull, wearSpec } from './wear';
+import { cornerLimit, snowSpec } from './snow';
 export { type Wear, wearOf } from './wear';
 import { holdOnRoof, ROOF_MIN } from './roofWalk';
 import { crossLanding } from '../world/stairs';
@@ -111,10 +112,12 @@ const ASSIST_CONE = (25 * Math.PI) / 180;
  * Vehicle movement (wheels, bikes, tracks, rotors). Returns impact speed against static geometry.
  * `onRoad`, when given, enables GTA2's steer assist: with gas on and no steering, a car on a road
  * within 25° of the road's axis is eased straight along it. `wear`, when given, is how beaten up it
- * is (its engine and parts: sim/wear.ts).
+ * is (its engine and parts: sim/wear.ts). `snow`: the surface code under it (sim/snow.ts).
  */
-export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number, world: StaticWorld, driven: boolean, onRoad?: (x: number, y: number) => boolean, wear?: Wear): number {
+export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number, world: StaticWorld, driven: boolean, onRoad?: (x: number, y: number) => boolean, wear?: Wear, snow = 0): number {
   let pull = 0;
+  const limit = snow ? cornerLimit(spec, snow) : Infinity;
+  if (snow) spec = snowSpec(spec, snow);
   if (wear) { pull = wearPull(spec, b, wear); spec = wearSpec(spec, wear); }
   // A ridden animal moves in gaits (sim/mount.ts); Sprint asks for a gallop (the caller clears it
   // when the mount is blown).
@@ -169,6 +172,14 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   // Skidding, the spin a hit gave it carries on (the steering barely bites).
   b.av += (targetAv - b.av) * Math.min(1, (skid > 0 ? 2 : 12) * dt);
   b.angle += b.av * dt;
+  // On snow the tires hold only so much around a corner (sim/snow.ts): turning harder than that,
+  // its way doesn't swing all the way around with its nose, and the rest slides wide (as fast).
+  const demand = Math.abs(vf * b.av);
+  if (demand > limit) {
+    const was = vf * vf + vl * vl;
+    vl -= (1 - limit / demand) * vf * Math.sin(b.av * dt);
+    vf = Math.sign(vf) * Math.sqrt(Math.max(0, was - vl * vl));
+  }
   if (onRoad && steer === 0 && throttle > 0 && vf > 3 && !hand && onRoad(b.x, b.y)) {
     const axis = Math.round(b.angle / QUARTER) * QUARTER;
     const off = wrapAngle(axis - b.angle);

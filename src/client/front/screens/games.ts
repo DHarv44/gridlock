@@ -47,7 +47,7 @@ export function gamesScreen(f: Front): Screen {
     const r: RoomListing | undefined = live.rooms.find((y) => y.code === x.code);
     // (Going now: under its name, or its host's now. Not: as it was last called.)
     const name = r ? gameName(r.name, r.host) : x.name || `Game ${x.code}`, mode = modeOf(r?.mode || x.mode)?.name;
-    const now = !live.loaded ? 'Checking…' : r && r.players ? `${r.players} of ${r.max} there now` : 'Nobody there';
+    const now = (!live.loaded ? 'Checking…' : r && r.players ? `${r.players} of ${r.max} there now` : 'Nobody there') + (r?.cheats ? ' · Cheats used' : '');
     return {
       group: first ? 'Your games' : undefined, label: name,
       sub: `Last played ${ago(x.at)} · ${now}`,

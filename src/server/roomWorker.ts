@@ -19,7 +19,7 @@ const { LocalRoom } = await import('./roomHost');
 const host = new LocalRoom(init.code, RULES.citySeed, init.mode);
 const seats = new Map<number, unknown>();
 
-const info = () => post({ t: 'info', size: host.size, names: host.names(), tickMs: host.tickMs, emptySince: host.emptySince });
+const info = () => post({ t: 'info', size: host.size, names: host.names(), tickMs: host.tickMs, emptySince: host.emptySince, cheated: host.cheated });
 setInterval(info, 1000).unref();
 
 /** A socket on the main thread, as the room sees it. */

@@ -84,6 +84,10 @@ JOBS = {
     "door_open": {"src": "door_open", "mode": "whole", "max": 0.7},
     "door_shut": {"src": "door_shut", "mode": "whole", "max": 0.7},
     "door_rattle": {"src": "door_rattle", "mode": "whole", "max": 0.6},
+    # A blown tire: the bang, the first 1.5 s of the air rushing out, and bare rims grinding (a loop).
+    "tire_pop": {"src": "tire_pop", "mode": "first", "max": 0.6},
+    "tire_hiss": {"src": "tire_hiss", "mode": "first", "max": 1.5},
+    "rim_grind": {"src": "rim_grind", "mode": "loop", "max": 2.0},
 }
 BED_FADE = 3.0
 BED_KBPS = 64000
