@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Quieter to start', items: [
+    'The game now starts at 25% master volume. If you already set your own volume, it stays as you left it.',
+    'The menu clicks, the pool and darts sounds and the voice samples in the character builder now follow the master volume too.',
+  ] },
   { id: 434, date: '2026-12-06', title: 'Block, dodge and lock on', items: [
     'Hold aim with a melee weapon or your fists to raise your guard. A light blow from the front glances off, and the attacker is knocked back off it. A heavy swing smashes through your guard and staggers you, but hurts less than it would have.',
     'A guard only covers your front, and you move slower behind it.',
