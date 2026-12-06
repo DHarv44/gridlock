@@ -41,6 +41,9 @@ export const ITEMS: ItemSpec[] = ([
   { id: 'phone', name: 'Smartphone', weight: 0.2, value: 90, found: { body: 5, trunk: 1, street: 2 } },
   { id: 'watch', name: 'Wristwatch', weight: 0.1, value: 120, found: { body: 3, safe: 1, street: 1 } },
   { id: 'sunglasses', name: 'Designer sunglasses', weight: 0.1, value: 35, found: { body: 2, street: 2 } },
+  // Your own pair, bought at a rink's skate hut (RINK): on any rink, ice or roller court, you skate.
+  // Tied by the laces, one cell: a pocket holds them, so anyone can buy a pair.
+  { id: 'skates', name: 'Skates', weight: 1.8, value: 30 },
   { id: 'headphones', name: 'Wireless headphones', weight: 0.3, value: 60, found: { body: 1, trunk: 1, street: 2 } },
   { id: 'speaker', name: 'Bluetooth speaker', weight: 0.8, value: 70, found: { trunk: 2, street: 1 } },
   { id: 'tablet', name: 'Tablet', weight: 0.6, value: 160, found: { trunk: 2, street: 1 } },

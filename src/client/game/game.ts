@@ -82,6 +82,7 @@ import type { FixturesView } from '../render/fixtures';
 import type { Storefronts } from '../render/storefronts';
 import type { GasStations } from '../render/gasStations';
 import type { HolidayView } from '../render/holidayView';
+import type { RinkView } from '../render/rinkView';
 import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
@@ -117,6 +118,8 @@ import { arcadeScreen } from '../hud/arcadeScreen';
 import { stopCabinet } from '../arcade/screen';
 import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
+import { rinkHut } from '../hud/rinkHut';
+import { rinkTune } from '../audio/rinkMusic';
 import { setZoo, standBoxes } from './zooState';
 import { syncMarket } from './marketState';
 import { setOwned } from './ownedState';
@@ -256,6 +259,7 @@ export class Game {
   private armed = { weapon: false, gun: false };
   private gas: GasStations;
   private holiday: HolidayView;
+  private rinks: RinkView;
   private interiors: Interiors;
   /** The client's collision world (prediction); vault gates and doors mirror the server's. */
   private statics: StaticWorld;
@@ -512,6 +516,7 @@ export class Game {
     this.storefronts = cs.storefronts;
     this.gas = cs.gas;
     this.holiday = cs.holiday;
+    this.rinks = cs.rinks;
     this.interiors = cs.interiors;
     this.doorLeaves = new DoorLeaves(this.stage.scene, city, this.statics.doors, this.sound);
     // What's put down in rooms, and build mode (render/placedView.ts, game/build.ts).
@@ -668,6 +673,11 @@ export class Game {
         if (!this.interact.current.property && verbOf(this.interact.current.place.verb)?.shop) { this.openShop(this.interact.current.place); break; } // shop counter (hud/showroom.ts)
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
+        if (this.interact.current.place.verb === 'skateHut') { // a rink's skate hut (hud/rinkHut.ts)
+          const hut = this.interact.current.place;
+          if (this.you) this.interact.toggleMenu(hut, () => rinkHut(hut.name, this.you!, this.rinks.iced, (op) => this.conn.send({ t: 'rink', op, rink: hut.id })));
+          break;
+        }
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
         if (this.interact.current.place.verb === 'cell') { this.jailCard.opened(); this.pane.open(() => this.jailCard.sheet(this.you?.bank ?? 0)); break; } // your charge sheet (hud/chargeSheet.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
@@ -1132,6 +1142,8 @@ export class Game {
     this.gas.putGlows(this.fx.glow, lit, vr);
     // December's lights and trees (render/holidayView.ts).
     this.holiday.update(season.month, lit, now / 1000);
+    // The rinks' ice or roller court (render/rinkView.ts).
+    this.rinks.update(season.month);
     // Up on a roof you're outside: the building stays whole under you.
     if (own && up) this.interiors.update(up.x, up.y, !own.vid && own.alt < 0.5, isWayStrip(up.f) ? 0 : up.f);
     if (own) this.doorLeaves.update(dt, own.x, own.y, now / 1000);
@@ -1177,7 +1189,10 @@ export class Game {
     this.sound.ambience(this.weatherSound.update(dt, this.weather.sky, this.weather.strikes, own?.vid ? 'car' : indoors ? 'in' : 'out', beds, this.sound));
     const venue = onFoot && up ? venueAt(this.map, up) : null;
     this.venueStation = venue ? this.barTune(venue) : null;
-    this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel, this.snotify.playing);
+    // Out in a park by a rink: its speakers (audio/rinkMusic.ts), fading with distance.
+    const rink = !venue && onFoot && up && up.f === 0 ? rinkTune(this.map.city, up.x, up.y, this.gameMinutes) : null;
+    if (rink) this.venueStation = rink.tune;
+    this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel * (rink?.level ?? 1), this.snotify.playing);
     const lead = this.choirNow ? this.store.all.get(this.choirNow.lead) : undefined;
     this.choirSongs.update(dt, this.choirNow, lead ?? null, disp, this.sound.musicLevel);
     this.stage.render();

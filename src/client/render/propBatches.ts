@@ -12,6 +12,8 @@ import { withFlowers, withSnow } from './seasonLook';
 const water = new THREE.MeshPhongMaterial({ color: '#ffffff', shininess: 60, specular: '#5f7a86', transparent: true, opacity: 0.88 });
 const glass = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.18, depthWrite: false });
 const plain = withSnow(new THREE.MeshLambertMaterial({ color: '#ffffff' }));
+/** For what's kept clear of snow (a rink's ice, swept). */
+const bare = new THREE.MeshLambertMaterial({ color: '#ffffff' });
 const leaf = playerFade.wrap(withSnow(new THREE.MeshLambertMaterial({ color: '#ffffff' })));
 const flowers = withFlowers(new THREE.MeshLambertMaterial({ color: '#ffffff' }));
 /** The paints (art/materials.py) of a planter's soil and of the flowers in it. */
@@ -22,7 +24,8 @@ interface PartBatch { batch: Batch; color: string; leaf: boolean }
 export class PropBatches {
   private kinds = new Map<string, PartBatch[] | null>();
 
-  constructor(private lookup: (id: string) => Model | undefined) {}
+  /** `snowless`: none of it takes snow in winter (a rink's swept ice). */
+  constructor(private lookup: (id: string) => Model | undefined, private snowless = false) {}
 
   private of(id: string): PartBatch[] | null {
     let k = this.kinds.get(id);
@@ -33,7 +36,7 @@ export class PropBatches {
     const planted = !!m?.parts.some((p) => p.material === SOIL);
     k = m ? m.parts.map((p) => {
       const see = p.role === 'water' || p.role === 'glass', bloom = planted && p.material.startsWith(FLOWER);
-      const mat = p.role === 'water' ? water : p.role === 'glass' ? glass : p.role === 'lamp' ? lampHeadMaterial : p.role === 'leaf' ? leaf : bloom ? flowers : plain;
+      const mat = p.role === 'water' ? water : p.role === 'glass' ? glass : p.role === 'lamp' ? lampHeadMaterial : p.role === 'leaf' ? leaf : bloom ? flowers : this.snowless ? bare : plain;
       return { batch: new Batch(p.geometry, mat, { cast: !see && !bloom, receive: p.role !== 'leaf' }), color: `#${p.color.getHexString()}`, leaf: p.role === 'leaf' };
     }) : null;
     this.kinds.set(id, k);

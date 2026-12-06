@@ -3,7 +3,8 @@
 // engine's generic name), a place's own icon from its MapIcon, the railway's from RailSpec.line.
 import { tractorIcon, yardIcon } from './impoundIcon';
 import { heavyImpound, impound } from '../../shared/world/impound';
-import { PROPERTIES, RULES, SERVICES, STORY, STUDIOS } from '../../shared/packs';
+import { PROPERTIES, RINK, RULES, SERVICES, STORY, STUDIOS } from '../../shared/packs';
+import { rinks } from '../../shared/world/rinks';
 import { worksIcon } from './worksMarks';
 import { studioColor, studioStations } from '../../shared/world/studios';
 import type { MapGroup, MapIcon, ServiceVerb } from '../../shared/packs/types';
@@ -43,6 +44,7 @@ export function legendRows(map: CityMap, places: PlacePin[], cards: boolean): { 
     add(iconKey(icon.label));
   }
   for (const lot of city.lots) { const icon = premisesIcon(lot); if (icon) icons.set(icon.label, icon); }
+  if (rinks(city).length) icons.set(RINK.icon.label, RINK.icon); // the parks' skating rinks (placePins.ts)
   count.set('property', plain);
   count.set('yours', 0); // the big map counts them as they come (BigMap.draw)
   const line = lineName(city), rail = city.railway;

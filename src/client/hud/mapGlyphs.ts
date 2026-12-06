@@ -87,6 +87,15 @@ const shoe: Draw = (ctx, x, y, r, ink) => {
   ctx.lineTo(x + r * 0.42, y + r * 0.5); ctx.moveTo(x - r * 0.42 * Math.cos(Math.PI * 0.15), y + r * 0.06); ctx.lineTo(x - r * 0.42, y + r * 0.5); ctx.stroke();
 };
 
+/** A skate, side on: the boot, toe to the right, on its blade (a rink). */
+const skate: Draw = (ctx, x, y, r, ink) => {
+  pen(ctx, r, ink, 0.14);
+  ctx.beginPath(); ctx.moveTo(x - r * 0.42, y - r * 0.6); ctx.lineTo(x - r * 0.08, y - r * 0.6); ctx.lineTo(x - r * 0.02, y - r * 0.12);
+  ctx.lineTo(x + r * 0.5, y + r * 0.02); ctx.lineTo(x + r * 0.5, y + r * 0.28); ctx.lineTo(x - r * 0.42, y + r * 0.28); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - r * 0.3, y + r * 0.28); ctx.lineTo(x - r * 0.3, y + r * 0.48); ctx.moveTo(x + r * 0.36, y + r * 0.28); ctx.lineTo(x + r * 0.36, y + r * 0.48);
+  ctx.moveTo(x - r * 0.58, y + r * 0.5); ctx.lineTo(x + r * 0.52, y + r * 0.5); ctx.quadraticCurveTo(x + r * 0.7, y + r * 0.5, x + r * 0.66, y + r * 0.34); ctx.stroke();
+};
+
 /** A train, head on: the cab with its windshield, a lamp, the rails under it (a station). */
 const train: Draw = (ctx, x, y, r, ink) => {
   pen(ctx, r, ink, 0.14);
@@ -118,7 +127,7 @@ const letter: Draw = (ctx, x, y, r, ink) => {
   ctx.beginPath(); ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x, y + h * 0.08); ctx.lineTo(x + w / 2, y - h / 2); ctx.stroke();
 };
 
-const GLYPHS: Record<string, Draw> = { mug, cup, bowl, fish, anchor, can, boat, bed, shoe, train, scales, letter };
+const GLYPHS: Record<string, Draw> = { mug, cup, bowl, fish, anchor, can, boat, bed, shoe, skate, train, scales, letter };
 
 /** Draws a glyph: a drawn one by name, else the text itself (smaller for two characters). */
 export function drawGlyph(ctx: CanvasRenderingContext2D, glyph: string, x: number, y: number, r: number, font: string, ink = '#111'): void {

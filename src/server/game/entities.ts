@@ -173,6 +173,8 @@ export interface Ped {
   /** A kid out caroling, holding a lit candle (kids/choir.ts; PF.candle). */
   candle?: boolean;
   swimT: number;
+  /** On a rink in skates (systems/rinks.ts): 1 on ice, 2 on a roller court; moves by sim/skate.ts. */
+  skating?: 0 | 1 | 2;
   jumpT: number;            // seconds left in a move off the ground (cars pass under: contacts.ts)
   /** A jump, climb, vault, hood slide or drop under way (shared/sim/parkour.ts; systems/parkour.ts). */
   move?: import('../../shared/sim/parkour').Move | null;
@@ -438,6 +440,9 @@ export interface Player {
   /** What they carry, guns and all: equip slots and grids (game/items/gear.ts, docs/INVENTORY.md).
    *  Their ped's weapons are made from its gun slots (game/items/gearGuns.ts). */
   gear: import('./items/gear').Gear;
+  /** A pair of skates rented at a rink's hut (its id: systems/rinks.ts), given back when you leave
+   *  the rink behind. Never saved. */
+  rinkRental?: number;
   /** Character being played (absent for guests); its progress is sent back to the browser. */
   character?: { id: string };
   look?: CharLook;
