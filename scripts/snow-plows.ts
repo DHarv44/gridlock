@@ -8,7 +8,8 @@
 // street while it's snowing that hard); how much of the main roads they keep under the 6-inch cap,
 // overall, near the yard and on the busiest roads, is printed, and a blizzard beats them more than
 // a steady snow does. Once it stops they clear what's left and come back to the yard. The plows
-// count as traffic. `npx tsx scripts/snow-plows.ts`
+// count as traffic. A player driving a plow with its blade down clears the street too.
+// `npx tsx scripts/snow-plows.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,16 +17,19 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-plows-'));
 process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
-const { RULES, SERVICES } = await import('../src/shared/packs');
+const { RULES, SERVICES, VEHICLES } = await import('../src/shared/packs');
 const { calendarSpec, shiftToMonth } = await import('../src/shared/calendar');
-const { ROAD_CAP, SNOW_STEP_IN } = await import('../src/shared/sim/snow');
+const { isPacked, ROAD_CAP, slickness, SNOW_STEP_IN, snowDepthIn, STRIP } = await import('../src/shared/sim/snow');
+const { LANE_W } = await import('../src/shared/world/cityTypes');
 const { WEATHER_KINDS } = await import('../src/shared/world/weather');
 const { setWeather, tickWeather } = await import('../src/server/game/systems/weather');
-const { setSnow } = await import('../src/server/game/systems/roadSnow');
+const { laneDepth, lanePlowed, laneStrips, setSnow } = await import('../src/server/game/systems/roadSnow');
 const { lengthOf, mainDepth, seasonWork, worksPositions } = await import('../src/server/game/systems/roadCrew');
 const { yardVans } = await import('../src/server/game/systems/depotYard');
 const { ZONES } = await import('../src/shared/packs');
 const { deterministic } = await import('../src/server/game/determinism');
+const { seatPed, spawnVehicle } = await import('../src/server/game/factory');
+const { vehicleIndex } = await import('../src/shared/packs');
 import type { World } from '../src/server/game/world';
 
 let failures = 0;
@@ -40,13 +44,11 @@ function newRoom(code: string) {
   if (typeof pl === 'string') throw new Error(pl);
   const w = room.world;
   w.calendarShift += shiftToMonth(w.calendarDay, 1, calendarSpec()); // January
+  const ticks = (n: number) => { for (let k = 0; k < n; k++) { pl.queue.push([0, 0, 0, 0, 0, 0, 0, -1]); room.tick(); } };
   const tick = (seconds: number, each?: () => void) => {
-    for (let s = 0; s < seconds; s++) {
-      for (let k = 0; k < 30; k++) { pl.queue.push([0, 0, 0, 0, 0, 0, 0, -1]); room.tick(); }
-      each?.();
-    }
+    for (let s = 0; s < seconds; s++) { ticks(30); each?.(); }
   };
-  return { room, w, tick };
+  return { room, w, tick, ticks };
 }
 const hours = (w: World, until: number) => (until - w.time) * RULES.gameMinutesPerSecond / 60;
 
@@ -65,10 +67,11 @@ const hours = (w: World, until: number) => (until - w.time) * RULES.gameMinutesP
     const vans = yardVans(w).filter((v) => inside(v, g!.rect));
     const clear = vans.every((v) => solids.every((o) => Math.max(o.rect.x0 - v.x, v.x - o.rect.x1, o.rect.y0 - v.y, v.y - o.rect.y1) > 1.2));
     console.log(`     yard ${Math.round(g!.rect.x1 - g!.rect.x0)} x ${Math.round(g!.rect.y1 - g!.rect.y0)} m at ${Math.round(place.x)}, ${Math.round(place.y)}; ${vans.length} trucks on the apron`);
-    check(vans.length === SERVICES[place.spec].roadCrew!.parked && clear, 'its idle trucks stand on the apron, clear of the barn and the fences');
-    check(seasonWork(w) === 'plow', 'in January the yard runs plows');
+    const crew = SERVICES[place.spec].roadCrew!;
+    check(vans.length === crew.count && clear && vans.every((v) => v.home?.()), 'each truck has its bay, its spot on the apron clear of the barn and the fences, and stands there while its crew\'s home');
+    check(seasonWork(w) === 'plow' && vans.every((v) => VEHICLES[v.typeOf!()].id === crew.plow), 'in January the yard runs plows, and they\'re what stands in it');
     w.calendarShift += shiftToMonth(w.calendarDay, 7, calendarSpec());
-    check(seasonWork(w) === 'sweep', 'in July, sweepers');
+    check(seasonWork(w) === 'sweep' && vans.every((v) => VEHICLES[v.typeOf!()].id === crew.sweeper), 'in July, sweepers');
   }
 }
 
@@ -92,7 +95,9 @@ const hours = (w: World, until: number) => (until - w.time) * RULES.gameMinutesP
   check(seen[0] === 'snow' && seen[1] === 'cloudy', 'a blizzard eases off into snow, then cloud');
 }
 
-// 2. A long blizzard over bare roads: when the plows go out, what they clear, what they keep open.
+// 2. A long blizzard over bare roads: when the plows go out, what they clear, what they keep open
+// (a street's depth: its deepest driving lane, plowed or not).
+const plowedLanes = (w: World, i: number) => w.snow.field.cuts[i].length ? laneStrips(w.city.segs[i]).filter((l) => lanePlowed(w, i, l)).length : 0;
 interface Run { deployH: number; deployIn: number; main: number; side: number; out: number; working: number; onMap: number; cars: number; open: { all: number; yard: number; busy: number } }
 function storm(kind: 'blizzard' | 'snow', H: number): Run & { w: World; tick: (s: number, each?: () => void) => void } {
   const { w, tick } = newRoom(kind.toUpperCase());
@@ -101,7 +106,7 @@ function storm(kind: 'blizzard' | 'snow', H: number): Run & { w: World; tick: (s
   const near = new Set(mains.filter((g) => Math.hypot((g.x0 + g.x1) / 2 - yard.x, (g.y0 + g.y1) / 2 - yard.y) < 1000).map((g) => g.id));
   const busy = new Map<number, number>();
   w.weather = { from: K(kind), to: K(kind), t: 1, until: w.time + 1e9 };
-  const was = Float32Array.from(w.snow.depth);
+  const was = new Uint8Array(w.city.segs.length);
   const r: Run = { deployH: -1, deployIn: 0, main: 0, side: 0, out: 0, working: 0, onMap: 0, cars: 0, open: { all: 0, yard: 0, busy: 0 } };
   const samples: Float32Array[] = [];
   let sec = 0;
@@ -113,10 +118,11 @@ function storm(kind: 'blizzard' | 'snow', H: number): Run & { w: World; tick: (s
     for (const v of out) if (v.work) r.working++;
     r.onMap = Math.max(r.onMap, worksPositions(w).length);
     for (const v of out) if (!Number.isFinite(v.body.x)) throw new Error('plow NaN');
-    // Plow passes: a street dropped to the packed layer since the last second.
-    for (let i = 0; i < w.snow.depth.length; i++) {
-      if (was[i] > 1.5 && w.snow.depth[i] <= 1.05) { if (w.city.segs[i].lanes > 1) r.main++; else r.side++; }
-      was[i] = w.snow.depth[i];
+    // Plow passes: a lane of a street plowed since the last second.
+    for (let i = 0; i < was.length; i++) {
+      const n = plowedLanes(w, i);
+      if (n > was[i]) { if (w.city.segs[i].lanes > 1) r.main += n - was[i]; else r.side += n - was[i]; }
+      was[i] = n;
     }
     // Where the traffic is.
     if (sec % 5 === 0) {
@@ -129,7 +135,7 @@ function storm(kind: 'blizzard' | 'snow', H: number): Run & { w: World; tick: (s
       }
       r.cars = Math.max(r.cars, cars + out.length);
     }
-    if (sec % 60 === 0 && sec >= 3 * 60) samples.push(Float32Array.from(w.snow.depth));
+    if (sec % 60 === 0 && sec >= 3 * 60) samples.push(Float32Array.from(w.city.segs, (g) => laneDepth(w, g.id)));
   });
   // Under the cap (6 in), by length, averaged over the hours after the first three.
   const ranked = [...busy.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
@@ -169,21 +175,67 @@ check(sn.open.all > bz.open.all, 'a blizzard beats the plows more than a steady 
     .sort((a, b) => Math.hypot((a.x0 + a.x1) / 2 - yard.x, (a.y0 + a.y1) / 2 - yard.y) - Math.hypot((b.x0 + b.x1) / 2 - yard.x, (b.y0 + b.y1) / 2 - yard.y)).slice(0, 6);
   for (const g of left) { w.snow.depth[g.id] = 6; w.snow.field.seg[g.id] = 6; }
   w.snow.version += 2;
-  // Plowed: down to the packed layer in the first 150 s (2.5 game hours), long before it'd melt
-  // that far (some 5 game hours); then every truck home.
+  // Plowed, a run each way: down to the packed layer in the first 240 s (4 game hours), before it'd
+  // melt that far (some 5 game hours); then every truck home.
   let back = -1, sec = 0, cleared = 0;
   tick(6 * 60, () => {
-    if (++sec === 150) cleared = left.filter((g) => w.snow.depth[g.id] <= 1.05).length;
-    if (back < 0 && ![...w.vehicles.values()].some((v) => v.crawl) && left.every((g) => w.snow.depth[g.id] * SNOW_STEP_IN < 1)) back = w.time;
+    if (++sec === 240) cleared = left.filter((g) => laneDepth(w, g.id) <= 1.05).length;
+    if (back < 0 && ![...w.vehicles.values()].some((v) => v.crawl) && left.every((g) => laneDepth(w, g.id) * SNOW_STEP_IN < 1)) back = w.time;
   });
-  console.log(`     after it stops: ${cleared} of ${left.length} side streets plowed in 2.5 game hours, trucks all back ${back < 0 ? 'never' : 'in time'}`);
-  check(cleared >= 5, 'the side streets left get plowed once the main roads are done');
+  console.log(`     after it stops: ${cleared} of ${left.length} side streets plowed both ways in 4 game hours, trucks all back ${back < 0 ? 'never' : 'in time'}`);
+  check(cleared >= 5, 'the side streets left get plowed, both lanes, once the main roads are done');
   check(back >= 0, 'with nothing left to plow the trucks go back to the yard');
   check(![...w.vehicles.values()].some((v) => v.work && !w.peds.get(v.seats[0])?.player), 'none still at work once they head home');
 }
 
 // 4. The plows take cars' places in the traffic (systems/population.ts): never more than the cap.
 check(bz.cars <= RULES.carCap, `plows and traffic together stay under the car cap (${bz.cars} of ${RULES.carCap})`);
+
+// 5. A player at the wheel of a plow, down the middle of a lane: blade up it leaves the snow; blade
+// down it clears a strip the blade's width, there and only as far as it's gone, the lane beside it
+// still snowy, and a car grips better in the strip than beside it.
+{
+  const { w, tick, ticks } = newRoom('DRIVER');
+  w.weather = { from: K('cloudy'), to: K('cloudy'), t: 1, until: w.time + 1e9 };
+  const me = [...w.peds.values()].find((p) => p.player)!;
+  const crew = SERVICES.find((s) => s.roadCrew)!.roadCrew!;
+  const plow = VEHICLES[vehicleIndex(crew.plow)], blade = plow.blade!;
+  const yard = w.city.services.find((p) => SERVICES[p.spec].roadCrew)!;
+  const far = (g: { x0: number; y0: number }) => Math.hypot(g.x0 - yard.x, g.y0 - yard.y) > 600;
+  const [up, down] = w.city.segs.filter((g) => g.lanes > 1 && !g.alley && !g.trail && lengthOf(g) > 80 && far(g));
+  for (const g of [up, down]) { w.snow.depth[g.id] = 10; w.snow.field.seg[g.id] = 10; }
+  w.snow.version += 2; w.snow.field.live = true;
+  // Down its lane (the second from the middle line), blade first, to `to` of the way.
+  const lane = 1.5 * LANE_W, n = (g: typeof up) => ({ ux: (g.x1 - g.x0) / lengthOf(g), uy: (g.y1 - g.y0) / lengthOf(g) });
+  const at = (g: typeof up, t: number, o: number) => {
+    const { ux, uy } = n(g);
+    return { x: g.x0 + (g.x1 - g.x0) * t + uy * o, y: g.y0 + (g.y1 - g.y0) * t - ux * o };
+  };
+  const v = spawnVehicle(w, vehicleIndex(crew.plow), up.x0, up.y0, 0);
+  seatPed(w, me, v, 0);
+  const drive = (g: typeof up, on: boolean, to: number) => {
+    v.work = on;
+    const { ux, uy } = n(g);
+    v.body.angle = Math.atan2(uy, ux);
+    for (let k = 0; k <= 40; k++) {
+      const p = at(g, 0.05 + (to - 0.05) * k / 40, lane);
+      v.body.x = p.x - ux * blade.ahead; v.body.y = p.y - uy * blade.ahead; v.body.vx = v.body.vy = 0;
+      ticks(8);
+    }
+  };
+  drive(up, false, 0.95); drive(down, true, 0.6);
+  tick(1);
+  const code = (g: typeof up, t: number, o: number) => { const p = at(g, t, o); return w.snow.field.at(w.map, p.x, p.y); };
+  const strips = w.snow.field.cuts[down.id].reduce((m, c, k) => (k % 3 ? m : (m | c) >>> 0), 0);
+  let width = 0;
+  for (let m = strips; m; m = (m & (m - 1)) >>> 0) width += STRIP;
+  const inStrip = code(down, 0.4, lane), beside = code(down, 0.4, lane - LANE_W), ahead = code(down, 0.8, lane), upSnow = code(up, 0.4, lane);
+  console.log(`     a player's plow: a ${width.toFixed(1)} m strip (blade ${blade.width} m); in it ${snowDepthIn(inStrip)} in, beside it ${snowDepthIn(beside)}, ahead of the blade ${snowDepthIn(ahead)}, blade up ${snowDepthIn(upSnow)}; slickness ${slickness(inStrip).toFixed(2)} in the strip, ${slickness(beside).toFixed(2)} beside it`);
+  check(!w.snow.field.cuts[up.id].length && snowDepthIn(upSnow) >= 3, 'blade up, it leaves the snow');
+  check(Math.abs(width - blade.width) <= 0.5 && snowDepthIn(inStrip) <= 0.5 && isPacked(inStrip), 'blade down, it clears a strip the blade\'s width to a packed half inch');
+  check(snowDepthIn(beside) >= 3 && snowDepthIn(ahead) >= 3, 'the lane beside it, and the street ahead of the blade, keep their snow');
+  check(slickness(inStrip) < slickness(beside) * 0.5, 'a car grips better in the strip than beside it');
+}
 
 console.log(failures ? `${failures} snow-plow check(s) FAILED` : 'all snow-plow checks passed');
 process.exit(failures ? 1 : 0);

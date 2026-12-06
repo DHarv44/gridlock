@@ -43,9 +43,10 @@ export function addWorkPart(view: { work?: WorkParts; root: THREE.Group }, tag: 
   return true;
 }
 
-/** Each frame: `on` while it works, `speed` (m/s), `time` (s). True while its beacons are lit (a
- *  flash for the glow on the ground). */
-export function animateWork(w: WorkParts, on: boolean, speed: number, dt: number, time: number): boolean {
+/** Each frame: `on` while it works, `speed` (m/s), `time` (s). How much amber light its beacons
+ *  throw around it (for the glow on the ground): 0 off; working, a steady wash from the turning
+ *  lamps and full at each flash. */
+export function animateWork(w: WorkParts, on: boolean, speed: number, dt: number, time: number): number {
   w.down += ((on ? 1 : 0) - w.down) * Math.min(1, dt * 2.5);
   if (w.blade) {
     w.blade.position.y = w.bladeAt.y + RAISED * (1 - w.down);
@@ -56,7 +57,7 @@ export function animateWork(w: WorkParts, on: boolean, speed: number, dt: number
   // A double flash, twice a second or so.
   const t = (time * 1.3) % 1, lit = on && (t < 0.08 || (t > 0.18 && t < 0.26));
   for (const b of w.beacons) b.material = lit ? beaconMats.on : beaconMats.dim;
-  return lit;
+  return !on || !w.beacons.length ? 0 : lit ? 1 : 0.4 + 0.2 * Math.sin(time * 8);
 }
 
 /** Snow a plow throws (puffs a second at full tilt: a working blade over 3 inches at 10 m/s). */

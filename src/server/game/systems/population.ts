@@ -45,7 +45,9 @@ const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({
 
 /** `leash`: how far (m) it may get from its spot before it's let go and another takes its place (default 15).
  *  `hours`: only then (hours of the day; default always). */
-interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number; leash?: number; hours?: Hours }
+/** `home`, `typeOf`, `clear`: a yard's van's (systems/depotYard.ts YardVan). */
+interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number; leash?: number; hours?: Hours;
+  home?: () => boolean; typeOf?: () => number; clear?: number }
 /** `indoor`: under a roof (a clerk), so it may appear close by; others only out of sight (60 m+). */
 interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean; pose?: PostPose }
 
@@ -541,11 +543,14 @@ export class Population {
       }
       if (!v) f.veh = 0;
       if (v && near > 300 * 300 && !v.seats.some((s) => s)) { removeVehicle(w, v, true); f.veh = 0; continue; }
-      // Out of its hours: none comes, and one there goes once nobody's by.
-      if (f.hours && !inHours(hour, f.hours)) {
+      // Out of its hours (or away: a road crew's truck out on the streets), none comes, and one there
+      // goes once nobody's by; so does one of last season's kind (a sweeper when it's plows).
+      const type = f.typeOf?.() ?? f.type;
+      if ((f.hours && !inHours(hour, f.hours)) || (f.home && !f.home())) {
         if (v && near > 60 * 60 && !v.seats.some((s) => s)) { removeVehicle(w, v, true); f.veh = 0; }
         continue;
       }
+      if (v && VEHICLES[type] !== v.spec && near > 60 * 60 && !v.seats.some((s) => s)) { removeVehicle(w, v, true); f.veh = 0; continue; }
       // Made out past what's sent, so a player down the street doesn't watch it appear (streamIn.ts).
       const saved = !f.veh && w.registry.atSlot(slot);
       if (saved && near < LOAD_IN * LOAD_IN) {
@@ -556,9 +561,9 @@ export class Population {
       }
       if (!f.veh && near < LOAD_IN * LOAD_IN && near > 60 * 60 && w.time >= f.readyAt) {
         let blocked = false;
-        w.vehiclesNear(f.x, f.y, 5, () => { blocked = true; });
+        w.vehiclesNear(f.x, f.y, f.clear ?? 5, () => { blocked = true; });
         if (blocked) continue;
-        const nv = spawnVehicle(w, f.type, f.x, f.y, f.angle, -1, { slot });
+        const nv = spawnVehicle(w, type, f.x, f.y, f.angle, -1, { slot });
         nv.spot = -2;
         f.veh = nv.id;
       }

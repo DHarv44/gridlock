@@ -142,7 +142,8 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
   const ndir: 1 | -1 = next.a === node.id ? 1 : -1;
   const probe = laneOf(w, next, ndir, 0);
   const cross = cur.hx * probe.hy - cur.hy * probe.hx;
-  const nlane = cross > 0.5 ? next.lanes - 1 : cross < -0.5 ? 0 : Math.min(d.lane, next.lanes - 1);
+  const nlane = d.laneFor?.seg === next.id ? Math.min(d.laneFor.lane, next.lanes - 1)
+    : cross > 0.5 ? next.lanes - 1 : cross < -0.5 ? 0 : Math.min(d.lane, next.lanes - 1);
   const L = laneOf(w, next, ndir, nlane);
   // Straight connections and dead-end U-turns use a quadratic control point.
   let cx: number, cy: number;

@@ -652,7 +652,12 @@ export class WorldView {
     if (v.work) {
       // A plow's blade, spreader and beacons; a sweeper's brooms (render/workParts.ts).
       const speed = mine ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
-      if (animateWork(v.work, !!(flags & VF.work), speed, dt, this.time)) this.fx.glow.put(x, y, alt - above + 0.1, 8 + night * 5, 1, 0, 1, 0.6, 0.1, 0.12 + night * 0.25);
+      // Its amber beacons light the ground around it, the cab's light bar and the tailgate's.
+      const amber = animateWork(v.work, !!(flags & VF.work), speed, dt, this.time);
+      if (amber > 0) {
+        const reach = spec.length * 0.3, ca = Math.cos(a), sa = Math.sin(a), k = (0.1 + night * 0.32) * amber;
+        for (const f of [reach, -reach]) this.fx.glow.put(x + ca * f, y + sa * f, alt - above + 0.1, 9 + night * 7, 1, 0, 1, 0.55, 0.08, k);
+      }
       plowSpray(v.work, this.fx.alpha, x, y, alt - above, a, spec.width / 2, speed, Math.max(snowUnder(rx, ry), snowOffRoad() * 0.2), dt);
       if (cutaway) for (const b of v.work.beacons) b.material = cutaway.material(b.material as THREE.Material);
     }

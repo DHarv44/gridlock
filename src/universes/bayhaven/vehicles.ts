@@ -157,9 +157,10 @@ const LIST: VehicleSpec[] = [
     mass: 6400, seats: 1, hp: 700, price: 0, colors: [11], roles: [], model: M.yardTractor() },
 ];
 
-/** Bayhaven Public Works: the plows and the sweeper (art/plow.py, art/sweeper.py). */
+/** Bayhaven Public Works: the plows and the sweeper (art/plow.py, art/sweeper.py). The plow's blade
+ *  (art/specs/vehicles.json): 3.4 m angled to throw the snow off, a 3 m strip, in the front 1.5 m. */
 const PUBLIC_WORKS: VehicleSpec[] = [
-  { ...heavy, id: 'plow', name: 'Snow Plow', length: 9.4, width: 2.55, height: 3.4, mass: 14000, maxSpeed: 22, accel: 4, hp: 1400, seats: 2, traction: 1.5, price: 0, colors: [12], roles: [], works: true, model: M.plow() },
+  { ...heavy, id: 'plow', name: 'Snow Plow', length: 9.4, width: 2.55, height: 3.4, mass: 14000, maxSpeed: 22, accel: 4, hp: 1400, seats: 2, traction: 1.5, price: 0, colors: [12], roles: [], works: true, blade: { width: 3, ahead: 4 }, model: M.plow() },
   { ...heavy, id: 'sweeper', name: 'Street Sweeper', length: 6.3, width: 2.45, height: 3.0, mass: 9000, maxSpeed: 18, accel: 4, hp: 900, seats: 1, price: 0, colors: [0], roles: [], works: true, model: M.sweeper() },
 ];
 

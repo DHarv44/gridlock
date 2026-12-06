@@ -77,6 +77,9 @@ export interface VehicleSpec {
    *  (VF.work): its blade down, its spinners turning, its amber beacons flashing (client
    *  render/workParts.ts). Traffic doesn't pull over for it, as it does for a siren. */
   works?: boolean;
+  /** A plow: how wide a strip of the street its blade clears while it works (m, across, the blade
+   *  angled), the middle of it this far ahead of the vehicle's middle (m). */
+  blade?: { width: number; ahead: number };
   /** Sound voices (src/client/audio/sound.ts): the horn it honks and the engine heard while you
    *  drive it. Without them it has no horn / no engine sound. */
   horn?: string;
@@ -903,10 +906,12 @@ export interface FriendSpec {
  *  truck to a street, no faster than `speed` m/s with their beacons on. A street with `worth` inches
  *  or more gets a pass, which leaves a thin packed layer that fills again while it snows; they're
  *  back in the yard once every street's under that. The rest of the year its `sweeper`s, if it has
- *  them, go round `sweeps` main roads at a time by day. `parked`: more standing in the yard. */
+ *  them, go around `sweeps` main roads at a time by day. Each truck stands in its own bay of the yard
+ *  while its crew's home. `pace`: how many times the road a truck gets through while nobody's near
+ *  enough to see it (the game's clock runs far faster than its traffic drives; default 1). */
 export interface RoadCrewSpec {
   plow: string; sweeper?: string; count: number; crew: string[];
-  speed: number; deploy: number; worth: number; sweeps?: number; parked?: number;
+  speed: number; deploy: number; worth: number; sweeps?: number; pace?: number;
 }
 
 export interface ServiceSpec {
