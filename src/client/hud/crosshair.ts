@@ -6,7 +6,9 @@
 // the mouse or the controller is in use. Also keeps where your character is on screen for the
 // input (aiming turns you toward the crosshair). At eye level it's up whenever a gun's out. Sized
 // to the screen and outlined; its arms open with the spread, a tick shows a hit and a red X a kill,
-// and a ring runs round it while a fresh magazine goes in.
+// and a ring runs round it while a fresh magazine goes in. In the top view on keyboard and mouse it
+// is the mouse pointer: up whenever the mouse moves, resting (hidden) once it's been still a moment.
+// Holding the action button fills a small ring at it, until the info card shows (game/actionHold.ts).
 import * as THREE from 'three';
 import type { Input } from '../game/input';
 
@@ -14,6 +16,8 @@ import type { Input } from '../game/input';
 const EDGE = 24;
 /** How long (ms) it stays up after your last shot. */
 const AFTER_FIRE_MS = 2500;
+/** The top view's reticle rests (hides) once the mouse has been still this long (ms). */
+const REST_MS = 1500;
 
 /** The least aim zoom (camera height share) that keeps the spot under the mouse on screen: with the
  *  mouse at distance d from you and room m to the edge that way, zooming by z puts it d / z out. */
@@ -44,6 +48,12 @@ export class Crosshair {
   armed = false;
   private gapNow = -1;
   private ringNow = -1;
+  /** Where on screen (px) the crosshair marks, shown or not: what holding the action looks at. */
+  readonly spot = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  /** The hold's cue: a ring filling at the spot while the action is held. */
+  private cue = document.createElement('div');
+  private cueRing: SVGCircleElement;
+  private cueNow = -1;
 
   constructor(parent: HTMLElement) {
     this.el.className = 'crosshair';
@@ -52,6 +62,20 @@ export class Crosshair {
     this.ring = this.el.querySelector('.reload circle')!;
     this.el.appendChild(this.label);
     parent.appendChild(this.el);
+    this.cue.className = 'hold-cue';
+    this.cue.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/></svg>';
+    this.cueRing = this.cue.querySelector('circle')!;
+    parent.appendChild(this.cue);
+  }
+
+  /** The hold's ring at the spot, filled as far as the hold has gone (hidden when there's none). */
+  private holding(input: Input): void {
+    const k = input.enabled ? Math.round(input.holdCue() * 50) / 50 : -1;
+    if (k >= 0) this.cue.style.transform = `translate(${this.spot.x.toFixed(1)}px, ${this.spot.y.toFixed(1)}px)`;
+    if (k === this.cueNow) return;
+    this.cueNow = k;
+    this.cue.classList.toggle('on', k >= 0);
+    if (k >= 0) this.cueRing.style.strokeDashoffset = String(RING * (1 - k));
   }
 
   /** A shot of yours landed: a quick white tick; `kill` it killed them: a red X. */
@@ -81,19 +105,22 @@ export class Crosshair {
   }
 
   /** Every frame, after rendering: `at` is your character (world x, height, y), or null; `scope`
-   *  the camera's aim zoom right now (1 = none). */
-  update(camera: THREE.Camera, at: { x: number; h: number; y: number } | null, input: Input, scope: number, hover: (x: number, y: number) => string): void {
+   *  the camera's aim zoom right now (1 = none); `top` the top view, where the mouse moves it freely. */
+  update(camera: THREE.Camera, at: { x: number; h: number; y: number } | null, input: Input, scope: number, hover: (x: number, y: number) => string, top = false): void {
     if (at) {
       this.v.set(at.x, at.h, at.y).project(camera);
       input.anchorX = (this.v.x * 0.5 + 0.5) * window.innerWidth;
       input.anchorY = (-this.v.y * 0.5 + 0.5) * window.innerHeight;
     }
-    const show = !!at && input.enabled && this.wanted(input);
-    // Riding with the mouse behind you: a shot can't be taken there.
-    if (!this.state(show, input.scoped, input.fireBlocked)) return;
     const p = input.crosshair();
     // Zoomed in, the spot the mouse marks sits 1 / scope times further out from you.
     const x = input.anchorX + (p.x - input.anchorX) / scope, y = input.anchorY + (p.y - input.anchorY) / scope;
+    this.spot.x = x; this.spot.y = y;
+    this.holding(input);
+    const moved = top && input.mouseActive && performance.now() - input.mouseMovedAt < REST_MS;
+    const show = !!at && input.enabled && (moved || this.wanted(input));
+    // Riding with the mouse behind you: a shot can't be taken there.
+    if (!this.state(show, input.scoped, input.fireBlocked)) return;
     const name = hover(x, y);
     if (this.label.textContent !== name) this.label.textContent = name;
     this.label.style.right = x > window.innerWidth / 2 ? '12px' : 'auto';
@@ -109,9 +136,13 @@ export class Crosshair {
       this.v.set(p.x, p.h, p.y).project(camera);
       show &&= this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
     }
+    const on = !!p && this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
+    const x = on ? (this.v.x * 0.5 + 0.5) * window.innerWidth : window.innerWidth / 2;
+    const y = on ? (-this.v.y * 0.5 + 0.5) * window.innerHeight : window.innerHeight / 2;
+    this.spot.x = x; this.spot.y = y;
+    this.holding(input);
     if (!this.state(show, input.scoped, false)) return;
     if (this.label.textContent) this.label.textContent = '';
-    const x = (this.v.x * 0.5 + 0.5) * window.innerWidth, y = (-this.v.y * 0.5 + 0.5) * window.innerHeight;
     this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   }
 
