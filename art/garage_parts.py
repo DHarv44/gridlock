@@ -12,6 +12,7 @@ spinning wheels. The rest are at real size, Z up, +X forward:
 """
 import math
 
+import armor
 import kit
 import materials as M
 
@@ -93,7 +94,8 @@ def nos_kit(col):
     return out
 
 
-MODELS = {"chains": chains, "studs": studs, "lift_shock": lift_shock, "armor_pushbar": armor_pushbar, "nos_kit": nos_kit}
+MODELS = {"chains": chains, "studs": studs, "lift_shock": lift_shock, "armor_pushbar": armor_pushbar, "nos_kit": nos_kit,
+          **{vid + "_armor": (lambda col, v=vid: armor.build(v, col)) for vid in armor.ARMORED}}
 
 
 def build(mid, col):
