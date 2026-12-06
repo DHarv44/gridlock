@@ -85,14 +85,16 @@ export function generateCity(seed: number): City {
   generatedPlaces(lo.lots, places.services, (lot, r) => lotBuilder.keepClear(lot, r));
   lotBuilder.plantTrees();
   // The lots' buildings, then the farms' (world/farms.ts) and the kept plots' sites'
-  // (world/reserveSite.ts), and a walled site's or a circuit's building and a walled site's halls
-  // (world/walledSite.ts, world/circuit.ts) last, so adding one moved no other's index.
-  const walledLots = new Set([...lo.walled.map((s) => s.lot), ...lo.circuits.map((s) => s.lot)]);
-  const buildings = lo.lots.filter((l) => l.building && !walledLots.has(l.id)).map((l) => l.building!)
+  // (world/reserveSite.ts), then a walled site's building and halls (world/walledSite.ts), and a
+  // circuit's (world/circuit.ts) last, in the order their services came, so adding one moved no
+  // other's index.
+  const walledLots = new Set(lo.walled.map((s) => s.lot)), circuitLots = new Set(lo.circuits.map((s) => s.lot));
+  const buildings = lo.lots.filter((l) => l.building && !walledLots.has(l.id) && !circuitLots.has(l.id)).map((l) => l.building!)
     .concat(farms.flatMap((f) => f.buildings.map((b) => b.building)))
     .concat(sites.flatMap((s) => s.buildings.flatMap((b) => (b.building ? [b.building] : []))))
     .concat(lo.lots.filter((l) => l.building && walledLots.has(l.id)).map((l) => l.building!))
-    .concat(lo.walled.flatMap((s) => s.halls));
+    .concat(lo.walled.flatMap((s) => s.halls))
+    .concat(lo.lots.filter((l) => l.building && circuitLots.has(l.id)).map((l) => l.building!));
   const serviceLots = new Set(places.services.map((p) => p.lot));
   // Parking stalls on lots turned into services/pads are dropped.
   const removedLots = new Set<number>();
