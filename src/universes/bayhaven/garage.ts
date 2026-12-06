@@ -19,6 +19,23 @@ const FINISHES: CarPart[] = [
     paint: { metalness: 1, roughness: 0.12 } },
 ];
 
+/** Tires: how they hold in snow (traction, × the car's own) against how they hold on a dry road
+ *  (grip). Chains are best in deep snow and studs next, both worse and louder on bare pavement;
+ *  chains can't be driven fast. */
+const TIRES: CarPart[] = [
+  { id: 'tires_stock', slot: 'tires', name: 'Factory tires', price: 0, stock: true, blurb: 'What it came with.' },
+  { id: 'tires_allseason', slot: 'tires', name: 'All-season', price: 600, blurb: 'A little better in snow, no worse on a dry road.',
+    tune: { traction: 1.3 } },
+  { id: 'tires_performance', slot: 'tires', name: 'Performance', price: 2400, blurb: 'Sticky on dry pavement, poor in snow.',
+    tune: { grip: 1.12, turnRate: 1.04, traction: 0.75 } },
+  { id: 'tires_offroad', slot: 'tires', name: 'Off-road', price: 1600, blurb: 'Deep tread for dirt and snow; a bit vague on pavement.',
+    tune: { traction: 1.5, grip: 0.95, turnRate: 0.97, noise: 0.2 } },
+  { id: 'tires_studded', slot: 'tires', name: 'Studded', price: 1400, blurb: 'Steel studs that bite into ice and packed snow. Loud and slippery on a dry road.',
+    tune: { traction: 1.9, grip: 0.93, noise: 0.5 } },
+  { id: 'tires_chains', slot: 'tires', name: 'Snow chains', price: 900, blurb: 'The best in deep snow. Slow, loud and skittish on bare pavement.',
+    tune: { traction: 2.6, grip: 0.85, topSpeed: 22, noise: 1 } },
+];
+
 export const GARAGE: GarageCatalog = {
   menu: [
     { name: 'Paint', slots: ['finish'], paint: true },
@@ -29,5 +46,5 @@ export const GARAGE: GarageCatalog = {
     { name: 'Decals', slots: ['decal'] },
     { name: 'Armor', slots: ['armor'] },
   ],
-  parts: [...FINISHES],
+  parts: [...FINISHES, ...TIRES],
 };

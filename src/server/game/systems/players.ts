@@ -6,6 +6,7 @@ import { busEnter, busLeave } from './buses';
 import { stationEnter, trainLeave } from './trains';
 import { BTN, EDGE_BUTTONS, type InputMsg, Mode, type S2C } from '../../../shared/protocol';
 import { footPace, stepVehicle, wearOf } from '../../../shared/sim/physics';
+import { tunedSpec } from '../../../shared/sim/tuning';
 import { surfaceUnder } from './roadSnow';
 import { damagePed, killPed, wallCrash } from '../combat/damage';
 import { climbStairs } from './lifts';
@@ -119,8 +120,8 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     else cycleWeapon(p, btn & BTN.next ? 1 : -1);
   }
   if (wish >= 0 && wish < p.weapons.length && wish !== p.wi) takeUp(p, wish);
-  // R reloads; the driver's R is the radio.
-  if (btn & BTN.reload && !(v && p.seat === 0)) reload(w, p);
+  // Reload, the driver too (a gun made for a car window, one-handed: shared/sim/firingArc.ts).
+  if (btn & BTN.reload) reload(w, p);
   if (v) {
     if (p.seat === 0) {
       v.ctl.throttle = throttle; v.ctl.steer = steer;
@@ -135,7 +136,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       const vx = v.body.vx, vy = v.body.vy;
       // The steer assist only when the driver has it on (top-down, or every view by their setting).
       const assist = btn & BTN.assist ? (x: number, y: number) => w.map.onRoad(x, y) : undefined;
-      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
+      wallCrash(w, v, stepVehicle(v.body, tunedSpec(v.spec, v.mods), v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
       if (v.spec.turret) v.turret = turnTurret(v.turret, aim, dt, v.spec.turret);
       p.body.x = v.body.x; p.body.y = v.body.y;
     }

@@ -5,6 +5,7 @@ import { angleDiff, approach } from '../../../shared/math';
 import { flies, floats, isScripted } from '../../../shared/sim/kinds';
 import { FX } from '../../../shared/protocol';
 import { stepFoot, stepVehicle, wearOf } from '../../../shared/sim/physics';
+import { tunedSpec } from '../../../shared/sim/tuning';
 import { surfaceUnder } from './roadSnow';
 import { holdOnRoof } from '../../../shared/sim/roofWalk';
 import { killPed, wallCrash, wreckVehicle } from '../combat/damage';
@@ -81,7 +82,7 @@ export function updateVehicles(w: World, dt: number): void {
       if (v.recoveryPose) {
         moveBody(v, v.recoveryPose, dt);
         delete v.recoveryPose;
-      } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, driven)), vx, vy);
+      } else wallCrash(w, v, stepVehicle(v.body, tunedSpec(v.spec, v.mods), v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, driven)), vx, vy);
       if (load && previous) {
         const pose = following(v, load, v.body, load.body);
         if (clearBody(w, load, pose, v, load.body) && !foldedRig(v,v.body,load,pose)) moveBody(load, pose, dt);
