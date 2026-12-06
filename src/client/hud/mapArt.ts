@@ -3,7 +3,7 @@
 import { FACTIONS, FIXTURES, ZONES } from '../../shared/packs';
 import { fixtureRect } from '../../shared/world/fixtures';
 import type { CityMap } from '../../shared/world/city';
-import { MAP_SIZE } from '../../shared/world/cityTypes';
+import { MAP_H, MAP_W } from '../../shared/world/cityTypes';
 import { turfGang } from '../../shared/world/gangTurf';
 import { drawAuthoredMap } from './mapArtAuthored';
 
@@ -32,7 +32,8 @@ function hatch(ctx: CanvasRenderingContext2D, color: string, scale: number): Can
 export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
   const city = map.city;
   const c = document.createElement('canvas');
-  c.width = c.height = Math.round(MAP_SIZE * scale);
+  c.width = Math.round(MAP_W * scale);
+  c.height = Math.round(MAP_H * scale);
   const ctx = c.getContext('2d')!;
   // Past the land: sea, or (a landlocked map) the cliffs, drawn like rock.
   ctx.fillStyle = city.edge === 'sea' ? MAP_COLORS.water : MAP_COLORS.rock;
@@ -40,12 +41,12 @@ export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
   ctx.save();
   ctx.scale(scale, scale);
   ctx.fillStyle = MAP_COLORS.land;
-  const { lo, hi } = map.shore;
-  ctx.fillRect(lo, lo, hi - lo, hi - lo);
+  const { lo, hiX, hiY } = map.shore;
+  ctx.fillRect(lo, lo, hiX - lo, hiY - lo);
   // A hand-made map draws its own (mapArtAuthored.ts): roads and buildings at any angle.
   if (city.authored) { drawAuthoredMap(ctx, map); ctx.restore(); return c; }
   ctx.fillStyle = MAP_COLORS.water;
-  if (map.river) ctx.fillRect(0, map.river.y0, MAP_SIZE, map.river.y1 - map.river.y0);
+  if (map.river) ctx.fillRect(0, map.river.y0, MAP_W, map.river.y1 - map.river.y0);
   ctx.fillStyle = '#79634c';
   for (const d of map.docks) ctx.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0);
   // A harbor's wharf and piers in timber, its hardstand, slipway and breakwater in concrete.

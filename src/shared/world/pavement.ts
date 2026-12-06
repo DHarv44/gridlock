@@ -8,7 +8,7 @@
 // town's generated streets have curbs (not hills, not a hand-made map).
 import { ZONES } from '../packs';
 import type { CityMap } from './city';
-import { type Block, type Lot, MAP_SIZE, SIDEWALK_W } from './cityTypes';
+import { type Block, type Lot, MAP_H, MAP_W, SIDEWALK_W } from './cityTypes';
 import { insideApron, openings, type Apron } from './driveway';
 import { LEVEL_BAND } from './levels';
 import { WORLD } from './worldSpec';
@@ -59,10 +59,10 @@ const roadsOf = new WeakMap<CityMap, R[][]>();
 function roadIndex(map: CityMap): R[][] {
   let idx = roadsOf.get(map);
   if (idx) return idx;
-  const n = Math.ceil(MAP_SIZE / BUCKET);
-  idx = Array.from({ length: n * n }, () => []);
+  const n = Math.ceil(MAP_W / BUCKET), m = Math.ceil(MAP_H / BUCKET);
+  idx = Array.from({ length: n * m }, () => []);
   const put = (r: R) => {
-    for (let j = Math.max(0, Math.floor(r.y0 / BUCKET)); j <= Math.min(n - 1, Math.floor(r.y1 / BUCKET)); j++)
+    for (let j = Math.max(0, Math.floor(r.y0 / BUCKET)); j <= Math.min(m - 1, Math.floor(r.y1 / BUCKET)); j++)
       for (let i = Math.max(0, Math.floor(r.x0 / BUCKET)); i <= Math.min(n - 1, Math.floor(r.x1 / BUCKET)); i++) idx![j * n + i].push(r);
   };
   for (const s of map.city.segs) {
@@ -76,8 +76,8 @@ function roadIndex(map: CityMap): R[][] {
 
 /** On the roadway (a street or junction's asphalt, a bridge; not a sidewalk, lot or quay). */
 export function roadAt(map: CityMap, x: number, y: number): boolean {
-  if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE || map.blockAt(x, y)) return false;
-  const n = Math.ceil(MAP_SIZE / BUCKET);
+  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H || map.blockAt(x, y)) return false;
+  const n = Math.ceil(MAP_W / BUCKET);
   return roadIndex(map)[Math.floor(y / BUCKET) * n + Math.floor(x / BUCKET)].some((r) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1);
 }
 

@@ -7,7 +7,7 @@
 import { PROPERTIES, RULES } from '../src/shared/packs';
 import { CityMap, generateCity } from '../src/shared/world/city';
 import { StaticWorld } from '../src/shared/world/collision';
-import { LAND0, LAND1 } from '../src/shared/world/cityTypes';
+import { LAND0, LAND_Y1 } from '../src/shared/world/cityTypes';
 import type { Rect } from '../src/shared/math';
 
 let failed = 0;
@@ -24,7 +24,7 @@ const aps = city.airports ?? [];
 check(aps.length === 1, `one airport (${aps.map((a) => `${a.name}, site ${size(a.site)} at ${Math.round(a.site.x0)},${Math.round(a.site.y0)}`).join('; ')})`);
 for (const a of aps) {
   const s = a.site, paving = [a.runway, ...a.taxiways, a.apron];
-  check(s.x0 === LAND0 && s.y1 === LAND1, 'in the south-west corner, out to the sea wall on both sea sides');
+  check(s.x0 === LAND0 && s.y1 === LAND_Y1, 'in the south-west corner, out to the sea wall on both sea sides');
   check(paving.every((r) => inside(r, s)), `runway ${size(a.runway)}, ${a.taxiways.length} taxiways and apron ${size(a.apron)} inside the site`);
   // No street over the site; the coast road ends at its corners on a turn, not a dead end.
   const roads = city.segs.filter((g) => overlap({ x0: Math.min(g.x0, g.x1) - 1, x1: Math.max(g.x0, g.x1) + 1, y0: Math.min(g.y0, g.y1) - 1, y1: Math.max(g.y0, g.y1) + 1 }, { x0: s.x0 + 2, x1: s.x1 - 2, y0: s.y0 + 2, y1: s.y1 - 2 }));

@@ -7,7 +7,7 @@
 // first one on the game's marked as one where cheats were used (World.cheated).
 import { CHEATS, DISTRICTS, ITEMS, itemIndex, VEHICLES, WANTED, WEAPONS, vehicleIndex } from '../../../shared/packs';
 import { carried, stowItem } from '../items/gear';
-import { MAP_SIZE } from '../../../shared/world/cityTypes';
+import { onMap } from '../../../shared/world/cityTypes';
 import type { Ped, Player, Vehicle } from '../entities';
 import { giveWeapon, spawnVehicle, unseatPed } from '../factory';
 import type { World } from '../world';
@@ -191,7 +191,7 @@ function target(w: World, pl: Player, a: string[]): { x: number; y: number; name
   if (!a.length) return pl.waypoint ? { x: pl.waypoint[0], y: pl.waypoint[1], name: 'your waypoint' } : 'Set a waypoint on the map first (or tp <place | district | x y>).';
   if (a.length === 2 && a.every((s) => Number.isFinite(Number(s)))) {
     const [x, y] = a.map(Number);
-    return x >= 0 && y >= 0 && x <= MAP_SIZE && y <= MAP_SIZE ? { x, y } : 'Off the map.';
+    return onMap(x, y) ? { x, y } : 'Off the map.';
   }
   const q = a.join(' ');
   const places = [...w.city.services, ...w.city.properties];

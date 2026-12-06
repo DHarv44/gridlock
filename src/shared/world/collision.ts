@@ -5,7 +5,7 @@ import { harbourDecks } from './harbour';
 import { waterfront, waterfrontRails, RAIL_HEIGHT } from './waterfront';
 import { rectContains } from '../math';
 import type { City } from './cityTypes';
-import { MAP_SIZE } from './cityTypes';
+import { MAP_H, MAP_W } from './cityTypes';
 import { FIXTURES } from '../packs';
 import { campSolid } from './campProps';
 import { fixtureRect, ringSides } from './fixtures';
@@ -33,7 +33,9 @@ const CELL = 24;
 const BRIDGE_RAIL = 0.35;
 // The grid covers the map and, east of it, the strips upper floors live in (world/levels.ts).
 const NX = Math.ceil(WORLD_X / CELL);
-const N = Math.ceil(MAP_SIZE / CELL);
+/** Rows over the map's height; the roof grid's columns over its width (the map's own edge included). */
+const N = Math.floor(MAP_H / CELL) + 1;
+const RX = Math.floor(MAP_W / CELL) + 1;
 const cellX = (x: number) => Math.max(0, Math.min(NX - 1, Math.floor(x / CELL)));
 const cellY = (y: number) => Math.max(0, Math.min(N - 1, Math.floor(y / CELL)));
 const TRUNK_R = 0.45;
@@ -142,7 +144,7 @@ export class StaticWorld {
         // A house's pitched roof: it sits on the ridge, half a meter or so above the eaves.
         const id = this.roofs.push({ ...m.r, h: m.h + (m.kind === KIND.house ? 0.8 : 0), bi, ...(m.o ? { o: m.o } : {}) }) - 1;
         const [i0, j0, i1, j1] = StaticWorld.cellRange(m.r.x0, m.r.y0, m.r.x1, m.r.y1);
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.roofCells[j * N + i].push(id);
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= Math.min(i1, RX - 1); i++) this.roofCells[j * RX + i].push(id);
       }
     });
     // Perches: what's low and broad enough to climb up onto and stand on (a crate, a pump island, a
@@ -152,7 +154,7 @@ export class StaticWorld {
       if (o.obb || o.h > PERCH_MAX || o.h < 0.5 || Math.min(r.x1 - r.x0, r.y1 - r.y0) < PERCH_SIDE) continue;
       const id = this.roofs.push({ ...r, h: o.h, bi: -1 }) - 1;
       const [i0, j0, i1, j1] = StaticWorld.cellRange(r.x0, r.y0, r.x1, r.y1);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.roofCells[j * N + i].push(id);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= Math.min(i1, RX - 1); i++) this.roofCells[j * RX + i].push(id);
     }
   }
 
@@ -165,9 +167,9 @@ export class StaticWorld {
   /** Water a boat can be on: the sea round the island, the whole river, under the bridges too (a
    *  boat goes under the deck: from above, the bridge hides it), and ponds. Upper-floor strips are dry. */
   boatWater(x: number, y: number): boolean {
-    if (x >= MAP_SIZE || y >= MAP_SIZE || x < -SEA_MARGIN || y < -SEA_MARGIN) return false; // the edge of the world
-    const { lo, hi, river } = this.shore;
-    const outside = x < lo || x > hi || y < lo || y > hi;
+    if (x >= MAP_W || y >= MAP_H || x < -SEA_MARGIN || y < -SEA_MARGIN) return false; // the edge of the world
+    const { lo, hiX, hiY, river } = this.shore;
+    const outside = x < lo || x > hiX || y < lo || y > hiY;
     if (outside || (river && y > river.y0 && y < river.y1))
       return (!outside || this.sea) && !this.docks.some(d => rectContains(d, x, y));
     return this.ponds.some((p) => x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1);
@@ -180,14 +182,14 @@ export class StaticWorld {
   cliff(b: { x: number; y: number }, px: number, py: number): { nx: number; ny: number } | null { return cliff(this.terrain, b, px, py); }
 
   private roofs: (Box2 & { bi: number })[] = [];
-  private roofCells: number[][] = Array.from({ length: N * N }, () => []);
+  private roofCells: number[][] = Array.from({ length: RX * N }, () => []);
 
   /** Height of what's under a point on the street map: the highest roof whose footprint holds it at
    *  least `inset` meters in from the edge, else 0 (the street). Upper-floor strips have no roofs. */
   floorAt(x: number, y: number, inset = 0): number {
-    if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE) return 0;
+    if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return 0;
     let top = 0;
-    for (const id of this.roofCells[Math.floor(y / CELL) * N + Math.floor(x / CELL)]) {
+    for (const id of this.roofCells[Math.floor(y / CELL) * RX + Math.floor(x / CELL)]) {
       const r = this.roofs[id];
       if (r.h > top && (r.o ? inObb(r.o, x, y, inset) : x >= r.x0 + inset && x <= r.x1 - inset && y >= r.y0 + inset && y <= r.y1 - inset)) top = r.h;
     }
@@ -196,9 +198,9 @@ export class StaticWorld {
 
   /** The building (index) whose roof is under a point, if any (as floorAt). */
   roofAt(x: number, y: number, inset = 0): number {
-    if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE) return -1;
+    if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return -1;
     let best = -1, top = 0;
-    for (const id of this.roofCells[Math.floor(y / CELL) * N + Math.floor(x / CELL)]) {
+    for (const id of this.roofCells[Math.floor(y / CELL) * RX + Math.floor(x / CELL)]) {
       const r = this.roofs[id];
       if (r.h > top && (r.o ? inObb(r.o, x, y, inset) : x >= r.x0 + inset && x <= r.x1 - inset && y >= r.y0 + inset && y <= r.y1 - inset)) { top = r.h; best = r.bi; }
     }

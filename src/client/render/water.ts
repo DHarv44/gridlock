@@ -86,15 +86,15 @@ export class Water {
       m.receiveShadow = true;
       scene.add(m);
     };
-    const far = 6000, { lo, hi } = map.shore;
+    const far = 6000, { lo, hiX, hiY } = map.shore;
     if (map.city.edge === 'sea') {
       plane(-far, -far, far, lo);
-      plane(-far, hi, far, far);
-      plane(-far, lo, lo, hi);
-      plane(hi, lo, far, hi);
+      plane(-far, hiY, far, far);
+      plane(-far, lo, lo, hiY);
+      plane(hiX, lo, far, hiY);
     }
     const r = map.river;
-    if (r) plane(lo, r.y0, hi, r.y1);
+    if (r) plane(lo, r.y0, hiX, r.y1);
     for (const p of map.city.ponds) plane(p.x0, p.y0, p.x1, p.y1);
     const timber = new Batch(UNIT.box(), lambert());
     // Piles and bollards from Blender (quayModels.ts); timber posts if they didn't load.

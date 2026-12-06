@@ -3,7 +3,7 @@
 import { CALLERS, type CharacterLast, type CharacterProgress, type CharacterSave, CRIMES, cleanLook, cleanName, FRIENDS, GANGS, MENTOR_REMINDER_DISMISSED, PALETTE, RULES, STORY, UNIVERSE, VEHICLES } from '../shared/packs';
 import { xpFor } from '../shared/levels';
 import { BAR_SKILLS, SKILL_MAX, skillXpFor } from '../shared/games/barSkill';
-import { MAP_SIZE } from '../shared/world/cityTypes';
+import { onMap } from '../shared/world/cityTypes';
 import { recoverCrapsWallet } from './persist';
 import { cleanRules, cleanSentence, hasRules } from '../shared/hardcore';
 import type { Player } from './game/entities';
@@ -98,7 +98,7 @@ function cleanLast(raw: unknown): CharacterLast | null {
   const l = raw as Record<string, unknown>;
   const room = String(l.room ?? '');
   const x = Number(l.x), y = Number(l.y), angle = Number(l.angle);
-  if (!/^[A-Z]{4}$/.test(room) || ![x, y, angle].every(Number.isFinite) || x < 0 || y < 0 || x > MAP_SIZE || y > MAP_SIZE) return null;
+  if (!/^[A-Z]{4}$/.test(room) || ![x, y, angle].every(Number.isFinite) || !onMap(x, y)) return null;
   const v = l.vehicle as { type?: unknown; color?: unknown; vin?: unknown } | undefined;
   const type = Number(v?.type), color = Number(v?.color);
   const vehicle = v && Number.isInteger(type) && type >= 0 && type < VEHICLES.length

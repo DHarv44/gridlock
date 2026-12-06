@@ -8,7 +8,7 @@
 import { VEHICLES, ZONES, vehicleIndex } from '../../../shared/packs';
 import type { AirTraffic } from '../../../shared/packs/types';
 import type { Airport } from '../../../shared/world/airportLots';
-import { LAND0, LAND1 } from '../../../shared/world/cityTypes';
+import { LAND0, LAND_X1, LAND_Y1 } from '../../../shared/world/cityTypes';
 import { LEVEL_BAND } from '../../../shared/world/levels';
 import { removeVehicle, spawnVehicle } from '../factory';
 import type { World } from '../world';
@@ -102,8 +102,8 @@ function park(w: World, f: Field, fl: Flight): void {
 /** How far (m) out along `dir` from `p` to PAST_EDGE beyond the land, staying on the street map's
  *  strip (x under LEVEL_BAND). */
 function reach(p: Pt, dir: Pt): number {
-  const leave = (q: number, d: number) => (d > 1e-6 ? (LAND1 - q) / d : d < -1e-6 ? (LAND0 - q) / d : Infinity);
-  const want = Math.min(leave(p.x, dir.x), leave(p.y, dir.y)) + PAST_EDGE;
+  const leave = (q: number, d: number, land1: number) => (d > 1e-6 ? (land1 - q) / d : d < -1e-6 ? (LAND0 - q) / d : Infinity);
+  const want = Math.min(leave(p.x, dir.x, LAND_X1), leave(p.y, dir.y, LAND_Y1)) + PAST_EDGE;
   return dir.x > 0 ? Math.min(want, (LEVEL_BAND - 60 - p.x) / dir.x) : want;
 }
 
