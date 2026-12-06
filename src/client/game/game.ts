@@ -33,6 +33,7 @@ import { verbOf } from '../../shared/verbs';
 import { PlayerMarkers } from '../hud/playerMarkers';
 import { GRAVE_COLOR } from '../hud/graveIcon';
 import { burstHydrants } from './hydrants';
+import { KidCries } from './kidCries';
 import { ObjectiveBadge } from '../hud/objectiveBadge';
 import { cameraFacing, Compass } from '../hud/compass';
 import { type CompassMark, compassMarks, compassPins } from '../hud/compassMarks';
@@ -882,6 +883,8 @@ export class Game {
   private steering = new Steering();
   private throwAim: ThrowAim;
   private freeAim: FreeAim;
+  /** Kids crying and screaming nearby (game/kidCries.ts). */
+  private kidCries?: KidCries;
   /** Your own gun's climb at eye level, shot by shot (game/ownRecoil.ts). */
   private recoil = new OwnRecoil();
   private autoAim = makeAimAssist(this.store, () => this.you?.pid ?? 0, () => this.you?.w[this.you.wi]?.[0] ?? -1);
@@ -1139,6 +1142,7 @@ export class Game {
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
+    (this.kidCries ??= new KidCries(this.store, this.sound)).update(disp);
     this.hedges.update(dt, this.store, vr);
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
