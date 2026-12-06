@@ -5,7 +5,6 @@
 // pressed down; wear (how many wheels have been along there) turns the wheel paths of a busy
 // street to slush, and the edges and lots nobody drives on stay white. While it snows the ruts fill
 // back in (faster in a blizzard) and the slush more slowly; once it stops they stay as they are.
-// A plow's blade, down, scrapes a lane its width as it goes (the street's then plowed by the server).
 // No snow lying: nothing drawn, nothing read.
 //   Cost: one instanced draw a frame for the wheels that moved (a few hundredths of a ms on the GPU
 // with 200 vehicles about), a full-texture pass now and then to fill the ruts in, and one texture
@@ -26,10 +25,6 @@ const MAX = 2048;
 const STEP = 0.12, JUMP = 8;
 /** One wheel over the snow wears it this much (a busy street's wheel paths go to slush). */
 const WEAR = 0.07;
-/** A plow's blade scrapes its lane down to the packed road in one go (worn as by a busy street). */
-const SCRAPE = 0.8;
-/** Floats a laid stretch takes (x0 z0 x1 z1 halfWidth rut wear). */
-const LAID = 7;
 /** In a steady snow a rut fills in about this long (s; a blizzard about twice as fast); slush, WEAR_S. */
 const FILL_S = 80, WEAR_S = 400;
 
@@ -92,8 +87,8 @@ export class SnowTracks {
   });
   private scene = new THREE.Scene();
   private camera = new THREE.OrthographicCamera();
-  /** This frame's stretches of rut, in the world: x0 z0 x1 z1 halfWidth rut wear. */
-  private laid = new Float32Array(MAX * LAID);
+  /** This frame's stretches of rut, in the world: x0 z0 x1 z1 halfWidth. */
+  private laid = new Float32Array(MAX * 5);
   private nLaid = 0;
   private seg = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
   private prm = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -104,8 +99,6 @@ export class SnowTracks {
   private fillBy = new THREE.Vector2();
   /** Where each vehicle's wheels last laid a rut (world x z after one another). */
   private wheels = new Map<number, number[]>();
-  /** Where each working plow's blade last scraped (world x z). */
-  private blades = new Map<number, [number, number]>();
   /** The window's corner, in texels (null: nothing in the buffer yet). */
   private at: { i: number; j: number } | null = null;
   /** Fill-in owed but not yet done (it's done in whole 1/255 steps). */
@@ -140,14 +133,12 @@ export class SnowTracks {
     this.scene.add(this.wipes, this.fill, this.stamps);
   }
 
-  forget(id: number): void { this.wheels.delete(id); this.blades.delete(id); }
+  forget(id: number): void { this.wheels.delete(id); }
 
   /** One vehicle, every frame (render/worldView.ts): where it is (x, z on the ground), its heading
-   *  and its trailer's, and whether its wheels are on the ground here (not up a viaduct or a ramp).
-   *  A plow with its blade down (render/workParts.ts) scrapes a lane its own width as it goes. */
+   *  and its trailer's, and whether its wheels are on the ground here (not up a viaduct or a ramp). */
   vehicle(id: number, type: number, spec: VehicleSpec, v: VehicleView, x: number, z: number, a: number, trailerA: number, grounded: boolean): void {
-    if (snowCover.value <= 0 || !grounded || !marksSnow(spec)) { this.wheels.delete(id); this.blades.delete(id); return; }
-    this.blade(id, v, spec, x, z, a);
+    if (snowCover.value <= 0 || !grounded || !marksSnow(spec)) { this.wheels.delete(id); return; }
     const { cab, trailer } = contactsOf(type, spec, v);
     const n = cab.length + (v.trailer ? trailer.length : 0);
     if (!n) return;
@@ -172,27 +163,9 @@ export class SnowTracks {
     this.wheels.set(id, now);
     if (moved > JUMP) return;
     for (let k = 0; k < n && this.nLaid < MAX; k++) {
-      const w = k < cab.length ? cab[k] : trailer[k - cab.length];
-      this.lay(was[k * 2], was[k * 2 + 1], now[k * 2], now[k * 2 + 1], w.hw, 1, WEAR);
+      const o = this.nLaid++ * 5, w = k < cab.length ? cab[k] : trailer[k - cab.length];
+      this.laid.set([was[k * 2], was[k * 2 + 1], now[k * 2], now[k * 2 + 1], w.hw], o);
     }
-  }
-
-  /** A blade down: the lane it's scraped since the last stretch, from the middle of the blade. */
-  private blade(id: number, v: VehicleView, spec: VehicleSpec, x: number, z: number, a: number): void {
-    const w = v.work;
-    if (!w?.blade || w.down < 0.8) { this.blades.delete(id); return; }
-    const bx = x + Math.cos(a) * w.bladeAt.x, bz = z + Math.sin(a) * w.bladeAt.x;
-    const was = this.blades.get(id);
-    if (!was) { this.blades.set(id, [bx, bz]); return; }
-    const moved = Math.hypot(bx - was[0], bz - was[1]);
-    if (moved < STEP * 4) return;
-    this.blades.set(id, [bx, bz]);
-    if (moved <= JUMP) this.lay(was[0], was[1], bx, bz, spec.width / 2, 1, SCRAPE);
-  }
-
-  private lay(x0: number, z0: number, x1: number, z1: number, hw: number, rut: number, wear: number): void {
-    if (this.nLaid >= MAX) return;
-    this.laid.set([x0, z0, x1, z1, hw, rut, wear], this.nLaid++ * LAID);
   }
 
   /** Once a frame, after the vehicles and before the scene's drawn: the window follows (cx, cz),
@@ -235,7 +208,7 @@ export class SnowTracks {
     const seg = this.seg.array as Float32Array, prm = this.prm.array as Float32Array;
     let n = 0;
     for (let k = 0; k < laid; k++) {
-      const o = k * LAID, ax = this.laid[o], az = this.laid[o + 1], bx = this.laid[o + 2], bz = this.laid[o + 3];
+      const o = k * 5, ax = this.laid[o], az = this.laid[o + 1], bx = this.laid[o + 2], bz = this.laid[o + 3];
       const m = this.laid[o + 4] + 0.5;
       if (Math.min(ax, bx) < x0 + m || Math.max(ax, bx) > x0 + SIZE - m || Math.min(az, bz) < z0 + m || Math.max(az, bz) > z0 + SIZE - m) continue;
       const u = ax / SIZE - Math.floor(ax / SIZE), v = az / SIZE - Math.floor(az / SIZE);
@@ -244,7 +217,7 @@ export class SnowTracks {
         for (const sv of wraps(v, dv, mu)) {
           if (n >= MAX) break;
           seg.set([u + su, v + sv, u + su + du, v + sv + dv], n * 4);
-          prm.set([this.laid[o + 4] / SIZE, this.laid[o + 5], this.laid[o + 6]], n * 3);
+          prm.set([this.laid[o + 4] / SIZE, 1, WEAR], n * 3);
           n++;
         }
       }

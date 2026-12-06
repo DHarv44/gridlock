@@ -76,6 +76,9 @@ export interface VehicleSpec {
    *  (VF.work): its blade down, its spinners turning, its amber beacons flashing (client
    *  render/workParts.ts). Traffic doesn't pull over for it, as it does for a siren. */
   works?: boolean;
+  /** A plow: how wide a strip of the street its blade clears while it works (m, across, the blade
+   *  angled), the middle of it this far ahead of the vehicle's middle (m). */
+  blade?: { width: number; ahead: number };
   /** Sound voices (src/client/audio/sound.ts): the horn it honks and the engine heard while you
    *  drive it. Without them it has no horn / no engine sound. */
   horn?: string;

@@ -8,10 +8,52 @@
 // it's the ground's, which drifts up to 3 feet. A surface code, what physics reads, is a depth (up
 // to 9 inches counts), PACKED, how wet the road is from rain (0..3) and how much use the street
 // gets (USE_*: a busy road's traffic and salt keep it better than a quiet street or an alley).
+//   A plow clears the snow under its blade, not the whole street: each street is split across its
+// width into STRIP-wide strips, and a blade's run down it is a cut, those strips between two
+// points along it (`cuts`); a street's cuts hold their own depth (`cut`: thinner, packed) while the
+// rest of it keeps the street's.
 import { clamp } from '../math';
 import type { VehicleSpec } from '../packs/types';
 import type { CityMap } from '../world/city';
-import { LANE_W } from '../world/cityTypes';
+import { LANE_W, type Segment } from '../world/cityTypes';
+
+/** A street's strips (m wide), across it from one curb (32 strips: up to 16 m of street). */
+export const STRIP = 0.5, STRIPS = 32;
+const axisOf = (s: Segment) => ({ ux: s.ux ?? (s.axis === 'h' ? 1 : 0), uy: s.uy ?? (s.axis === 'v' ? 1 : 0) });
+/** How far (x, y) is across street `s` from its middle line (m, signed: the shader's the same)... */
+export function offsetOn(s: Segment, x: number, y: number): number {
+  const { ux, uy } = axisOf(s);
+  return (x - s.x0) * uy - (y - s.y0) * ux;
+}
+/** ...and along it from its start (m). */
+export function alongOn(s: Segment, x: number, y: number): number {
+  const { ux, uy } = axisOf(s);
+  return (x - s.x0) * ux + (y - s.y0) * uy;
+}
+/** A street's cuts at most (a plow's run each way down each lane of a main road, and some to spare). */
+export const MAX_CUTS = 8;
+/** The strip at `offset` across street `s` (-1 off its edges). */
+export function stripAt(s: Segment, offset: number): number {
+  const k = Math.floor((offset + s.width / 2) / STRIP);
+  return k >= 0 && k < STRIPS && k * STRIP < s.width ? k : -1;
+}
+/** The strips whose middles lie between offsets `lo` and `hi` across street `s` (a mask). */
+export function stripsBetween(s: Segment, lo: number, hi: number): number {
+  let m = 0;
+  for (let k = 0; k < STRIPS && k * STRIP < s.width; k++) {
+    const o = (k + 0.5) * STRIP - s.width / 2;
+    if (o >= lo && o <= hi) m |= 1 << k;
+  }
+  return m >>> 0;
+}
+/** A street with cuts sends them after its value (the wire's flag). */
+const CUT_FLAG = 256;
+/** Is strip `k`, `along` (m) down the street, in one of these cuts? */
+export function inCut(cuts: number[], k: number, along: number): boolean {
+  if (k < 0) return false;
+  for (let c = 0; c < cuts.length; c += 3) if ((cuts[c] >>> k) & 1 && along >= cuts[c + 1] && along <= cuts[c + 2]) return true;
+  return false;
+}
 
 /** Depths are counted in half inches. */
 export const SNOW_STEP_IN = 0.5;
@@ -40,46 +82,70 @@ export class RoadSnow {
   seg: Uint8Array;
   /** Each street's use (USE_*), sent with its snow. */
   use: Uint8Array;
+  /** Each street's cuts, three numbers each: the strips (a bit a strip: stripAt), from and to
+   *  along it (m); and the snow on them (as `seg`). */
+  cuts: number[][];
+  cut: Uint8Array;
   /** Off the road: half inches. */
   ground = 0;
   /** How wet the roads are from rain, 0..3. */
   wet = 0;
   /** `any`, kept up by `read` and the server's tick, so `at` costs nothing on a dry day. */
   live = false;
-  constructor(segments: number) { this.seg = new Uint8Array(segments); this.use = new Uint8Array(segments); }
+  constructor(segments: number) {
+    this.seg = new Uint8Array(segments); this.use = new Uint8Array(segments);
+    this.cuts = Array.from({ length: segments }, () => []); this.cut = new Uint8Array(segments);
+  }
 
   /** Anything on the roads at all (else everything drives as it always has). */
   get any(): boolean { return this.ground > 0 || this.wet > 0 || this.seg.some((v) => v > 0); }
 
-  /** The surface code under (x, y): its street's snow and use, or off the road the ground's. In
-   *  the driving lanes traffic has worn it to slush tracks (three quarters of the depth); the
-   *  parking lanes and the gutters keep it all. A dry, bare street: 0. */
+  /** The surface code under (x, y): its street's snow and use (a plowed strip's own), or off the
+   *  road the ground's. In the driving lanes traffic has worn it to slush tracks (three quarters of
+   *  the depth); the parking lanes and the gutters keep it all. A dry, bare street: 0. */
   at(map: CityMap, x: number, y: number): number {
     if (!this.live) return 0;
     const wet = this.wet << WET_SHIFT;
     if (!map.onRoad(x, y)) return Math.min(this.ground, DEEPEST) | wet;
-    const s = map.nearestSegment(x, y).seg, v = this.seg[s.id];
-    const ux = s.ux ?? (s.axis === 'h' ? 1 : 0), uy = s.uy ?? (s.axis === 'v' ? 1 : 0);
-    const across = Math.abs((y - s.y0) * ux - (x - s.x0) * uy);
-    const depth = across < s.lanes * LANE_W ? ((v & DEPTH) * 3 + 2) >> 2 : v & DEPTH;
+    const s = map.nearestSegment(x, y).seg, o = offsetOn(s, x, y);
+    const v = this.cuts[s.id].length && inCut(this.cuts[s.id], stripAt(s, o), alongOn(s, x, y)) ? this.cut[s.id] : this.seg[s.id];
+    const depth = Math.abs(o) < s.lanes * LANE_W ? ((v & DEPTH) * 3 + 2) >> 2 : v & DEPTH;
     return depth || wet ? depth | (v & PACKED) | wet | (this.use[s.id] << USE_SHIFT) : 0;
   }
 
-  /** For a snapshot: [ground, wet, 1, every street's value...] in full, or [ground, wet, 0, id,
-   *  value, id, value...] for the streets in `changed`. A street's value is its snow | its use << 6. */
+  /** For a snapshot: [ground, wet, 1, every street...] in full, or [ground, wet, 0, then id and
+   *  street for each in `changed`]. A street is its snow | its use << 6, and with cuts
+   *  (| CUT_FLAG) then their snow, how many, and each one's strips, from and to (decimeters). */
   wire(changed?: number[]): number[] {
     const out = [this.ground, this.wet, changed ? 0 : 1];
-    if (changed) for (const id of changed) out.push(id, this.seg[id] | (this.use[id] << 6));
-    else for (let i = 0; i < this.seg.length; i++) out.push(this.seg[i] | (this.use[i] << 6));
+    const put = (i: number) => {
+      const c = this.cuts[i];
+      out.push(this.seg[i] | (this.use[i] << 6) | (c.length ? CUT_FLAG : 0));
+      if (!c.length) return;
+      out.push(this.cut[i], c.length / 3);
+      for (let k = 0; k < c.length; k += 3) out.push(c[k], Math.floor(c[k + 1] * 10), Math.ceil(c[k + 2] * 10));
+    };
+    if (changed) for (const id of changed) { out.push(id); put(id); }
+    else for (let i = 0; i < this.seg.length; i++) put(i);
     return out;
   }
 
   /** A snapshot's `sn` (wire). */
   read(sn: number[]): void {
     this.ground = sn[0]; this.wet = sn[1];
-    const put = (i: number, v: number) => { this.seg[i] = v & 63; this.use[i] = (v >> 6) & 3; };
-    if (sn[2]) for (let i = 0; i < this.seg.length; i++) put(i, sn[3 + i] ?? 0);
-    else for (let i = 3; i + 1 < sn.length; i += 2) if (sn[i] < this.seg.length) put(sn[i], sn[i + 1]);
+    let n = 3;
+    const take = (i: number) => {
+      const v = sn[n++] ?? 0, cuts: number[] = [];
+      let cut = 0;
+      if (v & CUT_FLAG) {
+        cut = sn[n++];
+        for (let k = sn[n++]; k > 0; k--) { cuts.push(sn[n], sn[n + 1] / 10, sn[n + 2] / 10); n += 3; }
+      }
+      if (i >= this.seg.length) return;
+      this.seg[i] = v & 63; this.use[i] = (v >> 6) & 3; this.cut[i] = cut; this.cuts[i] = cuts;
+    };
+    if (sn[2]) for (let i = 0; i < this.seg.length; i++) take(i);
+    else while (n + 1 < sn.length) take(sn[n++]);
     this.live = this.any;
   }
 }

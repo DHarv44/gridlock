@@ -16,6 +16,8 @@ export type TaskName = 'wander' | 'stand' | 'flee' | 'attack' | 'arrest' | 'driv
 
 export interface DriveState {
   serviceRoads?: number[];
+  /** Turning into this street, take this lane (a plow working its lanes one by one: systems/roadCrew.ts). */
+  laneFor?: { seg: number; lane: number };
   patrolTarget?: {x:number;y:number};
   merging?: boolean;
   curbBlocker?: number;

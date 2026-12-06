@@ -8,11 +8,15 @@
 //   drifts into lit and shaded faces.
 //   Walls, fences, props and wheels standing in it: white up to the drift's height (snowBanked).
 
+import { MAX_CUTS, STRIP } from '../../shared/sim/snow';
+import { CUT_TEXELS } from './roadSnowMap';
+
 /** GLSL: the textures' uniforms and the functions. */
 export const ROAD_SNOW_GLSL = /* glsl */ `
   uniform sampler2D uRsIndex;
   uniform sampler2D uRsSegs;
   uniform sampler2D uRsState;
+  uniform sampler2D uRsCuts;
   uniform vec4 uRsInfo;
   uniform vec3 uRsSun;
   // Linear colors: slush, wet and gray-brown.
@@ -20,10 +24,11 @@ export const ROAD_SNOW_GLSL = /* glsl */ `
   // The snow on the street at p (all 0 off every street): on how much this is the street's surface
   // (0 out on its sidewalk), the depth here (inches; the driving lanes worn to three quarters),
   // packed (a plow's been along), in its driving lanes, the curb berm's height here (m), where
-  // along and across the street p is (m), and the berm's slope in the sun (1 as lit as flat ground).
-  struct RsHere { float on; float depth; float packed; float lane; float berm; float along; float across; float sun; };
+  // along and across the street p is (m), the berm's slope in the sun (1 as lit as flat ground),
+  // and in a blade's cut.
+  struct RsHere { float on; float depth; float packed; float lane; float berm; float along; float across; float sun; float cut; };
   RsHere roadSnowAt(vec2 p) {
-    RsHere r = RsHere(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    RsHere r = RsHere(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
     if (uRsInfo.w <= 0.0) return r;
     ivec2 size = textureSize(uRsIndex, 0), t = ivec2(floor(p / uRsInfo.x));
     if (t.x < 0 || t.y < 0 || t.x >= size.x || t.y >= size.y) return r;
@@ -42,7 +47,23 @@ export const ROAD_SNOW_GLSL = /* glsl */ `
     r.along = along; r.across = across; r.packed = s.g;
     r.on = max(junction, 1.0 - smoothstep(g1.x - 0.05, g1.x + 0.05, across));
     r.lane = max(junction, 1.0 - smoothstep(g1.y - 0.5, g1.y + 0.3, across));
-    r.depth = s.r * 6.0 * mix(1.0, 0.75, r.lane);
+    float inches = s.r * 6.0;
+    // In a cut (a plow's strip, shared/sim/snow.ts): its own snow, packed.
+    int cuts = int(s.a * 255.0 + 0.5), k = int(floor((sd + g1.x) / ${STRIP.toFixed(2)}));
+    if (cuts > 0 && junction < 0.5 && k >= 0 && k < 32) {
+      int cx = st.x * ${CUT_TEXELS};
+      for (int c = 1; c <= ${MAX_CUTS}; c++) {
+        if (c > cuts) break;
+        vec4 q = texelFetch(uRsCuts, ivec2(cx + c, st.y), 0);
+        int m = int(k < 16 ? q.x : q.y), b = k < 16 ? k : k - 16;
+        if (((m >> b) & 1) == 1 && along >= q.z && along <= q.w) {
+          vec4 h = texelFetch(uRsCuts, ivec2(cx, st.y), 0);
+          inches = h.x; r.packed = h.y; r.cut = 1.0;
+          break;
+        }
+      }
+    }
+    r.depth = inches * mix(1.0, 0.75, r.lane);
     // The berm: what the street held (loose, it's pushed aside as it builds), the snow around it
     // drifting in, and what the plows threw there; a rounded ridge along the curb line.
     float h = min(0.9, s.r * 0.15 * (1.0 - s.g) * 0.8 + uRsInfo.z * 0.91 * 0.45 + s.b * 1.2);
@@ -98,7 +119,9 @@ export const ROAD_SNOW_GLSL = /* glsl */ `
       loose = mix(loose, mix(RS_SLUSH, c * 0.5, 0.2) * (0.85 + 0.3 * snNoise(p * 1.9)), core * busy * fresh * 0.75);
       // Plowed: a pale packed skin, the blade's streaks along it.
       float streak = snNoise(vec2(r.along * 0.06, r.across * 4.0));
-      vec3 skin = mix(c, SNOW * vec3(0.66, 0.68, 0.72) * (0.88 + 0.16 * streak), 0.78);
+      // (A blade's fresh cut down to the last half inch: the road shows through its streaks.)
+      float cover = mix(0.78, 0.4 + 0.38 * smoothstep(0.3, 2.0, r.depth), r.cut);
+      vec3 skin = mix(c, SNOW * vec3(0.66, 0.68, 0.72) * (0.88 + 0.16 * streak), cover);
       col = mix(col, mix(loose, skin, r.packed), r.on);
       lying = mix(lying, max(fresh, r.packed * 0.8), r.on);
     }
