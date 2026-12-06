@@ -162,6 +162,16 @@ export function punchPose(v: PedView, u: number, heavy: number, side: number, sc
   body.free = false;
 }
 
+/** Bare fists up guarding (Aim held: server combat/meleeGuard.ts): higher and tighter than the
+ *  stance between punches, covering the chin. */
+const HIGH_GUARD = [0.24, 1.42, 0.12, 0.2, 1.4, -0.14];
+export function fistGuard(v: PedView, scale: number): void {
+  v.body.rotation.y = -0.15;
+  inv.copy(v.body.quaternion).invert();
+  toward(v, hand.set(HIGH_GUARD[0], HIGH_GUARD[1], HIGH_GUARD[2]).applyQuaternion(inv), 1, false, scale);
+  toward(v, hand.set(HIGH_GUARD[3], HIGH_GUARD[4], HIGH_GUARD[5]).applyQuaternion(inv), 1, true, scale);
+}
+
 /** The hand of an arm `on` of the way from where it hangs to `target` (body space, life size). */
 function toward(v: PedView, target: THREE.Vector3, on: number, left: boolean, s: number): void {
   const [arm, fore, shoulder, pole] = left ? [v.armL, v.foreL, SHOULDER_L, POLE_L] : [v.armR, v.foreR, SHOULDER_R, POLE_R];

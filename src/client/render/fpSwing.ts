@@ -110,3 +110,23 @@ export function fpBlow(grip: Grip, u: number, heavy: number, out: FpBlow): boole
   out.fx = row[6]; out.fy = row[7]; out.fz = row[8];
   return true;
 }
+
+/** Guarding (Aim held: server combat/meleeGuard.ts), the same layout as a blow's row: a bat brought
+ *  up level across the view, a blade raised slanting across, a knife held out low, fists up close
+ *  covering the face; the free fist up too. */
+const GUARD: Partial<Record<Grip, readonly number[]>> = {
+  bat: [-0.06, 0.12, 0.02, -0.6, 0.9, -0.5, 0, 0, 0],
+  blade: [-0.06, 0.08, 0.02, -0.2, 0.3, -0.4, 0.02, 0.07, 0.05],
+  stab: [-0.03, 0.06, 0, -0.1, 0.1, 0, 0.02, 0.07, 0.05],
+  fists: [-0.03, 0.08, 0.06, 0.25, 0, 0, 0.03, 0.08, 0.06],
+};
+
+/** Adds `k` (0..1) of `grip`'s guard to `out`; false when it has none (guns, throws). */
+export function fpGuard(grip: Grip, k: number, out: FpBlow): boolean {
+  const g = GUARD[grip];
+  if (!g) return false;
+  out.x = g[0] * k; out.y = g[1] * k; out.z = g[2] * k;
+  out.pitch = g[3] * k; out.yaw = g[4] * k; out.roll = g[5] * k;
+  out.fx = g[6] * k; out.fy = g[7] * k; out.fz = g[8] * k;
+  return true;
+}
