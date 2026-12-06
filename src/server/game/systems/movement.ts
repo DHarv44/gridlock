@@ -10,6 +10,7 @@ import { surfaceUnder } from './roadSnow';
 import { holdOnRoof } from '../../../shared/sim/roofWalk';
 import { killPed, wallCrash, wreckVehicle } from '../combat/damage';
 import { tickWeapon, tryFire } from '../combat/fire';
+import { swingFacing, swingPace } from '../combat/melee';
 import type { Ped, Vehicle } from '../entities';
 import { removeVehicle } from '../factory';
 import type { World } from '../world';
@@ -47,9 +48,9 @@ export function updateNpcPeds(w: World, dt: number): void {
     tickWeapon(p, dt);
     if (p.dead) { p.deadT += dt; stepPedBody(w, p, dt, 0); continue; }
     // AI controls are scaled so that magnitude 1 means running.
-    stepPedBody(w, p, dt, p.spec.runSpeed);
+    stepPedBody(w, p, dt, p.spec.runSpeed * swingPace(p, w.time));
     const moving = Math.hypot(p.body.vx, p.body.vy) > 0.3;
-    p.body.angle = p.trigger || p.ai?.task === 'attack' || !moving ? p.aim : Math.atan2(p.body.vy, p.body.vx);
+    p.body.angle = p.swing ? swingFacing(p, p.aim, w.time) : p.trigger || p.ai?.task === 'attack' || !moving ? p.aim : Math.atan2(p.body.vy, p.body.vx);
     tryFire(w, p);
   }
   // NPCs firing from vehicles.

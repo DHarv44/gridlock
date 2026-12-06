@@ -24,48 +24,55 @@ docs/PLAN.md only.
 its branch on origin, create-only (docs/TEAM.md "Checking out an item"). A branch on origin means
 the item is taken, on any computer.
 
+**Save progress to git (the user, 2026-12-06: usage is running low):** any session can be cut off
+without warning. Every builder commits and pushes work-in-progress to its branch after each meaningful
+step, and keeps a handoff file on that branch at docs/wip/<branch-with-dashes>.md (goal, done, next,
+gotchas, commands and tests to run). The file is deleted in the READY commit, so it never reaches
+staging. A fresh session given "continue <branch>" picks up from that file plus git log. The
+coordinator keeps this board current at every hand-off.
+
 Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
 update, the user's call 2026-12-05) → main only when the user says (the coordinator pushes).
 
-### Now (one each; updated 2026-12-06)
+### Now (one each; updated 2026-12-06, late)
 
 | Builder | Current feature |
 |---|---|
 | Worker A | feature/east-country (suburbs to farmland; plots reserved for the prison, livestock auction, packing plant and speedway) |
-| Worker B | fixes/stored-animals-after-reset (must land before wide-map goes to main); then boom-sounds |
-| Worker C | feature/lean-out + MUST-FIX from #406: car interiors gone, first-person camera inside your own head |
-| Worker D | feature/melee-blunt, then feature/crouch (radio-off-reload READY 8c43e9f9) |
-| Worker E | fixes/hedge-sounds (download approved); then garage part 2 (tires, performance) |
-| Artist | feature/snow-plow-art rework (re-export after the snowmobile, trucks at the end of the list); then December lights |
-| Artist 2 | garage parts: chains and studs, then nitrous (armor and lift READY); then rink pieces |
-| Artist 3 (other computer) | rural and east-country models, then the prison, auction, packing plant and speedway (docs/ARTIST-3.md); hands over by pull request |
-| Perf | server tick on the wide map (queue 34): measuring; findings come to the coordinator |
-| Integrator | merges; testing after every staging update |
+| Worker B | fixes/stored-animals-after-reset (0038d901; final tests, then READY). Main waits on this |
+| Worker C | feature/truck-bed-riders (queue 26) |
+| Worker D | feature/melee-blunt: slice 1 (swings, light/heavy, reactions, new weapons) finishing its test run; slice 3 animations next (the user: "the animation of mele weapons suck"), then block and dodge, then NPC melee. Pipe stays one-handed; a heavy swing brings the off hand up |
+| Worker E | feature/garage-performance: per-car garage parts bound to the saved car slot. Main waits on this. Then the hedges.ts "a car pushes slowly through" failure (4.2 against < 4 m/s, broken since #414) |
 | Worker F (team 2, second computer) | feature/trailer-physics (queue 31, checked out; three slices on the one branch) |
+| Artist | feature/december-lights (tree kit committed; building lights next) |
+| Artist 2 | art/santa-sleigh: Nicky Claus's sleigh and reindeer (no Rudolph; the nose goes on Blitzen) |
+| Artist 3 (other computer) | rural and east-country models, then the prison, auction, packing plant and speedway (docs/ARTIST-3.md); hands over by pull request |
+| Perf | wide-map server tick (22.9-26.5 ms, 13% of ticks over) and draws-guard objectsK 14.1K (limit 12.5): measuring; notes on perf/wide-map-notes |
+| Integrator | merges; testing after every staging update |
 
 ### Waiting to merge (READY with the integrator)
 
 | Branch | Sha | What |
 |---|---|---|
-| fixes/burnout-no-explode | bf1101f8 | Burnouts pop the tires only, never explode |
-| feature/garage-base | df74e1a0 | Tuning garage list and paint finishes (PROTOCOL 68) |
-| art/garage-armor | 79ed1de2 | Armor kits for the seven armorable vehicles |
-| art/garage-lift | e1e09d51 | Lift kits for the five liftable vehicles (includes armor) |
-| feature/topdown-switch-perf | 609f03da | Top-view switch stutter: worst frame 0.6-1 s down to under 0.08 s |
-| feature/snow-plow-art | (rework) | Sent back to the Artist |
+| art/sleighs | b6b12356 | cutter_sleigh (one horse, two seats) and bob_sleigh (a pair, six seats); notes art/sleighs-art.md for queue 19 |
 
 ### Branches
 
-staging and testing = 98158590 (wide-map is in: city restart, SAVE_VERSION 16). main = b6b26bde
-(released on the user's word, 2026-12-06); main must not take wide-map until
-fixes/stored-animals-after-reset lands.
+main = 1347a1ac (trees). The user, 2026-12-06: "commit to main more frequently now". Main now
+follows testing after every green CI, and the coordinator pushes it when the integrator sends "GREEN
+<sha>". The one hold: the wide map (#414) can't reach main until fixes/stored-animals-after-reset
+merges, or players' stored animals are lost. The wait for E's garage fix is dropped.
+
+Since main: #414 wide map (SAVE_VERSION 16 city restart), #415 tuning garage, #416 burnouts, #417 view
+switch, #418 radio-off-reload, #419 hedge sounds, #420 winter tires, #421 hang out of the window, #422
+"Who Took The Glove" on The Mullet; art: garage armor, lift, tires and nitrous, rink, snow plows, melee
+weapons.
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
 5. feature/snow-plows: utilities depot, 8 plows, main roads first. The user: "utility vehicles should be placed on the map as they drive around": plows (and any other city utility vehicle from the depot) show as moving icons on the map and the minimap (Worker B)
 8. The deep-snow look (Artist, after December lights)
-9. Rink pieces, then art/melee-weapons: pipe, crowbar, club and police nightstick models for Worker D's melee-blunt (Artist 2). East-country and prison models moved to Artist 3
 10. feature/prison, after east-country (Worker D)
 11. feature/snowmobiles (Worker C)
 12. feature/jail-timeskip, then feature/jailbreak (design to the user first) (Worker D)
@@ -75,14 +82,13 @@ fixes/stored-animals-after-reset lands.
 16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
 17. Snowmen in yards in the snowy months, like the December lights (Artist)
 18. feature/snowballs: players make and throw snowballs (whoever frees first)
-19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models from Artist 2)
+19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models READY on art/sleighs, sizes and seats in art/sleighs-art.md)
 20. feature/santa: in December, Nicky Claus (Santa; Swiftbox's lawyers took the name) and his reindeer fly over the city now and then, dropping gifts players can pick up. Each flight is a chase that escalates: one police helicopter, then more police, then Swiftbox's Halyard, then everything. Players can protect him by shooting the chasers, and he can be shot down: the sleigh crashes, the gifts spill, and he's back next December (whoever frees first; models from an artist). Lore, the chase steps and lines: docs/SANTA.md
 21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
 22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
 23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 3)
 24. Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
 25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus; the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md)
-26. Truck-bed riders: when a pickup's cab seats are full, more players who hop in ride in the bed, sitting down (seats from fixes/seen-in-cars #406; can they shoot from the bed? use the lean-out rules for passengers) (Worker C after lean-out, or whoever frees first)
 28. Snow a bit more slippery, and rain too: the user: "make roads in snow a bit more slippery" and "rain should be a little slippery too". Rain already leaves a touch of slip (#399) that the user didn't notice: make wet roads noticeably (but only a little) slippery while it rains and for a while after. Lower grip on snowy streets a notch, keeping slush lanes grippier than fresh snow and vehicle traction differences (shared/sim/snow.ts, VehicleSpec.traction in universes/*/vehicles.ts) (whoever frees first; small) Also the handbrake: the user: "overall, dial E break back a bit. E break in the snow and rain should also be adjusted accordingly". Soften the handbrake everywhere a bit, and scale it with the same wet and snow grip so it slides more in rain and snow (handbrake in sim/physics.ts stepVehicle). And by traffic: the user: "in weather, roads that are traveled more have less of the weather driving effects, but things like back alleys and residential roads should be effected more". Busy roads (main roads, avenues) lose less grip in rain and snow; alleys and residential streets lose more. Use the street's class and how much traffic actually drives it, for snow depth, wet slip and the handbrake alike.
 29. Default volume 25%: the user: "make default audio volume 25%". Master volume default 100 -> 25 (src/client/audio/sound.ts VOLUME.master.def); saved settings keep theirs. Check that front-end and bar sounds (front/uiSound.ts, hud/barSound.ts read the game volume directly) and the radio honor master too, so a fresh player really hears 25% everywhere (whoever frees first; small)
 30. Bridges like other roads: the user: "Why are bridges so different than other roads? No snow on brigdes... make bridges like other roads. Bridges should be slipperier in bad weather". Bridge decks are drawn on their own (render/water.ts), apart from the street ground (streetGround.ts) and the per-street snow (shared/sim/snow.ts, server roadSnow.ts), so they get no snow, tracks or slush. Give bridge decks the same road look and snow, tracks and plowing as streets, plus extra slip in rain, snow and freezing weather, since bridges ice first (whoever frees first; Worker B knows the snow code)
@@ -93,6 +99,7 @@ fixes/stored-animals-after-reset lands.
 36. feature/swift-watch: the user: "we need a watch in the game. A Swift brand ... Like the song 'Little Computer' it shows your heart rate, monitor, health.. stuff like that" and "it also talks to you occasionally". (Little Computer is Swifty's song on the mullet station, album Priority Route; listen to it for the feel.) A Swiftbox smartwatch (name it in the brand voice, e.g. the Swift Pulse): bought like gear and owned for good; worn on the wrist, seen by everyone and up close in first person; raise your wrist (the action, through the controls list) to see its face: heart rate that really follows what you're doing (sprinting, fights, chases, getting shot, sleeping), health, the time and date, steps, and stats in the same vein. It talks now and then in Swifty's cheerful even voice, in the same comic bubbles as everyone (item 35), never during a cutscene and never more than every few minutes, e.g. a heart-rate spike in a chase: "Elevated heart rate detected. Have you considered Swiftbox Calm?"; after a fight: "Great workout, [name]! That's 4 minutes of cardio."; at low health: "Your health data has been shared with our insurance partners."; idle: "You've been sitting for 40 minutes." Lines go in pack data (nouns), the triggers in the engine. Watch model by Artist 2 (whoever frees first)
 37. feature/melee-blunt (Worker D, started; four slices, a READY each: phased server swing sweeping the arc with light/heavy, reactions everyone sees and new pipe/crowbar/club/nightstick; block, dodge and soft lock; animations, hit-stop and sounds; NPC and police melee. Findings: notes workerD-melee-blunt-findings.md): the user: "game play with blunt objects is terrible... fix it up". Start by playing it and listing what's wrong. Then make bats, pipes, crowbars, clubs, fists and the rest feel AAA: a proper wind-up, swing and recovery per weapon weight; hits land along the swing arc (not a range check) with honest reach; heavy hit-stop, camera kick and hit reactions (stagger, knockdown on heavy swings) that everyone sees; light and heavy swings; blocking and a dodge; soft target lock or aim assist on foot; NPCs and police use blunt weapons properly too; good first- and third-person swing animations (client/game/meleeHit.ts, combatFeel.ts, render/fpWeapon.ts, aimAssist.ts). Recorded impact sounds: approved by the user (CC0, Freesound)
 38. Controller radio, previous station (small, whoever frees first): after fixes/radio-off-reload the Default pad has Next station on D-pad down in a vehicle and Previous unbound (every car button is taken). Make tap D-pad down = next and hold = previous, and list both in the controls list; also split the classic pad's shared X (Hitch and Reload)
+39. Street crowds back to the old level (the user: "Yes, queue it", 2026-12-06): since #414 the wide map holds about 204-214 pedestrians at the usual observer spots against about 264 before, because the same residents are spread over the new land's homes (pedCap 260 and the zones' pedDensity didn't change). Make the streets near players as busy as before the wide map, on the wide map and after east-country, without raising the server tick cost Perf is fixing (ResidentPool, residentPool.ts; Perf's numbers in docs/wip/perf-wide-map.md on perf/wide-map-notes) (Worker A after east-country; knows the wide map)
 
 ## Sprint 3 (started 2026-12-04)
 
