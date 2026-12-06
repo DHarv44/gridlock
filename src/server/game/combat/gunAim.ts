@@ -1,5 +1,5 @@
 // Where each bullet of a trigger pull goes (the gunplay pass, shared/sim/recoil.ts): in the gun's
-// cone round where it's aimed. The shooter's recoil climbs and drifts it; a player aiming at eye
+// cone around where it's aimed. The shooter's recoil climbs and drifts it; a player aiming at eye
 // level has that in their aim already (their view climbed: client game/ownRecoil.ts), anyone else
 // has it put in here. An NPC's skill pulls against the climb, and they miss as their archetype's
 // `accuracy` says: a wider cone and a wobble on every shot.
@@ -15,7 +15,7 @@ const NPC_SPREAD = 2, NPC_WOBBLE = 0.063, NPC_SHAKE = 0.7, NPC_PULL = 0.8;
 /** Fired level (the top-down view, NPCs), a climbing muzzle throws shots this share of it wide. */
 const CLIMB_WIDE = 0.5;
 
-/** One bullet: its way round (rad) and, aimed at eye level, its pitch (rad, + down). */
+/** One bullet: its way around (rad) and, aimed at eye level, its pitch (rad, + down). */
 export interface Bullet { yaw: number; pitch?: number }
 
 /** The bullets of one pull of the trigger, `aim` the way it's aimed (`pitch` at eye level);

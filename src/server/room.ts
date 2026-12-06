@@ -151,7 +151,7 @@ export class Room {
     const save = loaded && loaded.seed === seed ? loaded : null;
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
-    if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.settings = cleanSettings(save.settings); }
+    if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0; w.settings = cleanSettings(save.settings); }
     // A save that can't be loaded resets the world, never what players bought (server/reset.ts).
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
@@ -842,7 +842,7 @@ export class Room {
   private capture(): RoomSave {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    return { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
+    return { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
   }
 
   start(): void {

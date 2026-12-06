@@ -105,7 +105,7 @@ export class FreeAim {
   }
 
   /** Where the server fires from aiming along `yaw`: your eyes (combat/fire.ts `muzzle`, shared/sim/
-   *  aimRay.ts EYE), out past cover you're leaning round (combat/lean.ts). */
+   *  aimRay.ts EYE), out past cover you're leaning around (combat/lean.ts). */
   private muzzle(yaw: number): { x: number; y: number; z: number } {
     const f = this.from!;
     const z = f.alt + GUN_H;

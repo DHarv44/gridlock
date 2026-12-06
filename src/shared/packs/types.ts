@@ -1059,12 +1059,19 @@ export interface WorldSpec {
   map?: import('../world/mapTypes').AuthoredMap;
   /** What the weather does (shared/world/weather.ts); without it, always fair. */
   climate?: ClimateSpec;
+  /** Months and seasons (shared/calendar.ts): how many game days a month, the months' names, the
+   *  seasons' months, the date game day 0 falls on. Default: a week a month, northern seasons. */
+  calendar?: import('../calendar').CalendarSpec;
 }
 
 /** A place's weather: how often each kind of spell comes round (relative odds), and the color of
- *  its fog (a desert's is dust). Fog comes mostly in the early morning. */
+ *  its fog (a desert's is dust). Fog comes mostly in the early morning. `seasons`: the odds in a
+ *  season, in place of `odds` (snow only where a cold season lists it). `freezes`: the seasons cold
+ *  enough that rain falls as snow and a storm comes as a blizzard. */
 export interface ClimateSpec {
   odds: Partial<Record<import('../world/weather').WeatherKind, number>>;
+  seasons?: Partial<Record<import('../calendar').Season, Partial<Record<import('../world/weather').WeatherKind, number>>>>;
+  freezes?: import('../calendar').Season[];
   fog?: string;
 }
 

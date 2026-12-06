@@ -82,7 +82,7 @@ export class CombatFeel {
     const spec = weapon ? gunStats(held![0], held!.slice(4)) : null;
     const gun = !!spec && spec.kind !== 'melee';
     if (spec && gun) {
-      // A shotgun's pellets spread round where the shot goes: the arms open to the two together.
+      // A shotgun's pellets spread around where the shot goes: the arms open to the two together.
       this.crosshair.spread(spec.kind === 'hitscan' ? recoil.cone(spec, speed, RUN, aimed) + pelletSpread(spec) : spec.spread);
       this.crosshair.reloading(you!.rl > 0 && spec.reload > 0 ? 1 - you!.rl / spec.reload : -1);
     } else this.crosshair.reloading(-1);

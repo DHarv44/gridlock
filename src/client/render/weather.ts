@@ -51,7 +51,9 @@ const NOWHERE = new THREE.Vector4(1e9, 1e9, -1e9, -1e9);
 
 export class WeatherView {
   /** What the sky's doing now. */
-  readonly sky: Sky = { cloud: 0, rain: 0, storm: 0, fog: 0 };
+  readonly sky: Sky = { cloud: 0, rain: 0, storm: 0, fog: 0, snow: 0 };
+  /** A freezing season (set by the game: shared/world/weather.ts freezes): rain falls as snow. */
+  freezing = false;
   /** Lightning strikes so far (audio/weatherSound.ts plays each one's thunder). */
   strikes = 0;
   /** A lightning flash (0..1), as it lights the city. */
@@ -104,7 +106,7 @@ export class WeatherView {
     const [f, t, k] = this.wire, s = this.shown;
     if (s[0] !== f || s[1] !== t) { s[0] = f; s[1] = t; s[2] = k; }
     s[2] += Math.max(-dt / 2, Math.min(dt / 2, k - s[2]));
-    skyOf(s[0], s[1], s[2], this.sky);
+    skyOf(s[0], s[1], s[2], this.sky, this.freezing);
     this.lightning(dt);
     const rain = this.sky.rain, u = this.mat.uniforms;
     this.mesh.visible = rain > 0.01;
@@ -134,7 +136,7 @@ export class WeatherView {
       return;
     }
     this.flash = 0;
-    if (storm < 0.5) return;
+    if (storm < 0.5 || this.sky.snow > 0.3) return; // (a blizzard has no lightning)
     this.nextStrike -= dt;
     if (this.nextStrike > 0) return;
     this.strike = 0;

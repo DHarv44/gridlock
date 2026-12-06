@@ -1,6 +1,6 @@
 // A gun's recoil and spread (the gunplay pass): every shot climbs the aim (and drifts it a little
 // aside, mostly the same way each time), which settles back at the gun's own rate; and a shot lands
-// in a small cone round where it's aimed, wider with sustained fire and on the move, tightest aimed
+// in a small cone around where it's aimed, wider with sustained fire and on the move, tightest aimed
 // and standing still. The numbers are the weapon's (WeaponSpec.recoil, in the packs).
 // At eye level a player's own view climbs (client game/ownRecoil.ts), so the aim they send already
 // carries it; otherwise (NPCs, the top-down view) the server turns the drift and climb into the shot
@@ -44,7 +44,7 @@ export function recoilOf(spec: { spread: number; recoil?: WeaponRecoil; pellets?
   return { kick: 0, drift: 0, recover: 1, cone, bloom: cone, move: 1.5, hip: 1 };
 }
 
-/** How far each of a shotgun's pellets strays round where the shot went (its `spread`); a single
+/** How far each of a shotgun's pellets strays around where the shot went (its `spread`); a single
  *  bullet goes where the shot does. */
 export const pelletSpread = (spec: { spread: number; pellets?: number }): number => ((spec.pellets ?? 1) > 1 ? spec.spread : 0);
 

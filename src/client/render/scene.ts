@@ -8,6 +8,7 @@ import { atEyeLevel, watchEyeLevel } from './eyeLevel';
 import { cullDetail } from './detailReach';
 import { SkyDome, type StarSight } from './skyDome';
 import { UNIVERSE } from '../../shared/packs';
+import { daylight, EQUINOX, sunHour } from '../../shared/daylight';
 import { SHADOW_ONLY } from './shadowLayer';
 
 export type Quality = 'high' | 'medium' | 'low';
@@ -61,8 +62,9 @@ export class Stage {
   private overcast = new THREE.Color();
   /** The sky overhead at eye level (skyDome.ts). */
   private sky: SkyDome;
-  /** The game's day and how faint a star shows where you are (the game sets them each frame). */
-  readonly stars: StarSight = { day: 0, limit: UNIVERSE.sky.stars };
+  /** How far through the year (the sun's hours follow it: setTime) and how faint a star shows where
+   *  you are (the game sets them each frame; without a game, the equinox). */
+  readonly stars: StarSight = { yearT: EQUINOX, limit: UNIVERSE.sky.stars };
 
   constructor(canvas: HTMLCanvasElement) {
     // A stencil for the x-ray of you through what covers you (xray.ts).
@@ -162,16 +164,19 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Sun arc, colors and ambient from the in-game clock (minutes since midnight). */
+  /** Sun arc, colors and ambient from the in-game clock (minutes since midnight), on the day of the
+   *  year `stars.yearT`: the sun rises later and sets earlier in winter (shared/daylight.ts). */
   setTime(gameMinutes: number, focusX: number, focusY: number): void {
-    const hour = gameMinutes / 60;
+    this.lighting.hour = gameMinutes / 60; // the clock's (the stars turn by it)
+    const { rise, set } = daylight(this.stars.yearT, UNIVERSE.sky.latitude);
+    // The rest by the sun's own hours: 6 at sunrise, 18 at sunset.
+    const hour = sunHour(gameMinutes / 60, rise, set);
     const s = Math.sin(((hour - 6) / 12) * Math.PI);                       // -1 midnight .. 1 noon
     const day = Math.max(0, s);
     const twilight = Math.max(0, 1 - Math.abs(hour - 18.3) / 1.2) + Math.max(0, 1 - Math.abs(hour - 6) / 1.2);
     // Night falls quickly around 18:00-19:00 and lifts around 5:30-6:30.
     const night = 1 - THREE.MathUtils.smoothstep(s, -0.16, 0.12);
     this.lighting.night = night;
-    this.lighting.hour = hour;
     const az = ((hour - 6) / 12) * Math.PI;
     const elev = 0.35 + day * 0.9;
     const dir = this.sunDir.set(Math.cos(az) * 0.8, elev, 0.45 + Math.sin(az) * 0.2).normalize();

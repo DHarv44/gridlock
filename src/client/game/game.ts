@@ -2,6 +2,8 @@
 import { BTN, type BuyKind, EK, type GearView, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
+import { setSeason } from './season';
+import { freezes } from '../../shared/world/weather';
 import type { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
@@ -253,6 +255,8 @@ export class Game {
   private inventory!: InventoryScreen;
   private gameMinutes = 720;
   private gameDay = 0;
+  /** The date's day (shared/calendar.ts: the game day plus the `month` cheat's shift). */
+  private calendarDay = 0;
   private seq = 0;
   private acc = 0;
   private last = performance.now();
@@ -691,6 +695,7 @@ export class Game {
         this.inspect.refresh();
         this.gameMinutes = m.gt;
         this.gameDay = m.gd ?? this.gameDay;
+        this.calendarDay = m.cd ?? this.gameDay;
         syncMarket(this.map.city, this.statics, m.gd, m.gt);
         this.weather.set(m.wx);
         // In the game, or back from the hospital: the camera comes down onto you.
@@ -885,7 +890,7 @@ export class Game {
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
     this.soundtrack.update(this.venueStation ? 0 : this.sound.musicLevel,at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');
-    const clock = formatGameDayTime(this.gameDay, this.gameMinutes);
+    const clock = formatGameDayTime(this.gameDay, this.gameMinutes, this.calendarDay);
     this.phone.update(dt, this.you, clock);
     const aboard = this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger;
     // In a vehicle with a dash mount (VehicleSpec.dash) the phone sits on it, turned on its side.
@@ -979,6 +984,10 @@ export class Game {
     this.stage.fitShadow(Math.max(vr.x1 - vr.x0, vr.y1 - vr.y0) / 2 - 40);
     // Dev hook: window.__forceTime = minutes previews any time of day locally.
     const forced = (window as unknown as { __forceTime?: number }).__forceTime;
+    // The time of year (game/season.ts): the sun's hours, the stars and the foliage follow it.
+    const season = setSeason(this.calendarDay, this.gameMinutes);
+    this.stage.stars.yearT = season.yearT;
+    this.weather.freezing = freezes(season.season);
     this.stage.setTime(forced ?? this.gameMinutes, this.cam.x, this.cam.y);
     this.gulls.update(dt, forced ?? this.gameMinutes, this.you ? { x: this.cam.x, y: this.cam.y } : undefined);
     // The weather over it (render/weather.ts): rain, lightning, cloud and fog, kept out of the room
@@ -989,8 +998,9 @@ export class Game {
     const cp = this.stage.camera.position, R = 22;
     const rainRect = this.view.firstPerson ? { x0: cp.x - R, y0: cp.z - R, x1: cp.x + R, y1: cp.z + R } : vr;
     this.weather.update(dt, rainRect, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom() ?? cabin);
-    // The stars over it (render/starMap.ts): the day turns them, and the lights around you hide the faint ones.
-    Object.assign(this.stage.stars, { day: this.gameDay, limit: starLimit(this.map, this.cam.x, this.cam.y) });
+    // The stars over it (render/starMap.ts): the clock and the year turn them, and the lights around
+    // you hide the faint ones.
+    this.stage.stars.limit = starLimit(this.map, this.cam.x, this.cam.y);
     this.stage.applyWeather(this.weather.sky, this.weather.flash, this.dust);
     // Small detail past reach of the camera, now that it's placed and its eye level known (applyWeather).
     cullDetail(this.stage.camera.position);
