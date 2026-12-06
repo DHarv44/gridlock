@@ -5,10 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 419, date: '2026-12-06', title: 'Engines, suspension and nitrous', items: [
+  { id: 0, date: '2026-12-06', title: 'Engines, suspension and nitrous', items: [
     'The tuning garage now does engines: Stage 1, 2 and 3, each pulling away quicker and going faster than the last.',
     'Suspension: sport springs and a lowered setup corner and hold a slide better, but a lowered car sits low and struggles in snow. Trucks and SUVs can take a lift kit instead, riding high on bigger wheels: better in snow and off the road, worse in the corners.',
     'Nitrous: hold the gallop button on the gas for a hard push while the bottle lasts. A bar shows what\'s left, and the garage refills it.',
+    'Each of your cars keeps its own parts and paint: tune one and your other car of the same model stays as it was.',
   ] },
   { id: 418, date: '2026-12-06', title: 'Winter tires', items: [
     'The tuning garage now sells tires: all-season, studded, snow chains, off-road and performance. You can always switch back to the factory tires for free.',

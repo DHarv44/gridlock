@@ -2,7 +2,7 @@
 // fitted to it, fitting one, how a car's look goes over the wire, and making saved mods safe.
 // Shared: the server sells and fits, the client lists and shows.
 import { CAR_PARTS, GARAGE_MENU, PALETTE } from './packs';
-import type { CarMods, CarPart, GarageHeading, ModSlot, VehicleSpec } from './packs';
+import type { CarMods, CarModsOf, CarPart, GarageHeading, ModSlot, VehicleSpec } from './packs';
 import { materialOf } from './materials';
 import { tunable } from './sim/kinds';
 
@@ -106,13 +106,19 @@ export function cleanMods(raw: unknown): CarMods | undefined {
   return plain(m) ? undefined : m;
 }
 
-/** A character's mods, by the model they're on (pack vehicle id), made safe. */
-export function cleanGarageMods(raw: unknown, models: Set<string>): Record<string, CarMods> {
-  const out: Record<string, CarMods> = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const [model, m] of Object.entries(raw)) {
-    const clean = models.has(model) ? cleanMods(m) : undefined;
-    if (clean) out[model] = clean;
+/** A character's cars' mods, one entry per car (its model: a pack vehicle id), made safe: no more
+ *  entries of a model than they have cars of it (`garage`: their cars' models). */
+export function cleanGarageMods(raw: unknown, garage: string[]): CarModsOf[] {
+  const out: CarModsOf[] = [];
+  if (!Array.isArray(raw)) return out;
+  const left = new Map<string, number>();
+  for (const m of garage) left.set(m, (left.get(m) ?? 0) + 1);
+  for (const e of raw) {
+    const model = String((e as Partial<CarModsOf>)?.model), n = left.get(model) ?? 0;
+    const mods = n > 0 ? cleanMods((e as Partial<CarModsOf>).mods) : undefined;
+    const vin = String((e as Partial<CarModsOf>)?.vin ?? '');
+    const known = /^[a-f0-9-]{36}$/.test(vin) && !out.some((o) => o.vin === vin);
+    if (mods) { out.push({ model, ...(known ? { vin } : {}), mods }); left.set(model, n - 1); }
   }
   return out;
 }

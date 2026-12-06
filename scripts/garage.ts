@@ -1,15 +1,15 @@
 // Headless checks of the tuning garage's base (packs CAR_PARTS / GARAGE_MENU, shared/garage.ts, server
 // systems/carMods.ts): the catalog and which vehicles take what; a part bought at the body shop is
 // fitted, paid for once and free to swap back to; it shows on the car's snapshot row (its look) for
-// everyone; a player's own car keeps its parts and paint in the character's save, and they're on
-// the car again in another game; a save's junk is dropped; a horse takes only paint.
+// everyone; a player's own car keeps its parts and paint in the character's save (that car only,
+// not their other car of its model), and they're on one car again in another game; a save's junk is dropped; a horse takes only paint.
 // `npx tsx scripts/garage.ts`
 import { rmSync } from 'node:fs';
 process.env.GRIDLOCK_DATA = 'data-smoke/garage';
 rmSync('data-smoke/garage', { recursive: true, force: true });
 const { Room } = await import('../src/server/room');
 const { CAR_PARTS, GARAGE_MENU, RULES, SERVICES, UNIVERSE, VEHICLES, vehicleIndex } = await import('../src/shared/packs');
-const { cleanMods, fitted, lookCode, lookOf, menuFor, partsFor } = await import('../src/shared/garage');
+const { cleanGarageMods, cleanMods, fitted, lookCode, lookOf, menuFor, partsFor } = await import('../src/shared/garage');
 const { progressOf, sanitizeCharacter } = await import('../src/server/characters');
 const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
 const { seatPed, spawnVehicle } = await import('../src/server/game/factory');
@@ -43,7 +43,10 @@ const dealer = w.city.services.find((s) => SERVICES[s.spec].verb === 'dealer' &&
 const shop = w.city.services.find((s) => SERVICES[s.spec].verb === 'respray')!;
 Object.assign(me.body, { x: dealer.x, y: dealer.y });
 check(room.econ.buy(pl, 'vehicle', 'sedan', dealer.id) === null, 'bought a sedan');
+const other = w.vehicles.get(pl.garageCar)!, otherColor = other.color;
+check(room.econ.buy(pl, 'vehicle', 'sedan', dealer.id) === null, 'and a second sedan');
 const car = w.vehicles.get(pl.garageCar)!;
+const modsOf = (list: { model: string; mods: unknown }[] | undefined, model: string) => list?.find((e) => e.model === model)?.mods as import('../src/shared/garage').CarMods | undefined;
 const at = shop.pad ?? shop;
 Object.assign(car.body, { x: at.x, y: at.y, vx: 0, vy: 0 });
 seatPed(w, me, car, 0);
@@ -75,9 +78,11 @@ pl.bank = 100000;
 
 // A new coat on your own car goes with it.
 const coat = room.econ.buy(pl, 'respray', '3', shop.id);
-check(coat === null && car.color === 3 && pl.mods?.sedan?.color === 3, `a new coat (color 3) is kept with the car (${coat ?? 'ok'})`);
+check(coat === null && car.color === 3 && modsOf(pl.mods, 'sedan')?.color === 3, `a new coat (color 3) is kept with the car (${coat ?? 'ok'})`);
 const saved = progressOf(pl);
-check(saved.mods?.sedan?.fit.finish === metallic.id && saved.mods.sedan.own.includes(matte.id), 'the character\'s save has its finish and the parts it owns');
+check(modsOf(saved.mods, 'sedan')?.fit.finish === metallic.id && !!modsOf(saved.mods, 'sedan')?.own.includes(matte.id), 'the character\'s save has its finish and the parts it owns');
+check(saved.mods?.length === 1 && saved.mods[0].vin === car.vin, 'one entry, for that car (its VIN)');
+check(!other.mods && !w.registry.get(other)?.mods && other.color === otherColor, 'their other sedan stays as it came: parts are per car, not per model');
 
 // Not in the body shop: nothing done.
 Object.assign(car.body, { x: at.x + 200, y: at.y });
@@ -89,18 +94,23 @@ const stolen = spawnVehicle(w, vehicleIndex('coupe'), at.x, at.y + 6, 0, 1);
 Object.assign(car.body, { x: at.x, y: at.y - 30 });
 Object.assign(me.body, { x: at.x, y: at.y });
 seatPed(w, me, stolen, 0);
-check(buy(matte.id) === null && fitted(stolen.spec, stolen.mods, 'finish') === matte && !pl.mods?.coupe, 'a stolen coupe can be done up, but the character doesn\'t keep it');
+check(buy(matte.id) === null && fitted(stolen.spec, stolen.mods, 'finish') === matte && !modsOf(pl.mods, 'coupe'), 'a stolen coupe can be done up, but the character doesn\'t keep it');
 
 // Another game: the character's sedan comes back with its paint and finish.
 const back = sanitizeCharacter({ ...char, ...JSON.parse(JSON.stringify(progressOf(pl))) })!;
-check(back.mods?.sedan?.fit.finish === metallic.id && !back.mods.coupe, 'the save comes back clean (only cars they own)');
+check(modsOf(back.mods, 'sedan')?.fit.finish === metallic.id && !modsOf(back.mods, 'coupe'), 'the save comes back clean (only cars they own)');
+check(cleanGarageMods([{ model: 'sedan', mods: { fit: {}, own: ['finish_matte'] } }, { model: 'sedan', mods: { fit: {}, own: ['finish_chrome'] } }], ['sedan']).length === 1,
+  'no more entries of a model than they have cars of it');
 const room2 = new Room('GARAGE2', RULES.citySeed);
 room2.stop();
 const pl2 = room2.join('Tuner', conn, back);
 if (typeof pl2 === 'string') throw new Error(pl2);
 room2.stop();
-const rec = [...room2.world.registry.owned('player:' + pl2.ownerKey) ?? []].find((r) => r.model === 'sedan');
+const sedans = [...room2.world.registry.owned('player:' + pl2.ownerKey) ?? []].filter((r) => r.model === 'sedan');
+const rec = sedans.find((r) => r.mods);
 check(!!rec && rec.color === 3 && rec.mods?.fit.finish === metallic.id, 'its registration in the new game has them');
+check(sedans.length === 2 && sedans.filter((r) => r.mods).length === 1, 'and only one of their two sedans there has them');
+check(pl2.mods?.[0].vin === rec?.vin, 'that car is theirs from now on (its entry has the new VIN)');
 const again = room2.world.registry.show(rec!);
 check(again.color === 3 && fitted(again.spec, again.mods, 'finish') === metallic && lookCode(again.spec, again.mods) === look, 'called up, it\'s metallic in color 3');
 

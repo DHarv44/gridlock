@@ -1,7 +1,7 @@
 // The tuning garage at the body shop (shared/garage.ts says what fits what): a part fitted to the car
 // you drove in, paid for unless the car has it already. A player's own car keeps what's done to it,
-// paint included: it's saved with the character, by model, and put back on their cars in any room
-// they join (applyMods, from carDelivery.ts ensureOwned).
+// paint included: it's saved with the character, one entry a car, and put back on that car in any
+// room they join (applyMods, from carDelivery.ts ensureOwned).
 import { SERVICES } from '../../../shared/packs';
 import { fitted, has, partById, plain, takes, withPart } from '../../../shared/garage';
 import type { CarMods, CarPart } from '../../../shared/packs/garageTypes';
@@ -44,21 +44,40 @@ export function keepPaint(w: World, pl: Player, v: Vehicle): void {
 /** Whether `v` is one of the player's own cars. */
 const mine = (w: World, pl: Player, v: Vehicle): boolean => w.registry.get(v)?.owner === 'player:' + pl.ownerKey;
 
-/** The car's mods onto the character (by model) and every car of that model they have here. */
+/** The car's mods onto the character (its own entry, by its VIN) and its registration: no other
+ *  car, not even one of the same model, gets them. */
 function keepMods(w: World, pl: Player, v: Vehicle): void {
-  if (!mine(w, pl, v)) return;
+  const r = w.registry.get(v);
+  if (!r || r.owner !== 'player:' + pl.ownerKey) return;
   const mods = plain(v.mods) ? undefined : v.mods;
-  pl.mods ??= {};
-  if (mods) pl.mods[v.spec.id] = mods; else delete pl.mods[v.spec.id];
-  applyMods(w, pl, v.spec.id);
+  const list = pl.mods ??= [];
+  const i = list.findIndex((e) => e.vin === r.vin);
+  if (mods) {
+    if (i >= 0) list[i].mods = mods; else list.push({ model: r.model, vin: r.vin, mods });
+    r.mods = mods;
+    if (mods.color !== undefined) r.color = mods.color;
+  } else {
+    if (i >= 0) list.splice(i, 1);
+    delete r.mods;
+  }
 }
 
-/** The character's mods onto their cars in this room (all of them, or one model's): registrations
- *  and any out in the street. */
-export function applyMods(w: World, pl: Player, model?: string): void {
-  for (const r of w.registry.owned('player:' + pl.ownerKey) ?? []) {
-    if (model && r.model !== model) continue;
-    const mods: CarMods | undefined = pl.mods?.[r.model];
+/** The character's mods onto their cars in this room (on joining): each entry onto the car with its
+ *  VIN, else (a car from another room, or a wreck's) onto one of theirs of that model that has none
+ *  yet, and from then on that car's. Registrations and any out in the street. */
+export function applyMods(w: World, pl: Player): void {
+  const list = pl.mods ?? [];
+  // A wreck still lying in the street isn't theirs any more (its replacement takes what it had).
+  const cars = [...w.registry.owned('player:' + pl.ownerKey) ?? []].filter((r) => !w.registry.liveVehicle(r.vin)?.wrecked);
+  const here = new Set(cars.map((r) => r.vin));
+  const free = list.filter((e) => !e.vin || !here.has(e.vin));
+  for (const r of cars) {
+    let e = list.find((x) => x.vin === r.vin);
+    if (!e) {
+      const k = free.findIndex((x) => x.model === r.model);
+      if (k >= 0) { e = free.splice(k, 1)[0]; e.vin = r.vin; }
+    }
+    const mods: CarMods | undefined = e?.mods;
     const live = w.registry.liveVehicle(r.vin);
     if (mods) r.mods = mods; else delete r.mods;
     if (live) live.mods = mods;
