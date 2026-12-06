@@ -50,7 +50,9 @@ function reset(): void {
   for (const m of marks.splice(0)) w.peds.delete(m.id);
   me.body.x = home.x; me.body.y = home.y; me.body.vx = me.body.vy = 0; me.body.angle = 0;
   me.aim = 0; me.swing = undefined; me.stagger = 0; me.down = 0; me.combo = undefined; me.fireCd = 0; me.trigger = false; me.triggerPrev = false;
-  dancer.body.x = home.x; dancer.body.y = home.y + 30; dancer.body.vx = dancer.body.vy = 0; dancer.move = null;
+  // The dancer further along the same open road (it runs 40 m+ each way from home), never off it: 30 m
+  // across was inside whatever block the city put there, a wall right behind a dodge.
+  dancer.body.x = home.x + 30; dancer.body.y = home.y; dancer.body.vx = dancer.body.vy = 0; dancer.move = null;
   for (let i = 0; i < 3; i++) idle();
 }
 /** One swing along +x: the trigger held `held` ticks, then played out; `during` runs before each tick. */
