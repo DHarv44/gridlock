@@ -134,10 +134,11 @@ export const CHECKS = [
   { script: 'tow-yards', weight: 2, covers: TOWING, skip: 'a returning flatbed waits behind a stopped bus' },
   { script: 'burnout', covers: ['src/server/game/systems/{burnout,mechanic,overheat}.ts'] },
   { script: 'stalker', covers: ['src/server/game/systems/stalker.ts', ...CAMPS] },
-  { script: 'garage', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/packs/garageTypes.ts', 'src/server/game/systems/{carMods,carDelivery,economy}.ts', 'src/server/characters.ts', 'src/universes/*/garage.ts'] },
+  { script: 'garage', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/packs/garageTypes.ts', 'src/server/game/systems/{carMods,carDelivery,economy}.ts', 'src/server/{characters,reset}.ts','src/universes/*/garage.ts'] },
   { script: 'garage-tires', weight: 1, covers: ['src/shared/sim/{tuning,snow,physics,kinds}.ts', 'src/shared/garage.ts', 'src/universes/*/garage.ts', 'src/server/game/systems/{carMods,movement,players}.ts'] },
   { script: 'garage-performance', weight: 1, covers: ['src/shared/sim/{tuning,physics,kinds}.ts', 'src/shared/garage.ts', 'src/universes/*/garage.ts', 'src/server/game/systems/{carMods,players}.ts', 'src/client/game/predict.ts'] },
-  { script: 'hedges', weight: 2, covers: ['src/shared/world/hedges.ts', 'src/server/game/systems/hedges.ts', 'src/server/game/ai/footNavigation.ts', 'src/shared/sim/physics.ts', 'src/universes/*/hedge.ts'] },
+  // All of world generation: a change there re-rolls the city and with it the hedges tried.
+  { script: 'hedges', weight: 2, covers: ['src/shared/world/**','src/server/game/systems/hedges.ts', 'src/server/game/ai/footNavigation.ts', 'src/shared/sim/physics.ts', 'src/universes/*/hedge.ts'] },
   { script: 'snow-driving', weight: 2, covers: ['src/shared/sim/{snow,physics}.ts', 'src/server/game/systems/roadSnow.ts', 'src/server/game/ai/driving.ts', 'src/shared/world/weather.ts'] },
   { script: 'determinism', weight: 2 },
 ];

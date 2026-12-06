@@ -116,9 +116,9 @@ export function cleanGarageMods(raw: unknown, garage: string[]): CarModsOf[] {
   for (const e of raw) {
     const model = String((e as Partial<CarModsOf>)?.model), n = left.get(model) ?? 0;
     const mods = n > 0 ? cleanMods((e as Partial<CarModsOf>).mods) : undefined;
-    const vin = String((e as Partial<CarModsOf>)?.vin ?? '');
-    const known = /^[a-f0-9-]{36}$/.test(vin) && !out.some((o) => o.vin === vin);
-    if (mods) { out.push({ model, ...(known ? { vin } : {}), mods }); left.set(model, n - 1); }
+    const id = String((e as Partial<CarModsOf>)?.id ?? '');
+    const known = /^[a-f0-9-]{36}$/.test(id) && !out.some((o) => o.id === id);
+    if (mods) { out.push({ model, ...(known ? { id } : {}), mods }); left.set(model, n - 1); }
   }
   return out;
 }

@@ -52,7 +52,8 @@ export interface GarageCatalog { menu: GarageHeading[]; parts: CarPart[] }
 export interface CarMods { fit: Partial<Record<ModSlot, string>>; own: string[]; color?: number; nitro?: number }
 
 /** One of a character's cars and what's been done to it, as saved: its model (a pack vehicle id)
- *  and the VIN of the car it's on. A garage keeps only its cars' models and a room its own VINs, so
- *  in a room where that VIN isn't theirs the entry goes on one of their cars of that model (server
- *  systems/carMods.ts applyMods) and stays with that car. */
-export interface CarModsOf { model: string; vin?: string; mods: CarMods }
+ *  and which car it is (`id`, kept on the car's registration in every room it's been in). A garage
+ *  keeps only its cars' models, so in a room that hasn't seen that car the entry goes on one of
+ *  their cars of that model that isn't another's (server systems/carMods.ts applyMods), and stays
+ *  with that car there from then on. */
+export interface CarModsOf { model: string; id?: string; mods: CarMods }
