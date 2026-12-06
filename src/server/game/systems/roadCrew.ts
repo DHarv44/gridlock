@@ -195,6 +195,22 @@ function unseenWork(w: World, u: Unit, v: Vehicle, units: Unit[], work: CrewWork
   }
 }
 
+/** A plow someone's driving with its blade down (VF.work) clears a street as a crew's does: once
+ *  it's come most of the way down it, any street but an alley or a trail. */
+const driven = new WeakMap<Vehicle, { seg: number; m: number; x: number; y: number }>();
+export function playerPlows(w: World): void {
+  for (const pl of w.players.values()) {
+    const p = w.peds.get(pl.pid), v = p?.vehicle && p.seat === 0 ? w.vehicles.get(p.vehicle) : undefined;
+    if (!v?.work || v.wrecked || !isPlow(v)) continue;
+    const b = v.body, { seg, d } = w.map.nearestSegment(b.x, b.y);
+    const r = driven.get(v);
+    if (!r || r.seg !== seg.id || d > seg.width / 2 + 2) { driven.set(v, { seg: seg.id, m: 0, x: b.x, y: b.y }); continue; }
+    r.m += Math.hypot(b.x - r.x, b.y - r.y); r.x = b.x; r.y = b.y;
+    if (r.m >= DONE * lengthOf(seg) && !seg.alley && !seg.trail) { plowStreet(w, seg.id); r.m = -Infinity; }
+  }
+}
+const isPlow = (v: Vehicle): boolean => Object.values(SERVICES).some((s) => s.roadCrew?.plow === v.spec.id);
+
 /** Where to aim to drive down street `g`: near its far end from `at` (or the near end: `back`), in
  *  the lane that runs that way. */
 function along(w: World, g: Segment, at: { x: number; y: number }, back: boolean): { x: number; y: number } {

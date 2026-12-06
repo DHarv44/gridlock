@@ -8,7 +8,8 @@
 // street while it's snowing that hard); how much of the main roads they keep under the 6-inch cap,
 // overall, near the yard and on the busiest roads, is printed, and a blizzard beats them more than
 // a steady snow does. Once it stops they clear what's left and come back to the yard. The plows
-// count as traffic. `npx tsx scripts/snow-plows.ts`
+// count as traffic. A player driving a plow with its blade down clears the street too.
+// `npx tsx scripts/snow-plows.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,6 +27,8 @@ const { lengthOf, mainDepth, seasonWork, worksPositions } = await import('../src
 const { yardVans } = await import('../src/server/game/systems/depotYard');
 const { ZONES } = await import('../src/shared/packs');
 const { deterministic } = await import('../src/server/game/determinism');
+const { seatPed, spawnVehicle } = await import('../src/server/game/factory');
+const { vehicleIndex } = await import('../src/shared/packs');
 import type { World } from '../src/server/game/world';
 
 let failures = 0;
@@ -185,6 +188,31 @@ check(sn.open.all > bz.open.all, 'a blizzard beats the plows more than a steady 
 
 // 4. The plows take cars' places in the traffic (systems/population.ts): never more than the cap.
 check(bz.cars <= RULES.carCap, `plows and traffic together stay under the car cap (${bz.cars} of ${RULES.carCap})`);
+
+// 5. A player at the wheel of a plow: blade up it leaves the snow, blade down it plows the street.
+{
+  const { w, tick } = newRoom('DRIVER');
+  w.weather = { from: K('cloudy'), to: K('cloudy'), t: 1, until: w.time + 1e9 };
+  const me = [...w.peds.values()].find((p) => p.player)!;
+  const crew = SERVICES.find((s) => s.roadCrew)!.roadCrew!;
+  const yard = w.city.services.find((p) => SERVICES[p.spec].roadCrew)!;
+  const far = (g: { x0: number; y0: number }) => Math.hypot(g.x0 - yard.x, g.y0 - yard.y) > 600;
+  const [up, down] = w.city.segs.filter((g) => g.lanes > 1 && !g.alley && !g.trail && lengthOf(g) > 60 && far(g));
+  for (const g of [up, down]) { w.snow.depth[g.id] = 5; w.snow.field.seg[g.id] = 5; }
+  const v = spawnVehicle(w, vehicleIndex(crew.plow), up.x0, up.y0, Math.atan2(up.y1 - up.y0, up.x1 - up.x0));
+  seatPed(w, me, v, 0);
+  const drive = (g: typeof up, blade: boolean) => {
+    v.work = blade;
+    for (let k = 0; k <= 20; k++) {
+      const t = 0.02 + 0.96 * k / 20;
+      v.body.x = g.x0 + (g.x1 - g.x0) * t; v.body.y = g.y0 + (g.y1 - g.y0) * t; v.body.vx = v.body.vy = 0;
+      tick(1);
+    }
+  };
+  drive(up, false); drive(down, true);
+  console.log(`     a player's plow: blade up ${w.snow.depth[up.id].toFixed(1)}, blade down ${w.snow.depth[down.id].toFixed(1)} (steps of ${SNOW_STEP_IN} in)`);
+  check(w.snow.depth[up.id] > 3 && w.snow.depth[down.id] <= 1.05, 'a player driving a plow clears a street with the blade down, not with it up');
+}
 
 console.log(failures ? `${failures} snow-plow check(s) FAILED` : 'all snow-plow checks passed');
 process.exit(failures ? 1 : 0);
