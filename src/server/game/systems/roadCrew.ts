@@ -9,6 +9,7 @@
 import { SERVICES, type RoadCrewSpec } from '../../../shared/packs';
 import { SNOW_STEP_IN } from '../../../shared/sim/snow';
 import type { Place, Segment } from '../../../shared/world/cityTypes';
+import { WEATHER_KINDS } from '../../../shared/world/weather';
 import { laneOf } from '../ai/route';
 import type { Ped, Vehicle } from '../entities';
 import type { Unit } from '../serviceRoster';
@@ -54,10 +55,25 @@ export function seasonWork(w: World): CrewWork {
   return (odds.snow ?? 0) + (odds.blizzard ?? 0) > 0 || w.snow.field.any ? 'plow' : 'sweep';
 }
 
-/** What the yard's trucks would go out to do now, if anything. */
+/** Once it's stopped snowing, is any street still under `worth` inches or more? (A storm's last
+ *  side streets, left when the crews changed shift.) Worked out once a tick. */
+const leftAt = new WeakMap<World, { at: number; left: boolean }>();
+function snowLeft(w: World, spec: RoadCrewSpec): boolean {
+  const kind = WEATHER_KINDS[w.weather.to];
+  if (kind === 'snow' || kind === 'blizzard') return false;
+  let m = leftAt.get(w);
+  if (m?.at !== w.time) {
+    const { main, side } = streetsOf(w);
+    leftAt.set(w, m = { at: w.time, left: [...main, ...side].some((g) => wants(w, g, 'plow', spec, true)) });
+  }
+  return m.left;
+}
+
+/** What the yard's trucks would go out to do now, if anything: plow once the main roads are deep
+ *  enough, or to finish off what a storm left. */
 export function crewDue(w: World, spec: RoadCrewSpec): CrewWork | null {
   const work = seasonWork(w);
-  if (work === 'plow') return mainDepth(w) >= spec.deploy ? 'plow' : null;
+  if (work === 'plow') return mainDepth(w) >= spec.deploy || snowLeft(w, spec) ? 'plow' : null;
   const hour = w.gameMinutes / 60;
   return spec.sweeper && hour >= SWEEP_HOURS[0] && hour < SWEEP_HOURS[1] ? 'sweep' : null;
 }
@@ -86,9 +102,20 @@ export function startCrew(u: Unit, v: Vehicle, spec: RoadCrewSpec): void {
   delete u.street; delete u.run; u.swept = 0; u.waypoint = 0;
 }
 
+/** Where each truck last got somewhere, and when (real s). */
+const lastMoved = new WeakMap<Unit, { x: number; y: number; t: number }>();
+/** A truck that's not got WEDGED_M from where it was in WEDGED_S (wedged in traffic, a standoff
+ *  that won't resolve). The fleet takes it home unseen (systems/stationFleet.ts). */
+const WEDGED_M = 6, WEDGED_S = 60;
+export function crewWedged(w: World, u: Unit, v: Vehicle): boolean {
+  const m = lastMoved.get(u);
+  if (!m || Math.hypot(v.body.x - m.x, v.body.y - m.y) > WEDGED_M) { lastMoved.set(u, { x: v.body.x, y: v.body.y, t: w.time }); return false; }
+  return w.time - m.t > WEDGED_S;
+}
+
 /** Back in the yard: when it may go out again. */
 export function crewRest(w: World, u: Unit, spec: RoadCrewSpec): number {
-  delete u.street; delete u.run; u.swept = 0;
+  delete u.street; delete u.run; u.swept = 0; lastMoved.delete(u);
   return w.time + REST[u.model === spec.sweeper && spec.sweeper !== spec.plow ? 'sweep' : 'plow'];
 }
 

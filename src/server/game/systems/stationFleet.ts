@@ -4,7 +4,7 @@ import { flies } from '../../../shared/sim/kinds';
 import type { Place } from '../../../shared/world/cityTypes';
 import { MEDICAL_RADIUS, needsMedic } from '../ai/medicalScene';
 import { kerbPose, planRound, runStop } from './deliveryRounds';
-import { crewDue, crewRest, crewSpec, crewStep, crewVehicle, startCrew } from './roadCrew';
+import { crewDue, crewRest, crewSpec, crewStep, crewVehicle, crewWedged, startCrew } from './roadCrew';
 import { parkingFits } from '../ai/parking';
 import { setTask } from '../ai/tasks';
 import type { Ped, Squad, Vehicle } from '../entities';
@@ -265,6 +265,10 @@ export class StationFleet {
         v.waitingForCrew = true; v.ctl.handbrake = true; v.ctl.throttle = 0; v.siren = false; delete v.serviceGoal; continue;
       }
       delete v.waitingForCrew;
+      // A road crew's truck that's got nowhere in a minute, with nobody about to see: home.
+      if (u.kind === 'roads' && crewWedged(w, u, v) && w.nearestPlayerDist2(v.body.x, v.body.y) > OUT_OF_SIGHT ** 2) {
+        this.standDown(u, sq, v, true); continue;
+      }
       if (u.returning) {
         const goal = this.pose(station, u, false)!;
         const bay = u.kind === 'medic' || u.kind === 'fire' ? station.pad : undefined;
