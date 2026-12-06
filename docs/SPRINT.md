@@ -121,6 +121,18 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Check every seat and vehicle class. The #446 arm must still look right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.
 43. Save size over the perf guard's limit (the integrator, 2026-12-06). Staging at 55e57934 already saves 4333-4349 KiB against the 4300 KiB limit (street crowds #449 adds only about 4-16). Likely the wide map or the east country. Find what grew and shrink the save; don't raise the limit without the user's word. Logs: T:\Dev\gridlock-logs\2026-12-06\perf-guard-staging-55e57934-*.log. Owner: Perf, when the user restarts work.
 44. Ambulance stuck in stopped traffic (Worker A, 2026-12-06). The medics check fails 1 of 8 spots: spot 0 at (1217, 989), where the ambulance sits in stopped traffic and never reaches the victim. Worker B reproduced it on a branch with no kid code, so it's a staging bug that kids-in-city only exposed by moving the spots. Fix: ambulances (and other sirens) get past stopped traffic, by traffic yielding or the ambulance using the other lane or the curb. Owner: whoever the user restarts first; Worker A knows the medics code (#451).
+45. Holiday songs only in their month (the user, 2026-12-06: "songs in the Christmas folder should only play in december. if holliday channel doesn't have a holiday that month it doesn't show up").
+    - Songs in a station's Christmas subfolder play only in the game's December. That includes ones shared to another station, like "Ho" on KISS (`"from": "holliday"`).
+    - Holiday FM shows in the station list (car radio, Snotify, pad next/previous) only in a month where it has a playable holiday song. Today that's December only.
+    - Make it data: the subfolder → month mapping lives in the Bayhaven pack (radio.ts), so other holidays can be added later as folders.
+    - Use the game calendar's month, not the real-world month.
+    - Leaving a holiday month mid-song lets the song finish. Then the station drops out, and a radio tuned to it moves to the next station.
+    - Owner: whoever the user restarts; the integrator knows server/radio.ts (#455, #459).
+46. New games start in the real-world month, on the 1st (the user, 2026-12-06: "New games should be created starting in real world month, 1st day of the month").
+    - The new-game month picker (#457, front/screens/games.ts) defaults to today's real month instead of the pack's calendar start month. Today that's December.
+    - The game always starts on day 1 of the chosen month.
+    - The host can still pick another month.
+    - Owner: Worker F did #457; or whoever the user restarts.
 
 ## Sprint 3 (started 2026-12-04)
 
