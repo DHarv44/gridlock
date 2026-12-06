@@ -45,6 +45,10 @@ PALETTE = {
     "white":      ((0.90, 0.90, 0.88), 0.20, 0.40, "fixed"),
     "red":        ((0.72, 0.07, 0.06), 0.20, 0.40, "fixed"),
     "navy":       ((0.08, 0.15, 0.30), 0.30, 0.40, "fixed"),
+    # The Swift Pulse watch (swift_pulse.py): its sport band, and the screen the client draws the
+    # live face on (`pulse_screen`).
+    "pulse_band":   ((0.07, 0.11, 0.22), 0.00, 0.75, "fixed"),
+    "pulse_screen": ((0.02, 0.03, 0.05), 0.10, 0.15, "pulse_screen"),
     "pink":       ((0.98, 0.55, 0.76), 0.20, 0.40, "fixed"),
     "yellow":     ((0.92, 0.70, 0.08), 0.20, 0.45, "fixed"),
     "olive":      ((0.29, 0.32, 0.20), 0.10, 0.75, "fixed"),
@@ -272,6 +276,9 @@ PALETTE = {
     "np_paper":    ((0.60, 0.45, 0.28), 0.00, 0.85, "fixed"),
     "np_twine":    ((0.86, 0.80, 0.66), 0.00, 0.90, "fixed"),
     "np_stamp":    ((0.72, 0.08, 0.07), 0.00, 0.60, "fixed"),
+    # Nicky's gifts (gifts.py): the coal, and a scrap of Swiftbox's orange tape left on a parcel.
+    "gf_coal":     ((0.05, 0.05, 0.055), 0.10, 0.35, "fixed"),
+    "gf_tape":     ((0.94, 0.54, 0.14), 0.00, 0.45, "fixed"),
     # horse ranches (ranch_buildings.py, ranch_pieces.py)
     "rn_white":    ((0.92, 0.91, 0.87), 0.00, 0.70, "fixed"),
     "rn_rail":     ((0.50, 0.44, 0.36), 0.00, 0.95, "fixed"),
