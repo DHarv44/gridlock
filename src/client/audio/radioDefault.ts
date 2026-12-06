@@ -25,7 +25,12 @@ export function radioDefaultName(): string {
   return i === null ? 'Car\'s own' : i < 0 ? 'Off' : RADIO[i].name;
 }
 
-/** The next choice (`d` 1) or the one before (-1): the car's own, each station, Off, and round. */
+/** Back to the car's own station (the default). */
+export function resetRadioDefault(): void {
+  try { localStorage.removeItem(RADIO_DEFAULT_KEY); } catch { /* private window */ }
+}
+
+/** The next choice (`d` 1) or the one before (-1): the car's own, each station, Off, and around. */
 export function stepRadioDefault(d = 1): void {
   const choices: (number | null)[] = [null, ...RADIO.map((_, i) => i), -1];
   const next = choices[(choices.indexOf(radioDefault()) + d + choices.length) % choices.length];

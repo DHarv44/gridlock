@@ -60,7 +60,7 @@ export function mainScreen(f: Front): Screen {
         {
           label: 'Settings', sub: 'Audio, graphics and controls',
           act: () => f.menu.push(settingsScreen(f)),
-          detail: () => card('Settings', ['Volume, graphics quality, and your keys and controller buttons.', 'The pause menu in a game changes the same settings.']),
+          detail: () => card('Settings', ['Volume, graphics quality, and your keys and controller buttons.', 'The menu in a game changes the same settings.']),
         },
         {
           label: 'What\'s new', sub: fresh ? `${fresh} new update${fresh === 1 ? '' : 's'}` : NEWS[0]?.title ?? '',

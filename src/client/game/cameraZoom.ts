@@ -2,9 +2,8 @@
 // and kept on this device across games. The chase view: how far back it sits (game/viewMode.ts),
 // between not quite in your head and well short of the top view; on a controller, the right stick up
 // and down while the button you change views with is held. The top view: how high it is
-// (render/camera.ts), around the usual height. First person has none. The front end's Settings and
-// the pause menu list a row for each.
-import { viewButtonName } from './gamepad';
+// (render/camera.ts), around the usual height. First person has none. Both settings menus list a
+// row for each (game/settingsRegistry.ts).
 
 /** One wheel notch (100 px of deltaY) moves it this many times nearer or farther. */
 const NOTCH = 1.15;
@@ -21,10 +20,12 @@ export interface CameraZoom {
   /** The zoom this frame (a share of the view's own distance or height), eased toward where it's put. */
   now(): number;
   /** The settings row: the stop nearest where it is, and a step to the next one out (`d` 1) or in
-   *  (-1), round from the last to the first. */
+   *  (-1), around from the last to the first. */
   label(): string;
   step(d?: number): void;
-  /** The row's words (naming the player's own buttons). */
+  /** Back to the view's own distance or height. */
+  reset(): void;
+  /** The row's words. */
   about(): string;
 }
 
@@ -62,13 +63,14 @@ function cameraZoom(key: string, min: number, max: number, stops: [number, strin
         : (stops.find(([z]) => z > target + 0.01) ?? stops[0]);
       set(next[0]);
     },
+    reset: () => set(1),
   };
 }
 
 /** The chase view: a share of its own distance (on foot 3.2 m, in a car 7 m). */
 export const CHASE_ZOOM = cameraZoom('gridlock.chaseZoom', 0.45, 2.2, [[0.6, 'Close'], [1, 'Normal'], [1.5, 'Far'], [2.2, 'Farthest']],
-  () => `How far back the third-person camera sits. The mouse wheel, or the right stick with ${viewButtonName()} held, zooms it in and out as you play.`);
+  () => 'How far back the third-person camera sits. You can also zoom it in and out as you play.');
 
 /** The top view: a share of its usual height (which still rises with speed). */
 export const TOP_ZOOM = cameraZoom('gridlock.topZoom', 0.6, 1.5, [[0.75, 'Close'], [1, 'Normal'], [1.25, 'High'], [1.5, 'Highest']],
-  () => 'How high the top-down camera is. The mouse wheel zooms it in and out as you play.');
+  () => 'How high the top-down camera is. You can also zoom it in and out as you play.');

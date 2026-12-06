@@ -481,7 +481,7 @@ export class Game {
     });
     this.view.stairUnder = (x, y) => this.statics.stairs.liftAt(x, y);
     this.quality = new QualityGovernor(this.stage);
-    this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (${this.touch?.active ? 'change it in the pause menu' : 'Esc to change'})`, 'info');
+    this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (Menu, Settings, Graphics to choose)`, 'info');
     requestAnimationFrame(() => this.frame());
   }
 

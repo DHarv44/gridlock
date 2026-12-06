@@ -41,7 +41,7 @@ export function multiplayerScreen(f: Front): Screen {
             if (isCode(code)) f.join(code); else f.error('Game codes are 4 letters.');
           } },
           padAct: () => f.menu.push(codePickerScreen(f, f.invite)),
-          detail: () => card('Join with a code', ['Every game has a 4-letter code: the host can find it in the pause menu, or send you an invite link.', 'Private games can only be joined this way.']),
+          detail: () => card('Join with a code', ['Every game has a 4-letter code: the host can find it on the menu\'s Online page, or send you an invite link.', 'Private games can only be joined this way.']),
         },
         {
           label: 'Show', value: () => (filter < 0 ? 'All modes' : modeName(MODES[filter].id)),

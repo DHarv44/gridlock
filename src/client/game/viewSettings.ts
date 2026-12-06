@@ -44,6 +44,7 @@ function save(p: ViewPrefs): void {
 export function setFov(deg: number): void { save({ ...viewPrefs(), fov: clampTo(deg, FOV_MIN, FOV_MAX, BASE_FOV) }); }
 export function setSens(which: Sens, pct: number): void { save({ ...viewPrefs(), [which]: clampTo(Math.round(pct), SENS_MIN, SENS_MAX, 100) }); }
 export function setInvert(on: boolean): void { save({ ...viewPrefs(), invert: on }); }
+export function resetFov(): void { setFov(BASE_FOV); }
 
 /** The camera zoom that gives the chosen field of view in your eyes (1: the game's own lens). */
 export function fovZoom(): number {
@@ -58,26 +59,13 @@ export const lookUpDown = (): number => (viewPrefs().invert ? -1 : 1);
 
 export const fovLabel = (): string => `${Math.round(viewPrefs().fov)}°`;
 
+/** The game's own lens, as the slider shows it. */
+export const FOV_DEFAULT = Math.round(BASE_FOV);
+
 export const VIEW_ABOUT = {
-  fov: `How wide you see in first person, on foot and in a vehicle's seat (as on a 16:9 screen; the game's own is ${Math.round(BASE_FOV)}°).`,
+  fov: `How wide you see in first person, on foot and in a vehicle's seat (as on a 16:9 screen; the game's own is ${FOV_DEFAULT}°).`,
   look: 'How far the mouse turns your head looking around, in first person and the chase view.',
-  aim: 'How far the mouse or the stick turns you while Aim is held, against your look sensitivity.',
+  aim: 'How far the mouse or the stick turns you while you aim, against your look sensitivity.',
   pad: 'How fast the right stick turns your head, in first person and the chase view.',
   invert: 'Mouse and stick: push up to look down.',
 };
-
-/** The pause menu's sliders (hud/menu.ts): their markup, and a slider moved (true: one of ours). */
-const RANGES: [string, string, number, number, () => number, (v: number) => void, (v: number) => string][] = [
-  ['view-fov', 'Field of view', FOV_MIN, FOV_MAX, () => Math.round(viewPrefs().fov), setFov, (v) => `${v}°`],
-  ['view-look', 'Mouse look', SENS_MIN, SENS_MAX, () => viewPrefs().look, (v) => setSens('look', v), (v) => `${v}%`],
-  ['view-aim', 'Aiming', SENS_MIN, SENS_MAX, () => viewPrefs().aim, (v) => setSens('aim', v), (v) => `${v}%`],
-  ['view-pad', 'Controller look', SENS_MIN, SENS_MAX, () => viewPrefs().pad, (v) => setSens('pad', v), (v) => `${v}%`],
-];
-export const viewSliders = (): string => RANGES.map(([id, label, lo, hi, get, , show]) =>
-  `<div class="field volume"><span>${label}</span><input type="range" id="${id}" min="${lo}" max="${hi}" step="1" value="${get()}"><b id="${id}-n">${show(get())}</b></div>`).join('');
-export function viewSlider(id: string, value: number): string | null {
-  const r = RANGES.find((x) => x[0] === id);
-  if (!r) return null;
-  r[5](value);
-  return r[6](r[4]());
-}
