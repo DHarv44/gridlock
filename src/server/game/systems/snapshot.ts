@@ -28,6 +28,7 @@ import { roverOpen } from './rovers';
 import { isAwake } from './roverMinds';
 import { SIGHT } from './sightLines';
 import { revivable } from './revive';
+import { occupantDelta, occupantRow } from './occupants';
 import { moveWire } from './parkour';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -157,6 +158,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Collect vehicles and riders');
   // Vehicles further out than people: traffic down a long street is kept while you can see it
   // (systems/population.ts, sightLines.ts), and sent that far too.
+  const occ: number[][] = [];
   for (const v of w.vehicles.values()) {
     const air = flies(v.spec) && v.body.alt > 3;
     // An airliner's seen from as far as anything's drawn (it comes and goes past that, over the
@@ -173,7 +175,9 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId,
       // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
       ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
-    // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat they're on.
+    // Who's in its seats (systems/occupants.ts). Riders on saddles (bikes, open-top cars, horses) are
+    // sent as peds carrying the vehicle and the seat they're on.
+    occ.push(occupantRow(w, v));
     const saddles = v.spec.saddles;
     if (saddles) {
       v.seats.forEach((pid, seat) => {
@@ -196,9 +200,10 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   }
   const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || near(ev[1], ev[2], R2 * 1.3));
   w.traceStep?.(pl.pid, 'Compare entity changes');
+  const oc = occupantDelta(pl, occ, full);
   const { changed, kept } = delta(pl, e);
   w.traceStep?.(pl.pid, 'Build player state');
-  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), you: youState(w, pl, me), e: changed, k: kept, fx, names };
+  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}) };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */

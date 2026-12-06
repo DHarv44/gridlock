@@ -344,6 +344,8 @@ export interface Player {
   /** Quantized entity rows from this player's last snapshot, keyed by entity id. */
   sent: Map<number, number[]>;
   snapCount: number;
+  /** Who was in each vehicle as last sent to this player (systems/occupants.ts), by vehicle id. */
+  sentOcc?: Map<number, string>;
   /** XP at the bar games, by game (shared/games/barSkill.ts; saved with the character). */
   skills: Record<string, number>;
   respect: Record<string, number>;

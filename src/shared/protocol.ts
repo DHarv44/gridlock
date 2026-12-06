@@ -354,7 +354,10 @@ export type S2C =
   | { t: 'settings'; settings: RoomSettings }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. gd: the
    *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). */
-  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
+  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][];
+      /** Who sits in a vehicle, when it changes (server systems/occupants.ts): [vehicle, then per seat
+       *  ped (0: empty), archetype, resident]. */
+      oc?: number[][] }
   | { t: 'players'; list: PlayerInfo[] }
   | { t: 'owners'; list: [number, string | null][] }
   | { t: 'profile'; p: Profile }

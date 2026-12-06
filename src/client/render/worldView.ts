@@ -41,7 +41,7 @@ import { moveDone, movePose } from './movePose';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
-import { OCCUPANT_NEAR, showOccupant } from './occupant';
+import { Seated } from './seated';
 import { showCabin } from './cabinView';
 
 /** At eye level, lamp pools are drawn this far round you (m). */
@@ -171,7 +171,12 @@ export class WorldView {
     this.lampLight = new LampLight(scene, lamps);
     this.headlights = new HeadlightLights(scene);
     this.streaks = new WetStreaks(fx.glow);
+    this.seated = new Seated(scene);
   }
+
+  /** The people in vehicles' seats (seated.ts), and this frame's player tags for their looks. */
+  private seated: Seated;
+  private tagsNow = new Map<number, PlayerTag>();
 
   /** Lamps and car lights reflected in a wet road at eye level (wetStreaks.ts). */
   private streaks: WetStreaks;
@@ -192,7 +197,10 @@ export class WorldView {
     this.headlights.begin(own?.x ?? (view.x0 + view.x1) / 2, own?.y ?? (view.y0 + view.y1) / 2);
     this.streaks.begin();
     // Vehicles first, so riders (peds sent with a vehicle and a seat) find the bike they sit on.
+    this.tagsNow = tags;
+    this.seated.begin();
     for (const e of store.all.values()) if (e.kind === EK.Veh) this.vehicle(e, dt, own, night);
+    this.seated.end();
     this.headlights.end(night);
     for (const e of store.all.values()) {
       switch (e.kind) {
@@ -255,7 +263,7 @@ export class WorldView {
     this.rovers.prune(seen);
   }
 
-  dispose(): void { this.prune(new Map()); }
+  dispose(): void { this.prune(new Map()); this.seated.dispose(); }
 
   /** Is something on strip f drawn? The street and the railway's viaduct always; a building's upper floor
    *  only when it's yours. */
@@ -550,11 +558,11 @@ export class WorldView {
     }
     // Sat in it, at the wheel or not, looking out of your own eyes: its cabin and glass from inside.
     const inside = !!own && own.vid === e.id && this.firstPerson;
-    // Someone at the wheel of a car near you at eye level, made out through its tinted glass.
-    const near = !inside && !wreck && !!(flags & VF.driven) && atEyeLevel() && !!own && own.vid !== e.id
-      && (rx - own.x) ** 2 + (ry - own.y) ** 2 < OCCUPANT_NEAR ** 2 && !spec.saddles?.length && spec.movement !== 'bike';
-    showOccupant(v, spec, near && !!v.cab.glass);
-    cabinGlass(v, inside, near);
+    // Whoever's in its seats (seated.ts), made out through its tinted glass, in every view.
+    const fromX = own?.x ?? (sr.x0 + sr.x1) / 2, fromY = own?.y ?? (sr.y0 + sr.y1) / 2;
+    const sitting = this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, (rx - fromX) ** 2 + (ry - fromY) ** 2, this.store!, this.tagsNow,
+      own?.pid ?? 0, own?.vid === e.id, this.firstPerson);
+    cabinGlass(v, inside, !inside && sitting);
     showCabin(v, spec, inside, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null, this.rain);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
