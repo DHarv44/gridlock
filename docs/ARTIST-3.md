@@ -465,3 +465,14 @@ Bounds are curb to curb, in the current build:
      now; keep an eye on it, and if a pass can trim unseen interior detail (LOD, shared parts),
      take it.
   Handing over: see "YOUR ORDER NOW" at the top of this page.
+- **2026-12-06, received: rural buildings** (8fd94b7d, #475): the generated prison, auction,
+  packing plant, Children's Home and salvage shack, with walk-ins and the old models behind
+  ?ruralModels. Reviewed, in order, no bugs. Next:
+  - **Skip the speedway buildings.** Worker E built the speedway's stands, pit road, pylon and
+    barriers itself in speedway slice 1 (feature/speedway, merging now). Once it's on staging, look
+    at those buildings and only polish them if they fall short of the style guide. Then go straight
+    on to item 2, the window tint.
+  - Delete docs/wip/feature-rural-buildings.md too (six wip files are now left on staging,
+    counting the five interiors ones).
+  - About 8 more "round" → "around" in the new comments (cityMeshes rural and prison parts: "glass
+    all round", "chain link round it"). Please write American English in new comments.
