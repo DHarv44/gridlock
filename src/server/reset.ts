@@ -7,8 +7,9 @@
 //   - the bought things they kept at those places, in their cars' trunks or set down in their rooms
 //     held in a safe deposit box, opened at any bank (items/stashes.ts). Found things go with the
 //     world;
-//   - their own cars, trucks and horses, the very ones (VIN, paint, wear, a horse's tack), kept in
-//     storage, to be called from the phone's Cars app or whistled for, free (systems/carDelivery.ts).
+//   - their own cars, trucks, trailers and horses, the very ones (VIN, paint, wear, a horse's tack),
+//     kept in storage, to be called from the phone's Cars app (systems/carDelivery.ts) or, a horse,
+//     whistled for (systems/horseboxes.ts storedHorse), free; no home needed.
 // Each is told what happened when they next join (room.ts join, profile `notes`).
 import { PROPERTIES, RULES, SERVICES, type SavedPlaced, VEHICLES } from '../shared/packs';
 import type { ZooSpec } from '../shared/packs/zooTypes';
@@ -131,19 +132,20 @@ export function settle(old: Partial<RoomSave>): Settled {
     (profiles[owner].notes ??= []).push(`The city changed: ${g.at.length} thing${g.at.length === 1 ? '' : 's'} you'd bought ${g.at.length === 1 ? 'is' : 'are'} in a safe deposit box at any bank.`);
   }
   const vehicles = storedCars(old);
-  // Told by kind: what's driven comes when called (systems/carDelivery.ts); a horse or a trailer is
-  // taken out at a home's garage (systems/economy.ts 'garage').
+  // Told by kind: what's driven or towed is brought when called for, a trailer too
+  // (systems/carDelivery.ts); a horse comes to the whistle (systems/horseboxes.ts storedHorse).
   const names = new Map<string, [string[], string[]]>();
   for (const r of vehicles) {
     const key = r.owner.slice('player:'.length), spec = VEHICLES.find((v) => v.id === r.model)!;
     const lists = names.get(key) ?? names.set(key, [[], []]).get(key)!;
-    lists[spec.movement === 'wheels' && !spec.trailer ? 0 : 1].push(spec.name);
+    lists[spec.comesWhenCalled ? 1 : 0].push(spec.name);
   }
   const yours = (list: string[]) => list.length === 1 ? `your ${list[0]} is` : `your ${list.slice(0, -1).join(', ')} and ${list.at(-1)} are`;
-  for (const [key, [driven, kept]] of names) {
+  for (const [key, [called, horses]] of names) {
     profile(key);
-    if (driven.length) (profiles[key].notes ??= []).push(`The city changed: ${yours(driven)} in storage, just as you left ${driven.length === 1 ? 'it' : 'them'}. Call for ${driven.length === 1 ? 'it' : 'them'} from the Cars app on your phone, free.`);
-    if (kept.length) (profiles[key].notes ??= []).push(`The city changed: ${yours(kept)} in storage, just as you left ${kept.length === 1 ? 'it' : 'them'}, to take out at your home's garage.`);
+    const one = (list: string[], a: string, many: string) => list.length === 1 ? a : many;
+    if (called.length) (profiles[key].notes ??= []).push(`The city changed: ${yours(called)} in storage, just as you left ${one(called, 'it', 'them')}. Call for ${one(called, 'it', 'them')} from the Cars app on your phone, free.`);
+    if (horses.length) (profiles[key].notes ??= []).push(`The city changed: ${yours(horses)} in the stables, just as you left ${one(horses, 'it', 'them')}. Whistle and ${one(horses, 'it comes', 'they come, one at a time,')} to you, or call for ${one(horses, 'it', 'each')} from the Cars app on your phone, free.`);
   }
   return { profiles, stashes, vehicles };
 }

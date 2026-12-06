@@ -5,6 +5,7 @@
 // still walks you while it's out. The server decides everything (missions/cell.ts).
 import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT, RULES, VEHICLES } from '../../shared/packs';
 import type { CarCover } from '../../shared/packs/characters';
+import { callable } from '../../shared/sim/kinds';
 import { CoverApp, type CoverSend } from './phoneCover';
 import { PHONE_BANK, type S2C, type YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
@@ -89,7 +90,9 @@ export class Phone {
   readonly orders = new OrdersApp((m) => this.send(m));
   /** The Bail app (hud/phoneBail.ts): pays from your bank. */
   private readonly bail = new BailApp(() => this.you?.bank ?? 0);
-  private cars(): number[] { return [...new Set(this.garage())].filter((i) => VEHICLES[i]?.movement === 'wheels' && !VEHICLES[i].trailer); }
+  /** What you own that can be brought to you (shared/sim/kinds.ts callable: rigs and wagons too),
+   *  and your horses, which come on their own (server systems/mounts.ts callHorse). */
+  private cars(): number[] { return [...new Set(this.garage())].filter((i) => VEHICLES[i] && (callable(VEHICLES[i]) || !!VEHICLES[i].comesWhenCalled)); }
   private keypad = new Keypad();
   /** The property app (hud/phoneSellow.ts); its `mark` is set by the game. */
   readonly sellow = new SellowApp((m) => this.send(m));
