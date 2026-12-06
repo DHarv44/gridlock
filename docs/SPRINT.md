@@ -20,8 +20,8 @@ backlog." So nobody parks or reorders a feature in flight. New asks wait in the 
 builder sends READY, the coordinator hands them the next item and updates this list. "Backlog" means
 docs/PLAN.md only.
 
-Branches: feature → staging (the integrator) → `testing` (the coordinator, on "TESTING OK") → main only
-when the user says.
+Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
+update, the user's call 2026-12-05) → main only when the user says (the coordinator pushes).
 
 ### Now (one each)
 
@@ -54,6 +54,7 @@ when the user says.
 16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
 17. Snowmen in yards in the snowy months, like the December lights (Artist)
 18. feature/snowballs: players make and throw snowballs (whoever frees first)
+19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models from Artist 2)
 
 ## Sprint 3 (started 2026-12-04)
 
