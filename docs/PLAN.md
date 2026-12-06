@@ -471,11 +471,22 @@ item reports before-and-after numbers measured the same way. The tester checks n
   brands. Races players start and join, with lap timing and NPC fields; ties in with the tuning garage and
   street races. Start after Worker A's feature/east-country lands; needs a plot agreed with them.
   (East country, #436, reserves a plot for it.)
-  - Done: slice 1, the site (#478), and slice 2, races (Worker E, 2026-12-06).
-  - **Next: slice 3, the pit tuning stop and race classes** (the user, 2026-12-06: on the roadmap, not
-    now). Stopping in front of the pit garages opens the tuning garage (parts only, no paint). Races get
-    classes (Stock, Sport, Open) from the tuned car's rating, so tuning decides which races you can
-    enter. The full plan is docs/SPEEDWAY.md "Slices" 3. Street races stay their own item.
+  - Done: slice 1, the site (#478), and slice 2, races (Worker E, 2026-12-06; feature/speedway c0488dbb,
+    merging).
+  - What's left on races (the user, 2026-12-06: to the backlog, not now):
+    - **Slice 3, the pit tuning stop and race classes.** Stopping in front of the pit garages opens the
+      tuning garage (parts only, no paint). Races get classes (Stock, Sport, Open) from the tuned car's
+      rating, so tuning decides which races you can enter. Until then any car can enter any race. The
+      full plan is docs/SPEEDWAY.md "Slices" 3. Its code was started and discarded; start from the plan.
+    - **The pit garages' interiors.** They are shells until slice 3 makes them the tuning stop.
+    - **The speedway's buildings, an art pass.** E generated the stands, the race office, the pylon and
+      the pit garages. Artist 3 was to polish them if they fall short of the style guide, and never got to
+      it. Unassigned art.
+    - **Street races** run on the same race engine (any closed line of gates), but they are their own
+      item ("Street races across the city"). How races are found and started, checkpoints and stakes
+      are open for the user to plan.
+    - Known limits that are calls, not bugs: a standing start, not a rolling one; only the best-laps board
+      is saved; snow stays off the track; NPC traffic doesn't drive onto the track outside races.
 - **Big asks on the sprint board** (the user, 2026-12-05/06). Each has its detail in docs/SPRINT.md;
   these lines only point there so the backlog lists them:
   - A jail timeskip, then a jailbreak (SPRINT queue 12). The prison itself is done (#458).
