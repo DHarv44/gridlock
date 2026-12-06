@@ -82,7 +82,7 @@ export const chargeLines = (charges: Record<string, number> | undefined): { labe
 /** A Jail Time sentence in game days: a day, a day more for each wanted star they were caught at,
  *  and one for every three felonies on their record (this bust's included); two weeks at most. */
 export const sentenceDays = (wanted: number, felonies: number): number =>
-  Math.min(MAX_SENTENCE,1 + Math.max(0, Math.floor(wanted)) + Math.floor(Math.max(0, felonies) / 3));
+  Math.min(MAX_SENTENCE, 1 + Math.max(0, Math.floor(wanted)) + Math.floor(Math.max(0, felonies) / 3));
 
 export const HARD_RULES: { key: keyof HardRules; label: string; about: string }[] = [
   { key: 'oneLife', label: 'One Life',

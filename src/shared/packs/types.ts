@@ -61,6 +61,10 @@ export interface VehicleSpec {
   reverse: number;      // max reverse speed m/s
   grip: number;         // lateral grip (1/s)
   turnIn?: number;      // oversteer when steering at speed, 0..0.5 (GTA2 turn_in); default 0.15
+  /** How it copes with snow on the road (sim/snow.ts): 1 an ordinary car (the default); more, better
+   *  (a 4x4, a heavy truck on duals, a tank's tracks); less, worse (a bike, wide tires on a
+   *  rear-drive sports car). */
+  traction?: number;
   turnRate: number;     // rad/s at full lock
   hp: number;
   seats: number;

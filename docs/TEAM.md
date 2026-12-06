@@ -16,7 +16,10 @@ dropped them. Workers do the work:
 3. The builder sends "READY TO MERGE: <branch> <sha>" straight to the integrator, with a one-line
    copy to the coordinator.
 4. The integrator merges, numbers the changelog, deletes the branch and reports the sha.
-5. CI green on staging is the gate. The integrator clears items for main as they go green, when it is happy with them (the user's call, 2026-12-05), and sends the coordinator "MAIN OK <sha>"; the coordinator pushes (the integrator's session can't push main).
+5. CI green on staging is the gate. Branches: staging → `testing` → main (the user's call, 2026-12-05).
+   The integrator clears green staging with "TESTING OK <sha>" and the coordinator pushes it to `testing`
+   (fast-forward). `main` (what Railway deploys) changes only when the user says so: then `testing` goes
+   to main as a release. Older notes below that say "to main" now mean "to testing".
 
 The tester, QA/QC and performance sessions stand by and take no part unless the user asks for
 them. The "Change sizes" and "The life of a feature" sections below are history.
@@ -31,7 +34,7 @@ them. The "Change sizes" and "The life of a feature" sections below are history.
 | **Tester** | Plays a finished feature as a studio tester: the happy path, then tries to break it; files bugs with repro steps and, if it has one, a possible fix | Writes code of any kind |
 | **QA/QC** | Reviews a feature for UX, UI, gameplay design, performance, art fit and code quality; reports each issue with where it is and, if it has one, a possible fix | Writes code of any kind, even a typo fix |
 | **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), diagnoses, sets budgets and guards them with cheap checks, builds dev-only perf tools, verifies fixes before and after, and reviews the performance side of other work. Findings go to the coordinator, who decides who fixes them and when | Fixes game code or art itself |
-| **Integrator** | The only one who merges into staging (and clears items for main as they go green on staging); numbers the changelog; cleans up branches. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
+| **Integrator** | The only one who merges into staging (and clears items for `testing` as they go green on staging); numbers the changelog; cleans up branches. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
 
 ## Change sizes
 

@@ -188,6 +188,8 @@ export class Game {
   private heading: { waypoint: number | null; job: number | null } = { waypoint: null, job: null };
   /** Whether this game is public, and whether you're its host (server gameDirectory.ts). */
   private privacy: { public: boolean; host: boolean } | null = null;
+  /** Cheats have been used in this game (server systems/cheats.ts: the Online page says so). */
+  private cheatsUsed = false;
   /** The game's server settings (shared/roomSettings.ts), as the room last said. */
   private settings: import('../../shared/roomSettings').RoomSettings | null = null;
   /** The pause, controls and place menus (hud/menuModal.ts), in the bar games' box: the game's
@@ -679,7 +681,7 @@ export class Game {
         openMenu({ menu: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, stats: () => this.profile.crimes ?? {}, leave: () => this.leave(),
           map: () => this.ui('map'),
           character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
-          privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }),
+          privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }), cheats: () => this.cheatsUsed,
           settings: () => this.settings, setSetting: (patch) => this.conn.send({ t: 'settings', settings: patch }) });
         break;
       case 'radio': case 'radioPrev': {
@@ -730,6 +732,7 @@ export class Game {
         this.calendarDay = m.cd ?? this.gameDay;
         syncMarket(this.map.city, this.statics, m.gd, m.gt);
         this.weather.set(m.wx);
+        if (m.sn) this.predict.snow.read(m.sn);
         // In the game, or back from the hospital: the camera comes down onto you.
         if (this.you?.pid !== m.you.pid) this.cam.arrive();
         this.you = m.you;
@@ -809,6 +812,7 @@ export class Game {
         break;
       case 'radio': this.radio.set(m.vid, m.station); break;
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
+      case 'cheats': this.cheatsUsed = true; this.pane.refresh(); break;
       case 'settings': {
         this.settings = m.settings; this.pane.refresh();
         // The host can take a view away: out of it into one still allowed.
@@ -1091,6 +1095,9 @@ export class Game {
     this.view.myAim = this.input.scoped;
     this.view.myFire = this.input.held('fire');
     this.view.sync(this.store, dt, own, this.tags(), lit, vr);
+    // Tire tracks in the snow, around you (render/snowTracks.ts).
+    const tracksAt = disp ?? { x: this.cam.x, y: this.cam.y };
+    this.view.snowTracks.draw(this.stage.renderer, tracksAt.x, tracksAt.y, dt, this.weather.sky.snow, this.weather.sky.storm);
     const me = this.you?.pid ?? 0;
     this.shotLag.due(this.store.renderTime, (e) => drawShot(e, this.fx, (pid) => this.muzzle(pid, me)));
     const sq = this.view.skids.squeal;

@@ -3,7 +3,8 @@
 // once; a game started private isn't; only the host can switch it, and everyone in it is told;
 // private drops it off the list and public puts it back; an empty game drops off; a game continued
 // (resume) comes back public, or private if the host's browser says it was; and one reopened by
-// someone joining with its code isn't listed.
+// someone joining with its code isn't listed. A cheat in it is told to everyone there and marks it
+// "Cheats used" on the list, still so when it's continued.
 // `npx tsx scripts/public-games.ts`
 export {};
 import { rmSync } from 'node:fs';
@@ -64,6 +65,12 @@ const listing = lobby.list().find((r) => r.code === code);
 check(!bo.got.some((m) => m.t === 'reject') && listing?.players === 2 && lastPrivacy(bo)?.public === true && lastPrivacy(bo)?.host === false,
   `Bo joins from the list (${listing?.players} playing, host ${listing?.host})`);
 
+// 2b. Bo uses a cheat at the console: everyone in the game is told, and the list marks the game.
+const cheatsShown = () => !!lobby.list().find((r) => r.code === code)?.cheats;
+check(!cheatsShown(), 'no cheats used yet: the list doesn\'t mark it');
+bo.say({ t: 'console', line: 'cheat money 500' });
+check(notices(ana).includes('Bo used a cheat: money 500.') && cheatsShown(), `Ana is told ("${notices(ana).at(-1)}") and the list marks it "Cheats used"`);
+
 // 3. Only the host can switch it: Bo can't.
 bo.say({ t: 'privacy', public: false });
 check(listed(code) && !notices(ana).some((n) => n.includes('private')), "Bo can't make it private");
@@ -87,6 +94,7 @@ check(!rooms.has(code), 'and the server lets it go');
 // 7. Ana continues it (Continue: resume): back, public and listed.
 const ana2 = enter('ana1', 'Ana', { room: code, resume: true, public: true });
 check(!ana2.got.some((m) => m.t === 'reject') && listed(code) && lastPrivacy(ana2)?.public === true, 'continued, the game comes back public and listed');
+check(cheatsShown() && ana2.got.some((m) => m.t === 'cheats'), 'still marked for cheats used, on the list and to Ana');
 // (An older page that sends nothing either way: public too.)
 closeDown(code, ana2);
 const ana3 = enter('ana1', 'Ana', { room: code, resume: true });

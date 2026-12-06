@@ -64,7 +64,7 @@ export class GameDirectory {
     for (const r of rooms) {
       const g = this.games.get(r.code);
       if (!g || r.size === 0 || (codes ? !codes.has(r.code) : !g.public)) continue;
-      out.push({ code: r.code, universe: r.universe, players: r.size, max: g.slots, names: r.names(), mode: g.mode, host: g.members[0]?.name ?? '', since: g.since, public: g.public, name: g.name });
+      out.push({ code: r.code, universe: r.universe, players: r.size, max: g.slots, names: r.names(), mode: g.mode, host: g.members[0]?.name ?? '', since: g.since, public: g.public, name: g.name, ...(r.cheated ? { cheats: true } : {}) });
     }
     return out.sort((a, b) => b.players - a.players || a.since - b.since);
   }
