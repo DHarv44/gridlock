@@ -38,8 +38,16 @@ Already passing: npc-commute (fixture fixed), the farm checks, smoke 60 and perf
    - Engine (546d4114): `manoeuvre()` treats "near" the goal as arrived when leaving a lot and the last hop is refused.
    - Fixture (906e3154): the taxi waits on the north arm, because the wrecker now approaches up the east arm.
    - heavy-tow, tow-yards and npc-tow also fail on origin/staging, independent of this branch. heavy-tow fails the same way here without the wrecker change. Report these to the coordinator; don't fix them here.
-2. **medics**: fix the ambulance that takes the oncoming lane and wedges at (1634,1222). Engine fix, in the emergency driving code. Reproduce with `K0=5 node node_modules/tsx/dist/cli.mjs scripts/medics.ts 6`; the traced copy is T:\Dev\dbg\medics.mts (`FINE=1`, `TRACE=1`).
-3. **Split `src/shared/world/lotgen.ts`** (431 lines) to about 300 lines or less. Keep the Rng call order, so Redrock stays 1748805505 and the Bayhaven layout is unchanged.
+2. **medics**: fixed in `driving.ts`, commit "Emergency and other driveTo drivers...". 8 of 8 spots pass. Three changes:
+   - `driveTo` keeps every vehicle in its own lane up to the junction. This used to apply only to tow trucks.
+   - `planDriveRoute` starts from an end of the street the vehicle is on, not the nearest node across a block.
+   - The siren overtake goes up the middle at 8 m/s when oncoming traffic is ahead.
+   The driving checks ran in the background (log: T:\Dev\dbg\drive-checks.log). Check that log.
+3. **Split `src/shared/world/lotgen.ts`** (431 lines): `src/shared/world/lotLayouts.ts` is written and not yet wired in. It holds `houseRows`, `compoundBlock`, `containerStacks` and `plainStalls`.
+   - In lotgen, replace `houses`/`house`, `compound`, `containers`, `stalls` and `splitRect` with calls to these, in the same order.
+   - Keep the Rng call order, so Redrock stays 1748805505 and the Bayhaven layout is unchanged. Check with `npx tsx scripts/citystats.ts`.
+3b. Artist 3's rural models landed on staging (b4e1656a): `ruralModel(id)` in `render/models.ts`, built by `art/rural.py`. Hook `farms[].buildings` and the trailer plots to them only if that's small; otherwise say it's for the coordinator's follow-up.
+- **FREEZE** from the user: after READY, stop and wait. Don't start queue 39. The speedway plot stays big (the user's call).
 4. Merge origin/staging and bump PROTOCOL_VERSION to 72 (staging is at 71, from Worker D's melee). Keep changelog `id: 0` on top.
 5. Check the diff stat:
    ```
