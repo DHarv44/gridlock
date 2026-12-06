@@ -176,9 +176,8 @@ export interface Vehicle {
   color: number;
   hp: number;
   burning: number;          // -1 not burning, else seconds on fire
-  /** Seconds of burnout the tires have taken (cooling off between), and seconds left of the rear
-   *  tires burning once they've blown (systems/burnout.ts). */
-  burnT?: number; tyreFire?: number;
+  /** Seconds of burnout the tires have taken, cooling off between (systems/burnout.ts). */
+  burnT?: number;
   /** Its mechanical parts besides the engine (its hp): shared/sim/parts.ts. Hits wear them
    *  (combat/parts.ts), a mechanic fixes them (systems/mechanic.ts). */
   parts: Parts;
@@ -243,6 +242,9 @@ export interface Vehicle {
   /** Damage taken on each side (front, rear, left, right), in hit points: what the model shows as
    *  dents, broken lamps and glass (combat/damage.ts damageLevels). */
   dents: number[];
+  /** What a tuning garage has done to it (shared/garage.ts): its parts, and the paint a player's own
+   *  car keeps; on its registration too. Absent: as it came. */
+  mods?: import('../../shared/packs/garageTypes').CarMods;
 }
 
 export interface Projectile {
@@ -394,6 +396,9 @@ export interface Player {
    *  they've a grooming kit (systems/tack.ts; saved with the character). */
   tackRoom?: import('../../shared/tack').Fitted[];
   groomKit?: boolean;
+  /** What the garage's done to their own cars, by model (pack vehicle id; two of a model share it):
+   *  saved with the character (systems/carMods.ts). */
+  mods?: Record<string, import('../../shared/packs/garageTypes').CarMods>;
   /** What they've done to the sidewalk robots (systems/roverTrouble.ts; saved with the character). */
   robots?: import('../../shared/packs/characters').RobotRecord;
   /** What they carry, guns and all: equip slots and grids (game/items/gear.ts, docs/INVENTORY.md).

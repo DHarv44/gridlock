@@ -6,9 +6,11 @@
 //     cash in a business's safe or a zoo's till, paid into the bank when they next join;
 //   - the bought things they kept at those places, in their cars' trunks or set down in their rooms
 //     held in a safe deposit box, opened at any bank (items/stashes.ts). Found things go with the
-//     world.
+//     world;
+//   - their own cars, trucks and horses, the very ones (VIN, paint, wear, a horse's tack), kept in
+//     storage, to be called from the phone's Cars app or whistled for, free (systems/carDelivery.ts).
 // Each is told what happened when they next join (room.ts join, profile `notes`).
-import { PROPERTIES, RULES, SERVICES, type SavedPlaced } from '../shared/packs';
+import { PROPERTIES, RULES, SERVICES, type SavedPlaced, VEHICLES } from '../shared/packs';
 import type { ZooSpec } from '../shared/packs/zooTypes';
 import { firmPrice, staffOf } from './game/firms';
 import { isBought, newGrid, placeIn, type Thing } from './game/items/gear';
@@ -16,6 +18,7 @@ import { loadGrid, loadThing, saveGrid } from './game/items/gearSave';
 import { depositKey, isDepositOf } from './game/items/stashes';
 import { trunkVin } from './game/items/trunks';
 import type { RoomSave, SavedProfile } from './persist';
+import type { Registration } from './game/vehicleRegistry';
 
 const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 const ZOOS = SERVICES.flatMap((s) => (s.zoo ? [s.zoo] : [])) as ZooSpec[];
@@ -27,7 +30,24 @@ const DEAREST_OWNED = Math.max(0, ...SERVICES.map((s) => s.owned?.price ?? 0));
 const animalPrice = (animal: string) => Math.max(0, ...ZOOS.flatMap((z) => z.species.filter((s) => s.animal === animal).map((s) => s.price)));
 const standPrice = (id: string | null) => Math.max(0, ...ZOOS.flatMap((z) => z.stands.filter((s) => s.id === id).map((s) => s.price)));
 
-export interface Settled { profiles: Record<string, SavedProfile>; stashes: [string, SavedPlaced[]][] }
+export interface Settled { profiles: Record<string, SavedProfile>; stashes: [string, SavedPlaced[]][]; vehicles: Registration[] }
+
+/** Players' own vehicles out of the old world, each the same one (its VIN, paint, wear and tack)
+ *  put away in storage, nowhere in the new city till it's called for. A wreck stays with the old
+ *  world (its insurance pays out: systems/insurance.ts); households' cars go with their census. */
+function storedCars(old: Partial<RoomSave>): Registration[] {
+  const mine = (old.vehicles ?? []).filter((r) => r?.owner?.startsWith('player:') && r.hp > 0 && VEHICLES.some((v) => v.id === r.model));
+  const kept = new Set(mine.flatMap((r) => [r.vin, ...(r.freight ? [r.freight.vin] : [])]));
+  return mine.map((r): Registration => ({
+    vin: r.vin, model: r.model, color: r.color, hp: r.hp, angle: 0, at: { x: 1, y: 1 }, parked: { x: 1, y: 1 },
+    owner: r.owner, taken: false, reported: false, disguised: false, stored: true,
+    ...(r.freight ? { freight: { ...r.freight, owner: r.owner, taken: false, reported: false, disguised: false } } : {}),
+    ...(r.trailerAngle !== undefined ? { trailerAngle: r.trailerAngle } : {}),
+    ...(r.parts ? { parts: [...r.parts] } : {}), ...(r.dents ? { dents: [...r.dents] } : {}),
+    ...(r.tack ? { tack: structuredClone(r.tack) } : {}),
+    ...(r.boxedIn && kept.has(r.boxedIn) ? { boxedIn: r.boxedIn } : {}),
+  }));
+}
 
 export function settle(old: Partial<RoomSave>): Settled {
   const profiles: Record<string, SavedProfile> = {};
@@ -110,5 +130,20 @@ export function settle(old: Partial<RoomSave>): Settled {
     profile(owner);
     (profiles[owner].notes ??= []).push(`The city changed: ${g.at.length} thing${g.at.length === 1 ? '' : 's'} you'd bought ${g.at.length === 1 ? 'is' : 'are'} in a safe deposit box at any bank.`);
   }
-  return { profiles, stashes };
+  const vehicles = storedCars(old);
+  // Told by kind: what's driven comes when called (systems/carDelivery.ts); a horse or a trailer is
+  // taken out at a home's garage (systems/economy.ts 'garage').
+  const names = new Map<string, [string[], string[]]>();
+  for (const r of vehicles) {
+    const key = r.owner.slice('player:'.length), spec = VEHICLES.find((v) => v.id === r.model)!;
+    const lists = names.get(key) ?? names.set(key, [[], []]).get(key)!;
+    lists[spec.movement === 'wheels' && !spec.trailer ? 0 : 1].push(spec.name);
+  }
+  const yours = (list: string[]) => list.length === 1 ? `your ${list[0]} is` : `your ${list.slice(0, -1).join(', ')} and ${list.at(-1)} are`;
+  for (const [key, [driven, kept]] of names) {
+    profile(key);
+    if (driven.length) (profiles[key].notes ??= []).push(`The city changed: ${yours(driven)} in storage, just as you left ${driven.length === 1 ? 'it' : 'them'}. Call for ${driven.length === 1 ? 'it' : 'them'} from the Cars app on your phone, free.`);
+    if (kept.length) (profiles[key].notes ??= []).push(`The city changed: ${yours(kept)} in storage, just as you left ${kept.length === 1 ? 'it' : 'them'}, to take out at your home's garage.`);
+  }
+  return { profiles, stashes, vehicles };
 }

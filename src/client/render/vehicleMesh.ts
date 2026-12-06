@@ -13,6 +13,7 @@ import { addCabinPart, bySide, type Cabin, type CabinTag, isCabinTag } from './c
 import { hubbed, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
 import { withSnow } from './seasonLook';
 import { addWorkPart, type WorkParts } from './workParts';
+import { lookOf } from '../../shared/garage';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -241,6 +242,24 @@ const bodyMat = withSnow(new THREE.MeshStandardMaterial({ vertexColors: true, me
  *  (Lambert, no environment reflection, which washed a gray elephant out white), so their colors
  *  show as authored. */
 const hideMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+/** Paint finishes from the garage (packs CarPart.paint), one material each, made when first seen:
+ *  a clear coat or a pearl's color shift takes the physical material, the rest the plain one. */
+const finishMats = new Map<string, THREE.Material>();
+function paintMat(look: number): THREE.Material {
+  const f = lookOf(look).finish;
+  const p = f?.paint;
+  if (!f || !p) return bodyMat;
+  let m = finishMats.get(f.id);
+  if (!m) {
+    const base = { vertexColors: true, metalness: p.metalness, roughness: p.roughness };
+    m = withSnow(p.clearcoat || p.pearl
+      ? new THREE.MeshPhysicalMaterial({ ...base, clearcoat: p.clearcoat ?? 0, clearcoatRoughness: 0.08,
+        iridescence: p.pearl ?? 0, iridescenceIOR: 1.5, iridescenceThicknessRange: [250, 650] })
+      : new THREE.MeshStandardMaterial(base), 0.15);
+    finishMats.set(f.id, m);
+  }
+  return m;
+}
 export const shinyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.08 });
 /** Lamp lenses: plain glass by day and on parked cars, glowing when the lights are on. */
 export const lampMats = {
@@ -276,6 +295,8 @@ export interface VehicleView {
   /** Pivot at the hitch; rotate it by (trailer angle - vehicle angle). */
   trailer: THREE.Group | null;
   key: string;
+  /** Its paint's material (the finish the garage gave it): what its dents are made from. */
+  paint: THREE.Material;
   /** The cab's body / glass / lamp meshes, and their dent materials once it's taken damage. */
   cab: { body: THREE.Mesh; shiny: THREE.Mesh | null; lamps: THREE.Mesh | null; glass: THREE.Mesh | null };
   dents: Dents | null;
@@ -302,7 +323,7 @@ function addWheels(view: VehicleView, geo: THREE.BufferGeometry | null | undefin
 export function showDamage(v: VehicleView, spec: VehicleSpec, seed: number, sides: number[]): void {
   if (!v.dents) {
     if (!sides.some((s) => s > 0)) return;
-    v.dents = makeDents(spec, seed, { body: bodyMat, shiny: shinyMat, lampOn: lampMats.on, lampOff: lampMats.off });
+    v.dents = makeDents(spec, seed, { body: v.paint, shiny: shinyMat, lampOn: lampMats.on, lampOff: lampMats.off });
     v.cab.body.material = v.dents.body;
     if (v.cab.shiny) v.cab.shiny.material = v.dents.shiny;
   }
@@ -332,11 +353,12 @@ const forkArm = new THREE.BoxGeometry(1, 0.19, 0.32);
 const forkCrossbar = new THREE.BoxGeometry(0.2, 0.16, 2.36);
 const forkTine = new THREE.BoxGeometry(0.68, 0.14, 0.18);
 
-export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): VehicleView {
+/** `look`: what the garage's done to it (shared/garage.ts lookCode): its paint finish. */
+export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, look = 0): VehicleView {
   const spec = VEHICLES[type];
   const b = build(type, colorIdx, wrecked);
   const root = new THREE.Group();
-  const skin = spec.material === 'flesh' ? hideMat : bodyMat;
+  const skin = spec.material === 'flesh' ? hideMat : paintMat(look);
   const body = new THREE.Mesh(b.body, skin);
   body.castShadow = true;
   body.receiveShadow = true;
@@ -346,8 +368,8 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
   // Glass looks the same as chrome from outside (render/cabinGlass.ts clears it from your own seat).
   const glass = b.glass ? new THREE.Mesh(b.glass, shinyMat) : null;
   if (glass) root.add(glass);
-  const view: VehicleView = { root, turret: null, rotors: [], tailRotors: [], sirens: [], lamps: [], legs: [], gait: null, trailer: null, key: `${type}:${colorIdx}:${wrecked}`,
-    cab: { body, shiny, lamps: null, glass }, dents: null };
+  const view: VehicleView = { root, turret: null, rotors: [], tailRotors: [], sirens: [], lamps: [], legs: [], gait: null, trailer: null, key: `${type}:${colorIdx}:${wrecked}:${look}`,
+    paint: skin, cab: { body, shiny, lamps: null, glass }, dents: null };
   if (spec.id === 'wrecker') {
     const arm = new THREE.Mesh(forkArm, forkMaterial);
     const cradle = new THREE.Group();
@@ -367,7 +389,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
     pivot.position.x = -hitchOffset(spec);
     const tb = new THREE.Group();
     tb.position.x = -spec.trailer.length / 2; // the trailer's front edge sits on the hitch
-    const tm = new THREE.Mesh(b.trailer.body, bodyMat);
+    const tm = new THREE.Mesh(b.trailer.body, skin);
     tm.castShadow = true; tm.receiveShadow = true;
     tb.add(tm);
     if (b.trailer.shiny) tb.add(new THREE.Mesh(b.trailer.shiny, shinyMat));

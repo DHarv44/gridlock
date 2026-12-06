@@ -23,6 +23,7 @@ import { PROPERTIES, SERVICES } from './places';
 import { RANCHES } from './ranches';
 import { GLUE_WORKS } from './glueWorks';
 import { BARE_RIDES, HORSE_GOODS, SADDLERY, TACK } from './tack';
+import { GARAGE } from './garage';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { FIRMS } from './firms';
 import { HARBOUR_FIRMS, HARBOUR_PEDS, HARBOUR_PROFESSIONS } from './harbourWork';
@@ -73,6 +74,7 @@ export const BAYHAVEN: Universe = {
   tack: TACK,
   horseGoods: HORSE_GOODS,
   bareRides: BARE_RIDES,
+  garage: GARAGE,
   interiorPlans: INTERIOR_PLANS,
   missions: MISSIONS,
   story: STORY,
@@ -115,6 +117,9 @@ export const BAYHAVEN: Universe = {
   // The island's map is the default (worldSpec.ts), plus the L: an elevated railway north-south
   // through town, two trains of three cars.
   world: {
+    // The island runs on east of the city, half as far again, into the country (zones.ts DISTRICTS:
+    // seeds past x = 1).
+    width: 3072,
     // People drawn life size, true to the cars, doors and furniture round them.
     pedScale: 1,
     householdParking: true,

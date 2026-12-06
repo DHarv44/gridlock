@@ -5,6 +5,7 @@ import { trainPositions, fellowPassengers } from './trains';
 import { r2 } from '../../../shared/math';
 import { GANGS, RULES, TACK } from '../../../shared/packs';
 import { tackCode } from '../../../shared/tack';
+import { lookCode, plain } from '../../../shared/garage';
 import { tackYou } from './tackStore';
 import { levelOf } from '../../../shared/levels';
 import { flies, isJet } from '../../../shared/sim/kinds';
@@ -105,7 +106,6 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.work && !v.wrecked) f |= VF.work;
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;
-  if (v.tyreFire) f |= VF.tyreFire;
   if (onRims(v.parts)) f |= VF.rims;
   if (v.doorsOpen) f |= VF.doors;
   if (!v.wrecked && (v.heat ?? 0) >= STEAM_FROM) f |= VF.steam;
@@ -172,9 +172,10 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     const dmg = damageLevels(v).reduce((acc, l, i) => acc | (l << (2 + i * 2)), overall);
     const driver = w.peds.get(v.seats[0]);
     const driverId = driver && !driver.player && driver.npcName ? driver.id : 0;
-    // Driver id precedes the optional wheel-lift fields in the vehicle row.
+    // Driver id and its look (shared/garage.ts lookCode: finish, decals...) precede the optional
+    // wheel-lift fields in the vehicle row.
     if (full || pl.sent.get(v.id)?.[12] !== driverId) names.push([v.id, driverId ? shownName(driver!.npcName!, driver!.resident) : '']);
-    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId,
+    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, lookCode(v.spec, v.mods),
       // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
       ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
     // Who's in its seats (systems/occupants.ts). Riders on saddles (bikes, open-top cars, horses) are
@@ -267,6 +268,8 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
     // Its parts (the driver's prediction drives on them; the mechanic's menu prices them).
     ...(v && !allFresh(v.parts) ? { vparts: packParts(v.parts) } : {}),
+    // What the garage's done to it (the garage's menu shows what it has).
+    ...(v && !plain(v.mods) ? { vmods: v.mods } : {}),
     ...(v?.heat ? { vheat: a2(v.heat) } : {}),
     // A blown mount reads 0 (no gallop, as the server will have it); otherwise never quite 0.
     ...youTack(w, pl, p, v),

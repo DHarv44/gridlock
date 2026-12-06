@@ -1,0 +1,155 @@
+# Artist 3: rural and east country (brief)
+
+You're Artist 3 on GRIDLOCK, a 6-player top-down crime sandbox (three.js client, Node server,
+TypeScript). You work on another computer from the rest of the team, so this page is your whole
+brief. Written by the coordinator on 2026-12-06. The user, the product owner, chose this lane for you.
+
+## Start here
+1. Clone github.com/DHarv44/gridlock, check out `staging`, and `npm ci`.
+2. Read, in order: docs/TEAM.md (how the team works), docs/ART.md (the art style guide: you follow
+   it to the letter), art/README.md (the Blender pipeline), then this page's list.
+3. You need Blender 5.2. Point scripts/tools.ts at it through `tools.local.json` (never commit that
+   file). Headless builds: `npm run blender -- -b --factory-startup -P art/build.py -- --set <set> --export`.
+   If the user has set up the workbench MCP on your computer, `blender_run` does the same live.
+4. Run the game with `npm run dev` and look at your models in it, muted.
+
+## Your lane
+The countryside east of the city: Worker A (`feature/east-country`) is building the land right now
+with colored placeholder boxes. Your models replace those boxes, then the prison, ranching and
+speedway buildings that follow. **Other artists own other lanes: don't touch vehicles, garage parts
+(Artist 2), holidays, snow or trees (the Artist).**
+
+### In priority order
+1. **Trailer homes**: `trailer_single` about 4.9 x 18 m and `trailer_double` about 8.2 x 18 m, about 3.8 m
+   high (exact rules under "From Worker A", which win over any size on this list). They replace the procedural box on a house lot; a trailer park is a grid of them on one lot.
+   A few looks: skirting, a small porch or deck, steps, window units, a satellite dish on some.
+2. **Barns** (about 14 x 24 m on a farm lot) and **silos / grain bins** (about 6 m across, 14 m tall).
+   Grounds pieces, like art/horse_barn.py (roof and loft as their own pieces for cutaways).
+3. **Junkyard**: junk piles (3-6 m) and crushed cars, props on the junkyard lot.
+4. **Farmhouses**: try the house kit and art/cabin.py first; a porch, a pitched roof.
+5. **Rural fences**: the ranch post-and-rail may do; a wire farm fence and a gate.
+6. **Corn**: a field of corn that reads as rows from above and as a wall of stalks at eye level,
+   cheap enough to cover whole fields (instanced, few materials; check the budgets). It changes
+   with the seasons: green, tall and gold, then cut stubble. A **scarecrow** for the middle of one
+   field: blocky like the game's people, a little unsettling. (It has a secret job in the game; the
+   builder handles that, you just make it.)
+7. **The state prison** (for Worker D's feature/prison; numbers are provisional until the plot is
+   final). Concrete tan and gray, green-gray steel, blocky and low-poly. Frame: meters from the
+   middle, +X front (toward the road), +Y along it. Walk-ins follow horse_barn: one model per
+   building, with `<model>_roof` and `<model>_loft` cut away inside.
+   1. prison_fence: one 4 m panel, chain link 4.5 m with razor coil on top, plus a post. A double
+      perimeter, runs 4 m apart. It collides as a wall.
+   2. prison_tower: 4 x 4 m, cab windows all around, floor at 7 m, about 10.5 m total, legs and a
+      ladder. A prop; four of them.
+   3. prison_gate: a gatehouse booth 4 x 5 m, plus prison_gate_leaf, an 8 m sliding fence-gate leaf,
+      separate so it slides. Two leaves 14 m apart along an 8 m drive.
+   4. prison_cellblock: walk-in, 16 (X) x 40 (Y) m, two tiers: a 4 m day-room aisle the full
+      length; cells both sides, 2.5 wide x 3.5 deep, ten a side per tier; the upper tier a 1.5 m
+      walkway with a railing and stairs at both ends (`_loft`, floor 3.2 m, eaves about 7 m); bar
+      fronts; prison_cell_door (a 1 m leaf) separate; 1.6 m doorways at both aisle ends.
+   5. prison_admin: walk-in 14 x 24 m, one floor: an intake desk by the front door, a visiting room
+      (long counter, glass partition, stools both sides), a guard post with a barred gate.
+      Doorways 1.2 m.
+   6. prison_mess: walk-in 14 x 20 m, a kitchen across one end behind a serving counter, an open
+      floor (Worker D places the tables). Doorways 1.6 m.
+   7. Yard: bleachers (6 x 2 m), a basketball hoop, a weight bench.
+   Reuse, don't remake: the parking lot, the glue works chain fence, park benches and tables, the
+   county jail bars, bunks, counters.
+8. **Livestock auction** (lot about 160 x 120 m: a sale barn with a ring and stands, pens, loading
+   chutes) and **packing plant** (about 220 x 150 m: an industrial plant with pens, loading docks).
+   These are for Worker B's ranching. Keep the packing plant matter-of-fact: nothing graphic.
+9. **The speedway** (plot about 900 x 600 m): grandstands, pit buildings, a control tower, walls
+   and catch fences, tire barriers, a scoring pylon. Worker A's plot sets the track shape; design
+   with whoever builds the speedway feature.
+
+Worker A sends exact footprints, model ids and the placement hook for 1-5 as it builds; they'll
+be added to this page under "From Worker A". Until then use these sizes and ask.
+
+## Rules that aren't optional
+- **Everything is built by script** (art/*.py on kit.py, parts.py, materials.py), never by hand.
+  Sizes come from the packs (art/specs/game.json), never eyeballed. No UVs, no textures: detail is
+  geometry and flat colors. Matte world.
+- **Budgets** (docs/ART.md section 5): a grounds building 6k triangles per piece, an instanced prop
+  600, three materials or fewer on anything instanced. The perf guard must pass:
+  `npx tsx scripts/perf-guard-draws.ts`.
+- **Top-down first**: it must read from 44 m up by silhouette and color.
+- **People stay blocky.** That's the user's choice.
+- **No downloaded models or textures.** Only well-established packages. Any download (even CC0)
+  needs the user's OK first; ask through the coordinator.
+- **Lettering**: American English, bold and short, no real brands.
+- **Your own glb set**: add a `rural` set to art/build.py (written to src/client/models/rural.glb,
+  loaded in render/models.ts) so you don't conflict with the other artists' glbs. Touch shared
+  files (build.py, models.ts, materials.py) as little as possible, and add new list entries at the
+  END of any list (inserting mid-list breaks saved games).
+- Files stay under about 300 lines: split builders by kind.
+- Test muted: the game plays on the user's speakers.
+
+## How to hand work over (you can't message the team)
+- One branch per batch, `art/<item>` cut from `origin/staging`. Before you hand over: merge the
+  latest `origin/staging`, rebuild and export, run `npm run typecheck` and the perf guard, and look
+  at it in the game.
+- Open a **pull request into `staging`** titled `READY TO MERGE: art/<item> <sha>`. In the body:
+  what's in it, triangle counts per model, a Blender review sheet and an in-game shot (top-down and
+  eye level), and anything a builder must wire up. Don't merge it yourself: the integrator merges it
+  and numbers the changelog.
+- **Questions**: open a GitHub issue titled `Artist 3: <question>`. The coordinator reads them and
+  answers there or adds the answer to this page.
+- Then start the next item. One item at a time.
+
+## Staying in sync with the other computer (required)
+The rest of the team works on another computer and lands work on `staging` many times a day.
+- **Never push to `staging`, `testing` or `main`.** Only your own `art/<item>` branches.
+- **Fetch first, every time**: `git fetch origin` before you start an item, before you build, and
+  before you open the pull request. Cut each new branch from the latest `origin/staging`.
+- **Merge `origin/staging` into your branch** at least at the start of each work session and right
+  before you open the pull request. If a binary glb conflicts, don't pick a side: rebuild and
+  re-export it from the merged scripts and specs.
+- **Small, frequent batches**: one item per pull request, so conflicts stay small. Push your branch
+  to origin as you go, so the team can see work in progress.
+- **After a merge**: the integrator deletes your branch on origin. Delete it locally too, and cut
+  the next one from fresh `origin/staging`.
+- If the integrator asks for changes on the pull request (a comment), fix them on the same branch,
+  merge `origin/staging` again and push. Don't open a new pull request.
+- Check this page on `origin/staging` at the start of every session: answers, new footprints and
+  priority changes land here.
+
+## From Worker A (2026-12-06)
+These hooks live on Worker A's branch `feature/east-country` until it merges into staging; `git fetch` and read the code there (`git show origin/feature/east-country:<path>`), but cut your own branches from staging. Build the models to these sizes now; the view that draws them in place of the boxes can be yours (following the zoo and ranch views) once A's branch is on staging, or A's. Say which in your pull request.
+
+Sizes are meters. "Along" means along the road or lane the piece faces; "deep" means back from it.
+Model convention: the same as the ranch models. A model stood at angle `a` has its +X along (cos a, sin a), out of its front, and its +Y along (sin a, -cos a). Every hook below gives `angle` as the way the front faces: toward the road, or toward the lane in front of it.
+Until a model is in, each piece is a solid colored box: an Obstacle of kind `'country'`, drawn by render/cityMeshes.ts. When a view draws the models, it skips those boxes (kind 'country') the way the zoo and ranch views skip theirs. The collision stays as the box.
+
+### Farms (world/farms.ts). Hook: `city.farms[].buildings[]` = { id, rect, h, angle }
+The pack (src/universes/bayhaven/country.ts, farmland zone `wild.farms.buildings`) lists them in this order. The farmhouse stands nearest the road; the others stand in a row behind it in the farmyard.
+| id | along x deep | height |
+|---|---|---|
+| farmhouse_country | 12 x 10 | 7 |
+| barn_country | 20 x 14 | 10 |
+| silo | 6 x 6 (round) | 16 |
+| grain_bin | 5 x 5 (round) | 8 |
+| machine_shed | 18 x 10 | 6 |
+Each footprint and height comes from the pack. If a model is a different size, change the pack entry to match it.
+The fields are `city.farms[].fields[]` = { rect, crop color, rowsX }. They are painted on the ground (render/farmPaint.ts). The corn fields (item 23) can take strips from these.
+Farm fences: none yet. A fence model (post-and-wire or board) would run along the field edges.
+
+### Trailer homes. Hook: `city.buildings` with kind 'house' on a lot whose zone id is 'trailers'
+These are ordinary house buildings in the trailer-park zone (Pine Acres, Shady Rest). The renderer's house branch is render/cityMeshes.ts (around line 138).
+- rect: 6.2 to 8.6 along the lane x 15 to 19 deep; height 3.6 to 4.2. Its front faces `lot.front` (the lane), the narrow end to the lane.
+- Suggested models: `trailer_single` about 4.9 wide x 18 long, and `trailer_double` about 8.2 x 18, each about 3.8 high with its roof. The view would pick single when the rect is under 7.4 wide, stand it centered in the rect, and stretch it to the rect's depth.
+
+### Junkyard (world/junkyard.ts). Hook: `city.grounds[]` with kind 'junkyard', its `junk[]` = { id, rect, h, angle }
+| id | footprint | height | notes |
+|---|---|---|---|
+| junk_shack | 9 along x 5 deep | 3.2 | the office; its window (the place) is on the yard side |
+| wreck_pile | 4.5 to 12 along the row x 4.8 deep | 1.4 | a row of wrecks one high, noses to the lane in front |
+| wreck_stack | 6 to 12 x 4.8 | 2.8 | the same, two high |
+- Suggested models: one `wreck` (a car body, about 4.6 x 1.9 x 1.4, its nose along +X) and a `crushed_car` (about 4.2 x 1.8 x 0.6). The view tiles them along each pile, about 2.4 m apart: wrecks for wreck_pile, wrecks on wrecks or crushed cubes for wreck_stack.
+- Fence: chain-link 2.4 high and 0.25 thick, with a gate gap 8 wide at the drive. Today it is Obstacles of kind 'fence' around the grounds rect, drawn as boxes. A `chain_fence` panel model, about 3 m long, would replace them.
+
+### Reserves (world/reserves.ts). Hook: the lot with `use === 'reserve'` and `lot.reserve` set (the index into RESERVES; the ids are in country.ts)
+Bounds are curb to curb, in the current build:
+- prison: x 2624 to 2973, y 99 to 450 (349 x 352)
+- livestock_auction: x 2367 to 2606, y 973 to 1097 (239 x 125)
+- packing_plant: x 2624 to 2864, y 973 to 1097 (240 x 125)
+- speedway: x 1985 to 2973, y 1317 to 1949 (988 x 632)

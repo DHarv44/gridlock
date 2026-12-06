@@ -5,6 +5,37 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 418, date: '2026-12-06', title: 'Reload and the radio on their own buttons', items: [
+    'Reloading in a car no longer changes the radio station. Drivers can reload too, now that they fire one-handed out of the window.',
+    'On the keyboard, the Custom layout\'s radio is now on the same keys as the Default layout\'s. If your saved Custom keys had the radio on the reload key, the radio moves and reload stays where it was. The tank turret\'s nudge keys move with it, to the Default layout\'s.',
+    'On a controller\'s Default layout, the radio is now on the D-pad in a vehicle, and descending in a helicopter has its own button, so neither shares the reload button anymore.',
+    'The controls list in Settings shows the new buttons.',
+  ] },
+  { id: 417, date: '2026-12-06', title: 'Smoother view switch', items: [
+    'The first time you switch from the top-down view down to the street, the camera no longer freezes for up to a second partway down. The game now gets the street view ready while it loads.',
+  ] },
+  { id: 416, date: '2026-12-06', title: 'Burnouts no longer blow cars up', items: [
+    'Hold a burnout long enough and the rear tires pop with a bang and a hiss. That\'s all now: they don\'t catch fire, and the car takes no damage, however beat up it already is.',
+    'The blowout sound plays only at the moment a tire pops.',
+    'Keep the burnout going after the pop and the bare rims grind and throw sparks on the spot.',
+  ] },
+  { id: 415, date: '2026-12-06', title: 'The tuning garage opens', items: [
+    'The body shops are now tuning garages. Drive in and pick from a list of what can be done to your car, starting with Paint.',
+    'Paint comes in finishes on top of the color: gloss, metallic, pearlescent (it shifts color as you go around it), satin, matte and chrome. Each one shows on the car before you buy it, and everyone sees it on the street.',
+    'A part you buy stays with that car for good. Switching back to one it already has costs nothing.',
+    'Your own cars keep their paint and finish when you save, and they come back that way in any game you join.',
+  ] },
+  { id: 414, date: '2026-12-06', title: 'A bigger Bayhaven', items: [
+    'The island now runs on east of the city, half as far again: new suburbs, Eastfield, Millbrook, Prospect Hill, Orchard Bend and Kestrel Ridge, and Wolf Creek park out past them. The country beyond is on its way.',
+    'The districts, the river, the L, the harbor and the airport are where they were, but the streets and buildings have all been laid out afresh, so the map is worth a new look.',
+    'Every game starts its city over with this update. The places you owned are refunded into your bank, and the things you kept there wait in a safe deposit box at any bank.',
+    'Your own cars come through just as you left them, the same paint and the same dents, waiting in storage: call for them from the Cars app on your phone, free.',
+  ] },
+  { id: 413, date: '2026-12-05', title: 'Trees in every season', items: [
+    'In full leaf, the trees\' branches no longer poke out through their leaves. The branch tips come back into view as the leaves drop in the fall, and winter\'s bare trees are just as they were.',
+    'Leaves now come and go in leafy clumps instead of square patches, and spring blossom shows in sprays across the crown.',
+    'In early spring, before the leaves are out, the bare twigs take on a haze of young green as the buds break.',
+  ] },
   { id: 412, date: '2026-12-05', title: 'Weather by the month', items: [
     'Bayhaven\'s weather now follows the month. The first snow mixes with the rain in November, and December brings more snow than rain.',
     'January and February bring snow and never rain, and they\'re when blizzards are likeliest. March is a mix of snow and rain, and April has showers but no snow.',

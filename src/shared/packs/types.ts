@@ -125,6 +125,10 @@ export interface VehicleSpec {
    *  smokes, burns and blows up), `wood` (dust, goes down), `flesh` (bleeds, falls and lies down). */
   material?: 'metal' | 'wood' | 'flesh';
   armored?: boolean;    // occupants immune to small arms
+  /** A garage can fit it with armor plating (packs/garageTypes.ts PartNeeds). */
+  armorable?: boolean;
+  /** A garage can fit it with a lift kit (trucks and SUVs). */
+  liftable?: boolean;
   openTop?: boolean;    // occupants can be shot
   crushes?: boolean;    // drives over cars
   weapons?: string[];   // vehicle weapon ids fired by the driver
@@ -733,6 +737,8 @@ export interface AmbienceSpec {
 }
 
 export interface DistrictSpec {
+  /** `x`, `y`: its seed, as fractions of the map's height (WorldSpec.size) on both axes; on a map
+   *  wider than it's high, x runs past 1 in the east. */
   name: string; zone: string; x: number; y: number; weight?: number;
   /** Gang that holds this district: its members hang out here and tag the walls. */
   gang?: string;
@@ -1060,8 +1066,12 @@ export type CrimeKind = 'gunfire' | 'assault' | 'assaultLaw' | 'murder' | 'murde
  * blocks) shaped by these settings. Defaults (shared/world/worldSpec.ts) are Bayhaven's island.
  */
 export interface WorldSpec {
-  /** Side of the square map, meters. */
+  /** The map's height (north-south), meters; its width too unless `width`. Map fractions (district
+   *  seeds, the river, the railway, ...) are fractions of this on both axes (world/worldSpec.ts). */
   size: number;
+  /** The map's width (east-west), meters, if wider than it's high: what's east of `size` is laid out
+   *  past fraction 1. */
+  width?: number;
   /** Width of the border outside the land: sea (boats, swimming) or cliffs (solid). */
   margin: number;
   edge: 'sea' | 'cliffs';
@@ -1371,6 +1381,8 @@ export interface Universe {
   /** How a horse rides with no saddle, or nothing on its head (packs/tackTypes.ts BareRides): absent,
    *  no different. */
   bareRides?: import('./tackTypes').BareRides;
+  /** The tuning garage's parts and menu (packs/garageTypes.ts): none, and the body shop only paints. */
+  garage?: import('./garageTypes').GarageCatalog;
   /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
   story?: import('../story/types').StoryMission[];
 }

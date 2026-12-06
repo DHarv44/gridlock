@@ -119,8 +119,8 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     else cycleWeapon(p, btn & BTN.next ? 1 : -1);
   }
   if (wish >= 0 && wish < p.weapons.length && wish !== p.wi) takeUp(p, wish);
-  // R reloads; the driver's R is the radio.
-  if (btn & BTN.reload && !(v && p.seat === 0)) reload(w, p);
+  // Reload, the driver too (a gun made for a car window, one-handed: shared/sim/firingArc.ts).
+  if (btn & BTN.reload) reload(w, p);
   if (v) {
     if (p.seat === 0) {
       v.ctl.throttle = throttle; v.ctl.steer = steer;

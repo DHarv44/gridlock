@@ -3,7 +3,7 @@ import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES, ZONES } from '../shared/p
 import { type C2S, type InputMsg, Mode, type NetReport, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
 import { AIM_PITCH } from '../shared/sim/aimRay';
-import { MAP_SIZE } from '../shared/world/cityTypes';
+import { MAP_H, onMap } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
 import { removeVehicle, unseatPed } from './game/factory';
@@ -166,7 +166,7 @@ export class Room {
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
     this.bails = loadRefunds(save?.bails);
-    w.registry.load(save?.vehicles ?? []);
+    w.registry.load(save?.vehicles ?? settled?.vehicles ?? []);
     // What places are worth: before the housing market, which asks it.
     w.estimates = this.estimates = new Sellestimate(w, save?.estimates);
     this.deals = new SellowDeals(w, () => this.market, save?.deals);
@@ -378,7 +378,7 @@ export class Room {
     const roomProf = this.profiles[key];
     const c = character;
     const prof: SavedProfile = c
-      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, crimes: c.crimes, deaths: c.deaths, xp: c.xp, skills: c.skills, respect: c.respect, met: c.met, gear: c.gear ?? roomProf?.gear, cover: c.cover, tack: c.tack ?? roomProf?.tack, groom: c.groom ?? roomProf?.groom, robots: c.robots ?? roomProf?.robots }
+      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, crimes: c.crimes, deaths: c.deaths, xp: c.xp, skills: c.skills, respect: c.respect, met: c.met, gear: c.gear ?? roomProf?.gear, cover: c.cover, tack: c.tack ?? roomProf?.tack, groom: c.groom ?? roomProf?.groom, robots: c.robots ?? roomProf?.robots, mods: c.mods ?? roomProf?.mods }
       : roomProf ?? { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 };
     const used = new Set([...w.players.values()].map((p) => p.color));
     const color = PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[0];
@@ -389,7 +389,7 @@ export class Room {
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
-      tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}),
+      tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}), ...(prof.mods ? { mods: { ...prof.mods } } : {}),
       ...(character ? { character: { id: character.id }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
       close: () => conn.close(),
     };
@@ -458,7 +458,8 @@ export class Room {
     const bought = this.housing?.homesOf(pl.ownerKey)[0];
     if (bought) return homeDoor(w, bought);
     const hospitals = w.city.services.filter((s) => s.verb === 'hospital');
-    const c = MAP_SIZE / 2;
+    // The middle of the city: of the map's square part (a wider map's east is country: worldSpec.ts).
+    const c = MAP_H / 2;
     hospitals.sort((a, b) => Math.hypot(a.x - c, a.y - c) - Math.hypot(b.x - c, b.y - c));
     return hospitals[0] ?? this.anyRoad(c);
   }
@@ -743,7 +744,7 @@ export class Room {
       case 'waypoint': {
         // Your map waypoint, shared with whoever rides with you (sent in the player list).
         const at = Array.isArray(msg.at) ? msg.at.map(Number) : null;
-        pl.waypoint = at && at.length === 2 && at.every((v) => Number.isFinite(v) && v >= 0 && v <= MAP_SIZE) ? [Math.round(at[0]), Math.round(at[1])] : null;
+        pl.waypoint = at && at.length === 2 && at.every(Number.isFinite) && onMap(at[0], at[1]) ? [Math.round(at[0]), Math.round(at[1])] : null;
         break;
       }
       case 'settings': {
@@ -818,7 +819,7 @@ export class Room {
   private storeProfile(pl: Player): void {
     const reset = this.profiles[pl.ownerKey]?.reset;
     this.profiles[pl.ownerKey] = { ...(reset ? { reset } : {}), name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover,
-      tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}) };
+      tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}), ...(pl.mods ? { mods: { ...pl.mods } } : {}) };
     this.sendSave(pl);
   }
 

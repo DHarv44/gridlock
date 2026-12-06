@@ -20,6 +20,7 @@ import parkGlb from '../models/park.glb?url';
 import animalsGlb from '../models/animals.glb?url';
 import swiftyGlb from '../models/swifty.glb?url';
 import worksGlb from '../models/works.glb?url';
+import garageGlb from '../models/garage.glb?url';
 
 /** One material's worth of a model: geometry in the model's own space (meters, x forward, y up). */
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
@@ -70,6 +71,11 @@ const robots = new Map<string, Model>();
 /** Sidewalk robots (art/swifty.py), named by the packs' ped `rover` looks: lid, eyes, status light
  *  and wheels as moving parts (render/roverView.ts). */
 export const robotModel = (id: string): Model | undefined => robots.get(id);
+const garage = new Map<string, Model>();
+/** The tuning garage's visible parts (art/garage_parts.py): tire chains and studs for a unit wheel,
+ *  the nitrous bottle, and each armorable and liftable car's own armor and lift kits
+ *  (render/garageLooks.ts fits them to a car). */
+export const garageModel = (id: string): Model | undefined => garage.get(id);
 
 /** Draco's decoder ships with three; Vite gives its two files hashed URLs, so look them up by name. */
 function draco(): DRACOLoader {
@@ -144,6 +150,7 @@ export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
     // The zoo's animals (art/animals.py) are vehicles too (packs: zooAnimals.ts): same map, own file.
     one(animalsGlb, vehicles),
     one(swiftyGlb, robots),
+    one(garageGlb, garage),
   ])).then(() => {});
   return { scenery, all };
 }

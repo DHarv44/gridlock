@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 67;
+export const PROTOCOL_VERSION = 68;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -46,6 +46,7 @@ export type InputMsg = [number, number, number, number, number, number, number, 
  *  slot to sell, at a service that fences goods (server game/items). */
 export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'repair' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor'  // floor: id is the floor to ride to, place the interior index
+  | 'mod'                                     // the tuning garage (server systems/carMods.ts): id a part (packs CAR_PARTS)
   | 'tack' | 'fit' | 'unfit' | 'goods'        // horse tack (server systems/tackStore.ts): "id:color", a tack room index, a slot, a goods id
   | 'lapdance'                                 // a private dance at a club's bar (place: the property)
   | 'item' | 'goods' | 'fence'
@@ -183,9 +184,10 @@ export const GURNEY_AHEAD = 1.15;
  *  He stands PEE_OFF m from the wall, facing it, so the stream knows where it lands. */
 export const PEE_OFF = 0.8;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
-/** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
+/** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut).
+ *  (16384 was the rear tires burning after a burnout; nothing sets it now.) */
 /** `work`: a work vehicle at work (VehicleSpec.works): blade down, spinners turning, beacons flashing. */
-export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536, doors: 131072, tack: 262144, reined: 524288, work: 1048576 } as const;
+export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, rims: 32768, steam: 65536, doors: 131072, tack: 262144, reined: 524288, work: 1048576 } as const;
 /** `tack`: a horse that's someone's own wears its saddle and bridle (the model's `tack` part), in a
  *  universe without tack of its own (packs TACK: then the vehicle row carries its tack code).
  *  `reined`: (YouState.ml only) your mount's in a halter, no faster than a canter. */
@@ -200,8 +202,8 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
 export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13 } as const;
-/** Blowout: [13, x, y, vehicle, cooked (1: a burnout's, which catches fire)]: a tire going with a
- *  bang and a rush of air (server combat/parts.ts blowout). */
+/** Blowout: [13, x, y, vehicle, cooked (1: a burnout's, a bigger cloud of smoke)]: a tire
+ *  going with a bang and a rush of air, the moment it pops and never otherwise (server combat/parts.ts blowout). */
 /** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy, edge]: a jump, climb,
  *  vault, hood slide or drop off something setting out (shared/sim/parkour.ts; server
  *  systems/parkour.ts; client game/moves.ts). [12, ped, 0]: it ended early (a knock). */
@@ -243,7 +245,9 @@ export interface YouState {
   fellowPassengers?: number; // other passengers on this transit service
   vhp: number;             // vehicle health fraction
   vparts?: number[];       // its parts (sim/parts.ts packParts); absent: all as new
-  vheat?: number;          // how hot its engine runs, 0..1 (hundredths); absent: cool
+  /** What the garage's done to it (shared/garage.ts), while you drive it: absent, as it came. */
+  vmods?: import('./packs/garageTypes').CarMods;
+  vheat?: number;         // how hot its engine runs, 0..1 (hundredths); absent: cool
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot) | VF.reined (a halter: no gallop)
   mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred

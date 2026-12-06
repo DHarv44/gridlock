@@ -63,6 +63,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .garage-actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 .garage-actions .primary { flex: none; font-size: 16px; padding: 12px; }
 .garage-price.short { color: #b0302a; }
+/* The tuning garage's lists (hud/paintGarage.ts): a heading or part a row, what it costs on the right. */
+.gm-list { display: flex; flex-direction: column; gap: 2px; overflow: hidden auto; min-height: 0; flex: 0 1 auto; scrollbar-width: thin; scrollbar-color: #3a3f47 transparent; }
+.gm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: transparent; border: 0; border-left: 3px solid transparent;
+  border-radius: 0; color: var(--ink); font-size: 15px; text-align: left; letter-spacing: 0.02em; cursor: pointer; }
+.gm-row.on { background: rgba(255, 255, 255, 0.08); border-left-color: var(--accent); }
+.gm-right { color: var(--cash); font-size: 14px; font-variant-numeric: tabular-nums; }
+.gm-row.owned .gm-right { color: var(--dim); }
+.gm-row.fitted .gm-right { color: var(--accent); }
+.gm-right.short { color: #b0302a; }
 /* Shop counters (gun shop, dealership): the paint shop's layout with picture cards (hud/showroom.ts). */
 /* Shops and tables take 75% of the window on a desktop; all of it on a small screen. */
 .garage .garage-box, .showroom .garage-box { width: 75vw; height: 75vh; }

@@ -4,7 +4,7 @@ import { openings } from '../../shared/world/driveway';
 import { Rng } from '../../shared/rng';
 import { ZONES } from '../../shared/packs';
 import type { CityMap } from '../../shared/world/city';
-import { LAND0, LAND1, MAP_SIZE, type Segment } from '../../shared/world/cityTypes';
+import { LAND0, LAND_X1, LAND_Y1, MAP_W, type Segment } from '../../shared/world/cityTypes';
 import { WORLD } from '../../shared/world/worldSpec';
 import { hasWild, paintRelief } from './groundRelief';
 import { boardwalk, paintLot, sidewalk } from './lotPaint';
@@ -58,9 +58,9 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
   if (city.edge === 'sea') {
     rect(X0, Y0, X1, Y1, WATER);
     // Shoreline: a lighter shallow band, then land.
-    rect(LAND0 - 3, LAND0 - 3, LAND1 + 3, LAND1 + 3, '#2c5866');
+    rect(LAND0 - 3, LAND0 - 3, LAND_X1 + 3, LAND_Y1 + 3, '#2c5866');
   }
-  rect(LAND0, LAND0, LAND1, LAND1, WORLD.ground);
+  rect(LAND0, LAND0, LAND_X1, LAND_Y1, WORLD.ground);
   // A hand-made map paints its own ground, water and roads at any angle (authoredPaint.ts); the
   // rest of this is the generated grid city's.
   if (city.authored) paintAuthored(ctx, map, inView, (cy * 4099 + cx) * 7907 + 11);
@@ -69,7 +69,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
   // Open country's ground from the lie of the land (groundRelief.ts); towns and roads go over it.
   if (hasWild()) { yield* paintRelief(ctx, map, X0, Y0, CHUNK); grain(ctx, map, cx, cy); yield; }
   const r = map.river;
-  if (r && inView(0, r.y0, MAP_SIZE, r.y1)) {
+  if (r && inView(0, r.y0, MAP_W, r.y1)) {
     // Embankment: concrete in a modern city, a muddy bank before.
     rect(X0, r.y0 - 1.5, X1, r.y1 + 1.5, WORLD.modern ? '#8c8a82' : '#6e5a40');
     rect(X0, r.y0, X1, r.y1, WATER);
@@ -96,7 +96,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
   for (const [lines, v] of [[city.xs, true], [city.ys, false]] as const) {
     for (const l of lines) {
       if (!l.rail) continue;
-      const r = v ? { x0: l.pos - l.width / 2, x1: l.pos + l.width / 2, y0: LAND0, y1: LAND1 } : { x0: LAND0, x1: LAND1, y0: l.pos - l.width / 2, y1: l.pos + l.width / 2 };
+      const r = v ? { x0: l.pos - l.width / 2, x1: l.pos + l.width / 2, y0: LAND0, y1: LAND_Y1 } : { x0: LAND0, x1: LAND_X1, y0: l.pos - l.width / 2, y1: l.pos + l.width / 2 };
       if (!inView(r.x0, r.y0, r.x1, r.y1)) continue;
       rect(r.x0, r.y0, r.x1, r.y1, WORLD.modern ? '#6f6c66' : '#6e5a40');
       ctx.fillStyle = 'rgba(0,0,0,0.07)';

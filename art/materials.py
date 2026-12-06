@@ -225,6 +225,18 @@ PALETTE = {
     "zs_lemon":    ((0.96, 0.84, 0.30), 0.10, 0.20, "fixed"),
     "zs_tile":     ((0.80, 0.84, 0.82), 0.10, 0.35, "fixed"),
     "zs_dark":     ((0.16, 0.17, 0.18), 0.30, 0.60, "fixed"),
+    # the tuning garage's parts (garage_parts.py): chain and studs, a lift shock's body, rod and
+    # coil, push bar tube and armor plate, nitrous bottles with their bands and braided line
+    "gp_chain":    ((0.56, 0.57, 0.58), 0.80, 0.45, "fixed"),
+    "gp_stud":     ((0.78, 0.79, 0.80), 0.80, 0.30, "fixed"),
+    "gp_shock":    ((0.14, 0.14, 0.15), 0.40, 0.50, "fixed"),
+    "gp_rod":      ((0.80, 0.81, 0.82), 0.90, 0.20, "fixed"),
+    "gp_spring":   ((0.85, 0.20, 0.10), 0.20, 0.40, "fixed"),
+    "gp_bar":      ((0.10, 0.10, 0.11), 0.40, 0.60, "fixed"),
+    "gp_armor":    ((0.30, 0.32, 0.30), 0.60, 0.55, "fixed"),
+    "gp_bottle":   ((0.74, 0.75, 0.77), 0.85, 0.30, "fixed"),
+    "gp_band":     ((0.95, 0.48, 0.10), 0.10, 0.40, "fixed"),
+    "gp_line":     ((0.35, 0.35, 0.37), 0.70, 0.50, "fixed"),
     # horse ranches (ranch_buildings.py, ranch_pieces.py)
     "rn_white":    ((0.92, 0.91, 0.87), 0.00, 0.70, "fixed"),
     "rn_rail":     ((0.50, 0.44, 0.36), 0.00, 0.95, "fixed"),

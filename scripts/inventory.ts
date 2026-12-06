@@ -316,6 +316,12 @@ try {
   assert(G.placeIn([shelf], { u: G.newU(), h: { w: smg, ammo: 30, clip: 0, bought: true } }) && G.placeIn([shelf], { u: G.newU(), i: itemIndex('sandwich'), n: 1 }));
   const home = old.census.households.findIndex((h: { gone?: boolean; owner?: string }) => !h.gone && !h.owner);
   old.census.households[home] = { ...old.census.households[home], owner, paid: 40000 };
+  // Their car, parked out in the old city in their own paint and a little knocked about; a wreck of
+  // theirs; and a household's car.
+  const sedan = VEHICLES.findIndex((v) => v.id === 'sedan');
+  const oldCar = (vin: string, who: string, hp: number, extra = {}) => ({ vin, model: 'sedan', color: 7, hp, angle: 1, at: { x: 900, y: 900 },
+    parked: { x: 900, y: 900 }, owner: who, taken: false, reported: false, disguised: false, slot: 'parking:3', lastDriver: 'player:' + owner, ...extra });
+  const CAR = '11111111-2222-3333-4444-555555555555', WRECK = '11111111-2222-3333-4444-666666666666', HOUSE = '11111111-2222-3333-4444-777777777777';
   Object.assign(old, {
     deals: { asks: [], offers: [{ id: 1, key: 'home:99', from: owner, amount: 25000, until: 2000 }], due: [['guest:payee', 1500]], next: 2 },
     owners: [...old.owners, [9001, owner, 12345, 'The Test Diner'], [9002, owner]],
@@ -323,7 +329,9 @@ try {
     owned: [...(old.owned ?? []), { place: 9003, owner, till: 300, wages: 0, takings: 0 }],
     stashes: [...(old.stashes ?? []), [`${owner}|p9001`, saveGrid(shelf)]],
     placed: [...(old.placed ?? []), [ITEMS[placeable].id, 0, 1, 1, 0, owner, 1, -1], [ITEMS[placeable].id, 0, 2, 2, 0, owner, 0, -1]],
-    profiles: { ...old.profiles, [owner]: { cash: 100, bank: 1000, garage: [], owned: [9001, 9002], felonies: {}, deaths: 0 } },
+    profiles: { ...old.profiles, [owner]: { cash: 100, bank: 1000, garage: [sedan, sedan], owned: [9001, 9002], felonies: {}, deaths: 0 } },
+    vehicles: [...(old.vehicles ?? []), oldCar(CAR, 'player:' + owner, 640, { parts: [3, 1], dents: [0.2, 0, 0.5, 0] }),
+      oldCar(WRECK, 'player:' + owner, 0), oldCar(HOUSE, 'house:1', 700)],
   });
   writeFileSync(roomFile, JSON.stringify({ ...old, version: SAVE_VERSION - 1 }));
   const bumped = new Room('ITEM', RULES.citySeed), postBump = profilesOf(bumped);
@@ -343,6 +351,18 @@ try {
   assert.equal(heir.bank, 1000 + 12345 + 500 + dearest + 40000 + ranch + 300 + 25000, 'their held offer, places, their safe, their home and their ranch (and its till) refunded into the bank');
   assert(JSON.stringify(inbox.get('r')).includes('The Test Diner was refunded $12,345, and its safe'), 'and they\'re told what was refunded');
   assert(!profilesOf(bumped)[owner]?.notes, 'once');
+  // Their car, the very one (its VIN, paint and wear), in storage to be called for, and told so; the
+  // wreck stays with the old world (insurance), the household's car with its household. The second
+  // sedan they'd bought (the wreck) is a fresh one in storage, as on any join (carDelivery.ts).
+  const { canDeliver } = await import('../src/server/game/systems/carDelivery');
+  const reg2 = bumped.world.registry;
+  const carKept = reg2.find(CAR);
+  assert(carKept && carKept.owner === 'player:' + owner && carKept.stored && carKept.color === 7 && carKept.hp === 640 &&
+    JSON.stringify([carKept.parts, carKept.dents]) === JSON.stringify([[3, 1], [0.2, 0, 0.5, 0]]) && !carKept.slot && canDeliver(bumped.world, carKept),
+    `their own car comes through the reset in storage, as it was (${JSON.stringify(carKept)})`);
+  assert(!reg2.find(WRECK) && !reg2.find(HOUSE), 'not their wreck, nor a household\'s car');
+  assert.equal([...reg2.owned('player:' + owner) ?? []].filter((r) => r.model === 'sedan').length, 2, 'one car a sedan they bought, no more');
+  assert(JSON.stringify(inbox.get('r')).includes(`your ${VEHICLES[sedan].name} is in storage, just as you left it`), 'and they\'re told where their car is');
   // The bought things they kept there and set down: in a safe deposit box at any bank; found ones gone.
   const box = bumped.items.stashes.save().find(([k]) => k.startsWith(`${owner}|deposit|`));
   const held = box ? box[1].map((p) => (p[3] as { g?: string; i?: string }).g ?? (p[3] as { i?: string }).i) : [];
