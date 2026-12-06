@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 489, date: '2026-12-06', title: 'Lighter rooftops and shop canopies', items: [
+    'Driving through town, distant roof equipment and shop awnings now use simpler shapes. Their small fittings and canvas stripes come into view as you approach.',
+  ] },
   { id: 488, date: '2026-12-06', title: 'A snowy menu city', items: [
     'In the snowy months the city behind the menus lies under fresh, clean snow, streets and all, with a light snow falling.',
   ] },

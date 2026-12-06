@@ -86,6 +86,7 @@ function* onStage(seed: number, city: City, map: CityMap, stage: Stage): Generat
   const meshes = new CityMeshes(scene, city, true);
   yield* sliced(meshes.steps());
   scene.onBeforeRender = (renderer, world, camera) => {
+    meshes.trim.update(camera);
     const shadow = stage.sun.shadow;
     const drawShadows = renderer.shadowMap.enabled && (renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate)
       && stage.sun.castShadow && (shadow.autoUpdate || shadow.needsUpdate);

@@ -4,6 +4,7 @@ import type { Rect } from '../../shared/math';
 import { Rng } from '../../shared/rng';
 import { type Building, DIR_VEC, type Lot } from '../../shared/world/cityTypes';
 import type { Batch } from './instancing';
+import type { BuildingTrim } from './buildingTrim';
 import { awnings, porch } from './canopies';
 import { shopSign } from './shopAwnings';
 import { doorHousing, doorMass, rooftops } from './rooftops';
@@ -43,7 +44,7 @@ export interface Housing { r: Rect; y: number; h: number }
 export interface Decorated { housings: Housing[]; awning: number }
 
 /** Adds the building's detail; returns its rooftop housings and the awning's side (Dir, or -1). */
-export function decorate(b: Building, lot: Lot | undefined, masses: Mass[], rng: Rng, out: DetailBatches, exit?: RoofDoor): Decorated {
+export function decorate(b: Building, lot: Lot | undefined, masses: Mass[], rng: Rng, out: DetailBatches, exit: RoofDoor | undefined, trim: BuildingTrim, owner: number): Decorated {
   const housings: Housing[] = [];
   if (b.kind === 'house') {
     house(b, masses[0], rng, out);
@@ -58,10 +59,11 @@ export function decorate(b: Building, lot: Lot | undefined, masses: Mass[], rng:
     return frontier(b, lot, masses, rng, out, housings);
   }
   // Parapets and everything on the roofs (render/rooftops.ts), the roof door's housing among them.
-  rooftops(b, masses, rng, out, housings, exit);
+  const levels = trim.forBuilding(b.rect, out, owner, b.lot);
+  rooftops(b, masses, rng, levels, housings, exit);
   downpipes(b, masses, out);
   if (lot && lot.front >= 0 && !b.sign && b.kind === 'block' && b.h < 26 && rng.chance(0.5) && !shopSign(lot)) {
-    awning(b, lot, rng, out);
+    awnings(b.rect, lot.front, rng, levels);
     return { housings, awning: lot.front };
   }
   return { housings, awning: lot && lot.front >= 0 && shopSign(lot) ? lot.front : -1 }; // a named shop's own (shopAwnings.ts)
@@ -143,8 +145,4 @@ function frontier(b: Building, lot: Lot | undefined, masses: Mass[], rng: Rng, o
   // The porch: a roof of boards out over the walk, on posts (render/canopies.ts).
   porch(r, front, rng, out);
   return { housings, awning: front };
-}
-
-function awning(b: Building, lot: Lot, rng: Rng, out: DetailBatches): void {
-  awnings(b.rect, lot.front, rng, out);
 }

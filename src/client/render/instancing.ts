@@ -59,25 +59,37 @@ export class Batch {
       return few.length === g.length || !few.length ? [g] : [few, g.filter((it) => !small(it))];
     });
     for (const group of groups) {
-      const mesh = new THREE.InstancedMesh(this.geo, this.mat, group.length);
-      group.forEach((it, i) => {
-        q.setFromAxisAngle(up, it.rot);
-        mesh.setMatrixAt(i, m.compose(p.set(it.x, it.y, it.z), q, s.set(it.sx, it.sy, it.sz)));
-        mesh.setColorAt(i, c.set(it.color));
-        if (it.owner >= 0) ownInstance(it.owner, mesh, i, m);
-      });
-      if (group.some(it => it.lot !== undefined)) markBuilding(mesh, group.map(it => it.lot));
-      mesh.castShadow = this.shadows.cast;
-      mesh.receiveShadow = this.shadows.receive;
-      mesh.computeBoundingSphere();
-      mesh.matrixAutoUpdate = false;
-      scene.add(mesh);
-      // (In world space only: a room's or a stall's group is placed and shown by its own owner.)
+      const mesh = this.emit(scene, group);
       if (small(group[0]) && scene instanceof THREE.Scene) smallDetail(mesh);
       meshes.push(mesh);
     }
     this.items = [];
     return meshes;
+  }
+
+  /** A level of detail already groups its parts spatially and controls their visibility. */
+  buildTile(parent: THREE.Group): void {
+    if (this.items.length) this.emit(parent, this.items);
+    this.items = [];
+  }
+
+  emptyCopy(): Batch { return new Batch(this.geo, this.mat, this.shadows); }
+
+  private emit(scene: THREE.Object3D, group: Inst[]): THREE.InstancedMesh {
+    const mesh = new THREE.InstancedMesh(this.geo, this.mat, group.length);
+    group.forEach((it, i) => {
+      q.setFromAxisAngle(up, it.rot);
+      mesh.setMatrixAt(i, m.compose(p.set(it.x, it.y, it.z), q, s.set(it.sx, it.sy, it.sz)));
+      mesh.setColorAt(i, c.set(it.color));
+      if (it.owner >= 0) ownInstance(it.owner, mesh, i, m);
+    });
+    if (group.some(it => it.lot !== undefined)) markBuilding(mesh, group.map(it => it.lot));
+    mesh.castShadow = this.shadows.cast;
+    mesh.receiveShadow = this.shadows.receive;
+    mesh.computeBoundingSphere();
+    mesh.matrixAutoUpdate = false;
+    scene.add(mesh);
+    return mesh;
   }
 }
 
