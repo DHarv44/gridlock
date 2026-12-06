@@ -30,6 +30,8 @@ import type { World } from './world';
 const CELL = 120;
 const PARKING_SWEEP_SECONDS = 3;
 const PARKING_SLICE_MS = 1.5;
+/** A pass of the station leg's search (stationTraffic); a nearby() is about 1 ms. */
+const STATION_SLICE_MS = 3;
 const WALK_TO_WORK = 160; // meters along the sidewalk route
 /** How far (m) the clerk going off has to be from the till before the next shift steps up to it. */
 const HANDOVER = 2.5;
@@ -623,8 +625,12 @@ export class ResidentPool {
 
   private nextStationTraffic = 0;
   private stationCursor = 0;
+  /** Where a search cut short by its slice carries on: the next destination from `stationCursor`. */
+  private stationDest = 1;
 
-  /** Stream the station leg of offscreen commutes as an observer approaches the L. */
+  /** Stream the station leg of offscreen commutes as an observer approaches the L. A search that
+   *  finds nobody asks about every other stop, so it's sliced (STATION_SLICE_MS a pass) and carries
+   *  on at the next population pass. */
   stationTraffic(): void {
     const w = this.w, rail = w.city.railway;
     if (!rail?.strip || !w.players.size || w.time < this.nextStationTraffic || w.peds.size >= RULES.pedCap) return;
@@ -632,6 +638,7 @@ export class ResidentPool {
     const busStops = feederRoute(w.city)?.stops ?? [];
     const approaching = approachingBusStops(w);
     const stops = [...rail.stations.map(s => s.exits[0]), ...busStops];
+    const until = aiNow() + STATION_SLICE_MS;
     for (let n = 0; n < stops.length; n++) {
       const si = (this.stationCursor + n) % stops.length;
       const entry = stops[si], busIndex = si - rail.stations.length;
@@ -640,7 +647,10 @@ export class ResidentPool {
       let waiting = 0;
       for (const p of w.peds.values()) if (!p.vehicle && (byBus ? p.busTrip?.from === busIndex : p.railTrip?.from === si)) waiting++;
       if (waiting >= 3) continue;
-      for (let j = 1; j < stops.length; j++) {
+      const from = n === 0 ? this.stationDest : 1;
+      this.stationDest = 1;
+      for (let j = from; j < stops.length; j++) {
+        if (aiNow() >= until) { this.stationCursor = si; this.stationDest = j; this.nextStationTraffic = w.time; return; }
         const di = (si + j) % stops.length;
         const dest = stops[di];
         if (!byBus && di >= rail.stations.length) continue;
@@ -650,12 +660,16 @@ export class ResidentPool {
           const home = this.census.households[r.household - 1].lot;
           const target = scheduledLot(this.census, r, w.gameMinutes);
           const origin = target === home ? r.job.lot : home;
+          // Coming from near this stop: the cheap test first. Most of the commuters passing fail it,
+          // and the household's parking and the doorway lookups cost far more (on the wide map a
+          // pass that found nobody spent up to 69 ms).
+          const rect = w.city.lots[origin].rect;
+          if (Math.hypot((rect.x0 + rect.x1) / 2 - entry.x, (rect.y0 + rect.y1) / 2 - entry.y) >= (byBus ? 140 : 240)) return false;
           if (this.parking?.available(r, origin, home) || r.pickupVin) return false;
-          const rect = w.city.lots[origin].rect, goal = this.footGoal(target).entrance;
+          const goal = this.footGoal(target).entrance;
           const toDest = Math.hypot(goal.x - dest.x, goal.y - dest.y);
           // The ride has to beat walking there from this stop (trains.ts planRailTrip).
-          return Math.hypot((rect.x0 + rect.x1) / 2 - entry.x, (rect.y0 + rect.y1) / 2 - entry.y) < (byBus ? 140 : 240) &&
-            toDest < (byBus ? 120 : 210) && toDest + 100 < Math.hypot(goal.x - entry.x, goal.y - entry.y);
+          return toDest < (byBus ? 120 : 210) && toDest + 100 < Math.hypot(goal.x - entry.x, goal.y - entry.y);
         }, true);
         if (!resident) continue;
         const exit = byBus ? entry : rail.stations[si].exits[resident.id % rail.stations[si].exits.length];

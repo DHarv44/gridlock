@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 435, date: '2026-12-06', title: 'Fewer hitches on the bigger map', items: [
+    'The game no longer stalls for a moment every few seconds near train stations and bus stops when the streets are quiet. Since the map grew, the search for commuters to bring onto the platforms could hold everything up.',
+  ] },
   { id: 434, date: '2026-12-06', title: 'Block, dodge and lock on', items: [
     'Hold aim with a melee weapon or your fists to raise your guard. A light blow from the front glances off, and the attacker is knocked back off it. A heavy swing smashes through your guard and staggers you, but hurts less than it would have.',
     'A guard only covers your front, and you move slower behind it.',
