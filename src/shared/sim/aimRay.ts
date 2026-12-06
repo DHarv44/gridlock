@@ -1,6 +1,7 @@
 // Shots that take the aim's pitch (free aim at eye level): the server's hit check (server combat/fire.ts)
 // and the crosshair (client game/freeAim.ts) follow the same ray, so a shot lands under the crosshair.
-// Heights are over the ground (or the floor you're on); a ray runs from (x0, y0, z0) by (dx, dy, dz).
+// Heights are true heights: over the ground plus the ground's own height there (StaticWorld.groundAt:
+// hills), so a ray is a straight line from (x0, y0, z0) by (dx, dy, dz) and so are the bodies it meets.
 import type { StaticWorld } from '../world/collision';
 import { WORLD } from '../world/worldSpec';
 
@@ -18,9 +19,15 @@ export function shotRay(yaw: number, pitch: number, range: number): { dx: number
 }
 
 /** Where along the ray (0..1) it first meets a wall, a building, anything solid, a roof from above
- *  or the ground; null when clear. A level ray is the plain raycast; a tipped one is tested a short
- *  piece at a time at its lowest height in that piece (what's lower than that, it passes over). */
+ *  or the ground; null when clear. `z0` is a true height (over the ground at its foot plus that
+ *  ground's own height: `groundAt`), so the ray's a straight line over hills as well. */
 export function wallHit(s: StaticWorld, x0: number, y0: number, z0: number, dx: number, dy: number, dz: number): number | null {
+  return s.terrain ? hillHit(s, x0, y0, z0, dx, dy, dz) : flatHit(s, x0, y0, z0, dx, dy, dz);
+}
+
+/** On level ground. A level ray is the plain raycast; a tipped one is tested a short piece at a
+ *  time at its lowest height in that piece (what's lower than that, it passes over). */
+function flatHit(s: StaticWorld, x0: number, y0: number, z0: number, dx: number, dy: number, dz: number): number | null {
   if (Math.abs(dz) < 0.02) return s.raycast(x0, y0, x0 + dx, y0 + dy, Math.max(0.05, z0))?.t ?? null;
   // Down into the ground.
   const ground = dz < 0 ? z0 / -dz : Infinity;
@@ -43,6 +50,36 @@ export function wallHit(s: StaticWorld, x0: number, y0: number, z0: number, dx: 
     }
   }
   return ground <= 1 ? ground : null;
+}
+
+/** Over hills: the line's height over the ground is found at every piece's end, and it stops where
+ *  it goes into the ground; each piece is tested for walls at the lower of its two ends. */
+function hillHit(s: StaticWorld, x0: number, y0: number, z0: number, dx: number, dy: number, dz: number): number | null {
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / PIECE));
+  const over = (t: number) => z0 + dz * t - s.groundAt(x0 + dx * t, y0 + dy * t);
+  const at = [over(0)];
+  if (at[0] < 0) return 0;
+  // Each piece's ends over the ground, till the line goes into it (`end`).
+  let end = 1;
+  for (let k = 1; k <= n; k++) {
+    const h = over(k / n), prev = at[k - 1];
+    if (h < 0) { end = (k - 1 + prev / (prev - h)) / n; at.push(0); break; }
+    at.push(h);
+  }
+  const m = at.length - 1;
+  // Nothing taller than its lowest point: no wall in the way (quickly); roofs under it still count.
+  const first = s.raycast(x0, y0, x0 + dx * end, y0 + dy * end, Math.max(0.05, Math.min(...at)));
+  const k0 = first ? Math.max(0, Math.floor(first.t * end * n) - 1) : m;
+  for (let k = 0; k < m; k++) {
+    const ta = k / n, tb = Math.min(end, (k + 1) / n), la = at[k], lb = at[k + 1];
+    if (k >= k0) {
+      const h = s.raycast(x0 + dx * ta, y0 + dy * ta, x0 + dx * tb, y0 + dy * tb, Math.max(0.05, Math.min(la, lb)));
+      if (h) return ta + h.t * (tb - ta);
+    }
+    const floor = s.floorAt(x0 + dx * tb, y0 + dy * tb);
+    if (floor > 0 && lb < floor) return la > lb ? ta + ((tb - ta) * Math.max(0, la - floor)) / (la - lb) : ta;
+  }
+  return end < 1 ? end : null;
 }
 
 /** Of the stretch `lo..hi` along the ray, the first point between heights `bottom` and `top`. */
