@@ -490,12 +490,18 @@ export class WorldView {
     const v = this.peds.get(pid);
     if (!v) return;
     if (heavy && times && v.swingPh && v.swingT !== undefined && v.swingT < v.swingPh.windUp) {
+      v.swingFrom = { u: v.swingU ?? 0, t: v.swingT };
       v.swingPh = { ...times, windUp: v.swingT + times.windUp };
+      v.swingHeavyOn = true;
       return;
     }
     v.swingT = 0;
+    v.swingU = 0;
+    v.swingFrom = undefined;
     v.swingPh = times ?? { windUp: 0, active: SWING_TIME, recovery: 0 };
     v.swingSide = side ?? -(v.swingSide ?? 1);
+    v.swingHeavyOn = heavy;
+    v.swingHeavy = heavy ? 1 : 0;
   }
 
   /** A blow landed on `pid` from (x, y): they flinch away from it, `strength` times a punch's, for

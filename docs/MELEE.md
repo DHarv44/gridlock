@@ -47,19 +47,44 @@ Fists alternate hands. Someone lying in front of fists gets stomped instead.
 - `FX.Hit`: [8, attacker, victim, weapon, finisher, reaction, heavy].
 
 Both go to everyone, keyed by id. Every client poses the swing on the server's timeline
-(`blowProgress`: the wind-up draws it back over the first 28% of the pose, the arc carries it
-through to 60%, then the follow-through). The whoosh plays as it comes through. On a hit, everyone
-in sight sees the hit pause and the flinch or stagger; the camera jolt and the slow beat are for the
-two involved.
+(`blowProgress`: the wind-up draws it back over the first 28% of the pose, `LOADED`, the arc
+carries it through to 60%, `THROUGH`, then the follow-through). The whoosh plays as it comes
+through. On a hit, everyone in sight sees the hit pause and the flinch or stagger; the camera jolt
+and the slow beat are for the two involved.
+
+## How it looks
+
+Keyframed per way of holding, with a light and a heavy shape each, mixed as a swing grows heavy
+(`grownProgress` carries a wind-up that grows heavy on from where it was, rather than jumping
+back). Keys are sampled along a smooth curve (`render/keyframes.ts`), so a swing keeps its speed
+through the arc.
+
+**Third person** (`render/meleePose.ts`): the weapon's path, then the weight under it.
+- **Wind-up:** drawn back onto the back foot, the hips and shoulders coiled away from the blow,
+  leaning back a little.
+- **Through:** the front foot steps in, the body sinks and leans into it, turning through over
+  feet that stay planted.
+- **After:** wrapped around in the follow-through, then settling back.
+
+Each way of holding swings differently:
+- **Bat or club:** both hands on it, flat through the front.
+- **One-handed weapon:** a light forehand across, or a heavy overhead chop with the off hand raised
+  beside it, the off hand out on guard and pulled back to the hip as it goes through.
+- **Short blade:** a thrust.
+- **Fists:** a jab, or a hook when heavy.
+
+**First person** (`render/fpSwing.ts`): the same shapes seen from the eye, the bat swept across the
+whole view from over the right shoulder to over the left. Your view turns a touch with your own
+swing as it comes through.
 
 ## Checks
 
-`scripts/melee.ts` (fist fights, stomps, combos) and `scripts/melee-swing.ts` (timing, reach, arc,
-walls, cleave, heavy, interrupts, the new weapons).
+`scripts/melee.ts` (fist fights, stomps, combos), `scripts/melee-swing.ts` (timing, reach, arc,
+walls, cleave, heavy, interrupts, the new weapons) and `scripts/melee-pose.ts` (the poses: rest at
+both ends, ahead at contact, across the view, heavy coils further).
 
 ## Still to come (SPRINT 37)
 
 - Block and dodge, and a soft lock on foot.
-- First- and third-person swing animations in their phases.
 - Recorded swing and impact sounds.
 - NPCs and police fighting properly with these weapons.

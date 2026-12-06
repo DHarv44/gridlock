@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 426, date: '2026-12-06', title: 'Swings you can feel', items: [
+    'Melee swings now use the whole body. The swinger draws back onto the back foot and twists away, then steps in and turns the hips and shoulders through the blow, leaning into it. The swing follows through and settles back.',
+    'Bats and clubs are swung with both hands. A pipe or crowbar cuts across in one hand, the other hand out on guard. A heavy swing raises it high, with the other hand up beside it, and chops it down.',
+    'A heavy swing looks heavy: a bigger wind-up, a longer step in and a deeper lean. Fists throw a quick jab, or a big hook when you hold the attack.',
+    'In first person, a bat swings across your whole view, from over your right shoulder to over your left, and your view turns a little with the swing.',
+  ] },
   { id: 425, date: '2026-12-06', title: 'Engines, suspension and nitrous', items: [
     'The tuning garage now does engines: Stage 1, 2 and 3, each pulling away quicker and going faster than the last.',
     'Suspension: sport springs and a lowered setup corner and hold a slide better, but a lowered car sits low and struggles in snow. Trucks and SUVs can take a lift kit instead, riding high on bigger wheels: better in snow and off the road, worse in the corners.',
