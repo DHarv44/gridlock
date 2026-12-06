@@ -10,7 +10,8 @@ import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 import { flies } from '../../../shared/sim/kinds';
-import { forwardSpeed, rollingYawRate, stepVehicle } from '../../../shared/sim/physics';
+import { gaitTurnRate } from '../../../shared/sim/mount';
+import { backingSteer, forwardSpeed, rollingYawRate, stepVehicle } from '../../../shared/sim/physics';
 import { snowCaution } from '../../../shared/sim/snow';
 import { LANE_W, type RoadNode, type Segment } from '../../../shared/world/cityTypes';
 import { groundOf } from '../../../shared/world/levels';
@@ -318,6 +319,21 @@ function laneClear(w: World, v: Vehicle): boolean {
   return ok && !w.statics.raycast(b.x, b.y, lx, ly, 1);
 }
 
+/** Traffic coming the other way in the left lane, further up than an overtake looks. It pulls over
+ *  to its own curb for a siren: the very side an overtake would take. */
+function oncomingAhead(w: World, v: Vehicle): boolean {
+  const b = v.body, c = Math.cos(b.angle), s = Math.sin(b.angle);
+  let seen = false;
+  w.vehiclesNear(b.x + c * 35, b.y + s * 35, 40, (o) => {
+    if (seen || o === v || !occupiesRoad(o)) return;
+    const rx = o.body.x - b.x, ry = o.body.y - b.y;
+    const f = rx * c + ry * s, l = -rx * s + ry * c;
+    if (l < -7 || l > -0.5 || f < 0 || f > 70) return;
+    if (Math.cos(o.body.angle - b.angle) < -0.5) seen = true;
+  });
+  return seen;
+}
+
 /** Is there a gap long enough to borrow the opposing lane and merge back in?
  * Work in road coordinates: a truck can be angled across the line during the pass. */
 export function opposingLaneClear(w: World, v: Vehicle, obstacle: Vehicle, ax: number, ay: number,
@@ -451,8 +467,13 @@ function unstick(w: World, v: Vehicle, d: DriveState, wanted: number, dt: number
     });
     if (!clear) { v.ctl.throttle = 0; v.ctl.handbrake = true; return true; }
     v.ctl.throttle = -0.8;
+    // A rig backs its trailer straight, steering for it (a trailer folds if left alone).
+    if (v.spec.trailer) {
+      const speed = Math.hypot(v.body.vx, v.body.vy);
+      v.ctl.steer = backingSteer(v.body, v.spec, v.trailer, v.spec.gaits ? gaitTurnRate(v.spec, speed) : rollingYawRate(v.spec, speed));
+    }
     // Hold the chosen lock through recovery; flipping it every tick cancels the turn.
-    if (d.reverseT + dt >= 1.3) v.ctl.steer = -v.ctl.steer || 0.6;
+    else if (d.reverseT + dt >= 1.3) v.ctl.steer = -v.ctl.steer || 0.6;
     v.ctl.handbrake = false;
     return true;
   }
@@ -978,6 +999,15 @@ function planDriveRoute(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     // routing can otherwise order a U-turn halfway down a clear street.
     if (Math.abs(along) > 0.8 && (from === ahead || Math.hypot(from.x - P.x, from.y - P.y) > Math.max(from.wv, from.wh) / 2 + 3) &&
         ahead.id !== opts.avoidNode) { origin = ahead; approachRoad = seg; }
+  } else if (w.map.onRoad(P.x, P.y)) {
+    // The nearest junction as the crow flies can be on the next street over, across a block: start
+    // from an end of the street we're on (the one ahead), never through the buildings.
+    const { seg } = w.map.nearestSegment(P.x, P.y);
+    if (from.id !== seg.a && from.id !== seg.b) {
+      const along = seg.axis === 'h' ? Math.cos(b.angle) : Math.sin(b.angle);
+      const ahead = w.city.nodes[along >= 0 ? seg.b : seg.a];
+      if (ahead.id !== opts.avoidNode) origin = ahead;
+    }
   }
   if (tow) w.traceStep?.(v.spec.id, 'Road obstruction costs');
   const delays = new Map<number, number>();
@@ -1379,9 +1409,11 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
       const toS = Math.hypot(sx - P.x, sy - P.y);
       if (Math.hypot(cur.x - P.x, cur.y - P.y) < 12 || toS <= Math.hypot(sx - cur.x, sy - cur.y) + 4) { gx = sx; gy = sy; }
     }
-    // Keep to the right-hand lane of the segment ahead.
+    // Keep to the right-hand lane of the segment ahead. Up to the junction, our own lane on the street
+    // we're on: aiming at the next street's lane from far back cuts across the center line toward a
+    // left turn, head-on into whoever's coming the other way.
     const seg = nxt ? segBetween(w, cur.id, nxt.id) : null;
-    const incoming = tow && w.map.nearestSegment(P.x, P.y).seg;
+    const incoming = w.map.nearestSegment(P.x, P.y).seg;
     if (incoming && (incoming.a === cur.id || incoming.b === cur.id) &&
         Math.hypot(cur.x - P.x, cur.y - P.y) > Math.max(cur.wv, cur.wh) / 2 + 2) {
       const lane = laneOf(w, incoming, incoming.b === cur.id ? 1 : -1, 0);
@@ -1417,10 +1449,13 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     return dist;
   }
   target = Math.min(target, clear.cap + 4);
-  // Lights and siren on: traffic pulls over to the right, so go by on the left when it's clear.
+  // Lights and siren on: traffic pulls over to the right, so go by on the left when it's clear. With
+  // traffic coming the other way (pulling over to its own right), up the middle and slower: the
+  // other lane's curb is where it goes, and a car there would box us in against it.
   if (v.siren && clear.cap < 10 && !turnAhead && laneClear(w, v)) {
-    gx += Math.sin(b.angle) * 3.6; gy -= Math.cos(b.angle) * 3.6;
-    target = Math.max(target, Math.min(fast, 13));
+    const oncoming = oncomingAhead(w, v), off = oncoming ? 1.8 : 3.6;
+    gx += Math.sin(b.angle) * off; gy -= Math.cos(b.angle) * off;
+    target = Math.max(target, Math.min(fast, oncoming ? 8 : 13));
   }
   if (unstick(w, v, d, Math.max(target, 3), dt)) return dist;
   steerTo(v, gx, gy, target);

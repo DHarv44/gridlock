@@ -7,8 +7,10 @@ import { emptyControls, newBody } from '../../shared/sim/physics';
 import { freshParts } from '../../shared/sim/parts';
 import { onRoof, ROOF_MIN } from '../../shared/sim/roofWalk';
 import { flies } from '../../shared/sim/kinds';
+import { cabSeats, seatCount } from '../../shared/sim/truckBed';
 import type { Ai, HeldWeapon, Ped, Vehicle } from './entities';
 import { giveGun } from './items/gearGuns';
+import { sitWith, standWith } from './combat/driverGun';
 import { loose } from './determinism';
 import type { World } from './world';
 
@@ -70,7 +72,7 @@ export function spawnVehicle(w: World, type: number, x: number, y: number, angle
     publicService: registration.publicService, vin: registration.vin ?? newVin(), id: w.id(), kind: 'veh', type, spec, body: newBody(x, y, angle), ctl: emptyControls(),
     color: color >= 0 ? color : pal[Math.floor(w.rng.next() * pal.length)],
     hp: spec.hp, burning: -1, wrecked: false, wreckT: 0,
-    seats: new Array(Math.max(1, spec.seats)).fill(0),
+    seats: new Array(seatCount(spec)).fill(0),
     siren: false, turret: angle, fireCd: 0, vw: 0, owner: 0, persistent: false, sinkT: 0, idleT: 0, spot: -1,
     stolenBy: 0, horn: false, trailer: angle, dents: [0, 0, 0, 0], parts: freshParts(),
     stamina: spec.stamina?.gallop ?? 0, blown: false, calledBy: 0, rearT: 0, boltT: 0, boltX: 0, boltY: 0,
@@ -93,6 +95,7 @@ export function seatPed(w: World, p: Ped, v: Vehicle, seat: number): void {
   }
   p.vehicle = v.id;
   p.seat = seat;
+  sitWith(p, v.spec, seat); // (at the wheel, a one-handed weapon only)
   p.body.x = v.body.x; p.body.y = v.body.y;
   p.body.vx = 0; p.body.vy = 0;
 }
@@ -111,6 +114,8 @@ export function unseatPed(w: World, p: Ped, place = true): void {
   }
   p.vehicle = 0;
   p.seat = -1;
+  p.armAcross = undefined;
+  standWith(p);
 }
 
 /** Out on `side` (-1 left), level with `at` (m forward of the middle: where they sat, on a saddle),
@@ -155,8 +160,11 @@ export function shoreBeside(w: World, v: Vehicle): { x: number; y: number } | nu
   return null;
 }
 
-export function freeSeat(v: Vehicle, from = 0): number {
-  for (let i = from; i < v.seats.length; i++) if (!v.seats[i]) return i;
+/** The first empty seat in the cab from `from` (-1: none); `bed`, in an open load bed's instead
+ *  (shared/sim/truckBed.ts: only players ride there). */
+export function freeSeat(v: Vehicle, from = 0, bed = false): number {
+  const cab = cabSeats(v.spec);
+  for (let i = bed ? Math.max(from, cab) : from, end = bed ? v.seats.length : Math.min(cab, v.seats.length); i < end; i++) if (!v.seats[i]) return i;
   return -1;
 }
 

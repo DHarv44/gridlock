@@ -97,9 +97,10 @@ export function tackCounter(w: World, pl: Player, p: Ped, place: Place, kind: st
   return 'Unknown purchase.';
 }
 
-/** For the snapshot's YouState: your mount's gallop pace and whether a halter holds it to a canter
- *  (prediction), and the tack on the horse you've got with you (the store's menu), -1 for none. */
-export function tackYou(w: World, pl: Player, p: Ped | undefined): { mp?: number; hk?: number; reined?: boolean } {
+/** For the snapshot's YouState: your mount's gallop pace, how sharply it turns, and whether a halter
+ *  (or the mane) holds it to a canter (prediction), and the tack on the horse you've got with you
+ *  (the store's menu), -1 for none. */
+export function tackYou(w: World, pl: Player, p: Ped | undefined): { mp?: number; ms?: number; hk?: number; reined?: boolean } {
   if (!TACK.length || !p) return {};
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   const ridden = v && p.seat === 0 && tacked(v) ? v : undefined;
@@ -110,7 +111,8 @@ export function tackYou(w: World, pl: Player, p: Ped | undefined): { mp?: number
     if (!horse && mine && tacked(mine) && !mine.seats[0] && Math.hypot(mine.body.x - p.body.x, mine.body.y - p.body.y) < BROUGHT) horse = mine;
   }
   const r = ridden ? howItRides(ridden.tack) : undefined;
-  return { hk: horse ? tackCode(horse.tack) : -1, ...(r && r.speed !== 1 ? { mp: r.speed } : {}), ...(r && r.reins !== 'gallop' ? { reined: true } : {}) };
+  return { hk: horse ? tackCode(horse.tack) : -1, ...(r && r.speed !== 1 ? { mp: r.speed } : {}), ...(r && r.steer !== 1 ? { ms: r.steer } : {}),
+    ...(r && r.reins !== 'gallop' ? { reined: true } : {}) };
 }
 
 /** A horse sold at a ranch comes with what's meant to come with it (a plain bridle). */

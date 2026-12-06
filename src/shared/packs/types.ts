@@ -31,6 +31,8 @@ export interface CrimeSpec {
   felony?: string;
   /** Seconds before the same felony is recorded again for one player. */
   cooldown?: number;
+  /** Bail a count of it adds (RULES.bail; default its heat times `perHeat`). */
+  bail?: number;
 }
 
 /** Fractions of the body width lost toward the ends and the top. */
@@ -70,9 +72,10 @@ export interface VehicleSpec {
   colors: number[] | 'civil' | 'bright' | 'dull';
   roles: string[];      // spawn roles: traffic, parked, police, ambulance, fire, military, ...
   siren?: boolean;
-  /** A works truck's light bar (its `siren` parts) flashes this color while it's at work, with no
-   *  siren to go with it (a plow's amber beacon). */
-  beacon?: string;
+  /** A work vehicle (a snow plow, a street sweeper): the horn button switches its work on and off
+   *  (VF.work): its blade down, its spinners turning, its amber beacons flashing (client
+   *  render/workParts.ts). Traffic doesn't pull over for it, as it does for a siren. */
+  works?: boolean;
   /** Sound voices (src/client/audio/sound.ts): the horn it honks and the engine heard while you
    *  drive it. Without them it has no horn / no engine sound. */
   horn?: string;
@@ -122,6 +125,10 @@ export interface VehicleSpec {
    *  smokes, burns and blows up), `wood` (dust, goes down), `flesh` (bleeds, falls and lies down). */
   material?: 'metal' | 'wood' | 'flesh';
   armored?: boolean;    // occupants immune to small arms
+  /** A garage can fit it with armor plating (packs/garageTypes.ts PartNeeds). */
+  armorable?: boolean;
+  /** A garage can fit it with a lift kit (trucks and SUVs). */
+  liftable?: boolean;
   openTop?: boolean;    // occupants can be shot
   crushes?: boolean;    // drives over cars
   weapons?: string[];   // vehicle weapon ids fired by the driver
@@ -133,6 +140,10 @@ export interface VehicleSpec {
    *  ground) and how far they lean forward (radians; negative leans back into a seat). Riders are
    *  drawn; occupants of other vehicles aren't. */
   saddles?: { x: number; y?: number; z: number; lean: number }[];
+  /** Places to sit in an open load bed (a pickup's), seats after the cab's `seats`: players ride
+   *  there once the cab's full, seen by everyone and in the open (shared/sim/truckBed.ts). Where the
+   *  hips go (meters, as `saddles`) and which way they face (rad from ahead, + to the right). */
+  bed?: { x: number; y: number; z: number; facing: number }[];
   /** The driver's eyes, looking out in first person (meters, as `saddles`: x forward, y to the
    *  right, z off the ground). Without it the client works it out from the size (game/carEye.ts). */
   eye?: { x: number; y: number; z: number };
@@ -154,11 +165,17 @@ export interface VehicleSpec {
   /** Truck-style turning: tightest circle at a crawl (m) and most cornering force (m/s²). */
   minTurnRadius?: number;
   maxLateral?: number;
-  /** Articulated trailer; `hitch` is meters behind the vehicle's center (the fifth wheel or ball).
-   *  `fold`: the most it can swing off the tractor's line (rad, default 1.45), where it jack-knifes;
-   *  `straighten`: how hard it settles back in line reversing (default 2; under 1 a careless
-   *  reverse folds it up). `stalls`: horses it carries (engine systems/horseboxes.ts). */
-  trailer?: { length: number; width: number; height: number; model: Part[]; hitch?: number; fold?: number; straighten?: number; stalls?: number };
+  /** Articulated trailer (engine shared/sim/trailer.ts); its box runs back from the hitch. `hitch`:
+   *  meters behind the vehicle's center (the fifth wheel or ball); `axle`: meters from the hitch
+   *  back to the trailer's axle, the middle of a tandem (default 0.8 of its length), what it swings
+   *  on; `fold`: the most it can swing off the tractor's line (rad, default 1.45), where it
+   *  jack-knifes. Its weight (engine shared/sim/trailerBody.ts; the tractor's is the vehicle's
+   *  `mass`): `mass`, kg as it usually runs loaded (default half the tractor's); `brakes`, what its
+   *  own brakes do on dry pavement (m/s², default 4.5: past its tires' grip they lock); `sway`, how
+   *  readily its tires give at speed (default 1, 0 none). `stalls`: horses it carries (engine
+   *  systems/horseboxes.ts). */
+  trailer?: { length: number; width: number; height: number; model: Part[]; hitch?: number; axle?: number; fold?: number;
+    mass?: number; brakes?: number; sway?: number; stalls?: number };
 }
 
 export type WeaponKind = 'melee' | 'hitscan' | 'projectile' | 'thrown' | 'flame';
@@ -236,6 +253,28 @@ export interface StreetPropSpec {
   head?: SignalHeadSpec;
 }
 
+/** Garden hedges round a modern town's yards (world/hedges.ts): too dense to walk through freely, too
+ *  soft to stop a car dead. */
+export interface HedgeSpec {
+  /** On foot in a standing hedge: this share of your pace (a flattened one lets you by quicker). */
+  footPace: number;
+  /** A vehicle in a standing hedge loses speed at this rate (per s), more at speed: × (1 + speed /
+   *  `dragSpeed`). */
+  drag: number; dragSpeed: number;
+  /** At or above this speed (m/s) a vehicle breaks straight through, flattening what it hits, and
+   *  keeps `keep` of its speed. */
+  breakSpeed: number; keep: number;
+  /** A vehicle `refMass` heavy (kg) is slowed as given; a lighter one more (bikes), a heavier one
+   *  less: × refMass / mass, held between `heavy` and `light`. */
+  refMass: number; light: number; heavy: number;
+  /** Pushing through slowly flattens it by this share per meter driven in it. */
+  wearPerMeter: number;
+  /** Damage a car takes breaking through a meter-and-a-quarter hedge (more for a taller one). */
+  carDamage: number;
+  /** Game days a flattened hedge takes to grow back in full. */
+  regrowDays: number;
+}
+
 /** What a traffic light's heads look like: housing, backplate and its reflective border colors,
  *  the lens size (m), each lens lit and dark (red, amber, green), the side head's height (m). */
 export interface SignalHeadSpec {
@@ -289,6 +328,8 @@ export interface WeaponSpec {
   /** Melee: someone already down in front of you gets stomped on instead (this much damage), and
    *  stays down a moment longer (fists). */
   stomp?: number;
+  /** Melee: how the blow's swung (shared/meleeSwing.ts; left out, worked out from `hold` and `size`). */
+  swing?: MeleeSwing;
   hold: 'fist' | 'one' | 'two' | 'heavy' | 'throw';
   /** Where the other hand holds it, meters along the model from the grip (+ toward the muzzle);
    *  left out, it's worked out from the hold and the model's length. */
@@ -309,6 +350,13 @@ export interface WeaponSpec {
   /** The slots it takes parts in, and what fits each (packs/partTypes.ts). */
   parts?: Partial<Record<PartSlot, GunSlot>>;
 }
+
+/** A melee weapon's swing (seconds, radians, meters). It winds up, sweeps from `arc[0]` to `arc[1]`
+ *  (relative to the aim, + to the left) through the active part, then recovers. `reach`: from the
+ *  body's middle to the weapon's tip at full stretch. `heft` (0..1): how heavy it is, which says how
+ *  hard a blow rocks who it lands on (a flinch, a stagger, a knockdown). `cleave`: it carries on
+ *  through someone into whoever's next in the arc (a bat, a pipe; not a fist or a blade's tip). */
+export interface MeleeSwing { windUp: number; active: number; recovery: number; arc: [number, number]; reach: number; heft: number; cleave?: boolean }
 
 export type { GunSlot, PartMods, PartSlot, PartSpec } from './partTypes';
 
@@ -400,10 +448,17 @@ export interface PedArchetype {
   loadout: LoadoutEntry[];
   cash: [number, number];
   /** `outfit`: how much the clothes cover. Default: sleeves and pants; 'bare': a bikini top and
-   *  briefs (`top` and `bottom`), bare arms, midriff and legs, heels in the top's color. */
-  look: { skin: string[]; top: string[]; bottom: string[]; hat?: string[]; hatChance?: number; build?: number; outfit?: 'bare';
+   *  briefs (`top` and `bottom`), bare arms, midriff and legs, heels in the top's color; 'summer':
+   *  short sleeves and shorts (bare forearms and shins). `size`: the whole figure against a grown-up
+   *  (a child about half); `head`: the head (with its hair and hat) against a grown-up's, so a small
+   *  figure keeps a child's big head. `hair`: their hair colors (unset: anyone's, grays included). */
+  look: { skin: string[]; top: string[]; bottom: string[]; hat?: string[]; hatChance?: number; build?: number; outfit?: 'bare' | 'summer';
+    size?: number; head?: number; hair?: string[];
     /** Some carry a bag on their back: worn items' ids (ItemSpec.container), and how many of them do. */
     pack?: string[]; packChance?: number };
+  /** A child (docs/SPRINT.md item 24): drawn with children's hair, and never shown down, hurt or
+   *  dead: kids can never be hurt or targeted. */
+  child?: boolean;
   /** Always this (a stripper: female): their name, the resident who works the post, their hair.
    *  Unset: either. */
   gender?: 'male' | 'female';
@@ -525,8 +580,13 @@ export interface ZoneSpec {
   ground: string;               // lot ground color
   sidewalk: string;
   /** Lot widths (m), the building's setback and height, coverage; `width`: a house's own frontage
-   *  (m), when it stands on a plot wider than itself (layout 'houses'; default: the plot's width). */
-  lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number] };
+   *  (m), when it stands on a plot wider than itself (layout 'houses'; default: the plot's width);
+   *  `depth`: how deep a house runs back from its front at the most (m; default 10 to 13.5: a
+   *  trailer home's long and narrow). `yard`: a modern house's yard (render/yardLayout.ts,
+   *  world/hedges.ts): `hedges` false leaves it open, `pool` the chance of a pool behind the house
+   *  (default: hedged, 0.35). */
+  lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number]; depth?: [number, number];
+    yard?: { hedges?: boolean; pool?: number } };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
   layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour' | 'airport';
@@ -708,6 +768,8 @@ export interface AmbienceSpec {
 }
 
 export interface DistrictSpec {
+  /** `x`, `y`: its seed, as fractions of the map's height (WorldSpec.size) on both axes; on a map
+   *  wider than it's high, x runs past 1 in the east. */
   name: string; zone: string; x: number; y: number; weight?: number;
   /** Gang that holds this district: its members hang out here and tag the walls. */
   gang?: string;
@@ -717,7 +779,9 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
   | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery'
   /** Civic offices, on a town square where there's one (ServiceSpec.onSquare): a courthouse, city
    *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
-  | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer';
+  | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer'
+  /** A junkyard out in the country: rows of wrecks behind a chain fence (world/junkyard.ts). */
+  | 'junkyard';
 
 /** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
  *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
@@ -1049,8 +1113,12 @@ export type CrimeKind = 'gunfire' | 'assault' | 'assaultLaw' | 'murder' | 'murde
  * blocks) shaped by these settings. Defaults (shared/world/worldSpec.ts) are Bayhaven's island.
  */
 export interface WorldSpec {
-  /** Side of the square map, meters. */
+  /** The map's height (north-south), meters; its width too unless `width`. Map fractions (district
+   *  seeds, the river, the railway, ...) are fractions of this on both axes (world/worldSpec.ts). */
   size: number;
+  /** The map's width (east-west), meters, if wider than it's high: what's east of `size` is laid out
+   *  past fraction 1. */
+  width?: number;
   /** Width of the border outside the land: sea (boats, swimming) or cliffs (solid). */
   margin: number;
   edge: 'sea' | 'cliffs';
@@ -1092,11 +1160,13 @@ export interface WorldSpec {
 }
 
 /** A place's weather: how often each kind of spell comes round (relative odds), and the color of
- *  its fog (a desert's is dust). Fog comes mostly in the early morning. `seasons`: the odds in a
- *  season, in place of `odds` (snow only where a cold season lists it). `freezes`: the seasons cold
- *  enough that rain falls as snow and a storm comes as a blizzard. */
+ *  its fog (a desert's is dust). Fog comes mostly in the early morning. `months`: the odds in a
+ *  month (1 January..12), in place of its season's; `seasons`: the odds in a season, in place of
+ *  `odds` (snow only where a cold month or season lists it). `freezes`: the seasons cold enough that
+ *  rain falls as snow and a storm comes as a blizzard (for a climate that doesn't name its snow). */
 export interface ClimateSpec {
   odds: Partial<Record<import('../world/weather').WeatherKind, number>>;
+  months?: Partial<Record<number, Partial<Record<import('../world/weather').WeatherKind, number>>>>;
   seasons?: Partial<Record<import('../calendar').Season, Partial<Record<import('../world/weather').WeatherKind, number>>>>;
   freezes?: import('../calendar').Season[];
   fog?: string;
@@ -1171,7 +1241,27 @@ export interface WildSpec {
    *  with a ledge part way down, over about `cover` of the land; `river`: water along the floor.
    *  A trail crosses one on a timber trestle. */
   gorges?: { cover: number; depth: number; width: [number, number]; river?: boolean };
+  /** `paved`: the roads through it are paved country roads, not dirt trails (farmland's); still
+   *  only along arterial lines (world/roadgen.ts). */
+  roads?: 'paved';
+  /** Its land is cut into lots along its roads, `plots` m wide (a range), each running back from
+   *  its road: farms, ranches (world/lotgen.ts). Absent: one lot of open ground. */
+  plots?: [number, number];
+  /** A farm on each plot no place took (world/farms.ts): fields of `crops` (colors), and on all but
+   *  one plot in `bare` a farmyard by the road with these buildings, the first (the farmhouse)
+   *  nearest the road. */
+  farms?: { crops: string[]; bare: number; buildings: FarmBuildingSpec[] };
 }
+
+/** A farm building (WildSpec.farms): its model's id, footprint (m, along the road and back from
+ *  it), height and color (drawn as a box of that color until the model's in). */
+export interface FarmBuildingSpec { id: string; size: [number, number]; h: number; color: string }
+
+/** A plot of land kept for a place still to come (a prison, a speedway): the whole blocks whose
+ *  middles lie inside `size` (m, west-east and north-south) around `at` (map fractions of the
+ *  height, as district seeds), merged into one empty lot with paved roads all around it (Lot
+ *  `reserve`; world/roadgen.ts). A service that later goes there takes it by its `id`. */
+export interface ReserveSpec { id: string; name: string; at: [number, number]; size: [number, number] }
 
 /** A radio station: its folder under the universe's `<contentDir>/radio/`, the name players see,
  *  and `font`, the name's typeface (a CSS font family, bundled by client/audio/radioFonts.ts). */
@@ -1309,6 +1399,8 @@ export interface Universe {
   studios?: StudioSpec[];
   /** Its town squares (SquareSpec), whole blocks of green. */
   squares?: SquareSpec[];
+  /** Plots of land kept for places still to come (ReserveSpec). */
+  reserves?: ReserveSpec[];
   /** Its homeless camps' kinds (CampSpec): none, and nobody lives rough. */
   camps?: CampSpec[];
   /** Cheat codes, dialed on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
@@ -1328,6 +1420,8 @@ export interface Universe {
   armorModel: WeaponPart[];
   /** Street furniture vehicles can knock over (none: bare streets). */
   streetProps: StreetPropSpec[];
+  /** Its yards' hedges (a modern town's): none, and they're only drawn, with nothing to push through. */
+  hedge?: HedgeSpec;
   /** Built and growing things the world places (churches, windmills, corrals, cacti...); none: [] or left out. */
   fixtures?: FixtureSpec[];
   /** Card and casino games: the kinds of table, where they are, and friends with a game at home. */
@@ -1353,6 +1447,11 @@ export interface Universe {
    *  ridden as they are. */
   tack?: import('./tackTypes').TackSpec[];
   horseGoods?: import('./tackTypes').HorseGoodSpec[];
+  /** How a horse rides with no saddle, or nothing on its head (packs/tackTypes.ts BareRides): absent,
+   *  no different. */
+  bareRides?: import('./tackTypes').BareRides;
+  /** The tuning garage's parts and menu (packs/garageTypes.ts): none, and the body shop only paints. */
+  garage?: import('./garageTypes').GarageCatalog;
   /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
   story?: import('../story/types').StoryMission[];
 }

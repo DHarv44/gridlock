@@ -13,12 +13,93 @@ when it's small or already started.
 
 ## Queues (the source of truth for who does what next)
 
-Each agent's next items, top first. Read it with `git fetch -q && git show origin/staging:docs/SPRINT.md`
-before you report idle, and work the top item that isn't done. If a message and this list
-disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
+**One feature at a time (the user, 2026-12-05):** "have our workers on one feature at a time, they
+should not switch tasks in the middle of it. If I ask you to do something but we don't have a worker
+available, put it in a queue. If I say add something to the backlog, it can wait, just add it to the
+backlog." So nobody parks or reorders a feature in flight. New asks wait in the queue below; when a
+builder sends READY, the coordinator hands them the next item and updates this list. "Backlog" means
+docs/PLAN.md only.
 
-- **Sprint 3 is closed (2026-12-05); everything is on main.** Workers A, B, C and D, the artist and the
-  integrator stand by until the user and the coordinator plan sprint 4. Tester, QA and performance stand by.
+**Checkout (the user, 2026-12-06):** nobody starts an item until they've checked it out by creating
+its branch on origin, create-only (docs/TEAM.md "Checking out an item"). A branch on origin means
+the item is taken, on any computer.
+
+**FREEZE (the user, 2026-12-06): "no more tasking should go out to any agents. They should wrap up
+their features and then wait for further notice."** Every builder finishes the feature or slice it's
+on, sends READY, and then waits. Nobody takes an item from the queue below until the user lifts the
+freeze. The integrator keeps merging those last READYs, and main follows each green build. Worker F
+and Artist 3 on the other computer: the same.
+
+**Save progress to git (the user, 2026-12-06: usage is running low):** any session can be cut off
+without warning. Every builder commits and pushes work-in-progress to its branch after each meaningful
+step, and keeps a handoff file on that branch at docs/wip/<branch-with-dashes>.md (goal, done, next,
+gotchas, commands and tests to run). The file is deleted in the READY commit, so it never reaches
+staging. A fresh session given "continue <branch>" picks up from that file plus git log. The
+coordinator keeps this board current at every hand-off.
+
+Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
+update, the user's call 2026-12-05) → main after every green staging push until the user says otherwise
+(the coordinator pushes it on the integrator's "GREEN <sha>").
+
+### Now (FROZEN, 2026-12-06 night): nobody is working; resume only on the user's word
+
+| Who | State; where to resume |
+|---|---|
+| Worker A | Idle. east-country done (#436). Next would be queue 39 (street crowds back) |
+| Worker B | Idle. boom-sounds done (#430). Paused worktree gl-plow holds feature/snow-plows (queue 5) |
+| Worker C | Idle. truck-bed riders (#429) and the unpin (#431) done |
+| Worker D | Idle. feature/melee-blunt kept on origin: slices 1-3 done (#423, #426, #434); left: slice 4 (NPC and police melee, police nightstick) and recorded sounds; handoff docs/wip on the branch. Crouch (32) not started |
+| Worker E | Idle. Tuning garage done (#415, #425, #432). Queue 28 (weather grip) not started |
+| Worker F (other computer) | Idle. trailer-physics done (#438-#440; medics, semi-recovery, horse-trailers and trailer-* rerun on the merge). fixes/default-volume (queue 29) was claimed from that computer too |
+| Artist | Idle. December lights (#427) and deep snow (#433) done. Next: snowmen (17), igloos (21) |
+| Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
+| Artist 3 (other computer) | Trailer homes, farm buildings, fences, corn and scarecrow pushed directly to staging. Trailer homes not yet hooked in (PLAN) |
+| Perf | Idle. wide-map-tick done (#435) |
+| Integrator | Merges whatever still arrives; "GREEN <sha>" after each green CI (GREEN* for a known flake) |
+
+### Waiting to merge
+
+Nothing from this computer. Next ids: changelog 441, PROTOCOL 78.
+
+### Branches
+
+Main follows every green staging push until the user says otherwise (the integrator can't push main;
+the coordinator does on GREEN). staging = testing = 92ec3492 (#440); main = c9b4e751 (#437).
+
+Since main: #438-#440 trailer physics (backing up for real, trailers with weight, wagons with weight;
+PROTOCOL 77).
+
+### Queue (handed out as builders finish; the suggested owner has the context)
+
+4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
+5. feature/snow-plows: utilities depot, 8 plows, main roads first. The user: "utility vehicles should be placed on the map as they drive around": plows (and any other city utility vehicle from the depot) show as moving icons on the map and the minimap (Worker B)
+8. The deep-snow look (Artist, after December lights)
+10. feature/prison, after east-country (Worker D)
+11. feature/snowmobiles (Worker C)
+12. feature/jail-timeskip, then feature/jailbreak (design to the user first) (Worker D)
+13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
+14. feature/ice-rink (Worker C)
+15. Redrock's doctor too slow (Worker D)
+16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
+17. Snowmen in yards in the snowy months, like the December lights (Artist)
+18. feature/snowballs: players make and throw snowballs (whoever frees first)
+19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models READY on art/sleighs, sizes and seats in art/sleighs-art.md)
+20. feature/santa: in December, Nicky Claus (Santa; Swiftbox's lawyers took the name) and his reindeer fly over the city now and then, dropping gifts players can pick up. Each flight is a chase that escalates: one police helicopter, then more police, then Swiftbox's Halyard, then everything. Players can protect him by shooting the chasers, and he can be shot down: the sleigh crashes, the gifts spill, and he's back next December (whoever frees first; models from an artist). Lore, the chase steps and lines: docs/SANTA.md
+21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
+22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
+23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 3)
+24. Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
+25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus; the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md)
+28. Snow a bit more slippery, and rain too: the user: "make roads in snow a bit more slippery" and "rain should be a little slippery too". Rain already leaves a touch of slip (#399) that the user didn't notice: make wet roads noticeably (but only a little) slippery while it rains and for a while after. Lower grip on snowy streets a notch, keeping slush lanes grippier than fresh snow and vehicle traction differences (shared/sim/snow.ts, VehicleSpec.traction in universes/*/vehicles.ts) (whoever frees first; small) Also the handbrake: the user: "overall, dial E break back a bit. E break in the snow and rain should also be adjusted accordingly". Soften the handbrake everywhere a bit, and scale it with the same wet and snow grip so it slides more in rain and snow (handbrake in sim/physics.ts stepVehicle). And by traffic: the user: "in weather, roads that are traveled more have less of the weather driving effects, but things like back alleys and residential roads should be effected more". Busy roads (main roads, avenues) lose less grip in rain and snow; alleys and residential streets lose more. Use the street's class and how much traffic actually drives it, for snow depth, wet slip and the handbrake alike.
+29. Default volume 25%: the user: "make default audio volume 25%". Master volume default 100 -> 25 (src/client/audio/sound.ts VOLUME.master.def); saved settings keep theirs. Check that front-end and bar sounds (front/uiSound.ts, hud/barSound.ts read the game volume directly) and the radio honor master too, so a fresh player really hears 25% everywhere (whoever frees first; small)
+30. Bridges like other roads: the user: "Why are bridges so different than other roads? No snow on brigdes... make bridges like other roads. Bridges should be slipperier in bad weather". Bridge decks are drawn on their own (render/water.ts), apart from the street ground (streetGround.ts) and the per-street snow (shared/sim/snow.ts, server roadSnow.ts), so they get no snow, tracks or slush. Give bridge decks the same road look and snow, tracks and plowing as streets, plus extra slip in rain, snow and freezing weather, since bridges ice first (whoever frees first; Worker B knows the snow code)
+32. feature/crouch (Worker D, after melee-blunt): the user: "we need to add crouching to the game". A crouch action on foot (keyboard and controller, in both layouts, with no clash: check controls.ts and layouts.ts), toggle or hold per the settings. Crouched: slower walk, a lower body and camera (first person too), steadier aim, quieter, so NPCs and police notice you less, and low cover (walls, cars, planters) actually blocks shots at a crouched player. Blocky crouch pose and crouch-walk, seen by everyone (protocol). Sprint or jump stands you up (whoever frees first; Worker D knows combat and AI)
+33. feature/bay-doors: the user: "bay doors have buttons next to them. the bay doors buttons should open or close the doors". Today the roller shutters on industrial fronts are painted by the building shader (render/buildingStreetFloor.ts), with a push-button box from render/industrialKit.ts beside each: decoration only. Make each one a real roller door: press the button (the action, like any door) and it rolls up or down with a motor sound, everyone sees it (protocol), and an open bay shows a real ground-floor interior behind it (the generic workshop/warehouse floors, world/genericInteriors.ts) that people and vehicles can enter. Closed doors block. Keep it cheap: only nearby bays become real doors (whoever frees first)
+35. Swifty talk in bubbles: the user: "chatting with people or swifty should be the same... the little chatbubbles". Talking to a Swifty (walk up and talk, its shouts when robbed or knocked over, self-aware ones too) uses the same comic speech bubbles over it as talking to people (hud/talk.ts, game/faceTalk.ts, hud/meetCard.ts), not a different display. Find where Swifty lines show today and route them through Talk (whoever frees first; small)
+36. feature/swift-watch: the user: "we need a watch in the game. A Swift brand ... Like the song 'Little Computer' it shows your heart rate, monitor, health.. stuff like that" and "it also talks to you occasionally". (Little Computer is Swifty's song on the mullet station, album Priority Route; listen to it for the feel.) A Swiftbox smartwatch (name it in the brand voice, e.g. the Swift Pulse): bought like gear and owned for good; worn on the wrist, seen by everyone and up close in first person; raise your wrist (the action, through the controls list) to see its face: heart rate that really follows what you're doing (sprinting, fights, chases, getting shot, sleeping), health, the time and date, steps, and stats in the same vein. It talks now and then in Swifty's cheerful even voice, in the same comic bubbles as everyone (item 35), never during a cutscene and never more than every few minutes, e.g. a heart-rate spike in a chase: "Elevated heart rate detected. Have you considered Swiftbox Calm?"; after a fight: "Great workout, [name]! That's 4 minutes of cardio."; at low health: "Your health data has been shared with our insurance partners."; idle: "You've been sitting for 40 minutes." Lines go in pack data (nouns), the triggers in the engine. Watch model by Artist 2 (whoever frees first)
+37. feature/melee-blunt (Worker D, started; four slices, a READY each: phased server swing sweeping the arc with light/heavy, reactions everyone sees and new pipe/crowbar/club/nightstick; block, dodge and soft lock; animations, hit-stop and sounds; NPC and police melee. Findings: notes workerD-melee-blunt-findings.md): the user: "game play with blunt objects is terrible... fix it up". Start by playing it and listing what's wrong. Then make bats, pipes, crowbars, clubs, fists and the rest feel AAA: a proper wind-up, swing and recovery per weapon weight; hits land along the swing arc (not a range check) with honest reach; heavy hit-stop, camera kick and hit reactions (stagger, knockdown on heavy swings) that everyone sees; light and heavy swings; blocking and a dodge; soft target lock or aim assist on foot; NPCs and police use blunt weapons properly too; good first- and third-person swing animations (client/game/meleeHit.ts, combatFeel.ts, render/fpWeapon.ts, aimAssist.ts). Recorded impact sounds: approved by the user (CC0, Freesound)
+38. Controller radio, previous station (small, whoever frees first): after fixes/radio-off-reload the Default pad has Next station on D-pad down in a vehicle and Previous unbound (every car button is taken). Make tap D-pad down = next and hold = previous, and list both in the controls list; also split the classic pad's shared X (Hitch and Reload)
+39. Street crowds back to the old level (the user: "Yes, queue it", 2026-12-06): since #414 the wide map holds about 204-214 pedestrians at the usual observer spots against about 264 before, because the same residents are spread over the new land's homes (pedCap 260 and the zones' pedDensity didn't change). Make the streets near players as busy as before the wide map, on the wide map and after east-country, without raising the server tick cost Perf is fixing (ResidentPool, residentPool.ts; Perf's numbers in docs/wip/perf-wide-map.md on perf/wide-map-notes) (Worker A after east-country; knows the wide map)
 
 ## Sprint 3 (started 2026-12-04)
 

@@ -1,6 +1,7 @@
 // The weather: spells of one kind (shared/world/weather.ts) a few game hours long, each drifting
 // into the next over a minute, picked at random by the universe's climate (WorldSpec.climate). Fog
-// comes mostly around dawn; snow only in a season whose odds list it (ClimateSpec.seasons). How long
+// comes mostly around dawn; snow only in a month or season whose odds list it (ClimateSpec.months,
+// seasons). How long
 // a spell lasts is the climate's (`spells`, by the kind as it falls: a blizzard blows long enough to
 // bury the roads), and some kinds ease off into another (`tapers`: a blizzard into snow, snow into
 // cloud) rather than snapping to clear. Everyone in the room sees the same sky (snapshots carry `wx`).
@@ -21,10 +22,11 @@ export interface WeatherState { from: number; to: number; t: number; until: numb
 
 const climate = (): ClimateSpec => WORLD.climate ?? DEFAULT_CLIMATE;
 
-/** The climate's odds this time of year: its season's, if it gives them (shared/calendar.ts). */
+/** The climate's odds this time of year: its month's, else its season's, if it gives them
+ *  (shared/calendar.ts). */
 export function climateOdds(w: World): ClimateSpec['odds'] {
-  const c = climate();
-  return c.seasons?.[dateOf(w.calendarDay).season] ?? c.odds;
+  const c = climate(), date = dateOf(w.calendarDay);
+  return c.months?.[date.month] ?? c.seasons?.[date.season] ?? c.odds;
 }
 
 /** The kind spell `i` really comes down as today (a winter storm is a blizzard). */

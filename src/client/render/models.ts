@@ -19,6 +19,10 @@ import fishingGlb from '../models/fishing.glb?url';
 import parkGlb from '../models/park.glb?url';
 import animalsGlb from '../models/animals.glb?url';
 import swiftyGlb from '../models/swifty.glb?url';
+import worksGlb from '../models/works.glb?url';
+import holidayGlb from '../models/holiday.glb?url';
+import garageGlb from '../models/garage.glb?url';
+import ruralGlb from '../models/rural.glb?url';
 
 /** One material's worth of a model: geometry in the model's own space (meters, x forward, y up). */
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
@@ -45,8 +49,8 @@ const street = new Map<string, Model>();
 /** Street furniture a car can knock over (art/street.py), named by the packs' street props. */
 export const streetModel = (id: string): Model | undefined => street.get(id);
 const trees = new Map<string, Model>();
-/** The city's tree species (art/trees.py): every one loaded, or none (the lobed stand-ins). */
-export const treeModels = (): Model[] => [...trees.values()];
+/** The city's tree species (art/trees.py), by id: every one loaded, or none (the lobed stand-ins). */
+export const treeModel = (id: string): Model | undefined => trees.get(id);
 const docks = new Map<string, Model>();
 /** The docks' models (art/docks.py): the shipping container. */
 export const docksModel = (id: string): Model | undefined => docks.get(id);
@@ -62,10 +66,24 @@ export const fishingModel = (id: string): Model | undefined => fishing.get(id);
 const park = new Map<string, Model>();
 /** Park furniture and the zoo's railings, buildings and dressing (art/park.py). */
 export const parkModel = (id: string): Model | undefined => park.get(id);
+const works = new Map<string, Model>();
+/** Bayhaven Public Works' depot (art/works.py): the barn, salt dome, fuel island, sign and gate. */
+export const worksModel = (id: string): Model | undefined => works.get(id);
+const holiday = new Map<string, Model>();
+/** December's dressing (art/holiday.py): the town square's tree, a lit yard tree and a door wreath. */
+export const holidayModel = (id: string): Model | undefined => holiday.get(id);
 const robots = new Map<string, Model>();
 /** Sidewalk robots (art/swifty.py), named by the packs' ped `rover` looks: lid, eyes, status light
  *  and wheels as moving parts (render/roverView.ts). */
 export const robotModel = (id: string): Model | undefined => robots.get(id);
+const garage = new Map<string, Model>();
+/** The tuning garage's visible parts (art/garage_parts.py): tire chains and studs for a unit wheel,
+ *  the nitrous bottle, and each armorable and liftable car's own armor and lift kits
+ *  (render/garageLooks.ts fits them to a car). */
+export const garageModel = (id: string): Model | undefined => garage.get(id);
+const rural = new Map<string, Model>();
+/** The countryside east of the city (art/rural.py, Artist 3): trailer homes, then farms, junkyard and prison. */
+export const ruralModel = (id: string): Model | undefined => rural.get(id);
 
 /** Draco's decoder ships with three; Vite gives its two files hashed URLs, so look them up by name. */
 function draco(): DRACOLoader {
@@ -130,6 +148,9 @@ export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
     one(harbourGlb, harbour),
     one(fishingGlb, fishing),
     one(parkGlb, park),
+    one(worksGlb, works),
+    one(holidayGlb, holiday),
+    one(ruralGlb, rural),
   ]).then(() => {});
   const all = scenery.then(() => Promise.all([
     // The installed universe's models (client/assets.ts); a universe without them draws box models.
@@ -139,6 +160,7 @@ export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
     // The zoo's animals (art/animals.py) are vehicles too (packs: zooAnimals.ts): same map, own file.
     one(animalsGlb, vehicles),
     one(swiftyGlb, robots),
+    one(garageGlb, garage),
   ])).then(() => {});
   return { scenery, all };
 }

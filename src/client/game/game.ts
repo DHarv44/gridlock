@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { BTN, type BuyKind, EK, type GearView, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { BTN, type BuyKind, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import { setSeason } from './season';
@@ -49,11 +49,12 @@ import { PaintGarage } from '../hud/paintGarage';
 import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, WEAPONS, ZONES } from '../../shared/packs';
 import { solidBoxes } from '../../shared/placing';
 import { PlacedView } from '../render/placedView';
+import { warmShaders } from '../render/shaderWarm';
 import { gearItems } from '../hud/inventory/view';
 import { Builder } from './build';
 import { floats } from '../../shared/sim/kinds';
 import { eyeClear, obstacleLead, vehicleObstacles } from './obstacles';
-import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
+import { MAP_H, MAP_W, type Place } from '../../shared/world/cityTypes';
 import { BigMap } from '../hud/bigMap';
 import { Minimap } from '../hud/minimap';
 import type { Pt } from './route';
@@ -61,11 +62,13 @@ import { JobRoute, type Mark, Waypoint } from './waypoint';
 import { MenuModal } from '../hud/menuModal';
 import type { Connection } from '../net/connection';
 import { NetStats } from '../net/netStats';
-import { EntityStore } from '../net/entities';
+import { EntityStore, ownSeat } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { cullDetail } from '../render/detailReach';
 import { starLimit } from '../render/starMap';
 import { updateSeason } from '../render/seasonLook';
+import { RoadSnowMap } from '../render/roadSnowMap';
+import { SNOW_STEP_IN } from '../../shared/sim/snow';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
 import { ListingPhotos } from '../render/listingPhotos';
@@ -77,6 +80,7 @@ import type { StreetPropsView } from '../render/breakables';
 import type { FixturesView } from '../render/fixtures';
 import type { Storefronts } from '../render/storefronts';
 import type { GasStations } from '../render/gasStations';
+import type { HolidayView } from '../render/holidayView';
 import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
@@ -121,10 +125,13 @@ import { CampFires } from '../render/campView';
 import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
 import { JailCard } from '../hud/chargeSheet';
+import { setBailSend, setInside } from '../hud/bailRows';
+import { checkedOutCard } from '../hud/checkedOut';
+import { holdExit } from '../lobby/checkOutExit';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { FpWeapon, type FpState } from '../render/fpWeapon';
-import { type ViewMode, viewSpot } from './viewMode';
+import { seatLook, type ViewMode, viewSpot } from './viewMode';
 import { CHASE_ZOOM, TOP_ZOOM } from './cameraZoom';
 import { nextAllowedView, pickView } from './viewChoice';
 import { headroom } from './headroom';
@@ -140,6 +147,8 @@ import { type Blip, Jobs } from './jobs';
 import { BLIP_KIND, FIRM_GLYPH } from '../hud/placePins';
 import { Predictor } from './predict';
 import { hookPropHits } from './propHits';
+import { hookHedges } from './hedgeHits';
+import type { HedgeView } from '../render/hedgeView';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
 import { CoverView } from './coverView';
@@ -216,6 +225,8 @@ export class Game {
   private meetCard: MeetCard;
   /** Doing time: the booking slip, and the charge sheet at your cell (hud/chargeSheet.ts). */
   private jailCard: JailCard;
+  /** The second an open menu was last refreshed (its countdowns). */
+  private menuSec = 0;
   private seats: SeatPrompt;
   private seatView: SeatView;
   /** What you hold, in view in first person on foot (render/fpWeapon.ts). */
@@ -228,6 +239,8 @@ export class Game {
   private dust = WORLD.climate?.fog ? new Color(WORLD.climate.fog) : null;
   /** How wet the ground is, following the rain (render/ground.ts setWet). */
   private wet = 0;
+  /** Each street's snow for the shaders (render/roadSnowMap.ts). */
+  private roadSnow: RoadSnowMap;
   private crosshair: Crosshair;
   /** Hits landing and taken, the spread and the reload ring (game/combatFeel.ts); what you hold. */
   private feel: CombatFeel;
@@ -235,6 +248,7 @@ export class Game {
   private shotLag = new ShotLag();
   private armed = { weapon: false, gun: false };
   private gas: GasStations;
+  private holiday: HolidayView;
   private interiors: Interiors;
   /** The client's collision world (prediction); vault gates and doors mirror the server's. */
   private statics: StaticWorld;
@@ -303,6 +317,7 @@ export class Game {
     this.seatView.blocker = (x0, y0, x1, y1, z) => statics.raycast(x0, y0, x1, y1, z)?.t ?? null;
     this.seatView.pushOut = (p, z) => eyeClear(this.store, statics, p, z);
     this.ground = cs.ground;
+    this.roadSnow = new RoadSnowMap(this.map);
     this.tumbleweeds = cs.tumbleweeds;
     this.gulls = cs.gulls;
     const meshes = cs.meshes;
@@ -343,6 +358,11 @@ export class Game {
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
     hookPropHits(meshes.furniture, this.predict, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
+    // Yard hedges (render/hedgeView.ts): your car breaks through at once, and everyone hears it.
+    this.hedges = meshes.hedges;
+    this.hedges.attach(this.fx.alpha, statics.hedges);
+    this.predict.hedges = this.hedges;
+    hookHedges(this.hedges, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
     this.radar = new Minimap(this.map);
     this.jobs = new Jobs(this.stage.scene, this.hud.root, city);
     this.jobs.myId = myId;
@@ -356,6 +376,8 @@ export class Game {
     this.inspect = new Inspect(this.store, (m) => this.conn.send(m));
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
     this.jailCard = new JailCard(this.hud.root.querySelector('.hud-tr')!, city);
+    this.jailCard.onCheckOut = () => conn.send({ t: 'checkOut' });
+    setBailSend((who, bond, place) => conn.send({ t: 'bail', who, bond, ...(place !== undefined ? { place } : {}) }), () => this.myId);
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
       return e ? { x: e.x, y: e.y } : null;
@@ -480,6 +502,7 @@ export class Game {
     this.props = meshes.props;
     this.storefronts = cs.storefronts;
     this.gas = cs.gas;
+    this.holiday = cs.holiday;
     this.interiors = cs.interiors;
     this.doorLeaves = new DoorLeaves(this.stage.scene, city, this.statics.doors, this.sound);
     // What's put down in rooms, and build mode (render/placedView.ts, game/build.ts).
@@ -491,6 +514,8 @@ export class Game {
     this.view.stairUnder = (x, y) => this.statics.stairs.liftAt(x, y);
     this.quality = new QualityGovernor(this.stage);
     this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (Menu, Settings, Graphics to choose)`, 'info');
+    // The street view's shaders, compiled now rather than in the first move down from the top view.
+    warmShaders(this.stage.renderer, this.stage.scene, this.stage.camera);
     requestAnimationFrame(() => this.frame());
   }
 
@@ -587,6 +612,7 @@ export class Game {
   private tableSeated = false;
   private props: StreetProps;
   private furniture: StreetPropsView;
+  private hedges: HedgeView;
   private fixtures: FixturesView;
   private water: Water;
   private jetBridges: JetBridges;
@@ -634,7 +660,7 @@ export class Game {
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
-        if (this.interact.current.place.verb === 'cell') { this.pane.open(() => this.jailCard.sheet()); break; } // your charge sheet (hud/chargeSheet.ts)
+        if (this.interact.current.place.verb === 'cell') { this.jailCard.opened(); this.pane.open(() => this.jailCard.sheet(this.you?.bank ?? 0)); break; } // your charge sheet (hud/chargeSheet.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
       // The action held on foot, and let go (game/actionHold.ts): its card, which then goes a little later.
@@ -647,7 +673,7 @@ export class Game {
         else {
           // What's held as it opens is let go, so a key still down when it closes doesn't walk on.
           this.input.release();
-          this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);
+          this.bigMap.open(o?.x ?? MAP_W / 2, o?.y ?? MAP_H / 2);
         }
         break;
       }
@@ -666,7 +692,7 @@ export class Game {
         break;
       case 'menu':
         if (this.inventory.isOpen) { this.inventory.close(); return; }
-        if (this.garage.isOpen) { this.garage.leave(); return; }
+        if (this.garage.isOpen) { this.garage.nav('back'); return; } // up a level; out from the top
         if (this.shop.isOpen) { this.shop.leave(); return; }
         if (this.smith.isOpen) { this.smith.leave(); return; }
         if (this.tables.isOpen) { this.tables.back(); return; }
@@ -721,7 +747,7 @@ export class Game {
       case 's':
         this.performancePanel.snapshot();
         if (!this.you) document.getElementById('loading')!.hidden = true;
-        this.store.ingest(m.st, m.e, m.k, m.names);
+        this.store.ingest(m.st, m.e, m.k, m.names, m.oc);
         this.inspect.refresh();
         this.gameMinutes = m.gt;
         this.gameDay = m.gd ?? this.gameDay;
@@ -744,7 +770,17 @@ export class Game {
         this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
         break;
       case 'props': this.furniture.setDown(m.down); break;
-      case 'fate': this.jailCard.set(m.fate?.jail ?? null); break;
+      case 'hedges': this.hedges.setFlat(m.flat, HEDGE_STEPS); break;
+      case 'fate': {
+        // Out (time served, bail): the charge sheet, if it's up, goes with the sentence.
+        const was = !!this.jailCard.sentence;
+        this.jailCard.set(m.fate?.jail ?? null);
+        if (was && !this.jailCard.sentence && this.pane.isOpen) this.pane.close();
+        // Checked out: fade to black on the card before the game lets go (lobby/checkOutExit.ts).
+        if (m.fate?.gone) holdExit(checkedOutCard());
+        break;
+      }
+      case 'inside': setInside(m.list); this.pane.refresh(); this.phone.refresh(); break; // who's doing time (hud/bailRows.ts)
       case 'gates':
         this.statics.openGates.clear();
         for (const k of m.open) this.statics.openGates.add(k);
@@ -904,6 +940,7 @@ export class Game {
     // From above, on foot, a gun fires only aimed: no hip fire in the top view (game/input.ts held).
     const inHand = this.you?.w[this.you.wi], kind = inHand ? WEAPONS[inHand[0]]?.kind : undefined;
     this.input.fireNeedsAim = this.viewMode === 'top' && this.you?.mode === Mode.Foot && (kind === 'hitscan' || kind === 'projectile' || kind === 'flame');
+    this.predict.melee = kind === 'melee'; // jump with Aim held is a dodge (server combat/meleeGuard.ts)
     this.builder.padTick(); // every frame: the HUD's update, which moves the ghost, runs every other one
     this.acc += dt;
     this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
@@ -973,8 +1010,9 @@ export class Game {
     // Sat down, the view comes down to your eyes until you stand (render/seatView.ts); \ (or L3)
     // takes it into your eyes, or behind you, anywhere (game/viewMode.ts).
     const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
-    // A passenger looks out from their own seat (the server sends it with your figure).
-    const seat = own?.vid && !own.driving ? this.store.all.get(own.pid)?.data[9] ?? 1 : 0;
+    // A passenger looks out from their own seat: where the vehicle's seats have you (net/entities.ts
+    // occ), else where your figure's sent (on a saddle, leaning out).
+    const seat = own?.vid && !own.driving ? ownSeat(this.store.all.get(own.vid)?.occ, own.pid) ?? this.store.all.get(own.pid)?.data[9] ?? 1 : 0;
     const walkIn = own && up && up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined;
     // A chase camera stops under the ceiling or the floor above (game/headroom.ts).
     const ceil = own && up ? headroom(this.map.city, up, upH, own.vid ? undefined : walkIn) : undefined;
@@ -1060,8 +1098,11 @@ export class Game {
     const rain = this.view.rain = this.weather.sky.rain;
     this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.05 : 0.02));
     this.ground.setWet(this.wet);
-    // The time of year on the city, and the snow lying (render/seasonLook.ts).
-    updateSeason(dt, season.yearT, season.cold, this.weather.sky.snow, this.weather.sky.storm);
+    // The time of year on the city, and the snow lying (render/seasonLook.ts): as deep as the
+    // server says, street by street (render/roadSnowMap.ts).
+    const snow = this.predict.snow;
+    this.roadSnow.update(snow, this.stage.sun);
+    updateSeason(dt, season.yearT, season.cold, this.weather.sky.snow, this.weather.sky.storm, snow.live ? snow.ground * SNOW_STEP_IN : null);
     const night = this.stage.lighting.night;
     // Lamps, lit signs and headlights come on in the dark: at night, or under a black sky by day.
     const lit = this.stage.lighting.gloom;
@@ -1072,6 +1113,8 @@ export class Game {
     const it = this.itSpot();
     if (it) this.fx.glow.put(it.x, it.y, 0.09, 3.2 + Math.sin(performance.now() / 160) * 0.7, 1, 0, 1, 0.12, 0.08, 0.7);
     this.gas.putGlows(this.fx.glow, lit, vr);
+    // December's lights and trees (render/holidayView.ts).
+    this.holiday.update(season.month, lit, now / 1000);
     // Up on a roof you're outside: the building stays whole under you.
     if (own && up) this.interiors.update(up.x, up.y, !own.vid && own.alt < 0.5, isWayStrip(up.f) ? 0 : up.f);
     if (own) this.doorLeaves.update(dt, own.x, own.y, now / 1000);
@@ -1091,9 +1134,12 @@ export class Game {
     this.shotLag.due(this.store.renderTime, (e) => drawShot(e, this.fx, (pid) => this.muzzle(pid, me)));
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
+    const rim = this.view.skids.rim;
+    this.sound.rims(rim.k, rim.x, rim.y);
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
+    this.hedges.update(dt, this.store, vr);
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
     this.water.update(dt);
@@ -1124,6 +1170,11 @@ export class Game {
     if (lands && own && !own.vid) this.crosshair.ahead(this.stage.camera, lands, this.input);
     else if (eyes && own && up && !own.vid) {
       this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(this.aimAngle) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(this.aimAngle) * 30 }, this.input);
+    } else if (eyes && own && up && own.vid && seatLook() !== null) {
+      // In a vehicle at eye level: where the camera looks, which is where a drive-by goes (game/steering.ts),
+      // swinging with it; dimmed where your seat can't fire, rather than jumping to the edge of the arc.
+      const a = own.angle + seatLook()!;
+      this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(a) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(a) * 30 }, this.input, this.input.fireBlocked);
     } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName, this.viewMode === 'top');
     this.offscreen.update(this.stage.camera, { players: this.players, meId: this.myId, at: (p) => this.playerSpot(p), me: up ?? null,
       it: this.jobs.it, follow: this.waypoint.following?.id });
@@ -1235,7 +1286,10 @@ export class Game {
     if ((this.hudFrame = (this.hudFrame + 1) % 2) !== 0) return;
     const spot = this.interact.find(own.x, own.y, you, this.jailCard.cellAt(own.x, own.y));
     this.interact.current = spot;
-    if (this.jailCard.update() && this.pane.isOpen) this.pane.refresh(); // the charge sheet's time left
+    this.jailCard.update();
+    // Once a second, countdowns in an open menu (the charge sheet's, the bail counter's: MenuRow.ticking).
+    const sec = Math.floor(performance.now() / 1000);
+    if (sec !== this.menuSec) { this.menuSec = sec; if (this.pane.isOpen) this.pane.refresh(); }
     const ring = this.jobs.touch(you, own);
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).
@@ -1395,9 +1449,10 @@ export class Game {
     this.view.hiddenVehicle = vid;
     this.input.enabled = false;
     this.input.release();
-    this.garage.open({ shop: place.name, type: you.vt, color: this.store.all.get(vid)?.data[6] ?? 0, price: SERVICES[place.spec].price ?? 500,
-      cash: you.cash + you.bank, wanted: you.wl > 0, buy: (id) => this.conn.send({ t: 'buy', kind: 'respray', id, place: place.id }),
-      paintNow: () => this.store.all.get(vid)?.data[6] ?? -1, close: () => { this.view.hiddenVehicle = 0; this.input.enabled = true; } });
+    this.garage.open({ shop: place.name, type: you.vt, price: SERVICES[place.spec].price ?? 500, wanted: you.wl > 0,
+      color: () => this.store.all.get(vid)?.data[6] ?? 0, cash: () => (this.you?.cash ?? 0) + (this.you?.bank ?? 0), mods: () => this.you?.vmods,
+      buy: (kind, id) => this.conn.send({ t: 'buy', kind, id, place: place.id }),
+      close: () => { this.view.hiddenVehicle = 0; this.input.enabled = true; } });
   }
 
   private leave(): void {

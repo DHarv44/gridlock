@@ -34,17 +34,18 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
   { id: 'call', label: 'Call your car / horse',context: 'foot', group: 'On foot', button: 1 },
   { id: 'handbrake', label: 'Handbrake', context: 'car', group: 'Car', button: 0 },
   { id: 'horn', label: 'Horn / siren / music', context: 'car', group: 'Car', button: 10 },
-  { id: 'gallop', label: 'Gallop (on horseback)', context: 'car', group: 'Car', button: 1 },
+  { id: 'gallop', label: 'Gallop (on horseback) / nitrous', context: 'car', group: 'Car', button: 1 },
   { id: 'hitch', label: 'Hitch / unhitch trailer or wagon (stopped)', context: 'car', group: 'Car', button: 2 },
   // In a vehicle it has D-pad down from Scores (game/input.ts).
   { id: 'radioPrev', label: 'Previous radio station', context: 'car', group: 'Car', button: 13 },
   { id: 'climb', label: 'Climb', context: 'air', group: 'Helicopter', button: 0 },
   { id: 'descend', label: 'Descend', context: 'air', group: 'Helicopter', button: 1 },
   { id: 'fire', label: 'Fire / swing', context: 'any', group: 'Weapons', button: 5 },
-  { id: 'reload', label: 'Reload', context: 'foot', group: 'Weapons', button: 2 },
+  // Everywhere: in a vehicle too (a driver fires one-handed).
+  { id: 'reload', label: 'Reload', context: 'any', group: 'Weapons', button: 2 },
   { id: 'prevWeapon', label: 'Previous weapon (Snotify playing: previous song)', context: 'any', group: 'Weapons', button: 14 },
   { id: 'nextWeapon', label: 'Next weapon (Snotify playing: next song)', context: 'any', group: 'Weapons', button: 15 },
-  { id: 'action', label: 'Action: get in/out, shops, property', context: 'any', group: 'General', button: 3 },
+  { id: 'action', label: 'Action: get in/out, talk, shops, property (on foot, hold: info card)', context: 'any', group: 'General', button: 3 },
   { id: 'radio', label: 'Next radio station', context: 'car', group: 'Car', button: 12 },
   { id: 'map', label: 'City map', context: 'any', group: 'General', button: 8 },
   { id: 'scores', label: 'Scores (hold)', context: 'any', group: 'General', button: 13 },
@@ -125,6 +126,7 @@ export class Pad {
           }
         }
         if (!localStorage.getItem(MOVED_KEY)) this.move(saved);
+        this.offReload();
       }
       localStorage.setItem(MOVED_KEY, '1');
     } catch { /* defaults */ }
@@ -143,6 +145,23 @@ export class Pad {
       this.map.set(id, n.button);
     }
     this.save();
+  }
+
+  /** A Custom map copied from the old Default had the radio and descending on Reload's button (B):
+   *  each takes Default's button now, and anything else of theirs that could clash there goes
+   *  unbound (bar Scores, which a vehicle takes from the radio: game/input.ts). */
+  private offReload(): void {
+    let moved = false;
+    for (const id of ['radio', 'descend'] as const) {
+      const b = this.map.get(id), to = DEFAULT_PAD[id], ctx = PAD_ACTIONS.find((d) => d.id === id)!.context;
+      if (b === undefined || b < 0 || b !== this.map.get('reload')) continue;
+      for (const d of PAD_ACTIONS) {
+        if (d.id !== id && d.id !== 'scores' && this.map.get(d.id) === to && overlaps(d.context, ctx)) this.map.set(d.id, -1);
+      }
+      this.map.set(id, to);
+      moved = true;
+    }
+    if (moved) this.save();
   }
 
   /** The layout in use: Default (fixed) or Custom (yours). */

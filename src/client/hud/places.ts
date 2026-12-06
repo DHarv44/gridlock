@@ -4,6 +4,8 @@ import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, TACK, VEHICLES, 
 import { type BuyKind, type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
 import type { Place } from '../../shared/world/cityTypes';
 import { ownedOf } from '../game/ownedState';
+import { verbOf } from '../../shared/verbs';
+import { bailCounter } from './bailRows';
 import { fenceRows, shopRows } from './itemRows';
 import type { MenuContent, MenuRow } from './menuModal';
 import { saddleryContent, tackRoomRows } from './tackRows';
@@ -43,6 +45,7 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
   if (place.verb === 'atm' || place.verb === 'bank') return bankContent(place, you, buy);
   if (place.verb === 'lift') return liftContent(place, buy);
   const spec = SERVICES[place.spec];
+  if (verbOf(spec.verb)?.bail) return bailCounter(place, you); // who's doing time (hud/bailRows.ts)
   const cash = you.cash + you.bank; // shops take cash first, then the bank
   const rows: MenuRow[] = [];
   const driving = you.mode === Mode.Driver;

@@ -3,7 +3,8 @@
 
 Vehicle roles: paint (tinted by the car's color), fixed (keeps its color, baked to vertex colors),
 shiny (glass and chrome: the mirror-like material), head / tail (lamp lenses that light up at
-night), siren_red / siren_blue (light bar halves that flash).
+night), siren_red / siren_blue (light bar halves that flash), beacon (a work vehicle's amber lamps,
+flashing while it works).
 """
 import bpy
 
@@ -44,6 +45,10 @@ PALETTE = {
     "white":      ((0.90, 0.90, 0.88), 0.20, 0.40, "fixed"),
     "red":        ((0.72, 0.07, 0.06), 0.20, 0.40, "fixed"),
     "navy":       ((0.08, 0.15, 0.30), 0.30, 0.40, "fixed"),
+    # The Swift Pulse watch (swift_pulse.py): its sport band, and the screen the client draws the
+    # live face on (`pulse_screen`).
+    "pulse_band":   ((0.07, 0.11, 0.22), 0.00, 0.75, "fixed"),
+    "pulse_screen": ((0.02, 0.03, 0.05), 0.10, 0.15, "pulse_screen"),
     "pink":       ((0.98, 0.55, 0.76), 0.20, 0.40, "fixed"),
     "yellow":     ((0.92, 0.70, 0.08), 0.20, 0.45, "fixed"),
     "olive":      ((0.29, 0.32, 0.20), 0.10, 0.75, "fixed"),
@@ -56,6 +61,8 @@ PALETTE = {
     "tail":       ((0.70, 0.05, 0.05), 0.20, 0.20, "tail"),
     "siren_red":  ((0.90, 0.10, 0.10), 0.10, 0.20, "siren_red"),
     "siren_blue": ((0.15, 0.30, 0.95), 0.10, 0.20, "siren_blue"),
+    "beacon":     ((1.00, 0.55, 0.05), 0.10, 0.20, "beacon"),
+    "works_orange": ((0.85, 0.40, 0.11), 0.30, 0.40, "fixed"),  # Bayhaven Public Works' orange
     # horses, tack and wagons (Redrock); the coat is `paint`
     "hair":         ((0.055, 0.045, 0.04), 0.00, 0.85, "fixed"),
     "hoof":         ((0.15, 0.13, 0.11), 0.00, 0.70, "fixed"),
@@ -80,6 +87,14 @@ PALETTE = {
     "coach_yellow": ((0.80, 0.58, 0.17), 0.10, 0.50, "fixed"),
     "lacquer":      ((0.035, 0.035, 0.04), 0.20, 0.30, "fixed"),
     "army_blue":    ((0.17, 0.21, 0.31), 0.10, 0.70, "fixed"),
+    # The festive attack helicopter (festive_heli.py): candy-cane red and white, the wreath's
+    # evergreen, gold for the lights and the rotor hub.
+    "fh_red":       ((0.76, 0.07, 0.08), 0.15, 0.35, "fixed"),
+    "fh_white":     ((0.93, 0.92, 0.89), 0.10, 0.35, "fixed"),
+    "fh_green":     ((0.08, 0.30, 0.13), 0.00, 0.80, "fixed"),
+    "fh_gold":      ((0.90, 0.70, 0.22), 0.80, 0.30, "fixed"),
+    # Nicky's crash site (sleigh_wreck.py): the snow it plowed up.
+    "wk_snow":      ((0.90, 0.92, 0.95), 0.00, 0.90, "fixed"),
     # casino and card-room furniture (furniture.py): the client prints each game's layout on
     # `felt`, shows the reels on `screen` and lights `sign`
     "felt":         ((0.10, 0.40, 0.23), 0.00, 0.95, "felt"),
@@ -222,6 +237,48 @@ PALETTE = {
     "zs_lemon":    ((0.96, 0.84, 0.30), 0.10, 0.20, "fixed"),
     "zs_tile":     ((0.80, 0.84, 0.82), 0.10, 0.35, "fixed"),
     "zs_dark":     ((0.16, 0.17, 0.18), 0.30, 0.60, "fixed"),
+    # the tuning garage's parts (garage_parts.py): chain and studs, a lift shock's body, rod and
+    # coil, push bar tube and armor plate, nitrous bottles with their bands and braided line
+    "gp_chain":    ((0.56, 0.57, 0.58), 0.80, 0.45, "fixed"),
+    "gp_stud":     ((0.78, 0.79, 0.80), 0.80, 0.30, "fixed"),
+    "gp_shock":    ((0.14, 0.14, 0.15), 0.40, 0.50, "fixed"),
+    "gp_rod":      ((0.80, 0.81, 0.82), 0.90, 0.20, "fixed"),
+    "gp_spring":   ((0.85, 0.20, 0.10), 0.20, 0.40, "fixed"),
+    "gp_bar":      ((0.10, 0.10, 0.11), 0.40, 0.60, "fixed"),
+    "gp_armor":    ((0.30, 0.32, 0.30), 0.60, 0.55, "fixed"),
+    "gp_bottle":   ((0.74, 0.75, 0.77), 0.85, 0.30, "fixed"),
+    "gp_band":     ((0.95, 0.48, 0.10), 0.10, 0.40, "fixed"),
+    "gp_line":     ((0.35, 0.35, 0.37), 0.70, 0.50, "fixed"),
+    # The park's skating rink (rink_pieces.py): dasher boards, ice and roller surfaces, the rental hut.
+    "rk_board":    ((0.92, 0.92, 0.90), 0.00, 0.55, "fixed"),
+    "rk_kick":     ((0.95, 0.76, 0.14), 0.00, 0.60, "fixed"),
+    "rk_cap":      ((0.14, 0.30, 0.62), 0.10, 0.50, "fixed"),
+    "rk_ice":      ((0.84, 0.91, 0.95), 0.00, 0.30, "fixed"),
+    "rk_red":      ((0.74, 0.12, 0.12), 0.00, 0.40, "fixed"),
+    "rk_blue":     ((0.16, 0.32, 0.66), 0.00, 0.40, "fixed"),
+    "rk_court":    ((0.20, 0.46, 0.52), 0.00, 0.55, "fixed"),
+    "rk_court_rim": ((0.62, 0.30, 0.20), 0.00, 0.70, "fixed"),
+    "rk_white":    ((0.94, 0.94, 0.92), 0.00, 0.60, "fixed"),
+    "rk_siding":   ((0.55, 0.16, 0.13), 0.00, 0.85, "fixed"),
+    "rk_roof":     ((0.20, 0.22, 0.24), 0.20, 0.70, "fixed"),
+    "rk_mat":      ((0.07, 0.07, 0.08), 0.00, 0.95, "fixed"),
+    # Horse-drawn sleighs (sleigh.py): the bobsled's painted planks, the seats' velvet.
+    "sl_green":    ((0.10, 0.27, 0.17), 0.05, 0.50, "fixed"),
+    "sl_velvet":   ((0.40, 0.05, 0.07), 0.00, 0.90, "fixed"),
+    # Nicky Claus's reindeer (reindeer.py): the pale ruff and tail, antler, Blitzen's ad-screen
+    # banner (Swiftbox orange, the Pay Later tag on the runners too).
+    "rd_ruff":     ((0.82, 0.78, 0.70), 0.00, 0.95, "fixed"),
+    "rd_antler":   ((0.62, 0.52, 0.40), 0.00, 0.70, "fixed"),
+    "rd_ad":       ((0.98, 0.52, 0.08), 0.10, 0.25, "fixed"),
+    # Nicky's sleigh (north_pole.py): hand-painted lettering and trim, the sack, the re-wrapped boxes.
+    "np_gold":     ((0.80, 0.64, 0.30), 0.30, 0.55, "fixed"),
+    "np_sack":     ((0.55, 0.44, 0.30), 0.00, 0.95, "fixed"),
+    "np_paper":    ((0.60, 0.45, 0.28), 0.00, 0.85, "fixed"),
+    "np_twine":    ((0.86, 0.80, 0.66), 0.00, 0.90, "fixed"),
+    "np_stamp":    ((0.72, 0.08, 0.07), 0.00, 0.60, "fixed"),
+    # Nicky's gifts (gifts.py): the coal, and a scrap of Swiftbox's orange tape left on a parcel.
+    "gf_coal":     ((0.05, 0.05, 0.055), 0.10, 0.35, "fixed"),
+    "gf_tape":     ((0.94, 0.54, 0.14), 0.00, 0.45, "fixed"),
     # horse ranches (ranch_buildings.py, ranch_pieces.py)
     "rn_white":    ((0.92, 0.91, 0.87), 0.00, 0.70, "fixed"),
     "rn_rail":     ((0.50, 0.44, 0.36), 0.00, 0.95, "fixed"),
@@ -286,6 +343,26 @@ PALETTE = {
     "in_red":      ((0.72, 0.12, 0.10), 0.00, 0.40, "fixed"),
     "in_wire":     ((0.42, 0.43, 0.43), 0.60, 0.50, "fixed"),
     "in_chain":    ((0.60, 0.62, 0.62), 0.60, 0.50, "chain"),
+    # December (holiday.py): the tree's needles, ornaments and wrapping; the bulbs (role `bulb`:
+    # lit in their own color at night, render/holidayView.ts) in a warm white and four colors
+    "hl_needle":   ((0.07, 0.20, 0.10), 0.00, 0.85, "fixed"),
+    "hl_red":      ((0.66, 0.05, 0.07), 0.40, 0.30, "fixed"),
+    "hl_gold":     ((0.85, 0.62, 0.18), 0.85, 0.30, "fixed"),
+    "hl_silver":   ((0.78, 0.80, 0.84), 0.90, 0.20, "fixed"),
+    "hl_white":    ((0.92, 0.92, 0.90), 0.00, 0.60, "fixed"),
+    "hl_green":    ((0.10, 0.42, 0.20), 0.10, 0.50, "fixed"),
+    "hl_bulb_warm":  ((1.00, 0.78, 0.45), 0.00, 0.30, "bulb"),
+    "hl_bulb_red":   ((1.00, 0.15, 0.12), 0.00, 0.30, "bulb"),
+    "hl_bulb_green": ((0.20, 1.00, 0.30), 0.00, 0.30, "bulb"),
+    "hl_bulb_blue":  ((0.25, 0.45, 1.00), 0.00, 0.30, "bulb"),
+    "hl_bulb_gold":  ((1.00, 0.70, 0.15), 0.00, 0.30, "bulb"),
+    # the public works depot (works.py)
+    "wk_siding":   ((0.60, 0.65, 0.69), 0.40, 0.55, "fixed"),
+    "wk_roof":     ((0.30, 0.32, 0.34), 0.50, 0.50, "fixed"),
+    "wk_door":     ((0.86, 0.86, 0.84), 0.20, 0.50, "fixed"),
+    "wk_shingle":  ((0.27, 0.24, 0.22), 0.00, 0.85, "fixed"),
+    "wk_salt":     ((0.84, 0.83, 0.80), 0.00, 0.95, "fixed"),
+    "wk_brick":    ((0.50, 0.25, 0.19), 0.00, 0.85, "fixed"),
     # the fishing harbor (harbour.py): weathered deck planks, tarred piles, weed at the waterline,
     # rough concrete and rubble, the light's white and red; armor stone (colored per stone)
     "hb_deck":     ((0.47, 0.41, 0.34), 0.00, 0.85, "fixed"),

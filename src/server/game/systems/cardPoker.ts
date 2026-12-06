@@ -41,7 +41,7 @@ const name = (w: World) => `${NAME_PARTS.first[Math.floor(w.rng.next() * NAME_PA
 function archFor(w: World, spot: TableSpot, seat: number, friendArch?: string): number {
   if (spot.gang) return gangMember(spot.gang);
   if (friendArch && seat === 1) { const a = PEDS.findIndex((p) => p.id === friendArch); if (a >= 0) return a; }
-  const civ = PEDS.map((p, i) => ({ p, i })).filter(({ p }) => p.behaviour === 'civilian');
+  const civ = PEDS.map((p, i) => ({ p, i })).filter(({ p }) => p.behaviour === 'civilian' && !p.child);
   return civ.length ? civ[Math.floor(w.rng.next() * civ.length)].i : Math.max(0, pedWith('civilian'));
 }
 

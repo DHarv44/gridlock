@@ -1,10 +1,11 @@
-// Grounds laid out their own way (VERBS site 'grounds'), by verb: whether a park lot will take one,
+// Grounds laid out their own way (VERBS site 'grounds'), by verb: whether a lot will take one,
 // and how it's laid out. Any other grounds verb is a zoo (world/grounds.ts).
 import type { ServiceSpec, ServiceVerb } from '../packs/types';
 import type { Lot, Obstacle } from './cityTypes';
 import type { Grounds } from './grounds';
 import { knackerFit, layoutKnacker } from './knacker';
 import { layoutRanch, ranchFit } from './ranch';
+import { junkyardFit, layoutJunkyard } from './junkyard';
 
 export interface GroundsKind {
   fit(lot: Lot): boolean;
@@ -15,4 +16,5 @@ export interface GroundsKind {
 export const GROUNDS_KINDS: Partial<Record<ServiceVerb, GroundsKind>> = {
   ranch: { fit: ranchFit, layout: layoutRanch },
   knacker: { fit: knackerFit, layout: layoutKnacker },
+  junkyard: { fit: junkyardFit, layout: layoutJunkyard },
 };

@@ -4,12 +4,14 @@
 //   sky (ground, roofs, car tops, props, branches), patchily at first, and melts back once it stops,
 //   faster the warmer the month. On the ground the lawns go white first and the roads last, and the
 //   roads clear first. One blend in each material's shader, by its world normal; no new geometry.
-//   The seasons: deciduous crowns come out fresh and light in spring (a little blossom), deep green
-//   in summer, turn orange, red and brown in autumn as they thin, and are bare in winter; the pines
+//   The seasons: deciduous crowns bud in early spring, come out fresh and light (a little blossom),
+//   deep green in summer, turn orange, red and brown in the fall as they thin, and are bare in winter; the pines
 //   stay as they are. Lawns go from fresh green to deep to yellowing to a dry winter brown.
 // How much the seasons show is the universe's (SkySpec.seasons): the desert hardly changes.
 import * as THREE from 'three';
 import { UNIVERSE } from '../../shared/packs';
+import { roadSnowUniforms } from './roadSnowMap';
+import { ROAD_SNOW_GLSL } from './roadSnowLook';
 import { TRACK_GLSL } from './snowTrackLook';
 
 /** How much snow is lying (0..1). */
@@ -19,9 +21,11 @@ export const grassTint = { value: new THREE.Vector4(1, 1, 1, 0) };
 /** Flower beds and planters: x how much is in bloom (0 none .. 1), y how far the blooms have faded
  *  (in the fall), z how much green is up in the beds (0 bare soil in winter). */
 export const flowerSeason = { value: new THREE.Vector3(1, 0, 1) };
-/** Deciduous leaves: x how full the crown is (0 bare .. 1), y autumn's turn (0..1), z spring's
+/** Deciduous leaves: x how full the crown is (0 bare .. 1), y the fall's turn (0..1), z spring's
  *  freshness (0..1), w blossom (0..1). */
 export const leafSeason = { value: new THREE.Vector4(1, 0, 0, 0) };
+/** Buds breaking on the bare twigs (0..1): late March into the leaves coming out (twigCards.ts). */
+export const budSeason = { value: 0 };
 
 /** The deciduous trees' leaf materials (treeModels.ts): not drawn at all while the trees are bare. */
 export const deciduousLeaves: THREE.Material[] = [];
@@ -33,13 +37,21 @@ const MELT_S = 360;
 
 let started = false;
 
+/** Snow lying this deep off the road (inches) covers everything: the cover follows the server's. */
+const FULL_IN = 3;
+
 /** Each frame: the time of year (`yearT` 0..1 from January 1; `cold` 1 at midwinter, 0 midsummer)
- *  and how hard it's snowing (`snow`, `storm`: sky, render/weather.ts). */
-export function updateSeason(dt: number, yearT: number, cold: number, snow: number, storm: number): void {
+ *  and how hard it's snowing (`snow`, `storm`: sky, render/weather.ts). `lying`: how deep the snow
+ *  is off the road (inches), as the server keeps it (shared/sim/snow.ts), when there's a server to
+ *  say: the cover eases to it, so every client shows the same; without, it builds and melts here. */
+export function updateSeason(dt: number, yearT: number, cold: number, snow: number, storm: number, lying: number | null = null): void {
   // Joining in the middle of a snow, some is already lying.
-  if (!started) { started = true; snowCover.value = snow * cold * 0.8; }
+  if (!started) { started = true; snowCover.value = lying !== null ? Math.min(1, lying / FULL_IN) : snow * cold * 0.8; }
   const c = snowCover.value;
-  if (snow > 0.05) snowCover.value = Math.min(1, c + dt * snow * (1 + storm) / BUILD_S);
+  if (lying !== null) {
+    const to = Math.min(1, lying / FULL_IN);
+    snowCover.value = to > c ? Math.min(to, c + dt / 20) : Math.max(to, c - dt / 40);
+  } else if (snow > 0.05) snowCover.value = Math.min(1, c + dt * snow * (1 + storm) / BUILD_S);
   else snowCover.value = Math.max(0, c - dt * (0.15 + 4 * (1 - cold) ** 2) / MELT_S);
   const k = UNIVERSE.sky.seasons ?? 1, y = ((yearT % 1) + 1) % 1, ss = THREE.MathUtils.smoothstep;
   // Leaves out from mid April, full by mid May; turning from mid September, gone by late November.
@@ -48,6 +60,7 @@ export function updateSeason(dt: number, yearT: number, cold: number, snow: numb
   const fresh = ss(y, 0.27, 0.33) * (1 - ss(y, 0.42, 0.52));
   const blossom = ss(y, 0.27, 0.31) * (1 - ss(y, 0.36, 0.41));
   leafSeason.value.set(1 - k * (1 - full), k * autumn, k * fresh, k * blossom);
+  budSeason.value = k * ss(y, 0.19, 0.25) * (1 - ss(y, 0.34, 0.4));
   const leaves = leafSeason.value.x > 0.04;
   for (const m of deciduousLeaves) m.visible = leaves;
   // Lawns: dry and brown in the cold, fresh in spring, yellowing as summer ends.
@@ -92,15 +105,18 @@ export const SEASON_GLSL = /* glsl */ `
   #ifdef SNOW_TRACKS
   ${TRACK_GLSL}
   #endif
+  ${ROAD_SNOW_GLSL}
   // The ground at p: lawns (grass 0..1) whiten first, paving next, the dark of the road last
   // (traffic keeps it clear: at most a gray slush). With SNOW_TRACKS (snowTrackLook.ts), the
-  // wheels' ruts and worn slush lanes on it.
+  // wheels' ruts and worn slush lanes on it. With the streets' own snow from the server
+  // (roadSnowLook.ts), each street as deep as it is, its berms, and the drifts off it.
   vec3 snowGround(vec3 c, vec2 p, float grass) {
     if (uSnowCover <= 0.0) return c;
     // (Any green at all is lawn: the painted lawns' paler tufts would otherwise come out in squares.)
     float lawn = smoothstep(0.0, 0.3, grass);
     float l = dot(c, vec3(0.3, 0.59, 0.11));
     float road = (1.0 - lawn) * (1.0 - smoothstep(0.26, 0.4, l));
+    if (uRsInfo.w > 0.0) return deepSnowGround(c, p, lawn, road);
     #ifdef SNOW_TRACKS
       // Near you the road holds its snow and the traffic wears its own lanes in it.
       float k = trackWeight(p);
@@ -138,6 +154,7 @@ export function seasonUniforms(sh: THREE.WebGLProgramParametersWithUniforms): vo
   sh.uniforms.uSnowCover = snowCover;
   sh.uniforms.uGrassTint = grassTint;
   sh.uniforms.uFlowers = flowerSeason;
+  roadSnowUniforms(sh);
 }
 
 /** A planter's flowers (propBatches.ts): they come up out of the soil in spring (sunk below it
@@ -166,8 +183,9 @@ export function withFlowers<M extends THREE.Material>(mat: M): M {
 }
 
 /** Snow on whatever of `mat` faces the sky: its own onBeforeCompile (if any) runs first. `start`:
- *  how far the cover's got before it settles here (0 at once; a car's warm hood, later). */
-export function withSnow<M extends THREE.Material>(mat: M, start = 0): M {
+ *  how far the cover's got before it settles here (0 at once; a car's warm hood, later). `edge`: how
+ *  far up a face must turn before snow lies on it (lower, it wraps further around: a thin limb). */
+export function withSnow<M extends THREE.Material>(mat: M, start = 0, edge = 0.45): M {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (sh, renderer) => {
     prev(sh, renderer);
@@ -187,21 +205,26 @@ export function withSnow<M extends THREE.Material>(mat: M, start = 0): M {
       .replace('#include <emissivemap_fragment>', `
         if (uSnowCover > 0.0) {
           float up = (vec4(normal, 0.0) * viewMatrix).y;
-          float s = snowAt(vSnowW.xz + vSnowW.y * 0.37, ${start.toFixed(2)}) * smoothstep(0.45, 0.8, up);
+          float s = snowAt(vSnowW.xz + vSnowW.y * 0.37, ${start.toFixed(2)}) * smoothstep(${edge.toFixed(2)}, ${(edge + 0.35).toFixed(2)}, up);
+          // Standing in deep snow: white up to the drift (roadSnowLook.ts).
+          s = max(s, snowBanked(vSnowW));
           diffuseColor.rgb = mix(diffuseColor.rgb, SNOW, s);
         }
         #include <emissivemap_fragment>`);
   };
-  mat.customProgramCacheKey = () => `${prevKey()}|snow${start}`;
+  mat.customProgramCacheKey = () => `${prevKey()}|snow${start}|${edge}`;
   return mat;
 }
 
-/** GLSL: the crown thinning (needs snHash, vSnowW, vTree, uLeafSeason): a cell of it is there
- *  while the crown's fuller than the cell's own number. Leaves `seed` (the tree's) and `cell`. */
+/** GLSL: the crown thinning (needs snNoise, snHash, vSnowW, vTree, uLeafSeason): leafy clumps of it
+ *  (two sizes of noise, sheared by height so the crown's sides vary too; not squares) are there
+ *  while the crown's fuller than the clump's own number. Leaves `seed` (the tree's) and `lp` (where
+ *  on the crown, for the turning and the blossom). */
 const LEAF_HOLES = /* glsl */ `
   float seed = snHash(vTree * 0.73);
-  vec3 cell = floor(vSnowW * 2.6);
-  if (snHash(cell.xz + cell.y * 17.3 + seed * 9.0) > uLeafSeason.x * 1.15 - 0.15 * seed) discard;`;
+  vec2 lp = vSnowW.xz + vec2(0.83, -0.57) * vSnowW.y + seed * 7.0;
+  float clump = clamp((snNoise(lp * 1.9) * 0.62 + snNoise(lp * 5.3 + 3.7) * 0.38 - 0.2) / 0.6, 0.0, 1.0);
+  if (clump > uLeafSeason.x * 1.15 - 0.15 * seed) discard;`;
 
 /** GLSL vertex: the world position and the tree (instanced, one tree an instance). */
 const LEAF_VERTEX = /* glsl */ `
@@ -234,7 +257,7 @@ export function leafDepth(): THREE.MeshDepthMaterial {
 }
 
 /** A deciduous tree's leaves (instanced, one tree an instance): snow on top (withSnow), and the
- *  time of year (leafSeason): each tree turns in autumn a little before or after the next, to an
+ *  time of year (leafSeason): each tree turns in the fall a little before or after the next, to an
  *  orange, a red, a gold or a brown of its own, and the crown thins (holes in it, by world
  *  position) as the leaves come out and fall; in spring some trees blossom. */
 export function withLeaves<M extends THREE.Material>(mat: M): M {
@@ -261,11 +284,12 @@ export function withLeaves<M extends THREE.Material>(mat: M): M {
           // (Linear colors: an orange, a red, a gold, a brown.)
           vec3 fall = seed < 0.3 ? vec3(0.7, 0.13, 0.01) : seed < 0.5 ? vec3(0.45, 0.025, 0.008) : seed < 0.8 ? vec3(0.7, 0.36, 0.02) : vec3(0.17, 0.07, 0.02);
           float turn = smoothstep(seed * 0.45, seed * 0.45 + 0.55, uLeafSeason.y);
-          // A few leaves on each tree turn ahead of the rest.
-          turn = max(turn, step(0.85, snHash(cell.xy + 3.1)) * smoothstep(0.0, 0.3, uLeafSeason.y));
+          // A few clumps on each tree turn ahead of the rest.
+          turn = max(turn, smoothstep(0.7, 0.74, snNoise(lp * 2.7 + 11.0)) * smoothstep(0.0, 0.3, uLeafSeason.y));
           c = mix(c, fall * (0.55 + 3.0 * l), turn);
           c = mix(c, c * vec3(1.12, 1.3, 0.8), uLeafSeason.z);
-          float bloom = uLeafSeason.w * step(0.6, seed) * step(0.72, snHash(cell.xz * 1.7 + cell.y));
+          // Blossom in sprays over the crown.
+          float bloom = uLeafSeason.w * step(0.6, seed) * smoothstep(0.64, 0.7, snNoise(lp * 4.4 + 5.0) * 0.7 + snNoise(lp * 9.0) * 0.3);
           c = mix(c, seed > 0.8 ? vec3(0.95, 0.86, 0.9) : vec3(0.92, 0.45, 0.58), bloom);
           diffuseColor.rgb = c;
         }`);

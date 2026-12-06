@@ -1,7 +1,7 @@
 // Runtime entity records for the server simulation.
 import type { CharLook, PedArchetype, VehicleSpec } from '../../shared/packs';
 import type { InputMsg, Mode, PlayerNet } from '../../shared/protocol';
-import type { Body, Controls } from '../../shared/sim/physics';
+import type { Body, Controls, TrailerMotion } from '../../shared/sim/physics';
 import type { Parts } from '../../shared/sim/parts';
 
 /** `bought`: a player's own (bought at a counter, or their starting kit): kept when they die. A gun
@@ -91,9 +91,24 @@ export interface Ped {
   stagger?: number;
   /** The last few blows this ped landed: on whom and when, for a combo that floors them. */
   combo?: { target: number; hits: number; t: number };
+  /** A melee swing under way (combat/melee.ts); the side the last one came from (fists alternate);
+   *  an NPC meaning its next swing to be a heavy one (ai/tasks.ts). */
+  swing?: import('./combat/melee').SwingState;
+  lastSide?: number;
+  heavyWish?: boolean;
+  /** An NPC holding its guard up (a player's is Aim held), and when a broken guard can go back up
+   *  (combat/meleeGuard.ts). */
+  guardWish?: boolean;
+  guardOffT?: number;
   burning: number;          // seconds left on fire
   weapons: HeldWeapon[];
   wi: number;
+  /** The weapon (WEAPONS index) held getting in at the wheel, swapped for a one-handed one there,
+   *  given back getting out (combat/driverGun.ts). */
+  heldOnEntry?: number;
+  /** At the wheel aiming over to the far side: the gun arm across the passenger's seat (shared/sim/leanOut.ts
+   *  armAcross, kept with its swap's slack; undefined out of the seat or not aiming). */
+  armAcross?: boolean;
   fireCd: number; reloadT: number;
   /** How far their gun's climbed and drifted with recoil, and how hot sustained fire has it
    *  (shared/sim/recoil.ts). */
@@ -101,6 +116,9 @@ export interface Ped {
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
+  /** A passenger leaning out to shoot (shared/sim/leanOut.ts): sent to clients till then (world time),
+   *  so they're seen sliding back in (systems/snapshot.ts). */
+  leanUntil?: number;
   /** Players with a thrown weapon out: how far they're aiming to throw, a share of its range (0..1;
    *  0 none asked), and while
    *  the trigger's held, the weapon (`wi`) being readied and since when (world time), its fuse
@@ -159,8 +177,8 @@ export interface Vehicle {
   stationLot?: number;
   /** Where a service vehicle's headed; `stop`: pulling up there at the curb (a delivery). */
   serviceGoal?: {x: number; y: number; returning?: boolean; stop?: boolean; bay?: {x:number;y:number;angle:number}};
-  /** A road crew truck at work (systems/roadCrew.ts): no faster than this (m/s), its beacon on, and
-   *  counted as traffic. */
+  /** A road crew truck at work (systems/roadCrew.ts): no faster than this (m/s), at work
+   *  (`work`) while it's clearing streets, and counted as traffic. */
   crawl?: number;
   serviceParked?: boolean;
   waitingForCrew?: boolean;
@@ -179,9 +197,8 @@ export interface Vehicle {
   color: number;
   hp: number;
   burning: number;          // -1 not burning, else seconds on fire
-  /** Seconds of burnout the tires have taken (cooling off between), and seconds left of the rear
-   *  tires burning once they've blown (systems/burnout.ts). */
-  burnT?: number; tyreFire?: number;
+  /** Seconds of burnout the tires have taken, cooling off between (systems/burnout.ts). */
+  burnT?: number;
   /** Its mechanical parts besides the engine (its hp): shared/sim/parts.ts. Hits wear them
    *  (combat/parts.ts), a mechanic fixes them (systems/mechanic.ts). */
   parts: Parts;
@@ -205,11 +222,15 @@ export interface Vehicle {
   horn: boolean;
   /** A vendor (spec.customers): its music playing (the horn switches it), and who's lined up at it (ai/treats.ts). */
   tune?: boolean;
+  /** A work vehicle (spec.works) at work: a plow's blade down, its spreader and a sweeper's brooms
+   *  turning, the beacons flashing (the horn switches it). */
+  work?: boolean;
   served?: Set<number>;
   line?: number[];
   /** Its radio's station once someone riding in it retunes it (-1 off); until then the station
    *  it came tuned to (picked on the client from its id). */
   radio?: number;
+  trailerMotion?: TrailerMotion; // the trailer's yaw rate and velocity (shared/sim/trailerBody.ts)
   plannedTrailer?: number; // Heading checked with the cab during a yard shunt.
   trailer: number;         // articulated trailer heading (semis), else = body angle
   jackknifed?: boolean;    // trailer folded against the cab and the driver told (systems/trailers.ts)
@@ -243,6 +264,9 @@ export interface Vehicle {
   /** Damage taken on each side (front, rear, left, right), in hit points: what the model shows as
    *  dents, broken lamps and glass (combat/damage.ts damageLevels). */
   dents: number[];
+  /** What a tuning garage has done to it (shared/garage.ts): its parts, and the paint a player's own
+   *  car keeps; on its registration too. Absent: as it came. */
+  mods?: import('../../shared/packs/garageTypes').CarMods;
 }
 
 export interface Projectile {
@@ -349,6 +373,8 @@ export interface Player {
   /** Quantized entity rows from this player's last snapshot, keyed by entity id. */
   sent: Map<number, number[]>;
   snapCount: number;
+  /** Who was in each vehicle as last sent to this player (systems/occupants.ts), by vehicle id. */
+  sentOcc?: Map<number, string>;
   /** The road snow's version this player has (systems/roadSnow.ts snowWire). */
   snowSeen?: number;
   /** XP at the bar games, by game (shared/games/barSkill.ts; saved with the character). */
@@ -386,10 +412,15 @@ export interface Player {
    *  whistle again (systems/mounts.ts). */
   mount?: number;
   callT?: number;
+  /** Told once, this session, how a horse with nothing on its head rides (systems/tack.ts mounted). */
+  maneTold?: boolean;
   /** Their spare tack, owned for good (fitted to a horse it's on the horse instead), and whether
    *  they've a grooming kit (systems/tack.ts; saved with the character). */
   tackRoom?: import('../../shared/tack').Fitted[];
   groomKit?: boolean;
+  /** What the garage's done to their own cars, one entry a car (each bound to one of their
+   *  registrations of its model): saved with the character (systems/carMods.ts). */
+  mods?: import('../../shared/packs/garageTypes').CarModsOf[];
   /** What they've done to the sidewalk robots (systems/roverTrouble.ts; saved with the character). */
   robots?: import('../../shared/packs/characters').RobotRecord;
   /** What they carry, guns and all: equip slots and grids (game/items/gear.ts, docs/INVENTORY.md).
@@ -405,7 +436,11 @@ export interface Player {
   close?: () => void;
   /** Serving a Jail Time sentence (systems/jail.ts): where (the city's interior index, its cell),
    *  till when (epoch ms), the look they came in with, and what they carried (held till they're out). */
-  jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear };
+  jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear;
+    /** The bail on this sentence (systems/bail.ts), none where there's no bail. */
+    bail?: number };
+  /** Checked out early (server/checkOut.ts), when (epoch ms): leaving clears what they held here. */
+  gone?: number;
 }
 
 export interface MissionState {

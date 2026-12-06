@@ -136,7 +136,7 @@ export class StationFleet {
     // Reserve vehicles, delivery vans and road crews go back into the yard; the rest stay out front.
     const keep = v && !v.wrecked && ((u.kind !== 'reserve' && u.kind !== 'rounds' && u.kind !== 'roads') || v.stolenBy || v.seats.some(Boolean));
     if (v) {
-      v.siren = false; delete v.serviceGoal; delete v.waitingForCrew; delete v.crawl;
+      v.siren = false; v.work = false; delete v.serviceGoal; delete v.waitingForCrew; delete v.crawl;
       v.persistent = !!keep;
       if (keep) v.serviceParked = checkedIn;
       if (!w.peds.get(v.seats[0])?.player) { v.ctl.throttle = 0; v.ctl.handbrake = true; }
@@ -256,7 +256,7 @@ export class StationFleet {
       if (u.returning) {
         delete sq.incident; sq.player = 0; sq.key = 'returning';
         if (driver && ['respond', 'pursue'].includes(driver.ai!.task)) setTask(driver, 'drive');
-        v.siren = false;
+        v.siren = false; v.work = false; // (a plow heading home with its blade up)
       }
       if (u.kind === 'rounds' && !u.returning && runStop(w, u, v, alive[0])) continue;
       for (const p of alive) if (!p.vehicle && (p.ai!.task !== 'return' || p.ai!.target !== v.id))

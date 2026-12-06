@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash32 } from '../../shared/math';
+import { grownProgress, type SwingTimes } from '../../shared/meleeSwing';
 import { type CharLook, PEDS, WEAPONS } from '../../shared/packs';
 import type { Slot } from '../../shared/packs/wardrobe';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -15,6 +16,7 @@ import { carrying, dancing, holdBox, lapDancing, lying, peeing, poleDancing, sit
 import { reviving, RISE_S, rising } from './revivePose';
 import { SHADOW_ONLY } from './shadowLayer';
 import { weaponModel } from './weaponMesh';
+import { blowBody, blowPose, fistGuard, punchPose } from './meleePose';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
 
 /** How large people are drawn against life (WorldSpec.pedScale; larger than life so they read from
@@ -56,6 +58,8 @@ export interface PedView {
   dispose(): void;
   root: THREE.Group;
   body: THREE.Group;
+  /** The torso (with the head, unless that's its own part): left out from your own eyes in a vehicle. */
+  torso: THREE.Mesh;
   /** The head as its own part, turning at the top of the neck (only when made with `head`). */
   head?: THREE.Group;
   /** Thighs, hung from the hips; each shin (with its foot) hangs from its knee, bending back (z < 0). */
@@ -74,6 +78,9 @@ export interface PedView {
   raiseT?: number;
   /** Just fired: seconds left the gun stays up, pointed, before it goes back to how it's carried. */
   upT?: number;
+  /** A passenger leaning out to shoot (render/leanOut.ts): how far out (0..1) and out of which window. */
+  leanK?: number;
+  leanSide?: 1 | -1 | 0;
   /** Getting someone up (render/revivePose.ts): how far through (0..1; -1 not) and its length (s). */
   reviveK?: number;
   reviveDur?: number;
@@ -86,15 +93,31 @@ export interface PedView {
   weaponParts?: string;
   phase: number;
   deadT: number;
+  /** How quickly the legs step for a speed against a grown-up's (a child's short legs, quicker). */
+  stride?: number;
+  /** A child (PedArchetype.child): never drawn down, dead or flinching from a blow. */
+  child?: boolean;
+  /** What's worn on the back or chest against the body (pedGear.ts): bigger on a small figure, as a
+   *  child's schoolbag is. */
+  bag?: number;
   lookKey?: string;         // what the look was built from (players rebuild when it changes)
   /** The held weapon's muzzle in the gun's own space (setPedWeapon), where shots leave it. */
   muzzle?: THREE.Vector3 | null;
-  /** Throwing a melee blow: seconds left of it, and which arm (fists alternate). */
+  /** Throwing a melee blow or a throw: seconds into it, its timeline (the server's: shared/meleeSwing.ts)
+   *  and which side it comes from (fists alternate). */
   swingT?: number;
+  swingPh?: SwingTimes;
   swingSide?: number;
-  /** Taking a blow: seconds left of the flinch, and the way it knocks them (in their own frame:
-   *  forward x, sideways z). */
+  /** How far through its pose the blow is (0..1), whether it's a heavy one, how far the pose has
+   *  gone over to the heavy shape (eased), and where a light wind-up was when it grew heavy. */
+  swingU?: number;
+  swingHeavyOn?: boolean;
+  swingHeavy?: number;
+  swingFrom?: { u: number; t: number };
+  /** Taking a blow: seconds left of the flinch (of `flinchDur`: a stagger's longer), and the way it
+   *  knocks them (in their own frame: forward x, sideways z). */
   flinchT?: number;
+  flinchDur?: number;
   flinchX?: number; flinchZ?: number;
   /** How hard the flinch rocks them (1 a punch's; a heavy blow or a finisher more). */
   flinchK?: number;
@@ -157,7 +180,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     body.add(m);
     return m;
   };
-  mesh(bodyGeo);
+  const torso = mesh(bodyGeo);
   const legL = mesh(legGeo), legR = mesh(legGeo);
   legL.position.set(0, 0.86 * S, -0.11 * S); legR.position.set(0, 0.86 * S, 0.11 * S);
   const shin = (leg: THREE.Mesh) => {
@@ -186,9 +209,10 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   pack.position.set(-0.28 * S, 0.86 * S, 0);
   pack.scale.setScalar(S);
   body.add(pack);
-  // Built (and, for a player, as tall) as the archetype and the chosen body make them.
-  const build = (PEDS[arch].look.build ?? 1) * dress.body.build;
-  body.scale.set(build, dress.height, build);
+  // Built (and, for a player, as tall) as the archetype and the chosen body make them; a child small.
+  const look = PEDS[arch].look, size = look.size ?? 1;
+  const build = (look.build ?? 1) * dress.body.build * size;
+  body.scale.set(build, dress.height * size, build);
   const parts = [bodyGeo, legGeo, shinGeo, armGeo, foreGeo, foreLGeo];
   // The far shadow: every part merged where it hangs standing (shared by everyone dressed the same).
   let shadow: PedView['shadow'];
@@ -222,7 +246,8 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     head.add(m);
     body.add(head);
   }
-  return { root, body, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
+  return { root, body, torso, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
+    stride: 1 / size, child: !!PEDS[arch].child, bag: Math.sqrt(1 / size),
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 
@@ -292,7 +317,7 @@ const CUP_RATE = 14;
 
 /** Puts the weapon at a pose (aim frame: the root's, whatever the body is doing) and bends the
  *  arms onto it: the gun hand on the grip, the other on its support when both hold it. */
-function place(v: PedView, p: Pose): void {
+export function place(v: PedView, p: Pose): void {
   inv.copy(v.body.quaternion).invert();
   at.copy(p.g).applyQuaternion(inv);
   turn.copy(inv).multiply(p.q);
@@ -340,23 +365,10 @@ function gunInHand(v: PedView, pitch: number): void {
   v.gun.rotation.set(0, 0, pitch);
 }
 
-/** Bare fists: both up in a guard, the striking one (swingSide) punching out and back. */
-function punch(v: PedView, u: number): void {
-  const out = Math.sin(Math.PI * u), side = (v.swingSide ?? 1) < 0 ? -1 : 1;
-  for (const s of [1, -1]) {
-    const t = s === side ? out : 0;
-    other.set(0.22 + 0.42 * t, 1.3 + 0.15 * t, s * (0.22 - 0.12 * t));
-    if (s > 0) reach(v.armR, v.foreR, SHOULDER_R, other, POLE_R);
-    else reach(v.armL, v.foreL, SHOULDER_L, other, POLE_L);
-  }
-  // The punching shoulder drives forward.
-  v.body.rotation.y = side * 0.3 * out;
-}
-
 /** How long a gun stays up after the last shot (s), and the ways of holding that are guns (the rest,
  *  blades, bats and throws, go by the blow or the aim alone). */
 export const FIRE_HOLD = 1;
-const GUN_GRIPS = new Set(['pistol', 'long', 'hip', 'shoulder']);
+export const GUN_GRIPS = new Set(['pistol', 'long', 'hip', 'shoulder']);
 
 /** Poses the ped for this frame. speed in m/s. `aiming`: the weapon's up (aiming or firing);
  *  `sight`: aiming down the sights, the only time a handgun takes both hands (weaponPose.ts). */
@@ -366,12 +378,14 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   // A hit pause: the blow and the one it landed on hang a beat before going on.
   if (v.holdT) { v.holdT = Math.max(0, v.holdT - dt); dt = 0; }
   relax(v.armL, v.foreL); relax(v.armR, v.foreR);
+  // Kids are never hurt: never down, dead or flinching.
+  if (v.child) { dead = down = false; v.flinchT = v.stompT = 0; }
   holdBox(v, pose === 'carry' && !dead && !down, S);
   if (dead || down) {
     v.deadT = Math.min(1, v.deadT + dt * 5);
     b.rotation.set(0, 0, -Math.PI / 2 * v.deadT);
     b.position.y = 0.3 * v.deadT;
-    v.legL.rotation.z = v.legR.rotation.z = 0;
+    v.legL.rotation.z = v.legR.rotation.z = v.legL.rotation.y = v.legR.rotation.y = 0;
     v.shinL.rotation.set(0, 0, 0); v.shinR.rotation.set(0, 0, 0);
     v.armL.rotation.z = 0.5; v.armR.rotation.z = -0.3;
     gunInHand(v, 0);
@@ -381,8 +395,8 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   if (v.deadT > 0) { v.deadT = Math.max(0, v.deadT - dt / RISE_S); if (v.deadT > 0) { rising(v, v.deadT); return; } }
   b.rotation.set(0, 0, 0); // (holding a weapon or throwing a blow turns it)
   b.position.set(0, busy ? -0.55 : 0, 0); // (a pole dance moves it round the pole)
-  v.legL.rotation.x = v.legR.rotation.x = 0;
-  v.phase += dt * Math.min(speed, 8) * 2.1;
+  v.legL.rotation.x = v.legR.rotation.x = v.legL.rotation.y = v.legR.rotation.y = 0; // (a blow's stance turns them)
+  v.phase += dt * Math.min(speed, 8) * 2.1 * (v.stride ?? 1);
   const swing = Math.min(1, speed / 2) * 0.7;
   const s = Math.sin(v.phase) * swing;
   v.legL.rotation.z = s; v.legR.rotation.z = -s;
@@ -412,19 +426,38 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
     gunInHand(v, Math.PI / 2);
     return;
   }
-  const blowing = !!v.swingT && v.swingT > 0;
-  if (blowing) v.swingT = Math.max(0, v.swingT! - dt);
-  const u = blowing ? 1 - v.swingT! / SWING_TIME : null;
+  const u = blowNow(v, dt);
   // A gun's carried (hanging at the side, or at the low ready) until it's aimed or fired; fired from
   // the hip it stays up a moment after the last shot (shot(): render/worldView.ts), then goes back down.
   const gun = !!v.hold && GUN_GRIPS.has(v.hold.grip);
   if (gun && aiming && !sight) v.upT = FIRE_HOLD;
   else if (v.upT) v.upT = Math.max(0, v.upT - dt);
   const up = aiming || (gun && (v.upT ?? 0) > 0);
-  if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, up, s, u, TARGET, sight), up || u !== null);
-  else if (u !== null) punch(v, u);
+  // A melee blow (render/meleePose.ts): the weapon's path, then the body's weight under it.
+  const heavy = v.swingHeavy ?? 0, side = (v.swingSide ?? 1) < 0 ? -1 : 1;
+  if (v.hold && v.gun.visible) {
+    const blow = u !== null ? blowPose(v.hold, u, heavy, TARGET) : null;
+    holdWeapon(v, dt, blow ?? weaponPose(v.hold, up, s, u, TARGET, sight), up || u !== null);
+    if (blow) blowBody(v, u!, S);
+  } else if (u !== null) { punchPose(v, u, heavy, side, S); blowBody(v, u, S, side); }
+  else if (!v.hold && sight) fistGuard(v, S);
   if (v.stompT && v.stompT > 0) { v.stompT = Math.max(0, v.stompT - dt); stomping(v, 1 - v.stompT / STOMP_TIME); }
-  if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / FLINCH_TIME); }
+  if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / (v.flinchDur ?? FLINCH_TIME)); }
+}
+
+/** How quickly a swing's pose goes over to its heavy shape once it grows heavy (1/s). */
+const HEAVY_RATE = 10;
+
+/** How far through its blow's pose a ped is (0..1), or null when it isn't throwing one. */
+function blowNow(v: PedView, dt: number): number | null {
+  if (v.swingT === undefined || !v.swingPh) return null;
+  v.swingT += dt;
+  const u = grownProgress(v.swingPh, v.swingT, v.swingFrom);
+  if (u === null) { v.swingT = v.swingPh = v.swingFrom = undefined; return null; }
+  v.swingU = u;
+  const h = v.swingHeavy ?? 0;
+  v.swingHeavy = h + ((v.swingHeavyOn ? 1 : 0) - h) * (1 - Math.exp(-dt * HEAVY_RATE));
+  return u;
 }
 
 /** A boot raised and brought down hard: the right leg comes up in front, slams down, the body

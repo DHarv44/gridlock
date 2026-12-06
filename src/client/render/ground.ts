@@ -6,7 +6,7 @@
 // ground under them all.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
-import { LAND0, LAND1, MAP_SIZE } from '../../shared/world/cityTypes';
+import { LAND0, LAND_X1, LAND_Y1, MAP_H, MAP_W } from '../../shared/world/cityTypes';
 import { WORLD } from '../../shared/world/worldSpec';
 import { buildRoadMarkings } from './roadMarkings';
 import { buildBrush } from './brush';
@@ -35,7 +35,8 @@ const VIEW_MARGIN = 40;
  *  the plain ground under the chunks). */
 const FAR_MAX = 500;
 const eyeAt = new THREE.Vector3(), eyeDir = new THREE.Vector3();
-const N = Math.ceil(MAP_SIZE / CHUNK);
+/** Chunk columns over the map's width, rows over its height; a chunk's key is j * NC + i. */
+const NC = Math.ceil(MAP_W / CHUNK), NR = Math.ceil(MAP_H / CHUNK);
 
 /** A chunk being built over frames. */
 interface Job { k: number; steps: Generator<void> }
@@ -59,13 +60,13 @@ export class Ground {
     // streamed round the camera, and the land out to the horizon has to read as ground, not sea
     // (the water has its own surfaces over this, render/water.ts).
     const past = map.city.edge === 'sea' ? '#1f4250' : '#6e5440';
-    const c = MAP_SIZE / 2, R = 4000;
-    const square = (x0: number, x1: number) => [new THREE.Vector2(x0, x0), new THREE.Vector2(x1, x0), new THREE.Vector2(x1, x1), new THREE.Vector2(x0, x1)];
-    const shape = new THREE.Shape(square(c - R, c + R));
-    shape.holes.push(new THREE.Path(square(LAND0, LAND1)));
+    const cx = MAP_W / 2, cy = MAP_H / 2, R = 4000;
+    const rect = (x0: number, y0: number, x1: number, y1: number) => [new THREE.Vector2(x0, y0), new THREE.Vector2(x1, y0), new THREE.Vector2(x1, y1), new THREE.Vector2(x0, y1)];
+    const shape = new THREE.Shape(rect(cx - R, cy - R, cx + R, cy + R));
+    shape.holes.push(new THREE.Path(rect(LAND0, LAND0, LAND_X1, LAND_Y1)));
     const under = (s: THREE.Shape, color: string) => new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
     this.sea = under(shape, past);
-    this.land = under(new THREE.Shape(square(LAND0, LAND1)), WORLD.ground);
+    this.land = under(new THREE.Shape(rect(LAND0, LAND0, LAND_X1, LAND_Y1)), WORLD.ground);
     withSnow(this.land.material as THREE.MeshLambertMaterial); // (seasonLook.ts)
     // Below the lowest wash (world/terrain.ts), or it would show through wherever the land dips.
     const t = map.city.terrain;
@@ -84,8 +85,8 @@ export class Ground {
 
   update(view: { x0: number; y0: number; x1: number; y1: number }): void {
     this.frame++;
-    const i0 = Math.max(0, Math.floor(view.x0 / CHUNK)), i1 = Math.min(N - 1, Math.floor(view.x1 / CHUNK));
-    const j0 = Math.max(0, Math.floor(view.y0 / CHUNK)), j1 = Math.min(N - 1, Math.floor(view.y1 / CHUNK));
+    const i0 = Math.max(0, Math.floor(view.x0 / CHUNK)), i1 = Math.min(NC - 1, Math.floor(view.x1 / CHUNK));
+    const j0 = Math.max(0, Math.floor(view.y0 / CHUNK)), j1 = Math.min(NR - 1, Math.floor(view.y1 / CHUNK));
     const cx = (view.x0 + view.x1) / 2, cy = (view.y0 + view.y1) / 2;
     const aheadX = cx + THREE.MathUtils.clamp((cx - this.lastX) * 20, -VIEW_MARGIN, VIEW_MARGIN);
     const aheadY = cy + THREE.MathUtils.clamp((cy - this.lastY) * 20, -VIEW_MARGIN, VIEW_MARGIN);
@@ -95,11 +96,11 @@ export class Ground {
     const previews: [number, number, number][] = [];
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
-        const c = this.chunks.get(j * N + i);
+        const c = this.chunks.get(j * NC + i);
         if (c) {
           c.used = this.frame;
           if (c.tex.image.width === CHUNK * GROUND_PX) continue;
-        } else this.far.touch(j * N + i, this.frame); // (shown until the full chunk's built)
+        } else this.far.touch(j * NC + i, this.frame); // (shown until the full chunk's built)
         const d = ((i + 0.5) * CHUNK - aheadX) ** 2 + ((j + 0.5) * CHUNK - aheadY) ** 2;
         (c ? previews : missing).push([i, j, d]);
       }
@@ -112,8 +113,8 @@ export class Ground {
       && (j + 1) * CHUNK > view.y0 + VIEW_MARGIN && j * CHUNK < view.y1 - VIEW_MARGIN;
     let urgent = 0;
     for (const [i, j] of missing) {
-      if (urgent >= URGENT_PER_FRAME || !onScreen(i, j) || this.far.has(j * N + i)) continue;
-      const k = j * N + i;
+      if (urgent >= URGENT_PER_FRAME || !onScreen(i, j) || this.far.has(j * NC + i)) continue;
+      const k = j * NC + i;
       const steps = this.job?.k === k ? this.job.steps : this.build(i, j, PREVIEW_PX);
       if (this.job?.k === k) this.job = null;
       while (!steps.next().done) { /* all of it, this frame */ }
@@ -121,21 +122,21 @@ export class Ground {
     }
     // At eye level, the ground out along the view to the fog, coarse (refined once it's near).
     const far = this.farTiles(i0, i1, j0, j1);
-    const farKeys = new Set(far.map(([i, j]) => j * N + i));
+    const farKeys = new Set(far.map(([i, j]) => j * NC + i));
     // In the margin: the job, a few milliseconds a frame; the nearest missing chunk next, then the
     // nearest missing far out along the view, then a near one sharpened.
     if (this.job) {
-      const i = this.job.k % N, j = Math.floor(this.job.k / N);
+      const i = this.job.k % NC, j = Math.floor(this.job.k / NC);
       if ((i < i0 || i > i1 || j < j0 || j > j1) && !farKeys.has(this.job.k)) this.job = null;
     }
     const t0 = performance.now();
     while (performance.now() - t0 < BUILD_BUDGET_MS) {
       if (!this.job) {
-        const next = missing.find(([i, j]) => !this.chunks.has(j * N + i));
-        const out = next || this.far.full ? undefined : far.find(([i, j]) => !this.chunks.has(j * N + i) && !this.far.has(j * N + i));
+        const next = missing.find(([i, j]) => !this.chunks.has(j * NC + i));
+        const out = next || this.far.full ? undefined : far.find(([i, j]) => !this.chunks.has(j * NC + i) && !this.far.has(j * NC + i));
         const tile = next ?? out ?? previews[0];
         if (!tile) break;
-        const [i, j] = tile, k = j * N + i;
+        const [i, j] = tile, k = j * NC + i;
         this.job = { k, steps: next ? this.build(i, j, GROUND_PX) : out ? this.far.build(k, i, j, this.frame) : this.refine(i, j) };
       }
       if (this.job.steps.next().done) {
@@ -162,8 +163,8 @@ export class Ground {
     // Half the view across, and a chunk's own half-diagonal either side of it.
     const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect), r = CHUNK * 0.71;
     const ex = eyeAt.x, ey = eyeAt.z, out: [number, number, number][] = [];
-    const a0 = Math.max(0, Math.floor((ex - reach) / CHUNK)), a1 = Math.min(N - 1, Math.floor((ex + reach) / CHUNK));
-    const b0 = Math.max(0, Math.floor((ey - reach) / CHUNK)), b1 = Math.min(N - 1, Math.floor((ey + reach) / CHUNK));
+    const a0 = Math.max(0, Math.floor((ex - reach) / CHUNK)), a1 = Math.min(NC - 1, Math.floor((ex + reach) / CHUNK));
+    const b0 = Math.max(0, Math.floor((ey - reach) / CHUNK)), b1 = Math.min(NR - 1, Math.floor((ey + reach) / CHUNK));
     for (let j = b0; j <= b1; j++) {
       for (let i = a0; i <= a1; i++) {
         if (i >= i0 && i <= i1 && j >= j0 && j <= j1) continue;
@@ -171,9 +172,9 @@ export class Ground {
         if (d > reach + r) continue;
         const off = Math.acos(THREE.MathUtils.clamp((dx * fx + dy * fy) / (d * fl), -1, 1));
         if (d > r && off > half + Math.asin(Math.min(1, r / d))) continue;
-        const c = this.chunks.get(j * N + i);
+        const c = this.chunks.get(j * NC + i);
         if (c) c.used = this.frame;
-        this.far.touch(j * N + i, this.frame);
+        this.far.touch(j * NC + i, this.frame);
         out.push([i, j, d]);
       }
     }
@@ -183,11 +184,11 @@ export class Ground {
   /** Whole-resolution ground under a view away from the camera's (hud listing photos), one chunk a
    *  call, all of it at once; true once it's all there. */
   prepare(view: { x0: number; y0: number; x1: number; y1: number }): boolean {
-    const i0 = Math.max(0, Math.floor(view.x0 / CHUNK)), i1 = Math.min(N - 1, Math.floor(view.x1 / CHUNK));
-    const j0 = Math.max(0, Math.floor(view.y0 / CHUNK)), j1 = Math.min(N - 1, Math.floor(view.y1 / CHUNK));
+    const i0 = Math.max(0, Math.floor(view.x0 / CHUNK)), i1 = Math.min(NC - 1, Math.floor(view.x1 / CHUNK));
+    const j0 = Math.max(0, Math.floor(view.y0 / CHUNK)), j1 = Math.min(NR - 1, Math.floor(view.y1 / CHUNK));
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
-        const k = j * N + i, c = this.chunks.get(k);
+        const k = j * NC + i, c = this.chunks.get(k);
         if (c) c.used = this.frame;
         if (c && c.tex.image.width === CHUNK * GROUND_PX) continue;
         if (this.job?.k === k) this.job = null;
@@ -211,7 +212,7 @@ export class Ground {
   }
 
   private *refine(i: number, j: number): Generator<void> {
-    const chunk = this.chunks.get(j * N + i)!;
+    const chunk = this.chunks.get(j * NC + i)!;
     const tex = yield* this.texture(i, j, GROUND_PX);
     (chunk.mesh.material as THREE.MeshLambertMaterial).map = tex;
     chunk.tex.dispose();
@@ -236,8 +237,8 @@ export class Ground {
     mesh.updateMatrix();
     this.scene.add(mesh);
     const brush = hasWild() ? buildBrush(this.scene, this.map, i * CHUNK, j * CHUNK, CHUNK) : [];
-    this.chunks.set(j * N + i, { mesh, tex, used: this.frame, brush });
-    this.far.drop(j * N + i); // (the coarse one it replaces)
+    this.chunks.set(j * NC + i, { mesh, tex, used: this.frame, brush });
+    this.far.drop(j * NC + i); // (the coarse one it replaces)
     (mat as THREE.MeshLambertMaterial).color.setScalar(this.shade);
   }
 

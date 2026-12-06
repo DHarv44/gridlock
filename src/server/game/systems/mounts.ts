@@ -10,8 +10,8 @@ import type { World } from '../world';
 import { laneSpawn } from './spawnPoints';
 import { graze, grazing, keepPenned } from './graze';
 import { bolting, isLame, updateSpook } from './spook';
-import { followLeader, rides } from './tack';
-import { unboxHorse } from './horseboxes';
+import { followLeader, leadAtHand, rides } from './tack';
+import { storedHorse, unboxHorse } from './horseboxes';
 
 /** Tasks an AI rider gallops for. */
 const HURRY = new Set<TaskName>(['pursue', 'respond', 'flee', 'attack']);
@@ -56,20 +56,43 @@ function adopt(w: World, pl: Player, v: Vehicle): void {
   v.persistent = true;
 }
 
-/** The whistle (BTN.call, on foot): their last horse sets off toward them. */
+/** The whistle (BTN.call, on foot): their last horse sets off toward them. With it already at
+ *  their side they take it by the lead instead, and whistling again lets it go (systems/tack.ts). */
 export function callMount(w: World, pl: Player): void {
   if (!VEHICLES.some((s) => s.comesWhenCalled) || w.time < (pl.callT ?? 0)) return;
   pl.callT = w.time + 1.5;
+  if (leadAtHand(w, pl)) return;
   let v = pl.mount ? w.vehicles.get(pl.mount) : undefined;
-  // None about: one riding in a trailer nearby comes down the ramp (systems/horseboxes.ts).
-  if (!v || v.wrecked) v = unboxHorse(w, pl);
+  // None about: one riding in a trailer nearby comes down the ramp, else one in storage is brought
+  // around (systems/horseboxes.ts).
+  if (!v || v.wrecked) v = unboxHorse(w, pl) ?? storedHorse(w, pl);
   if (!v) { w.notify('info', 'No horse answers your whistle.', pl); return; }
+  come(w, pl, v, 'You whistle for your horse.');
+}
+
+/** The phone's Cars app, for one horse of yours (`model`): that one comes to you, from wherever it
+ *  is or out of storage, so one of several can be picked. */
+export function callHorse(w: World, pl: Player, model: number): void {
+  if (w.time < (pl.callT ?? 0)) return;
+  pl.callT = w.time + 1.5;
+  const p = w.peds.get(pl.pid);
+  if (!p || p.dead || p.vehicle) return;
+  const id = VEHICLES[model]?.id, mine = [...w.registry.owned('player:' + pl.ownerKey) ?? []].filter((r) => r.model === id);
+  const v = mine.map((r) => w.registry.liveVehicle(r.vin)).find((o) => o && !o.wrecked) ?? storedHorse(w, pl, id);
+  if (!v) { w.notify('info', mine.some((r) => r.boxedIn) ? 'It\'s riding in your trailer: whistle for it there.' : 'You don\'t own one of those.', pl); return; }
+  pl.mount = v.id;
+  v.persistent = true;
+  come(w, pl, v, `Your ${v.spec.name} is on its way.`);
+}
+
+/** Sets `v` off toward `pl`, unless someone's riding or leading it. */
+function come(w: World, pl: Player, v: Vehicle, say: string): void {
   if (v.seats.some((s) => s)) { w.notify('info', 'Someone is riding your horse.', pl); return; }
   if (v.ledBy) { w.notify('info', v.ledBy === pl.id ? 'You\'re leading it already.' : 'Someone is leading your horse.', pl); return; }
   v.calledBy = pl.id;
   progress.delete(v);
   routes.delete(v);
-  w.notify('info', 'You whistle for your horse.', pl);
+  w.notify('info', say, pl);
 }
 
 function stop(v: Vehicle): void {

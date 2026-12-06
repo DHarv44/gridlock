@@ -42,6 +42,7 @@ export const PLACE_ICON: Record<ServiceVerb | 'atm', { color: string; label: str
   newspaper: { color: '#d8d8d0', label: 'Newspaper', glyph: 'N' },
   bail_bonds: { color: '#e0c050', label: 'Bail bonds', glyph: 'B' },
   lawyer: { color: '#a08ad0', label: 'Lawyer', glyph: 'L' },
+  junkyard: { color: '#a8865a', label: 'Junkyard', glyph: 'Y' },
 };
 
 /** Each place verb's legend group (a new verb has to be given one). */
@@ -51,6 +52,7 @@ export const VERB_GROUP: Record<ServiceVerb | 'atm', MapGroup> = {
   hospital: 'services', police: 'services', fire: 'services', military: 'services', jail: 'services',
   helipad: 'transport', depot: 'work', zoo: 'sights', ranch: 'shops', knacker: 'work', saddlery: 'shops',
   court: 'services', city_hall: 'services', post_office: 'services', newspaper: 'work', bail_bonds: 'services', lawyer: 'services',
+  junkyard: 'sights',
 };
 
 /** What the legend calls every place with a verb: the universe's name for it (the first service

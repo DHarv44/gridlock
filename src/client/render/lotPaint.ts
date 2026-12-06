@@ -56,6 +56,8 @@ export function paintLot(ctx: PaintContext, lot: Lot, ground: string): void {
     case 'containers': fill('#6f6c66'); break;
     // An airport's airside: mown grass (its paving goes over it: airportPaint.ts).
     case 'airfield': fill('#6b8a4c'); grass(ctx, r, lot.id * 31 + 7); break;
+    // A plot kept for a place still to come (world/reserves.ts): rough grass.
+    case 'reserve': fill('#748a50'); grass(ctx, r, lot.id * 31 + 7); break;
     case 'fleet': paintFleet(ctx, lot); break;
     case 'pad': {
       // A concrete pad; before concrete, a packed-earth yard (a parade ground).
@@ -143,7 +145,7 @@ function paintDriveway(ctx: PaintContext, lot: Lot): void {
 }
 
 /** The beds the hedges stand in, and a pool or a patio behind the house (yardLayout.ts; the hedges
- *  and the pool's coping stand up in 3D: buildingDetail.ts). */
+ *  and the pool's coping stand up in 3D: hedgeView.ts, buildingDetail.ts). */
 function backyard(ctx: PaintContext, lot: Lot): void {
   ctx.fillStyle = 'rgba(40,52,26,0.85)';
   for (const h of yardHedges(lot)) ctx.fillRect(h.x0 - 0.1, h.y0 - 0.1, h.x1 - h.x0 + 0.2, h.y1 - h.y0 + 0.2);

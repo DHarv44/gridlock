@@ -8,6 +8,7 @@ import { HORSES } from './horses';
 import { WORKBOATS } from './workboats';
 import { HORSE_TRUCKS } from './horseTrailers';
 import { AIRPORT_VEHICLES } from './airportVehicles';
+import { SNOWMOBILES } from './snowmobiles';
 
 type Base = Omit<VehicleSpec, 'id' | 'name' | 'model' | 'colors' | 'roles' | 'price'>;
 
@@ -39,7 +40,7 @@ const boat: Base & Pick<VehicleSpec, 'roles' | 'price'> = { movement: 'boat', le
 
 const LIST: VehicleSpec[] = [
   { ...car, horn: 'horn_small', id: 'compact', name: 'Bolt Compact', length: 3.7, width: 1.7, height: 1.45, mass: 1000, maxSpeed: 30, accel: 8, price: 6000, colors: 'bright', roles: ['traffic', 'parked'], shape: S.bubble, model: M.compact() },
-  { ...car, id: 'sedan', name: 'Regent Sedan', price: 11000, colors: 'civil', roles: ['traffic', 'parked'], model: M.sedan() },
+  { ...car, id: 'sedan', name: 'Regent Sedan', armorable: true, price: 11000, colors: 'civil', roles: ['traffic', 'parked'], model: M.sedan() },
   { ...car, horn: 'horn_small', id: 'hatchback', name: 'Kestrel Hatch', length: 4.1, maxSpeed: 33, accel: 9.5, price: 9000, colors: 'civil', roles: ['traffic', 'parked'], model: M.hatch() },
   { ...car, id: 'wagon', name: 'Homestead Wagon', length: 4.9, maxSpeed: 31, price: 10000, colors: 'dull', roles: ['traffic', 'parked'], model: M.wagon() },
   { ...car, engine: 'engine_sport', id: 'coupe', name: 'Vesper Coupe', turnIn: 0.3, length: 4.4, height: 1.3, maxSpeed: 40, accel: 11.5, grip: 8.5, turnRate: 2.7, price: 24000, colors: 'bright', roles: ['traffic', 'parked'], shape: S.coupe, model: M.coupe() },
@@ -47,27 +48,29 @@ const LIST: VehicleSpec[] = [
   { ...car, engine: 'engine_sport', id: 'supercar', name: 'Zephyr X', turnIn: 0.4, traction: RWD_SPORT, length: 4.6, width: 2.0, height: 1.1, mass: 1350, maxSpeed: 55, accel: 17, brake: 32, grip: 10, turnRate: 2.9, hp: 280, seats: 2, price: 180000, colors: 'bright', roles: ['parked'], shape: S.wedge, model: M.supercar() },
   { ...car, horn: 'horn_deep', engine: 'engine_muscle', id: 'muscle', name: 'Brute', turnIn: 0.42, traction: RWD_SPORT, length: 4.9, maxSpeed: 44, accel: 13, grip: 6.5, turnRate: 2.5, price: 32000, colors: 'bright', roles: ['traffic', 'parked', 'gang'], shape: S.muscle, model: M.muscle() },
   { ...car, engine: 'engine_muscle', id: 'lowrider', name: 'Lowrider', length: 5.2, height: 1.3, maxSpeed: 32, accel: 8, grip: 7, price: 18000, colors: [15, 17, 16, 23, 10, 0], roles: ['gang', 'parked'], model: [...M.sedan(), ...M.stripe('chrome', 0.18, 0.22)] },
-  { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'pickup', name: 'Haymaker Pickup', traction: AWD, length: 5.2, width: 2.0, height: 1.7, mass: 2000, maxSpeed: 32, accel: 8.5, hp: 450, price: 16000, colors: 'dull', roles: ['traffic', 'parked'], shape: S.boxy, model: M.pickup() },
-  { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'suv', name: 'Bastion SUV', traction: AWD, length: 4.9, width: 2.0, height: 1.8, mass: 2200, maxSpeed: 35, accel: 9, hp: 480, price: 28000, colors: 'civil', roles: ['traffic', 'parked'], model: M.suv() },
-  { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'van', name: 'Courier Van', length: 5.2, width: 2.0, height: 2.2, mass: 2400, maxSpeed: 29, accel: 7, hp: 500, price: 14000, colors: [0, 21, 2, 3, 6], roles: ['traffic', 'parked'], shape: S.boxy, model: M.van() },
+  { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'pickup', name: 'Haymaker Pickup', armorable: true, liftable: true, traction: AWD, length: 5.2, width: 2.0, height: 1.7, mass: 2000, maxSpeed: 32, accel: 8.5, hp: 450, price: 16000, colors: 'dull', roles: ['traffic', 'parked'], shape: S.boxy, model: M.pickup(),
+    // The cab full, two more a side in the back on the wheel wells, facing in (shared/sim/truckBed.ts).
+    bed: [{ x: -1.25, y: -0.62, z: 1.05, facing: Math.PI / 2 }, { x: -1.25, y: 0.62, z: 1.05, facing: -Math.PI / 2 },
+      { x: -1.9, y: -0.62, z: 1.05, facing: Math.PI / 2 }, { x: -1.9, y: 0.62, z: 1.05, facing: -Math.PI / 2 }] },
+  { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'suv', name: 'Bastion SUV', armorable: true, liftable: true, traction: AWD, length: 4.9, width: 2.0, height: 1.8, mass: 2200, maxSpeed: 35, accel: 9, hp: 480, price: 28000, colors: 'civil', roles: ['traffic', 'parked'], model: M.suv() },
+  { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'van', name: 'Courier Van', armorable: true, length: 5.2, width: 2.0, height: 2.2, mass: 2400, maxSpeed: 29, accel: 7, hp: 500, price: 14000, colors: [0, 21, 2, 3, 6], roles: ['traffic', 'parked'], shape: S.boxy, model: M.van() },
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'minivan', name: 'Nestor Minivan', length: 5.0, width: 1.95, height: 1.8, mass: 1900, maxSpeed: 31, accel: 8, price: 13000, colors: 'civil', roles: ['traffic', 'parked'], shape: S.mpv, model: M.minivan() },
   { ...car, id: 'taxi', name: 'Cab', price: 12000, colors: [11], roles: ['traffic'], model: [...M.sedan(), ...M.roofSign('white')] },
-  { ...car, id: 'limo', towAxles: [0.36, 0.35], name: 'Stretch Limo', length: 7.6, width: 2.0, mass: 2600, maxSpeed: 33, accel: 7.5, turnRate: 2.0, hp: 500, seats: 6, price: 70000, colors: [1, 0, 22], roles: ['traffic'], model: M.limo() },
+  { ...car, id: 'limo', towAxles: [0.36, 0.35], name: 'Stretch Limo', armorable: true, length: 7.6, width: 2.0, mass: 2600, maxSpeed: 33, accel: 7.5, turnRate: 2.0, hp: 500, seats: 6, price: 70000, colors: [1, 0, 22], roles: ['traffic'], model: M.limo() },
   { ...car, horn: 'horn_icecream', customers: 40, songs: ICE_CREAM_SONGS, engine: 'engine_diesel', id: 'icecream', name: 'Ice Cream Truck', length: 5.4, width: 2.1, height: 2.5, mass: 2600, maxSpeed: 26, accel: 6, hp: 500, price: 15000, colors: [0], roles: ['traffic'], shape: S.boxy, model: [...M.van(), ...M.stripe('#ff8fc8', 0.6, 0.75), ...M.roofSign('#ff8fc8')] },
   { ...heavy, horn: 'horn_bus', id: 'bus', towAxles: [0.33, 0.25], name: 'City Bus', length: 11.5, width: 2.6, height: 3.2, mass: 11000, maxSpeed: 22, seats: 8, hp: 900, price: 60000, colors: [7, 0, 5], roles: ['traffic'], model: M.bus() },
   { ...heavy, id: 'boxtruck', towAxles: [0.36, 0.28], name: 'Box Truck', price: 30000, colors: [0, 5, 7, 3], roles: ['traffic', 'parked'], model: M.boxTruck() },
   // A tractor turns like a truck: pivots on its rear axle, a 6.5 m turning radius at a crawl and
   // a cap on cornering force, so it takes a street corner up to ~45 km/h but not at speed
-  // (scripts/semi.ts); the fifth wheel sits just ahead of the rear axle so the trailer follows
-  // inside the turn.
-  { ...heavy, id: 'semi', name: 'Hauler Rig', length: 6.6, width: 2.5, height: 3.2, maxSpeed: 26, mass: 9000, turnRate: 1.9, hp: 1000, price: 85000, colors: [5, 7, 1, 0, 12], roles: ['traffic', 'parked'], model: M.semiTractor(),
+  // (scripts/semi.ts); the fifth wheel sits just ahead of the drive tandem (2.1 m back), and the
+  // trailer rolls on its own tandem 9.6 m behind it (where the model draws it), so it cuts inside a
+  // turn and backs the way a real one does (scripts/trailer-backing.ts). The box runs loaded, 12 t
+  // behind a 9 t tractor: it pulls away slowly, stops long, sways a little at speed and can
+  // jack-knife braking hard in a bend on a wet or snowy road (scripts/trailer-weight.ts).
+  { ...heavy, id: 'semi', name: 'Hauler Rig', length: 6.6, width: 2.5, height: 3.2, maxSpeed: 26, mass: 9000, accel: 5.5, turnRate: 1.9, hp: 1000, price: 85000, colors: [5, 7, 1, 0, 12], roles: ['traffic', 'parked'], model: M.semiTractor(),
     rearAxle: 2.1, minTurnRadius: 6.5, maxLateral: 9,
-    hitch: { team: 'semi_cab', wagon: 'semi_trailer' }, trailer: { length: 11, width: 2.55, height: 3.6, model: M.boxTrailer(), hitch: 1.85 } },
+    hitch: { team: 'semi_cab', wagon: 'semi_trailer' }, trailer: { length: 11, width: 2.55, height: 3.6, model: M.boxTrailer(), hitch: 1.85, axle: 9.6, mass: 12000, sway: 2 } },
   { ...heavy, id: 'garbage', towAxles: [0.36, 0.31], name: 'Garbage Truck', length: 8.5, mass: 9000, maxSpeed: 20, price: 35000, colors: [18, 9, 0], roles: ['traffic'], model: M.garbage() },
-  // Public works (places.ts `public_works`): plows in winter, sweepers the rest of the year, slow and
-  // amber-lit at work (systems/roadCrew.ts). Stand-ins till the artist's models.
-  { ...heavy, id: 'plow', name: 'City Plow', length: 9, width: 2.6, height: 3.2, mass: 11000, maxSpeed: 22, traction: 1.4, price: 0, colors: [12], roles: ['service'], beacon: '#ffae1a', model: M.plowTruck() },
-  { ...heavy, id: 'sweeper', name: 'Street Sweeper', length: 6.2, width: 2.4, height: 2.9, mass: 7000, maxSpeed: 20, price: 0, colors: [12], roles: ['service'], beacon: '#ffae1a', model: M.sweeperTruck() },
   { ...car, horn: 'horn_small', engine: 'engine_bike', id: 'streetbike', name: 'Streetbike', movement: 'bike', traction: BIKE, length: 2.1, width: 0.8, height: 1.2, mass: 220, maxSpeed: 46, accel: 15, brake: 22, grip: 10, turnRate: 3.2, hp: 150, seats: 2, openTop: true, price: 14000, colors: 'bright', roles: ['traffic', 'parked'], shape: undefined, model: M.bike(),
     saddles: [{ x: -0.22, z: 0.92, lean: 0.45 }, { x: -0.55, z: 0.98, lean: 0.2 }] },
   { ...car, horn: 'horn_small', engine: 'engine_bike', id: 'dirtbike', name: 'Dirt Bike', movement: 'bike', traction: 0.75, length: 2.0, width: 0.8, height: 1.2, mass: 120, maxSpeed: 36, accel: 13, brake: 18, grip: 8, turnRate: 3.4, hp: 120, seats: 1, openTop: true, price: 7000, colors: [12, 5, 18, 7], roles: ['parked'], shape: undefined, model: M.bike(),
@@ -75,7 +78,7 @@ const LIST: VehicleSpec[] = [
 
   // Emergency services
   { ...car, engine: 'engine_muscle', id: 'police', name: 'Police Cruiser', turnIn: 0.43, maxSpeed: 41, accel: 12, hp: 420, price: 0, colors: [1], roles: ['police'], siren: true, model: [...M.sedan(), ...M.stripe('white', 0.25, 0.5), ...M.lightbar()] },
-  { ...car, engine: 'engine_suv', id: 'police_suv', name: 'Police Interceptor', turnIn: 0.35, traction: AWD, length: 4.9, width: 2.0, height: 1.8, mass: 2200, maxSpeed: 42, accel: 12, hp: 520, price: 0, colors: [0], roles: ['police'], siren: true, model: [...M.suv(), ...M.stripe('#1d3557', 0.3, 0.45), ...M.lightbar()] },
+  { ...car, engine: 'engine_suv', id: 'police_suv', name: 'Police Interceptor', armorable: true, liftable: true, turnIn: 0.35, traction: AWD, length: 4.9, width: 2.0, height: 1.8, mass: 2200, maxSpeed: 42, accel: 12, hp: 520, price: 0, colors: [0], roles: ['police'], siren: true, model: [...M.suv(), ...M.stripe('#1d3557', 0.3, 0.45), ...M.lightbar()] },
   { ...heavy, id: 'swat', name: 'SWAT Van', length: 6.2, width: 2.3, height: 2.6, maxSpeed: 32, accel: 7, hp: 1100, seats: 4, armored: true, price: 0, colors: [1], roles: ['police'], siren: true, model: [...M.van(), ...M.lightbar(0.2)] },
   { ...car, engine: 'engine_suv', id: 'federal', name: 'Federal SUV', turnIn: 0.35, length: 5.0, width: 2.0, height: 1.8, mass: 2400, maxSpeed: 44, accel: 12, hp: 600, price: 0, colors: [1], roles: ['police'], siren: true, model: [...M.suv(), ...M.lightbar(0.1)] },
   { ...heavy, id: 'ambulance', name: 'Ambulance', length: 6.2, width: 2.2, height: 2.7, mass: 3500, maxSpeed: 34, accel: 8, hp: 600, seats: 2, price: 0, colors: [0], roles: ['ambulance'], siren: true, model: [...M.boxTruck('white'), ...M.stripe('red', 0.45, 0.55), ...M.crossMark('red'), ...M.lightbar(0.35)] },
@@ -90,7 +93,7 @@ const LIST: VehicleSpec[] = [
     model: [...M.boxTruck('body'), ...M.stripe('#f08a24', 0.3, 0.42)] },
 
   // Military
-  { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'jeep', name: 'Army Jeep', traction: 1.4, length: 4.3, width: 2.0, height: 1.7, mass: 1900, maxSpeed: 36, accel: 10, grip: 8.5, hp: 500, openTop: true, price: 0, colors: [20, 19], roles: ['military'], model: [...M.pickup()],
+  { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'jeep', name: 'Army Jeep', liftable: true, traction: 1.4, length: 4.3, width: 2.0, height: 1.7, mass: 1900, maxSpeed: 36, accel: 10, grip: 8.5, hp: 500, openTop: true, price: 0, colors: [20, 19], roles: ['military'], model: [...M.pickup()],
     saddles: [{ x: -0.2, y: -0.42, z: 0.8, lean: -0.12 }, { x: -0.2, y: 0.42, z: 0.8, lean: -0.12 }, { x: -1.4, y: -0.42, z: 0.8, lean: -0.12 }, { x: -1.4, y: 0.42, z: 0.8, lean: -0.12 }] },
   { ...heavy, id: 'army_truck', towAxles: [0.35, 0.34], name: 'Army Truck', traction: 1.3, length: 7.8, mass: 8000, maxSpeed: 26, hp: 900, seats: 6, price: 0, colors: [19, 20], roles: ['military'], model: [...M.boxTruck('olive'), ...M.canopy()] },
   { ...heavy, id: 'tank', name: 'Battle Tank', movement: 'tracks', traction: 3, length: 7.6, width: 3.6, height: 2.6, mass: 50000, maxSpeed: 14, accel: 4, brake: 12, reverse: 6, grip: 20, turnRate: 1.1, hp: 3000, seats: 6, armored: true, crushes: true, weapons: ['tank_cannon'], turret: 1.4, price: 0, colors: [20, 19], roles: ['military'], model: M.tank(),
@@ -112,7 +115,7 @@ const LIST: VehicleSpec[] = [
 
   // Military utility vehicles: the Humvee and the MRAP, each also as a gun truck whose driver
   // aims a roof machine gun.
-  { ...car, horn: 'horn_deep', engine: 'engine_diesel', id: 'humvee', name: 'Humvee', shape: undefined, turnIn: 0.25, traction: 1.45, length: 4.9, width: 2.2, height: 1.85, mass: 2500, maxSpeed: 33, accel: 9, grip: 8.5, hp: 650, seats: 4, price: 0, colors: [20, 19], roles: ['military'], model: M.suv() },
+  { ...car, horn: 'horn_deep', engine: 'engine_diesel', id: 'humvee', name: 'Humvee', armorable: true, liftable: true, shape: undefined, turnIn: 0.25, traction: 1.45, length: 4.9, width: 2.2, height: 1.85, mass: 2500, maxSpeed: 33, accel: 9, grip: 8.5, hp: 650, seats: 4, price: 0, colors: [20, 19], roles: ['military'], model: M.suv() },
   { ...car, horn: 'horn_deep', engine: 'engine_diesel', id: 'humvee_gun', name: 'Humvee Gun Truck', shape: undefined, turnIn: 0.25, traction: 1.45, length: 4.9, width: 2.2, height: 1.85, mass: 2700, maxSpeed: 32, accel: 8.5, grip: 8.5, hp: 750, seats: 4, weapons: ['mounted_mg'], turret: 2.4, price: 0, colors: [20, 19], roles: ['military'], model: [...M.suv(), ...M.gunRing()] },
   { ...heavy, id: 'mrap', name: 'MRAP', traction: 1.35, length: 6.4, width: 2.55, height: 2.9, mass: 14000, maxSpeed: 27, accel: 5.5, brake: 13, hp: 1600, seats: 6, armored: true, price: 0, colors: [20, 19], roles: ['military'], model: M.boxTruck('olive') },
   { ...heavy, id: 'mrap_gun', name: 'MRAP Gunner', traction: 1.35, length: 6.4, width: 2.55, height: 2.9, mass: 14500, maxSpeed: 26, accel: 5.2, brake: 13, hp: 1700, seats: 6, armored: true, weapons: ['mounted_mg'], turret: 2.0, price: 0, colors: [20, 19], roles: ['military'], model: [...M.boxTruck('olive'), ...M.gunRing(0.15, 1.0)] },
@@ -154,11 +157,19 @@ const LIST: VehicleSpec[] = [
     mass: 6400, seats: 1, hp: 700, price: 0, colors: [11], roles: [], model: M.yardTractor() },
 ];
 
+/** Bayhaven Public Works: the plows and the sweeper (art/plow.py, art/sweeper.py). */
+const PUBLIC_WORKS: VehicleSpec[] = [
+  { ...heavy, id: 'plow', name: 'Snow Plow', length: 9.4, width: 2.55, height: 3.4, mass: 14000, maxSpeed: 22, accel: 4, hp: 1400, seats: 2, traction: 1.5, price: 0, colors: [12], roles: [], works: true, model: M.plow() },
+  { ...heavy, id: 'sweeper', name: 'Street Sweeper', length: 6.3, width: 2.45, height: 3.0, mass: 9000, maxSpeed: 18, accel: 4, hp: 900, seats: 1, price: 0, colors: [0], roles: [], works: true, model: M.sweeper() },
+];
+
 /** Each with its dash screen's bezel (dashes.ts). */
 export const VEHICLES: VehicleSpec[] = LIST.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v))
   // The zoo's animals, after everything else so no vehicle's index moves (zooAnimals.ts); then
   // animals in people's yards (pets.ts); then the ranches' horses (horses.ts); then the fishing
   // harbor's working boats (workboats.ts); then horse country's dually and trailers (horseTrailers.ts);
-  // then the airport's airliners and ground crew (airportVehicles.ts). New vehicles go on the end, so
-  // saved garages' type indices keep their meaning.
-  .concat(ZOO_ANIMALS, PETS, HORSES, [...WORKBOATS, ...HORSE_TRUCKS].map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)), AIRPORT_VEHICLES);
+  // then the airport's airliners and ground crew (airportVehicles.ts); then snowmobiles
+  // (snowmobiles.ts); then Public Works' plows and sweeper. New vehicles go on the end, so saved
+  // garages' type indices keep their meaning.
+  .concat(ZOO_ANIMALS, PETS, HORSES, [...WORKBOATS, ...HORSE_TRUCKS].map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)), AIRPORT_VEHICLES, SNOWMOBILES,
+    PUBLIC_WORKS.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)));

@@ -7,12 +7,13 @@ import { harbourDecks, harbourObstacles, placeHarbours } from './harbour';
 import { waterfront } from './waterfront';
 import { rectContains, type Rect } from '../math';
 import { Rng } from '../rng';
-import { type Block, type City, CURB_BAY_LENGTH, LAND0, LAND1, MAP_SIZE, type ParkSpot, type RoadNode, type Segment } from './cityTypes';
+import { type Block, type City, CURB_BAY_LENGTH, LAND0, LAND_X1, LAND_Y1, MAP_H, MAP_W, type ParkSpot, type RoadNode, type Segment } from './cityTypes';
 import { buildAuthoredCity } from './authored';
 import { inPoly } from './mapTypes';
 import { WORLD } from './worldSpec';
 import { LotBuilder } from './lotgen';
 import { placeFixtures } from './fixtures';
+import { layoutFarms } from './farms';
 import { fountainObstacles } from './parkLayout';
 import { interiorsOf } from './interiors';
 import { floorOf, LEVEL_BAND } from './levels';
@@ -73,8 +74,9 @@ export function generateCity(seed: number): City {
   // trees keep clear of them; open country's came with its rock.
   placeFixtures(rng, lo.lots, lo.blocks, (lot, r) => lotBuilder.keepClear(lot, r), lo.fixtures,
     (railway?.stations ?? []).flatMap((s) => (s.exits[0] ? [s.exits[0]] : [])));
-  // No trees in a zoo's grounds, nor against its railing (world/grounds.ts).
+  // No trees in a zoo's grounds, nor against its railing (world/grounds.ts); none on a farm's fields.
   for (const g of places.grounds) lotBuilder.keepClear(g.lot, g.rect);
+  const farms = layoutFarms(lo.lots, lo.obstacles, (lot, r) => lotBuilder.keepClear(lot, r));
   lotBuilder.plantTrees();
   const buildings = lo.lots.filter((l) => l.building).map((l) => l.building!);
   const serviceLots = new Set(places.services.map((p) => p.lot));
@@ -101,8 +103,8 @@ export function generateCity(seed: number): City {
   const parking = [...lo.parking.filter((p) => p.lot === undefined || (!serviceLots.has(p.lot) && !removedLots.has(p.lot))), ...curbs];
   // A landlocked map ends in cliffs all round: solid rock over the margin.
   if (WORLD.edge === 'cliffs') {
-    const M = MAP_SIZE, a = LAND0, b = LAND1, rock = '#8a6a4f', h = 26;
-    for (const rect of [{ x0: 0, y0: 0, x1: M, y1: a }, { x0: 0, y0: b, x1: M, y1: M }, { x0: 0, y0: a, x1: a, y1: b }, { x0: b, y0: a, x1: M, y1: b }]) {
+    const W = MAP_W, H = MAP_H, a = LAND0, bx = LAND_X1, by = LAND_Y1, rock = '#8a6a4f', h = 26;
+    for (const rect of [{ x0: 0, y0: 0, x1: W, y1: a }, { x0: 0, y0: by, x1: W, y1: H }, { x0: 0, y0: a, x1: a, y1: by }, { x0: bx, y0: a, x1: W, y1: by }]) {
       lo.obstacles.push({ rect, h, color: rock, kind: 'rock' });
     }
   }
@@ -113,7 +115,7 @@ export function generateCity(seed: number): City {
     cellZone: layout.cellZone, cellDistrict: layout.cellDistrict, cellBlock,
     nodes, segs, blocks: lo.blocks, lots: lo.lots, buildings, obstacles: lo.obstacles, rocks: lo.rocks, fixtures: lo.fixtures, trees: lo.trees,
     parking, services: places.services, properties: places.properties, studios: places.studios, bridges, interiors: [], ways, tables: [],
-    ...(railway ? { railway } : {}), ...(places.grounds.length ? { grounds: places.grounds } : {}),
+    ...(railway ? { railway } : {}), ...(places.grounds.length ? { grounds: places.grounds } : {}), ...(farms.length ? { farms } : {}),
     ...(lo.airports.length ? { airports: lo.airports } : {}),
   };
   // Walk-in ground floors; their places do business at the counter inside.
@@ -218,7 +220,7 @@ export class CityMap {
 
   isWater(x: number, y: number): boolean {
     if (x >= LEVEL_BAND) return false; // an upper floor: dry
-    if (x < this.shore.lo || x > this.shore.hi || y < this.shore.lo || y > this.shore.hi) return this.city.edge === 'sea' && !this.onDock(x, y) && !onBeach(this.city, x, y);
+    if (x < this.shore.lo || x > this.shore.hiX || y < this.shore.lo || y > this.shore.hiY) return this.city.edge === 'sea' && !this.onDock(x, y) && !onBeach(this.city, x, y);
     const a = this.city.authored;
     if (a) return a.water.some((p) => inPoly(p, x, y)) && !this.onBridge(x, y);
     const r = this.river;

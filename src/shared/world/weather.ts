@@ -9,7 +9,7 @@ export const WEATHER_KINDS = ['clear', 'cloudy', 'rain', 'storm', 'fog', 'snow',
 export type WeatherKind = typeof WEATHER_KINDS[number];
 
 /** How much of each there is (0..1): what a spell, or the drift between two, looks like. `snow`
- *  falling (the climate only brings it in a cold season: ClimateSpec.seasons): a snow spell's
+ *  falling (the climate only brings it in a cold month or season: ClimateSpec.months, seasons): a snow spell's
  *  about half, a blizzard's all of it, with a storm's wind (and no lightning). */
 export interface Sky { cloud: number; rain: number; storm: number; fog: number; snow: number }
 

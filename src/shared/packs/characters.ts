@@ -97,6 +97,8 @@ export interface CharacterProgress {
   gear?: SavedGear;
   /** Car insurance (server systems/insurance.ts): the insured cars, and open claims. */
   cover?: CarCover;
+  /** What the tuning garage's done to their cars (packs/garageTypes.ts), one entry a car. */
+  mods?: import('./garageTypes').CarModsOf[];
   /** Spare horse tack, owned for good (shared/tack.ts Fitted: TACK id and color), and whether
    *  they've a grooming kit (server systems/tack.ts). */
   tack?: { id: string; colour: number }[];

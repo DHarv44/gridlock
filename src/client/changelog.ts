@@ -12,6 +12,227 @@ export const CHANGELOG: ChangeEntry[] = [
     'The rest of the year, street sweepers go out from the yard by day.',
     'Blizzards now last six to twelve hours, long enough to bury the roads, and ease off through snow and cloud instead of clearing all at once. Ordinary snow falls for three to eight hours.',
   ] },
+  { id: 445, date: '2026-12-06', title: 'Quieter to start', items: [
+    'The game now starts at 25% master volume. If you already set your own volume, it stays as you left it.',
+    'The menu clicks, the pool and darts sounds and the voice samples in the character builder now follow the master volume too.',
+  ] },
+  { id: 444, date: '2026-12-06', title: 'House Call', items: [
+    'New on The Eagle: "House Call" by Jaxon Moon.',
+  ] },
+  { id: 443, date: '2026-12-06', title: 'Aisle Seven', items: [
+    'New on The Mullet: "Aisle Seven" by Jaxon Moon.',
+  ] },
+  { id: 442, date: '2026-12-06', title: 'The Other Brothers', items: [
+    'New on The Mullet and Funk in the Trunk: "The Other Brothers" by The Moon Five.',
+  ] },
+  { id: 441, date: '2026-12-06', title: 'More from The Moon Five', items: [
+    'New on The Mullet: "Where\'d the Money Go" by The Moon Five, featuring Jaxon Moon.',
+  ] },
+  { id: 440, date: '2026-12-06', title: 'Wagons with weight', items: [
+    'Redrock\'s wagons now carry real weight. A loaded covered wagon or water wagon takes a few seconds longer to get up to a canter, and every wagon rolls on a little when you rein in.',
+    'A wagon follows your team around a bend inside its track, so swing wide at corners and gates. It never sways or jackknifes: your horses hold their line.',
+    'Backing a wagon works like backing a trailer: it swings the opposite way to the reins, so back up with small corrections.',
+  ] },
+  { id: 439, date: '2026-12-06', title: 'Trailers with weight', items: [
+    'A trailer now has real weight behind you. A loaded semi pulls away slowly and needs much more room to stop, and the horse trailers slow the dually down too.',
+    'In a bend the trailer leans on the truck and pushes its tail wide. At highway speed a flick of the wheel sets the trailer swaying for a moment, the short horse trailer most of all.',
+    'Stand on the brakes in a bend on a wet or snowy road and the wheels lock: the trailer swings around on the cab and the rig starts to jackknife. Brake early and gently in bad weather.',
+  ] },
+  { id: 438, date: '2026-12-06', title: 'Backing up a trailer for real', items: [
+    'Trailers no longer straighten themselves out when you reverse. Like a real rig, the trailer swings the opposite way to your steering and keeps folding unless you keep correcting, so backing a semi or a horse trailer into a spot takes small, steady steering.',
+    'Fold it all the way against the cab and the rig binds up and won\'t back any further. Pull forward to straighten it out.',
+    'Going around a corner, the trailer cuts inside the turn like a real one, so swing wide with a semi.',
+    'A trailer that hits a wall now stops or drags the whole rig instead of slipping free along it.',
+  ] },
+  { id: 437, date: '2026-12-06', title: 'A new act on The Mullet', items: [
+    'New on The Mullet: "5 AM" by The Moon Five, featuring Jaxon Moon.',
+  ] },
+  { id: 436, date: '2026-12-06', title: 'The country out east', items: [
+    'Past the east suburbs the island turns to country: houses set well back on big plots, two trailer parks, Pine Acres and Shady Rest, and then farmland out to the coast.',
+    'Farms line the country roads: a farmhouse, a barn and silos by the road, and strips of crops running back behind them. Paved roads run out through the farmland from the city\'s main roads.',
+    'The two horse ranches and the glue works have moved out to the farmland, and Rusty\'s Salvage Yard, a fenced junkyard full of wrecks, is out there too.',
+    'Plots of open ground out there are kept for what\'s coming: a state prison, a livestock auction, a packing plant and a speedway.',
+    'Prospect Hill, Orchard Bend, Kestrel Ridge and Wolf Creek made way for the country. Every game starts its city over again with this update: the places you owned are refunded into your bank, and your own cars wait in storage, free to call for.',
+    'Ambulances, police and tow trucks on a call keep to their own side of the road until their turn, and pass oncoming traffic up the middle, so they no longer end up stuck nose to nose with it. A tow truck hauling a big rig out of a lot no longer stalls in the driveway.',
+  ] },
+  { id: 435, date: '2026-12-06', title: 'Fewer hitches on the bigger map', items: [
+    'The game no longer stalls for a moment every few seconds near train stations and bus stops when the streets are quiet. Since the map grew, the search for commuters to bring onto the platforms could hold everything up.',
+  ] },
+  { id: 434, date: '2026-12-06', title: 'Block, dodge and lock on', items: [
+    'Hold aim with a melee weapon or your fists to raise your guard. A light blow from the front glances off, and the attacker is knocked back off it. A heavy swing smashes through your guard and staggers you, but hurts less than it would have.',
+    'A guard only covers your front, and you move slower behind it.',
+    'Jump while guarding to dodge: a quick step back, or whichever way you push. Blows pass right through you at the start of it.',
+    'Your swings now turn onto whoever is closest in front of you, so they land without perfect aim.',
+  ] },
+  { id: 433, date: '2026-12-06', title: 'Deep snow', items: [
+    'Each street shows its own snow: up to six inches of it, with traffic wearing gray wheel paths and slush down the lanes.',
+    'Snow banks up along the curbs, and off the streets it drifts up to three feet, piled against walls, fences and parked cars.',
+    'People and cars sink a little into deep snow. Road paint disappears under it.',
+  ] },
+  { id: 432, date: '2026-12-06', title: 'Decals and armor', items: [
+    'The tuning garage now does decals: twin stripes, side flames, a checkered band, a lightning bolt and a race number. Everyone sees them on the street.',
+    'Snow chains and studded tires now show on the wheels.',
+    'Sedans, pickups, SUVs, vans, limos and a few others can be armored. Armor plating halves the damage the car takes, keeps gunfire from reaching anyone inside, and its run-flat tires can\'t be shot out. Nobody can pull you out of it either.',
+    'Armor is heavy: the car is slower off the line and on top speed, and it hits harder in a crash.',
+  ] },
+  { id: 431, date: '2026-12-06', title: 'What\'s new in date order', items: [
+    'First-person view is no longer pinned to the top of What\'s new and the front page\'s news. The latest update comes first.',
+  ] },
+  { id: 430, date: '2026-12-06', title: 'Explosions that sound right', items: [
+    'A molotov now smashes like a bottle and goes up with a whoosh of fire. It no longer makes a splash.',
+    'Grenades, thrown or fired from the grenade launcher, go off with a sharp crack instead of the deep boom of a car going up.',
+    'Rockets, tank shells and cars blowing up keep their big boom. The splash is only ever for something landing in the water.',
+  ] },
+  { id: 429, date: '2026-12-06', title: 'Ride in the back of a pickup', items: [
+    'When a pickup\'s cab is full, more players can still get in: they ride in the back, sitting in the bed, two to a side. Everyone sees them back there.',
+    'Aim or fire from the bed and you kneel up and lean out over the side you\'re aiming at, the way passengers lean out of a window. A rifle or shotgun works too.',
+    'Out in the open back there, you can be hit by gunfire and knocked around in a crash much more easily than the people in the cab.',
+  ] },
+  { id: 428, date: '2026-12-06', title: 'Another new song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "One World" by Jaxon Moon.',
+  ] },
+  { id: 427, date: '2026-12-06', title: 'Holiday lights', items: [
+    'In December, about a third of the city puts up holiday lights: strings along the eaves and up the gables of houses, along rooflines, and swagged over shopfronts. Most in the suburbs and on the shopping streets, fewer in the industrial parts and the projects.',
+    'Warm white, the old multicolor, or icy white and blue, lit from dusk, and some of them twinkle.',
+    'Wreaths on many front doors, and lit trees in some front yards.',
+    'Each town square puts up a big decorated tree with a star on top, presents underneath and a little white fence around it.',
+    'They\'re up from the first of December and come down for the New Year.',
+  ] },
+  { id: 426, date: '2026-12-06', title: 'Swings you can feel', items: [
+    'Melee swings now use the whole body. The swinger draws back onto the back foot and twists away, then steps in and turns the hips and shoulders through the blow, leaning into it. The swing follows through and settles back.',
+    'Bats and clubs are swung with both hands. A pipe or crowbar cuts across in one hand, the other hand out on guard. A heavy swing raises it high, with the other hand up beside it, and chops it down.',
+    'A heavy swing looks heavy: a bigger wind-up, a longer step in and a deeper lean. Fists throw a quick jab, or a big hook when you hold the attack.',
+    'In first person, a bat swings across your whole view, from over your right shoulder to over your left, and your view turns a little with the swing.',
+  ] },
+  { id: 425, date: '2026-12-06', title: 'Engines, suspension and nitrous', items: [
+    'The tuning garage now does engines: Stage 1, 2 and 3, each pulling away quicker and going faster than the last.',
+    'Suspension: sport springs and a lowered setup corner and hold a slide better, but a lowered car sits low and struggles in snow. Trucks and SUVs can take a lift kit instead, riding high on bigger wheels: better in snow and off the road, worse in the corners.',
+    'Nitrous: hold the gallop button on the gas for a hard push while the bottle lasts. A bar shows what\'s left, and the garage refills it.',
+    'Each of your cars keeps its own parts and paint: tune one and your other car of the same model stays as it was.',
+  ] },
+  { id: 424, date: '2026-12-06', title: 'Horses and trailers come to you', items: [
+    'Horses kept in the stables come when you whistle, around a corner and on to you. You don\'t need a home to fetch them from.',
+    'The Cars app on your phone now lists your horses too, so you can pick which one comes, along with your trucks and horse trailers, bikes and helicopter.',
+    'A truck and trailer is driven up to you like any car. A trailer you\'d left standing is dropped off nearby for you to hitch on.',
+    'A trailer left standing no longer vanishes from where you parked it.',
+  ] },
+  { id: 423, date: '2026-12-06', title: 'Swings with weight', items: [
+    'Bats, blades and fists now wind up, swing through and recover. Heavier weapons take longer at each step, and you move slower while you swing.',
+    'A blow lands only as the weapon comes through, on whoever its arc actually reaches. It never hits someone behind you or through a wall. Bats, pipes, crowbars and clubs carry on into a second person standing beside the first.',
+    'Tap to swing light. Keep holding as you swing and it winds up into a heavy blow: slower, but it hits harder and knocks people down.',
+    'A light hit with something heavy staggers people back; with fists or a blade they flinch. Hit someone while they wind up and their swing never comes.',
+    'Everyone sees a blow land: both people freeze for a beat and the one hit reels away.',
+    'New weapons: the lead pipe, the crowbar and the club, sold where guns are sold.',
+  ] },
+  { id: 422, date: '2026-12-06', title: 'New song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "Who Took The Glove" by Jaxon Moon.',
+  ] },
+  { id: 421, date: '2026-12-06', title: 'Hang out of the window', items: [
+    'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
+    'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
+    'Aim back and you kneel up in the seat, turned to face the back window.',
+    'Driving, aim or fire and you put your arm out of your window with the gun, one hand still on the wheel. Your shots come from that gun, outside the car.',
+    'Aim over past straight ahead to the passenger\'s side and you swap hands: the other one goes on the wheel and you reach across the passenger seat to fire from that side.',
+    'With one hand on the wheel, a driver can only use a one-handed gun. Get in behind the wheel holding a rifle or shotgun and you switch to your best pistol or SMG, or your fists if you have none. Get out, or move over to a passenger seat, and you\'re holding what you had when you got in.',
+    'In the chase view and first person, the crosshair now sits where the camera looks, in any seat, and moves with it as you swing the camera around. Your shots go where it points. Turn it somewhere you can\'t shoot from your seat and it fades instead of jumping away.',
+    'Stop aiming and you slide back into your seat, or bring your arm back in, a moment later. Everyone else sees it too.',
+    'Fixed: in first person in a back seat or on the bus you were looking out of someone else\'s head. You see from your own seat again, the cabin and the people in it around you.',
+    'At the wheel in first person you now see your own arm and gun out of the window when you aim.',
+  ] },
+  { id: 420, date: '2026-12-06', title: 'Winter tires', items: [
+    'The tuning garage now sells tires: all-season, studded, snow chains, off-road and performance. You can always switch back to the factory tires for free.',
+    'Snow chains are the best in deep snow, and studded tires come next (they bite best on packed snow and ice). Both slide more on a dry road, and with chains on you can\'t drive fast.',
+    'Performance tires grip hard on dry pavement but are poor in snow. All-seasons are a little better in snow and no worse anywhere else.',
+  ] },
+  { id: 419, date: '2026-12-06', title: 'Hedges you can hear', items: [
+    'Pushing through a hedge on foot now rustles the leaves, and a car breaking through one crashes through the branches.',
+  ] },
+  { id: 418, date: '2026-12-06', title: 'Reload and the radio on their own buttons', items: [
+    'Reloading in a car no longer changes the radio station. Drivers can reload too, now that they fire one-handed out of the window.',
+    'On the keyboard, the Custom layout\'s radio is now on the same keys as the Default layout\'s. If your saved Custom keys had the radio on the reload key, the radio moves and reload stays where it was. The tank turret\'s nudge keys move with it, to the Default layout\'s.',
+    'On a controller\'s Default layout, the radio is now on the D-pad in a vehicle, and descending in a helicopter has its own button, so neither shares the reload button anymore.',
+    'The controls list in Settings shows the new buttons.',
+  ] },
+  { id: 417, date: '2026-12-06', title: 'Smoother view switch', items: [
+    'The first time you switch from the top-down view down to the street, the camera no longer freezes for up to a second partway down. The game now gets the street view ready while it loads.',
+  ] },
+  { id: 416, date: '2026-12-06', title: 'Burnouts no longer blow cars up', items: [
+    'Hold a burnout long enough and the rear tires pop with a bang and a hiss. That\'s all now: they don\'t catch fire, and the car takes no damage, however beat up it already is.',
+    'The blowout sound plays only at the moment a tire pops.',
+    'Keep the burnout going after the pop and the bare rims grind and throw sparks on the spot.',
+  ] },
+  { id: 415, date: '2026-12-06', title: 'The tuning garage opens', items: [
+    'The body shops are now tuning garages. Drive in and pick from a list of what can be done to your car, starting with Paint.',
+    'Paint comes in finishes on top of the color: gloss, metallic, pearlescent (it shifts color as you go around it), satin, matte and chrome. Each one shows on the car before you buy it, and everyone sees it on the street.',
+    'A part you buy stays with that car for good. Switching back to one it already has costs nothing.',
+    'Your own cars keep their paint and finish when you save, and they come back that way in any game you join.',
+  ] },
+  { id: 414, date: '2026-12-06', title: 'A bigger Bayhaven', items: [
+    'The island now runs on east of the city, half as far again: new suburbs, Eastfield, Millbrook, Prospect Hill, Orchard Bend and Kestrel Ridge, and Wolf Creek park out past them. The country beyond is on its way.',
+    'The districts, the river, the L, the harbor and the airport are where they were, but the streets and buildings have all been laid out afresh, so the map is worth a new look.',
+    'Every game starts its city over with this update. The places you owned are refunded into your bank, and the things you kept there wait in a safe deposit box at any bank.',
+    'Your own cars come through just as you left them, the same paint and the same dents, waiting in storage: call for them from the Cars app on your phone, free.',
+  ] },
+  { id: 413, date: '2026-12-05', title: 'Trees in every season', items: [
+    'In full leaf, the trees\' branches no longer poke out through their leaves. The branch tips come back into view as the leaves drop in the fall, and winter\'s bare trees are just as they were.',
+    'Leaves now come and go in leafy clumps instead of square patches, and spring blossom shows in sprays across the crown.',
+    'In early spring, before the leaves are out, the bare twigs take on a haze of young green as the buds break.',
+  ] },
+  { id: 412, date: '2026-12-05', title: 'Weather by the month', items: [
+    'Bayhaven\'s weather now follows the month. The first snow mixes with the rain in November, and December brings more snow than rain.',
+    'January and February bring snow and never rain, and they\'re when blizzards are likeliest. March is a mix of snow and rain, and April has showers but no snow.',
+    'From May to October it\'s rain and summer storms as before, and no snow.',
+    'Blizzards now last six to twelve hours, long enough to bury the roads, and ease off through snow and cloud instead of clearing all at once. Ordinary snow falls for three to eight hours.',
+  ] },
+  { id: 411, date: '2026-12-05', title: 'Hedges', items: [
+    'The hedges around suburban yards are thick now. You can push through one on foot, but only at a crawl, with the leaves shaking and falling as you go. Walkers go around a hedge when there\'s a way.',
+    'Drive into a hedge slowly and it holds the car back hard, the more so the faster you go, so you squeeze through or wear a gap. Hit one fast and you break straight through, flattening that stretch in a burst of leaves and twigs, and lose most of your speed.',
+    'A hedge won\'t wreck your car, just scratch it. Bikes and motorbikes get slowed much more than cars, and heavy trucks hardly at all.',
+    'Everyone sees the gaps you leave, and the hedges grow back over a few days.',
+  ] },
+  { id: 410, date: '2026-12-05', title: 'Checking out early', items: [
+    'Doing time under Jail Time, your charge sheet now has a way to check out early. It ends that character for good, after one last "are you sure".',
+    'Everything they owned stays behind: their places go back on the market and their card is gone. Everyone in the game sees that they checked out.',
+    'You go straight to making a new character.',
+  ] },
+  { id: 409, date: '2026-12-05', title: 'More on the roadmap', items: [
+    'The Roadmap is now grouped by part of the game, from getting around and the seasons to work and game modes, with each item marked In progress or Planned.',
+    'There\'s a lot more on it too: everything that\'s planned so far, from snowballs and fireworks to new ways to play.',
+    'Pick an item to read more about it: what it is and what it adds. Once a piece of it has come out, its progress shows too, with the update it came in, and you can open that update to read it.',
+  ] },
+  { id: 408, date: '2026-12-05', title: 'Bail', items: [
+    'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',
+    'Post your own bail from the bank right from your cell, or have a friend bail you out at the Bail bonds office or with the new Bail app on their phone. You\'re told who paid.',
+    'Bail paid in full comes back to whoever paid it when the sentence would have ended. A bondsman posts it for a tenth of the bail, and keeps it.',
+    'Hosts can turn bail off in the game\'s settings, so every sentence is served.',
+  ] },
+  { id: 407, date: '2026-12-05', title: 'Trees in winter', items: [
+    'The city\'s bare trees in winter now look like trees: a trunk that forks into limbs, then branches, then a fine haze of twigs at the crown\'s edge, from the street and from above. Their shadows on the ground are branching tree shadows too.',
+    'When it snows, it settles along the tops of the limbs and twigs, and the pines keep their needles with snow on their boughs.',
+    'There are two kinds of maple and two kinds of plane tree now, so a row of street trees no longer repeats the same tree.',
+    'In spring you see the branches through the thin new leaves, and in the fall through the turning ones as they drop.',
+  ] },
+  { id: 406, date: '2026-12-05', title: 'People in cars', items: [
+    'You can now see who\'s in a car: the driver and every passenger sit in their seats, seen through the windows, in every view.',
+    'Riding with friends, you see them beside you or in the back, and they see you. In first person you see everyone in there with you, hands on the wheel or in their laps.',
+    'Traffic, buses, cabs, police and ambulances have people in them too, each in their own clothes up close.',
+  ] },
+  { id: 405, date: '2026-12-05', title: 'Controls lists that match the game', items: [
+    'The controls lists now say what the mouse does in each view: from above it points and inspects what you click, firing only while you aim; in first person and the chase view it looks around and fires.',
+    'The action button\'s line now says it also talks to people, and that holding it on foot brings up the info card. The map zooms with the mouse wheel, and the list says so too.',
+  ] },
+  { id: 404, date: '2026-12-05', title: 'Burnouts that build', items: [
+    'Burnout smoke now builds. It starts as a thin wisp off the back tires and pours thicker and darker the longer you spin them.',
+    'The puffs grow, rise, spread and drift off on the breeze, lit by the sun and sky like real smoke. Hold a burnout long enough and it piles into a cloud that hangs around the car and clears slowly after you stop.',
+    'A tire that blows, from a burnout or a bullet, goes with a sharp bang, a burst of rubber smoke and a hiss of air instead of a splash of water.',
+    'Drive on bare rims and you hear the metal grinding on the road, louder and higher the faster you go.',
+  ] },
+  { id: 403, date: '2026-12-05', title: 'Ride bareback', items: [
+    'You can get on and ride any horse now, even one with no saddle or bridle. With nothing on its head you hang on by the mane: no faster than a canter, slow to answer a turn, and much easier to be thrown off.',
+    'With no saddle either, it\'s the roughest ride of all. A saddle and a bridle are still by far the best way to ride, so tack is worth buying.',
+    'To lead a horse on foot instead, whistle with your horse right beside you and it follows at your shoulder. Whistle again to let it go.',
+    'A horse you\'ve just gotten off or let go stands where you left it for a while before it wanders off to graze, so you can get straight back on.',
+  ] },
   { id: 402, date: '2026-12-05', title: 'Tire tracks in the snow', items: [
     'Once snow is lying, every car, truck and bike leaves tire tracks in it, yours and the traffic\'s: a darker, pressed-down rut along each wheel\'s own path. Two lines going straight, four through a turn.',
     'Busy streets wear down to gray-brown slush along the wheel paths, while the curbs, the lots and the quiet streets nobody drives on stay white.',
@@ -1294,7 +1515,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'People are drawn life size, true to the cars, doors and furniture round them, instead of half as big again.',
     'First person gets proper controls: the mouse is your head, W and S walk the way you look, A and D sidestep.',
   ] },
-  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', pinned: true, items: [
+  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', items: [
     'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
     'The mouse is your head: move it to look around. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',

@@ -36,24 +36,25 @@ export function setPedGear(v: PedView, code: number, s: number): void {
     if (!v.gear) { v.gear = new THREE.Group(); v.body.add(v.gear); }
     v.gear.clear();
     const rig = (code % WORN_PACK) - 1, pack = Math.floor(code / WORN_PACK) - 1;
-    if (rig >= 0) hang(v.gear, rig, true, s);
-    if (pack >= 0) hang(v.gear, pack, false, s);
+    if (rig >= 0) hang(v.gear, rig, true, s, v.bag ?? 1);
+    if (pack >= 0) hang(v.gear, pack, false, s, v.bag ?? 1);
   }
   const back = v.gear?.getObjectByName('back');
   if (back) back.visible = !v.pack.children.length;
 }
 
-function hang(into: THREE.Group, i: number, front: boolean, s: number): void {
+/** `k`: the bag against the body (PedView.bag: a child's schoolbag is big on them). */
+function hang(into: THREE.Group, i: number, front: boolean, s: number, k: number): void {
   const spec = ITEMS[i];
   if (!spec?.model) return;
   const key = `item:${spec.id}`;
   const b = modelBounds(key, spec.model);
   const m = weaponModel(key, spec.model);
   m.name = front ? 'front' : 'back';
-  m.scale.setScalar(s);
+  m.scale.setScalar(s * k);
   // The model faces you (+z): turned to face away from the body, its back face against it.
   m.rotation.y = front ? Math.PI / 2 : -Math.PI / 2;
-  const across = (b.min.x + b.max.x) / 2;
-  m.position.set(front ? (CHEST - b.min.z) * s : (BACK + b.min.z) * s, (SHOULDERS - b.max.y) * s, (front ? across : -across) * s);
+  const across = (b.min.x + b.max.x) / 2, sk = s * k;
+  m.position.set(front ? CHEST * s - b.min.z * sk : BACK * s + b.min.z * sk, SHOULDERS * s - b.max.y * sk, (front ? across : -across) * sk);
   into.add(m);
 }

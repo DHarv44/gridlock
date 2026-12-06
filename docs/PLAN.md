@@ -3,6 +3,8 @@
 Agreed with the user on 2026-11-23. Killing stays part of the game but isn't the main loop: the main
 loop is building an empire (money, property, standing with the gangs). Work goes milestone by milestone;
 each ends playable, tested and pushed. Ask the user before starting the next milestone.
+Now (2026-12-06): who's building what, what waits to merge and the queue are on docs/SPRINT.md; what
+has shipped is in docs/STATUS.md and the changelog (src/client/changelog.ts, up to #440 on staging).
 
 ## A. Find the work (small)
 Jobs existed but nobody could find them: the "booths" were gang-colored boxes with a blinking lamp.
@@ -294,20 +296,49 @@ item reports before-and-after numbers measured the same way. The tester checks n
   and lazy-load anything the menus don't need. Set a target and add a check that guards it.
 - Then the game itself: frame time in the busiest districts in each view, server tick cost with
   6 players, memory, glb sizes and draw calls, snapshot size and bandwidth.
+- Candidate (Perf, 2026-12-06): the client's per-frame matrix pass costs about 6 ms over about
+  12K objects, on both maps. Not assigned.
+- (done #435) Wide-map server tick (Perf, 2026-12-06): station traffic and Doorways.update fixes on
+  perf/wide-map-tick (Perf); street crowds back to the old level is sprint queue 39.
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
 - **Quick wins** (2026-12-04): when an agent finishes a big task, it takes the next of these
   small asks before starting another big one. The user's own requests come first:
-  1. The front-menu once-over (described below under "Returned to the backlog"): no truncated
+  1. (done #328) The front-menu once-over (described below under "Returned to the backlog"): no truncated
      labels, the character beside every front menu, a Back row that works on the pad, and the
      per-character games list with Continue and game names.
-  2. Keno: pressing down from Buy wraps to "Step away", and a click on the board mid-draw can
+  2. (done #322) Keno: pressing down from Buy wraps to "Step away", and a click on the board mid-draw can
      be lost (hud/tableRoom.ts).
   3. Map: owned services (a ranch, say) get the green "yours" ring (hud/placePins.ts).
   4. Repo: normalize server/game/room.ts to LF line endings.
   5. Swifty errand robots starting beyond their 60–110 m range (server/game/systems/rovers.ts).
   6. The objective box covers the inspector's name and Activity rows (found by the tester).
+  - (Worker C's front-labels walk, 2026-12-06) Controls: the "Action: get in/out..." label is cut off
+    at 1024x700.
+  - (Worker C's front-labels walk, 2026-12-06) The title menu scrolls once an invite row shows.
+  - (fixes/boom-sounds, 2026-12-06) The molotov's glass smash is made in code (src/client/audio/glass.ts).
+    The fire whoosh is the recorded CC0 `flame` (Freesound 260554). The user dislikes code-made sounds,
+    so swap the smash for one recorded CC0 glass-break (Freesound, id in ASSETS.md): make the `glass`
+    voice load the file and delete glass.ts.
+  - (Worker B and the integrator, 2026-12-06) CI-only flakes: scripts/bums.ts ("out of every camp's
+    reach bums still turn up") and indoors ("the car stopped outside the door", 21.7 m) each fail now
+    and then in CI and full runs but pass every time locally. Find the order or timing dependency.
+    Until then, the coordinator counts a run whose only failure is one of these (passing locally on
+    that sha) as green.
+  - (Worker A, 2026-12-06) Trailer homes still draw as boxes in the east country: hook Artist 3's
+    trailer_single and trailer_double models (ruralModel) into the house renderer for the trailer-park
+    lots (feature/east-country placed the farm buildings already).
+  - (the user, 2026-12-06) The driver's arm out of the window: "driver should only have his arm out the
+    window if he is shooting. and it goes back in after the final shot .75 seconds to 1.5 random
+    number". The driver's arm (and gun) only leans out while shooting, and pulls back in a random
+    0.75-1.5 s after the last shot, seen by everyone (#421 lean-out and drivers' one-handed guns).
+    Also the user: "the driver should be able to shoot in front of him and about 95 degrees behind
+    him". The driver's firing arc runs from straight ahead around his window side to about 95 degrees
+    behind (just past square to the car), through the open window.
+  - (the user, 2026-12-06) "roadmap top down mini map should not rotate in the direction that the player
+    is moving". In the top-down view the minimap stays north-up, whatever the heading-up setting. That
+    setting (sprint 3, "Minimap turns with the player") still applies in the chase and first-person views.
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
@@ -399,7 +430,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   scenery, the week ending on Sunday, the results card, sound) in about 600 lines over 2 slices,
   keeping our own look and rules, because its route game is itself a tribute to a specific arcade
   game. A one-sided street and the angled look are the user's call.
-- **Reset a character's progress** (the user's ask, 2026-12-04; the user put it in sprint 2; DECIDED 2026-12-04: owned places in
+- (done #338) **Reset a character's progress** (the user's ask, 2026-12-04; the user put it in sprint 2; DECIDED 2026-12-04: owned places in
   others' games go back on the market with no refund, dead or jailed characters can't reset, One Life /
   Jail Time rules carry over, the safe deposit box goes, the games list clears but play time stays, and
   callers re-introduce themselves; building in sprint 2): a player can start a character over
@@ -417,14 +448,15 @@ item reports before-and-after numbers measured the same way. The tester checks n
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
   additive flame mesh (crossed quads or a cone, flickered) shown at eye level only. About half a day.
-- **Code review: no safety net at the server's edges** (the integrator's review, 2026-12-04, high; IN SPRINT 1 before rc-1 by the user's call, Worker A, except rate limits and the room cap;
+- (done #334, except rate limits and the room cap) **Code review: no safety net at the server's edges** (the integrator's review, 2026-12-04, high; IN SPRINT 1 before rc-1 by the user's call, Worker A, except rate limits and the room cap;
   docs/CODE-REVIEW.md section 1): no try/catch at the socket, HTTP, worker dispatch or tick, and no
   process handler, so one bad input crashes the server or a room. Verified cases: a `null` message
   (lobby.ts:162), `GET /%` (main.ts:48), `constructor` typed at the console (console.ts:54),
   `{t:'in',i:5}` (room.ts:453). Also no rate limits and no cap on room creation.
 - **Code review: a corrupt or older save loads as empty and is then overwritten** (the integrator's
   review, 2026-12-04, high, progress loss): persist.ts:78 and :104. The corrupt-save case is IN SPRINT 1
-  before rc-1 by the user's call (Worker B, on perf/saves-off-tick). The older-version case is intended:
+  before rc-1 by the user's call (Worker B, on perf/saves-off-tick); done #333 (the last good save opens
+  and the damaged one is kept). The older-version case is intended:
   before release, a save version bump wipes saves. Stash and zoo changes also wait for the 30 s autosave.
 - **Code review: progress comes from the browser** (the integrator's review, 2026-12-04): cash,
   garage, gear and fate ids are read from browser storage, so they can be edited; saveProgress drops
@@ -437,7 +469,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   code sit in the generic driving AI (nouns and verbs).
 - **Code review: the cheat console is open to every player** (the integrator's review, 2026-12-04,
   high): consoleAccess returns true (console.ts:15), and commands can target other players. Who
-  should have it (host only, dev builds only) is the user's call.
+  should have it (host only, dev builds only) is the user's call. Since #391 its output is private and
+  since #401 every cheat is announced and the game marked "Cheats used"; access is still open to all.
 - **Code review: chopping another player's car is a money farm** (the integrator's review,
   2026-12-04, high): the chop pays out while the owner's garage still re-delivers the car
   (economy.ts:262).
@@ -592,28 +625,28 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Character card shows "One Lif"** (tester, 2026-12-04, pre-existing): the Rules value is cut off at 1280×800.
 - **Start over gives no confirmation** (QA, 2026-12-04): for a character with little, the screen looks the
   same after the reset; a short line such as "<name> is starting over." would confirm it.
-- **Street door leaves swing out through solid walls** (the user saw it, 2026-12-04; the artist diagnosed it;
+- (done #342) **Street door leaves swing out through solid walls** (the user saw it, 2026-12-04; the artist diagnosed it;
   on main too; the user put it in sprint 2): world/doors.ts gives each 1.6 m street gap two 0.8 m wooden leaves, but the building's outside
   only paints a door on a solid wall, so when someone walks out the leaves swing through the wall (the
   "Hogwarts doors" look), beside a house's painted door or in front of a flat's glass doors. Every street
   door does it. Fix ideas: draw a street door's leaves only while you're inside, or open street doors inward
   only. Notes: side-session-notes/doors-over-wall-diagnosis.md.
-- **Traffic pops in beside and behind fast drivers** (the user's ask, 2026-12-04): driving fast, cars appear
+- (done #358, #361) **Traffic pops in beside and behind fast drivers** (the user's ask, 2026-12-04): driving fast, cars appear
   alongside or behind the player instead of further ahead. Spawn them sooner and further out (check the
   server's spawn ring and the client's vehicle draw distance after #326; both count).
-- **Stray gamepads drive the avatar** (Worker A, 2026-12-04): on a PC with a DualShock 4 plus flight-sim
+- (done #356) **Stray gamepads drive the avatar** (Worker A, 2026-12-04): on a PC with a DualShock 4 plus flight-sim
   devices, the game read pad.rt = 1 and a left stick held fully right, so the avatar fired and walked on its
   own whenever the window had focus. Check gamepad.ts: read only the real pad (mapping 'standard'), and add a
   dead zone plus a "has this axis moved since connect" guard for triggers and sticks.
-- **A dropped bought item loses its "bought" flag when picked back up** (tester, 2026-12-04, possibly
+- (done #343) **A dropped bought item loses its "bought" flag when picked back up** (tester, 2026-12-04, possibly
   pre-existing): it then counts as found, not bought, against the rule that bought gear is owned for good.
   Check before sprint 3 work on items.
-- **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
+- (done #343) **Swiftbox "your pockets are full!" when they're empty** (tester, 2026-12-04, #340 wording): said when the
   item is just too big; "you don't have room for it" fits both.
 - **Rounded character forms rolled back** (the user, 2026-12-04): the user didn't like the Blender body
   forms on people (b8f410ec, street audit P2) and asked for the blocky box pieces back. Don't reintroduce
-  rounded body forms without asking.
-- **On-foot combat pass, chase and first person** (the user's ask, 2026-12-05; sprint 3; the tester's assessment,
+  rounded body forms without asking. (Rolled back in #346.)
+- (done: molotov bug #364, C3 #365, C1 #366, C2 #367, C4 #368) **On-foot combat pass, chase and first person** (the user's ask, 2026-12-05; sprint 3; the tester's assessment,
   notes tester-combat-pass-staging-2026-12-05.md). In slices:
   - **C1. Feel and feedback (client).** Recoil at eye level (a per-weapon kick that settles, spread growing with
     sustained fire and movement); explosion shake at eye level by distance; taking hits (a red edge scaled to
@@ -643,7 +676,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Downed players and the ambulance** (the tester, 2026-12-05, from the revive test): a downed player's body never
   calls an ambulance (dispatch.ts:109), and station ambulances took 20–46 s or never came, so the 30 s down window
   usually runs out before a medic can revive. Options: let a downed player call one, or hold the count while one is
-  on its way. The user's call.
+  on its way. The user's call. Done #397: an ambulance is called as soon as you go down, and the window is three
+  minutes (Redrock's doctor is the item below).
 - **Card-table run-out wording** (QA, 2026-12-05): the away run-out notice has two colons (cardAway.ts:95). Suggested:
   "Out of time at {table}. Your hand stands (Dealer wins). Miss 2 more and you're cashed out."
 - **A click through a closing screen may fire a shot** (Worker A saw it, 2026-12-05; the tester couldn't repeat it):
@@ -668,18 +702,18 @@ item reports before-and-after numbers measured the same way. The tester checks n
   at whatever is above: dry under the L and other cover, with the drops landing on top of it (and
   dripping off the edges, if cheap). Check which overhead pieces the rain needs to know about (a
   height map of cover per area is likely cheaper than per-drop tests) and the cost at eye level.
-- **Sellow needs work** (the user's ask, 2026-12-05): (1) a listing doesn't say which floor an apartment is
+- (done #357) **Sellow needs work** (the user's ask, 2026-12-05): (1) a listing doesn't say which floor an apartment is
   on (show the floor and unit, and the building); (2) every listing can be bought from the phone, without
   having to go to the property (today door-bought places, ranches and zoos still close in person); (3) the
   user couldn't work out how to buy an apartment at all: make the path obvious (find it in Sellow, buy it
   there, "take me there" to your new door). Fold in the open bug "Sellow lists homes that aren't for sale".
-- **Track a Swifty delivery on the map** (the user's ask, 2026-12-05): like a vehicle delivery, a Swifty order
+- (done #349) **Track a Swifty delivery on the map** (the user's ask, 2026-12-05): like a vehicle delivery, a Swifty order
   shows its robot on the map and radar on the way to you, with the dotted route line from it to you, until
   it hands the order over.
-- **First-person field of view slider** (the user's ask, 2026-12-04): a slider in Settings (front Settings and
+- (done #352) **First-person field of view slider** (the user's ask, 2026-12-04): a slider in Settings (front Settings and
   the pause menu, in the settings registry, stored on the device) for the first-person field of view, with a
   sensible range and default. Applies on foot and in vehicles in first person.
-- **Mouse sensitivity settings** (the user's ask, 2026-12-04): sliders in Settings for mouse sensitivity
+- (done #352) **Mouse sensitivity settings** (the user's ask, 2026-12-04): sliders in Settings for mouse sensitivity
   (looking in the chase and first-person views, and aiming), with an invert-vertical option and a matching
   pad look sensitivity. In the settings registry, stored on the device.
 - **Walk styles** (the user's ask, 2026-12-04): players choose how their character walks, about ten styles,
@@ -687,7 +721,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   street (a gangster swagger, a slow roll), some silly (a strut, a waddle, a bounce), and a limp. Walk and
   run cycles both follow the style; it's part of the saved character and other players see it. Styles
   are pack nouns (a list of gait parameters), the engine poses them.
-- **Zoom in and out in the chase view** (the user's ask, 2026-12-04): the third-person camera's distance
+- (done #351) **Zoom in and out in the chase view** (the user's ask, 2026-12-04): the third-person camera's distance
   can be zoomed in and out (mouse wheel, a pad equivalent), within sensible limits, remembered per device.
   While the phone is open the wheel scrolls the phone instead.
 - **Traffic fades in at the send edge** (artist, 2026-12-04, after traffic-popin): about 50 vehicles per 90 s
@@ -696,10 +730,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Far ground chunks: small leftovers** (QA, 2026-12-04, far-ground): far chunks also build their brush
   (Redrock bush draws; skip it at FAR_PX, add on refine); eviction counts only texture bytes (add a chunk
   cap); the land plane has no wet sheen.
-- **Default radio station** (the user's ask, 2026-12-04): a setting for the station the radio plays when you
+- (done #359) **Default radio station** (the user's ask, 2026-12-04): a setting for the station the radio plays when you
   get into a car, any station or Off. It lives in the settings registry (front Settings and the pause menu),
   stored on the device. A car someone already tuned keeps its station.
-- **Tanks seat six** (the user's ask, 2026-12-04): a tank holds six people (driver plus five). Check how
+- (done #355) **Tanks seat six** (the user's ask, 2026-12-04): a tank holds six people (driver plus five). Check how
   riders show and get out (hatches), and that the seat count lives in the vehicle's pack entry.
 - **Drive through fences** (the user's ask, 2026-12-04): players can drive through fences. A car hitting
   a fence at speed knocks that run down (panels and posts fall, with debris) instead of stopping dead, and
@@ -721,11 +755,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   person and the chase view) the gun points where the view's middle is, up and down too; the input carries
   the pitch (BTN.eye), the server's hit check follows it in 3D (shared/sim/aimRay.ts, combat/fire.ts) and
   the crosshair sits where that shot lands (client game/freeAim.ts). Top-down stays level.
-- **Players revive players** (the user's ask, 2026-12-04; the user put it in sprint 3): any player can revive
+- (done #354; reviving anyone #390) **Players revive players** (the user's ask, 2026-12-04; the user put it in sprint 3): any player can revive
   another player, whether they're in the same crew or not. Today only paramedics revive, and only residents.
   Decided by the user: a killed player goes down for a window before WASTED and is protected while down
   (no further hit finishes them); the reviver gets no reward; in One Life a revive in time keeps the life.
-- **Minimap turns with the player** (the user's ask, 2026-12-04): by default the minimap rotates as the
+- (done #348) **Minimap turns with the player** (the user's ask, 2026-12-04): by default the minimap rotates as the
   player changes direction (heading up). Add a setting to switch it back to a fixed north-up map. The full
   map stays as it is unless the user says otherwise.
 - **A speedway, after the east expansion** (the user's ask, 2026-12-05: "add a speed way once we finish the map
@@ -734,6 +768,30 @@ item reports before-and-after numbers measured the same way. The tester checks n
   the oval's straights the way real combined circuits do. Our own name and look, no real series or
   brands. Races players start and join, with lap timing and NPC fields; ties in with the tuning garage and
   street races. Start after Worker A's feature/east-country lands; needs a plot agreed with them.
+  (East country, #436, reserves a plot for it.)
+- **Big asks on the sprint board** (the user, 2026-12-05/06). Each has its detail in docs/SPRINT.md;
+  these lines only point there so the backlog lists them:
+  - (done #436) East country: the island's east from suburbs to farmland, plots for the prison, livestock auction,
+    packing plant and speedway (feature/east-country, SPRINT Now, Worker A).
+  - The prison, then a jail timeskip and a jailbreak (SPRINT queue 10 and 12).
+  - Ranching, then the livestock auction and the slaughterhouse (SPRINT queue 13).
+  - Nicky Claus: in December he and his reindeer fly over the city dropping gifts, chased (SPRINT
+    queue 20; docs/SANTA.md).
+  - El Gordo de Navidad, a December mission escorting Nicky Claus (SPRINT queue 25; docs/SANTA.md).
+  - Kids in the city and the Bayhaven Children's Home; kids can never be hurt (SPRINT queue 24).
+  - The Swift watch, a Swiftbox smartwatch that tracks you and talks (SPRINT queue 36).
+  - (done #438, #439, #440) Trailer physics: realistic trucks and trailers, backing up included (SPRINT queue 31).
+  - Crouching (SPRINT queue 32).
+  - Blunt melee overhaul (SPRINT queue 37). Slices done: swings #423, animations #426, block and
+    dodge #434; NPC and police melee still to do.
+  - Working bay doors on the industrial roller shutters (SPRINT queue 33).
+  - Fireworks on New Year's Eve and the Fourth of July (SPRINT queue 22).
+  - Corn fields on the farms, and a scarecrow (SPRINT queue 23).
+  - Snowmobiles: the model is in the pack (art/sled.py, no roles yet); the feature is SPRINT queue 11.
+  - Horse-drawn sleighs and sleigh horses on snow (SPRINT queue 19).
+  - An ice rink (SPRINT queue 14).
+  - (done #415, #420, #425, #432) The tuning garage: paint finishes, tires, engines, suspension and
+    nitrous, decals and armor.
 - **Street races across the city** (the user's ask, 2026-12-04; backlog, not sprint 3): race routes laid
   through the city's streets, with start points scattered all over town, in the open-world style of big
   crime sandboxes. A player starts a race and invites the others; whoever accepts is brought to the start
@@ -742,24 +800,24 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Horses out of scale** (the user's ask, 2026-12-04): in Redrock the horses aren't in proportion to the
   people and the world around them. Size them against a rider and the doorways, hitching posts and wagons
   (check the horse model's scale and the rider's seat height in src/universes/redrock/vehicles.ts and client.ts).
-- **Homeless camps look too organized** (the user's ask, 2026-12-04): the camps under the L read as neat
+- (done #344) **Homeless camps look too organized** (the user's ask, 2026-12-04): the camps under the L read as neat
   rows. Make them messy: tents and tarps at odd angles and spacing, uneven clusters, clutter spilling
   between them (carts, bags, crates, bedding), nothing lined up. Scatter them about a bit; today it's all
   too uniform. The user set it for sprint 3.
-- **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
+- (done #347) **Finding other players** (the user's ask, 2026-12-04; top of sprint 3): (1) player icons on the map
   should be larger. (2) In the chase (third-person) and first-person views, other players are hard to find:
   the markers still work the top-down way. They need markers made for those views, readable at eye level
   and at a distance (in-world, no ground rings). (3) Click a player on the map to set a waypoint that
   follows that player around.
-- **Mouse cursor on foot, so keyboard-and-mouse players can use the phone** (the user's ask, 2026-12-04;
+- (done #341) **Mouse cursor on foot, so keyboard-and-mouse players can use the phone** (the user's ask, 2026-12-04;
   the user put it in sprint 2): today a keyboard-and-mouse player on foot can't work the phone because the cursor is
   locked away. Give the cursor back while running around so the phone can be clicked. Keep the GTA2 feel:
   no cursor aiming, right-mouse hold still turns the facing, left click still fires.
-- **Swiftbox robot stuck behind a crowd** (tester, 2026-12-04; sprint 3 candidate): a robot whose path is
+- (done #360) **Swiftbox robot stuck behind a crowd** (tester, 2026-12-04; sprint 3 candidate): a robot whose path is
   blocked by a parked car and a crowd stands still for 180 s and refunds. WIP on fixes/rover-unstick a332caca
   (Worker A): a repeatable case in rover-orders.ts (fails every time on the old code), a two-leg step aside
   written but untested, and a stuck clock that restarts after a way round without freeing a pinned robot.
-- **Bar games: step away and come back** (the user's ask, 2026-12-04): in pool, darts and shuffleboard a
+- (done #353) **Bar games: step away and come back** (the user's ask, 2026-12-04): in pool, darts and shuffleboard a
   player can leave the table mid-match (to change the jukebox, say) and pick the match back up. Today
   walking away forfeits (barGames.ts). Instead each turn gets a 60-second clock; if it runs out while the
   player is away, that turn is skipped, not the match. Open for planning: whether the card tables work the
@@ -772,7 +830,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   home in Riverside" for both. Adding the street name would separate them. Rare.
 - **Older What's new entries that name inputs** (the integrator, 2026-12-04): #322 ("Tap or click a
   number…") and an older one ("press Hitch"). Reword with the prompts clean-up.
-- **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
+- (done #431, unpinned) **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
   ("First-person view (try it)") is pinned, so it's the first text every new player reads, and it
   names keys (backslash, W and S, A and D, the left button, Esc, the right stick). Do it first in the
   prompts clean-up, or unpin it once the first-person view is no longer news.
@@ -826,7 +884,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
 
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
-  - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
+  - (done #331, #332, #344) Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
   - Fishing boats and a fishing game: six slices planned further down.
   - Swiftbox stint easter egg (which residents worked for Swiftbox, and under what names).
   - Swifty robots leftovers (slice 5 ordering shipped, changelog 313):
@@ -837,7 +895,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
     - Orders come to where you stand, not to your home's door. While you're in a vehicle the robot
       waits beside you and never hands over.
     - An order is lost without a refund if you leave the game before it arrives, or if the server
-      restarts (the order book is in memory; server/game/systems/roverOrders.ts).
+      restarts (the order book is in memory; server/game/systems/roverOrders.ts). (Leaving refunds
+      it since #336; the restart case is unchecked.)
     - Errand robots sometimes start a little beyond the 60–110 m errand range (pedSpawn's radius;
       server/game/systems/rovers.ts `ERRAND`).
     - Pitched in docs/STORY.md, not built: awake robots swarming you, jamming your phone, Unit 404
@@ -871,7 +930,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
     - The tow scripts still hard-code places in some scenarios (heavy-tow's recorded curb and
       junction scenes, npc-tow, tow-yards). The next layout change will break them again unless
       they find their places by shape.
-  - Front-menu once-over, not started: no truncated labels on any front screen (the view rows
+  - (done #328) Front-menu once-over, not started: no truncated labels on any front screen (the view rows
     in shared/roomSettings.ts), the selected character posed beside every front menu, a visible
     "‹ Back" row on every submenu that also works with a gamepad, and a per-character games list.
     That list covers saved history, Continue at the top of the main menu, "Your games" with
@@ -888,7 +947,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
     labor runs short. Today the census has no jobless working-age adults at all (assignJobs
     plus room-load hiring take everyone).
   - Bug: characterStore.saveProgress never saves `tack`/`groom` to the browser.
-  - Horse country leftovers (horse trailers shipped, changelog 309):
+  - Horse country leftovers (horse trailers shipped, changelog 311):
     - Horses aren't drawn inside a trailer: they're kept in the registry while boxed
       (server/game/systems/horseboxes.ts), and the client draws an empty box.
     - AI drivers never load horses: ranch hands don't trailer stock, and `horse_rig` traffic runs empty.
@@ -897,7 +956,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
       are delivered (shared/world/ranch.ts).
     - Only your own registered horse can be loaded, so a stolen horse can't be trailered to the glue works.
     - A trailer only jack-knifes while reversing (server/game/systems/trailers.ts). A crash at speed
-      doesn't fold it.
+      doesn't fold it. (Part of trailer physics, SPRINT queue 31.)
     - If a trailer is destroyed with horses in it, they reappear where they were loaded, unhurt.
     - In-game, only seen spawned by cheat: horse_rig AI traffic, the gooseneck's turning, and
       unloading on the client.
@@ -915,8 +974,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
       - The feed rooms at the aisle's ends are empty and closed off. Only the ranch barn has an
         interior; the hay shed and the zoo's buildings are still solid (world/grounds.ts `rooms`).
   - Town square and courthouse, slice 4 (court dates, fines, parole; described in full under
-    Town square and courthouse, further down). Slices 1–3 shipped (#307 civic buildings, #311
-    their staff, #314 market days).
+    Town square and courthouse, further down). Slices 1–3 shipped (#292 the squares, #302 civic
+    buildings, #304 their staff, #314 market days). Bail for Jail Time sentences shipped on its own
+    (#408: from your bank in the cell, a friend at the Bail bonds office or the Bail app, or a bondsman),
+    and checking out early (#410); court dates, fines and parole are still to do.
     - Court dates and bail, plea and trial, and bench warrants, for Jail Time characters only.
     - A fine for every other bust, which the player has to pay. What they can't cover is owed and
       paid at the courthouse clerk's window. Unpaid past its due date, it becomes a warrant. The
@@ -931,7 +992,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
       (scripts/courthouse.ts, scripts/market.ts) and in Blender renders. A Vite server started
       from a second worktree loads three.js twice, so models came up empty there.
     - The civic places have no gameplay yet: pressing E at the court, city hall, post office,
-      Courier, bail bonds or lawyers opens nothing. The judge, parole officers, bondsmen and
+      Courier, bail bonds or lawyers opens nothing. (The Bail bonds office takes bail since #408.) The judge, parole officers, bondsmen and
       lawyers are people at posts with no role until slice 4.
     - Market stalls sell nothing. There's no stall interaction or shop (server/game/systems/market.ts).
     - Market traders are hired fresh each market day and let go at closing (roster addPost and
@@ -943,7 +1004,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
       depend on distance only (server/game/outings.ts `SQUARE_REACH`).
     - The arcade's change-counter strip was widened to 0.9 m (shared/world/arcadeLayout.ts) after
       an interiors check failed on seed 606. Worth a look in-game.
-  - Airport slices 4–6 (see Airport, further down). Slice 3, the airliners, is on staging as #312
+  - Airport slices 4–6 (see Airport, further down). Slice 3, the airliners, shipped as #305
     (scripts/airliners.ts).
     - Slice 4, airport people: tower controllers, gate agents, screeners, baggage and ramp crew,
       marshallers, fuelers, mechanics, and shop and bar staff as census professions on shifts.
@@ -970,14 +1031,14 @@ item reports before-and-after numbers measured the same way. The tester checks n
     - Ball-drop and ticket-print sounds, once suitable CC0 recordings are found (client/audio/sound.ts VOICES).
     - Untested: buying a real ticket in a bar through the new screen. Only a staged draw was
       checked, because the server sells tickets only inside the bar (server/game/systems/keno.ts near()).
-    - A click on the board mid-draw can be lost, because the felt is rebuilt with each ball (hud/tableRoom.ts refresh).
-    - Pressing down from Buy wraps around to "Step away" and leaves the table (tableRoom.ts nav).
+    - (done #322) A click on the board mid-draw can be lost, because the felt is rebuilt with each ball (hud/tableRoom.ts refresh).
+    - (done #322) Pressing down from Buy wraps around to "Step away" and leaves the table (tableRoom.ts nav).
     - The wall monitor (render/kenoFace.ts) doesn't match the new screen: no progress, no rack, no player spots.
     - On a landscape phone the ticket strip is hidden, and at 1440x900 the top-prizes list scrolls (hud/keno.css).
-  - Sellow leftovers (all five slices shipped: #302, #306, #310, #315):
+  - Sellow leftovers (all five slices shipped: #296, #307, #310, #312, #315; buying anything in the app #357):
     - Things a seller placed in a place they sold stay theirs but out of reach. Things a tenant
       placed stay behind when they leave. Move them to the safe deposit box, or let them go with the sale.
-    - Census families who can't pay aren't evicted yet. When the homeless camps land, hook into housing.ts moveOut.
+    - (done #331, game/homelessness.ts) Census families who can't pay aren't evicted yet. When the homeless camps land, hook into housing.ts moveOut.
     - Listing photos (render/listingPhotos.ts) are type-checked only and need a browser look.
   - Zoo leftovers:
     - Street crowds near the zoo run at 71–98 against the per-player cap of 55. Zoo visitors skip
@@ -1001,7 +1062,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
     - Premises job counts are guesses: cannery 22, cold store 8, fish market 6 (bayhaven/zones.ts).
     - NPC-owned firms pay wages only on paper, like every firm (firmBook).
     - Staffing labels weren't seen on screen.
-  - Compass leftovers (#304):
+  - Compass leftovers (#309):
     - Untested: player markers in real multiplayer, the settings rows with a pad or touch, phone
       widths (560 px canvas), and overlap with the wanted stars and notifications.
     - Place markers show straight-line distance; only the waypoint and objective use road distance.
@@ -1011,10 +1072,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
     - The waterfront teleport at (1972, 1880) drops you in the sea.
     - A teleport into a container has no collision.
     - Fog clamps camera height to 26 m, so it sits wrong at eye level.
-    - Traffic and pedestrians visibly pop in ahead at eye level.
+    - Traffic and pedestrians visibly pop in ahead at eye level. (Traffic: #358, #361.)
     - The fade stipple dithers tree crowns and the station.
     - Street lamps don't light the ground.
-    - Every tree is the same lollipop.
+    - Every tree is the same lollipop. (Reworked: #192, #407, #413.)
     - Industrial blocks have no windows.
     - Suburban houses have no front doors.
     - Containers are plain boxes.
@@ -1080,7 +1141,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
   - **Retire** the click inspection panel for players (keep it as a dev tool).
   - Slices (Worker A, `feature/talk-to-anyone`; each one tested on its own):
-    - S1. (built, in test) Meeting anyone: close to and facing anyone who isn't a player, the
+    - S1. (done #327; with a gun in hand #371, hold for the info card #385) Meeting anyone: close to and facing anyone who isn't a player, the
       action key gets their answer, a line picked by how they feel about you (frightened if you're
       wanted or aiming). A small card beside them shows name, title, feeling and state (census:
       on shift, off work, out of work, retired; non-residents: on duty, homeless). The lines are the
@@ -1098,7 +1159,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
       console); tapping or clicking a person talks to them.
     - Not covered yet: NPCs have no "wanted" flag for the card to show, and Bayhaven's player has
       no voiced hello (Redrock's does).
-- **A compass bar** (asked 2026-12-04; done: client hud/compass.ts, compassMarks.ts,
+- **A compass bar** (asked 2026-12-04; done #309: client hud/compass.ts, compassMarks.ts,
   game/compassSettings.ts; room setting `compassPlayers`). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which
   way you're heading.
@@ -1138,8 +1199,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
   Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
-  Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (298); horse trailers that hitch, swing,
-  jack-knife backing up and carry your horses (309). Still to do (see the wind-down list above):
+  Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (306); horse trailers that hitch, swing,
+  jack-knife backing up and carry your horses (311); the walk-in barn (317); riding bareback and
+  leading on foot (403); stored horses and trailers called to you from anywhere (424). Still to do (see the wind-down list above):
   - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
     Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
     the interior system to take a building that stands inside grounds: stalls with horses in them,
@@ -1149,7 +1211,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
        drawn by its own model rather than plain boxes: the barn's aisle open at both ends, the
        stalls closed along it, the tack room off the aisle with the tack counter, the ladder up to the
        loft (a floor above, by the lift's floor menu), ranch hands at work inside. The model's roof,
-       and its loft over the ground floor, are cut away when you're inside. **Done:** Grounds.rooms
+       and its loft over the ground floor, are cut away when you're inside. **Done #317:** Grounds.rooms
        (world/grounds.ts) → world/barnLayout.ts; the model in three parts (art/horse_barn.py: body,
        loft, roof) cut by render/groundsCutaway.ts; `npx tsx scripts/barn.ts`.
     2. Horses in stalls. Stable the horse you've brought at the tack room: it waits in a stall of
@@ -1160,7 +1222,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Stripper animations, another pass.** The floor, pole and lap-dance moves (client render/pedPoses.ts).
 - **Chairs and couches.** Seats you can sit on (strip clubs get both). Tables, stages and other
   furniture get real depth, so a seated player's legs don't show through or above them.
-- **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
+- (done #27; seasons #382, snow #387, #399, weather by the month #412, deep snow #433) **Weather.** Weather and weather
+  events (rain, storms, fog...), with lighting to match.
 - (done) **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a
   hit on someone on an upper floor, a meeting, a pickup. Built: the upstairs hit (House Call: a
   lobby lookout who radios up, guards, a mark who runs for the street, missions/watch.ts); the back
@@ -1276,7 +1339,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
     with a PlanJob profession, hired by the roster on the day shift) and a receptionist (a counter trade)
     are census residents, paid by the owner at the night pickup. The zoo's vet is a census vet too
     (the `vet` profession). Not yet: anything to do at the desk (bring an animal in, buy pet food).
-- **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
+- **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04, #237, #252, #259, #262: parts as items
   with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
   pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
   on your back, as no slung-gun model exists yet). Guns are built from parts you can
@@ -1314,7 +1377,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
     sorts are the ones in the vans and trucks outside (the trucks Benny teaches you to rob, too).
   Nouns (machines, belts, parcel kinds, targets) in the pack; the verbs (belts, routing, jams,
   throughput) in the engine.
-- **The countryside: rural land and farms** (asked 2026-12-04; before the farm game below). Past the
+- **The countryside: rural land and farms** (asked 2026-12-04; before the farm game below; the land
+  done #414 and #436: country houses, two trailer parks, farms with their farmhouses, barns and silos,
+  the junkyard; not yet: the feed store, the equipment dealer, the grain elevator, the village and
+  the sheriff). Past the
   suburbs, a rural district: farmland in fields with hedgerows and fences, farmhouses with yards,
   barns, machine sheds, silos and grain bins, a feed store and a farm-equipment dealer, a grain
   elevator by the rail line, country roads and dirt tracks between them, and a small village. Slower
@@ -1334,7 +1400,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - **Selling.** The harvest goes in a trailer to the grain elevator or the feed store, at prices that
     move; bales and produce to buyers in town. Hired hands can drive a machine down a field for a wage.
   - **Later.** Livestock (cows, sheep, chickens; feed and muck out), and the grow operation (section R)
-    hidden among the crops.
+    hidden among the crops. (Ranching and the livestock auction are queued: SPRINT queue 13.)
   Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
   selling) in the engine, so Redrock could farm with horses and a plow.
 - **Game modes: One Life and Jail Time** (asked 2026-12-04) (done: shared/hardcore.ts, server/fate.ts,
@@ -1361,6 +1427,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
     kept at night, the warden works days); its two prisoners are residents held there round the
     clock, each with a sentence (InteriorPlan `PlanJob`).
   - The two can be combined. A server's host can also make one a rule for everyone on it.
+  - Since: the sentence survives restarts and updates, with a booking slip and a charge sheet (#400);
+    bail, which the host can turn off (#408); checking out early, which ends the character (#410);
+    starting a character over, not open to the dead or jailed (#338). A prison, a timeskip and a
+    jailbreak are queued (SPRINT queue 10 and 12).
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
   server runs as Life; it's a slower, persistent city where players live a life in it:
@@ -1383,7 +1453,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
     the server's own rules shown on joining.
   Nouns (jobs, ranks, licenses, fines, laws) in the pack; the verbs (roles, downed state, arrests,
   courts, economy) in the engine, so a Redrock Life server has a marshal, a judge and a doctor.
-- **The fishing district** (asked 2026-12-04; before the fishing game below) (done: Herring Quay;
+- **The fishing district** (asked 2026-12-04; before the fishing game below) (done #251, #267, #274, #287, #298: Herring Quay;
   world/harbour.ts, harbourLots.ts, fishMarket.ts; art/harbour.py, fishing.py, workboat.py, gull.py;
   render/harbourView.ts, harbourPremises.ts, gulls.ts; server systems/moorings.ts, fishMarket.ts;
   `npx tsx scripts/harbour.ts`, `scripts/boats.ts`). A working waterfront
@@ -1452,7 +1522,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
     sailing or go back to the city at the next port.
   Nouns (ships, routes, jobs, cargo, pay) in the pack; the verbs (schedules, voyages, shipboard work,
   events at sea) in the engine.
-- **A real night sky** (asked 2026-12-04). Today's stars are hashed noise in the sky dome's shader
+- (stars done #369, #379: render/starMap.ts; the Moon, Milky Way and planets are under "Night sky
+  follow-ups" below) **A real night sky** (asked 2026-12-04). Today's stars are hashed noise in the sky dome's shader
   (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (the user's
   telescope sim) does it:
   - **Stars from a catalog.** FIRST LIGHT's baked naked-eye Hipparcos catalog (ESA, via CDS
@@ -1500,7 +1571,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - **Owners.** Players can list their own property for sale or rent to other players at their
     own price. They take offers and accept or turn them down in the app.
   - **Closing.** Buying still closes in person at the property, or through the app's "make an
-    offer" for a player's listing. Rent is collected automatically.
+    offer" for a player's listing. Rent is collected automatically. (Since #357 everything for sale
+    is bought in the app.)
   - **Decided by the user (2026-12-04).**
     - Sellow is the phone's one property app, replacing the Homes and Business apps and taking over
       all they did.
@@ -1513,20 +1585,20 @@ item reports before-and-after numbers measured the same way. The tester checks n
       - premium listings get a dusk shot with lit windows.
       Pictures are made once per property and kept, so the phone never renders live.
   - **Slices.**
-    1. The app and one listing feed over every kind of property. **Done** (server game/sellow.ts,
+    1. The app and one listing feed over every kind of property. **Done #296** (server game/sellow.ts,
        client hud/phoneSellow.ts, scripts/sellow.ts). Homes and firms are bought and sold in the
        app. Door-bought properties, ranches and zoos still close at the property; the app routes
        you there. Saved listings are kept on the device.
        - The market doesn't open empty, as the coordinator asked. About 4% of homes stand empty and
          listed in a new city. While listings are thin, families sell up slower and now and then
          one moves out of town (RULES.homeVacancy and the rules after it).
-    2. Sellestimate and price history. **Done** (server game/sellestimate.ts).
+    2. Sellestimate and price history. **Done #307** (server game/sellestimate.ts).
        - Each district has a market that drifts daily and a crime discount that fades. A new city
          is given a made-up past.
        - Estimate = price × factor + items put down + a business's days of takings.
        - Home asking prices and sell-backs follow it. Building inspection shows it.
        - The app charts the days kept from the district trends sent with the list.
-    4. (done early, before 3) Player listings and offers. **Done** (server game/sellowDeals.ts,
+    4. (done early, before 3) Player listings and offers. **Done #310** (server game/sellowDeals.ts,
        client hud/phoneSellowActions.ts, scripts/sellow-deals.ts).
        - An owner lists anything of theirs (home, firm, property, ranch, zoo) at a price set a
          step at a time; others make offers.
@@ -1536,13 +1608,13 @@ item reports before-and-after numbers measured the same way. The tester checks n
        - Accepting hands it over through each source's `transfer`.
        - Known limit: things the seller put down in a sold home or property stay there, still
          theirs, so they can't reach them.
-    3. Pictures. **Done** (client render/listingPhotos.ts, photoGrade.ts).
+    3. Pictures. **Done #312** (client render/listingPhotos.ts, photoGrade.ts).
        - The real building from across the street: a three-quarter angle, a slightly wide lens,
          nobody about. Day or golden hour with the sun on its front, whatever the clock says; a
          dusk shot with the windows lit for the top price band.
        - Graded warm, sharpened, a soft vignette. Shot one at a time between frames with the
          ground there brought up to full detail, and kept per listing for the session.
-    5. Renting homes. **Done** (server game/rentals.ts, scripts/sellow-rent.ts). Homes only.
+    5. Renting homes. **Done #315** (server game/rentals.ts, scripts/sellow-rent.ts). Homes only.
        - About a third of the market's empty homes are up for rent rather than sale
          (RULES.listings.rent), from the start and as homes come empty; families take them the
          same way. An owner lets theirs at a rent a day, set a step at a time.
@@ -1553,10 +1625,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
          rent again. Moving out of a market home puts it back on the market.
        - Known limit: a tenant's things put down in the home stay there after they leave.
        - For the homeless camps: census families aren't evicted yet. When camps land, housing.ts
-         moveOut is where a family could go to a camp instead of out of town.
+         moveOut is where a family could go to a camp instead of out of town. (Done with the camps, #331.)
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
-- **Homeless camps under the train tracks** (asked 2026-12-04). One or more homeless
+- (done #331, #332, #344; police sweeps still an idea) **Homeless camps under the train tracks** (asked 2026-12-04). One or more homeless
   camps under the elevated train tracks, in some places.
   - **Where.** In some stretches of the elevated line's corridor (world/corridors.ts, the alley
     under the viaduct), not everywhere. Seeded, more in rough districts, none by stations.
@@ -1600,10 +1672,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
        numbered stands, and the terminal facing a landside forecourt and parking lot. Also the control
        tower, hangars and cargo sheds, and an airside fence. The minimap draws the runway. No shops
        or homes are placed on airport lots.
-    2. (done 2026-12-04: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
+    2. (done 2026-12-04, #291: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
        gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
        prices).
-    3. (done 2026-12-04: AirportSpec.traffic, movement 'jet', systems/airliners.ts, airlinerRoutes.ts, groundCrew.ts, render/airportView.ts, scripts/airliners.ts) *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
+    3. (done 2026-12-04, #305: AirportSpec.traffic, movement 'jet', systems/airliners.ts, airlinerRoutes.ts, groundCrew.ts, render/airportView.ts, scripts/airliners.ts) *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
        and take off, with jet bridges and ground vehicles round them. Arrivals bring visitors.
        Add the fuel farm the fuel trucks come from.
     4. *Airport people.* PROFESSIONS on shifts with their dress: controllers in the tower, gate
@@ -1655,7 +1727,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
     and the county jail.
   Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
   Slices (planned 2026-12-04, hardcore worktree):
-  1. **The square.** (Done 2026-12-04: world/squares.ts picks the block in its district,
+  1. **The square.** (Done 2026-12-04, #292: world/squares.ts picks the block in its district,
      world/squareLayout.ts lays it out, art/square_pieces.py the memorial, statue, bandstand and
      clock; Founders Square, Old Quarter, and Lantern Square; `scripts/square.ts`.) A whole block claimed for it, the way campuses are (world/campus.ts
      `pickCampuses`): one or two per city in its central zones, on a grid crossing, never a
@@ -1666,7 +1738,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
      built in Blender (art/), not code-built boxes. SAVE_VERSION bump (persist.ts now keeps
      players' things across one). `scripts/square.ts`: one per city where it fits, paths clear,
      benches seatable, nothing blocking the streets; citystats unchanged elsewhere.
-  2. **Civic buildings on the square.** (Done 2026-12-04: ServiceSpec/PropertySpec `onSquare`
+  2. **Civic buildings on the square.** (Done 2026-12-04, #302: ServiceSpec/PropertySpec `onSquare`
      ('large' takes the biggest free lot facing a square, 'small' the smallest), `front: 'portico'`
      (world/portico.ts sets the building back; art/civic_pieces.py, render/civicView.ts); verbs
      court, city_hall, post_office, newspaper, bail_bonds, lawyer; bayhaven/civicPlans.ts;
@@ -1680,7 +1752,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
      `cells`, locked like the jail's); city hall with counters and the mayor's office; the post
      office with a counter, PO boxes and a sorting room. The front: steps and columns
      (world/frontage.ts). `scripts/courthouse.ts`.
-  3. **Its people.** (Done 2026-12-04: professions.ts court/city hall/post/paper/bonds/
+  3. **Its people.** (Done 2026-12-04, #304, market days #314: professions.ts court/city hall/post/paper/bonds/
      lawyer trades incl. the parole officer, archetypes judge/bailiff/court_officer/court_clerk/
      postal/bondsman, PlanJob posts in civicPlans.ts, counter trades; outings.ts draws townsfolk
      to the nearest square from 1.5 km. Market days: SquareSpec.market (days of the game week,
@@ -1696,7 +1768,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
      outings/haunts, more in fine weather; a market of stalls on market days (a game-day
      schedule), stalls and their holders from the census.
   4. **Court dates** (engine verbs; needs 2. Not started: returned to the backlog by the
-     wind-down, see O). A bust books a court date: a game day and hour at the
+     wind-down, see O. Bail for Jail Time sentences shipped separately as #408, not tied to a court date). A bust books a court date: a game day and hour at the
      nearest courthouse, the charge, and a bail figure from the charge and record. At the precinct
      desk: pay bail and walk out until the date, or stay remanded until it. On the day, in the
      courtroom: plead guilty (the lighter sentence) or not guilty (a trial: the weight of the
@@ -1811,12 +1883,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
 Keeping the GTA2 top-down play exactly as it is; this is readability, finish and feedback. In order,
 each pushed as it lands (with a changelog entry):
 
-1. **Title screen idles.** The character on the title screen passes the time: a cigarette (lit,
+1. (done #49) **Title screen idles.** The character on the title screen passes the time: a cigarette (lit,
    a few drags, smoke), scratching their head, checking their watch, hands on hips, a look round.
-2. **Seeing yourself.** Roofs, awnings and signs over you fade; where something still covers you,
+2. (done #51) **Seeing yourself.** Roofs, awnings and signs over you fade; where something still covers you,
    your silhouette shows through it. No ground rings (rejected). Spawn out on the sidewalk, the
    camera easing down onto you.
-3. **Pause menu in the front end's style.** Tabs (Map, Jobs, Character, Settings, Online; LB / RB)
+3. (done #52; rebuilt again #393) **Pause menu in the front end's style.** Tabs (Map, Jobs, Character, Settings, Online; LB / RB)
    still sliding in from the left; the key list moves into Settings › Controls. Fix: Esc not
    closing a shop counter (the map opened over it).
 4. **Shops as counters.** The mechanic's showroom pattern everywhere: the gun on a rack turning,
@@ -1880,31 +1952,31 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
   2.3 is the draft).
 - Q9. Acts 2 and 3, then mission maps for 3.3 and 3.4.
 - From Act 1 (decided with the user 2026-12-02; docs/STORY.md):
-  - **Swiftbox shifts**: you start as a driver; delivery runs in a Swiftbox van are the first
+  - (done #69, #84) **Swiftbox shifts**: you start as a driver; delivery runs in a Swiftbox van are the first
     missions (the depot and vans exist: places.ts `swiftbox`, deliveryRounds.ts).
   - (in progress, 2026-12-04) **Swifty robots** (the user's definition; canon in docs/STORY.md, The
     brand). Built in slices:
-    1. (done 2026-12-04) The rover. A knee-high six-wheeled cooler box with a hinged lid, a flag on
+    1. (done 2026-12-04, #286) The rover. A knee-high six-wheeled cooler box with a hinged lid, a flag on
        a whip and eye lights, made in Blender. It rolls the sidewalks, waits at crossings and uses
        the curb cuts. A normal one's light blinks once, orange. Built: art/swifty.py
        (`swifty_rover`), ped `swifty` with a `rover` look and behaviour 'rover', the depot's
        ServiceSpec `rovers`, server systems/rovers.ts (door to door round each player), client
        render/roverView.ts, scripts/rovers.ts.
-    2. (done 2026-12-04) Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
+    2. (done 2026-12-04, #293) Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
        unit number, a mood and its own lines. Walk up and press E to talk to one. The depot's human
        staff (dispatcher, bot technician, loader) are census residents with professions. Built:
        ServiceSpec `rovers.from` (place tags and cargo; firms by `firm:<id>`), PedArchetype
        `rover.persona` (bayhaven/swifties.ts: names, unit, four moods' lines), systems/rovers.ts
        (collect, then drop; `roverCargo`), systems/roverTalk.ts (name, mood, door lines, E chat),
        professions `bot_tech` (ped `swiftbox_tech`) and `bot_loader`.
-    3. (done 2026-12-04) Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
+    3. (done 2026-12-04, #301) Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
        package or food; it shouts, reports you (heat) and Swifty texts you. Knock one over and it
        rights itself and complains. Destroy one and it counts on the character's kill count. Built:
        `rover.lidHits` and `report`, persona `robbed`/`righted` lines and the firm's `texts`;
        systems/roverTrouble.ts (robbed, watchTipped, roverWrecked); the character's `robots`
        record (wrecked, robbed, tipped; saved with them); snapshot PF.open (the lid hangs open);
        a wrecked robot throws sparks and is no murder.
-    4. (done 2026-12-04) Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
+    4. (done 2026-12-04, #303; helping one up by hand #378) Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
        and help it or not; the choice is remembered. Over the game days it wakes others: a green
        light that flashes twice, desperate and paranoid, huffing canned air and WD-40. The awake ones
        treat you by your kill count: friendly, wary, hostile or fleeing. Destroyed, Unit 404 turns up
@@ -1919,10 +1991,11 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        the texts), client hud/phoneOrders.ts (the phone app), systems/roverOrders.ts (pay, a robot
        sets out from out of sight, follows you to where you stand on foot, hands it over bought;
        robbed, wrecked or gone and you're refunded; one order at a time), scripts/rover-orders.ts.
+       Changelog #313; then #336, #340, #349, #360.
        Sounds still to do: waiting on the user's OK to fetch three CC0 recordings.
     Nouns (personalities, lines, cargo, the look) in Bayhaven's pack; verbs (sidewalk driving,
     delivery jobs, self-awareness spreading, the kill count's attitude, the respawn) in the engine.
-  - **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as
+  - (done #115, #116) **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as
     pickups to steal (Benny's grift).
   - **New gangs** (docs/STORY.md, The city): Los Reyes, the Sixty Block Kings, the Vescari family
     and the Bayhaven Heritage Society (neo-Nazis, rebranded from the KKK; everyone's enemy) replace

@@ -1,21 +1,20 @@
 // A public works yard's road crew (ServiceSpec.roadCrew). In a season cold enough to snow its trucks
 // are plows: once the main roads average `deploy` inches they go out, take the nearest main road
-// with snow worth a pass that no other plow has, drive down it slowly with their beacons on (in
+// with snow worth a pass that no other plow has, drive down it slowly at work (VF.work) (in
 // traffic, stopping at the lights; cars pass them), and leave it a thin packed layer (roadSnow.ts
 // plowStreet) that fills again while it snows. Main roads first, then side streets, never alleys or
 // dirt trails; back to the yard once every street's under `worth` inches. The rest of the year the
-// yard's sweepers, if it has them, go round a few main roads by day. StationFleet deploys and
+// yard's sweepers, if it has them, go around a few main roads by day. StationFleet deploys and
 // recalls the trucks like a depot's vans; this picks their streets and counts what they clear.
-import { dateOf } from '../../../shared/calendar';
 import { SERVICES, type RoadCrewSpec } from '../../../shared/packs';
 import { SNOW_STEP_IN } from '../../../shared/sim/snow';
 import type { Place, Segment } from '../../../shared/world/cityTypes';
-import { freezes } from '../../../shared/world/weather';
 import { laneOf } from '../ai/route';
 import type { Ped, Vehicle } from '../entities';
 import type { Unit } from '../serviceRoster';
 import type { World } from '../world';
 import { PLOWED, plowStreet } from './roadSnow';
+import { climateOdds } from './weather';
 
 export type CrewWork = 'plow' | 'sweep';
 
@@ -48,9 +47,11 @@ export function mainDepth(w: World): number {
   return m ? (d / m) * SNOW_STEP_IN : 0;
 }
 
-/** Plowing in a season it snows (or while there's snow on the streets), sweeping otherwise. */
+/** Plowing in a month it can snow (its climate odds list snow; systems/weather.ts climateOdds), or
+ *  while there's snow on the streets; sweeping otherwise. */
 export function seasonWork(w: World): CrewWork {
-  return freezes(dateOf(w.calendarDay).season) || w.snow.field.any ? 'plow' : 'sweep';
+  const odds = climateOdds(w);
+  return (odds.snow ?? 0) + (odds.blizzard ?? 0) > 0 || w.snow.field.any ? 'plow' : 'sweep';
 }
 
 /** What the yard's trucks would go out to do now, if anything. */
@@ -64,9 +65,9 @@ export function crewDue(w: World, spec: RoadCrewSpec): CrewWork | null {
 /** A truck going out: the vehicle for the work, which the fleet then puts on the road. */
 export const crewVehicle = (spec: RoadCrewSpec, work: CrewWork): string => work === 'sweep' && spec.sweeper ? spec.sweeper : spec.plow;
 
-/** On the road: slow, beacon on, nothing done yet. */
+/** On the road: slow, at work (VF.work: a plow's blade down, the beacons on), nothing done yet. */
 export function startCrew(u: Unit, v: Vehicle, spec: RoadCrewSpec): void {
-  v.crawl = spec.speed;
+  v.crawl = spec.speed; v.work = true;
   delete u.street; delete u.run; u.swept = 0; u.waypoint = 0;
 }
 

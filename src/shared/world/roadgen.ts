@@ -4,7 +4,7 @@
 import { clamp, type Rect } from '../math';
 import { DISTRICTS, ZONES, zoneIndex } from '../packs';
 import type { Rng } from '../rng';
-import { LAND0, LAND1, LANE_W, MAP_SIZE, PARK_W, type RoadLine, type RoadNode, type Segment } from './cityTypes';
+import { LAND0, LAND_X1, LAND_Y1, LANE_W, MAP_H, PARK_W, type RoadLine, type RoadNode, type Segment } from './cityTypes';
 import { WORLD } from './worldSpec';
 import { riverChannel } from './waterfront';
 import { insertCorridors } from './corridors';
@@ -12,6 +12,7 @@ import { pickCampuses } from './campus';
 import { pickSquares } from './squares';
 import { type AirportSea, airportCells } from './airportSite';
 import { insertAlleys } from './alleys';
+import { pickReserves } from './reserves';
 
 const MIN_GAP = 46;
 /** A trail: one lane each way of packed dirt. */
@@ -23,16 +24,18 @@ function makeLine(pos: number, arterial: boolean): RoadLine {
     : { pos, arterial, lanes: 1, parking: true, width: 2 * LANE_W + 2 * PARK_W + 0.4 };
 }
 
+/** Closest near the middle of the map's square part (a wider map's east only spreads out). */
 function spacingAt(pos: number, rng: Rng): number {
-  const t = clamp(Math.abs(pos - MAP_SIZE / 2) / (MAP_SIZE * 0.42), 0, 1);
+  const t = clamp(Math.abs(pos - MAP_H / 2) / (MAP_H * 0.42), 0, 1);
   const { near, far } = WORLD.spacing;
   return (near + (far - near) * t) * rng.range(0.85, 1.18);
 }
 
 const isWild = (z: number) => z >= 0 && ZONES[z].layout === 'wild';
 
-/** Generates road line positions along one axis; optionally inserts a river row. */
-export function genLines(rng: Rng, riverAt: number | null): { lines: RoadLine[]; riverRow: number } {
+/** Generates road line positions along one axis, from LAND0 to `land1` (the land's far edge on it);
+ *  optionally inserts a river row. */
+export function genLines(rng: Rng, riverAt: number | null, land1: number): { lines: RoadLine[]; riverRow: number } {
   const pos: number[] = [LAND0 + 8];
   let riverRow = -1;
   for (;;) {
@@ -44,18 +47,19 @@ export function genLines(rng: Rng, riverAt: number | null): { lines: RoadLine[];
       pos.push(start, start + WORLD.river!.width);
       continue;
     }
-    if (next > LAND1 - 8 - MIN_GAP) break;
+    if (next > land1 - 8 - MIN_GAP) break;
     pos.push(next);
   }
-  pos.push(LAND1 - 8);
+  pos.push(land1 - 8);
   const n = pos.length;
   const lines = pos.map((p, i) => makeLine(p, i === 0 || i === n - 1 || i % WORLD.arterialEvery === 0));
   return { lines, riverRow };
 }
 
 /** A block's cells; `campus`: the run of blocks a campus service fills (world/campus.ts);
- *  `airport`: an airport's block, in this corner of the map (world/airportSite.ts). */
-export interface Cluster { i0: number; j0: number; i1: number; j1: number; campus?: number; airport?: AirportSea; square?: number }
+ *  `airport`: an airport's block, in this corner of the map (world/airportSite.ts); `reserve`: a plot
+ *  kept for a place still to come (world/reserves.ts). */
+export interface Cluster { i0: number; j0: number; i1: number; j1: number; campus?: number; airport?: AirportSea; square?: number; reserve?: number }
 
 export interface RoadLayout {
   xs: RoadLine[];
@@ -69,8 +73,8 @@ export interface RoadLayout {
 }
 
 export function genLayout(rng: Rng): RoadLayout {
-  const { lines: xs } = genLines(rng, null);
-  const g = genLines(rng, WORLD.river ? MAP_SIZE * WORLD.river.at : null);
+  const { lines: xs } = genLines(rng, null, LAND_X1);
+  const g = genLines(rng, WORLD.river ? MAP_H * WORLD.river.at : null, LAND_Y1);
   const ys = g.lines;
   // An elevated railway's corridor through the blocks (world/corridors.ts).
   const riverRow = insertCorridors(xs, ys, g.riverRow);
@@ -82,8 +86,8 @@ export function genLayout(rng: Rng): RoadLayout {
     for (let i = 0; i < nx; i++) {
       const k = j * nx + i;
       if (j === riverRow) { cellZone[k] = -1; cellDistrict[k] = -1; continue; }
-      const u = (xs[i].pos + xs[i + 1].pos) / 2 / MAP_SIZE + (rng.next() - 0.5) * 0.045;
-      const v = (ys[j].pos + ys[j + 1].pos) / 2 / MAP_SIZE + (rng.next() - 0.5) * 0.045;
+      const u = (xs[i].pos + xs[i + 1].pos) / 2 / MAP_H + (rng.next() - 0.5) * 0.045;
+      const v = (ys[j].pos + ys[j + 1].pos) / 2 / MAP_H + (rng.next() - 0.5) * 0.045;
       let best = 0, bestD = Infinity;
       DISTRICTS.forEach((d, di) => {
         // An airport's district takes its own rectangle (below), not a share of the cells.
@@ -108,7 +112,9 @@ export function genLayout(rng: Rng): RoadLayout {
   // Merging may not cut an arterial or the river banks.
   const canCutV = (i: number) => !xs[i].arterial;
   const canCutH = (j: number) => !ys[j].arterial && j !== riverRow && j !== riverRow + 1;
-  // An airport first: its corner of the map, one block, across arterials (world/airportSite.ts).
+  // Plots kept for places still to come first, whatever their zone (world/reserves.ts).
+  pickReserves(xs, ys, riverRow, (i, j) => cellCluster[j * nx + i] >= 0, (run, reserve) => claim({ ...run, reserve }));
+  // Then an airport: its corner of the map, one block, across arterials (world/airportSite.ts).
   DISTRICTS.forEach((d, di) => {
     const z = zoneIndex(d.zone), a = ZONES[z].airport;
     if (ZONES[z].layout !== 'airport' || !a) return;
@@ -197,14 +203,21 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
     a.segs.push(s.id);
     b.segs.push(s.id);
   };
-  // Open country: between two wild cells (or wild and the river or the map's edge) there's only a
-  // road along an arterial line, and it's a trail.
-  const zoneAt = (i: number, j: number) => (i < 0 || j < 0 || i >= nx || j >= ny ? -2 : L.cellZone[j * nx + i]);
-  const open = (z: number) => z < 0 || isWild(z);
-  const wildPair = (za: number, zb: number) => (isWild(za) || isWild(zb)) && open(za) && open(zb);
-  // No coast road between an airport and the sea: a road with the airport one side and off the map the other.
   const off = (i: number, j: number) => i < 0 || j < 0 || i >= nx || j >= ny;
-  const airport = (i: number, j: number) => !off(i, j) && cellCluster[j * nx + i] >= 0 && !!L.clusters[cellCluster[j * nx + i]].airport;
+  const cluster = (i: number, j: number) => (off(i, j) || cellCluster[j * nx + i] < 0 ? undefined : L.clusters[cellCluster[j * nx + i]]);
+  // Open country: between two wild cells (or wild and the river or the map's edge) there's only a
+  // road along an arterial line: a trail, or a country road where its zone's are paved. A plot kept
+  // for a place still to come isn't open country: streets ring it.
+  const zoneAt = (i: number, j: number) => (off(i, j) ? -2 : L.cellZone[j * nx + i]);
+  const wildAt = (i: number, j: number) => isWild(zoneAt(i, j)) && cluster(i, j)?.reserve === undefined;
+  const openAt = (i: number, j: number) => zoneAt(i, j) < 0 || wildAt(i, j);
+  const wildPair = (ia: number, ja: number, ib: number, jb: number) =>
+    (wildAt(ia, ja) || wildAt(ib, jb)) && openAt(ia, ja) && openAt(ib, jb);
+  const paved = (i: number, j: number) => wildAt(i, j) && ZONES[zoneAt(i, j)].wild?.roads === 'paved';
+  const trailAt = (ia: number, ja: number, ib: number, jb: number) =>
+    wildPair(ia, ja, ib, jb) && !paved(ia, ja) && !paved(ib, jb);
+  // No coast road between an airport and the sea: a road with the airport one side and off the map the other.
+  const airport = (i: number, j: number) => !!cluster(i, j)?.airport;
   const offCoast = (ia: number, ja: number, ib: number, jb: number) => (off(ia, ja) && airport(ib, jb)) || (off(ib, jb) && airport(ia, ja));
 
   // Is there a road along line ys[j] past cell column i (h), or along xs[i] past cell row j (v).
@@ -213,12 +226,12 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
   const hAt = (i: number, j: number) => {
     if (i < 0 || i >= nx || ys[j].rail) return false;
     const above = clusterAt(i, j - 1), below = clusterAt(i, j);
-    return !(above === below && above >= 0) && !offCoast(i, j - 1, i, j) && (ys[j].arterial || !wildPair(zoneAt(i, j - 1), zoneAt(i, j)));
+    return !(above === below && above >= 0) && !offCoast(i, j - 1, i, j) && (ys[j].arterial || !wildPair(i, j - 1, i, j));
   };
   const vAt = (i: number, j: number) => {
     if (j < 0 || j >= ny || j === riverRow || xs[i].rail) return false;
     const left = clusterAt(i - 1, j), right = clusterAt(i, j);
-    return !(left === right && left >= 0) && !offCoast(i - 1, j, i, j) && (xs[i].arterial || !wildPair(zoneAt(i - 1, j), zoneAt(i, j)));
+    return !(left === right && left >= 0) && !offCoast(i - 1, j, i, j) && (xs[i].arterial || !wildPair(i - 1, j, i, j));
   };
   // A street runs on past a back alley (world/alleys.ts) that doesn't meet it there, as one segment:
   // no junction in the middle of it.
@@ -228,7 +241,7 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
     const end = (i: number) => { if (from >= 0) add('h', node(from, j), node(i, j), ys[j], false, fromTrail); from = -1; };
     for (let i = 0; i < nx; i++) {
       if (!hAt(i, j)) { end(i); continue; }
-      const trail = wildPair(zoneAt(i, j - 1), zoneAt(i, j));
+      const trail = trailAt(i, j - 1, i, j);
       if (from >= 0 && !runsOn(xs[i].alley, vAt(i, j - 1) || vAt(i, j), trail, fromTrail)) end(i);
       if (from < 0) { from = i; fromTrail = trail; }
     }
@@ -241,13 +254,13 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
       if (j === riverRow) {
         end(j);
         if (xs[i].rail || !channel || !L.bridgeLines.has(i)) continue;
-        add('v', node(i, j), node(i, j + 1), xs[i], true, wildPair(zoneAt(i - 1, j - 1), zoneAt(i, j - 1)));
+        add('v', node(i, j), node(i, j + 1), xs[i], true, trailAt(i - 1, j - 1, i, j - 1));
         const half = segs[segs.length - 1].width / 2;
         bridges.push({ x0: xs[i].pos - half, x1: xs[i].pos + half, y0: channel.y0, y1: channel.y1 });
         continue;
       }
       if (!vAt(i, j)) { end(j); continue; }
-      const trail = wildPair(zoneAt(i - 1, j), zoneAt(i, j));
+      const trail = trailAt(i - 1, j, i, j);
       if (from >= 0 && !runsOn(ys[j].alley, hAt(i - 1, j) || hAt(i, j), trail, fromTrail)) end(j);
       if (from < 0) { from = j; fromTrail = trail; }
     }

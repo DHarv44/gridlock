@@ -7,7 +7,7 @@ import type { Terrain } from './terrain';
 import type { AuthoredMap, Obb2, Pt, Surface } from './mapTypes';
 
 /** Map size and the land's edges come from the installed universe (worldSpec.ts). */
-export { LAND0, LAND1, MAP_SIZE } from './worldSpec';
+export { LAND0, LAND_X1, LAND_Y1, MAP_H, MAP_SPAN, MAP_W, onMap } from './worldSpec';
 export const LANE_W = 3.6;
 export const CURB_BAY_LENGTH = 6.6;
 export const PARK_W = 2.4;
@@ -72,8 +72,9 @@ export interface Segment {
 /** `wild`: open country (zone layout 'wild'): ground, rock formations, ponds. `fleet`: a delivery
  *  fleet's van lot (world/fleetLot.ts). `airfield`: an airport's airside, mown grass under its
  *  runway, taxiways and apron (world/airportLots.ts). `camp`: a homeless camp under an elevated
- *  railway (world/camps.ts): in the railway's corridor, not one of its block's lots. */
-export type LotUse = 'building' | 'parking' | 'plaza' | 'yard' | 'park' | 'containers' | 'pad' | 'wild' | 'fleet' | 'airfield' | 'camp';
+ *  railway (world/camps.ts): in the railway's corridor, not one of its block's lots. `reserve`: a
+ *  plot kept for a place still to come (world/reserves.ts), open ground. */
+export type LotUse = 'building' | 'parking' | 'plaza' | 'yard' | 'park' | 'containers' | 'pad' | 'wild' | 'fleet' | 'airfield' | 'camp' | 'reserve';
 /** Open ground people go and spend time on (server outings.ts, ai/commute.ts). */
 export const OPEN_AIR: LotUse[] = ['park', 'plaza'];
 
@@ -124,6 +125,8 @@ export interface Lot {
   airport?: 'airfield' | 'terminal' | 'tower' | 'hangar' | 'cargo' | 'landside';
   /** A terminal's gates: one door onto the apron for each stand (world/terminalLayout.ts). */
   gates?: number;
+  /** Kept for a place still to come (RESERVES index; ReserveSpec): open ground, no shop or home. */
+  reserve?: number;
 }
 
 export interface Block {
@@ -136,6 +139,8 @@ export interface Block {
   campus?: number;
   /** A town square fills it (SQUARES index; world/squares.ts). */
   square?: number;
+  /** A plot kept for a place still to come fills it (RESERVES index; world/roadgen.ts). */
+  reserve?: number;
 }
 
 export interface Tree { x: number; y: number; r: number }
@@ -158,8 +163,10 @@ export interface Obstacle {
   // harbor's light (world/harbour.ts, render/harbourView.ts); portico: a civic building's columns
   // (world/portico.ts, render/civicView.ts); tank: an airport fuel farm's (round in its rect:
   // world/airportLots.ts, render/airportView.ts); ranch, works: a ranch's or a rendering works' fences
-  // and buildings (world/ranch.ts, knacker.ts), drawn by the grounds' view (render/zooView.ts) like a zoo's
-  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'ranch' | 'works' | 'harbour' | 'portico' | 'tank';
+  // and buildings (world/ranch.ts, knacker.ts), drawn by the grounds' view (render/zooView.ts) like a zoo's;
+  // country: a farm's buildings and a junkyard's wrecks and shack (world/farms.ts, junkyard.ts), plain
+  // boxes until their models are in
+  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'ranch' | 'works' | 'harbour' | 'portico' | 'tank' | 'country';
   /** Turned to any angle: the exact box; `rect` bounds it. */
   obb?: Obb2;
 }
@@ -232,6 +239,8 @@ export interface City {
   tables: TableSpot[];
   /** Grounds fenced off a park: a zoo and its pens (world/grounds.ts). */
   grounds?: import('./grounds').Grounds[];
+  /** Farms on farmland's plots: fields and farmyards (world/farms.ts). */
+  farms?: import('./farms').Farm[];
   /** The ground's height in open country (world/terrain.ts); absent: flat. */
   terrain?: Terrain;
   /** Built from a hand-made map (world/authored.ts), not generated: its water, areas and ground,

@@ -1,6 +1,6 @@
 // How a ped holds its weapon, for each way of holding one: where the grip is, which way the weapon
 // points, how far the body turns into it and whether the other hand holds it too, at rest, firing
-// and through a melee blow. Everything is in the ped's aim frame (x the way it faces, y up, z to the
+// and throwing (a melee blow's own path is render/meleePose.ts's). Everything is in the ped's aim frame (x the way it faces, y up, z to the
 // right, life size) before the body turns; pedMesh.ts carries it into the body and bends the arms.
 // Raised to fire, the grips are shared/sim/gunHold.ts's: the server fires from the muzzle there.
 import * as THREE from 'three';
@@ -62,22 +62,9 @@ function aim(d: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
   return out.setFromRotationMatrix(basis.makeBasis(n, up, side));
 }
 
-/** Keyframes of a blow: [time 0..1, grip x y z, pointing x y z, body turn]. */
+/** Keyframes of a throw: [time 0..1, grip x y z, pointing x y z, body turn]. (Melee blows are
+ *  render/meleePose.ts's.) */
 type Key = readonly [number, number, number, number, number, number, number, number];
-const BLADE: Key[] = [
-  [0, 0.02, 1.78, 0.42, -0.25, 1, 0.15, -0.25],     // raised up behind the shoulder
-  [0.28, 0.02, 1.78, 0.42, -0.25, 1, 0.15, -0.25],
-  [0.55, 0.5, 1.3, 0.18, 1, -0.2, -0.3, 0.3],       // cutting down through the front
-  [0.82, 0.3, 0.95, -0.12, 0.5, -0.8, -0.4, 0.45],  // finished low across the body
-  [1, 0.3, 0.95, -0.12, 0.5, -0.8, -0.4, 0.45],
-];
-const BAT: Key[] = [
-  [0, 0.05, 1.42, 0.36, -0.55, 0.55, 0.62, -0.55],  // loaded: hands at the back shoulder
-  [0.25, 0.05, 1.42, 0.36, -0.55, 0.55, 0.62, -0.55],
-  [0.55, 0.32, 1.22, 0.16, 1, 0.05, -0.25, 0.1],    // through the front, level
-  [0.85, 0.2, 1.38, -0.25, -0.45, 0.5, -0.75, 0.65], // wrapped round over the left shoulder
-  [1, 0.2, 1.38, -0.25, -0.45, 0.5, -0.75, 0.65],
-];
 /** A throw: held cocked behind the shoulder while it's aimed, then over the top and through. */
 const THROW: Key[] = [
   [0, -0.18, 1.72, 0.4, -0.3, 1, 0, -0.45],         // cocked behind the shoulder
@@ -103,7 +90,7 @@ function sample(keys: Key[], u: number, out: Pose): Pose {
 
 /** The pose for this frame. `firing`: aiming or firing, so guns come up (long guns to the
  *  shoulder); `sight`: aiming down the sights (Aim held), the only time a handgun takes both hands;
- *  `swing`: the right arm's stride swing (radians, + forward); `blow`: how far through a melee blow
+ *  `swing`: the right arm's stride swing (radians, + forward); `blow`: how far through a throw
  *  (0..1), or null. */
 export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: number | null, out: Pose, sight = firing): Pose {
   out.left = !!h.support;
@@ -135,27 +122,24 @@ export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: nu
       aim(dir(firing ? 0 : h.tilt, 0), out.q);
       return out;
     case 'bat':
-      if (blow !== null) return sample(BAT, blow, out);
+      // Guarding (Aim held: server combat/meleeGuard.ts): up across the front in both hands.
+      if (sight) { out.yaw = -0.1; out.g.set(0.32, 1.38, 0.1); aim(da.set(0.15, 0.6, -0.8), out.q); return out; }
       // Resting on the right shoulder, hands stacked low in front of the chest.
       out.yaw = -0.15; out.g.set(0.26, 1.18, 0.12);
       aim(da.set(-0.62, 0.72, 0.3), out.q);
       return out;
     case 'blade':
-      if (blow !== null) return sample(BLADE, blow, out);
+      // Guarding: raised in front, slanting up across the body.
+      if (sight) { out.left = false; out.yaw = -0.15; out.g.set(0.3, 1.35, 0.25); aim(da.set(0.25, 0.85, -0.45), out.q); return out; }
+      break;
+    case 'stab':
+      // Guarding: held out low in front, point first.
+      if (sight) { out.left = false; out.yaw = -0.2; out.g.set(0.3, 1.2, 0.2); aim(da.set(1, 0.15, -0.1), out.q); return out; }
       break;
     case 'throw':
       // Aiming it (the trigger held: the server's aim flag), wound up; thrown, the arm comes through.
       if (blow !== null) { out.left = false; return sample(THROW, blow, out); }
       if (firing) { out.left = false; return sample(THROW, 0, out); }
-      break;
-    case 'stab':
-      if (blow !== null) {
-        const o = Math.sin(Math.PI * blow);
-        out.g.set(0.18 + 0.44 * o, 1.15 + 0.17 * o, 0.32 - 0.2 * o);
-        aim(dir(-0.25 + 0.3 * o, -0.15 * o), out.q);
-        out.yaw = 0.35 * o;
-        return out;
-      }
       break;
   }
   // In the hand at the side, swinging with the stride.

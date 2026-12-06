@@ -278,5 +278,30 @@
   "seconds": 0.6,
   "loop": false,
   "src": "door_rattle"
+ },
+ "tire_pop": {
+  "seconds": 0.44,
+  "loop": false,
+  "src": "tire_pop"
+ },
+ "tire_hiss": {
+  "seconds": 1.5,
+  "loop": false,
+  "src": "tire_hiss"
+ },
+ "rim_grind": {
+  "seconds": 2.368,
+  "loop": true,
+  "src": "rim_grind"
+ },
+ "rustle": {
+  "seconds": 1.2,
+  "loop": false,
+  "src": "rustle"
+ },
+ "hedge_break": {
+  "seconds": 0.96,
+  "loop": false,
+  "src": "hedge_break"
  }
 }

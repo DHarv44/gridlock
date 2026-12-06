@@ -7,7 +7,7 @@
 import { DISTRICTS, SERVICES, ZONES } from '../packs';
 import { WORLD } from './worldSpec';
 import type { Block, Building, City, Lot, Obstacle, ParkSpot, Place, RoadNode, Segment } from './cityTypes';
-import { MAP_SIZE } from './cityTypes';
+import { MAP_H, MAP_W } from './cityTypes';
 import { type AuthoredMap, inPoly, type MapBuilding, type Obb2, obbBounds, type Pt, unit } from './mapTypes';
 
 /** How far out the door stands from the wall (where you stand to use the place). */
@@ -84,8 +84,8 @@ export function buildAuthoredCity(map: AuthoredMap, seed: number): City {
   }
   // A landlocked map ends in a solid edge all round (drawn as rock), as a generated one does.
   if (WORLD.edge === 'cliffs') {
-    const M = MAP_SIZE, a = WORLD.margin, b = M - WORLD.margin;
-    for (const r of [{ x0: 0, y0: 0, x1: M, y1: a }, { x0: 0, y0: b, x1: M, y1: M }, { x0: 0, y0: a, x1: a, y1: b }, { x0: b, y0: a, x1: M, y1: b }]) {
+    const W = MAP_W, H = MAP_H, a = WORLD.margin, bx = W - a, by = H - a;
+    for (const r of [{ x0: 0, y0: 0, x1: W, y1: a }, { x0: 0, y0: by, x1: W, y1: H }, { x0: 0, y0: a, x1: a, y1: by }, { x0: bx, y0: a, x1: W, y1: by }]) {
       obstacles.push({ rect: r, h: 26, color: '#6b5a44', kind: 'rock' });
     }
   }
@@ -99,7 +99,7 @@ export function buildAuthoredCity(map: AuthoredMap, seed: number): City {
   // them still works; CityMap answers zone and district from the areas instead.
   const line = (pos: number) => ({ pos, width: 0, lanes: 0, parking: false, arterial: false });
   return {
-    seed, xs: [line(0), line(MAP_SIZE)], ys: [line(0), line(MAP_SIZE)], riverRow: -1, ponds: [], edge: WORLD.edge,
+    seed, xs: [line(0), line(MAP_W)], ys: [line(0), line(MAP_H)], riverRow: -1, ponds: [], edge: WORLD.edge,
     cellZone: Int16Array.of(defaultZone), cellDistrict: Int16Array.of(defaultDistrict), cellBlock: Int32Array.of(-1),
     nodes, segs, blocks, lots, buildings, obstacles, rocks: [], fixtures: [], trees: (map.trees ?? []).map((t) => ({ ...t })),
     parking, services, properties: [], studios: [], bridges, interiors: [], ways: [], tables: [],

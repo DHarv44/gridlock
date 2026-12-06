@@ -17,6 +17,8 @@ export const AMB: Record<string, ZoneAmbience> = {
   /** The harbor: gulls and water, quieter at night. */
   docks: { day: { amb_harbour: 0.9, amb_city: 0.25 }, night: { amb_harbour: 0.45, amb_wind: 0.3 } },
   park: { day: { amb_suburb: 1 }, night: { amb_night: 1 } },
+  /** Out in the country: birds and the wind over the fields; crickets after dark. */
+  country: { day: { amb_suburb: 0.8, amb_wind: 0.35 }, night: { amb_night: 1, amb_wind: 0.2 } },
   /** The army base out on the edge. */
   base: { day: { amb_wind: 0.5, amb_suburb: 0.3 }, night: { amb_wind: 0.4, amb_night: 0.6 } },
 };

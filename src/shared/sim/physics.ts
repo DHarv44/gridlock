@@ -10,6 +10,7 @@ import { handbrakeTurns } from './kinds';
 import { type Wear, wearPull, wearSpec } from './wear';
 import { cornerLimit, snowSpec } from './snow';
 export { type Wear, wearOf } from './wear';
+export { backingSteer, hitchOffset, stepTrailer, trailerAxle, trailerBraking, trailerCentre, trailerFold, type TrailerMotion, type TrailerStep } from './trailer';
 import { holdOnRoof, ROOF_MIN } from './roofWalk';
 import { crossLanding } from '../world/stairs';
 
@@ -75,8 +76,12 @@ export const forwardSpeed = (b: Body): number => b.vx * Math.cos(b.angle) + b.vy
 export function rollingYawRate(spec: VehicleSpec, speed: number): number {
   if (spec.minTurnRadius)
     return Math.min(speed / spec.minTurnRadius, (spec.maxLateral ?? 4) / Math.max(speed, 0.5));
-  return spec.turnRate * clamp(speed / 3.5, 0, 1) * (1.25 - 0.75 * clamp(speed / spec.maxSpeed, 0, 1));
+  return spec.turnRate * clamp(speed / 3.5, 0, 1) * (1.25 - 0.75 * ofTop(spec, speed));
 }
+
+/** How near its top speed it's going (0..1); something with none (a trailer left standing, which
+ *  only rolls) is always at it, never 0 / 0. */
+const ofTop = (spec: VehicleSpec, speed: number): number => spec.maxSpeed > 0 ? clamp(speed / spec.maxSpeed, 0, 1) : 1;
 
 /** On-foot movement. Returns true if the ped bumped into static geometry. */
 /** `key`: may open locked doors (everyone but players: world/doors.ts). */
@@ -86,6 +91,8 @@ export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world:
   if (m > 1) { mx /= m; my /= m; }
   // Slower up a hill, a little quicker down one (world/terrain.ts).
   if (m > 1e-3) speed *= slopeFactor(world.gradeAt(b.x, b.y, c.mx / m, c.my / m));
+  // Pushing through a hedge (world/hedges.ts): a crawl, quicker where it's been flattened.
+  if (m > 1e-3 && b.alt <= ROOF_MIN) speed *= world.hedges.footPace(b.x, b.y, PED_RADIUS);
   // GTA2-style: full speed the instant a key is down, dead stop when released.
   b.vx = mx * speed;
   b.vy = my * speed;
@@ -152,7 +159,7 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   // Gravity along the slope: it labors up a hill and rolls on down one (world/terrain.ts).
   vf -= ROLL * world.gradeAt(b.x, b.y, fx, fy) * dt;
 
-  const speedK = clamp(Math.abs(vf) / spec.maxSpeed, 0, 1);
+  const speedK = ofTop(spec, Math.abs(vf));
   // Oversteer while turning (GTA2 turn_in): the rear lets go a little as you steer at speed.
   const turnIn = spec.turnIn ?? 0.15;
   let grip = spec.grip * (1 - turnIn * Math.abs(steer) * speedK * 1.6);
@@ -253,46 +260,6 @@ function stepBurnout(b: Body, spec: VehicleSpec, c: Controls, dt: number, world:
 /** Whether a mount is galloping flat out (spending its wind): Sprint held, going faster than a canter. */
 export const galloping = (b: Body, spec: VehicleSpec, sprint: boolean): boolean =>
   !!spec.stamina && !!spec.gaits && sprint && Math.hypot(b.vx, b.vy) > spec.gaits.canter * 1.02;
-
-/** Where the trailer hitch sits: this far behind the vehicle's center. */
-export const hitchOffset = (spec: VehicleSpec): number => spec.trailer?.hitch ?? spec.length / 2 - 0.9;
-
-/**
- * Advances an articulated trailer's heading. The trailer pivots on the hitch and its rear axle
- * can't slide sideways, so it swings toward the path of the hitch (classic trailer kinematics).
- */
-export function stepTrailer(b: Body, spec: VehicleSpec, trailerAngle: number, dt: number): number {
-  const t = spec.trailer;
-  if (!t) return b.angle;
-  const c = Math.cos(b.angle), s = Math.sin(b.angle);
-  const off = hitchOffset(spec);
-  // Hitch velocity = body velocity + spin × (hitch offset behind the center).
-  const hvx = b.vx + b.av * (s * off), hvy = b.vy - b.av * (c * off);
-  const axle = t.length * 0.8;
-  let rate = (hvx * -Math.sin(trailerAngle) + hvy * Math.cos(trailerAngle)) / axle;
-  // Reversing, true trailer kinematics fold up within seconds (articulation grows at about
-  // |v|·rel/axle). A straightening term twice that strong keeps it drivable: the trailer still
-  // answers the steering but settles back in line instead of jackknifing. A short trailer with a
-  // weaker term (`straighten` under 1) still folds if you back it carelessly.
-  const along = hvx * Math.cos(trailerAngle) + hvy * Math.sin(trailerAngle);
-  if (along < 0) rate -= (t.straighten ?? 2) * wrapAngle(trailerAngle - b.angle) * (-along / axle);
-  let a = trailerAngle + rate * dt;
-  // Jackknife limit.
-  const rel = wrapAngle(a - b.angle), fold = trailerFold(spec);
-  if (Math.abs(rel) > fold) a = b.angle + Math.sign(rel) * fold;
-  return a;
-}
-
-/** How far the trailer swings off the tractor's line before it's jack-knifed against it (rad). */
-export const trailerFold = (spec: VehicleSpec): number => spec.trailer?.fold ?? 1.45;
-
-/** Center of the trailer box for a given trailer heading. */
-export function trailerCentre(b: Body, spec: VehicleSpec, trailerAngle: number): { x: number; y: number } {
-  const off = hitchOffset(spec);
-  const hx = b.x - Math.cos(b.angle) * off, hy = b.y - Math.sin(b.angle) * off;
-  const half = (spec.trailer?.length ?? 0) / 2;
-  return { x: hx - Math.cos(trailerAngle) * half, y: hy - Math.sin(trailerAngle) * half };
-}
 
 function stepHeli(b: Body, spec: VehicleSpec, c: Controls, dt: number, world: StaticWorld, driven: boolean): number {
   // Whatever's under it is the floor: the street, or a roof it can set down on.

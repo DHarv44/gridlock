@@ -36,6 +36,11 @@ export interface Registration {
   /** A horse riding in a horse trailer: the trailer's VIN (systems/horseboxes.ts). Kept `stored`
    *  till it's whistled down the ramp. */
   boxedIn?: string;
+  /** What a tuning garage has done to it (shared/garage.ts). */
+  mods?: import('../../shared/packs/garageTypes').CarMods;
+  /** A player's car: which of their cars it is (the id their saved mods know it by, CarModsOf.id),
+   *  the same in every room and save (systems/carMods.ts applyMods). */
+  car?: string;
 }
 export const newVin = () => uuid();
 export function keeper(p: Ped): string | undefined {
@@ -252,6 +257,7 @@ export class VehicleRegistry {
     if (v.dents.some(Boolean)) r.dents = v.dents.map((d) => Math.round(d)); else delete r.dents;
     // Kept even when it's all been taken off ({}), so a bare horse stays bare (load: wornBefore).
     if (v.tack) r.tack = { ...v.tack }; else delete r.tack;
+    if (v.mods) r.mods = v.mods; else delete r.mods;
   }
   remove(v: Vehicle, unload: boolean): void {
     const r = this.get(v);
@@ -476,6 +482,7 @@ export class VehicleRegistry {
     if (r.parts) v.parts = unpackParts(r.parts);
     if (r.dents?.length === 4) v.dents = r.dents.map(Number);
     if (r.tack) v.tack = { ...r.tack };
+    if (r.mods) v.mods = r.mods;
     if (v.spec.trailer && r.trailerAngle !== undefined) v.trailer = r.trailerAngle;
     this.live.set(v.vin, v);
     return v;

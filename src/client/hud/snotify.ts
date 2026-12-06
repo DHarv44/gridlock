@@ -26,6 +26,16 @@ export interface LiveRadio { station(): string | null; listen(id: string | null)
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
+/** A song on two stations (the same artist and title) listed once: its first copy. */
+function once(songs: Song[]): Song[] {
+  const seen = new Set<string>();
+  return songs.filter((s) => {
+    const k = `${s.artist}|${s.title}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 /** "1 song", "4 episodes". */
 const count = (n: number, talk = false) => `${n} ${talk ? 'episode' : 'song'}${n === 1 ? '' : 's'}`;
 
@@ -97,10 +107,10 @@ export class SnotifyApp {
     switch (v.kind) {
       case 'liked': return this.lib.liked(all);
       case 'playlist': { const p = this.lib.playlist(v.id!); return p ? this.lib.songsOf(p, all) : []; }
-      case 'artist': return music.filter((s) => s.artist === v.name).sort(byTitle);
-      case 'album': return music.filter((s) => s.album === v.name);
+      case 'artist': return once(music.filter((s) => s.artist === v.name)).sort(byTitle);
+      case 'album': return once(music.filter((s) => s.album === v.name));
       case 'station': return [...all.values()].filter((s) => s.station === v.name);
-      default: return music.sort(byTitle);
+      default: return once(music).sort(byTitle);
     }
   }
 

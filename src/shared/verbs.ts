@@ -18,6 +18,8 @@ export interface VerbTraits {
   driveUp?: boolean;
   /** E opens the shop pane on its stock (a showroom / counter with goods). */
   shop?: boolean;
+  /** Its counter posts bail for whoever in the game is doing time (server systems/bail.ts). */
+  bail?: boolean;
 }
 
 export const VERBS: Record<ServiceVerb, VerbTraits> = {
@@ -59,8 +61,11 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   city_hall: { site: 'storefront', automatic: true },
   post_office: { site: 'storefront', automatic: true },
   newspaper: { site: 'storefront', automatic: true },
-  bail_bonds: { site: 'storefront', automatic: true },
+  // The bondsman's counter: who in the game is doing time, and their bail (server systems/bail.ts).
+  bail_bonds: { site: 'storefront', bail: true },
   lawyer: { site: 'storefront', automatic: true },
+  // A junkyard (world/junkyard.ts): walk in at the gate and look round its wrecks.
+  junkyard: { site: 'grounds', automatic: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */

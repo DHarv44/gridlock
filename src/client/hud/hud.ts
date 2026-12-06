@@ -1,5 +1,6 @@
 // In-game HUD (DOM overlay): money, wanted stars, health/armor, weapon, radar, feeds, chat.
 import { VEHICLES, WEAPONS } from '../../shared/packs';
+import { nitroOf } from '../../shared/garage';
 import { type GearView, Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
 import { Hotbar } from './hotbar';
 import { LevelBadge } from './levelBadge';
@@ -143,9 +144,12 @@ export class Hud {
     this.put('ammo', ammo, (v) => { this.ammo.innerHTML = v; });
     // A mount also shows its wind (gallop left), in 5% steps so the bar isn't rewritten every frame.
     const wind = vt && you.st >= 0 ? `<div class="bar veh"><div style="width:${Math.round(you.st * 20) * 5}%;background:#e8c46a"></div></div>` : '';
+    // A nitrous kit (shared/garage.ts): what's left in the bottle, in 5% steps.
+    const nos = vt ? nitroOf(vt, you.vmods) : undefined;
+    const bottle = nos ? `<div class="bar veh"><div style="width:${Math.round(((you.vmods?.nitro ?? 0) / nos.seconds) * 20) * 5}%;background:#4fb3ff"></div></div>` : '';
     const count = you.fellowPassengers;
     const riders = count === undefined ? '' : ` · ${count} other passenger${count === 1 ? '' : 's'}`;
-    this.put('veh', vt ? `${vt.name}${riders}<div class="bar veh"><div style="width:${Math.round(you.vhp * 100)}%"></div></div>${wind}` : '', (v) => { this.veh.innerHTML = v; });
+    this.put('veh', vt ? `${vt.name}${riders}<div class="bar veh"><div style="width:${Math.round(you.vhp * 100)}%"></div></div>${wind}${bottle}` : '', (v) => { this.veh.innerHTML = v; });
     // Down (systems/revive.ts): the time left for someone (or a paramedic) to get you up, and the way
     // out: the action held to respawn, its ring filling while it's held.
     const down = you.mode === Mode.Dead ? you.down ?? 0 : 0, gu = down ? you.gu ?? 0 : 0;

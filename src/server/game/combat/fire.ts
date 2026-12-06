@@ -3,9 +3,12 @@ import { angleDiff, r2 } from '../../../shared/math';
 import { VEHICLES, WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
+import { isArmored } from '../../../shared/garage';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
+import { armAcross, armMuzzle, armsOut, leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
 import { FX, HIT } from '../../../shared/protocol';
 import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
+import { bedSpot, exposed } from '../../../shared/sim/truckBed';
 import { rayCircle } from '../../../shared/world/collision';
 import { rayObb } from '../../../shared/sim/dynamic';
 import { EYE, hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../../shared/sim/aimRay';
@@ -17,16 +20,15 @@ import { crime } from '../systems/wanted';
 import type { World } from '../world';
 import { damagePed, damageVehicle, spawnFire } from './damage';
 import { lobStart, nextToHand, readyThrow } from './throwing';
+import { canTakeUp } from './driverGun';
 import { bullets } from './gunAim';
 import { leanOf } from './lean';
 import { NO_LEAN } from '../../../shared/sim/coverLean';
-import { melee } from './melee';
+import { melee, stepSwing } from './melee';
 
 /** An NPC's missing share (1 - accuracy) aims each pull of the trigger up to this far off (rad);
  *  how their shots then stray is combat/gunAim.ts. */
 const NPC_AIM_ERR = 0.06;
-/** Aimed further round than this from the heading (rad), a shot from inside leaves by the back. */
-const REAR = 2.3;
 
 const vehicleWeaponIds = new Map<string, number>();
 const vw = (id: string) => {
@@ -55,18 +57,20 @@ export function tickWeapon(p: Ped, dt: number): void {
   }
 }
 
-/** Drops an empty gun for the best weapon that still has ammo (fists as a last resort). */
-function switchFromEmpty(p: Ped): void {
+/** Drops an empty gun for the best weapon that still has ammo (fists as a last resort); at the wheel,
+ *  a one-handed one (combat/driverGun.ts). */
+function switchFromEmpty(w: World, p: Ped): void {
+  const at = p.vehicle ? w.vehicles.get(p.vehicle)?.spec : undefined;
   for (let i = p.weapons.length - 1; i >= 0; i--) {
     const h = p.weapons[i];
-    if (WEAPONS[h.w].clip === 0 || h.clip + h.ammo > 0) { p.wi = i; return; }
+    if ((WEAPONS[h.w].clip === 0 || h.clip + h.ammo > 0) && canTakeUp(p, i, at, p.seat)) { p.wi = i; return; }
   }
 }
 
 /** The magazine's empty: reload from the rounds carried, or with none left change weapon. */
-function emptied(p: Ped, spec: WeaponSpec): void {
+function emptied(w: World, p: Ped, spec: WeaponSpec): void {
   if (p.weapons[p.wi].ammo > 0) p.reloadT = spec.reload;
-  else switchFromEmpty(p);
+  else switchFromEmpty(w, p);
 }
 
 /** Reload on purpose (R): a fresh magazine in a gun that isn't full, from the rounds carried. The
@@ -90,7 +94,7 @@ export function activeWeapon(w: World, p: Ped): { spec: GunStats; index: number;
       return { spec: gunStats(index), index, mounted: v };
     }
     const h = p.weapons[p.wi];
-    if (!h || !firesFromSeat(WEAPONS[h.w], p.seat)) return null;
+    if (!h || !firesFromSeat(WEAPONS[h.w], p.seat, v.spec)) return null;
     return { spec: heldStats(h), index: h.w, mounted: null };
   }
   const h = p.weapons[p.wi];
@@ -101,6 +105,8 @@ export function activeWeapon(w: World, p: Ped): { spec: GunStats; index: number;
 export function tryFire(w: World, p: Ped): void {
   const prev = p.triggerPrev;
   p.triggerPrev = p.trigger;
+  // A melee swing under way runs its course before anything else goes (combat/melee.ts).
+  if (stepSwing(w, p)) return;
   // A player's throw goes on letting go of the trigger, held as long as they aimed (throwing.ts).
   const held = p.player || p.cook ? readyThrow(w, p, prev, p.vehicle ? undefined : WEAPONS[p.weapons[p.wi]?.w]) : -1;
   if (held === null) return;
@@ -109,6 +115,8 @@ export function tryFire(w: World, p: Ped): void {
   if (!aw) return;
   const { spec, index, mounted } = aw;
   if (!spec.auto && prev && held < 0) return;
+  // A player swings once a press (held, the swing's a heavy one, not another).
+  if (spec.kind === 'melee' && p.player && prev) return;
   // A hand weapon from a vehicle: not behind you (shared/sim/firingArc.ts; a little slack for the
   // heading moving on since the client aimed).
   if (!mounted && p.vehicle) {
@@ -120,11 +128,11 @@ export function tryFire(w: World, p: Ped): void {
     // it's in); out of rounds altogether, on to another weapon.
     const h = p.weapons[p.wi];
     if (p.reloadT > 0) return;
-    if (h.clip <= 0) { emptied(p, spec); return; }
+    if (h.clip <= 0) { emptied(w, p, spec); return; }
     h.clip--;
     // Thrown: the next one's straight to hand, no reload (throwing.ts).
-    if (spec.kind === 'thrown') { if (!nextToHand(p)) switchFromEmpty(p); }
-    else if (h.clip === 0) emptied(p, spec);
+    if (spec.kind === 'thrown') { if (!nextToHand(p)) switchFromEmpty(w, p); }
+    else if (h.clip === 0) emptied(w, p, spec);
   }
   p.fireCd = 1 / spec.rate;
 
@@ -139,7 +147,7 @@ export function tryFire(w: World, p: Ped): void {
   const miss = p.player ? 0 : 1 - p.spec.accuracy;
   const aim = origin.angle + (spec.kind === 'melee' ? 0 : (w.rng.next() - 0.5) * 2 * NPC_AIM_ERR * miss);
   switch (spec.kind) {
-    case 'melee': melee(w, p, spec, aim); break;
+    case 'melee': melee(w, p, spec, aim, index); break;
     case 'hitscan': {
       // Aimed freely at eye level, up or down as well (shared/sim/aimRay.ts); each bullet in the
       // gun's cone, with its recoil (combat/gunAim.ts).
@@ -164,7 +172,16 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
       const reach = isHeli ? mounted.spec.length * 0.45 : mounted.spec.length * 0.55;
       return { x: b.x + Math.cos(angle) * reach, y: b.y + Math.sin(angle) * reach, z: Math.max(1.2, b.alt), angle };
     }
-    // Out of a side window; a passenger turned right round, out of the back.
+    // A passenger leans out of the window they aim from (or kneels up to the back one): from the gun
+    // out there (shared/sim/leanOut.ts, as every client draws them).
+    if (leansOut(v.spec, p.seat)) return { ...leanMuzzle(v.spec, p.seat, b.x, b.y, b.alt, b.angle, p.aim, spec), angle: p.aim };
+    // The driver: an arm out of their window, the gun in that hand, the other on the wheel; aimed
+    // over to the far side, the arm across the passenger's seat (systems/players.ts keeps which).
+    if (armsOut(v.spec, p.seat)) {
+      const across = p.armAcross ?? armAcross(v.spec, angleDiff(b.angle, p.aim), undefined);
+      return { ...armMuzzle(v.spec, b.x, b.y, b.alt, b.angle, p.aim, spec, across), angle: p.aim };
+    }
+    // Astride (a bike, a horse) or flying: out to the side, or twisted around, out of the back.
     const d = angleDiff(b.angle, p.aim);
     if (Math.abs(d) > REAR) {
       const back = v.spec.length / 2 + 0.3;
@@ -243,13 +260,14 @@ function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: num
     if (!v.wrecked && driver?.ai && !driver.dead && driver.spec.behaviour === 'civilian') {
       driver.ai.panicT = Math.max(driver.ai.panicT, 6);
     }
-    if (!v.spec.armored) {
-      // Bullets through glass and open tops can reach occupants.
-      for (const sid of v.seats) {
-        const occ = sid ? w.peds.get(sid) : undefined;
-        if (occ && w.rng.chance(v.spec.openTop ? 0.6 : 0.18)) damagePed(w, occ, spec.damage * 0.7, p.id);
-      }
-    }
+    // Bullets through glass, open tops and into a pickup's bed can reach occupants. Armor keeps
+    // them off anyone in the cab, not off those riding out in the bed.
+    const armored = isArmored(v.spec, v.mods);
+    v.seats.forEach((sid, seat) => {
+      if (armored && !bedSpot(v.spec, seat)) return;
+      const occ = sid ? w.peds.get(sid) : undefined;
+      if (occ && w.rng.chance(exposed(v.spec, seat) ? 0.6 : 0.18)) damagePed(w, occ, spec.damage * 0.7, p.id);
+    });
   }
   // The shooter goes along so the tracer can leave their gun as it's drawn (the hit line itself
   // runs from its muzzle as the server holds it), and how high over the ground the shot ended and

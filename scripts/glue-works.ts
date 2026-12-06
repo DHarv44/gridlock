@@ -1,5 +1,5 @@
 // Headless checks of the glue works (verb `knacker`, world/knacker.ts, systems/knacker.ts): it stands
-// on the park lot nearest industry, its pasture has horses in it, its clerk, renderers and foreman
+// on a farmland plot out east, its pasture has horses in it, its clerk, renderers and foreman
 // are trade posts filled from the census; at the gate it won't buy its own pasture's horses back,
 // pays more for someone else's horse than for yours, and a horse you sell is gone from your garage.
 // `npx tsx scripts/glue-works.ts`
@@ -29,18 +29,13 @@ if (!g) { check(false, 'the city has a glue works'); process.exit(1); }
 const place = w.city.services[g.place];
 console.log(`${place.name} at ${place.x.toFixed(0)}, ${place.y.toFixed(0)}`);
 
-// Nearer industry than most park lots.
-const mid = (r: { x0: number; y0: number; x1: number; y1: number }) => [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2];
-const ind = w.city.lots.filter((l) => l.zone === zoneIndex('industrial')).map((l) => mid(l.rect));
-const toInd = (r: { x0: number; y0: number; x1: number; y1: number }) => { const [x, y] = mid(r); return Math.min(...ind.map(([a, b]) => Math.hypot(a - x, b - y))); };
-// Of the park lots big enough and well clear of the zoo (its `apart`), so the two never read as one.
+// Out in the farmland east of town, on a plot big enough for it, well clear of the zoo (its `apart`),
+// so the two never read as one.
+const lot = w.city.lots[place.lot];
+check(lot.zone === zoneIndex('farmland') && knackerFit(lot), `it stands on a farmland plot big enough for it (zone ${lot.zone})`);
 const zoo = w.city.services.find((s) => SERVICES[s.spec].verb === 'zoo');
 const gap = SERVICES[place.spec].apart?.gap ?? 0;
-const clear = (r: { x0: number; y0: number; x1: number; y1: number }) => { const [x, y] = mid(r); return !zoo || Math.hypot(x - zoo.x, y - zoo.y) >= gap; };
 check(!zoo || Math.hypot(place.x - zoo.x, place.y - zoo.y) >= gap, `it's well clear of the zoo (${zoo ? Math.hypot(place.x - zoo.x, place.y - zoo.y).toFixed(0) : '-'} m)`);
-const fits = w.city.lots.filter((l) => l.zone === zoneIndex('park') && knackerFit(l) && clear(l.rect)).map((l) => toInd(l.rect)).sort((a, b) => a - b);
-const mine = toInd(w.city.lots[place.lot].rect);
-check(mine <= fits[Math.min(2, fits.length - 1)], `it stands near industry for a lot clear of the zoo (${mine.toFixed(0)} m; lots big enough: ${fits.map((d) => d.toFixed(0)).join(', ')})`);
 
 // Staff posts.
 const posts = [...w.services!.posts.values()].filter((p) => p.lot === place.lot && p.profession);

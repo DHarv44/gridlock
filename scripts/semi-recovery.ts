@@ -5,7 +5,7 @@ import { World } from '../src/server/game/world';
 import { pedIndex, vehicle, vehicleIndex } from '../src/shared/packs';
 import { ResidentPool } from '../src/server/game/residentPool';
 import { HouseholdParking } from '../src/server/game/householdParking';
-import { createCensus } from '../src/server/game/census';
+import { createCensus, outAlone, scheduledLot } from '../src/server/game/census';
 import { footDestination } from '../src/server/game/ai/commute';
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways, insideApron } from '../src/shared/world/driveway';
@@ -234,7 +234,10 @@ for(const bay of yard.longBays.slice(0,2)) {
 const n = w.city.nodes.filter(n => n.segs.length===4 && n.stopAxis==='all' && !n.lights)
   .sort((a,b)=>Math.hypot(a.x-yard.x,a.y-yard.y)-Math.hypot(b.x-yard.x,b.y-yard.y))[0];
 const census = createCensus(w.city,w.seed);
-const home = census.households.reduce((a,b) => {
+// Nearest household with an adult at home right now, so whoever collects the rig is not off at a distant job.
+const atHome = census.households.filter(h => census.residents.some(r => r.household===h.id && !r.deceased &&
+  outAlone(r) && scheduledLot(census,r,w.gameMinutes)===h.lot));
+const home = atHome.reduce((a,b) => {
   const distance=(id:number) => { const p=footDestination(w,id).entrance; return Math.hypot(p.x-yard.x,p.y-yard.y); };
   return distance(a.lot)<distance(b.lot) ? a : b;
 });
@@ -242,6 +245,9 @@ const rig = spawnVehicle(w,vehicleIndex('semi'),n.x,n.y,0,2,{owner:'house:'+home
 const smallNode = w.map.nearestNode(regular.x+160,regular.y-80);
 const small=spawnVehicle(w,vehicleIndex('suv'),smallNode.x,smallNode.y,0.67,1,{owner:'test:flatbed'});
 const cab = w.registry.get(rig)!;
+// The taxi waits southbound on the north arm. Not on the arm the cab faces: the wrecker comes up
+// that one to its front, and a car held at the stop line there would leave it no way in. Not on the
+// west arm either: the trailer lies along it.
 const crossing = spawnVehicle(w,vehicleIndex('taxi'),n.x-1.8,n.y-23,Math.PI/2,2,{publicService:true});
 const motorist = spawnPed(w,pedIndex('civilian'),crossing.body.x,crossing.body.y);
 seatPed(w,motorist,crossing,0);

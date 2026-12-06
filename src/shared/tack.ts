@@ -1,15 +1,12 @@
 // A horse's fitted tack (packs TACK), the verbs both ends share: how it rides (top speed, wind,
 // how readily it throws you, how fast it'll go at all) and the code a snapshot carries so the
 // client draws it. Pure; the server's fitting and selling is systems/tack.ts.
-import { TACK } from './packs';
+import { BARE_RIDES, TACK } from './packs';
 import type { TackRide, TackSlot, TackSpec } from './packs/tackTypes';
 
 /** One piece on a horse or in a tack room: a TACK id and the index of its color. */
 export interface Fitted { id: string; colour: number }
 export type HorseTack = Partial<Record<TackSlot, Fitted>>;
-
-/** Ridden without a saddle: a slower gallop, the wind gone twice as fast, thrown twice as easily. */
-export const BAREBACK: TackRide = { speed: 0.9, wind: 2, buck: 2 };
 
 export const tackSpec = (id: string): TackSpec | undefined => TACK.find((t) => t.id === id);
 
@@ -21,14 +18,20 @@ export function wornBefore(): HorseTack | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
-/** How it rides with what it has on. `reins`: how fast you can ride it ('lead': only on foot). */
-export interface HowItRides extends TackRide { reins: 'lead' | 'canter' | 'gallop'; lame: number }
+/** How it rides with what it has on. `reins`: how fast you can ride it; `steer`: how sharply it
+ *  answers a turn; `mane`: nothing on its head, so you ride it by the mane. */
+export interface HowItRides extends TackRide { steer: number; reins: 'canter' | 'gallop'; lame: number; mane: boolean }
 
 export function howItRides(tack: HorseTack | undefined): HowItRides {
-  const saddle = tack?.saddle && tackSpec(tack.saddle.id)?.ride;
+  const seat = (tack?.saddle && tackSpec(tack.saddle.id)?.ride) || BARE_RIDES.bareback;
   const head = tack?.head && tackSpec(tack.head.id)?.rein;
   const shoes = tack?.shoes && tackSpec(tack.shoes.id)?.lame;
-  return { ...(saddle ?? BAREBACK), reins: head ?? 'lead', lame: shoes ?? 1 };
+  // Nothing on its head: by the mane, on top of the saddle (or bareback).
+  const m = head ? undefined : BARE_RIDES.mane;
+  return {
+    speed: seat.speed * (m?.speed ?? 1), wind: seat.wind * (m?.wind ?? 1), buck: seat.buck * (m?.buck ?? 1),
+    steer: (seat.steer ?? 1) * (m?.steer ?? 1), reins: head ?? m!.rein, lame: shoes ?? 1, mane: !head,
+  };
 }
 
 const SLOTS = ['saddle', 'head', 'pad'] as const;

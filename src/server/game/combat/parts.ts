@@ -3,6 +3,8 @@
 // tires; a side hit the tires on that side and the steering. Bullets can puncture a tire. Only
 // wheeled vehicles have them.
 import { RULES } from '../../../shared/packs';
+import { armorOf } from '../../../shared/garage';
+import { FX } from '../../../shared/protocol';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
 
@@ -25,9 +27,22 @@ export function wearParts(w: World, v: Vehicle, amount: number, side: number, sh
   p.radiator = take(p.radiator, by.radiator);
   p.brakes = take(p.brakes, by.brakes);
   p.steering = take(p.steering, by.steering);
-  if (by.tyres) for (let i = 0; i < 4; i++) p.tyres[i] = take(p.tyres[i], by.tyres[i]);
-  if (shot && w.rng.chance(RULES.puncture)) {
-    const tyres = EXPOSED[side];
-    p.tyres[tyres[w.rng.next() < 0.5 ? 0 : 1]] = 0;
+  // Run-flats (armor fitted at the garage: shared/garage.ts armorOf) wear a third as fast and
+  // don't puncture.
+  const runFlats = !!armorOf(v.spec, v.mods)?.runFlats;
+  if (by.tyres) for (let i = 0; i < 4; i++) p.tyres[i] = take(p.tyres[i], by.tyres[i] * (runFlats ? 0.33 : 1));
+  if (shot && !runFlats && w.rng.chance(RULES.puncture)) {
+    const tyres = EXPOSED[side], i = tyres[w.rng.next() < 0.5 ? 0 : 1];
+    if (p.tyres[i] > 0) blowout(w, v, i, false);
+    p.tyres[i] = 0;
   }
+}
+
+/** Tire `i` (0 front left, 1 front right, 2 rear left, 3 rear right) goes with a bang and a rush of
+ *  air (FX.Blowout); `cooked`: a burnout's (a bigger cloud of smoke). */
+export function blowout(w: World, v: Vehicle, i: number, cooked: boolean): void {
+  const b = v.body, c = Math.cos(b.angle), s = Math.sin(b.angle);
+  const along = (i < 2 ? 0.33 : -0.33) * v.spec.length, across = (i % 2 ? 1 : -1) * (v.spec.width / 2 - 0.25);
+  const x = b.x + c * along - s * across, y = b.y + s * along + c * across;
+  w.emit(FX.Blowout, Math.round(x * 10) / 10, Math.round(y * 10) / 10, v.id, cooked ? 1 : 0);
 }

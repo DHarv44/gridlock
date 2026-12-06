@@ -1,7 +1,7 @@
-// The front end's sounds: real switch clicks (ASSETS.md), quiet, at the game volume (Settings).
+// The front end's sounds: real switch clicks (ASSETS.md), quiet, at the game and master volume (Settings).
 // Moving between rows, choosing, going back. Silent with ?mute, and until the browser lets the
 // page play sound (the first click or key).
-import { VOLUME } from '../audio/sound';
+import { savedGameLevel } from '../audio/sound';
 import back from '../sfx/ui_back.ogg?url';
 import choose from '../sfx/ui_choose.ogg?url';
 import move from '../sfx/ui_move.ogg?url';
@@ -15,11 +15,9 @@ const loaded = new Map<UiSound, HTMLAudioElement>();
 
 export function uiSound(s: UiSound): void {
   if (muted) return;
-  let level = VOLUME.game.def;
-  try { level = Number(localStorage.getItem(VOLUME.game.key)) || level; } catch { /* default */ }
   const base = loaded.get(s) ?? new Audio(URLS[s]);
   loaded.set(s, base);
   const a = base.cloneNode() as HTMLAudioElement;
-  a.volume = Math.min(1, GAIN[s] * level / 100);
+  a.volume = Math.min(1, GAIN[s] * savedGameLevel());
   void a.play().catch(() => { /* not allowed yet */ });
 }

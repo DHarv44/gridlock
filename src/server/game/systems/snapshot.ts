@@ -5,9 +5,11 @@ import { trainPositions, fellowPassengers } from './trains';
 import { r2 } from '../../../shared/math';
 import { GANGS, RULES, TACK } from '../../../shared/packs';
 import { tackCode } from '../../../shared/tack';
+import { lookCode, plain } from '../../../shared/garage';
 import { tackYou } from './tackStore';
 import { levelOf } from '../../../shared/levels';
 import { flies, isJet } from '../../../shared/sim/kinds';
+import { armsOut, leansOut } from '../../../shared/sim/leanOut';
 import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { objectiveKind, objectivePoint } from '../missions/kinds';
@@ -29,6 +31,7 @@ import { roverOpen } from './rovers';
 import { isAwake } from './roverMinds';
 import { SIGHT } from './sightLines';
 import { revivable } from './revive';
+import { occupantDelta, occupantRow } from './occupants';
 import { moveWire } from './parkour';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -93,6 +96,7 @@ export function pedFlags(p: Ped): number {
   if (p.spec.rover && roverOpen(p)) f |= PF.open; // its lid broken open (systems/rovers.ts)
   if (p.spec.rover && isAwake(p)) f |= PF.awake; // woken up (systems/roverMinds.ts)
   if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
+  if (p.vehicle && p.armAcross) f |= PF.across; // the driver's gun arm across the car (shared/sim/leanOut.ts)
   return f;
 }
 
@@ -100,11 +104,10 @@ function vehFlags(w: World, v: Vehicle): number {
   let f = 0;
   if (v.liftedEnd && !v.spec.hitchAs) f |= v.liftedEnd === 1 ? VF.liftFront : VF.liftRear;
   if (v.siren) f |= VF.siren;
-  if (v.crawl) f |= VF.beacon;
   if (v.tune && !v.wrecked) f |= VF.tune;
+  if (v.work && !v.wrecked) f |= VF.work;
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;
-  if (v.tyreFire) f |= VF.tyreFire;
   if (onRims(v.parts)) f |= VF.rims;
   if (v.doorsOpen) f |= VF.doors;
   if (!v.wrecked && (v.heat ?? 0) >= STEAM_FROM) f |= VF.steam;
@@ -126,6 +129,9 @@ function vehFlags(w: World, v: Vehicle): number {
 
 /** How far off (m) an airliner's sent: the camera's far plane. */
 const JET_SIGHT = 900;
+/** How long (s) after a passenger stops aiming they're still sent: the client's hold after a shot
+ *  (render/pedMesh.ts FIRE_HOLD) and their slide back in. */
+const LEAN_SENT = 1.8;
 
 export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Collect pedestrians');
@@ -159,6 +165,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Collect vehicles and riders');
   // Vehicles further out than people: traffic down a long street is kept while you can see it
   // (systems/population.ts, sightLines.ts), and sent that far too.
+  const occ: number[][] = [];
   for (const v of w.vehicles.values()) {
     const air = flies(v.spec) && v.body.alt > 3;
     // An airliner's seen from as far as anything's drawn (it comes and goes past that, over the
@@ -170,21 +177,28 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     const dmg = damageLevels(v).reduce((acc, l, i) => acc | (l << (2 + i * 2)), overall);
     const driver = w.peds.get(v.seats[0]);
     const driverId = driver && !driver.player && driver.npcName ? driver.id : 0;
-    // Driver id precedes the optional wheel-lift fields in the vehicle row.
+    // Driver id and its look (shared/garage.ts lookCode: finish, decals...) precede the optional
+    // wheel-lift fields in the vehicle row.
     if (full || pl.sent.get(v.id)?.[12] !== driverId) names.push([v.id, driverId ? shownName(driver!.npcName!, driver!.resident) : '']);
-    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId,
+    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, lookCode(v.spec, v.mods),
       // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
       ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
-    // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat they're on.
+    // Who's in its seats (systems/occupants.ts). Riders on saddles (bikes, open-top cars, horses) are
+    // sent as peds carrying the vehicle and the seat they're on. So is a passenger leaning out to shoot,
+    // or a driver with an arm out of the window (shared/sim/leanOut.ts), from any vehicle, facing where
+    // they aim, and for a moment after they stop, so they're seen coming back in (the client draws a
+    // seated rider sent as a ped as that ped, not in the seat as well: render/seated.ts).
+    occ.push(occupantRow(w, v));
     const saddles = v.spec.saddles;
-    if (saddles) {
-      v.seats.forEach((pid, seat) => {
-        const p = pid && seat < saddles.length ? w.peds.get(pid) : undefined;
-        if (!p) return;
-        if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
-        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
-      });
-    }
+    v.seats.forEach((pid, seat) => {
+      const p = pid ? w.peds.get(pid) : undefined;
+      if (!p) return;
+      if ((leansOut(v.spec, seat) || armsOut(v.spec, seat)) && (p.trigger || p.aimHeld)) p.leanUntil = w.time + LEAN_SENT;
+      const leaning = p.leanUntil !== undefined && w.time < p.leanUntil;
+      if (!leaning && !(saddles && seat < saddles.length)) return;
+      if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
+      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
+    });
   }
   w.traceStep?.(pl.pid, 'Collect other entities and effects');
   for (const pr of w.projectiles.values()) {
@@ -198,10 +212,11 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   }
   const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || near(ev[1], ev[2], R2 * 1.3));
   w.traceStep?.(pl.pid, 'Compare entity changes');
+  const oc = occupantDelta(pl, occ, full);
   const { changed, kept } = delta(pl, e);
   w.traceStep?.(pl.pid, 'Build player state');
   const sn = snowWire(w, pl);
-  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names };
+  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}) };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */
@@ -237,6 +252,12 @@ function sameRow(a: number[], b: number[]): boolean {
  *  rest carry a position first, which picks who's near enough to get them.) */
 const ID_EVENTS = new Set<number>([FX.Swing, FX.Horn, FX.Throw, FX.Hit, FX.Stomp, FX.Lift, FX.Move]);
 
+/** The driver's own trailer's motion, for the client's prediction (shared/sim/trailerBody.ts). */
+function rigMotion(v: Vehicle | undefined, seat: number): number[] {
+  const m = v && seat === 0 && v.spec.trailer ? v.trailerMotion : undefined;
+  return m && m.at === v!.trailer ? [m.rate, m.vx, m.vy] : [];
+}
+
 function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const v = p?.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   const b = v && p!.seat === 0 ? v.body : p?.body;
@@ -246,7 +267,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     mode: pl.mode === Mode.Foot && v ? (p!.seat === 0 ? Mode.Driver : Mode.Passenger) : pl.mode,
     // [x, y, angle, vx, vy, av, alt, trailer angle, skid] — the trailer and a hit's skid for client
     // prediction (rigs; sim/physics.ts Body.skid).
-    body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle, b.skid ?? 0] : [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle, b.skid ?? 0, ...rigMotion(v, p!.seat)] : [0, 0, 0, 0, 0, 0, 0, 0, 0],
     hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, xp: pl.xp, wl: pl.wanted, heat: Math.round(pl.heat),
     // Each gun: [weapon, ammo, clip, bought, ...its fitted parts' item indices].
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip, h.bought ? 1 : 0, ...(h.parts ?? [])]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
@@ -262,6 +283,8 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
     // Its parts (the driver's prediction drives on them; the mechanic's menu prices them).
     ...(v && !allFresh(v.parts) ? { vparts: packParts(v.parts) } : {}),
+    // What the garage's done to it (the garage's menu shows what it has).
+    ...(v && !plain(v.mods) ? { vmods: v.mods } : {}),
     ...(v?.heat ? { vheat: a2(v.heat) } : {}),
     // A blown mount reads 0 (no gallop, as the server will have it); otherwise never quite 0.
     ...youTack(w, pl, p, v),
@@ -274,12 +297,13 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   };
 }
 
-/** Your mount: rearing, lame, or held to a canter by a halter (VF bits), its gallop's pace under
- *  its saddle, and the tack on the horse you've got with you (systems/tackStore.ts). */
-function youTack(w: World, pl: Player, p: Ped | undefined, v: Vehicle | undefined): Pick<YouState, 'ml' | 'mp' | 'hk'> {
+/** Your mount: rearing, lame, or held to a canter by a halter or the mane (VF bits), its gallop's
+ *  pace under its saddle, how sharply it turns, and the tack on the horse you've got with you
+ *  (systems/tackStore.ts). */
+function youTack(w: World, pl: Player, p: Ped | undefined, v: Vehicle | undefined): Pick<YouState, 'ml' | 'mp' | 'ms' | 'hk'> {
   const t = tackYou(w, pl, p);
   const ml = v ? (v.rearT > 0 ? VF.rearing : 0) | (isLame(v) ? VF.lame : 0) | (t.reined ? VF.reined : 0) : 0;
-  return { ml, ...(t.mp ? { mp: t.mp } : {}), ...(t.hk !== undefined ? { hk: t.hk } : {}) };
+  return { ml, ...(t.mp ? { mp: t.mp } : {}), ...(t.ms ? { ms: t.ms } : {}), ...(t.hk !== undefined ? { hk: t.hk } : {}) };
 }
 
 /** Your car on its way, and your order's robot, for the map. */

@@ -78,33 +78,25 @@ export const garbage = (): Part[] => [
   ...lights(0.5, -0.5, 0.2, 0.32),
 ];
 
-/** A city plow (a stand-in till the artist's model): a dump truck with an angled blade out front and
- *  an amber light bar on the cab (its `siren` parts, lit as its spec's `beacon`). */
-export const plowTruck = (): Part[] => [
-  b(0.4, 0.5, -0.5, 0.5, 0.02, 0.24, 'dark'),
-  b(0.37, 0.41, -0.2, 0.2, 0.08, 0.2, 'trim'),
-  p([[0.12, 0.15], [0.4, 0.15], [0.4, 0.52], [0.35, 0.78], [0.12, 0.8]], -0.45, 0.45, 'body'),
-  b(0.28, 0.36, -0.42, 0.42, 0.55, 0.75, 'glass'),
-  b(-0.5, 0.1, -0.45, 0.45, 0.15, 0.62, 'body'),
-  b(-0.5, 0.1, -0.46, 0.46, 0.6, 0.66, 'dark'),
-  b(-0.48, -0.3, -0.4, 0.4, 0.62, 0.72, 'dark'),
-  b(0.18, 0.26, -0.3, 0, 0.8, 0.88, 'yellow', 'siren'),
-  b(0.18, 0.26, 0, 0.3, 0.8, 0.88, 'yellow', 'siren'),
-  ...lights(0.4, -0.5, 0.25, 0.35),
+/** The city's snow plow: a dump truck behind a blade, an amber bar on the cab (art/plow.py builds the real one). */
+export const plow = (): Part[] => [
+  b(0.4, 0.5, -0.5, 0.5, 0, 0.32, 'body'),
+  p([[0.1, 0.12], [0.34, 0.12], [0.34, 0.5], [0.3, 0.83], [0.1, 0.85]], -0.37, 0.37, 'body'),
+  b(0.25, 0.31, -0.36, 0.36, 0.55, 0.78, 'glass'),
+  b(-0.5, 0.09, -0.37, 0.37, 0.25, 0.84, 'body'),
+  b(-0.36, 0.0, -0.375, 0.375, 0.37, 0.47, 'white'),
+  b(0.15, 0.24, -0.3, 0.3, 0.85, 0.9, 'yellow'),
+  ...lights(0.34, -0.5, 0.2, 0.3),
 ];
 
-/** A street sweeper (a stand-in): a short cab-forward truck with a hopper, brushes under the front
- *  and an amber light bar. */
-export const sweeperTruck = (): Part[] => [
-  p([[0.2, 0.15], [0.5, 0.15], [0.5, 0.6], [0.46, 0.85], [0.2, 0.86]], -0.5, 0.5, 'body'),
-  b(0.38, 0.47, -0.47, 0.47, 0.6, 0.82, 'glass'),
-  b(-0.5, 0.18, -0.48, 0.48, 0.15, 0.8, 'white'),
-  b(-0.5, 0.18, -0.49, 0.49, 0.4, 0.48, 'body'),
-  b(0.2, 0.34, -0.55, -0.4, 0, 0.12, 'dark'),
-  b(0.2, 0.34, 0.4, 0.55, 0, 0.12, 'dark'),
-  b(0.26, 0.34, -0.3, 0, 0.86, 0.93, 'yellow', 'siren'),
-  b(0.26, 0.34, 0, 0.3, 0.86, 0.93, 'yellow', 'siren'),
-  ...lights(0.5, -0.5, 0.2, 0.32),
+/** A street sweeper: a short cab ahead of its hopper (art/sweeper.py builds the real one). */
+export const sweeper = (): Part[] => [
+  p([[0.15, 0.1], [0.5, 0.1], [0.5, 0.45], [0.45, 0.88], [0.15, 0.9]], -0.5, 0.5, 'body'),
+  b(0.38, 0.47, -0.47, 0.47, 0.5, 0.85, 'glass'),
+  b(-0.5, 0.14, -0.5, 0.5, 0.15, 0.85, 'body'),
+  b(-0.4, 0.05, -0.505, 0.505, 0.4, 0.5, '#d9661b'),
+  b(0.2, 0.3, -0.25, 0.25, 0.9, 0.95, 'yellow'),
+  ...lights(0.5, -0.5, 0.2, 0.3),
 ];
 
 /** Monster truck: a pickup shell high on a frame over four huge tires (art/monster.py builds the real one). */

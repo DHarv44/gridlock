@@ -40,7 +40,7 @@ export const ACTIONS: ActionDef[] = [
   A('steerRight', 'Steer right', 'held', 'car', 'Car', ['KeyD', 'ArrowRight']),
   A('handbrake', 'Handbrake', 'held', 'car', 'Car', ['Space']),
   A('horn', 'Horn / siren / music', 'edge', 'car', 'Car', ['KeyH']),
-  A('gallop', 'Gallop (on horseback)', 'held', 'car', 'Car', ['ShiftLeft']),
+  A('gallop', 'Gallop (on horseback) / nitrous', 'held', 'car', 'Car', ['ShiftLeft']),
   A('hitch', 'Hitch / unhitch trailer or wagon (stopped)', 'edge', 'car', 'Car', ['KeyG']),
   A('heliForward', 'Fly forward', 'held', 'air', 'Helicopter', ['KeyW', 'ArrowUp']),
   A('heliBack', 'Fly back', 'held', 'air', 'Helicopter', ['KeyS', 'ArrowDown']),
@@ -48,17 +48,19 @@ export const ACTIONS: ActionDef[] = [
   A('heliRight', 'Turn right', 'held', 'air', 'Helicopter', ['KeyD', 'ArrowRight']),
   A('climb', 'Climb', 'held', 'air', 'Helicopter', ['Space']),
   A('descend', 'Descend', 'held', 'air', 'Helicopter', ['ShiftLeft']),
-  A('turretLeft', 'Turret left', 'held', 'tank', 'Tank', ['Comma']),
-  A('turretRight', 'Turret right', 'held', 'tank', 'Tank', ['Period']),
+  A('turretLeft', 'Turret left', 'held', 'tank', 'Tank', ['BracketLeft']),
+  A('turretRight', 'Turret right', 'held', 'tank', 'Tank', ['BracketRight']),
   A('fire', 'Fire / swing', 'held', 'any', 'Weapons', ['Mouse0', 'ControlLeft']),
   A('aim', 'Aim (hold: crosshair, zoom in)', 'held', 'any', 'Weapons', ['Mouse2']),
-  A('reload', 'Reload', 'edge', 'foot', 'Weapons', ['KeyR']),
+  // Everywhere: in a vehicle too (a driver fires one-handed), so nothing in a car shares its key.
+  A('reload', 'Reload', 'edge', 'any', 'Weapons', ['KeyR']),
   A('prevWeapon', 'Previous weapon (Snotify playing: previous song)', 'edge', 'any', 'Weapons', ['KeyZ']),
   A('nextWeapon', 'Next weapon (Snotify playing: next song)', 'edge', 'any', 'Weapons', ['KeyX']),
   A('shoulder', 'Chase view: swap the shoulder you look over', 'ui', 'foot', 'Weapons', ['KeyQ']),
-  A('action', 'Action: get in/out, shops, property', 'ui', 'any', 'General', ['KeyE', 'KeyF']),
-  A('radio', 'Next radio station', 'ui', 'car', 'Car', ['KeyR']),
-  A('radioPrev', 'Previous radio station', 'ui', 'car', 'Car', ['KeyQ']),
+  A('action', 'Action: get in/out, talk, shops, property (on foot, hold: info card)', 'ui', 'any', 'General', ['KeyE', 'KeyF']),
+  // Never on Reload's key: a driver fires one-handed and reloads (shared/sim/firingArc.ts).
+  A('radio', 'Next radio station', 'ui', 'car', 'Car', ['KeyQ', 'Period']),
+  A('radioPrev', 'Previous radio station', 'ui', 'car', 'Car', ['Comma']),
   A('chat', 'Chat', 'ui', 'any', 'General', ['KeyT', 'Enter']),
   A('map', 'City map', 'ui', 'any', 'General', ['KeyM']),
   A('scores', 'Scores (hold)', 'ui', 'any', 'General', ['Tab']),
@@ -99,12 +101,30 @@ export function keyName(code: string): string {
 /** Inputs every layout has, not rebindable: what they do, by group. */
 export const FIXED_KEYS: { group: string; input: string; use: string }[] = [
   { group: 'Weapons', input: '1–9, 0', use: 'Pick a weapon (your inventory\'s slots)' },
-  { group: 'Weapons', input: 'Mouse', use: 'Point (in a vehicle, always; on foot, with Aim held)' },
-  { group: 'General', input: 'Mouse wheel', use: 'Zoom the camera: the chase view in and out, the top view up and down (phone open: scroll it)' },
+  { group: 'Weapons', input: 'Mouse', use: 'Point or look around: in the top view it points (in a vehicle always, on foot with Aim held); in first person and the chase view it looks around' },
+  { group: 'General', input: 'Mouse wheel', use: 'Zoom the camera: the chase view in and out, the top view up and down (phone open: scroll it; map open: zoom the map)' },
   { group: 'General', input: 'Arrow keys, Enter, Backspace', use: 'Phone open, on foot: move through it, choose, go back' },
-  { group: 'General', input: 'Left click', use: 'From above, inspect what you click (when not aiming); at eye level it fires, and holding the action button inspects' },
+  { group: 'General', input: 'Left click', use: 'Inspect or fire: in the top view it inspects what you click, or fires with Aim held; in first person and the chase view it fires' },
   { group: 'General', input: 'Esc', use: 'Menu; closes whatever\'s open' },
 ];
+
+/** The classic keys before the radio came off R (what a Custom map saved then still has, if untouched). */
+const OLD_RADIO: Partial<Record<Action, string[]>> = { radioPrev: ['KeyQ'], turretLeft: ['Comma'], turretRight: ['Period'] };
+
+/** A saved Custom map with the radio still on Reload's key: the radio loses it, and if that leaves
+ *  it no key, it and the keys it moved with that were never changed (Previous on Q, the turret on ,
+ *  and .) take the classic ones they have now, as an action new since the save does. */
+function offReload(saved: Record<string, string[]>): void {
+  const reload = saved.reload ?? ['KeyR'];
+  if (!Array.isArray(saved.radio) || !saved.radio.some((k) => k && reload.includes(k))) return;
+  saved.radio = saved.radio.filter((k) => k && !reload.includes(k));
+  if (saved.radio.length) return;
+  delete saved.radio;
+  for (const [id, old] of Object.entries(OLD_RADIO)) {
+    const s = saved[id]?.filter(Boolean);
+    if (s && s.length === old.length && s.every((k, i) => k === old[i])) delete saved[id];
+  }
+}
 
 export class Bindings {
   /** Custom: the player's own keys (saved). Default is fixed (game/layouts.ts). */
@@ -118,6 +138,7 @@ export class Bindings {
     try {
       const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, string[]> | null;
       if (saved) {
+        offReload(saved);
         for (const a of ACTIONS) if (Array.isArray(saved[a.id])) this.map.set(a.id, saved[a.id].slice(0, MAX_KEYS));
         // An action added since they saved gets its classic keys, minus any they've given to
         // something that could clash.

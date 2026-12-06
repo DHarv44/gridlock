@@ -1,11 +1,13 @@
 // Game sounds: CC0 recordings from Freesound (ASSETS.md), prepared by tools/blender/prep_audio.py
 // into src/client/sfx/ and all leveled alike, so the mix lives in VOICES below. Distance-attenuated.
 // The siren is one looping voice that follows the nearest siren; engines are in engines.ts.
+import { BOOM } from '../../shared/protocol';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
 import { ENGINES, EngineVoice, TRAFFIC } from './engines';
 import { LoopVoice } from './loopVoice';
 import { playTune } from './handset';
+import { glassBuffer } from './glass';
 import { type Line, playOnLine } from './phoneVoice';
 
 /** Every voice the game plays: its recording, gain, pitch wobble (random ± fraction) and the least
@@ -34,12 +36,26 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   throw: { file: 'swing', gain: 0.3, vary: 0.12 },
   slash: { file: 'slash', gain: 0.35, vary: 0.08 },
   boom: { file: 'boom', gain: 1, vary: 0.06 },
+  /** A grenade (protocol BOOM.sharp): the boom tighter and higher, with a rifle's crack on top. */
+  grenade: { file: 'boom', gain: 0.85, vary: 0.05, rate: 1.3 },
+  grenade_crack: { file: 'rifle', gain: 0.5, vary: 0.05, rate: 0.7 },
+  /** A molotov bursting (BOOM.fire): the bottle smashing (made in code: audio/glass.ts), then the
+   *  fire catching with a whoosh. */
+  glass: { file: 'glass', gain: 0.42, vary: 0.08 },
+  ignite: { file: 'flame', gain: 0.55, vary: 0.1, rate: 0.85 },
+  /** A tire blowing (FX.Blowout): its bang, then the air rushing out (`blowout`). */
+  tire_pop: { file: 'tire_pop', gain: 0.4, vary: 0.06, gap: 0.05 },
+  tire_hiss: { file: 'tire_hiss', gain: 0.32, vary: 0.1, gap: 0.2 },
   crash: { file: 'crash', gain: 0.4, vary: 0.1, gap: 0.08 },
   /** Street furniture knocked over (game/propHits.ts): the same clank, lighter and a touch higher. */
   knock: { file: 'crash', gain: 0.3, vary: 0.12, gap: 0.1, rate: 1.12 },
   /** A car stopped dead by a hydrant or a post: the clank slowed into a dull thunk. */
   thunk: { file: 'crash', gain: 0.24, vary: 0.08, gap: 0.3, rate: 0.6 },
   splash: { file: 'splash', gain: 0.5, vary: 0.08 },
+  /** Pushing through a hedge, and a car breaking through one (render/hedgeView.ts): kept quiet,
+   *  under the traffic. */
+  rustle: { file: 'rustle', gain: 0.22, vary: 0.12, gap: 0.35 },
+  hedge_break: { file: 'hedge_break', gain: 0.36, vary: 0.1, gap: 0.12 },
   horn: { file: 'horn', gain: 0.35, vary: 0.03 },
   horn_small: { file: 'horn_small', gain: 0.32, vary: 0.03 },
   horn_deep: { file: 'horn_deep', gain: 0.38, vary: 0.03 },
@@ -62,7 +78,7 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
 /** Where the master, game and music volumes are saved (0–100) and their defaults; both settings
  *  menus set them (game/settingsRegistry.ts). Master turns the other two down together. */
 export const VOLUME = {
-  master: { key: 'gridlock.volume.master', def: 100 },
+  master: { key: 'gridlock.volume.master', def: 25 },
   game: { key: 'gridlock.volume.game', def: 50 },
   music: { key: 'gridlock.volume.music', def: 70 },
 };
@@ -72,12 +88,16 @@ export type VolumeKind = keyof typeof VOLUME;
 export const savedVolume = (k: VolumeKind): number => percent(safeGet(VOLUME[k].key), VOLUME[k].def);
 /** Saves a volume (0–100) where Sound reads it next time (the front end has no Sound). */
 export const saveVolume = (k: VolumeKind, p: number): void => safeSet(VOLUME[k].key, String(percent(p, VOLUME[k].def)));
+/** Game sounds as saved, 0–1, master included: for sounds played outside Sound (the front end, the bars). */
+export const savedGameLevel = (): number => (savedVolume('game') / 100) * (savedVolume('master') / 100);
 
 const SIREN_GAIN = 0.3;
 /** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`). */
 const GUSH_GAIN = 0.3;
 /** Tires squealing in a slide: one loop that follows the hardest slide nearby (ASSETS.md `skid`). */
 const SKID_GAIN = 0.32;
+/** A car running on its rims: metal grinding on the road (ASSETS.md `rim_grind`). */
+const RIM_GAIN = 0.3;
 /** Most sounds playing at once; past this, new ones are dropped. */
 const MAX_VOICES = 28;
 
@@ -175,8 +195,9 @@ export class Sound {
       this.dull.type = 'lowpass';
       this.dull.frequency.value = 20000;
       this.master.connect(this.dull).connect(comp).connect(ctx.destination);
-      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'hydrant', ...Object.keys(ENGINES)]);
+      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'rim_grind', 'hydrant', ...Object.keys(ENGINES)]);
       for (const name of names) this.load(name);
+      this.buffers.set('glass', glassBuffer(ctx));
     } catch { this.ctx = null; }
     return this.ctx;
   }
@@ -303,6 +324,30 @@ export class Sound {
     if (!this.ctx || !this.master || !buf) return;
     const want = k > 0 && !this.muted ? SKID_GAIN * (0.4 + 0.6 * k) * this.falloff(x, y) : 0;
     this.skidLoop.set(this.ctx, this.master, buf, want, 0.92 + 0.16 * k, 0.04, 0.12);
+  }
+
+  /** Something blowing up at a world position, by its kind (protocol BOOM): a molotov's glass and
+   *  whoosh, a grenade's crack, or the deep boom. */
+  blast(kind: number, x: number, y: number): void {
+    if (kind === BOOM.fire) { this.play('glass', x, y); this.play('ignite', x, y); return; }
+    if (kind === BOOM.sharp) { this.play('grenade', x, y); this.play('grenade_crack', x, y); return; }
+    this.play('boom', x, y);
+  }
+
+  /** A tire blowing at a world position: the bang, then the air rushing out. */
+  blowout(x: number, y: number): void {
+    this.play('tire_pop', x, y);
+    this.play('tire_hiss', x, y);
+  }
+
+  private rimLoop = new LoopVoice();
+  /** Call every frame with the loudest car rolling on its rims nearby (k 0..1 by speed,
+   *  render/skids.ts): bare metal grinding on the road, higher the faster it goes. */
+  rims(k: number, x: number, y: number): void {
+    const buf = this.buffers.get('rim_grind');
+    if (!this.ctx || !this.master || !buf) return;
+    const want = k > 0 && !this.muted ? RIM_GAIN * (0.35 + 0.65 * k) * this.falloff(x, y) : 0;
+    this.rimLoop.set(this.ctx, this.master, buf, want, 0.85 + 0.3 * k, 0.05, 0.2);
   }
 
   /** Call every frame with the nearest siren (or null): one looping wail that follows it. */

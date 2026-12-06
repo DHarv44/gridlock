@@ -21,6 +21,7 @@ import { modelTrees } from './treeModels';
 import { modelContainers } from './containerModels';
 import { docksModel } from './models';
 import { industrialKit } from './industrialKit';
+import { farmView } from './farmView';
 import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
@@ -34,6 +35,8 @@ import { buildZoos } from './zooView';
 import { StreetPropsView } from './breakables';
 import { TileBatches } from './tileBatches';
 import { Breakables } from '../../shared/world/breakables';
+import { Hedges } from '../../shared/world/hedges';
+import { HedgeView } from './hedgeView';
 
 /** A crown lobe. Leaves let light through, so its underside isn't the black of a solid ball seen
  *  from below (walking under a tree): the lower half's normals tip up a little to catch the sky.
@@ -96,8 +99,12 @@ export class CityMeshes {
   lamps!: LampSpot[];
   props!: StreetProps;
   furniture!: StreetPropsView;
+  /** Yard hedges, each length flattened on its own (render/hedgeView.ts). */
+  hedges!: HedgeView;
   /** Fixtures (render/fixtures.ts): update() turns their wheels. */
   fixtures!: FixturesView;
+  /** The town squares' monuments, on their own so December's tree can stand in (render/holidayView.ts). */
+  readonly monuments = new THREE.Group();
   /** Surfaces on gang turf that can carry graffiti, with the gang that owns them. */
   readonly graffitiSpots: (GraffitiSpot & { gang: string })[] = [];
 
@@ -162,7 +169,10 @@ export class CityMeshes {
     const boxes = modelContainers(scene, city.obstacles.filter((o) => o.kind === 'container'), docksModel('container'));
     // Sheds' roller-door hoods, guard posts and services; compounds' chain-link (industrialKit.ts).
     const fenced = industrialKit(scene, city, masses);
+    // Farm buildings with a model (farmView.ts) aren't boxes.
+    const farmed = farmView(scene, city.farms ?? []);
     for (const o of city.obstacles) {
+      if (farmed.has(o.rect)) continue;
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
       if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'ranch' || o.kind === 'works' || o.kind === 'harbour' || o.kind === 'portico' || o.kind === 'tank') continue; // parkView.ts, zooView.ts (zoos, ranches, works), harbourView.ts, civicView.ts, airportView.ts
@@ -191,6 +201,7 @@ export class CityMeshes {
     // heads go in with their posts.
     const batches = new TileBatches();
     this.props = new StreetProps(scene, city, rng, batches);
+    this.hedges = new HedgeView(new Hedges(city), batches);
     yield;
     // Lamp posts, hydrants, trash cans and boxes: knockable (shared/world/breakables.ts).
     this.furniture = new StreetPropsView(scene, new Breakables(city), batches);
@@ -199,7 +210,8 @@ export class CityMeshes {
     yield;
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
     // A fishing harbor's wharf, piers, breakwater and light (render/harbourView.ts).
-    this.lamps = [...this.furniture.lamps, ...buildParks(scene, city), ...buildHarbours(scene, city)];
+    scene.add(this.monuments);
+    this.lamps = [...this.furniture.lamps, ...buildParks(scene, city, this.monuments), ...buildHarbours(scene, city)];
     // Civic buildings' porticos (render/civicView.ts).
     buildPorticos(scene, city);
     // Homeless camps under the L (render/campView.ts).

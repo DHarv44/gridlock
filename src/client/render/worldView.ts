@@ -9,6 +9,7 @@ import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
 import { poseThrown, thrownModel } from './thrownView';
 import { materialOf } from '../../shared/materials';
+import type { SwingTimes } from '../../shared/meleeSwing';
 import type { EntityStore, ViewEntity } from '../net/entities';
 import { floorOf, groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
@@ -17,11 +18,16 @@ import { putCarLights } from './carLights';
 import { HeadlightLights } from './headlightLight';
 import { WetStreaks } from './wetStreaks';
 import type { Effects } from './effects';
-import { animatePed, FIRE_HOLD, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
+import { animatePed, FIRE_HOLD, FLINCH_TIME, GUN_GRIPS, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
+import { armOutPed, leanPed } from './leanOut';
+import { armsOut, leansOut } from '../../shared/sim/leanOut';
+import { angleDiff } from '../../shared/math';
 import { npcWorn, setPedGear } from './pedGear';
-import { animateWheelLift, beaconMats, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
+import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { dropTack, showTack } from './tackView';
 import { showCargoDoors } from './cargoDoors';
+import { animateWork, plowSpray } from './workParts';
+import { snowOffRoad, snowUnder } from './roadSnowMap';
 import { roll } from './wheelSpin';
 import { newRide, type Ride, rideOver } from './vehicleRide';
 import { decodeDamage } from './vehicleDamage';
@@ -42,7 +48,7 @@ import { moveDone, movePose } from './movePose';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
-import { OCCUPANT_NEAR, showOccupant } from './occupant';
+import { Seated } from './seated';
 import { showCabin } from './cabinView';
 
 /** At eye level, lamp pools are drawn this far round you (m). */
@@ -174,7 +180,14 @@ export class WorldView {
     this.lampLight = new LampLight(scene, lamps);
     this.headlights = new HeadlightLights(scene);
     this.streaks = new WetStreaks(fx.glow);
+    this.seated = new Seated(scene);
   }
+
+  /** The people in vehicles' seats (seated.ts), and this frame's player tags for their looks. */
+  private seated: Seated;
+  private tagsNow = new Map<number, PlayerTag>();
+  /** Is this ped leaning out of their seat (leanOut.ts: as of last frame), so drawn as a ped? */
+  private leaning = (pid: number): boolean => (this.peds.get(pid)?.leanK ?? 0) > 0;
 
   /** Lamps and car lights reflected in a wet road at eye level (wetStreaks.ts). */
   private streaks: WetStreaks;
@@ -195,7 +208,10 @@ export class WorldView {
     this.headlights.begin(own?.x ?? (view.x0 + view.x1) / 2, own?.y ?? (view.y0 + view.y1) / 2);
     this.streaks.begin();
     // Vehicles first, so riders (peds sent with a vehicle and a seat) find the bike they sit on.
+    this.tagsNow = tags;
+    this.seated.begin();
     for (const e of store.all.values()) if (e.kind === EK.Veh) this.vehicle(e, dt, own, night);
+    this.seated.end();
     this.headlights.end(night);
     for (const e of store.all.values()) {
       switch (e.kind) {
@@ -259,7 +275,7 @@ export class WorldView {
     this.rovers.prune(seen);
   }
 
-  dispose(): void { this.prune(new Map()); this.snowTracks.dispose(); }
+  dispose(): void { this.prune(new Map()); this.seated.dispose(); this.snowTracks.dispose(); }
 
   /** Is something on strip f drawn? The street and the railway's viaduct always; a building's upper floor
    *  only when it's yours. */
@@ -294,9 +310,14 @@ export class WorldView {
     // above. Set before a rider's early return, so a mounted player's tag follows the view too.
     const label = tag && this.labels.get(e.id);
     if (label) label.visible = !atEyeLevel();
-    if (this.ride(e, v, tags)) {
-      // Your own rider isn't drawn from your own eyes (the camera sits in its head), as on foot.
-      if (this.firstPerson && own && own.pid === e.id) v.root.visible = false;
+    const fromInside = this.firstPerson && !!own && own.pid === e.id;
+    v.torso.visible = !fromInside;
+    if (this.ride(e, v, tags, dt, !!own && own.pid === e.id)) {
+      // From your own eyes your rider's head and torso aren't drawn (the camera sits in them). At the
+      // wheel with an arm out of the window (leanOut.ts armOutPed), your arms are, the gun in hand;
+      // otherwise (on a saddle, as on foot; a passenger leaning out, the eyes left in the seat) none
+      // of you is.
+      if (fromInside && !(v.leanK && e.data[9] === 0)) v.root.visible = false;
       pedShadowLod(v, false); v.root.matrixWorldAutoUpdate = true; return;
     }
     if (v.root.parent !== this.scene) {
@@ -315,8 +336,10 @@ export class WorldView {
     const g = groundOf(x, y);
     // Up on a roof (out of a helicopter, the roof door, or climbed onto a crate): at its height.
     const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
-    const floor = heightAt(x, y) + this.stairUnder(x, y);
-    v.root.position.set(g.x, mv ? floor + mv.z : roof > 0.5 ? roof : floor, g.y);
+    const stairs = this.stairUnder(x, y), floor = heightAt(x, y) + stairs;
+    // Wading through deep snow (render/roadSnowMap.ts): sunk in it a little.
+    const sink = mv || roof > 0.5 || stairs > 0 || flags & PF.sit ? 0 : Math.min(0.25, snowUnder(x, y) * 0.6);
+    v.root.position.set(g.x, mv ? floor + mv.z : roof > 0.5 ? roof : floor - sink, g.y);
     if (flags & PF.stretcher) v.root.position.y += ON_GURNEY; // lying on the gurney (render/medGear.ts)
     // Only your floor is drawn: people on another upper floor would float in mid-air. From above,
     // nobody off the screen's edge (and its margin, for shadows cast onto it) is drawn or posed into
@@ -364,24 +387,44 @@ export class WorldView {
   }
 
   /** A rider (sent with the vehicle id and seat): sits on that bike's saddle, moving with it. People
-   *  are drawn larger than life to read from the air; on a life-size bike they're scaled to fit. */
-  private ride(e: ViewEntity, v: PedView, tags: Map<number, PlayerTag>): boolean {
+   *  are drawn larger than life to read from the air; on a life-size bike they're scaled to fit. A
+   *  passenger aiming or firing leans out of the window (render/leanOut.ts), in a closed car too,
+   *  where they're otherwise not drawn. */
+  private ride(e: ViewEntity, v: PedView, tags: Map<number, PlayerTag>, dt: number, isMe: boolean): boolean {
     const d = e.data;
     const vid = d[8] ?? 0, seat = d[9] ?? 0;
     const bike = vid ? this.vehs.get(vid) : undefined;
     const veh = vid ? this.store?.all.get(vid) : undefined;
-    const saddle = veh ? VEHICLES[veh.data[2]].saddles?.[seat] : undefined;
-    if (!bike || !saddle) return false;
+    const spec = veh ? VEHICLES[veh.data[2]] : undefined;
+    const saddle = spec?.saddles?.[seat];
+    const arm = armsOut(spec ?? VEHICLES[0], seat);
+    if (!bike || !spec || (!saddle && !leansOut(spec, seat) && !arm)) return false;
     const newSeat = v.root.parent !== bike.root;
     if (newSeat) bike.root.add(v.root);
     if (newSeat || v.weapon !== d[7] || (v.weaponParts ?? '') !== partsOf(d)) {
       setPedWeapon(v, d[7], partsOf(d));
-      setVesselOrder(v.root, VEHICLES[veh!.data[2]].movement === 'boat' ? -2 : 0);
+      setVesselOrder(v.root, spec.movement === 'boat' ? -2 : 0);
     }
     // Sitting in a car (side by side, front and back) they need to be smaller to fit than astride a bike.
-    const k = astride(VEHICLES[veh!.data[2]]) ? RIDER_SCALE : SEAT_SCALE;
+    const k = astride(spec) ? RIDER_SCALE : SEAT_SCALE;
     v.root.scale.setScalar(k);
-    v.root.rotation.set(0, 0, 0);
+    // Aiming or firing (and a moment after the last shot), a passenger with a gun leans out.
+    const gun = !!v.hold && v.gun.visible && GUN_GRIPS.has(v.hold.grip);
+    if (gun && ((d[6] & PF.aim) || (isMe && (this.myAim || this.myFire)))) v.upT = FIRE_HOLD;
+    else if (v.upT) v.upT = Math.max(0, v.upT - dt);
+    const out = gun && (v.upT ?? 0) > 0;
+    const rel = angleDiff(veh!.angle, e.angle);
+    if ((out || (v.leanK ?? 0) > 0) && gun
+      && (arm ? armOutPed(v, spec, rel, out, k, dt, (d[6] & PF.across) !== 0) : leansOut(spec, seat) && leanPed(v, spec, seat, rel, out, k, dt))) {
+      v.root.visible = bike.root.visible;
+      const tag = tags.get(e.id);
+      if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, false);
+      return true;
+    }
+    v.leanK = 0;
+    // Back in a closed car's seat: not drawn, as no one in one is.
+    if (!saddle) { v.root.visible = false; return true; }
+    v.root.quaternion.identity();
     // The model's left side is local -z (Blender +y), so + y (the driver's right) is + z.
     v.root.position.set(saddle.x - k * HIP_H * Math.sin(saddle.lean), saddle.z - k * HIP_H * Math.cos(saddle.lean), saddle.y ?? 0);
     v.root.visible = bike.root.visible;
@@ -445,19 +488,35 @@ export class WorldView {
     }
   }
 
-  /** A ped swung a melee weapon: their arm throws the blow. */
-  swing(pid: number): void {
+  /** A ped swung a melee weapon (`times`: the server's timeline; left out, a throw's quick arm) or
+   *  threw something: their arm throws the blow. A heavy swing coming after the light one it grew
+   *  from carries on its wind-up. */
+  swing(pid: number, times?: SwingTimes, side?: number, heavy = false): void {
     const v = this.peds.get(pid);
-    if (v) { v.swingT = SWING_TIME; v.swingSide = -(v.swingSide ?? 1); }
+    if (!v) return;
+    if (heavy && times && v.swingPh && v.swingT !== undefined && v.swingT < v.swingPh.windUp) {
+      v.swingFrom = { u: v.swingU ?? 0, t: v.swingT };
+      v.swingPh = { ...times, windUp: v.swingT + times.windUp };
+      v.swingHeavyOn = true;
+      return;
+    }
+    v.swingT = 0;
+    v.swingU = 0;
+    v.swingFrom = undefined;
+    v.swingPh = times ?? { windUp: 0, active: SWING_TIME, recovery: 0 };
+    v.swingSide = side ?? -(v.swingSide ?? 1);
+    v.swingHeavyOn = heavy;
+    v.swingHeavy = heavy ? 1 : 0;
   }
 
-  /** A blow landed on `pid` from (x, y): they flinch away from it, `strength` times a punch's. */
-  flinch(pid: number, x: number, y: number, strength = 1): void {
+  /** A blow landed on `pid` from (x, y): they flinch away from it, `strength` times a punch's, for
+   *  `dur` s (a stagger's longer). */
+  flinch(pid: number, x: number, y: number, strength = 1, dur = FLINCH_TIME): void {
     const v = this.peds.get(pid);
     if (!v) return;
     // The way the blow travels, in their own frame (they face +x, turned by -angle about y).
     const r = Math.atan2(v.root.position.z - y, v.root.position.x - x) + v.root.rotation.y;
-    v.flinchT = FLINCH_TIME; v.flinchX = Math.cos(r); v.flinchZ = Math.sin(r); v.flinchK = strength;
+    v.flinchT = dur; v.flinchDur = dur; v.flinchX = Math.cos(r); v.flinchZ = Math.sin(r); v.flinchK = strength;
   }
 
   /** A hit pause: `pid`'s body holds its pose `s` seconds. */
@@ -486,11 +545,13 @@ export class WorldView {
     const charred = wreck && !!mat.charred;
     const boat = spec.movement === 'boat';
     const cutaway = onRails(spec) ? this.railFade : boat || flies(spec) ? undefined : this.bridgeFade;
-    const key = `${type}:${color}:${charred}`;
+    // Its look from the garage (shared/garage.ts lookCode: a paint finish...); a burnt-out wreck has none.
+    const look = charred ? 0 : d[13] ?? 0;
+    const key = `${type}:${color}:${charred}:${look}`;
     let v = this.vehs.get(e.id);
     if (!v || v.key !== key) {
       if (v) this.dropVehicle(e.id, v);
-      v = makeVehicle(type, color, charred);
+      v = makeVehicle(type, color, charred, look);
       if (boat) setVesselOrder(v.root, -2);
       if (cutaway) v.root.traverse((part) => {
         if (part instanceof THREE.Mesh) part.material = cutaway.material(part.material);
@@ -514,7 +575,9 @@ export class WorldView {
       ? rideOver(this.rides.get(e.id) ?? this.rides.set(e.id, newRide()).get(e.id)!, spec, rx, ry, a,
         Math.hypot(mine ? own!.vx : e.vx, mine ? own!.vy : e.vy), dt)
       : undefined;
-    const lift = ride ? ride.z : heightAt(rx, ry);
+    // Down in deep snow on its wheels or legs, on the ground (render/roadSnowMap.ts).
+    const sink = ride && (mine ? own!.alt : e.alt) < 0.3 ? Math.min(0.12, snowUnder(rx, ry) * 0.5) : 0;
+    const lift = (ride ? ride.z : heightAt(rx, ry)) - sink;
     const x = g.x, y = g.y, alt = (mine ? own!.alt : e.alt) + lift;
     // Its height over the hillside under it (a viaduct still counts as up).
     const above = alt - groundAt(x, y);
@@ -530,7 +593,7 @@ export class WorldView {
     v.root.rotation.y = -a;
     const lifted = flags & VF.liftFront ? 1 : flags & VF.liftRear ? -1 : 0;
     v.root.rotation.z = pitch + (lifted ? lifted * Math.atan2(e.alt, Math.abs(towAxle(spec, lifted === 1 ? -1 : 1))) : 0);
-    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[13], e.data[14], dt);
+    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[14], e.data[15], dt);
     // The wheels roll with it: its speed along its heading.
     if (v.wheels) roll(v.wheels, (mine ? own!.vx : e.vx) * Math.cos(a) + (mine ? own!.vy : e.vy) * Math.sin(a), dt);
     if (mat.liesDown || spec.temper) {
@@ -554,11 +617,11 @@ export class WorldView {
     }
     // Sat in it, at the wheel or not, looking out of your own eyes: its cabin and glass from inside.
     const inside = !!own && own.vid === e.id && this.firstPerson;
-    // Someone at the wheel of a car near you at eye level, made out through its tinted glass.
-    const near = !inside && !wreck && !!(flags & VF.driven) && atEyeLevel() && !!own && own.vid !== e.id
-      && (rx - own.x) ** 2 + (ry - own.y) ** 2 < OCCUPANT_NEAR ** 2 && !spec.saddles?.length && spec.movement !== 'bike';
-    showOccupant(v, spec, near && !!v.cab.glass);
-    cabinGlass(v, inside, near);
+    // Whoever's in its seats (seated.ts), made out through its tinted glass, in every view.
+    const fromX = own?.x ?? (sr.x0 + sr.x1) / 2, fromY = own?.y ?? (sr.y0 + sr.y1) / 2;
+    const sitting = this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, (rx - fromX) ** 2 + (ry - fromY) ** 2, this.store!, this.tagsNow,
+      own?.pid ?? 0, own?.vid === e.id, this.firstPerson, this.leaning);
+    cabinGlass(v, inside, !inside && sitting);
     showCabin(v, spec, inside, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null, this.rain);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
@@ -571,23 +634,26 @@ export class WorldView {
     for (const r of v.tailRotors) r.rotation.z += dt * (spinning ? 40 : 0);
     if (v.legs.length) animateLegs(v, VEHICLES[e.data[2]], e.x, e.y, dt, !!(flags & VF.lame));
     if (v.tack) v.tack.visible = !!(flags & VF.tack);
-    if (v.tackParts) showTack(v, e.data[13]); // what it's wearing (render/tackView.ts)
+    if (v.tackParts) showTack(v, e.data[14]); // what it's wearing (render/tackView.ts)
     const sirenOn = !!(flags & VF.siren);
     const phase = Math.floor(this.time * 6) % 2;
-    // A works truck's beacon (a plow at work): its two halves flashing in turn, slower than a siren.
-    const beacon = spec.beacon ? beaconMats(spec.beacon) : null, beaconOn = !!(flags & VF.beacon) && !wreck;
-    const slow = Math.floor(this.time * 3) % 2;
     for (const s of v.sirens) {
       const blue = s.userData.blue as boolean;
-      s.material = beacon ? (beaconOn && slow === (blue ? 1 : 0) ? beacon.on : beacon.dim)
-        : !sirenOn ? (blue ? sirenMats.blueDim : sirenMats.redDim) : (phase === (blue ? 1 : 0) ? (blue ? sirenMats.blue : sirenMats.red) : (blue ? sirenMats.blueDim : sirenMats.redDim));
+      s.material = !sirenOn ? (blue ? sirenMats.blueDim : sirenMats.redDim) : (phase === (blue ? 1 : 0) ? (blue ? sirenMats.blue : sirenMats.red) : (blue ? sirenMats.blueDim : sirenMats.redDim));
       if (cutaway) s.material = cutaway.material(s.material) as typeof s.material;
+    }
+    if (v.work) {
+      // A plow's blade, spreader and beacons; a sweeper's brooms (render/workParts.ts).
+      const speed = mine ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
+      if (animateWork(v.work, !!(flags & VF.work), speed, dt, this.time)) this.fx.glow.put(x, y, alt - above + 0.1, 8 + night * 5, 1, 0, 1, 0.6, 0.1, 0.12 + night * 0.25);
+      plowSpray(v.work, this.fx.alpha, x, y, alt - above, a, spec.width / 2, speed, Math.max(snowUnder(rx, ry), snowOffRoad() * 0.2), dt);
+      if (cutaway) for (const b of v.work.beacons) b.material = cutaway.material(b.material as THREE.Material);
     }
     const c = Math.cos(a), s = Math.sin(a);
     if (sirenOn) {
       const col = phase ? [0.2, 0.35, 1] : [1, 0.15, 0.1];
       this.fx.glow.put(x, y, alt - above + 0.1, 9 + night * 6, 1, 0, col[0], col[1], col[2], 0.18 + night * 0.25);
-    } else if (beacon && beaconOn) this.fx.glow.put(x, y, alt - above + 0.1, 8 + night * 5, 1, 0, 1, 0.62, 0.1, (0.1 + night * 0.2) * (0.6 + 0.4 * slow));
+    }
     const lit = !!(flags & VF.lights) && !wreck;
     for (const m of v.lamps) {
       const lamp = lampMaterial(v, m, lit);
@@ -606,18 +672,16 @@ export class WorldView {
     }
     if (flags & VF.burning) { this.fx.fire(x, y, spec.width); if (night > 0.1) this.fx.glow.put(x, y, alt - above + 0.1, 10, 1, 0, 1, 0.5, 0.15, 0.35 * night); }
     if (charred && Math.random() < dt * 3) this.fx.smoke(x, y, 1.5, 1);
-    // Blown rear tires on fire (a burnout held too long): flames at both rear wheels.
-    if (flags & VF.tyreFire && !wreck) {
-      const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.25), oy = c * (spec.width / 2 - 0.25);
-      this.fx.fire(bx + ox, by + oy, 0.7); this.fx.fire(bx - ox, by - oy, 0.7);
-      if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 6, 1, 0, 1, 0.5, 0.15, 0.25 * night);
-    }
-    // On its rims (the rear tires blown off): sparks off both rear wheels whenever it rolls.
+    // On its rims (the rear tires blown off): sparks off both rear wheels whenever it rolls, or
+    // whenever the bare rims spin on the spot (a burnout carried on past the pop), thrown out behind.
     if (flags & VF.rims && !wreck && above < 0.3) {
-      const vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
+      const spin = !!(flags & VF.burnout);
+      let vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
+      if (spin && speed < 9) { vx = -c * 9; vy = -s * 9; speed = 9; }
       if (speed > 1.5) {
         const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.2), oy = c * (spec.width / 2 - 0.2);
         const k = Math.min(1, speed / 15);
+        this.skids.grind(x, y, k);
         if (Math.random() < 0.4 + k * 0.6) { this.fx.rimSparks(bx + ox, by + oy, vx, vy, k); this.fx.rimSparks(bx - ox, by - oy, vx, vy, k); }
         if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 3, 1, 0, 1, 0.7, 0.35, 0.15 * k * night);
       }
