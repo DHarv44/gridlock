@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 441, date: '2026-12-06', title: 'More from The Moon Five', items: [
+    'New on The Mullet: "Where\'d the Money Go" by The Moon Five, featuring Jaxon Moon.',
+  ] },
   { id: 440, date: '2026-12-06', title: 'Wagons with weight', items: [
     'Redrock\'s wagons now carry real weight. A loaded covered wagon or water wagon takes a few seconds longer to get up to a canter, and every wagon rolls on a little when you rein in.',
     'A wagon follows your team around a bend inside its track, so swing wide at corners and gates. It never sways or jackknifes: your horses hold their line.',
