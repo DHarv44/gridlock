@@ -86,7 +86,6 @@ export interface PedView {
   weaponParts?: string;
   phase: number;
   deadT: number;
-  hop: number;              // seconds left in a jump arc
   lookKey?: string;         // what the look was built from (players rebuild when it changes)
   /** The held weapon's muzzle in the gun's own space (setPedWeapon), where shots leave it. */
   muzzle?: THREE.Vector3 | null;
@@ -223,7 +222,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     head.add(m);
     body.add(head);
   }
-  return { root, body, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
+  return { root, body, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 

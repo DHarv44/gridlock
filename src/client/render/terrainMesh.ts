@@ -101,6 +101,7 @@ export function terrainMaterial(tex: THREE.Texture, strata: string[]): THREE.Mes
     diffuseColor.rgb = mix(diffuseColor.rgb, rock * (grain - lip), steep);
   }
   // The time of year on the grass, and snow lying where it's flat enough to hold (seasonLook.ts).
+  diffuseColor.rgb = seasonBed(diffuseColor.rgb, diffuseColor.a);
   float landGrass = smoothstep(0.02, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
   diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb), landGrass);
   diffuseColor.rgb = mix(diffuseColor.rgb, snowGround(diffuseColor.rgb, vLandPos.xz, landGrass), smoothstep(0.55, 0.8, vLandN.y));`);

@@ -69,6 +69,7 @@ export class FarGround {
       s.fragmentShader = `uniform highp sampler2DArray farMap;\nvarying vec3 vFar;\nvarying vec3 vFarW;\n${s.fragmentShader
         .replace('#include <common>', `#include <common>\n${SEASON_GLSL}`)
         .replace('#include <map_fragment>', `diffuseColor *= texture(farMap, vFar);
+          diffuseColor.rgb = seasonBed(diffuseColor.rgb, diffuseColor.a);
           float farGrass = smoothstep(0.02, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
           diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb), farGrass);
           diffuseColor.rgb = mix(diffuseColor.rgb, snowGround(diffuseColor.rgb, vFarW.xy, farGrass), smoothstep(0.55, 0.8, vFarW.z));`)}`;
