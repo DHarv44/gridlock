@@ -64,8 +64,8 @@ const bottle = withSnow(new THREE.MeshStandardMaterial({ vertexColors: true, met
 
 /** How a lift kit lifts a car (art/lift.py builds its kits for these numbers): the tires grow
  *  `tire` times about the ground (liftWheels) and the body (everything but the wheels and the
- *  kit) rises `rise` meters. */
-export const LIFT = { tire: 1.15, rise: 0.25 } as const;
+ *  kit) rises `rise` meters: the pack's lift kit stance (ride 0.28, wheels 1.2). */
+export const LIFT = { tire: 1.2, rise: 0.28 } as const;
 
 /** The lift kit for a vehicle (pack id): axles, shocks, links and frame rails as one mesh in its
  *  model space as lifted, to add to its root (not to the raised body). Null if it has none, or

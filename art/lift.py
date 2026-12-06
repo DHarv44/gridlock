@@ -17,9 +17,10 @@ import armor
 import kit
 import materials as M
 
-# Keep in step with render/garageLooks.ts LIFT.
-TIRE = 1.15
-RISE = 0.25
+# The pack's lift kit (bayhaven garage.ts, stance {ride 0.28, wheels 1.2}); keep in step with
+# render/garageLooks.ts LIFT.
+TIRE = 1.2
+RISE = 0.28
 # The pack's liftable vehicles (VehicleSpec.liftable).
 LIFTED = ["pickup", "suv", "police_suv", "jeep", "humvee"]
 
