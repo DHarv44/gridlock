@@ -20,6 +20,7 @@ import parkGlb from '../models/park.glb?url';
 import animalsGlb from '../models/animals.glb?url';
 import swiftyGlb from '../models/swifty.glb?url';
 import worksGlb from '../models/works.glb?url';
+import holidayGlb from '../models/holiday.glb?url';
 import garageGlb from '../models/garage.glb?url';
 
 /** One material's worth of a model: geometry in the model's own space (meters, x forward, y up). */
@@ -67,6 +68,9 @@ export const parkModel = (id: string): Model | undefined => park.get(id);
 const works = new Map<string, Model>();
 /** Bayhaven Public Works' depot (art/works.py): the barn, salt dome, fuel island, sign and gate. */
 export const worksModel = (id: string): Model | undefined => works.get(id);
+const holiday = new Map<string, Model>();
+/** December's dressing (art/holiday.py): the town square's tree, a lit yard tree and a door wreath. */
+export const holidayModel = (id: string): Model | undefined => holiday.get(id);
 const robots = new Map<string, Model>();
 /** Sidewalk robots (art/swifty.py), named by the packs' ped `rover` looks: lid, eyes, status light
  *  and wheels as moving parts (render/roverView.ts). */
@@ -141,6 +145,7 @@ export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
     one(fishingGlb, fishing),
     one(parkGlb, park),
     one(worksGlb, works),
+    one(holidayGlb, holiday),
   ]).then(() => {});
   const all = scenery.then(() => Promise.all([
     // The installed universe's models (client/assets.ts); a universe without them draws box models.
