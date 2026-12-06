@@ -56,6 +56,8 @@ export class World {
   onCrate: (pl: Player, pickup: Pickup) => void = () => {};
   /** A player landed a fresh hit on someone (residents remember: feelings.ts). */
   onHurt: (victim: Ped, attacker: Ped) => void = () => {};
+  /** Someone (not a player) got up off the ground by `by`, a player or a medic (systems/revive.ts). */
+  onRevived: (body: Ped, by: Ped) => void = () => {};
   /** A felony went on a player's record. */
   onFelony: (pl: Player) => void = () => {};
   /** A player's cars or their insurance changed (systems/insurance.ts): resend and save. */

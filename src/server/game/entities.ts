@@ -314,10 +314,10 @@ export interface Player {
   down?: number;
   /** Who put them down (null: nobody): theirs is the kill if it comes to WASTED, once a life. */
   downBy?: Ped | null;
-  /** The action key held (BTN.act): what getting someone up takes; and the one being got up, how
-   *  long so far (s). */
+  /** The action key held (BTN.act): what getting someone up takes; and the one being got up (their
+   *  ped: a player down, or anyone lying revivable), how long so far (s). */
   actHeld?: boolean;
-  reviving?: { pl: number; t: number };
+  reviving?: { pid: number; t: number };
   garage: number[];
   /** Car insurance (systems/insurance.ts). */
   cover: import('../../shared/packs/characters').CarCover;
