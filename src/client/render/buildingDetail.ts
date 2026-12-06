@@ -8,7 +8,7 @@ import { awnings, porch } from './canopies';
 import { shopSign } from './shopAwnings';
 import { doorHousing, doorMass, rooftops } from './rooftops';
 import type { RoofDoor } from '../../shared/world/roofDoors';
-import { COPING, COPING_H, yardBack, yardHedges } from './yardLayout';
+import { COPING, COPING_H, yardBack } from './yardLayout';
 
 // Massing lives in shared/world/massing.ts (the server needs the same roofs).
 import type { Mass } from '../../shared/world/massing';
@@ -47,8 +47,7 @@ export function decorate(b: Building, lot: Lot | undefined, masses: Mass[], rng:
   const housings: Housing[] = [];
   if (b.kind === 'house') {
     house(b, masses[0], rng, out);
-    // Its own seed: drawing from `rng` would reshuffle every building decorated after it.
-    if (lot?.use === 'yard' && WORLD.modern) yard(lot, new Rng(lot.id * 977 + 13), out);
+    if (lot?.use === 'yard' && WORLD.modern) yard(lot, out);
     return { housings, awning: -1 };
   }
   // An older era's street front: a false front over the street and a porch on posts below it (and
@@ -102,20 +101,9 @@ function downpipes(b: Building, masses: Mass[], out: DetailBatches): void {
   }
 }
 
-/** A house's yard (yardLayout.ts): clipped privet hedges along its sides and back, in lengths a
- *  little different in height and green, and a pool's coping standing proud of the lawn. */
-function yard(lot: Lot, rng: Rng, out: DetailBatches): void {
-  const tall = rng.range(1.0, 1.5);
-  for (const h of yardHedges(lot)) {
-    const along = W(h) >= D(h), len = along ? W(h) : D(h);
-    const n = Math.max(1, Math.round(len / 2.6)), seg = len / n;
-    for (let k = 0; k < n; k++) {
-      const s = (along ? h.x0 : h.y0) + seg * (k + 0.5);
-      const y = tall + rng.range(-0.08, 0.08), green = shade('#5d8a3c', rng.range(0.85, 1.1));
-      if (along) out.box.add(s, 0, cy(h), seg + 0.06, y, D(h) + rng.range(-0.05, 0.05), green);
-      else out.box.add(cx(h), 0, s, W(h) + rng.range(-0.05, 0.05), y, seg + 0.06, green);
-    }
-  }
+/** A house's yard (yardLayout.ts): a pool's coping standing proud of the lawn. (Its hedges are
+ *  drawn a length at a time, to be flattened: render/hedgeView.ts.) */
+function yard(lot: Lot, out: DetailBatches): void {
   const { pool } = yardBack(lot);
   if (!pool) return;
   const c = COPING, stone = '#d9d4c6';

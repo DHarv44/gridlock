@@ -239,6 +239,28 @@ export interface StreetPropSpec {
   head?: SignalHeadSpec;
 }
 
+/** Garden hedges round a modern town's yards (world/hedges.ts): too dense to walk through freely, too
+ *  soft to stop a car dead. */
+export interface HedgeSpec {
+  /** On foot in a standing hedge: this share of your pace (a flattened one lets you by quicker). */
+  footPace: number;
+  /** A vehicle in a standing hedge loses speed at this rate (per s), more at speed: × (1 + speed /
+   *  `dragSpeed`). */
+  drag: number; dragSpeed: number;
+  /** At or above this speed (m/s) a vehicle breaks straight through, flattening what it hits, and
+   *  keeps `keep` of its speed. */
+  breakSpeed: number; keep: number;
+  /** A vehicle `refMass` heavy (kg) is slowed as given; a lighter one more (bikes), a heavier one
+   *  less: × refMass / mass, held between `heavy` and `light`. */
+  refMass: number; light: number; heavy: number;
+  /** Pushing through slowly flattens it by this share per meter driven in it. */
+  wearPerMeter: number;
+  /** Damage a car takes breaking through a meter-and-a-quarter hedge (more for a taller one). */
+  carDamage: number;
+  /** Game days a flattened hedge takes to grow back in full. */
+  regrowDays: number;
+}
+
 /** What a traffic light's heads look like: housing, backplate and its reflective border colors,
  *  the lens size (m), each lens lit and dark (red, amber, green), the side head's height (m). */
 export interface SignalHeadSpec {
@@ -1311,6 +1333,8 @@ export interface Universe {
   armorModel: WeaponPart[];
   /** Street furniture vehicles can knock over (none: bare streets). */
   streetProps: StreetPropSpec[];
+  /** Its yards' hedges (a modern town's): none, and they're only drawn, with nothing to push through. */
+  hedge?: HedgeSpec;
   /** Built and growing things the world places (churches, windmills, corrals, cacti...); none: [] or left out. */
   fixtures?: FixtureSpec[];
   /** Card and casino games: the kinds of table, where they are, and friends with a game at home. */
