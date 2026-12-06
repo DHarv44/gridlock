@@ -610,6 +610,7 @@ export class WorldView {
       if (speed > 1.5) {
         const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.2), oy = c * (spec.width / 2 - 0.2);
         const k = Math.min(1, speed / 15);
+        this.skids.grind(x, y, k);
         if (Math.random() < 0.4 + k * 0.6) { this.fx.rimSparks(bx + ox, by + oy, vx, vy, k); this.fx.rimSparks(bx - ox, by - oy, vx, vy, k); }
         if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 3, 1, 0, 1, 0.7, 0.35, 0.15 * k * night);
       }

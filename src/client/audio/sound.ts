@@ -34,6 +34,11 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   throw: { file: 'swing', gain: 0.3, vary: 0.12 },
   slash: { file: 'slash', gain: 0.35, vary: 0.08 },
   boom: { file: 'boom', gain: 1, vary: 0.06 },
+  /** A tire blowing (FX.Blowout): its bang, then the air rushing out (`blowout`). Until the
+   *  recordings are prepared (ASSETS.md), `pop` stands in for the bang: the explosion, short and high. */
+  tire_pop: { file: 'tire_pop', gain: 0.6, vary: 0.06, gap: 0.05 },
+  pop: { file: 'boom', gain: 0.3, vary: 0.08, rate: 2.1, gap: 0.05 },
+  tire_hiss: { file: 'tire_hiss', gain: 0.32, vary: 0.1, gap: 0.2 },
   crash: { file: 'crash', gain: 0.4, vary: 0.1, gap: 0.08 },
   /** Street furniture knocked over (game/propHits.ts): the same clank, lighter and a touch higher. */
   knock: { file: 'crash', gain: 0.3, vary: 0.12, gap: 0.1, rate: 1.12 },
@@ -78,6 +83,8 @@ const SIREN_GAIN = 0.3;
 const GUSH_GAIN = 0.3;
 /** Tires squealing in a slide: one loop that follows the hardest slide nearby (ASSETS.md `skid`). */
 const SKID_GAIN = 0.32;
+/** A car running on its rims: metal grinding on the road (ASSETS.md `rim_grind`). */
+const RIM_GAIN = 0.3;
 /** Most sounds playing at once; past this, new ones are dropped. */
 const MAX_VOICES = 28;
 
@@ -175,7 +182,7 @@ export class Sound {
       this.dull.type = 'lowpass';
       this.dull.frequency.value = 20000;
       this.master.connect(this.dull).connect(comp).connect(ctx.destination);
-      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'hydrant', ...Object.keys(ENGINES)]);
+      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'rim_grind', 'hydrant', ...Object.keys(ENGINES)]);
       for (const name of names) this.load(name);
     } catch { this.ctx = null; }
     return this.ctx;
@@ -303,6 +310,22 @@ export class Sound {
     if (!this.ctx || !this.master || !buf) return;
     const want = k > 0 && !this.muted ? SKID_GAIN * (0.4 + 0.6 * k) * this.falloff(x, y) : 0;
     this.skidLoop.set(this.ctx, this.master, buf, want, 0.92 + 0.16 * k, 0.04, 0.12);
+  }
+
+  /** A tire blowing at a world position: the bang, then the air rushing out. */
+  blowout(x: number, y: number): void {
+    this.play(this.buffers.has(VOICES.tire_pop.file) ? 'tire_pop' : 'pop', x, y);
+    this.play('tire_hiss', x, y);
+  }
+
+  private rimLoop = new LoopVoice();
+  /** Call every frame with the loudest car rolling on its rims nearby (k 0..1 by speed,
+   *  render/skids.ts): bare metal grinding on the road, higher the faster it goes. */
+  rims(k: number, x: number, y: number): void {
+    const buf = this.buffers.get('rim_grind');
+    if (!this.ctx || !this.master || !buf) return;
+    const want = k > 0 && !this.muted ? RIM_GAIN * (0.35 + 0.65 * k) * this.falloff(x, y) : 0;
+    this.rimLoop.set(this.ctx, this.master, buf, want, 0.85 + 0.3 * k, 0.05, 0.2);
   }
 
   /** Call every frame with the nearest siren (or null): one looping wail that follows it. */

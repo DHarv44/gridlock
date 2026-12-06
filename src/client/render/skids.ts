@@ -32,7 +32,7 @@ export class Skids {
   squeal = { k: 0, x: 0, y: 0 };
 
   /** Call once a frame before the cars. */
-  begin(): void { this.squeal.k = 0; }
+  begin(): void { this.squeal.k = 0; this.rim.k = 0; }
 
   forget(id: number): void { this.cars.delete(id); }
 
@@ -90,10 +90,17 @@ export class Skids {
       if (moved || Math.random() < dt * 8) fx.skid(moved ? was[w] : now[w] - c * 0.25, moved ? was[w + 1] : now[w + 1] - s * 0.25, now[w], now[w + 1], 1);
     }
     t.wheels = now;
-    // Up to twice as many puffs, each bigger and longer-lived (the particle pool is shared).
-    for (let n = dt * (30 + 30 * heat); n > 0; n--) {
+    // A wisp at first, pouring off them as they heat up (render/tireSmoke.ts), thrown out behind; a
+    // busy smoke pool takes fewer.
+    const smoke = fx.puffs, rate = (6 + 24 * heat ** 1.2) * Math.max(0.2, 1 - smoke.load);
+    for (let n = dt * rate; n > 0; n--) {
       if (n < 1 && Math.random() > n) break;
-      fx.tyreSmoke(now[0], now[1], 1, heat); fx.tyreSmoke(now[2], now[3], 1, heat);
+      smoke.puff(now[0], now[1], heat, -c, -s); smoke.puff(now[2], now[3], heat, -c, -s);
     }
   }
+
+  /** The loudest car on its rims this frame (k 0..1 by speed) and where, for the grinding sound. */
+  rim = { k: 0, x: 0, y: 0 };
+  /** A car on its rims rolling at `k` (0..1) of a fast clip. */
+  grind(x: number, y: number, k: number): void { if (k > this.rim.k) this.rim = { k, x, y }; }
 }

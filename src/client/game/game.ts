@@ -1078,6 +1078,8 @@ export class Game {
     this.shotLag.due(this.store.renderTime, (e) => drawShot(e, this.fx, (pid) => this.muzzle(pid, me)));
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
+    const rim = this.view.skids.rim;
+    this.sound.rims(rim.k, rim.x, rim.y);
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
