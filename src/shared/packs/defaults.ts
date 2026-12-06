@@ -48,8 +48,9 @@ export const DEFAULT_RULES = {
   hospitalFee: 300,
   /** Down, not out (server systems/revive.ts): a player killed (not drowned) lies down `window`
    *  seconds before WASTED, untouchable; another player within `reach` m holding the action key
-   *  `hold` seconds gets them up with `hp` of their health (a medic at the scene too, for the fee). */
-  revive: { window: 30, hold: 4, hp: 0.5, reach: 1.8 },
+   *  `hold` seconds gets them up with `hp` of their health (a medic at the scene too, for the fee,
+   *  `medic` seconds at them: ai/tasks.ts). */
+  revive: { window: 30, hold: 4, hp: 0.5, reach: 1.8, medic: 3 },
   bustedFine: 0.2,          // fraction of cash paid when arrested
   loseWeaponsOnDeath: true,  // a dead player leaves the guns they picked up (what they bought, they keep)
   heatDecayPerSec: 2.2,      // when no lawful unit can see you
