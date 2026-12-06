@@ -58,6 +58,11 @@ export const DEFAULT_RULES = {
    *  they lie. */
   medics: { gurney: 0.3, ward: [4, 12] as [number, number] },
   bustedFine: 0.2,          // fraction of cash paid when arrested
+  /** Bail on a Jail Time sentence (shared/hardcore.ts bailFor, server systems/bail.ts): `base`, plus
+   *  `perDay` a day of the sentence, plus each charge's (CrimeSpec.bail, else its heat times
+   *  `perHeat`). Paid in full, it comes back to whoever paid it when the sentence would have ended;
+   *  a bondsman takes `bond` of it instead, kept. Null: no bail here. */
+  bail: { base: 250, perDay: 250, perHeat: 50, bond: 0.1 } as { base: number; perDay: number; perHeat: number; bond: number } | null,
   loseWeaponsOnDeath: true,  // a dead player leaves the guns they picked up (what they bought, they keep)
   heatDecayPerSec: 2.2,      // when no lawful unit can see you
   heatSightRange: 70,

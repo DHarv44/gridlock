@@ -64,6 +64,7 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 export const CHECKS = [
   { script: 'render-streaming', engine: false, covers: ['src/client/render/**', 'src/client/game/{game,input,mirrorSettings}.ts', 'src/client/hud/performancePanel.ts', 'vite.config.ts'] },
   { script: 'inventory', covers: [...SERVER_TOP, 'src/server/game/items/**', 'src/server/game/sellowDeals.ts'] },
+  { script: 'bail', covers: ['src/server/game/systems/{bail,jail}.ts', 'src/server/fate.ts', 'src/shared/{hardcore,verbs,roomSettings}.ts'] },
   { script: 'jail-restart', covers: ['src/server/fate.ts', 'src/server/characters.ts', 'src/server/game/systems/{jail,players}.ts', 'src/shared/hardcore.ts', 'src/server/game/items/gearSave.ts'] },
   { script: 'market', covers: ['src/server/game/systems/market.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/{market,stalls,squareLayout}.ts'] },
   { script: 'invites', engine: false },
@@ -115,6 +116,8 @@ export const CHECKS = [
   { script: 'npc-bus', covers: ['src/server/game/systems/{buses,trains}.ts', 'src/server/game/transit.ts', 'src/shared/world/busRoute.ts'] },
   { script: 'stolen-vehicles', covers: [...POLICE, 'src/server/game/vehicleRegistry.ts', 'src/server/game/systems/insurance.ts', 'src/server/resume.ts'] },
   { script: 'vehicle-streaming', covers: ['src/server/game/systems/population.ts'] },
+  { script: 'seen-in-cars', covers: ['src/server/game/systems/{occupants,snapshot}.ts', 'src/client/net/entities.ts'] },
+  { script: 'seen-in-cars', via: 'redrock', covers: ['src/server/game/systems/{occupants,snapshot}.ts', 'src/client/net/entities.ts'] },
   { script: 'garage-parking', covers: [...PARKING, 'src/server/game/systems/{valet,economy}.ts', 'src/server/game/rentals.ts'] },
   { script: 'family-names', covers: ['src/server/game/familyNames.ts', 'src/shared/packs/characters.ts'] },
   { script: 'family-names', via: 'redrock', covers: ['src/server/game/familyNames.ts', 'src/shared/packs/characters.ts'] },

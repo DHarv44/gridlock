@@ -13,12 +13,58 @@ when it's small or already started.
 
 ## Queues (the source of truth for who does what next)
 
-Each agent's next items, top first. Read it with `git fetch -q && git show origin/staging:docs/SPRINT.md`
-before you report idle, and work the top item that isn't done. If a message and this list
-disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
+**One feature at a time (the user, 2026-12-05):** "have our workers on one feature at a time, they
+should not switch tasks in the middle of it. If I ask you to do something but we don't have a worker
+available, put it in a queue. If I say add something to the backlog, it can wait, just add it to the
+backlog." So nobody parks or reorders a feature in flight. New asks wait in the queue below; when a
+builder sends READY, the coordinator hands them the next item and updates this list. "Backlog" means
+docs/PLAN.md only.
 
-- **Sprint 3 is closed (2026-12-05); everything is on main.** Workers A, B, C and D, the artist and the
-  integrator stand by until the user and the coordinator plan sprint 4. Tester, QA and performance stand by.
+Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
+update, the user's call 2026-12-05) → main only when the user says (the coordinator pushes).
+
+### Now (one each)
+
+| Builder | Current feature |
+|---|---|
+| Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
+| Worker B | fixes/monthly-weather (weather odds by month, longer tapering blizzards) |
+| Worker C | feature/lean-out (passengers lean out, driver's arm out, one-handed while driving, reticle follows the camera; PROTOCOL 66). roadmap-details READY d8052437 |
+| Worker D | feature/check-out-early (end a jailed character: fade and card) |
+| Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
+| Artist | feature/snow-plow-art (plow, sweeper, utilities depot) |
+| Artist 2 | the snowmobile model |
+| Perf | feature/topdown-switch-perf (no stutter while the world fills in when switching to and from the top view) |
+| Integrator | merges; roadmap content once feature/roadmap-details lands |
+
+### Queue (handed out as builders finish; the suggested owner has the context)
+
+1. fixes/trees-all-seasons (TOP: it's live on main): the user, after #407: "winter trees are better but the artist didn't account for other seasons. fix it". Check every season, not just winter: spring buds, full summer leaves, fall color and leaf drop, with the twig cards and bare wood only where they belong (art/trees.py, render/treeModels.ts, twigCards.ts, seasonLook.ts). The Artist takes it after snow-plow-art; if another builder frees first, they take it
+3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
+4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
+5. feature/snow-plows: utilities depot, 8 plows, main roads first (Worker B)
+7. feature/garage-base, then -tires, -performance, -looks-armor (Worker E)
+8. December lights, then the deep-snow look (Artist)
+9. Garage parts, east-country models, rink pieces (Artist 2)
+10. feature/prison, after east-country (Worker D)
+11. feature/snowmobiles (Worker C)
+12. feature/jail-timeskip, then feature/jailbreak (design to the user first) (Worker D)
+13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
+14. feature/ice-rink (Worker C)
+15. Redrock's doctor too slow (Worker D)
+16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
+17. Snowmen in yards in the snowy months, like the December lights (Artist)
+18. feature/snowballs: players make and throw snowballs (whoever frees first)
+19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models from Artist 2)
+20. feature/santa: in December, Nicky Claus (Santa; Swiftbox's lawyers took the name) and his reindeer fly over the city now and then, dropping gifts players can pick up. Each flight is a chase that escalates: one police helicopter, then more police, then Swiftbox's Halyard, then everything. Players can protect him by shooting the chasers, and he can be shot down: the sleigh crashes, the gifts spill, and he's back next December (whoever frees first; models from an artist). Lore, the chase steps and lines: docs/SANTA.md
+21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
+22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
+23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 2)
+24. Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
+25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus; the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md)
+26. Truck-bed riders: when a pickup's cab seats are full, more players who hop in ride in the bed, sitting down (seats from fixes/seen-in-cars #406; can they shoot from the bed? use the lean-out rules for passengers) (Worker C after lean-out, or whoever frees first)
+27. fixes/radio-off-reload (small bug, take it next if free): the user: "reload and radio are the same button" and "keep r as reload". The Custom keyboard layout (src/client/game/controls.ts:60) puts Next radio station on R, the same as Reload, which now matters because drivers fire one-handed. Move the radio off R (Default already has it on Q and the period key); saved custom bindings that still have radio on R lose it. Also on the controller, DEFAULT_PAD has reload and radio both on button 1 (layouts.ts:39-40): fix that too
+28. Snow a bit more slippery: the user: "make roads in snow a bit more slippery". Lower grip on snowy streets a notch, keeping slush lanes grippier than fresh snow and vehicle traction differences (shared/sim/snow.ts, VehicleSpec.traction in universes/*/vehicles.ts) (whoever frees first; small)
 
 ## Sprint 3 (started 2026-12-04)
 
