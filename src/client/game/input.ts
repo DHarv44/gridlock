@@ -51,8 +51,12 @@ export class Input {
   digitWish: ((d: number) => number) | null = null;
   private on = true;
   /** Off while a menu, a game or a chat is over the view. In first person it lets the mouse go for
-   *  it, and takes it back after, so the mouse turns your head again without a click. */
-  get enabled(): boolean { return this.on; }
+   *  it, and takes it back after, so the mouse turns your head again without a click. Also off
+   *  while `paused` says so, whatever else turned it on. */
+  get enabled(): boolean { return this.on && !this.paused(); }
+  /** Set by the game: something over the view stops the game's controls for as long as it's up
+   *  (the city map), however other panes open and close under it. */
+  paused: () => boolean = () => false;
   set enabled(v: boolean) {
     if (v === this.on) return;
     this.on = v;
@@ -60,8 +64,8 @@ export class Input {
     // Refused without a click when it was Esc that let it go: then a click takes it, as before.
     else if (v && this.fp && !this.wantsCursor()) this.takeMouse();
   }
-  /** Set by the game: the phone is open on foot. The mouse is let go and shows, in every view, so
-   *  the phone can be clicked; clicks on the game do nothing and the mouse doesn't turn you. */
+  /** Set by the game: the phone is open on foot, or the city map. The mouse is let go and shows, in
+   *  every view, so it can be clicked; clicks on the game do nothing and the mouse doesn't turn you. */
   wantsCursor: () => boolean = () => false;
   /** Set by the game: the zoom the wheel puts in this view (game/cameraZoom.ts): the chase view's
    *  distance, the top view's height; none in first person. */
