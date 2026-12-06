@@ -11,8 +11,8 @@ import { isPacked, snowDepthIn } from './snow';
 
 /** Inches of snow under it before it's fully on its element; a dusting under half an inch is bare. */
 const BARE_IN = 0.5, FULL_IN = 3;
-/** A plow's packed layer rides like this much more snow. */
-const PACKED_IN = 2;
+/** A plow's packed layer rides like this much more snow (a plowed street is a groomed trail). */
+const PACKED_IN = 2.5;
 
 /** How bogged down it is on this surface: 0 on snow, 1 on bare ground (a dry day: code 0). */
 export function sledBog(code: number): number {

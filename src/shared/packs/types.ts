@@ -618,7 +618,11 @@ export interface ZoneSpec {
   traffic: WeightedId[];
   parked: WeightedId[];
   parkedDensity: number;        // parked cars per 100 m of curb
-  roadDrop: number;             // chance a minor road segment is removed
+  /** Snowmobiles (`model`, a vehicle on skis) kept here for winter (server systems/sledYards.ts):
+   *  out beside the house at this share of its homes, and in the farmyard at this share of its
+   *  farms, while snow lies; put away the rest of the year. */
+  sleds?: { model: string; homes?: number; farms?: number };
+  roadDrop: number;            // chance a minor road segment is removed
   fenced?: boolean;
   windows: number;              // 0 no windows .. 1 glass towers
   /** Its buildings are warehouses (big sheds) rather than blocks and towers. */

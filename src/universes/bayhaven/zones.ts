@@ -74,7 +74,9 @@ export const ZONES: ZoneSpec[] = [
     wall: ['#e8e2d0', '#d6c8a8', '#b8c4c8', '#c8a888', '#e0d4b8', '#a8b898', '#d0b0a0'], roof: ['#5a3a30', '#3f4a55', '#4a4a4a', '#6b4a3a', '#2f3a40'],
     trees: 3.2, parkingChance: 0, plazaChance: 0, pedDensity: 1.6,
     peds: [{ id: 'civilian', weight: 8 }, { id: 'elder', weight: 3 }],
-    trafficDensity: 0.4, traffic: civTraffic, parked: civParked, parkedDensity: 0.7, roadDrop: 0.22, windows: 0.3, homePrice: 420, ambience: AMB.suburbs, beach: true,
+    trafficDensity: 0.4, traffic: [...civTraffic, { id: 'snowmobile', weight: 0.3 }], parked: civParked, parkedDensity: 0.7, roadDrop: 0.22, windows: 0.3, homePrice: 420, ambience: AMB.suburbs, beach: true,
+    // The edge of town: the odd snowmobile out by a house for the winter (and out riding: in snow only).
+    sleds: { model: 'snowmobile', homes: 0.04 },
   },
   {
     id: 'projects', name: 'Projects', mapColor: '#5a4a4a', ground: '#7d7a68', sidewalk: '#9e9b92',

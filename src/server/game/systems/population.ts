@@ -6,7 +6,8 @@ import { Rng } from '../../../shared/rng';
 import { approachingBusStops, planBusTrip } from './buses';
 import { parkingFits } from '../ai/parking';
 import { dist2 } from '../../../shared/math';
-import { flies } from '../../../shared/sim/kinds';
+import { flies, onSkis } from '../../../shared/sim/kinds';
+import { sledRider } from './sledYards';
 import { type PedArchetype, PEDS, PROFESSIONS, ROLE_CREWS, RULES, SERVICES, VEHICLES, ZONES, pedIndex, pedWith, vehicleIndex } from '../../../shared/packs';
 import { WORLD } from '../../../shared/world/worldSpec';
 import type { PostPose } from '../../../shared/packs/types';
@@ -358,6 +359,8 @@ export class Population {
           w.services.units.some(u => u.model === sp.id))) continue;
       const gangRide = gang && sp.roles.includes('gang');
       const driver = this.driverFor(type, zone, gang);
+      // A snowmobile: a resident out riding while there's snow (systems/sledYards.ts).
+      if (onSkis(sp)) { if (!ahead) sledRider(w, this.residents, type, s, driver); continue; }
       // (A crew's vehicle, a courier's truck, is the firm's: no resident takes it home.)
       const civil = !roleCrew(type) && PEDS[driver].behaviour === 'civilian';
       // A resident in their own car: what their household runs to (or their trade's), if they have one.

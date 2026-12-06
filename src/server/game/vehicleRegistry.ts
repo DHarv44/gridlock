@@ -42,6 +42,10 @@ export interface Registration {
   /** A player's car: which of their cars it is (the id their saved mods know it by, CarModsOf.id),
    *  the same in every room and save (systems/carMods.ts applyMods). */
   car?: string;
+  /** A snowmobile kept for winter (systems/sledYards.ts), its owner the yard it's kept in
+   *  (`farm:<lot>`, `home:<lot>`): put away out of season. `ride`: one a resident took out riding
+   *  (owner `ride:<household>`), gone with the snow. Neither counts as a household's car. */
+  yard?: 'yard' | 'ride';
 }
 export const newVin = () => uuid();
 export function keeper(p: Ped): string | undefined {
@@ -86,6 +90,8 @@ export class VehicleRegistry {
     }
   }
   liveVehicle(vin: string) { return this.live.get(vin); }
+  /** A new record that isn't out in the world yet (systems/sledYards.ts). */
+  keep(r: Registration): void { this.index(r); }
   parkingIndex(x: number, y: number): number | undefined {
     return this.parkingIndices.get(x + ',' + y);
   }
