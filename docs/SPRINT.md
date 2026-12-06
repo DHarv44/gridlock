@@ -58,9 +58,10 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 
 ### Branches
 
-staging and testing = 5597f549 (#422, CI green). main = 1347a1ac (trees). The user's call for main
-("Wait for the fixes"): push all of testing to main once fixes/stored-animals-after-reset AND Worker E's
-per-car garage parts have merged and CI is green. The coordinator pushes it.
+main = 1347a1ac (trees). The user, 2026-12-06: "commit to main more frequently now". Main now
+follows testing after every green CI, and the coordinator pushes it when the integrator sends "GREEN
+<sha>". The one hold: the wide map (#414) can't reach main until fixes/stored-animals-after-reset
+merges, or players' stored animals are lost. The wait for E's garage fix is dropped.
 
 Since main: #414 wide map (SAVE_VERSION 16 city restart), #415 tuning garage, #416 burnouts, #417 view
 switch, #418 radio-off-reload, #419 hedge sounds, #420 winter tires, #421 hang out of the window, #422
