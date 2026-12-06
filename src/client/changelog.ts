@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'A bigger Bayhaven', items: [
+    'The island now runs on east of the city, half as far again: new suburbs, Eastfield, Millbrook, Prospect Hill, Orchard Bend and Kestrel Ridge, and Wolf Creek park out past them. The country beyond is on its way.',
+    'The districts, the river, the L, the harbor and the airport are where they were, but the streets and buildings have all been laid out afresh, so the map is worth a new look.',
+    'Every game starts its city over with this update. Whatever you owned is refunded into your bank, and the things you kept there wait in a safe deposit box at any bank.',
+  ] },
   { id: 402, date: '2026-12-05', title: 'Tire tracks in the snow', items: [
     'Once snow is lying, every car, truck and bike leaves tire tracks in it, yours and the traffic\'s: a darker, pressed-down rut along each wheel\'s own path. Two lines going straight, four through a turn.',
     'Busy streets wear down to gray-brown slush along the wheel paths, while the curbs, the lots and the quiet streets nobody drives on stay white.',

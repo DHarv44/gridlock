@@ -3,7 +3,7 @@
 // on it (server systems/trains.ts). Deterministic.
 import { DISTRICTS } from '../packs';
 import type { RailSpec } from '../packs/types';
-import { MAP_SIZE, type RoadNode, type Segment } from './cityTypes';
+import { MAP_H, MAP_W, type RoadNode, type Segment } from './cityTypes';
 import type { RoadLayout } from './roadgen';
 import { WAY0, type Way } from './wayTypes';
 import { WORLD } from './worldSpec';
@@ -65,7 +65,7 @@ export function buildRailway(L: RoadLayout, g: { nodes: RoadNode[]; segs: Segmen
   let line = lines.findIndex((l) => l.rail), bd = Infinity;
   if (line < 0) lines.forEach((l, i) => {
     if (l.rail || l.alley || i < 2 || i > n - 2 || (spec.axis === 'h' && rr >= 0 && (i === rr || i === rr + 1))) return;
-    const d = Math.abs(l.pos / MAP_SIZE - spec.at) - (l.arterial ? 0.02 : 0);
+    const d = Math.abs(l.pos / MAP_H - spec.at) - (l.arterial ? 0.02 : 0);
     if (d < bd) { bd = d; line = i; }
   });
   const own = !!lines[line]?.rail;
@@ -80,7 +80,7 @@ export function buildRailway(L: RoadLayout, g: { nodes: RoadNode[]; segs: Segmen
   const off = spec.offset ?? 0;
   const tracks = spec.trains > 1 ? [off - TRACK_GAP / 2, off + TRACK_GAP / 2] : [off];
   const width = lines[line].width;
-  const r: Railway = { spec, axis: spec.axis, line, pos, strip, z: elevated ? RAIL_H : 0, a0: along(ln[1]), a1: along(ln[ln.length - 2]), tracks, stations: [], crossings: [], width, profile: [[0, elevated ? RAIL_H : 0], [MAP_SIZE, elevated ? RAIL_H : 0]], ...(own ? { own } : {}) };
+  const r: Railway = { spec, axis: spec.axis, line, pos, strip, z: elevated ? RAIL_H : 0, a0: along(ln[1]), a1: along(ln[ln.length - 2]), tracks, stations: [], crossings: [], width, profile: [[0, elevated ? RAIL_H : 0], [spec.axis === 'h' ? MAP_W : MAP_H, elevated ? RAIL_H : 0]], ...(own ? { own } : {}) };
   // Stations mid-block, every few blocks and in the end blocks, where the platform fits.
   const need = (spec.cars * CAR_PITCH) / 2 + 3;
   const ks: number[] = [];

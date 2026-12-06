@@ -112,6 +112,9 @@ export const BAYHAVEN: Universe = {
   // The island's map is the default (worldSpec.ts), plus the L: an elevated railway north-south
   // through town, two trains of three cars.
   world: {
+    // The island runs on east of the city, half as far again, into the country (zones.ts DISTRICTS:
+    // seeds past x = 1).
+    width: 3072,
     // People drawn life size, true to the cars, doors and furniture round them.
     pedScale: 1,
     householdParking: true,
