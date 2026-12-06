@@ -5,10 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 455, date: '2026-12-06', title: 'Real car interiors', items: [
+  { id: 456, date: '2026-12-06', title: 'Real car interiors', items: [
     'Everyday cars have new interiors: seats with headrests and belts, door panels with armrests and speakers, a center console with a shifter, a handbrake and cupholders, pedals and sun visors.',
     'Each kind of dash looks different: small radios in cheap cars, a wide screen in family cars, round vents and a starter button in sports cars, a floating tablet in the supercar, a chrome push-button radio in the muscle cars and lowriders.',
     'Cars with people in them no longer look empty from outside: you see their seats through the windows.',
+  ] },
+  { id: 455, date: '2026-12-06', title: 'Holiday FM', items: [
+    'A new station is on the air: 89.3 Holiday FM, playing holiday songs. It comes last when you flip through the stations in a car.',
+    'Its first song is "We\'re Not Leaving" by the Bayhaven Children\'s Home Choir. You can find it on Snotify and on jukeboxes too.',
   ] },
   { id: 454, date: '2026-12-06', title: 'First person at the wheel', items: [
     'Driving in first person now works like first person on foot: none of your own head or body gets in the way, and your field of view setting applies in vehicles too.',
