@@ -66,6 +66,7 @@ class Moves {
 /** The way a move goes: from where it starts to where it ends, or a jump's way (null: on the spot). */
 function headingOf(m: Move): number | null {
   const dx = m.x1 - m.x0, dy = m.y1 - m.y0;
+  if (m.k === MOVE.dodge) return null; // a dodge keeps facing the fight
   if (m.k !== MOVE.jump && dx * dx + dy * dy > 0.04) return Math.atan2(dy, dx);
   if (m.vx * m.vx + m.vy * m.vy > 0.25) return Math.atan2(m.vy, m.vx);
   return null;
@@ -78,6 +79,7 @@ export function eyeDip(n: MoveNow): { drop: number; pitch: number } {
   const bump = (a: number, b: number) => (u <= a || u >= b ? 0 : Math.sin(Math.PI * (u - a) / (b - a)));
   if (k === MOVE.jump || k === MOVE.drop) return { drop: 0.12 * bump(-0.1, 0.15) + 0.32 * bump(0.85, 1 + LAND / n.m.dur), pitch: 0.12 * bump(0.85, 1 + LAND / n.m.dur) };
   if (k === MOVE.climb) return { drop: 0.25 * bump(0.5, 0.95), pitch: 0.35 * bump(0.35, 0.9) };
+  if (k === MOVE.dodge) return { drop: 0.14 * bump(0, 1), pitch: 0 };
   return { drop: 0.15 * bump(0.6, 1 + LAND / n.m.dur), pitch: 0.2 * bump(0.1, 0.7) };
 }
 

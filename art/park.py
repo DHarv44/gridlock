@@ -22,6 +22,7 @@ import materials as M
 import ranch_buildings
 import ranch_pieces
 import rink_pieces
+import sleigh_wreck
 import square_pieces
 import zoo_pieces
 import zoo_buildings
@@ -147,3 +148,7 @@ MODELS = {"bench": bench, "park_lamp": park_lamp, "park_bin": park_bin, "fountai
 
 def build(mid, col):
     return MODELS[mid](col)
+
+
+# Nicky Claus's crash site (sleigh_wreck.py).
+MODELS.update(sleigh_wreck.MODELS)

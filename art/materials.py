@@ -93,6 +93,8 @@ PALETTE = {
     "fh_white":     ((0.93, 0.92, 0.89), 0.10, 0.35, "fixed"),
     "fh_green":     ((0.08, 0.30, 0.13), 0.00, 0.80, "fixed"),
     "fh_gold":      ((0.90, 0.70, 0.22), 0.80, 0.30, "fixed"),
+    # Nicky's crash site (sleigh_wreck.py): the snow it plowed up.
+    "wk_snow":      ((0.90, 0.92, 0.95), 0.00, 0.90, "fixed"),
     # casino and card-room furniture (furniture.py): the client prints each game's layout on
     # `felt`, shows the reels on `screen` and lights `sign`
     "felt":         ((0.10, 0.40, 0.23), 0.00, 0.95, "felt"),

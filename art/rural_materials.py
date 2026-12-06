@@ -50,6 +50,23 @@ RURAL = {
     "ru_fm_porch":   ((0.50, 0.52, 0.52), 0.00, 0.85, "fixed"),
     "ru_fm_green":   ((0.22, 0.44, 0.20), 0.20, 0.50, "fixed"),
     "ru_fm_yellow":  ((0.90, 0.74, 0.16), 0.20, 0.50, "fixed"),
+    # farm fences (farm_fence.py): gray weathered posts, dark wire that still shows against the
+    # fields, green-painted T-posts
+    "ru_fn_post":    ((0.47, 0.42, 0.35), 0.00, 0.95, "fixed"),
+    "ru_fn_wire":    ((0.30, 0.30, 0.29), 0.60, 0.50, "fixed"),
+    "ru_fn_tpost":   ((0.24, 0.38, 0.24), 0.40, 0.60, "fixed"),
+    # corn (corn.py): fixed, not `leaf` (the trees' seasons would turn it and drop it); the view
+    # swaps whole tiles with the time of year instead
+    "ru_cn_leaf":    ((0.25, 0.45, 0.18), 0.00, 0.80, "fixed"),
+    "ru_cn_top":     ((0.42, 0.56, 0.22), 0.00, 0.80, "fixed"),
+    "ru_cn_husk":    ((0.68, 0.58, 0.36), 0.00, 0.90, "fixed"),
+    "ru_cn_tassel":  ((0.85, 0.70, 0.32), 0.00, 0.85, "fixed"),
+    "ru_cn_stubble": ((0.72, 0.62, 0.42), 0.00, 0.95, "fixed"),
+    "ru_cn_trash":   ((0.58, 0.50, 0.36), 0.00, 1.00, "fixed"),
+    # the scarecrow (corn.py): burlap and straw, a faded red shirt, dark overalls, pole and crow
+    "ru_sc_straw":   ((0.78, 0.66, 0.42), 0.00, 1.00, "fixed"),
+    "ru_sc_shirt":   ((0.58, 0.22, 0.18), 0.00, 0.90, "fixed"),
+    "ru_sc_dark":    ((0.16, 0.17, 0.19), 0.00, 0.90, "fixed"),
     "ru_glass":      ((0.10, 0.13, 0.16), 0.10, 0.05, "glass"),
     "ru_lamp":       ((1.00, 0.86, 0.62), 0.00, 0.50, "lamp"),
 }

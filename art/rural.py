@@ -5,13 +5,17 @@ END of the table below, so ids already placed keep their order.
   farm_barn.py  the farm barn, its loft and roof (walk-in pieces)
   farm_yard.py  silo, grain bin, machine shed
   farmhouse.py  the farmhouse
+  farm_fence.py barbed-wire field fence, its corner brace, a tube gate
+  corn.py       corn tiles for the seasons, the scarecrow
 Each model stands on the origin, Z up, its front toward +X (the road or lane it faces)."""
+import corn
 import farm_barn
+import farm_fence
 import farm_yard
 import farmhouse
 import trailers
 
-MODELS = {**trailers.MODELS, **farm_barn.MODELS, **farm_yard.MODELS, **farmhouse.MODELS}
+MODELS = {**trailers.MODELS, **farm_barn.MODELS, **farm_yard.MODELS, **farmhouse.MODELS, **farm_fence.MODELS, **corn.MODELS}
 
 
 def build(mid, col):

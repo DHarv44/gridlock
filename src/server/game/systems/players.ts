@@ -20,6 +20,7 @@ import { onAttacked } from '../ai/reactions';
 import { holdsKey } from '../items/gear';
 import { reload, tickWeapon, tryFire } from '../combat/fire';
 import { swingFacing, swingPace } from '../combat/melee';
+import { holdsMelee } from '../combat/meleeGuard';
 import { canTakeUp } from '../combat/driverGun';
 import type { Ped, Player, Vehicle } from '../entities';
 import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from '../factory';
@@ -163,7 +164,8 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     p.throwAt = Math.max(0, throttle);
     // Jump: a jump, or a climb, vault or hood slide where there's something to go over
     // (systems/parkour.ts); cars pass under you while you're off the ground.
-    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt)) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady) * swingPace(p, w.time));
+    // Jump guarding with a melee weapon (Aim held) is a dodge (combat/meleeGuard.ts).
+    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt, (btn & BTN.aim) !== 0 && holdsMelee(p))) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady) * swingPace(p, w.time));
     // Swinging, you face where the blow's going (combat/melee.ts).
     p.body.angle = swingFacing(p, aim, w.time);
   }
@@ -238,7 +240,8 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
   if (!v) { stationEnter(w, pl, p); return; }
   const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
   if (driver?.player) {
-    const seat = freeSeat(v, 1);
+    // The cab full, into the back of a pickup (shared/sim/truckBed.ts).
+    const cab = freeSeat(v, 1), seat = cab > 0 ? cab : freeSeat(v, 1, true);
     if (seat > 0) seatPed(w, p, v, seat);
     return;
   }

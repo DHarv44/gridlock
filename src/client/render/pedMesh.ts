@@ -16,7 +16,7 @@ import { carrying, dancing, holdBox, lapDancing, lying, peeing, poleDancing, sit
 import { reviving, RISE_S, rising } from './revivePose';
 import { SHADOW_ONLY } from './shadowLayer';
 import { weaponModel } from './weaponMesh';
-import { blowBody, blowPose, punchPose } from './meleePose';
+import { blowBody, blowPose, fistGuard, punchPose } from './meleePose';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
 
 /** How large people are drawn against life (WorldSpec.pedScale; larger than life so they read from
@@ -440,6 +440,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
     holdWeapon(v, dt, blow ?? weaponPose(v.hold, up, s, u, TARGET, sight), up || u !== null);
     if (blow) blowBody(v, u!, S);
   } else if (u !== null) { punchPose(v, u, heavy, side, S); blowBody(v, u, S, side); }
+  else if (!v.hold && sight) fistGuard(v, S);
   if (v.stompT && v.stompT > 0) { v.stompT = Math.max(0, v.stompT - dt); stomping(v, 1 - v.stompT / STOMP_TIME); }
   if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / (v.flinchDur ?? FLINCH_TIME)); }
 }

@@ -48,7 +48,14 @@ export function swingTimes(s: MeleeSwing, heavy: boolean): SwingTimes {
 
 /** How a blow rocks who it lands on: 0 a flinch, 1 a stagger, 2 knocked down. A heavy swing with
  *  some weight floors them, as does a combo's finisher; a heavy punch or anything weighty staggers. */
-export const REACT = { flinch: 0, stagger: 1, down: 2 } as const;
+export const REACT = { flinch: 0, stagger: 1, down: 2, blocked: 3 } as const;
+
+/** A guard (Aim held with a melee weapon: server combat/meleeGuard.ts). It turns a light blow
+ *  coming from within `arc` (rad) of where you face aside: a `chip` of the damage, and the attacker
+ *  is thrown back `recoil` s. A heavy blow breaks it: a stagger, `breakDamage` of the damage, and no
+ *  guard for `broken` s. Guarding, you move at `pace`. A player's swing turns onto whoever's nearest
+ *  ahead, within `lockArc` (rad) of the aim and `lockExtra` (m) past the weapon's reach. */
+export const GUARD = { arc: 1.2, chip: 0.15, recoil: 0.35, broken: 0.9, breakDamage: 0.6, pace: 0.6, lockArc: 0.7, lockExtra: 0.8 } as const;
 export function reactionOf(s: MeleeSwing, heavy: boolean, finisher: boolean): number {
   if (finisher || (heavy && s.heft >= 0.3)) return REACT.down;
   if (heavy || s.heft >= 0.5) return REACT.stagger;
