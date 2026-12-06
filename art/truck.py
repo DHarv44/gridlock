@@ -31,7 +31,9 @@ def cab(vid, st, dims, col):
     cstyle["wheel"] = dict(st["wheel"], x=[(front - off) / clen])
     cstyle.setdefault("bumpers", {"ends": [1], "h": 0.22})
     cstyle["tail"] = None
-    return _shift(car.Car(vid + "_cab", cstyle, {"length": clen, "width": W, "height": ch}, col).build(), off), off - clen / 2
+    # The cab's dims carry the truck's dash kind (VehicleSpec.dash) into its cabin (cabin.py).
+    cdims = {"length": clen, "width": W, "height": ch, "dash": dims.get("dash")}
+    return _shift(car.Car(vid + "_cab", cstyle, cdims, col).build(), off), off - clen / 2
 
 
 def chassis(st, dims, col, x_front):

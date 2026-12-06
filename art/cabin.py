@@ -165,7 +165,11 @@ def build(car, eye):
     add(cabin_console.console(f, kind) if c.get("console") else cabin_console.column_shift(f))
     add(cabin_console.pedals(f, kind))
     for p in c["props"]:
-        detail.extend(cabin_props.PROPS[p](f))
+        got = cabin_props.PROPS[p](f)
+        if isinstance(got, tuple):  # (coarse, detail): some of it shows from outside (a bus's rows)
+            add(got)
+        else:
+            detail.extend(got)
     return _tag(coarse, "cabin") + _tag(detail) + _wheel(f)
 
 

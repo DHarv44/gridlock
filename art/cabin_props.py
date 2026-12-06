@@ -6,12 +6,15 @@
   meter      a fare meter on the dash
   mdt        a laptop on a pole mount by the console (police, federal)
   farebox    the fare box on its post at the door (bus)
-  rows       pairs of seats either side of an aisle, down the length (bus)
+  rows       pairs of seats either side of an aisle, down the length (bus): seen from outside too
+  bay, grab, poles, shield: the working cabins' (cabin_props_work.py)
+A prop returns its objects (the detail, seen from the seat), or (coarse, detail).
   bulkhead   a wall behind the seats with a grille at head height (vans, trucks: the load space)
   switches   a panel of toggles and a radio set in the dash (military)
   chrome     a chrome strip along the dash's lip (classic)
   wood       a wood strip along the dash's face (luxury)
 """
+import cabin_props_work
 import cabin_seats
 import kit
 import materials as M
@@ -96,7 +99,7 @@ def rows(f):
     col, s = car.col, f.c["seats"]
     pitch, w = 0.82, 0.42
     ct, h = f.floor + 0.45, 0.62
-    out = []
+    coarse, detail = [], []
     end = f.rear * car.L + 0.45
     for side in (1, -1):
         x = f.back - (0.9 if side > 0 else 1.9)
@@ -107,9 +110,12 @@ def rows(f):
                 continue
             for k in (0, 1):
                 y = side * (f.inner - 0.04 - w / 2 - k * w)
-                out += sum(cabin_seats.chair(col, s.get("rows", "cabin_cloth"), x, y, w - 0.02, 0.46, ct, h, 0.2, f.floor, headrest=False), [])
+                c, d = cabin_seats.chair(col, s.get("rows", "cabin_cloth"), x, y, w - 0.02, 0.46, ct, h, 0.2, f.floor, headrest=False, plain=True)
+                coarse += c
+                detail += d
             x -= pitch
-    return out
+    # The seats show through the windows from outside, with the riders in them.
+    return coarse, detail
 
 
 def bulkhead(f):
@@ -160,3 +166,4 @@ def wood(f):
 
 PROPS = {"partition": partition, "cage": cage, "meter": meter, "mdt": mdt, "farebox": farebox, "rows": rows,
          "bulkhead": bulkhead, "switches": switches, "chrome": chrome, "wood": wood}
+PROPS.update(cabin_props_work.PROPS)

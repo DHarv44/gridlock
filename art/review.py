@@ -35,6 +35,8 @@ COCKPIT = {
     "cockpit_back": (-109, -8),   # over the right shoulder, as far as the game lets you turn
     "cockpit_low": (0, -30),      # down at the wheel and the cluster
     "cockpit_aisle": (-109, -34),  # down the cabin behind you (a bus's rows)
+    "cockpit_rear": (180, -12),    # straight back (a van's load bay, a bus's aisle)
+    "cockpit_up": (0, 28),         # up at the windshield's head (a truck's overhead console)
 }
 
 

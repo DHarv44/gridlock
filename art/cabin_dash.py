@@ -9,6 +9,8 @@ glovebox, and each kind's own touches.
   hyper     a slim dash, a tablet screen standing on it, slot vents
   luxury    a wide screen and an analog clock over it, chrome-framed vents (its wood strip is a prop)
   classic   a radio with push buttons and chrome knobs, slot vents (its chrome strip is a prop)
+  utility, fleet, trucker, transit: the working dashes of pickups, vans, trucks and the bus
+            (cabin_dash_work.py)
 Kinds not listed are built as `standard`.
 
 Blender frame: x forward, y to the left (the driver's side), z up. The dash's face is toward the
@@ -16,10 +18,12 @@ seats (-x); `f.lip_x` is its rearmost edge, under the crest.
 """
 import math
 
+import cabin_dash_work as W
 import kit
 import materials as M
 
-VENTS = {"economy": "round", "standard": "slat", "sport": "round", "hyper": "slot", "luxury": "slat", "classic": "slot"}
+VENTS = {"economy": "round", "standard": "slat", "sport": "round", "hyper": "slot", "luxury": "slat", "classic": "slot",
+         "utility": "square", "fleet": "round", "trucker": "round", "transit": "slot"}
 
 
 def body(f):
@@ -37,7 +41,8 @@ def body(f):
 
 def detail(f, kind):
     kind = kind if kind in VENTS else "standard"
-    return _vents(f, kind) + _stack(f, kind) + _glovebox(f, kind)
+    out = _vents(f, kind) + _stack(f, kind) + _glovebox(f, kind)
+    return out + W.extras(f, kind) if kind in W.KINDS else out
 
 
 def _face_x(f, z):
@@ -73,13 +78,13 @@ def _vents(f, kind):
             out.append(kit.lathe("vent_back", [(0.0, r), (0.002, r)], col, M.get("head_unit"), n=14, axis='X', at=(x - 0.002, y, zc), smooth=False))
             out.append(kit.box("vent_slat", x - 0.007, x - 0.002, y - r * 0.9, y + r * 0.9, zc - 0.006, zc + 0.006, col, M.get(f.c["dash"]["mat"])))
         else:
-            w = 0.16 if style == "slat" else 0.2
-            hh = h if style == "slat" else h * 0.45
+            w = {"slat": 0.16, "square": 0.11}.get(style, 0.2)
+            hh = h * 0.45 if style == "slot" else h
             frame = M.get("chrome") if kind == "luxury" else M.get("trim")
             out.append(kit.box("vent", x - 0.01, x, y - w / 2, y + w / 2, zc - hh / 2, zc + hh / 2, col, frame))
             out.append(kit.box("vent_back", x - 0.002, x + 0.002, y - w / 2 + 0.012, y + w / 2 - 0.012, zc - hh / 2 + 0.01, zc + hh / 2 - 0.01, col, M.get("head_unit")))
-            for k in range(3 if style == "slat" else 1):
-                z = zc + (k - 1) * hh * 0.28 if style == "slat" else zc
+            for k in range(1 if style == "slot" else 3):
+                z = zc if style == "slot" else zc + (k - 1) * hh * 0.28
                 out.append(kit.box("vent_slat", x - 0.014, x - 0.004, y - w / 2 + 0.01, y + w / 2 - 0.01, z - 0.003, z + 0.003, col, M.get("cabin_dark")))
     return out
 
@@ -92,20 +97,14 @@ def _stack(f, kind):
     bottom = max(f.low + 0.04, top - 0.3)
     x0 = f.xc - f.dx * 0.9
     out = [kit.box("stack", x0 - 0.02, x0 + 0.12, -0.13, 0.13, bottom, top, col, M.get(d["mat"]), bev=0.008)]
-    face = x0 - 0.021
+    face = stack_face(f)
     mid = (top + bottom) / 2
 
     def screen(w, h, z):
-        return [kit.box("head_bezel", face - 0.012, face, -w / 2 - 0.012, w / 2 + 0.012, z - h / 2 - 0.012, z + h / 2 + 0.012, col, M.get("trim"), bev=0.004),
-                kit.box("head_unit", face - 0.014, face - 0.011, -w / 2, w / 2, z - h / 2, z + h / 2, col, M.get("radio_screen"))]
+        return head_unit(f, w, h, z)
 
     def knob(y, z, mat="trim", r=0.016, lit=False):
-        # A short flat-topped cylinder out of the stack's face, faceted (smooth, it reads as a ball);
-        # a `lit` one has its pointer, lit at night.
-        out = [kit.lathe("knob", [(0.0, r * 0.8), (0.004, r), (0.02, r)], col, M.get(mat), n=10, axis='X', at=(face - 0.02, y, z), smooth=False)]
-        if lit:
-            out.append(kit.box("knob_mark", face - 0.0215, face - 0.0195, y - 0.0025, y + 0.0025, z + r * 0.15, z + r * 0.85, col, M.get("backlit")))
-        return out
+        return dial_knob(f, y, z, mat, r, lit)
 
     if kind == "economy":
         out += screen(0.14, 0.05, top - 0.06) + knob(-0.1, top - 0.06) + knob(0.1, top - 0.06)
@@ -137,6 +136,8 @@ def _stack(f, kind):
             y = -0.06 + k * 0.03
             out.append(kit.box("radio_button", face - 0.022, face - 0.01, y - 0.009, y + 0.009, z - 0.026, z - 0.012, col, M.get("cabin_dark")))
         out += knob(-0.09, z, "chrome", 0.014) + knob(0.09, z, "chrome", 0.014)
+    elif kind in W.KINDS:
+        out += W.stack(f, kind, top, bottom)
     else:  # standard
         # The screen as tall as the stack leaves room for, the row of buttons under it.
         h = max(0.05, min(0.1, top - bottom - 0.09))
@@ -147,11 +148,39 @@ def _stack(f, kind):
             y = -0.075 + k * 0.05
             out.append(kit.box("button", face - 0.014, face, y - 0.018, y + 0.018, zb - 0.01, zb + 0.01, col, M.get("trim")))
             out.append(kit.box("button_mark", face - 0.016, face - 0.014, y - 0.008, y + 0.008, zb - 0.0025, zb + 0.0025, col, M.get("backlit")))
-    # The climate controls lower down, on every kind but the classic's, their pointers lit.
-    if kind not in ("classic", "hyper") and mid - 0.08 > bottom + 0.03:
+    # The climate controls lower down, their pointers lit: not on the classic's or the hyper's, nor a
+    # truck's or the bus's (their stacks are full of switches).
+    if kind not in ("classic", "hyper", "trucker", "transit") and mid - 0.08 > bottom + 0.03:
         for y in (-0.07, 0.0, 0.07):
             out += knob(y, bottom + 0.05, r=0.02, lit=True)
     return out
+
+
+def stack_face(f):
+    """The center stack's face (toward the seats)."""
+    return f.xc - f.dx * 0.9 - 0.021
+
+
+def head_unit(f, w, h, z, y=0.0):
+    """A head unit's screen in its bezel on the stack's face: the station on air shows on it."""
+    col, face = f.car.col, stack_face(f)
+    return [kit.box("head_bezel", face - 0.012, face, y - w / 2 - 0.012, y + w / 2 + 0.012, z - h / 2 - 0.012, z + h / 2 + 0.012, col, M.get("trim"), bev=0.004),
+            kit.box("head_unit", face - 0.014, face - 0.011, y - w / 2, y + w / 2, z - h / 2, z + h / 2, col, M.get("radio_screen"))]
+
+
+def dial_knob(f, y, z, mat="trim", r=0.016, lit=False, n=10):
+    """A short flat-topped cylinder out of the stack's face, faceted (smooth, it reads as a ball); a
+    `lit` one has its pointer, lit at night. `n` 4 makes a diamond, 8 an octagon (a truck's air knobs)."""
+    col, face = f.car.col, stack_face(f)
+    out = [kit.lathe("knob", [(0.0, r * 0.8), (0.004, r), (0.02, r)], col, M.get(mat), n=n, axis='X', at=(face - 0.02, y, z), smooth=False)]
+    if lit:
+        out.append(kit.box("knob_mark", face - 0.0215, face - 0.0195, y - 0.0025, y + 0.0025, z + r * 0.15, z + r * 0.85, col, M.get("backlit")))
+    return out
+
+
+def dash_top(f, x):
+    """The dash top's height at x, on its slope from the crest down to the windshield's foot."""
+    return f.crest + (f.top - f.crest) * min(1.0, max(0.0, (x - f.xk) / max(0.05, f.xc + 0.02 - f.xk)))
 
 
 def _glovebox(f, kind):
@@ -163,6 +192,8 @@ def _glovebox(f, kind):
         return []
     x = f.xc - f.dx * 0.9 + 0.012
     y0, y1 = -(f.inner - 0.08), -0.2
+    if kind == "fleet":  # a work van's: an open cubby
+        return W.cubby(f, x, y0, y1, z0, z1)
     mat = M.get("wood_dark") if kind == "luxury" else M.get(d["mat"])
     out = [kit.box("glovebox", x - 0.008, x, y0, y1, z0, z1, col, mat, bev=0.004)]
     hm = "chrome" if kind in ("luxury", "classic") else "trim"
