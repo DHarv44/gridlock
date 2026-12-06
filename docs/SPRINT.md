@@ -52,9 +52,9 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 |---|---|
 | Worker A | Stopped. Kids + Children's Home (24) READY at feature/kids-in-city 91bcbe41, with the integrator. Done: street crowds (#449), medics fix (#451). Later: corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
 | Worker B | Winter, then Christmas: snow plows (5, gl-plow), snow that stays (16), snowmen (17), igloos (21), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14); then Nicky Claus (20), El Gordo (25, needs A's Children's Home) |
-| Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
+| Worker C | NOW (the user, "Start both now"): holiday songs only in their month (45) on feature/holiday-months, then stop. Earlier: Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
 | Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
-| Worker E | Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
+| Worker E | NOW (the user, "Start both now"): new games start in the real month, day 1 (46) on fixes/start-real-month, then stop. Earlier: Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
 | Worker F (other computer) | Idle. Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450), rejoin starter kit (#456), starting month (#457) |
 | Artist | For Worker B's winter (the user, 2026-12-06): art/snowmen, then art/igloos (tent footprints, swap in place); then wait |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
