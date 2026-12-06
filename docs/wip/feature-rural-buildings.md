@@ -64,21 +64,42 @@ Step 1 (farms):
 - Known: a wraparound porch reaches past the footprint onto the lawn (no collision there). The
   porch hides with the house while you're inside.
 
-Shots are in the Artist 3 out folder, art/out/pr-rural-buildings (1-11).
+Shots are in the Artist 3 out folder, art/out/pr-rural-buildings (1-11 farms, 12-21 the rest).
 
-Still to convert:
-- the livestock auction's sale barn (`auction_barn`, `auction_barn_roof`), with the sale ring and
-  stands as an interior layout
-- the packing plant: generate it from the start. The models on `art/packing-plant` are its
-  reference.
-- the junkyard's office shack (`junk_shack`)
-  - The junkyard still draws as placeholder boxes: its wrecks and shack aren't hooked to the
-    models at all. The wrecks stay models, but someone has to hook them up.
-- the prison: cellblock, admin, mess hall, gatehouse booth, guard towers
-  - Waits for Worker D's `feature/prison` to reach staging. Don't touch that branch.
-- later, the speedway's buildings
+Step 2 (every other building Artist 3 modeled), all checked in the game:
+- [x] The prison (world/walledSite.ts). Its cell blocks and mess hall are now real city buildings
+  (`WalledSpec.blocks[].gen/use`, appended after the farms in city.ts), each with its own walk-in:
+  - `cells` (world/siteInteriors.ts): two tiers of 2.5 x 3.5 m cells down both long walls, a
+    gallery floor with rails over the upper tier (props lifted with `on`; a prop at `on` 1.8 or
+    higher doesn't block you, and the new 'gallery' kind never does), stairs at the far end, the
+    day room's tables and the guard desk. The walls are 6.8 m high (`Interior.wallH`).
+  - `mess`: serving counter, stove, cooler, prep tables, long tables and benches.
+  - The outside (render/rural/prison.ts) has a slit window to every cell, lined up with the floor
+    plan. The gate booth (CHECKPOINT board) and the four towers are generated over their
+    obstacles; `boothGen` and `tower.gen` in the pack choose that. Fences and the gate stay models.
+- [x] The livestock auction and the packing plant. A kept plot's layout is now a pack field
+  (`ReserveSpec.site`, world/reserveSite.ts): its buildings, pens (fence runs, drawn a panel at a
+  time like the prison's), shed bays and pieces, laid out from the side facing the map's middle.
+  - `sale` walk-in: a lobby with the clerk and a cafe table, seven tiers of stands, the sale ring
+    with its fence and gates, the auctioneer's stage and desk.
+  - `plant` walk-in: a front office, the processing floor (belts, prep tables, sinks), and a cold
+    room with racks at the back. The cold store and the boiler house aren't walk-ins (`use: 'none'`).
+  - Their outsides are in render/rural/auction.ts, with the LIVESTOCK AUCTION and BAYHAVEN PACKING
+    CO. boards.
+- [x] The Children's Home (`ServiceSpec.gen`, world/placeLooks.ts trims `yard` m off the back for
+  the yard). render/rural/home.ts: tired brick, boarded windows, a fire escape, a tarp on the roof,
+  the yard with a chain-link fence and a swing set. The SWIFTBOX FUTURES banner sits over the
+  city's own CHILDREN'S HOME awning. A box tree goes out back in December only (holidayView.ts
+  `decemberOnly`). Its walk-in is the new `orphanage` layout: office, common room, dining, dorm.
+- [x] The salvage yard's office shack: generated over its obstacle, SALVAGE board on the road side.
+  The wrecks and piles are still boxes.
+- Index safety: the new buildings go after every older one (lots, walled lots, farms, walled
+  halls, kept plots), and the new walk-ins go last in the interiors list. interiors.ts now maps a
+  lot to its own building only, so the prison's interior no longer lands on the mess hall.
 
-These stay models: fences and gates (the prison gate leaf too), corn, the scarecrow, junk piles and
+Left for later: the speedway's buildings, and the prison's admin building (its lot's own building, still drawn as a city box).
+
+These stay models: fences and gates (the prison gate leaf too), the pen panels, corn, the scarecrow, junk piles and
 crushed cars, trailer homes, pens and chutes, the pen shed, troughs, signs, and the yard props.
 
 ## Checks

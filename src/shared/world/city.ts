@@ -14,6 +14,8 @@ import { WORLD } from './worldSpec';
 import { LotBuilder } from './lotgen';
 import { placeFixtures } from './fixtures';
 import { layoutFarms } from './farms';
+import { layoutReserveSites } from './reserveSite';
+import { generatedPlaces } from './placeLooks';
 import { fountainObstacles } from './parkLayout';
 import { interiorsOf } from './interiors';
 import { floorOf, LEVEL_BAND } from './levels';
@@ -77,12 +79,18 @@ export function generateCity(seed: number): City {
   // No trees in a zoo's grounds, nor against its railing (world/grounds.ts); none on a farm's fields.
   for (const g of places.grounds) lotBuilder.keepClear(g.lot, g.rect);
   const farms = layoutFarms(lo.lots, (lot, r) => lotBuilder.keepClear(lot, r));
+  const sites = layoutReserveSites(lo.lots, lo.obstacles, (lot, r) => lotBuilder.keepClear(lot, r));
+  // Places whose buildings are generated (ServiceSpec.gen: the children's home), their yards cleared.
+  generatedPlaces(lo.lots, places.services, (lot, r) => lotBuilder.keepClear(lot, r));
   lotBuilder.plantTrees();
   // The lots' buildings, a walled site's (world/walledSite.ts) after them, then the farms'
-  // (world/farms.ts), so adding either moved no other's index.
+  // (world/farms.ts), a walled site's halls and the kept plots' sites' (world/reserveSite.ts), so
+  // adding any of them moved no other's index.
   const walledLots = new Set(lo.walled.map((s) => s.lot));
   const buildings = [...lo.lots.filter((l) => l.building && !walledLots.has(l.id)), ...lo.lots.filter((l) => l.building && walledLots.has(l.id))].map((l) => l.building!)
-    .concat(farms.flatMap((f) => f.buildings.map((b) => b.building)));
+    .concat(farms.flatMap((f) => f.buildings.map((b) => b.building)))
+    .concat(lo.walled.flatMap((s) => s.halls))
+    .concat(sites.flatMap((s) => s.buildings.flatMap((b) => (b.building ? [b.building] : []))));
   const serviceLots = new Set(places.services.map((p) => p.lot));
   // Parking stalls on lots turned into services/pads are dropped.
   const removedLots = new Set<number>();
@@ -121,6 +129,7 @@ export function generateCity(seed: number): City {
     parking, services: places.services, properties: places.properties, studios: places.studios, bridges, interiors: [], ways, tables: [],
     ...(railway ? { railway } : {}), ...(places.grounds.length ? { grounds: places.grounds } : {}), ...(farms.length ? { farms } : {}),
     ...(lo.airports.length ? { airports: lo.airports } : {}), ...(lo.walled.length ? { walled: lo.walled } : {}),
+    ...(sites.length ? { sites } : {}),
   };
   // Walk-in ground floors; their places do business at the counter inside.
   city.interiors = interiorsOf(city);

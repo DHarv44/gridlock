@@ -36,6 +36,8 @@ const STYLE: Record<Interior['layout'], Style> = {
   warehouse: { ceil: '#46484b', fit: 'tube', beams: '#2c2e31' }, workshop: { ceil: '#46484b', fit: 'tube', beams: '#2c2e31' },
   // (A barn's ceiling is its model's loft floor; only its lights are used.)
   barn: { ceil: '#6a4a30', fit: 'lamp', beams: '#3a2818' }, stalls: { ceil: '#6a4a30', fit: 'lamp', beams: '#3a2818' },
+  cells: { ceil: '#8f8a80', fit: 'tube', beams: '#5d6a62' }, mess: { ceil: '#d6d4cc', fit: 'panel' }, plant: { ceil: '#c9cccc', fit: 'tube', beams: '#7a8084' },
+  sale: { ceil: '#6a5a44', fit: 'lamp', beams: '#3a2e22' }, orphanage: { ceil: '#ddd3bd', fit: 'panel' },
   diner: { ceil: '#ddd1bb', fit: 'down', over: ['table', 'counter'], shade: '#b4b9bf' },
   barroom: { ceil: '#2a1d15', fit: 'down', over: ['table', 'bar'], shade: '#1f4d2e', beams: '#1a110b' },
   saloon: { ceil: '#3a2818', fit: 'lamp', over: ['table', 'bar'], shade: '#7a5a2a', beams: '#22160c' },

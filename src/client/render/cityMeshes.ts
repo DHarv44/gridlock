@@ -177,13 +177,15 @@ export class CityMeshes {
     const boxes = modelContainers(scene, city.obstacles.filter((o) => o.kind === 'container'), docksModel('container'));
     // Sheds' roller-door hoods, guard posts and services; compounds' chain-link (industrialKit.ts).
     const fenced = industrialKit(scene, city, masses);
-    // Farm buildings, generated (rural/ruralView.ts; the models with ?ruralModels).
-    ruralView(scene, city, open);
+    // Generated buildings, and pieces drawn over what collides (rural/ruralView.ts; the models with
+    // ?ruralModels), whose boxes aren't drawn.
+    const generated = ruralView(scene, city, open);
     // City works yards (worksView.ts): their barns, domes and chain-link, once the models are in.
     const depots = worksView(scene, (city.grounds ?? []).flatMap((g) => (g.depot ? [g.depot] : [])));
     // A walled site's fences, gate, towers and yard with their models (walledView.ts) aren't boxes.
     const walled = walledView(scene, city);
     for (const o of city.obstacles) {
+      if (generated.has(o.rect)) continue;
       if (o.kind === 'walled' && walled) continue;
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)

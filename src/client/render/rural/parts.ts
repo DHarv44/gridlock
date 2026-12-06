@@ -99,3 +99,36 @@ export function spread(u0: number, u1: number, every: number, skip: [number, num
   }
   return out;
 }
+
+/** A pitched roof with its ridge along X (a gable end to the front: the sale barn's) over Y y0..y1,
+ *  from x0 to x1: gableRoof turned a quarter. */
+export function gableRoofX(s: Shapes, y0: number, y1: number, x0: number, x1: number, eave: number, ridge: number, color: string, wall?: string, ov = 0.4, eo = 0.3, trim = C.trim): void {
+  const cy = (y0 + y1) / 2, slope = (ridge - eave) / (y1 - cy), t = 0.14;
+  if (wall) for (const [ga, gb] of [[x0, x0 + 0.02], [x1 - 0.02, x1]]) s.prism([[y0, eave], [y1, eave], [cy, ridge]], ga, gb, wall, 'body', 'x');
+  for (const ye of [y0 - ov, y1 + ov]) {
+    const ze = eave - ov * slope, sg = ye > cy ? 1 : -1;
+    s.prism([[ye, ze], [cy, ridge], [cy, ridge + t], [ye, ze + t]], x0 - eo, x1 + eo, color, 'roof', 'x');
+    s.prism([[ye, ze - 0.16], [ye + sg * 0.04, ze - 0.16], [ye + sg * 0.04, ze + t], [ye, ze]], x0 - eo, x1 + eo, trim, 'roof', 'x');
+    for (const [ra, rb] of [[x0 - eo, x0 - eo + 0.06], [x1 + eo - 0.06, x1 + eo]]) {
+      s.prism([[ye, ze - 0.16], [cy, ridge - 0.16], [cy, ridge + t + 0.01], [ye, ze + t + 0.01]], ra, rb, trim, 'roof', 'x');
+    }
+  }
+  s.prism([[cy - 0.2, ridge + t - 0.04], [cy, ridge + t + 0.06], [cy + 0.2, ridge + t - 0.04]], x0 - eo, x1 + eo, shadeHex(color, 0.7), 'roof', 'x');
+}
+
+/** A flat roof over a block x0..x1, y0..y1 at `z`: the membrane, a parapet `p` high with its coping. */
+export function flatRoof(s: Shapes, x0: number, x1: number, y0: number, y1: number, z: number, p: number, roof: string, wall: string, coping: string): void {
+  s.box(x0 + 0.2, x1 - 0.2, y0 + 0.2, y1 - 0.2, z, z + 0.06, roof, 'roof');
+  for (const [a, b, c, d] of [[x0, x1, y0, y0 + 0.2], [x0, x1, y1 - 0.2, y1], [x0, x0 + 0.2, y0, y1], [x1 - 0.2, x1, y0, y1]]) {
+    s.box(a, b, c, d, z, z + p, wall, 'roof');
+    s.box(a - 0.03, b + 0.03, c - 0.03, d + 0.03, z + p, z + p + 0.08, coping, 'roof');
+  }
+}
+
+/** A strip of windows along a face (lit or dark panes in a frame), `w` wide each at `us`. */
+export function panes(s: Shapes, face: Face, plane: number, us: number[], z0: number, z1: number, w: number, frame: string, lit = true): void {
+  for (const u of us) {
+    slab(s, face, plane, u - w / 2 - 0.06, u + w / 2 + 0.06, 0, 0.04, z0 - 0.06, z1 + 0.06, frame);
+    slab(s, face, plane, u - w / 2, u + w / 2, 0, 0.06, z0, z1, lit ? C.lit : C.pane, lit ? 'lit' : 'body');
+  }
+}

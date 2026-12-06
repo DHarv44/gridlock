@@ -32,15 +32,17 @@ const MODERN_FLOOR: Record<Interior['layout'], string> = {
   shop: '#d9d4c7', kiosk: '#d6d2c6', showroom: '#e4e6e8', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
   tower: '#bfc3c6', apartments: '#b89a78', casino: '#5a1a24', barroom: '#5e4632', arcade: '#1a1630',
   home: '#a8835e', flats: '#b3a28c', office: '#9aa1a8', workshop: '#86847d', hospital: '#dfe4e2', terminal: '#c4c2bc', barn: '#7a6448', stalls: '#7a6448',
+  cells: '#9a9890', mess: '#b9b4a6', sale: '#8a8378', plant: '#a8aaa6', orphanage: '#8f7254',
 };
 const MODERN_WALL: Record<Interior['layout'], string> = {
   shop: '#ece8df', kiosk: '#ece8df', showroom: '#f2f3f4', diner: '#efe4d2', club: '#3d3346', saloon: '#7a4a2e', warehouse: '#b8b5ad', bank: '#e9e2d2', precinct: '#d8dbdd',
   tower: '#e6e8ea', apartments: '#ebe3d6', casino: '#d6c49a', barroom: '#6b2e2a', arcade: '#1c1a2a',
   home: '#e8dcc8', flats: '#e2ddd2', office: '#e4e6e8', workshop: '#aeaaa0', hospital: '#cfe0dc', terminal: '#e6e7e6', barn: '#8a4a3a', stalls: '#8a4a3a',
+  cells: '#d9d2bc', mess: '#d8d4c4', sale: '#b9a27c', plant: '#e4e6e4', orphanage: '#c9b99a',
 };
 const MODERN_PROP: Record<PropKind, string> = {
   counter: '#6e5136', shelf: '#b9bdc2', table: '#7a5a3a', booth: '#a63a3a', bar: '#4a2a1a',
-  rack: '#a9773d', desk: '#5f6368', stool: '#2a2a2a', dance: '#7a3aa0', bench: '#7a5a3a', bars: '#4a4e54',
+  rack: '#a9773d', desk: '#5f6368', stool: '#2a2a2a', dance: '#7a3aa0', bench: '#7a5a3a', bars: '#4a4e54', gallery: '#8f8a80',
   lift: '#8d949b', stairs: '#6d6a64', bed: '#d9d2c4', piano: '#1e1a18', slots: '#c9a227',
   stage: '#2a2a30', pole: '#dfe3e8', seat: '#3a2a2a', couch: '#4a3a44', pool: '#1f4d6b', dartboard: '#2a1c14', shuffleboard: '#c99a5e', jukebox: '#3a2216', keno: '#1a2a4a',
   fridge: '#2a2d31', stove: '#3a3c40', prep: '#a9afb5', dj: '#1c1c22', curtain: '#9cc7c2', workbench: '#8a6a44',
@@ -56,15 +58,17 @@ const OLD_FLOOR: Record<Interior['layout'], string> = {
   shop: '#8a6a48', kiosk: '#8a6a48', showroom: '#8a6a48', diner: '#7e5e40', club: '#6a4a30', saloon: '#6a4a30', warehouse: '#7a6448', bank: '#7a5a3e', precinct: '#7a6448',
   tower: '#8a6a48', apartments: '#8a6a48', casino: '#6a3a2a', barroom: '#6a4a30',
   home: '#7e5e40', flats: '#8a6a48', office: '#8a6a48', workshop: '#7a6448', hospital: '#8a6a48', terminal: '#8a6a48', barn: '#7a6448', stalls: '#7a6448',
+  cells: '#9a9890', mess: '#b9b4a6', sale: '#8a8378', plant: '#a8aaa6', orphanage: '#7e5e40',
 };
 const OLD_WALL: Record<Interior['layout'], string> = {
   shop: '#d8ccb0', kiosk: '#d8ccb0', showroom: '#d8ccb0', diner: '#d2c2a0', club: '#8a5a3a', saloon: '#8a5a3a', warehouse: '#9a7a56', bank: '#cfc2a2', precinct: '#c8b898',
   tower: '#d8ccb0', apartments: '#d8ccb0', casino: '#8a5a3a', barroom: '#8a5a3a',
   home: '#d2c2a0', flats: '#d8ccb0', office: '#d8ccb0', workshop: '#9a7a56', hospital: '#e0d8c4', terminal: '#d8ccb0', barn: '#8a4a3a', stalls: '#8a4a3a',
+  cells: '#d9d2bc', mess: '#d8d4c4', sale: '#b9a27c', plant: '#e4e6e4', orphanage: '#c9b99a',
 };
 const OLD_PROP: Record<PropKind, string> = {
   counter: '#5a3a22', shelf: '#7a5a3a', table: '#6a4a2e', booth: '#5a3e26', bar: '#4a2a16',
-  rack: '#8a6a40', desk: '#5a3e26', stool: '#3e2a1a', dance: '#9a7650', bench: '#6a4a2e', bars: '#3a3836',
+  rack: '#8a6a40', desk: '#5a3e26', stool: '#3e2a1a', dance: '#9a7650', bench: '#6a4a2e', bars: '#3a3836', gallery: '#7a7468',
   lift: '#6a4a2e', stairs: '#6a4a2e', bed: '#cfc2a2', piano: '#2a1c14', slots: '#8a6a40',
   stage: '#7a5a3a', pole: '#b8a070', seat: '#5a3e26', couch: '#5a3e26', pool: '#1f5a36', dartboard: '#2a1c14', shuffleboard: '#c99a5e', jukebox: '#3a2216', keno: '#1a2a4a',
   fridge: '#6a4a2e', stove: '#2a2624', prep: '#7a5a3a', dj: '#3e2a1a', curtain: '#d8ccb0', workbench: '#6a4a2e',

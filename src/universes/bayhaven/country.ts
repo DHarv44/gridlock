@@ -3,7 +3,7 @@
 // paved country roads (WildSpec.plots, farms), with the ranches, the glue works and a junkyard out
 // on its plots. Plots kept for places still to come (ReserveSpec): the state prison, the livestock
 // auction, the packing plant and the speedway.
-import type { ReserveSpec, ServiceSpec, ZoneSpec } from '../../shared/packs/types';
+import type { ReserveSiteSpec, ReserveSpec, ServiceSpec, ZoneSpec } from '../../shared/packs/types';
 import { AMB } from './ambience';
 
 const noLot = { min: 999, max: 999, setback: [0, 0] as [number, number], height: [0, 0] as [number, number], coverage: 0 };
@@ -65,11 +65,45 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
   },
 ];
 
+/** Pipe pens under open sheds, as Artist 3 modeled the auction's yard (art/auction_yard.py). */
+const PENS = { model: 'auction_pen', post: 'auction_pen_post', length: 4, h: 1.65, shed: 'auction_shed', bay: 6 };
+
+/** The livestock auction, standing before it has a service (world/reserveSite.ts): the sale barn by
+ *  the road, its pens out back under their sheds, the loading chute, troughs and the sign. */
+const AUCTION: ReserveSiteSpec = {
+  buildings: [{ id: 'auction_barn', gen: 'sale_barn', use: 'sale', kind: 'warehouse', size: [24, 32], h: 8, at: [0, 22], color: '#d6d1bf' }],
+  panel: PENS,
+  pens: [{ at: [-27, 64], size: [48, 24], pen: 6 }, { at: [27, 64], size: [48, 24], pen: 6 }],
+  pieces: [
+    { model: 'auction_sign', size: [0.4, 3.2], h: 3, at: [-30, 4] },
+    { model: 'loading_chute', size: [5, 1.6], h: 2.2, at: [-27, 93], face: 2 },
+    { model: 'loading_chute', size: [5, 1.6], h: 2.2, at: [27, 93], face: 2 },
+    { model: 'stock_trough', size: [0.8, 2.4], h: 0.7, at: [0, 70] },
+    { model: 'stock_trough', size: [0.8, 2.4], h: 0.7, at: [0, 82] },
+  ],
+};
+
+/** The packing plant (world/reserveSite.ts), matter-of-fact: the production hall with its office on
+ *  the front and docks down one side, the cold store and the boiler house behind, the stock pens. */
+const PACKING: ReserveSiteSpec = {
+  buildings: [
+    { id: 'packing_plant', gen: 'plant', use: 'plant', kind: 'warehouse', size: [60, 36], h: 10, at: [0, 24], color: '#e0e2de' },
+    { id: 'packing_cold_store', gen: 'cold_store', use: 'none', kind: 'warehouse', size: [30, 24], h: 12, at: [-15, 70], color: '#e0e2de' },
+    { id: 'packing_boiler', gen: 'boiler', use: 'none', kind: 'warehouse', size: [8, 8], h: 7, at: [26, 72], color: '#8f4a38' },
+  ],
+  panel: PENS,
+  pens: [{ at: [0, 108], size: [60, 24], pen: 6 }],
+  pieces: [
+    { model: 'loading_chute', size: [5, 1.6], h: 2.2, at: [0, 137], face: 2 },
+    { model: 'stock_trough', size: [0.8, 2.4], h: 0.7, at: [-12, 120] },
+  ],
+};
+
 /** Plots kept for places still to come, out in the country (world/reserves.ts). */
 export const RESERVES: ReserveSpec[] = [
   { id: 'prison', name: 'State prison site', at: [1.37, 0.12], size: [360, 300] },
-  { id: 'livestock_auction', name: 'Livestock auction site', at: [1.24, 0.52], size: [160, 120] },
-  { id: 'packing_plant', name: 'Packing plant site', at: [1.36, 0.52], size: [220, 150] },
+  { id: 'livestock_auction', name: 'Livestock auction site', at: [1.24, 0.52], size: [160, 120], site: AUCTION },
+  { id: 'packing_plant', name: 'Packing plant site', at: [1.36, 0.52], size: [220, 150], site: PACKING },
   { id: 'speedway', name: 'Speedway site', at: [1.245, 0.81], size: [960, 640] },
 ];
 

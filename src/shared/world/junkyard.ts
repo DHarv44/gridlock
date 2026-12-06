@@ -31,11 +31,11 @@ export function layoutJunkyard(lot: Lot, spec: ServiceSpec, place: number, obsta
   const long = ns ? rectW(R) : rectH(R), short = ns ? rectH(R) : rectW(R);
   const L = Math.min(long - 8, MAX_L), D = Math.min(short - 4, MAX_D), f = frameOf(R, front, (long - L) / 2);
   const junk: NonNullable<Grounds['junk']> = [];
-  const box = (u0: number, u1: number, v0: number, v1: number, h: number, color: string, kind: Obstacle['kind'], id?: string) => {
+  const box = (u0: number, u1: number, v0: number, v1: number, h: number, color: string, kind: Obstacle['kind'], id?: string, gen?: string) => {
     const rect = f.at(u0, u1, v0, v1);
     obstacles.push({ rect, h, color, kind });
     // Its front toward the road (the shack) or the lane in front of it (a pile).
-    if (id) junk.push({ id, rect, h, angle: f.ang(0, -1) });
+    if (id) junk.push({ id, rect, h, angle: f.ang(0, -1), ...(gen ? { gen } : {}) });
   };
   // The fence, open at the gate.
   const t = FENCE.t;
@@ -46,7 +46,8 @@ export function layoutJunkyard(lot: Lot, spec: ServiceSpec, place: number, obsta
   box(L - t, L, 0, D, FENCE.h, FENCE.color, 'fence');
   // The shack, its window onto the yard behind it.
   const [su, sv, sw, sd] = SHACK;
-  box(su, su + sw, sv, sv + sd, 3.2, '#8a8270', 'country', 'junk_shack');
+  // (Drawn by a generator, client render/rural/home.ts, over its box.)
+  box(su, su + sw, sv, sv + sd, 3.2, '#8a8270', 'country', 'junk_shack', 'shack');
   // Rows of wrecks behind, the drive running on up the middle of them as the main lane.
   const paths = [f.at(DRIVE - 3, DRIVE + 3, 0, D - 2)];
   let k = place * 7;

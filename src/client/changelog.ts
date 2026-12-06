@@ -5,10 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 472, date: '2026-12-06', title: 'Farms you can walk into', items: [
+  { id: 473, date: '2026-12-06', title: 'Farms, the prison and the country\'s other buildings', items: [
     'Every farm out in the country now looks like its own place: two-story houses, story-and-a-half houses with dormers and ranch houses, with different porches, colors, roofs and chimneys. Barns, silos, grain bins and machine sheds vary too.',
     'You can walk into farmhouses, barns and machine sheds. Farmhouses have a bedroom, kitchen and living room; barns have stalls down a center aisle; sheds are workshops.',
-    'Farmhouse windows light up at night.',
+    'The state prison\'s two cellblocks have two tiers of cells you can walk along, with a gallery, stairs and the day room\'s tables. The mess hall has its kitchen and long tables. The gate booth and the guard towers are rebuilt.',
+    'The livestock auction has a sale barn you can walk into: a lobby, tiered stands and the sale ring. Its pens and shed roofs are out back. The packing plant has an office, the processing floor and a cold room, with a cold store and a boiler house beside it.',
+    'The Children\'s Home is a tired brick building now, with a yard and a swing set, and a box tree out back in December. The salvage yard has a proper office shack.',
+    'Their windows light up at night, and their roofs take snow.',
   ] },
   { id: 471, date: '2026-12-06', title: 'Helms for bikes, boats and helicopters', items: [
     'On a motorcycle the handlebars turn as you steer, with levers and switches on them. Street and police bikes have mirrors that show the road behind.',

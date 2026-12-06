@@ -39,13 +39,15 @@ export type PropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' 
   /** An airport terminal's (world/terminalLayout.ts): a departure board on its stand, a bag belt or
    *  an X-ray machine's, a walk-through arch (walked through, not solid), a line of glass or belt
    *  barrier, a carry-on bag on the floor. */
-  | 'departures' | 'belt' | 'arch' | 'barrier' | 'luggage';
+  | 'departures' | 'belt' | 'arch' | 'barrier' | 'luggage'
+  /** An upper tier's floor (a cellblock's walkway, a stair's tread), drawn `on` high: not solid. */
+  | 'gallery';
 /** Not solid: drawn on the floor only. */
 export const FLAT_PROPS = new Set<PropKind>(['dance', 'stairs', 'step', 'stepDown', 'nosing', 'nosingDown']);
 /** Not solid, but drawn standing up from the floor: walked onto (a stage) or sat on (a seat). */
 export const STOOD_ON = new Set<PropKind>(['stage', 'seat']);
 /** Whether a prop of this kind stops you walking through it. */
-export const solidProp = (kind: PropKind): boolean => !FLAT_PROPS.has(kind) && !STOOD_ON.has(kind) && kind !== 'arch';
+export const solidProp = (kind: PropKind, on = 0): boolean => on < 1.8 && !FLAT_PROPS.has(kind) && !STOOD_ON.has(kind) && kind !== 'arch' && kind !== 'gallery';
 /** `glass`: a wall glazed from a sill up (render/interiors.ts), solid all the same. */
 export interface Box { rect: Rect; h: number; glass?: boolean }
 /** `color`: a plan's own for this piece. */
@@ -158,7 +160,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
   const walls: Box[] = [], props: Prop[] = [];
   const h = lot.building!.h;
   const wall = (aa0: number, aa1: number, d0: number, d1: number, wh = h, glass = false) => { if (aa1 - aa0 > 0.05 && d1 - d0 > 0.05) walls.push({ rect: F.rect(aa0, aa1, d0, d1), h: wh, ...(glass ? { glass } : {}) }); };
-  const prop = (kind: PropKind, aa0: number, aa1: number, d0: number, d1: number, ph: number) => props.push({ kind, rect: F.rect(aa0, aa1, d0, d1), h: ph });
+  const prop = (kind: PropKind, aa0: number, aa1: number, d0: number, d1: number, ph: number, more?: { on?: number; color?: string }) => props.push({ kind, rect: F.rect(aa0, aa1, d0, d1), h: ph, ...(more?.on ? { on: more.on } : {}), ...(more?.color ? { color: more.color } : {}) });
   // Shell: the front wall with the door gap, the sides, the back. (A terminal builds its own.)
   const terminal = layout === 'terminal';
   if (!terminal) {
@@ -173,10 +175,11 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
   if (generic) {
     const spots = furnish(layout as GenericLayout, {
       W: F.W, doorA, ia0, ia1, iD, inward: F.inward, front,
-      wall: (s0, s1, e0, e1) => wall(s0, s1, e0, e1, WALL_H), prop,
+      wall: (s0, s1, e0, e1, wh) => wall(s0, s1, e0, e1, wh ?? WALL_H), prop,
       at: (a, d, face) => ({ ...F.point(a, d), angle: face }),
     });
-    return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, ...spots, clerkArch: '', guards: [], floors: [], generic: true };
+    const { wallH, ...at } = spots;
+    return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: wallH ?? WALL_H, walls, props, ...at, clerkArch: '', guards: [], floors: [], generic: true };
   }
   if (plan) {
     // Keep the casino aisles aligned with the entrance. Other plans anchor their
@@ -327,7 +330,8 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
  *  every plain building on a street (generated, after them so the places keep their indexes). */
 export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Building[]; services: Place[]; properties: Place[]; grounds?: Grounds[] }): Interior[] {
   const out: Interior[] = [];
-  const bIndex = new Map(city.buildings.map((b, i) => [b.lot, i]));
+  // Each lot's own building (not another on it: a farm's, a walled site's hall).
+  const bIndex = new Map(city.buildings.flatMap((b, i) => (city.lots[b.lot]?.building === b ? [[b.lot, i] as const] : [])));
   const add = (place: Place, property: boolean, layout: InteriorLayout | undefined, to = out) => {
     const lot = city.lots[place.lot];
     if (!layout || !lot?.building || lot.front < 0) return;
@@ -340,6 +344,9 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
   for (const s of city.services) add(s, false, SERVICES[s.spec].interior, SERVICES[s.spec].walled ? late : out);
   for (const p of city.properties) add(p, true, PROPERTIES[p.spec].interior);
   for (const g of city.grounds ?? []) for (const r of g.rooms ?? []) if (r.layout === 'barn') out.push(barnRoom(city.services[g.place], r));
+  // A generated building with its own front (a farm's, a site's: added after every other building)
+  // has its walk-in after every other walk-in too, so none of theirs moved.
+  const tail: Interior[] = [];
   const taken = new Set([...out, ...late].map((i) => i.building));
   city.buildings.forEach((b, bi) => {
     const own = city.lots[b.lot];
@@ -352,8 +359,8 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
     const x = dx > 0 ? r.x1 : dx < 0 ? r.x0 : (r.x0 + r.x1) / 2, y = dy > 0 ? r.y1 : dy < 0 ? r.y0 : (r.y0 + r.y1) / 2;
     const door: Place = { id: -1, lot: lot.id, verb: 'building', spec: -1, x: x + dx * 0.9, y: y + dy * 0.9, name: '' };
     const i = build(door, false, bi, lot, layout, city.seed);
-    if (i) out.push(i);
+    if (i) (b.front !== undefined ? tail : out).push(i);
   });
-  out.push(...late);
+  out.push(...late, ...tail);
   return out;
 }
