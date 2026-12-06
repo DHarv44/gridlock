@@ -21,6 +21,7 @@ import animalsGlb from '../models/animals.glb?url';
 import swiftyGlb from '../models/swifty.glb?url';
 import worksGlb from '../models/works.glb?url';
 import holidayGlb from '../models/holiday.glb?url';
+import snowmenGlb from '../models/snowmen.glb?url';
 import garageGlb from '../models/garage.glb?url';
 import ruralGlb from '../models/rural.glb?url';
 
@@ -72,6 +73,10 @@ export const worksModel = (id: string): Model | undefined => works.get(id);
 const holiday = new Map<string, Model>();
 /** December's dressing (art/holiday.py): the town square's tree, a lit yard tree and a door wreath. */
 export const holidayModel = (id: string): Model | undefined => holiday.get(id);
+const snowmen = new Map<string, Model>();
+/** Yard snowmen for the snowy months (art/snowmen.py): snowman, snowman_small, snowman_lopsided,
+ *  snowman_big, each standing on its origin facing +x. */
+export const snowmanModel = (id: string): Model | undefined => snowmen.get(id);
 const robots = new Map<string, Model>();
 /** Sidewalk robots (art/swifty.py), named by the packs' ped `rover` looks: lid, eyes, status light
  *  and wheels as moving parts (render/roverView.ts). */
@@ -150,6 +155,7 @@ export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
     one(parkGlb, park),
     one(worksGlb, works),
     one(holidayGlb, holiday),
+    one(snowmenGlb, snowmen),
     one(ruralGlb, rural),
   ]).then(() => {});
   const all = scenery.then(() => Promise.all([
