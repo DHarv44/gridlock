@@ -7,11 +7,12 @@ import { Batch } from './instancing';
 import { lampHeadMaterial } from './lampLight';
 import type { Model } from './models';
 import { playerFade } from './playerFade';
+import { withSnow } from './seasonLook';
 
 const water = new THREE.MeshPhongMaterial({ color: '#ffffff', shininess: 60, specular: '#5f7a86', transparent: true, opacity: 0.88 });
 const glass = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.18, depthWrite: false });
-const plain = new THREE.MeshLambertMaterial({ color: '#ffffff' });
-const leaf = playerFade.wrap(new THREE.MeshLambertMaterial({ color: '#ffffff' }));
+const plain = withSnow(new THREE.MeshLambertMaterial({ color: '#ffffff' }));
+const leaf = playerFade.wrap(withSnow(new THREE.MeshLambertMaterial({ color: '#ffffff' })));
 
 interface PartBatch { batch: Batch; color: string; leaf: boolean }
 

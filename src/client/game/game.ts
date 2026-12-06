@@ -63,6 +63,7 @@ import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { cullDetail } from '../render/detailReach';
 import { starLimit } from '../render/starMap';
+import { updateSeason, yearNow } from '../render/seasonLook';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
 import { ListingPhotos } from '../render/listingPhotos';
@@ -992,6 +993,9 @@ export class Game {
     const rain = this.view.rain = this.weather.sky.rain;
     this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.05 : 0.02));
     this.ground.setWet(this.wet);
+    // The time of year on the city, and the snow lying (render/seasonLook.ts).
+    const year = yearNow(), sky = this.weather.sky as typeof this.weather.sky & { snow?: number };
+    updateSeason(dt, year.yearT, year.cold, sky.snow ?? 0, sky.storm);
     const night = this.stage.lighting.night;
     // Lamps, lit signs and headlights come on in the dark: at night, or under a black sky by day.
     const lit = this.stage.lighting.gloom;

@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Snow and the seasons', items: [
+    'Snow falls softly, drifting and swirling in the wind. In a blizzard it comes thick and driven sideways, and you can\'t see far.',
+    'It settles: the lawns go white first, then the sidewalks, the roofs and the tops of parked cars. The roads only ever get a gray slush. Once it stops it melts, faster in a mild month.',
+    'The trees follow the seasons: fresh light green with some blossom in spring, deep green in summer, orange, red and gold in autumn as the leaves thin and fall, and bare branches in winter. The pines stay green.',
+    'The grass dries to a winter brown. The wild west hardly changes.',
+  ] },
   { id: 381, date: '2026-12-05', title: 'Guns carried, not pointed', items: [
     'With a handgun out you walk and run normally, the gun hanging at your side. It only comes up when you aim (in both hands) or fire (one hand from the hip), and drops back about a second after your last shot.',
     'Rifles and other two-handed guns are carried at the low ready, muzzle down across the body, and come up to the shoulder when you aim or fire.',

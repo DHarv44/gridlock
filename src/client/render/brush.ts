@@ -10,6 +10,7 @@ import type { Rock } from '../../shared/world/cityTypes';
 import { relief } from '../../shared/world/relief';
 import { groundAt } from '../../shared/world/terrain';
 import { Batch } from './instancing';
+import { withSnow } from './seasonLook';
 
 /** Scatter cell (m): each draws its own bushes from its own seed. */
 const CELL = 8;
@@ -57,7 +58,7 @@ function rocksNear(map: CityMap, x: number, y: number): Rock[] {
 /** The brush in one ground chunk, added to the scene; returns its meshes (to drop with the chunk). */
 export function buildBrush(scene: THREE.Scene, map: CityMap, X0: number, Y0: number, size: number): THREE.InstancedMesh[] {
   const seed = map.city.seed;
-  mat ??= new THREE.MeshLambertMaterial({ flatShading: true });
+  mat ??= withSnow(new THREE.MeshLambertMaterial({ flatShading: true }));
   const batch = new Batch(bushGeo(), mat, { cast: false, receive: true });
   for (let cy = Y0; cy < Y0 + size; cy += CELL) {
     for (let cx = X0; cx < X0 + size; cx += CELL) {

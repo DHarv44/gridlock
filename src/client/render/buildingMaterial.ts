@@ -7,6 +7,7 @@ import { FLOOR_H } from '../../shared/world/levels';
 import { STREET_FLOOR } from './buildingStreetFloor';
 import { FINISH_FNS, WINDOW_TRIM } from './buildingFinish';
 import { FACADE_COURSES, FACADE_GLASS, FACADE_TOP } from './facadeExtras';
+import { SEASON_GLSL, seasonUniforms } from './seasonLook';
 
 export interface BuildingUniforms { uNight: { value: number } }
 
@@ -17,6 +18,7 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
   if (!WORLD.modern) mat.defines = { OLD_ERA: '' };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = uniforms.uNight;
+    seasonUniforms(sh);
     // Interpolating the per-building seed can change the window hash within a single pane.
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -36,6 +38,7 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
         vGN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
+        ${SEASON_GLSL}
         uniform float uNight;
         varying vec3 vWall; varying vec3 vRoof; flat varying vec3 vWin; varying vec3 vGW; varying vec3 vGN;
         varying float vAcross; flat varying vec4 vFace; flat varying float vDoor; flat varying float vSeed;
@@ -138,6 +141,8 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
             gWindowGlow = warm * lit * uNight * 0.85;
             col *= mix(0.6, 1.0, smoothstep(0.0, 3.5, v));
           }
+          // Snow lying on the roof (seasonLook.ts).
+          if (roof && uSnowCover > 0.0) col = mix(col, SNOW, snowAt(vGW.xz, 0.0));
           diffuseColor.rgb = col;
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
