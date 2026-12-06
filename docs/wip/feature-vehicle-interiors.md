@@ -7,7 +7,7 @@ pull request each:
    the handbrake lever).
 3. Trucks, vans and the bus.
 4. The signature vehicles (police, cab, ambulance, limo, ice cream truck, Swiftbox van, semi, bus,
-   garbage truck and plow, boats, helicopters).
+   garbage truck and plow).
 5. Bikes, boats and helicopters.
 
 ## What #406 lost, and what was there
