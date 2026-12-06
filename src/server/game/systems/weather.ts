@@ -1,6 +1,9 @@
 // The weather: spells of one kind (shared/world/weather.ts) a few minutes long, each drifting into
 // the next over a minute, picked at random by the universe's climate (WorldSpec.climate). Fog comes
-// mostly around dawn. Everyone in the room sees the same sky (snapshots carry `wx`).
+// mostly around dawn; snow only in a season whose odds list it (ClimateSpec.seasons). Everyone in
+// the room sees the same sky (snapshots carry `wx`).
+import { dateOf } from '../../../shared/calendar';
+import type { ClimateSpec } from '../../../shared/packs/types';
 import { WEATHER_KINDS, DEFAULT_CLIMATE, type WeatherKind } from '../../../shared/world/weather';
 import { WORLD } from '../../../shared/world/worldSpec';
 import { loose } from '../determinism';
@@ -12,8 +15,14 @@ const DRIFT = 60;
 
 export interface WeatherState { from: number; to: number; t: number; until: number }
 
+/** The climate's odds this time of year: its season's, if it gives them (shared/calendar.ts). */
+export function climateOdds(w: World): ClimateSpec['odds'] {
+  const climate = WORLD.climate ?? DEFAULT_CLIMATE;
+  return climate.seasons?.[dateOf(w.calendarDay).season] ?? climate.odds;
+}
+
 const pick = (w: World, not: number): number => {
-  const odds = (WORLD.climate ?? DEFAULT_CLIMATE).odds;
+  const odds = climateOdds(w);
   const hour = w.gameMinutes / 60;
   const dawn = hour >= 4 && hour < 9;
   const weigh = (k: WeatherKind, i: number) => i === not ? 0 : (odds[k] ?? 0) * (k === 'fog' ? (dawn ? 3 : 0.25) : 1);

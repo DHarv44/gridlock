@@ -61,8 +61,9 @@ Add a player's name at the end to cheat on them: `cheat money 5000 Name`. Everyo
 | `cheat heal`, `cheat god` | Full health and armor; no damage |
 | `cheat wanted <0..5 \| +1 \| -1>` | Wanted level |
 | `cheat car <id or name>`, `cheat fix` | A vehicle beside you; repair the one you're in |
-| `cheat time <hh[:mm]>` | Server time (shifts, opening hours, light) |
-| `cheat weather <clear\|cloudy\|rain\|storm\|fog>` | Weather |
+| `cheat time <hh \| hh:mm \| hhmm>` | Server time (shifts, opening hours, light) |
+| `cheat month <1-12 \| name>` | The month (the day and time stay): season, daylight, the weather's odds |
+| `cheat weather <clear\|cloudy\|rain\|storm\|fog\|snow\|blizzard>` | Weather (in a freezing month rain falls as snow and a storm is a blizzard) |
 | `cheat tp [place \| district \| x y]` | Teleport; with nothing after it, to your map waypoint |
 | `cheat stalk` | Sends the loose panther after someone |
 

@@ -118,8 +118,22 @@ export const BAYHAVEN: Universe = {
     beaches: { count: 3, sand: '#dcc9a0', wet: '#a8916a' },
     railway: { style: 'elevated', axis: 'v', at: 0.3, stationEvery: 3, trains: 2, cars: 3, car: 'metro', speed: 16, dwell: 9, stationName: 'Station', line: 'L' },
     // A harbor city's weather: mostly fair, often gray, rain off the sea now and then, the odd
-    // storm, and sea fog rolling in on the early mornings.
-    climate: { odds: { clear: 5, cloudy: 3, rain: 2, storm: 0.8, fog: 1.5 } },
+    // storm, and sea fog rolling in on the early mornings. Through the year: snow in winter, gray
+    // and wet springs, summer thunderstorms, foggy falls.
+    climate: { odds: { clear: 5, cloudy: 3, rain: 2, storm: 0.8, fog: 1.5 }, seasons: {
+      winter: { clear: 4, cloudy: 4, rain: 1, storm: 0.1, fog: 1, snow: 2.5 },
+      spring: { clear: 5, cloudy: 3, rain: 2.5, storm: 0.6, fog: 1.5 },
+      summer: { clear: 7, cloudy: 2, rain: 1.2, storm: 1.4, fog: 0.8 },
+      autumn: { clear: 5, cloudy: 3.5, rain: 2, storm: 0.6, fog: 2 },
+    }, freezes: ['winter'] }, // (winter's rain falls as snow, its storms come as blizzards)
+    // A week a month: a year is 84 game days (about 34 hours of play), a season three weeks. A new
+    // game starts on the first of October.
+    calendar: {
+      daysPerMonth: 7,
+      months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+      seasons: { winter: [12, 1, 2], spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11] },
+      start: { month: 10, year: 2026 },
+    },
   },
   cast,
   player: player as unknown as PlayerFile,
