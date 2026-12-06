@@ -121,6 +121,10 @@ export interface VehicleSpec {
    *  smokes, burns and blows up), `wood` (dust, goes down), `flesh` (bleeds, falls and lies down). */
   material?: 'metal' | 'wood' | 'flesh';
   armored?: boolean;    // occupants immune to small arms
+  /** A garage can fit it with armor plating (packs/garageTypes.ts PartNeeds). */
+  armorable?: boolean;
+  /** A garage can fit it with a lift kit (trucks and SUVs). */
+  liftable?: boolean;
   openTop?: boolean;    // occupants can be shot
   crushes?: boolean;    // drives over cars
   weapons?: string[];   // vehicle weapon ids fired by the driver
@@ -1373,6 +1377,8 @@ export interface Universe {
   /** How a horse rides with no saddle, or nothing on its head (packs/tackTypes.ts BareRides): absent,
    *  no different. */
   bareRides?: import('./tackTypes').BareRides;
+  /** The tuning garage's parts and menu (packs/garageTypes.ts): none, and the body shop only paints. */
+  garage?: import('./garageTypes').GarageCatalog;
   /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
   story?: import('../story/types').StoryMission[];
 }

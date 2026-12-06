@@ -5,11 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 415, date: '2026-12-06', title: 'Reload and the radio on their own buttons', items: [
+  { id: 416, date: '2026-12-06', title: 'Reload and the radio on their own buttons', items: [
     'Reloading in a car no longer changes the radio station. Drivers can reload too, now that they fire one-handed out of the window.',
     'On the keyboard, the Custom layout\'s radio is now on the same keys as the Default layout\'s. If your saved Custom keys had the radio on the reload key, the radio moves and reload stays where it was. The tank turret\'s nudge keys move with it, to the Default layout\'s.',
     'On a controller\'s Default layout, the radio is now on the D-pad in a vehicle, and descending in a helicopter has its own button, so neither shares the reload button anymore.',
     'The controls list in Settings shows the new buttons.',
+  ] },
+  { id: 415, date: '2026-12-06', title: 'The tuning garage opens', items: [
+    'The body shops are now tuning garages. Drive in and pick from a list of what can be done to your car, starting with Paint.',
+    'Paint comes in finishes on top of the color: gloss, metallic, pearlescent (it shifts color as you go around it), satin, matte and chrome. Each one shows on the car before you buy it, and everyone sees it on the street.',
+    'A part you buy stays with that car for good. Switching back to one it already has costs nothing.',
+    'Your own cars keep their paint and finish when you save, and they come back that way in any game you join.',
   ] },
   { id: 414, date: '2026-12-06', title: 'A bigger Bayhaven', items: [
     'The island now runs on east of the city, half as far again: new suburbs, Eastfield, Millbrook, Prospect Hill, Orchard Bend and Kestrel Ridge, and Wolf Creek park out past them. The country beyond is on its way.',

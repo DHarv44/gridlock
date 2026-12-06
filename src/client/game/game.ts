@@ -681,7 +681,7 @@ export class Game {
         break;
       case 'menu':
         if (this.inventory.isOpen) { this.inventory.close(); return; }
-        if (this.garage.isOpen) { this.garage.leave(); return; }
+        if (this.garage.isOpen) { this.garage.nav('back'); return; } // up a level; out from the top
         if (this.shop.isOpen) { this.shop.leave(); return; }
         if (this.smith.isOpen) { this.smith.leave(); return; }
         if (this.tables.isOpen) { this.tables.back(); return; }
@@ -1426,9 +1426,10 @@ export class Game {
     this.view.hiddenVehicle = vid;
     this.input.enabled = false;
     this.input.release();
-    this.garage.open({ shop: place.name, type: you.vt, color: this.store.all.get(vid)?.data[6] ?? 0, price: SERVICES[place.spec].price ?? 500,
-      cash: you.cash + you.bank, wanted: you.wl > 0, buy: (id) => this.conn.send({ t: 'buy', kind: 'respray', id, place: place.id }),
-      paintNow: () => this.store.all.get(vid)?.data[6] ?? -1, close: () => { this.view.hiddenVehicle = 0; this.input.enabled = true; } });
+    this.garage.open({ shop: place.name, type: you.vt, price: SERVICES[place.spec].price ?? 500, wanted: you.wl > 0,
+      color: () => this.store.all.get(vid)?.data[6] ?? 0, cash: () => (this.you?.cash ?? 0) + (this.you?.bank ?? 0), mods: () => this.you?.vmods,
+      buy: (kind, id) => this.conn.send({ t: 'buy', kind, id, place: place.id }),
+      close: () => { this.view.hiddenVehicle = 0; this.input.enabled = true; } });
   }
 
   private leave(): void {
