@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 431, date: '2026-12-06', title: 'What\'s new in date order', items: [
+    'First-person view is no longer pinned to the top of What\'s new and the front page\'s news. The latest update comes first.',
+  ] },
   { id: 430, date: '2026-12-06', title: 'Explosions that sound right', items: [
     'A molotov now smashes like a bottle and goes up with a whoosh of fire. It no longer makes a splash.',
     'Grenades, thrown or fired from the grenade launcher, go off with a sharp crack instead of the deep boom of a car going up.',
@@ -1442,7 +1445,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'People are drawn life size, true to the cars, doors and furniture round them, instead of half as big again.',
     'First person gets proper controls: the mouse is your head, W and S walk the way you look, A and D sidestep.',
   ] },
-  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', pinned: true, items: [
+  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', items: [
     'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
     'The mouse is your head: move it to look around. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',
