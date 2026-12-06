@@ -101,7 +101,12 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
 
 ## Staying in sync with the other computer (required)
 The rest of the team works on another computer and lands work on `staging` many times a day.
-- **Never push to `staging`, `testing` or `main`.** Only your own `art/<item>` branches.
+- **Pushing to `staging` (updated 2026-12-06):** your art-only items may go straight to `staging`,
+  as you've been doing. Merge the latest `origin/staging` into your branch first, run `npm run
+  typecheck`, the build and the perf guard, then push with a plain (never forced) push. Use a merge
+  commit message that names the item. The integrator reviews each push after the fact. Any change
+  outside `art/`, `src/client/models/` and the model hooks still goes by pull request. **Never push
+  `testing` or `main`.**
 - **Fetch first, every time**: `git fetch origin` before you start an item, before you build, and
   before you open the pull request. Cut each new branch from the latest `origin/staging`.
 - **Merge `origin/staging` into your branch** at least at the start of each work session and right
