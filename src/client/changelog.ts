@@ -5,16 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-<<<<<<< HEAD
-  { id: 479, date: '2026-12-06', title: 'Reopened games start in this month', items: [
+  { id: 480, date: '2026-12-06', title: 'Reopened games start in this month', items: [
     'A game that starts over when you go back into it, after an update reset its world, now starts on the 1st of this month instead of October 1.',
-=======
+  ] },
   { id: 479, date: '2026-12-06', title: 'Real window tint', items: [
     'Every vehicle\'s windows now have the same tint whether anyone\'s inside or not. Parked cars no longer have black mirror glass.',
     'Windshields are clear, with a darker sun strip across the top. From outside you can see the driver, the wheel and the dash.',
     'Front side windows have a light tint. SUVs, vans and limos have dark privacy glass in the back; everyday cars stay light all round.',
     'Up close you can see the seats inside any car, empty or not. The speedboat\'s windshield is see-through now too.',
->>>>>>> origin/staging
   ] },
   { id: 478, date: '2026-12-06', title: 'Saltmarsh Motor Speedway', items: [
     'Out in the farmland east of town, Saltmarsh Motor Speedway is open: a mile-long oval with steep banked turns, a pit road, garages and three big grandstands.',
