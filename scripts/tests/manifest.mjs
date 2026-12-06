@@ -68,7 +68,7 @@ export const CHECKS = [
   { script: 'invites', engine: false },
   { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad}.ts', 'src/client/arcade/screen.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
-  { script: 'public-games', covers: [...SERVER_TOP, 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
+  { script: 'public-games', covers: [...SERVER_TOP, 'src/server/game/systems/cheats.ts', 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
   { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
   // What a character held in a game, each released its own way (server/startOver.ts clearHoldings).
   { script: 'start-over', covers: [...SERVER_TOP, 'src/server/game/{housing,rentals,firmBook,ownedServices,sellow,sellowDeals,movingOut,vehicleRegistry}.ts',
@@ -84,7 +84,7 @@ export const CHECKS = [
   { script: 'molotov-fire', covers: ['src/server/game/combat/**', 'src/server/game/systems/projectiles.ts'] },
   { script: 'grenades', covers: ['src/server/game/combat/**', 'src/server/game/systems/{projectiles,players}.ts', 'src/shared/sim/lob.ts'] },
   { script: 'calendar', covers: ['src/shared/{calendar,daylight,gameTime}.ts', 'src/shared/world/weather.ts', 'src/server/game/systems/{weather,cheats}.ts'] },
-  { script: 'console-complete', covers: ['src/server/game/systems/{console,cheats}.ts', 'src/client/hud/{consoleComplete,devConsole}.ts'] },
+  { script: 'console-complete', covers: ['src/server/game/systems/{console,cheats}.ts', 'src/server/{room,persist}.ts', 'src/client/hud/{consoleComplete,devConsole}.ts'] },
   { script: 'parkour', covers: ['src/shared/sim/{parkour,roofWalk}.ts', 'src/shared/world/collision.ts', 'src/server/game/systems/{parkour,players}.ts', 'src/client/game/predict.ts'] },
   { script: 'calendar', universe: 'redrock', covers: ['src/shared/{calendar,daylight}.ts', 'src/server/game/systems/weather.ts', 'src/universes/redrock/index.ts'] },
   { script: 'help-swifty', covers: ['src/server/game/systems/{righting,roverChat,roverTalk,unit404,faceTalk,players}.ts'] },

@@ -348,6 +348,8 @@ export type S2C =
   | { t: 'privacy'; public: boolean; host: boolean; name: string; mode: string }
   /** The game's server settings: on joining, and whenever the host changes them. */
   | { t: 'settings'; settings: RoomSettings }
+  /** Cheats have been used in this game (server systems/cheats.ts): on joining one, and at the first. */
+  | { t: 'cheats' }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. gd: the
    *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). */
   | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
@@ -608,6 +610,8 @@ export interface RoomListing {
   mode: string; host: string; since: number; public: boolean;
   /** The name its host gave it ('' for none: roomSettings.ts gameName names it for the host). */
   name: string;
+  /** Cheats have been used in it (for the rest of its life). */
+  cheats?: boolean;
 }
 
 export const PLAYER_COLORS = ['#ff5a4f', '#4fa3ff', '#ffd34f', '#5fe07a', '#c77dff', '#ff9a3c', '#3ce0e0', '#ff6ec7'];

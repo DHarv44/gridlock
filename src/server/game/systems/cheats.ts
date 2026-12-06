@@ -1,9 +1,10 @@
 // Cheats, dialed on the phone like GTA IV's (client hud/phoneKeypad.ts): each universe lists its
 // numbers (Universe.cheats: number → command line) and this runs the commands: money, weapons, health,
 // god mode, the wanted level, a vehicle, repairs, the time of day, the month, the weather, and teleporting (to your map
-// waypoint, a place or district by name, or coordinates). Dialed on the phone, everyone else in the
-// game is told when you use one, so nobody's fooled in a shared game; typed at the console
-// (systems/console.ts) it's private, and only what it does to the world shows.
+// waypoint, a place or district by name, or coordinates). However it's run (dialed on the phone, or
+// typed at the console: systems/console.ts, whose typing and replies stay private), everyone in the
+// game is told who used which cheat, and on whom, so nobody's fooled in a shared game; and from the
+// first one on the game's marked as one where cheats were used (World.cheated).
 import { CHEATS, DISTRICTS, ITEMS, itemIndex, VEHICLES, WANTED, WEAPONS, vehicleIndex } from '../../../shared/packs';
 import { carried, stowItem } from '../items/gear';
 import { MAP_SIZE } from '../../../shared/world/cityTypes';
@@ -140,9 +141,8 @@ export function dial(w: World, pl: Player, number: string): string {
 }
 
 /** Runs one command line (`money 10000`) on `pl` (`by` someone else: the console, systems/console.ts);
- *  what to tell whoever ran it. Dialed on the phone, everyone else hears of it; `quiet` (the console)
- *  nobody does: what it does to the world (the time, the weather) is all anyone else sees. */
-export function cheat(w: World, pl: Player, line: string, by: Player = pl, quiet = false): string {
+ *  what to tell whoever ran it. Everyone in the game hears of it, and the game's marked for good. */
+export function cheat(w: World, pl: Player, line: string, by: Player = pl): string {
   const [word, ...args] = line.trim().split(/\s+/);
   const name = (word ?? '').toLowerCase();
   // Only the table's own entries (a typed `constructor` is no cheat).
@@ -151,11 +151,12 @@ export function cheat(w: World, pl: Player, line: string, by: Player = pl, quiet
   const me = w.peds.get(pl.pid);
   if (!me || me.dead) return by === pl ? 'Not while you\'re dead' : `Not while ${pl.name}'s dead`;
   const said = c.run(w, pl, me, args);
-  if (quiet) return said;
-  // Everyone else hears of it (on someone else: whose, and they're told what came of it).
-  const on = by === pl ? '' : ` on ${pl.name}`;
-  for (const o of w.players.values()) if (o !== by) o.send({ t: 'msg', kind: 'warn', text: `${by.name} used a cheat${on}: ${name}` });
+  // Everyone hears of it: who, which (with what it was given) and on whom; on someone else, they're
+  // told what came of it too.
+  const what = [name, ...args].join(' '), on = by === pl ? '' : ` on ${pl.name}`;
+  w.broadcast({ t: 'msg', kind: 'warn', text: `${by.name} used a cheat: ${what}${on}.` });
   if (by !== pl) pl.send({ t: 'msg', kind: 'info', text: said });
+  if (!w.cheated) { w.cheated = true; w.broadcast({ t: 'cheats' }); }
   return said;
 }
 

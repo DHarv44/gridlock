@@ -186,6 +186,8 @@ export class Game {
   private heading: { waypoint: number | null; job: number | null } = { waypoint: null, job: null };
   /** Whether this game is public, and whether you're its host (server gameDirectory.ts). */
   private privacy: { public: boolean; host: boolean } | null = null;
+  /** Cheats have been used in this game (server systems/cheats.ts: the Online page says so). */
+  private cheatsUsed = false;
   /** The game's server settings (shared/roomSettings.ts), as the room last said. */
   private settings: import('../../shared/roomSettings').RoomSettings | null = null;
   /** The pause, controls and place menus (hud/menuModal.ts), in the bar games' box: the game's
@@ -671,7 +673,7 @@ export class Game {
         openMenu({ menu: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, stats: () => this.profile.crimes ?? {}, leave: () => this.leave(),
           map: () => this.ui('map'),
           character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
-          privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }),
+          privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }), cheats: () => this.cheatsUsed,
           settings: () => this.settings, setSetting: (patch) => this.conn.send({ t: 'settings', settings: patch }) });
         break;
       case 'radio': case 'radioPrev': {
@@ -793,6 +795,7 @@ export class Game {
         break;
       case 'radio': this.radio.set(m.vid, m.station); break;
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
+      case 'cheats': this.cheatsUsed = true; this.pane.refresh(); break;
       case 'settings': {
         this.settings = m.settings; this.pane.refresh();
         // The host can take a view away: out of it into one still allowed.
