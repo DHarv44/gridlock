@@ -3,17 +3,21 @@
 ## Working (verified)
 - Lobby: create room (4-letter code), join by code / invite link `/#CODE`, open-room list. Max 6 per room
   (`RULES.maxPlayers`). Rooms persist property ownership + player cash/garage by name in `data/room-CODE.json`.
-- City (staging, #414): a 3,072 × 2,048 m island (WorldSpec `width`, shared/world/worldSpec.ts): the
-  old 2,048 m city plus an east of five suburbs (Eastfield, Millbrook, Prospect Hill, Orchard Bend,
-  Kestrel Ridge) and Wolf Creek park, with farmland to come (feature/east-country). 13 zone types over
-  33 named districts (universes/bayhaven/zones.ts), river with bridges, the L, docks containers,
-  military base compound, parks, suburbs with driveways, parking lots, curb parking. Every building
-  fronts a street (#246) or a back alley (#272); about 2,300 buildings and 6,600 residents before the
-  east was added (not counted since). main still has the square city at SAVE_VERSION 15; staging is
-  SAVE_VERSION 16, so each room starts its city over once (server/reset.ts: owned places refunded to
-  the bank, things kept there in a safe deposit box, players' own cars waiting in storage, #282, #414).
+- City (#414, #436): a 3,072 × 2,048 m island (WorldSpec `width`, shared/world/worldSpec.ts): the
+  old 2,048 m city, then out east three suburbs (Eastfield, Ashby, Millbrook), countryside with houses
+  on big plots, two trailer parks (Pine Acres, Shady Rest) and farmland out to the coast
+  (universes/bayhaven/country.ts, shared/world/farms.ts, countryRoads.ts). Farms line paved country
+  roads; the two ranches and the glue works moved out to the farmland, and Rusty's Salvage Yard is
+  out there too (world/junkyard.ts). Plots are kept for the state prison, livestock auction, packing plant and
+  speedway (world/reserves.ts). 16 zone types over 38 named districts (universes/bayhaven/zones.ts),
+  river with bridges, the L, docks containers, military base compound, parks, suburbs with
+  driveways, parking lots, curb parking. Every building fronts a street (#246) or a back alley (#272);
+  about 2,300 buildings and 6,600 residents before the east was added (not counted since).
+  SAVE_VERSION 17 (#436) on staging and main, so each room started its city over once more
+  (server/reset.ts: owned places refunded to the bank, things kept there in a safe deposit box,
+  players' own cars waiting in storage, #282, #414, #436).
 - Server sim at 30 Hz, ~2 ms/tick with 6 players (smoke test). Snapshots 15 Hz with interest radius,
-  permessage-deflate on the socket. PROTOCOL_VERSION 68 on staging (the tuning garage, #415), 67 on main. The server skips a bad message or a failing system instead of
+  permessage-deflate on the socket. PROTOCOL_VERSION 77 on staging (trailer physics, #438-#440), 76 on main. The server skips a bad message or a failing system instead of
   going down, and saves in the background and on shutdown (#333, #334).
 - Client prediction for walking and driving with reconciliation; interpolation for everything else.
 - Vehicles: Bayhaven's pack lists 84 (universes/bayhaven/vehicles.ts and the lists it appends): 42
@@ -25,15 +29,22 @@
   The snowmobile is in the list with no roles, so nothing spawns or sells it yet (feature/snowmobiles).
   21 hand weapons + 4 vehicle weapons (the gun trucks' mounted MG is the fourth). NPCs carry
   archetype-appropriate weapons and cash and drop them. Drivers and passengers are drawn in their
-  seats in every vehicle (#406).
+  seats in every vehicle (#406). Passengers lean out of the window to shoot, drivers fire a one-handed
+  gun out of theirs (shared/sim/leanOut.ts, client render/leanOut.ts, #421), and a full pickup's
+  extra riders sit in the bed and shoot over the side (#429).
 - AI: sidewalk pedestrians, lane-following traffic with lights, gangs that fight rivals, dealers,
   police patrols, 5-star wanted escalation (cops → SWAT/heli → feds → army, tanks, gunship),
   ambulances that revive bodies, fire trucks that put out fires. Traffic is placed ahead of fast
   drivers, out of sight, and parked cars stay put lap after lap (#358, #361).
-- Economy: gun shops, armor, hospital heals, car dealers (garage), Paint & Body (respray: paint, dents, clears
-  wanted), mechanics (engine and parts), chop shop,
+- Economy: gun shops, armor, hospital heals, car dealers (garage), the tuning garages (below), mechanics
+  (engine and parts), chop shop,
   homes (respawn + garage) and businesses (hourly income). Property is bought, sold and rented on the
   phone's Sellow app (below).
+- Tuning garage (2026-12-06; universes/bayhaven/garage.ts, packs/garageTypes.ts): the body shops
+  (Quick Coat Paint & Body) are tuning garages with a list of what can be done: paint finishes (#415),
+  tires from all-season to snow chains (#420), engines Stage 1-3, suspension and lift kits, nitrous
+  (#425), decals and armor (#432). A part bought stays with that car, each owned car keeps its own,
+  and everyone sees paint, decals, chains and studs on the street.
 
 - Detail pass (2026-11-22): podium/setback towers and split-height blocks, parapets, rooftop gear
   (stairwells, AC units, vents, water tanks, solar, skylights, helipads, antennas), gable-roof houses with
@@ -51,10 +62,14 @@
   raw, ~1.1 KB deflated (≈17 KB/s per player). Server steady state ~1.6 ms/tick with 6 players.
   Since (2026-12-04/05): eye-level draw distance and lighter street props, storefronts and container
   yards (#326, #337, #374-#376), mirror reflections that can be switched off (#374), ground drawn out
-  to about 500 m at eye level (#350, #362). The server tick on the wide map is being measured (SPRINT).
+  to about 500 m at eye level (#350, #362). On the wide map, station traffic's search and the doorways
+  no longer stall the server tick (residentPool.ts, systems/doorways.ts, #435).
 - Live: https://gridlock-production-8d9b4188.up.railway.app/ (Railway, deploys from GitHub `main`).
-  main is b6b26bde (up to #412); staging and testing are ahead with #413-#418 (season trees, the
-  wider map, the tuning garage and its parts, burnouts, the view switch, radio off reload). Wide-map waits for fixes/stored-animals-after-reset before main.
+  Branches: feature → staging (the integrator) → `testing` (fast-forwarded after every staging
+  update) → main. Until the user says otherwise, main follows every green staging push: the
+  integrator reports "GREEN <sha>" (GREEN* when the only failure is a known flake, below) and the
+  coordinator pushes main, which the integrator can't. main is c9b4e751 (up to #437); staging and
+  testing are ahead with #438-#440 (trailer physics).
 
 - Jobs (2026-11-22): gang payphones (shared/world/gangSpots.ts), six job kinds (server/game/missions:
   hit, torch, steal, courier, frenzy, meet; hits, pickups and meetings can be set indoors or up in a
@@ -65,17 +80,25 @@
   movement/steer, progressive triggers, right-stick aim, rebindable buttons, pad-driven menus
   (Pane.nav). Controls editor has Keyboard / Mouse (2 slots per action) and Controller tabs.
   The pad is read only while the game's window is in front, and a stray device's held stick or
-  trigger stops counting; the last pad used plays (#329, #356).
+  trigger stops counting; the last pad used plays (#329, #356). Reload and the car radio are on
+  their own keys and buttons in both layouts (#418).
 - Views (2026-12-04/05): third person by default, the last view remembered, and the host can limit
   the views (#229); first person on foot and at the wheel with cockpits, dashes and mirrors (#145,
   #160-#175). The chase camera zooms and the top camera rises on the mouse wheel (#351); field of view
   and look sensitivity settings (#352). A compass runs along the top in first and third person
   (client hud/compass.ts, #309). The in-game menu is Resume, Map, Character, Online, Settings, Leave
   game, with Settings in tabs like the title screen's (#393). On foot the cursor stays out so the
-  phone can be clicked (#341). Known bug from #406: car interiors are gone and the first-person camera
-  sits inside your own head (Worker C's must-fix).
+  phone can be clicked (#341). In a car, first person sees from your own seat with the cabin and the
+  people in it around you (#421), and the first drop from the top view to
+  the street no longer freezes (#417).
 - Semi trailer: articulated (shared/sim/physics stepTrailer, server/systems/trailers.ts), angle at
   vehicle entity index 11 (0 for vehicles without a trailer).
+  Trailer physics (2026-12-06; shared/sim/trailer.ts, trailerBody.ts, #438-#440): backing up swings
+  the trailer the opposite way to the steering and folds unless you correct, trailers off-track
+  inside corners and stop or drag the rig at walls; they have weight (slower pulls, longer stops,
+  sway, jackknifes when braking hard on wet or snowy roads), and Redrock's wagons carry weight too.
+  The driver's own trailer motion goes to the client for prediction. `npx tsx scripts/trailer-backing.ts`,
+  `scripts/trailer-weight.ts`, `scripts/wagons.ts`.
 - Characters (2026-11-23): stored in the browser (client/lobby/characterStore.ts, local storage
   `gridlock.characters.v1`), sent in `hello`, cleaned by server/characters.ts sanitizeCharacter,
   progress returned in `save` messages (every 4 s, on purchases, on leave). One game at a time per
@@ -97,7 +120,8 @@
   consoleAccess still lets every player in (PLAN.md O code review).
 - Games (2026-12-04/05): named games and a per-character games list with Continue (#328); new games are
   public unless made private, and the host can switch it (#395); a Roadmap beside What's new on the
-  main menu (client/roadmap.ts, #394, #409); What's new lists every update (#335).
+  main menu (client/roadmap.ts, #394, #409); What's new lists every update, newest first, with
+  nothing pinned (#335, #431).
 - Traffic signals (2026-11-23): AI obeys red and stops on amber when it comfortably can (driving.ts
   mustStop); stop lines aren't dropped while the light says stop, and distances are measured along
   the heading. `npx tsx scripts/signals.ts` measures stop-line crossings by light state (0.3% on red,
@@ -106,7 +130,9 @@
   The open map takes the mouse (drag, scroll, click a place or pin for a waypoint) and holds you still
   (#392); pick a player to have your waypoint follow them, and players have markers at eye level
   (client hud/mapPlayers.ts, #347). The radar turns with you unless set north-up (#348). A setting
-  picks the station a car's radio starts on, or Off (#359).
+  picks the station a car's radio starts on, or Off (#359). New on 100.3 The Mullet
+  (content/radio/mullet/tracks.json): "Who Took The Glove" (#422) and "One World" (#428) by Jaxon
+  Moon, and "5 AM (feat. Jaxon Moon)" by The Moon Five (#437).
 - Models (2026-11-23): all 43 vehicles (incl. the semi's trailer) and 21 weapons are built in Blender
   by art/build.py from art/specs/*.json (sizes from the packs via `npx tsx scripts/model-specs.ts`),
   reviewed as contact sheets (art/review.py), exported Draco-compressed to src/client/models/*.glb
@@ -131,7 +157,9 @@
 - Sirens (2026-11-23): civilian traffic pulls over for any siren coming up behind or head-on in
   its road (player or AI driving it): eases to the curb, stops, and moves off a few seconds after
   it's gone (ai/driving.ts sirenApproaching, cruise). AI emergency drivers pass yielding traffic on
-  the left when it's clear. `npx tsx scripts/sirens.ts`.
+  the left when it's clear. Since #436 ambulances, police and tow trucks on a call keep to their own
+  lane up to the junction and pass oncoming traffic up the middle (ai/driving.ts), and a wrecker
+  hauling a big rig out of a lot no longer stalls. `npx tsx scripts/sirens.ts`.
 - Voiced calls (2026-11-23): docs/STORY.md (Bayhaven, the three crews, Harlan Price) and its cast in
   packs/calls.ts; 61 lines voiced with Chatterbox (one reference voice per person, made from Kokoro
   by the workbench `voice_ref` tool, rendered three takes a line and checked back with faster-whisper:
@@ -173,8 +201,10 @@
   - Melee (packs weapons knockback, stagger, hitSound): fists 18 a punch; blows shove and stagger;
     three in a row floor someone; FX.Hit plays the thud and jolts the camera; peds throw the blow
     (pedMesh blow()); melee auto-aim only reaches as far as the weapon. Since #368 each blow has a
-    hit pause and a bigger flinch, and the third in a row is a finisher. A full blunt-melee overhaul
-    is SPRINT queue 37.
+    hit pause and a bigger flinch, and the third in a row is a finisher. The blunt-melee overhaul
+    (SPRINT queue 37): swings wind up, land along their arc and recover, light or heavy, with the
+    lead pipe, crowbar and club (#423); whole-body swing animations (#426); block, dodge and a soft
+    lock-on (#434). Not yet: NPC and police melee, recorded impact sounds (feature/melee-blunt).
   - Aim: a crosshair at the mouse (always on keyboard and mouse); Aim zooms in gently, never so far
     that the spot you're aiming at leaves the screen. (Top view still; eye-level aim is under
     "Combat on foot" below.)
@@ -190,6 +220,8 @@
   blasts (#367); molotov fire hurts a pulse at a time and armor takes part (#364). Gangs and police
   fire in bursts from cover, at most two at once, and police at two stars and up come in shooting
   (#368). In the top view a gun fires only while aiming (#385). Optics set the aim zoom (#262).
+  A molotov smashes and goes up with a whoosh, a grenade cracks, and only something landing in the
+  water splashes (#430).
 - Downed and revived (2026-12-05; server systems/revive.ts, ai/medicalScene.ts, #354, #386, #390,
   #397): a killed player goes down for three minutes and can't be hurt; an ambulance is called at
   once. Any player gets them up by holding the action beside them (half health, everything kept); a
@@ -224,7 +256,8 @@
   A burnout pops the tires and never blows the car up (#416).
 - Hedges (2026-12-05; shared/world/hedges.ts, server systems/hedges.ts, #411): suburban hedges you
   push through slowly on foot; cars are held back and break through when fast, leaving gaps everyone
-  sees that grow back over a few days. Bikes are slowed most, heavy trucks least.
+  sees that grow back over a few days. Bikes are slowed most, heavy trucks least. They rustle and
+  crash as you go through (#419).
 - Company (2026-11-23): waypoints go to the server and show, in each player's color, to everyone in
   the same vehicle; players riding inside a car have their names over it; a passed job's pay is split
   with the players riding with you or within RULES.shareRange; you can bail out of a moving vehicle
@@ -332,11 +365,15 @@
   November, only snow in January and February with blizzards likeliest, none from April to October;
   blizzards last 6-12 hours and taper off (#412). Snow settles on lawns, sidewalks, roofs and parked
   cars (#387), builds on the roads up to six inches with drifts by the curb, and grip falls as it
-  deepens, a little less in the lanes traffic wears to slush (#399); tire tracks in it (#402). Trees,
-  grass and flower beds follow the seasons (#387, #388, #407; #413's leafier trees on staging only).
+  deepens, a little less in the lanes traffic wears to slush (#399); tire tracks in it (#402). Each
+  street shows its own snow, with wheel paths, curb berms, drifts up to three feet off the streets,
+  road paint buried and people and cars sinking in (render/roadSnowLook.ts, roadSnowMap.ts, #433).
+  Trees, grass and flower beds follow the seasons (#387, #388, #407, #413). In December about a third
+  of the city puts up holiday lights, wreaths and yard trees, and each town square a big tree, until
+  the New Year (render/holidayLights.ts, holidayView.ts, #427).
   The night sky is the real star catalog turning with the clock, faint over the lit city
   (render/starMap.ts, #369, #379); sunsets glow where the sun is (#384). Not yet: snow on bridge
-  decks, plows, snow lying through the winter, more slip in rain (SPRINT queue).
+  decks, snow plows, snow lying through the winter, more slip in rain (SPRINT queue).
 
 - Driving smoothness (2026-12-01): the server moves your car (or ped) exactly one step per input
   (server systems/players.ts): when inputs run dry for a moment (a long browser frame, a late
@@ -461,9 +498,11 @@
   glueWorks.ts; server systems/tack.ts, horseboxes.ts, trailers.ts): two buyable ranches, Silver Spur
   and Cottonwood Creek, with census staff and six breeds (#256, #277); tack as gear and Cobb's Feed &
   Tack (#288); the Haymaker 3500 dually and two horse trailers that hitch, swing and carry your horses
-  (#306, #311); the glue works out at Shoreline Park (#277, #316); a walk-in barn with the tack room and
-  loft (#317). Any horse can be ridden bareback or led on foot (#403). The trailer is still only an
-  angle behind the hitch (SPRINT queue 31, trailer physics).
+  (#306, #311); the glue works (#277, #316); a walk-in barn with the tack room and
+  loft (#317). Any horse can be ridden bareback or led on foot (#403). Stabled horses come to the
+  whistle, and the phone's Cars app calls a horse, a truck and trailer or a standing trailer to you
+  from anywhere (#424). The ranches and the glue works are out in the farmland since #436. Horse
+  trailers back up, carry weight and sway like any trailer (#438, #439).
 - Herring Quay (2026-12-04; shared/world/harbour.ts, fishMarket.ts, server systems/fishMarket.ts): a
   fishing harbor on the south shore with piers, a breakwater light, trawlers and lobster boats, the
   fish market's dawn trade, gulls, and census staff on harbor hours (#251, #267, #274, #287, #298). No
@@ -507,6 +546,14 @@
 ## Known gaps / next
 - **The plan: docs/PLAN.md** (milestones A–G, agreed 2026-11-23). Work milestone by milestone.
   Who's on what, what waits to merge and the queue: docs/SPRINT.md.
+- **Frozen (the user, 2026-12-06):** no new work goes out to any agent. Builders finish the feature
+  they're on, send READY and wait for further notice; the integrator merges those last READYs.
+  Worker F's trailer physics (other computer) landed as #438-#440.
+  feature/melee-blunt (slice 4, NPC and police melee) is paused on origin with its handoff. Who
+  stopped where: docs/SPRINT.md "Now". Team and roles: docs/TEAM.md.
+- Artist 3's trailer homes (trailer_single, trailer_double in rural.glb) aren't hooked into the
+  house renderer yet, so the trailer parks still draw boxes (PLAN.md O quick wins). The corn,
+  scarecrow and farm fence models are in rural.glb, waiting on their features (SPRINT queue 23).
 - Residents have no voices of their own yet: that needs voiced civilian lines (no civilian talkers).
   NPCs aren't arrested, so there's no arrest ripple through a family.
 - Places whose pack spec has no `interior` (respray, chop shop, fire station, heliport...) are still
@@ -517,11 +564,10 @@
   (~1,450), client/game/input.ts (~530). Split when next touched.
 - The connection (client/net/connection.ts) holds messages that arrive before the game listens and
   hands them over just after it's built (the bag, homes and profile on joining used to be lost).
-- `scripts/indoors.ts` "the car stopped outside the door" is flaky (fails about 1 run in 3: the
-  patrol car sometimes parks 17 m off).
+- Known CI flakes: scripts/bums.ts and scripts/indoors.ts ("the car stopped outside the door") fail
+  now and then in CI and full runs but pass on their own. A run whose only failure is one of these,
+  and which passes locally on that sha, counts as green (GREEN*). The cause is a backlog item (PLAN.md
+  O quick wins).
 - Parked checks (`skip` in scripts/tests/manifest.mjs; PLAN.md O "Failing checks"): service-shifts,
-  shop-staff (Redrock), heavy-tow, npc-tow, tow-yards.
-- After the wide-map city restart a stored horse or trailer only comes out at a home garage, and the
-  homes were refunded, so it's stuck: fixes/stored-animals-after-reset must land before wide-map goes
-  to main.
+  shop-staff (Redrock), and since 2026-12-04 heavy-tow, npc-tow and tow-yards.
 - Hosting for internet play: see README (port-forward, or deploy; ask the user before deploying).

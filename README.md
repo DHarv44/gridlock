@@ -29,9 +29,9 @@ Room saves (who owns which property, business safes, the clock) live in `data/` 
 `GRIDLOCK_DATA`). Characters live in the players' browsers. Both are tagged with their universe
 and only load where it matches.
 
-**Radio:** each vehicle's radio comes tuned to its own station; press R (controller: D-pad up)
-to cycle that vehicle's radio through Off and the stations
-(src/universes/bayhaven/radio.ts: 97.1 The Eagle, 98.2 The Spa, 99.9 Jazzy J, 102.2 Funk in the Trunk, 103.3 The Talking Heads, 106.1 Neon FM). Stations are broadcasts on the server's
+**Radio:** each vehicle's radio comes tuned to its own station; press Q or . (, for the previous
+station; controller: D-pad down on the Default layout) to cycle that vehicle's radio through Off and the stations
+(src/universes/bayhaven/radio.ts: music and talk stations from 92.7 The Gallows to 107.7 WTF). Stations are broadcasts on the server's
 clock: every player on a station hears the same song at the same moment, and switching cars
 never restarts anything (you join whatever is on air). A station plays every audio file
 (.m4a, .mp3, .wav; lengths are read from the files) in its folder, with commercial breaks
@@ -116,13 +116,14 @@ The semi tows an articulated trailer: it swings wide on turns, can jackknife, an
 | W/S · A/D in vehicles | Gas / brake, reverse · steer |
 | Left click or Ctrl | Fire / swing ahead (auto-aims at the nearest person in front) |
 | Right mouse (hold) | Aim: mouse motion turns you any direction while WASD keeps moving you (no cursor); aims a tank's turret |
-| , / . | Tank turret left / right |
+| [ / ] | Tank turret left / right |
 | Space | Jump on foot · handbrake in cars · climb in helicopters |
 | Shift | Descend in helicopters |
 | E or F | Action: get in/out of vehicles (carjack, ride with a friend), or use the shop/property door you're at (paint shop: stop on its pad and pick a color, previewed on your car, which also repairs it and loses the cops; chop shop: just drive in) |
-| Z / X / wheel / 1–9 | Previous / next / pick weapon (no reloading: you fire until the ammo runs out) |
+| Z / X / wheel / 1–9 | Previous / next / pick weapon |
+| R | Reload (in vehicles too) |
 | H | Horn (siren in emergency vehicles) |
-| R | Radio: next station / off (in vehicles) |
+| Q or . / , | Radio: next station or off / previous station (in vehicles) |
 | T / M / Tab / Esc | Chat / city map / scores / menu |
 | P | Phone (arrows + Enter work it, Backspace goes back) |
 
