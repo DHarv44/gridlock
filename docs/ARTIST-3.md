@@ -20,8 +20,8 @@ speedway buildings that follow. **Other artists own other lanes: don't touch veh
 (Artist 2), holidays, snow or trees (the Artist).**
 
 ### In priority order
-1. **Trailer homes**: single-wide about 4.3 x 20 m, double-wide about 8.5 x 20 m, one story about
-   4 m. They replace the procedural box on a house lot; a trailer park is a grid of them on one lot.
+1. **Trailer homes**: `trailer_single` about 4.9 x 18 m and `trailer_double` about 8.2 x 18 m, about 3.8 m
+   high (exact rules under "From Worker A", which win over any size on this list). They replace the procedural box on a house lot; a trailer park is a grid of them on one lot.
    A few looks: skirting, a small porch or deck, steps, window units, a satellite dish on some.
 2. **Barns** (about 14 x 24 m on a farm lot) and **silos / grain bins** (about 6 m across, 14 m tall).
    Grounds pieces, like art/horse_barn.py (roof and loft as their own pieces for cutaways).
