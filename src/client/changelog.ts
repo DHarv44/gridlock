@@ -11,6 +11,10 @@ export const CHANGELOG: ChangeEntry[] = [
     'The city\'s lights wash out the faint stars. Downtown you\'ll see only the brightest few; out in the suburbs and the park, many more. The wild west sky shows them all.',
     'As before, they only come out once it\'s fully dark, and cloud, fog or haze hides them.',
   ] },
+  { id: 377, date: '2026-12-05', title: 'Aiming on hills', items: [
+    'Out on the hills of the western, a shot now flies in a straight line up or down the slope instead of rising and falling with the ground under it.',
+    'Aim at someone up the hill or down it and you hit them where the crosshair is; aim over their head and you miss. A shot fired level into a rising hill goes into the ground where the hill meets it.',
+  ] },
   { id: 376, date: '2026-12-05', title: 'Lighter storefronts on shopping streets', items: [
     'Shop doorframes, garage-door trim and For Sale boards now draw in groups, reducing the work of looking down a shopping street on every graphics preset.',
   ] },

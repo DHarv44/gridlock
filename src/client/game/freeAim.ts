@@ -24,7 +24,9 @@ const GUN_H = 1.2;
 const HELPED = 0.03;
 
 /** You, aiming: where you stand (the server's coordinates), your floor's height and your ped; how
- *  far the scene has you moved from there (upstairs, over a building) and the ground's height in it. */
+ *  far the scene has you moved from there (upstairs, over a building) and raised over the true
+ *  ground (StaticWorld.groundAt: an upper floor's height). Heights here are true heights, the hills
+ *  included, as in shared/sim/aimRay.ts. */
 export interface AimFrom {
   x: number; y: number; alt: number; pid: number;
   ox: number; oy: number; oh: number;
@@ -55,7 +57,8 @@ export class FreeAim {
     const cx = this.pos.x - from.ox, cy = this.pos.z - from.oy, cz = this.pos.y - from.oh;
     const dx = this.dir.x, dy = this.dir.z, dz = this.dir.y;
     // From level with you (a chase camera's behind you: nobody back there is in the way).
-    const s = Math.max(0, (from.x - cx) * dx + (from.y - cy) * dy + (from.alt + GUN_H - cz) * dz);
+    const chest = this.statics.groundAt(from.x, from.y) + from.alt + GUN_H;
+    const s = Math.max(0, (from.x - cx) * dx + (from.y - cy) * dy + (chest - cz) * dz);
     const x0 = cx + dx * s, y0 = cy + dy * s, z0 = cz + dz * s;
     const t = this.first(x0, y0, z0, dx * LOOK, dy * LOOK, dz * LOOK, from.pid);
     const look = Math.atan2(dy, dx), lookPitch = Math.asin(Math.max(-1, Math.min(1, -dz)));
@@ -73,8 +76,7 @@ export class FreeAim {
       const d = Math.hypot(e.x - f.x, e.y - f.y);
       if (d >= bd || Math.abs(angleDiff(yaw, Math.atan2(e.y - f.y, e.x - f.x))) > HELPED) continue;
       bd = d;
-      const floor = e.data[6] & PF.roof ? this.statics.floorAt(e.x, e.y) : 0;
-      best = { x: e.x, y: e.y, z: floor + pedTop(!!(e.data[6] & PF.down)) * 0.55 };
+      best = { x: e.x, y: e.y, z: this.foot(e.x, e.y, e.data[6]) + pedTop(!!(e.data[6] & PF.down)) * 0.55 };
     }
     return best ? this.toward(best.x, best.y, best.z, yaw, this.aim.pitch) : null;
   }
@@ -108,7 +110,12 @@ export class FreeAim {
     const lean = f.steady ? coverLean(f.x, f.y, yaw, (x0, y0, x1, y1) =>
       !!this.statics.raycast(x0, y0, x1, y1, z) || f.cars.some((o) => rayObb(x0, y0, x1 - x0, y1 - y0, o) !== null)).side : 0;
     const x = f.x - Math.sin(yaw) * lean, y = f.y + Math.cos(yaw) * lean;
-    return { x: x + Math.cos(yaw) * reach, y: y + Math.sin(yaw) * reach, z };
+    return { x: x + Math.cos(yaw) * reach, y: y + Math.sin(yaw) * reach, z: z + this.statics.groundAt(f.x, f.y) };
+  }
+
+  /** Someone's feet: the ground under them, or the roof they're up on. */
+  private foot(x: number, y: number, flags: number): number {
+    return this.statics.groundAt(x, y) + (flags & PF.roof ? this.statics.floorAt(x, y) : 0);
   }
 
   /** How far along a line (0..1) the first thing in it is, as the server's hit check sees it:
@@ -120,12 +127,13 @@ export class FreeAim {
       if (e.kind === EK.Ped) {
         const flags = e.data[6];
         if (e.id === me || flags & PF.dead) continue;
-        const down = !!(flags & PF.down), floor = flags & PF.roof ? this.statics.floorAt(e.x, e.y) : 0;
-        h = hitCylinder(x0, y0, z0, dx, dy, dz, e.x, e.y, down ? 0.3 : 0.45, floor, floor + pedTop(down));
+        const down = !!(flags & PF.down), foot = this.foot(e.x, e.y, flags);
+        h = hitCylinder(x0, y0, z0, dx, dy, dz, e.x, e.y, down ? 0.3 : 0.45, foot, foot + pedTop(down));
       } else if (e.kind === EK.Veh) {
         const spec = VEHICLES[e.data[2]];
         if (!spec) continue;
-        h = hitBox(x0, y0, z0, dx, dy, dz, { x: e.x, y: e.y, angle: e.angle, hl: spec.length / 2, hw: spec.width / 2 }, e.alt, e.alt + spec.height);
+        const floor = this.statics.groundAt(e.x, e.y) + e.alt;
+        h = hitBox(x0, y0, z0, dx, dy, dz, { x: e.x, y: e.y, angle: e.angle, hl: spec.length / 2, hw: spec.width / 2 }, floor, floor + spec.height);
       }
       if (h !== null && h < t) t = h;
     }
