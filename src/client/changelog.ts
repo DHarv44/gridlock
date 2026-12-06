@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 466, date: '2026-12-06', title: 'Holiday songs in their month', items: [
+    'Christmas songs now play only in December of your game\'s calendar, on the radio, on Snotify and on jukeboxes. In any other month, 89.3 Holiday FM is off the dial.',
+    'If the month changes while a holiday song is playing, the song finishes first, and then a radio tuned to Holiday FM moves on to the next station.',
+  ] },
   { id: 465, date: '2026-12-06', title: 'Silent Night', items: [
     'A new song: "Silent Night" by Hoarfrost, on 89.3 Holiday FM and 98.2 The Spa. It\'s on Snotify and on jukeboxes too.',
     '89.3 Holiday FM has a new look: its name now shows in an old-fashioned Christmas-card lettering.',

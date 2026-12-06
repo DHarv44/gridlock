@@ -410,6 +410,7 @@ export class Game {
     const music = this.phone.snotify = new SnotifyApp(this.snotify);
     this.snotify.onChange = (s) => { this.phone.refresh(); if (s) this.radio.phoneSong(s.title, s.artist); };
     this.radio.onPick = (station) => conn.send({ t: 'radio', station, unlessTuned: true });
+    this.radio.onRetune = (station) => conn.send({ t: 'radio', station });
     this.radio.onPhone = (on) => { if (on) this.snotify.resume(music.lib.liked(this.snotify.songs)); else this.snotify.pause(); };
     // Snotify's Stations play live, like the car radio: in a car it retunes (for everybody in it).
     music.live = {

@@ -7,6 +7,9 @@
 import { PROPERTIES, RADIO, STUDIOS, UNIVERSE, ZONES } from '../../shared/packs';
 import { mixAir } from '../../shared/radioMix';
 import { onAir, type RadioListing, type StationList } from '../../shared/radioSchedule';
+import { seasonal } from '../../shared/radioSeason';
+import { currentSeason } from '../game/season';
+import { onDial } from './radioDial';
 import type { CityMap } from '../../shared/world/city';
 import type { Interior } from '../../shared/world/interiors';
 import { RadioClock } from './radioClock';
@@ -37,7 +40,8 @@ export function venueStation(map: CityMap, room: Interior): VenueTune | null {
   const spec = PROPERTIES[room.place.spec];
   const named = spec?.music;
   const zone = ZONES[map.zoneAt(room.place.x, room.place.y)]?.id;
-  const music = RADIO.filter((s) => !s.talk);
+  // Music stations on the dial this month (Holiday FM only in its holidays: radioDial.ts).
+  const music = RADIO.filter((s) => !s.talk && onDial(s.id));
   const chosen = Array.isArray(named) ? music.filter((s) => named.includes(s.id)) : [];
   const allowed = chosen.length ? chosen : music;
   if (spec?.shuffle && allowed.length > 1) return { key: `mix:${room.place.id}`, stations: allowed.map((s) => s.id) };
@@ -101,7 +105,9 @@ export class VenueMusic {
   /** Tunes in to the broadcast as it is now: the right track at the right second. */
   private join(): void {
     if (!this.stations) { void this.load(); return; }
-    const it = this.tune ? tuneAir(this.tune, this.stations, this.clock.now()) : null;
+    // This month's songs (holiday songs only in theirs: shared/radioSeason.ts); one playing on as
+    // its month ends plays out, as this only asks again when it's over.
+    const it = this.tune ? tuneAir(this.tune, seasonal(this.stations, currentSeason().month), this.clock.now()) : null;
     if (!it) return;
     const gen = ++this.gen;
     this.item = it;
