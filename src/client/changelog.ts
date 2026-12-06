@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Guns carried, not pointed', items: [
+    'With a handgun out you walk and run normally, the gun hanging at your side. It only comes up when you aim (in both hands) or fire (one hand from the hip), and drops back about a second after your last shot.',
+    'Rifles and other two-handed guns are carried at the low ready, muzzle down across the body, and come up to the shoulder when you aim or fire.',
+    'In first person the gun sits low and relaxed until you aim or fire. Shots never wait for it to come up.',
+  ] },
   { id: 380, date: '2026-12-05', title: 'Pause in one press', items: [
     'In first person and the chase view, the pause menu now opens on the first press (it used to take two).',
     'Resume gives the mouse back. If the browser won\'t hand it over straight away, a "Click to look around" note says one click will.',
