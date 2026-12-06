@@ -315,6 +315,8 @@ PALETTE = {
     "camp_rust":    ((0.38, 0.20, 0.11), 0.20, 0.92, "fixed"),
     "camp_coals":   ((0.45, 0.16, 0.06), 0.00, 1.00, "lamp"),
     "camp_brick":   ((0.45, 0.22, 0.16), 0.00, 0.95, "fixed"),
+    # the camps' igloos (igloo.py): packed snow blocks, a little blue in the shade of the cuts
+    "ig_snow":      ((0.80, 0.84, 0.90), 0.00, 0.85, "fixed"),
     # the glue works (glue_works.py): sooty old brick, its darker courses and soot, stone dressings,
     # corrugated doors, grimy glass, the painted sign band, concrete, rust and steel drums
     "gw_brick":    ((0.36, 0.17, 0.12), 0.00, 0.92, "fixed"),
@@ -356,6 +358,16 @@ PALETTE = {
     "hl_bulb_green": ((0.20, 1.00, 0.30), 0.00, 0.30, "bulb"),
     "hl_bulb_blue":  ((0.25, 0.45, 1.00), 0.00, 0.30, "bulb"),
     "hl_bulb_gold":  ((1.00, 0.70, 0.15), 0.00, 0.30, "bulb"),
+    # yard snowmen (snowmen.py): packed snow, coal, a carrot, hats and knits
+    "sm_snow":     ((0.86, 0.88, 0.92), 0.00, 0.90, "fixed"),
+    "sm_coal":     ((0.04, 0.04, 0.05), 0.00, 0.70, "fixed"),
+    "sm_carrot":   ((0.92, 0.38, 0.06), 0.00, 0.60, "fixed"),
+    "sm_hat":      ((0.05, 0.05, 0.06), 0.10, 0.50, "fixed"),
+    "sm_knit_blue":  ((0.12, 0.25, 0.62), 0.00, 0.95, "fixed"),
+    "sm_knit_cream": ((0.86, 0.80, 0.66), 0.00, 0.95, "fixed"),
+    "sm_yellow":   ((0.92, 0.72, 0.10), 0.00, 0.90, "fixed"),
+    "sm_orange":   ((0.90, 0.40, 0.08), 0.00, 0.90, "fixed"),
+    "sm_pail":     ((0.78, 0.10, 0.08), 0.00, 0.45, "fixed"),
     # the public works depot (works.py)
     "wk_siding":   ((0.60, 0.65, 0.69), 0.40, 0.55, "fixed"),
     "wk_roof":     ((0.30, 0.32, 0.34), 0.50, 0.50, "fixed"),

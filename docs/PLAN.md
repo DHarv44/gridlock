@@ -918,6 +918,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
     - scripts/heavy-tow.ts "inside of turn": the loaded bus swings into the queued sedan and the
       escape search (driving.ts clearTowRoad) wipes the route. Bisected to e365f17 (handbrake
       turn rate and scrub retuned); the wheel-lift rig needs retuning to the new handbrake.
+      Now its own backlog item, "Heavy tow maneuvering since the handbrake change" (end of this
+      section); the check's test-setup fixes are on fixes/towing-checks.
     - scripts/npc-tow.ts (CI: `strictEqual` expects 'parking:1552', a hard-coded place) and
       :1195: in the blocked-exit case the flatbed sits "waiting for signal"
       about 90 s near the wedged junction while hauling, and misses the 180 s delivery.
@@ -1876,6 +1878,17 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - They can buy an empty city home on the housing market and move in, becoming locals.
   - The towns are pack nouns (names, distance, the mix of means per universe); the engine never
     names them.
+- **Heavy tow maneuvering since the handbrake change** (the user, 2026-12-06; backlog, unassigned;
+  several hours). The wheel-lift rig hasn't driven right since the handbrake retune (e365f17), so
+  scripts/heavy-tow.ts stays parked (`skip` in scripts/tests/manifest.mjs) until this is fixed. The
+  check's test-setup fixes are on fixes/towing-checks. Two bugs:
+  - "Inside of turn": the front of the towed bus swings into a car queued on the cross street. The
+    movement block holds the rig there, and it sits at full throttle for good, because its stuck
+    recovery never notices that it isn't moving.
+  - A loaded rig pulling around a parked car just before a stop sign swings the towed box truck
+    across the street and stays jammed.
+  - Fix: retune the wheel-lift path and the stuck recovery (server/game/ai/driving.ts,
+    ai/wheelLift.ts), then remove heavy-tow's `skip`.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
