@@ -100,6 +100,8 @@ export const REDROCK: Universe = {
   respect: RESPECT,
   radio: [],
   ambience: AMBIENCE,
+  // A dry Southwest desert sky: no city glow anywhere, every star in the catalog.
+  sky: { latitude: 34, stars: 4.5 },
   palette: { colors: COLORS, names: NAMES, civil: [0, 1, 2, 3, 6, 7], bright: [4, 5, 8, 9, 12], dull: [2, 3, 6, 10] },
   pedColors: { hair: HAIR, shoes: SHOES },
   looks: {

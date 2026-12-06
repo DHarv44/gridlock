@@ -62,6 +62,7 @@ import { NetStats } from '../net/netStats';
 import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { cullDetail } from '../render/detailReach';
+import { starLimit } from '../render/starMap';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
 import { ListingPhotos } from '../render/listingPhotos';
@@ -970,6 +971,8 @@ export class Game {
     const cp = this.stage.camera.position, R = 22;
     const rainRect = this.view.firstPerson ? { x0: cp.x - R, y0: cp.z - R, x1: cp.x + R, y1: cp.z + R } : vr;
     this.weather.update(dt, rainRect, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom() ?? cabin);
+    // The stars over it (render/starMap.ts): the day turns them, and the lights round you hide the faint ones.
+    Object.assign(this.stage.stars, { day: this.gameDay, limit: starLimit(this.map, this.cam.x, this.cam.y) });
     this.stage.applyWeather(this.weather.sky, this.weather.flash, this.dust);
     // Small detail past reach of the camera, now that it's placed and its eye level known (applyWeather).
     cullDetail(this.stage.camera.position);

@@ -11,7 +11,7 @@ import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defa
 import type { HorseGoodSpec, TackSpec } from './tackTypes';
 import type {
   AmbienceSpec, Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SquareSpec, CampSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
@@ -21,9 +21,10 @@ export type * from './types';
 export { PART_SLOTS } from './partTypes';
 export { CHATTER, type Chatter, type Mood } from './chatter';
 
-/** The installed universe's id, name and blurb (saves and characters are tagged with the id), and
- *  the ambience that follows what's round you (client audio/ambience.ts). */
-export const UNIVERSE: { id: string; name: string; blurb: string; contentDir: string; ambience?: AmbienceSpec } = { id: '', name: '', blurb: '', contentDir: '' };
+/** The installed universe's id, name and blurb (saves and characters are tagged with the id), the
+ *  ambience that follows what's round you (client audio/ambience.ts) and its night sky (render/starMap.ts). */
+const DEFAULT_SKY: SkySpec = { latitude: 40, stars: 4.5 };
+export const UNIVERSE: { id: string; name: string; blurb: string; contentDir: string; ambience?: AmbienceSpec; sky: SkySpec } = { id: '', name: '', blurb: '', contentDir: '', sky: DEFAULT_SKY };
 
 export const VEHICLES: VehicleSpec[] = [];
 export const WEAPONS: WeaponSpec[] = [];
@@ -117,7 +118,7 @@ const lookup = (map: Map<string, number>, kind: string) => (id: string): number 
 /** Makes `u` the universe this process runs. Call it before importing game code (anything that
  *  reads packs at load time); a process never switches universes after that. */
 export function installUniverse(u: Universe): void {
-  Object.assign(UNIVERSE, { id: u.id, name: u.name, blurb: u.blurb, contentDir: u.contentDir, ambience: u.ambience });
+  Object.assign(UNIVERSE, { id: u.id, name: u.name, blurb: u.blurb, contentDir: u.contentDir, ambience: u.ambience, sky: u.sky ?? DEFAULT_SKY });
   refill(VEHICLES, u.vehicles); refill(WEAPONS, u.weapons); refill(PEDS, u.peds); refill(FACTIONS, u.factions);
   refill(ZONES, u.zones); refill(DISTRICTS, u.districts); refill(SERVICES, u.services); refill(PROPERTIES, u.properties);
   refillObj(INTERIOR_PLANS, u.interiorPlans);

@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Real stars over the city', items: [
+    'The night sky is now the real one: the actual stars, in their constellations, each its own brightness and a faint tint of its color. Look south on a winter night for Orion, with Sirius below it.',
+    'The sky turns with the clock. Stars rise in the east and set in the west through the night, and the season moves on a little each day.',
+    'The city\'s lights wash out the faint stars. Downtown you\'ll see only the brightest few; out in the suburbs and the park, many more. The wild west sky shows them all.',
+    'As before, they only come out once it\'s fully dark, and cloud, fog or haze hides them.',
+  ] },
   { id: 376, date: '2026-12-05', title: 'Lighter storefronts on shopping streets', items: [
     'Shop doorframes, garage-door trim and For Sale boards now draw in groups, reducing the work of looking down a shopping street on every graphics preset.',
   ] },
