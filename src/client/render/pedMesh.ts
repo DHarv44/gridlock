@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash32 } from '../../shared/math';
+import { blowProgress, type SwingTimes } from '../../shared/meleeSwing';
 import { type CharLook, PEDS, WEAPONS } from '../../shared/packs';
 import type { Slot } from '../../shared/packs/wardrobe';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -94,12 +95,15 @@ export interface PedView {
   lookKey?: string;         // what the look was built from (players rebuild when it changes)
   /** The held weapon's muzzle in the gun's own space (setPedWeapon), where shots leave it. */
   muzzle?: THREE.Vector3 | null;
-  /** Throwing a melee blow: seconds left of it, and which arm (fists alternate). */
+  /** Throwing a melee blow or a throw: seconds into it, its timeline (the server's: shared/meleeSwing.ts)
+   *  and which side it comes from (fists alternate). */
   swingT?: number;
+  swingPh?: SwingTimes;
   swingSide?: number;
-  /** Taking a blow: seconds left of the flinch, and the way it knocks them (in their own frame:
-   *  forward x, sideways z). */
+  /** Taking a blow: seconds left of the flinch (of `flinchDur`: a stagger's longer), and the way it
+   *  knocks them (in their own frame: forward x, sideways z). */
   flinchT?: number;
+  flinchDur?: number;
   flinchX?: number; flinchZ?: number;
   /** How hard the flinch rocks them (1 a punch's; a heavy blow or a finisher more). */
   flinchK?: number;
@@ -417,9 +421,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
     gunInHand(v, Math.PI / 2);
     return;
   }
-  const blowing = !!v.swingT && v.swingT > 0;
-  if (blowing) v.swingT = Math.max(0, v.swingT! - dt);
-  const u = blowing ? 1 - v.swingT! / SWING_TIME : null;
+  const u = blowNow(v, dt);
   // A gun's carried (hanging at the side, or at the low ready) until it's aimed or fired; fired from
   // the hip it stays up a moment after the last shot (shot(): render/worldView.ts), then goes back down.
   const gun = !!v.hold && GUN_GRIPS.has(v.hold.grip);
@@ -429,7 +431,16 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, up, s, u, TARGET, sight), up || u !== null);
   else if (u !== null) punch(v, u);
   if (v.stompT && v.stompT > 0) { v.stompT = Math.max(0, v.stompT - dt); stomping(v, 1 - v.stompT / STOMP_TIME); }
-  if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / FLINCH_TIME); }
+  if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / (v.flinchDur ?? FLINCH_TIME)); }
+}
+
+/** How far through its blow's pose a ped is (0..1), or null when it isn't throwing one. */
+function blowNow(v: PedView, dt: number): number | null {
+  if (v.swingT === undefined || !v.swingPh) return null;
+  v.swingT += dt;
+  const u = blowProgress(v.swingPh, v.swingT);
+  if (u === null) { v.swingT = undefined; v.swingPh = undefined; }
+  return u;
 }
 
 /** A boot raised and brought down hard: the right leg comes up in front, slams down, the body

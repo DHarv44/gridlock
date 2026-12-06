@@ -91,6 +91,11 @@ export interface Ped {
   stagger?: number;
   /** The last few blows this ped landed: on whom and when, for a combo that floors them. */
   combo?: { target: number; hits: number; t: number };
+  /** A melee swing under way (combat/melee.ts); the side the last one came from (fists alternate);
+   *  an NPC meaning its next swing to be a heavy one (ai/tasks.ts). */
+  swing?: import('./combat/melee').SwingState;
+  lastSide?: number;
+  heavyWish?: boolean;
   burning: number;          // seconds left on fire
   weapons: HeldWeapon[];
   wi: number;

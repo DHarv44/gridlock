@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 423, date: '2026-12-06', title: 'Swings with weight', items: [
+    'Bats, blades and fists now wind up, swing through and recover. Heavier weapons take longer at each step, and you move slower while you swing.',
+    'A blow lands only as the weapon comes through, on whoever its arc actually reaches. It never hits someone behind you or through a wall. Bats, pipes, crowbars and clubs carry on into a second person standing beside the first.',
+    'Tap to swing light. Keep holding as you swing and it winds up into a heavy blow: slower, but it hits harder and knocks people down.',
+    'A light hit with something heavy staggers people back; with fists or a blade they flinch. Hit someone while they wind up and their swing never comes.',
+    'Everyone sees a blow land: both people freeze for a beat and the one hit reels away.',
+    'New weapons: the lead pipe, the crowbar and the club, sold where guns are sold.',
+  ] },
   { id: 422, date: '2026-12-06', title: 'New song on The Mullet', items: [
     '100.3 The Mullet has a new song: "Who Took The Glove" by Jaxon Moon.',
   ] },
