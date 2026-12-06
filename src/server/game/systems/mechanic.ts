@@ -14,11 +14,11 @@ export function fixPart(v: Vehicle, part: PartName | 'all'): void {
   if (part === 'all') { for (const n of PART_NAMES) fixPart(v, n); return; }
   const p = v.parts;
   switch (part) {
-    case 'engine': v.hp = v.spec.hp; if (!v.wrecked) v.burning = -1; v.tyreFire = 0; break;
+    case 'engine': v.hp = v.spec.hp; if (!v.wrecked) v.burning = -1; break;
     case 'radiator': p.radiator = 1; v.heat = 0; v.heatTold = false; break;
     case 'brakes': p.brakes = 1; break;
     case 'steering': p.steering = 1; break;
-    case 'tyres': p.tyres = [1, 1, 1, 1]; v.tyreFire = 0; v.burnT = 0; break;
+    case 'tyres': p.tyres = [1, 1, 1, 1]; v.burnT = 0; break;
   }
 }
 
