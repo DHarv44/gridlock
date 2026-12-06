@@ -33,6 +33,7 @@ import { CAMPS } from './camps';
 import { CHEATS } from './cheats';
 import { CHATTER } from './chatter';
 import { STREET_PROPS } from './streetProps';
+import { HEDGE } from './hedge';
 import { CRIMES, RESPECT, ROLE_CREWS, RULES, SERVICE_CALLS, WANTED } from './rules';
 import { VEHICLES } from './vehicles';
 import { FRIENDS, TABLES, VENUES } from './tables';
@@ -106,6 +107,7 @@ export const BAYHAVEN: Universe = {
   nameParts: NAME_POOL,
   armorModel: ARMOR_MODEL,
   streetProps: STREET_PROPS,
+  hedge: HEDGE,
   tables: TABLES,
   venues: VENUES,
   friends: FRIENDS,
