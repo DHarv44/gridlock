@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 60;
+export const PROTOCOL_VERSION = 61;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -164,7 +164,10 @@ export const REVIVE_SLOT = 9;
  *  down the sights (a player holding Aim, anyone else firing): a handgun in both hands.
  *  `revivable`: someone (not a player) lying dead who can still be got up, by a medic or a player
  *  holding the action button over them (server systems/revive.ts). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576 } as const;
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304 } as const;
+/** `wheel`: a paramedic wheeling the gurney (server ai/gurney.ts): the client draws it GURNEY_AHEAD m in
+ *  front of him. `stretcher`: lying on it, wheeled: drawn lying on top of it. */
+export const GURNEY_AHEAD = 1.15;
 /** `open`: a sidewalk robot's lid broken open (server systems/rovers.ts): the client draws it hanging open.
  *  `awake`: a robot that's woken up (server systems/roverMinds.ts): its light flashes green twice. */
 /** `pee`: stood at a wall peeing on it (server ai/relief.ts): the client draws the stream and puddle.
@@ -236,6 +239,7 @@ export interface YouState {
   respawn: number;         // seconds until respawn while dead/busted
   down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up
   rv?: [number, number];   // getting someone up: their ped id, how far along 0..1 (hundredths)
+  gu?: number;             // down, the action button held to give up: how far along 0..1 (hundredths)
   /** A jump, climb, vault, slide or drop under way (FX.Move's numbers after the ped): your client
    *  predicts it from there (game/predict.ts). */
   mv?: number[];

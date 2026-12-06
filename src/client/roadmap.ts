@@ -9,7 +9,6 @@ export interface RoadmapGroup { state: RoadmapState; items: RoadmapItem[] }
 export const ROADMAP: RoadmapGroup[] = [
   { state: 'In progress', items: [
     { title: 'Shooting from a car', line: 'Lean out of a car window to shoot while someone else drives.' },
-    { title: 'Gurneys', line: 'Paramedics lift the hurt onto a gurney and wheel them into the ambulance.' },
     { title: 'Snow plows', line: 'A city utilities depot whose plows go out to clear the streets after a snowfall.' },
     { title: 'Slippery roads', line: 'Roads that turn slick in the snow, so cars slide and take longer to stop.' },
     { title: 'Tire tracks', line: 'Cars leave tracks behind them in fresh snow.' },
