@@ -235,7 +235,7 @@ export class Population {
       this.camps?.keep(pos.x, pos.y);
       if (!this.camps?.reaches(pos.x, pos.y)) keepDrifters(this.w, pos.x, pos.y);
       keepRovers(this.w, pos.x, pos.y);
-      keepUnit(this.w, pos.x, pos.y);
+      keepUnit(this.w, pos.x, pos.y, pl);
       this.w.traceStep?.(pl.pid, 'Ambient traffic');
       this.traffic(pos.x, pos.y, watch.ahead.get(pl.pid));
     }
