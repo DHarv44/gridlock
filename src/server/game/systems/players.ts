@@ -96,8 +96,10 @@ export function processPlayers(w: World, dt: number): void {
 
 function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): void {
   if (p.dead) return;
-  const [, mx, my, throttle, steer, aim, btn, wish] = inp;
+  const [, mx, my, throttle, steer, aim, btn, wish, pitch] = inp;
   p.aim = aim;
+  // At eye level on foot your shots go up or down where you aim (combat/fire.ts); from above, level.
+  p.aimPitch = btn & BTN.eye ? pitch ?? 0 : undefined;
   p.aimHeld = (btn & BTN.aim) !== 0;
   p.steady = (btn & BTN.steady) !== 0;
   p.trigger = (btn & BTN.fire) !== 0;
