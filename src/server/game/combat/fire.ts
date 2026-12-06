@@ -4,6 +4,7 @@ import { VEHICLES, WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared
 import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
+import { leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
 import { FX, HIT } from '../../../shared/protocol';
 import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
 import { rayCircle } from '../../../shared/world/collision';
@@ -24,8 +25,6 @@ import { melee } from './melee';
 /** An NPC's missing share (1 - accuracy) aims each pull of the trigger up to this far off (rad);
  *  how their shots then stray is combat/gunAim.ts. */
 const NPC_AIM_ERR = 0.06;
-/** Aimed further round than this from the heading (rad), a shot from inside leaves by the back. */
-const REAR = 2.3;
 
 const vehicleWeaponIds = new Map<string, number>();
 const vw = (id: string) => {
@@ -163,7 +162,10 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
       const reach = isHeli ? mounted.spec.length * 0.45 : mounted.spec.length * 0.55;
       return { x: b.x + Math.cos(angle) * reach, y: b.y + Math.sin(angle) * reach, z: Math.max(1.2, b.alt), angle };
     }
-    // Out of a side window; a passenger turned right round, out of the back.
+    // A passenger leans out of the window they aim from (or kneels up to the back one): from the gun
+    // out there (shared/sim/leanOut.ts, as every client draws them).
+    if (leansOut(v.spec, p.seat)) return { ...leanMuzzle(v.spec, p.seat, b.x, b.y, b.alt, b.angle, p.aim, 0.45 + spec.size * 0.6), angle: p.aim };
+    // The driver: out of a side window, or (open, twisted round) out of the back.
     const d = angleDiff(b.angle, p.aim);
     if (Math.abs(d) > REAR) {
       const back = v.spec.length / 2 + 0.3;

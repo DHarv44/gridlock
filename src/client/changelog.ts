@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Hang out of the window', items: [
+    'Aim or fire a gun as a passenger and you lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
+    'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
+    'Aim back and you kneel up in the seat, turned to face the back window.',
+    'Stop aiming and you slide back into your seat a moment later. Everyone else sees you lean out too. The driver still keeps a hand on the wheel.',
+  ] },
   { id: 385, date: '2026-12-05', title: 'Look before you talk', items: [
     'Tap the action button to talk to someone or use what\'s in front of you, as before. Hold it for half a second to see their info card instead (people, cars, buildings and doors), without talking. A ring fills at the crosshair while you hold, and the card stays a few seconds after you let go. It works on the controller too.',
     'In the top view the mouse moves the game\'s reticle freely, naming what\'s under it. It fades out when you leave the mouse still and comes back as soon as you move it. Clicking inspects what\'s under it.',

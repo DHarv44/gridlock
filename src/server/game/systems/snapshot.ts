@@ -8,6 +8,7 @@ import { tackCode } from '../../../shared/tack';
 import { tackYou } from './tackStore';
 import { levelOf } from '../../../shared/levels';
 import { flies, isJet } from '../../../shared/sim/kinds';
+import { leansOut } from '../../../shared/sim/leanOut';
 import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { objectiveKind, objectivePoint } from '../missions/kinds';
@@ -109,6 +110,9 @@ function vehFlags(w: World, v: Vehicle): number {
 
 /** How far off (m) an airliner's sent: the camera's far plane. */
 const JET_SIGHT = 900;
+/** How long (s) after a passenger stops aiming they're still sent: the client's hold after a shot
+ *  (render/pedMesh.ts FIRE_HOLD) and their slide back in. */
+const LEAN_SENT = 1.8;
 
 export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Collect pedestrians');
@@ -158,16 +162,19 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId,
       // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
       ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
-    // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat they're on.
+    // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat
+    // they're on. A passenger leaning out to shoot (shared/sim/leanOut.ts) is sent from any vehicle,
+    // facing where they aim, and for a moment after they stop, so they're seen sliding back in.
     const saddles = v.spec.saddles;
-    if (saddles) {
-      v.seats.forEach((pid, seat) => {
-        const p = pid && seat < saddles.length ? w.peds.get(pid) : undefined;
-        if (!p) return;
-        if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
-        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
-      });
-    }
+    v.seats.forEach((pid, seat) => {
+      const p = pid ? w.peds.get(pid) : undefined;
+      if (!p) return;
+      if (leansOut(v.spec, seat) && (p.trigger || p.aimHeld)) p.leanUntil = w.time + LEAN_SENT;
+      const leaning = p.leanUntil !== undefined && w.time < p.leanUntil;
+      if (!leaning && !(saddles && seat < saddles.length)) return;
+      if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
+      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
+    });
   }
   w.traceStep?.(pl.pid, 'Collect other entities and effects');
   for (const pr of w.projectiles.values()) {

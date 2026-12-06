@@ -73,6 +73,9 @@ export interface PedView {
   raiseT?: number;
   /** Just fired: seconds left the gun stays up, pointed, before it goes back to how it's carried. */
   upT?: number;
+  /** A passenger leaning out to shoot (render/leanOut.ts): how far out (0..1) and out of which window. */
+  leanK?: number;
+  leanSide?: 1 | -1 | 0;
   /** On the back: a weapon's pack (the flamethrower's fuel tanks), when it has one. */
   pack: THREE.Group;
   /** A box held in both arms (pose 'carry', render/pedPoses.ts), once one has been. */
@@ -289,7 +292,7 @@ const CUP_RATE = 14;
 
 /** Puts the weapon at a pose (aim frame: the root's, whatever the body is doing) and bends the
  *  arms onto it: the gun hand on the grip, the other on its support when both hold it. */
-function place(v: PedView, p: Pose): void {
+export function place(v: PedView, p: Pose): void {
   inv.copy(v.body.quaternion).invert();
   at.copy(p.g).applyQuaternion(inv);
   turn.copy(inv).multiply(p.q);
@@ -353,7 +356,7 @@ function punch(v: PedView, u: number): void {
 /** How long a gun stays up after the last shot (s), and the ways of holding that are guns (the rest,
  *  blades, bats and throws, go by the blow or the aim alone). */
 export const FIRE_HOLD = 1;
-const GUN_GRIPS = new Set(['pistol', 'long', 'hip', 'shoulder']);
+export const GUN_GRIPS = new Set(['pistol', 'long', 'hip', 'shoulder']);
 
 /** Poses the ped for this frame. speed in m/s. `aiming`: the weapon's up (aiming or firing);
  *  `sight`: aiming down the sights, the only time a handgun takes both hands (weaponPose.ts). */

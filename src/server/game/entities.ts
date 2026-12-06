@@ -99,6 +99,9 @@ export interface Ped {
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
+  /** A passenger leaning out to shoot (shared/sim/leanOut.ts): sent to clients till then (world time),
+   *  so they're seen sliding back in (systems/snapshot.ts). */
+  leanUntil?: number;
   /** Players with a thrown weapon out: how far they're aiming to throw, a share of its range (0..1;
    *  0 none asked), and while
    *  the trigger's held, the weapon (`wi`) being readied and since when (world time), its fuse

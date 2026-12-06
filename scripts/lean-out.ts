@@ -1,0 +1,93 @@
+// Headless check of leaning out of a car to shoot (shared/sim/leanOut.ts, server combat/fire.ts,
+// systems/snapshot.ts): a passenger's shot leaves from out of the window they aim from, outside the
+// car, beside their own seat; aimed back, from behind their seat; the driver's from where it always
+// did. A passenger leaning out of a closed car is sent to players (facing their aim), and a moment
+// after stopping isn't. `npx tsx scripts/lean-out.ts` (any universe: `npx tsx scripts/universe.ts redrock lean-out`)
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const dir = mkdtempSync(join(tmpdir(), 'gridlock-lean-'));
+process.env.GRIDLOCK_DATA = dir;
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+const { Room } = await import('../src/server/room');
+const { PEDS, RULES, VEHICLES, WEAPONS } = await import('../src/shared/packs');
+const { giveWeapon, seatPed, spawnPed, spawnVehicle } = await import('../src/server/game/factory');
+const { tryFire } = await import('../src/server/game/combat/fire');
+const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
+const { leanMuzzle, leansOut, seatHips } = await import('../src/shared/sim/leanOut');
+const { astride, flies } = await import('../src/shared/sim/kinds');
+const { EK, FX } = await import('../src/shared/protocol');
+
+let failures = 0;
+const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
+
+const room = new Room('LEAN', RULES.citySeed);
+room.stop();
+const w = room.world;
+const pl = room.join('Sam', { send: () => {}, close: () => {} });
+if (typeof pl === 'string') throw new Error(pl);
+const me = w.peds.get(pl.pid)!;
+
+// A closed car with four seats, and a hand gun fired from cars.
+const type = VEHICLES.findIndex((s) => s.seats >= 4 && !s.saddles && !s.openTop && !astride(s) && !flies(s) && s.movement === 'wheels' && !s.weapons?.length && !s.trailer);
+const gun = WEAPONS.findIndex((s) => s.kind === 'hitscan' && s.driveBy);
+const arch = PEDS.findIndex((p) => !p.rover);
+// A universe without both (the western's wagons are open) has nothing here to check.
+if (type < 0 || gun < 0) { console.log('no closed car or no drive-by gun here: nothing to check'); process.exit(0); }
+console.log(`a closed car (${VEHICLES[type].id}) and a drive-by gun (${WEAPONS[gun].id})`);
+const spec = VEHICLES[type];
+const v = spawnVehicle(w, type, me.body.x + 6, me.body.y, 0);
+const driver = spawnPed(w, arch, v.body.x, v.body.y, 0, false);
+const back = spawnPed(w, arch, v.body.x, v.body.y, 0, false);
+seatPed(w, driver, v, 0);
+const front = spawnPed(w, arch, v.body.x, v.body.y, 0, false);
+seatPed(w, back, v, 3);
+seatPed(w, front, v, 1);
+for (const p of [driver, back, front]) { p.weapons = []; p.wi = giveWeapon(p, gun, 0); }
+w.rebuildHashes();
+
+/** Where a shot by `p` aimed `aim` leaves from, in the car's frame (x forward, y to its right). */
+const shotFrom = (p: typeof back, aim: number) => {
+  w.fx.length = 0;
+  const h = p.weapons[p.wi]; h.clip = 30;
+  p.fireCd = 0; p.aim = aim; p.trigger = true; p.triggerPrev = false;
+  tryFire(w, p);
+  p.trigger = false;
+  const e = w.fx.find((f) => f[0] === FX.Shot);
+  if (!e) return null;
+  const dx = e[1] - v.body.x, dy = e[2] - v.body.y, c = Math.cos(v.body.angle), s = Math.sin(v.body.angle);
+  return { x: dx * c + dy * s, y: -dx * s + dy * c };
+};
+
+check(!leansOut(spec, 0) && leansOut(spec, 3), 'a passenger leans out; the driver never does');
+const seat = seatHips(spec, 3), half = spec.width / 2;
+const right = shotFrom(back, Math.PI / 2), left = shotFrom(back, -Math.PI / 2), ahead = shotFrom(back, 0.3), rear = shotFrom(back, Math.PI);
+check(!!right && right.y > half, `aimed right, from out of the right window (${right?.y.toFixed(2)} m out, the side at ${half.toFixed(2)})`);
+check(!!left && left.y < -half, `aimed left, from out of the left window (${left?.y.toFixed(2)} m)`);
+check(!!ahead && ahead.y > half && Math.abs(ahead.x - seat.x) < 1, `aimed ahead and right, beside their own seat (${ahead?.x.toFixed(2)} m along, the seat ${seat.x.toFixed(2)})`);
+check(!!rear && rear.x < seat.x - 0.3 && Math.abs(rear.y - seat.y) < 0.4, `aimed back, out of the back window behind their seat (${rear?.x.toFixed(2)}, ${rear?.y.toFixed(2)})`);
+// Beside the driver, aiming across them: up on their own window's frame, over the roof.
+const across = shotFrom(front, -Math.PI / 2), over = leanMuzzle(spec, 1, 0, 0, 0, 0, -Math.PI / 2, 0.5);
+check(!!across && seatHips(spec, 1).y > 0 && across.y > -half && over.z > spec.height,
+  `the front passenger aiming across the driver fires over the roof (${across?.y.toFixed(2)} m across, ${over.z.toFixed(2)} m up, the roof ${spec.height} m)`);
+const drove = shotFrom(driver, Math.PI / 2);
+check(!!drove && Math.abs(drove.x) < 0.01 && drove.y > half, 'the driver still fires from the middle of the car\'s side, a hand on the wheel');
+
+// Sent to players while leaning out (a closed car's people aren't otherwise), facing their aim.
+const rowOf = () => {
+  pl.sent.clear();
+  const s = buildSnapshot(w, pl);
+  return s.t === 's' ? s.e.find((r) => r[0] === back.id && r[1] === EK.Ped) : undefined;
+};
+back.trigger = false; back.aimHeld = false; back.leanUntil = undefined;
+check(!rowOf(), 'a passenger sitting in a closed car isn\'t sent');
+back.aimHeld = true; back.aim = 1.2;
+const out = rowOf();
+check(!!out && out[8] === v.id && out[9] === 3 && Math.abs(out[5] - 1.2) < 0.02, 'leaning out, they\'re sent in their seat, facing their aim');
+back.aimHeld = false;
+check(!!rowOf(), 'just stopped, still sent (sliding back in)');
+w.time += 3;
+check(!rowOf(), 'a moment later, back in the seat, not sent');
+
+console.log(failures ? `${failures} check(s) failed` : 'all lean-out checks passed');
+process.exit(failures ? 1 : 0);
