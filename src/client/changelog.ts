@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 464, date: '2026-12-06', title: 'A fresh start for saved games', items: [
+    'With the new schools, the Children\'s Home and the Public Works yard, the city is laid out a little differently, so every saved game starts its world over with this update.',
+    'Your characters keep their cash, their bank balance, their cars and everything they bought. Their own cars are in storage, ready to call from the phone\'s Cars app.',
+    'Places you owned are refunded into your bank when you next join, and the bought things you kept there are waiting in a safe deposit box at any bank. You\'re told what came back when you join.',
+  ] },
   { id: 463, date: '2026-12-06', title: 'New games start this month', items: [
     'A new game now starts in the real month it is, on the 1st: a game started today begins on December 1, with December\'s daylight, weather and snow.',
     'You can still pick another month under Starting month. It always starts on the 1st, and your pick is for that game only.',
