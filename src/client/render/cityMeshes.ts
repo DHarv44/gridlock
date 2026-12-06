@@ -102,6 +102,8 @@ export class CityMeshes {
   hedges!: HedgeView;
   /** Fixtures (render/fixtures.ts): update() turns their wheels. */
   fixtures!: FixturesView;
+  /** The town squares' monuments, on their own so December's tree can stand in (render/holidayView.ts). */
+  readonly monuments = new THREE.Group();
   /** Surfaces on gang turf that can carry graffiti, with the gang that owns them. */
   readonly graffitiSpots: (GraffitiSpot & { gang: string })[] = [];
 
@@ -204,7 +206,8 @@ export class CityMeshes {
     yield;
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
     // A fishing harbor's wharf, piers, breakwater and light (render/harbourView.ts).
-    this.lamps = [...this.furniture.lamps, ...buildParks(scene, city), ...buildHarbours(scene, city)];
+    scene.add(this.monuments);
+    this.lamps = [...this.furniture.lamps, ...buildParks(scene, city, this.monuments), ...buildHarbours(scene, city)];
     // Civic buildings' porticos (render/civicView.ts).
     buildPorticos(scene, city);
     // Homeless camps under the L (render/campView.ts).

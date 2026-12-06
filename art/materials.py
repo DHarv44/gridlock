@@ -83,6 +83,12 @@ PALETTE = {
     "coach_yellow": ((0.80, 0.58, 0.17), 0.10, 0.50, "fixed"),
     "lacquer":      ((0.035, 0.035, 0.04), 0.20, 0.30, "fixed"),
     "army_blue":    ((0.17, 0.21, 0.31), 0.10, 0.70, "fixed"),
+    # The festive attack helicopter (festive_heli.py): candy-cane red and white, the wreath's
+    # evergreen, gold for the lights and the rotor hub.
+    "fh_red":       ((0.76, 0.07, 0.08), 0.15, 0.35, "fixed"),
+    "fh_white":     ((0.93, 0.92, 0.89), 0.10, 0.35, "fixed"),
+    "fh_green":     ((0.08, 0.30, 0.13), 0.00, 0.80, "fixed"),
+    "fh_gold":      ((0.90, 0.70, 0.22), 0.80, 0.30, "fixed"),
     # casino and card-room furniture (furniture.py): the client prints each game's layout on
     # `felt`, shows the reels on `screen` and lights `sign`
     "felt":         ((0.10, 0.40, 0.23), 0.00, 0.95, "felt"),
@@ -253,6 +259,17 @@ PALETTE = {
     # Horse-drawn sleighs (sleigh.py): the bobsled's painted planks, the seats' velvet.
     "sl_green":    ((0.10, 0.27, 0.17), 0.05, 0.50, "fixed"),
     "sl_velvet":   ((0.40, 0.05, 0.07), 0.00, 0.90, "fixed"),
+    # Nicky Claus's reindeer (reindeer.py): the pale ruff and tail, antler, Blitzen's ad-screen
+    # banner (Swiftbox orange, the Pay Later tag on the runners too).
+    "rd_ruff":     ((0.82, 0.78, 0.70), 0.00, 0.95, "fixed"),
+    "rd_antler":   ((0.62, 0.52, 0.40), 0.00, 0.70, "fixed"),
+    "rd_ad":       ((0.98, 0.52, 0.08), 0.10, 0.25, "fixed"),
+    # Nicky's sleigh (north_pole.py): hand-painted lettering and trim, the sack, the re-wrapped boxes.
+    "np_gold":     ((0.80, 0.64, 0.30), 0.30, 0.55, "fixed"),
+    "np_sack":     ((0.55, 0.44, 0.30), 0.00, 0.95, "fixed"),
+    "np_paper":    ((0.60, 0.45, 0.28), 0.00, 0.85, "fixed"),
+    "np_twine":    ((0.86, 0.80, 0.66), 0.00, 0.90, "fixed"),
+    "np_stamp":    ((0.72, 0.08, 0.07), 0.00, 0.60, "fixed"),
     # horse ranches (ranch_buildings.py, ranch_pieces.py)
     "rn_white":    ((0.92, 0.91, 0.87), 0.00, 0.70, "fixed"),
     "rn_rail":     ((0.50, 0.44, 0.36), 0.00, 0.95, "fixed"),
@@ -317,6 +334,19 @@ PALETTE = {
     "in_red":      ((0.72, 0.12, 0.10), 0.00, 0.40, "fixed"),
     "in_wire":     ((0.42, 0.43, 0.43), 0.60, 0.50, "fixed"),
     "in_chain":    ((0.60, 0.62, 0.62), 0.60, 0.50, "chain"),
+    # December (holiday.py): the tree's needles, ornaments and wrapping; the bulbs (role `bulb`:
+    # lit in their own color at night, render/holidayView.ts) in a warm white and four colors
+    "hl_needle":   ((0.07, 0.20, 0.10), 0.00, 0.85, "fixed"),
+    "hl_red":      ((0.66, 0.05, 0.07), 0.40, 0.30, "fixed"),
+    "hl_gold":     ((0.85, 0.62, 0.18), 0.85, 0.30, "fixed"),
+    "hl_silver":   ((0.78, 0.80, 0.84), 0.90, 0.20, "fixed"),
+    "hl_white":    ((0.92, 0.92, 0.90), 0.00, 0.60, "fixed"),
+    "hl_green":    ((0.10, 0.42, 0.20), 0.10, 0.50, "fixed"),
+    "hl_bulb_warm":  ((1.00, 0.78, 0.45), 0.00, 0.30, "bulb"),
+    "hl_bulb_red":   ((1.00, 0.15, 0.12), 0.00, 0.30, "bulb"),
+    "hl_bulb_green": ((0.20, 1.00, 0.30), 0.00, 0.30, "bulb"),
+    "hl_bulb_blue":  ((0.25, 0.45, 1.00), 0.00, 0.30, "bulb"),
+    "hl_bulb_gold":  ((1.00, 0.70, 0.15), 0.00, 0.30, "bulb"),
     # the public works depot (works.py)
     "wk_siding":   ((0.60, 0.65, 0.69), 0.40, 0.55, "fixed"),
     "wk_roof":     ((0.30, 0.32, 0.34), 0.50, 0.50, "fixed"),
