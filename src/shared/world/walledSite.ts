@@ -35,25 +35,28 @@ export function walledBlock(b: Builder, block: Block, area: Rect, reserve: numbe
   const front = frontToward(area, MAP_W / 2, MAP_H / 2);
   const out = layoutWalled(area, front, spec);
   if (!out) return false;
-  const lot = b.addLot(block, out.buildingLot, 'building', front);
-  // (The service takes it, world/placegen.ts; nothing else does.)
-  lot.campus = si;
-  const building: Building = { rect: out.building, h: spec.building.size[2], wall: spec.building.wall, roof: spec.building.roof, kind: 'block', windows: 0, lot: lot.id };
-  lot.building = building;
-  b.out.buildings.push(building);
-  // The rest of its lots after every other block's, so the plot's one lot (as it was when it was
-  // only kept) is the only one before them: no other lot's id moves (parks and trees are laid out
-  // by lot id).
+  const open = (r: Rect) => {
+    const o = b.addLot(block, r, 'reserve', -1);
+    o.reserve = reserve;
+    o.name = SERVICES[si].name;
+  };
+  // One piece of open ground where the plot's one lot was when it was only kept; the rest (the
+  // building's lot last of all), its building and what collides after every other block's. So no
+  // other lot's, building's or interior's index moves (parks and trees are laid out by lot id, and
+  // the buildings are the lots' in order; saves keep indexes).
+  open(out.open[0]);
   b.later(() => {
+    for (const r of out.open.slice(1)) open(r);
     if (out.parking) b.addLot(block, out.parking, 'parking', front);
-    for (const r of out.open) {
-      const open = b.addLot(block, r, 'reserve', -1);
-      open.reserve = reserve;
-      open.name = SERVICES[si].name;
-    }
+    const lot = b.addLot(block, out.buildingLot, 'building', front);
+    // (The service takes it, world/placegen.ts; nothing else does.)
+    lot.campus = si;
+    const building: Building = { rect: out.building, h: spec.building.size[2], wall: spec.building.wall, roof: spec.building.roof, kind: 'block', windows: 0, lot: lot.id };
+    lot.building = building;
+    b.out.buildings.push(building);
+    b.out.obstacles.push(...out.obstacles);
+    sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces, buildings: out.buildings });
   });
-  b.out.obstacles.push(...out.obstacles);
-  sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces, buildings: out.buildings });
   return true;
 }
 

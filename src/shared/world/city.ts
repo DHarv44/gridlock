@@ -100,7 +100,12 @@ export function generateCity(seed: number): City {
     const outward = dx * a.fx + dy * a.fy;
     return outward >= 0 && outward < 12 && Math.abs(dx * a.fy - dy * a.fx) < DRIVE_WIDTH / 2 + 4;
   }));
-  const parking = [...lo.parking.filter((p) => p.lot === undefined || (!serviceLots.has(p.lot) && !removedLots.has(p.lot))), ...curbs];
+  const lotSpots = lo.parking.filter((p) => p.lot === undefined || (!serviceLots.has(p.lot) && !removedLots.has(p.lot)));
+  // A walled site's parking lot (world/walledSite.ts) after the curbs, so adding one moved no other
+  // spot's index (saved vehicles keep them).
+  const walledBlocks = new Set(lo.walled.map((s) => lo.lots[s.lot].block));
+  const late = (p: (typeof lotSpots)[number]) => p.lot !== undefined && walledBlocks.has(lo.lots[p.lot].block);
+  const parking = [...lotSpots.filter((p) => !late(p)), ...curbs, ...lotSpots.filter(late)];
   // A landlocked map ends in cliffs all round: solid rock over the margin.
   if (WORLD.edge === 'cliffs') {
     const W = MAP_W, H = MAP_H, a = LAND0, bx = LAND_X1, by = LAND_Y1, rock = '#8a6a4f', h = 26;
