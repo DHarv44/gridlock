@@ -47,8 +47,8 @@ import { moves } from '../game/moves';
 import { moveDone, movePose } from './movePose';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
-import { cabinGlass } from './cabinGlass';
-import { SEATED_NEAR, Seated } from './seated';
+import { CABIN_NEAR, cabinGlass } from './cabinGlass';
+import { Seated } from './seated';
 import { showCabin, type CabinLive } from './cabinView';
 
 /** At eye level, lamp pools are drawn this far round you (m). */
@@ -623,12 +623,13 @@ export class WorldView {
     const inside = !!own && own.vid === e.id && this.firstPerson;
     // Whoever's in its seats (seated.ts), made out through its tinted glass, in every view.
     const fromX = own?.x ?? (sr.x0 + sr.x1) / 2, fromY = own?.y ?? (sr.y0 + sr.y1) / 2, d2 = (rx - fromX) ** 2 + (ry - fromY) ** 2;
-    const sitting = this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, d2, this.store!, this.tagsNow,
+    this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, d2, this.store!, this.tagsNow,
       own?.pid ?? 0, own?.vid === e.id, this.firstPerson, this.leaning);
-    cabinGlass(v, inside, !inside && sitting);
-    // Its coarse cabin round the people in it, where they're drawn whole (seated.ts).
+    // Its glass, the same whoever's in it (glassTint.ts), and its coarse cabin behind it near you.
+    const close = d2 < CABIN_NEAR * CABIN_NEAR;
+    cabinGlass(v, inside, close);
     if (inside) this.cabinLive.radio = this.onAir();
-    showCabin(v, spec, inside, !inside && sitting && d2 < SEATED_NEAR * SEATED_NEAR, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.cabinLive : null);
+    showCabin(v, spec, inside, !inside && close, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.cabinLive : null);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
     // Trailer swing relative to the cab: your own rig's is predicted with the cab; others' come

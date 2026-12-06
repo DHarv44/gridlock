@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 476, date: '2026-12-06', title: 'Real window tint', items: [
+    'Every vehicle\'s windows now have the same tint whether anyone\'s inside or not. Parked cars no longer have black mirror glass.',
+    'Windshields are clear, with a darker sun strip across the top. From outside you can see the driver, the wheel and the dash.',
+    'Front side windows have a light tint. SUVs, vans and limos have dark privacy glass in the back; everyday cars stay light all round.',
+    'Up close you can see the seats inside any car, empty or not. The speedboat\'s windshield is see-through now too.',
+  ] },
   { id: 475, date: '2026-12-06', title: 'Farms, the prison and the country\'s other buildings', items: [
     'Every farm out in the country now looks like its own place: two-story houses, story-and-a-half houses with dormers and ranch houses, with different porches, colors, roofs and chimneys. Barns, silos, grain bins and machine sheds vary too.',
     'You can walk into farmhouses, barns and machine sheds. Farmhouses have a bedroom, kitchen and living room; barns have stalls down a center aisle; sheds are workshops.',

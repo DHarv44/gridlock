@@ -17,6 +17,8 @@ import { lookOf } from '../../shared/garage';
 import { showStance } from './stance';
 import { armorMesh } from './garageLooks';
 import { decalMesh } from './decals';
+import { tintPanes } from './glassTint';
+import { eyePoint } from '../game/carEye';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -376,7 +378,9 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
   root.add(body);
   const shiny = b.shiny ? new THREE.Mesh(b.shiny, shinyMat) : null;
   if (shiny) root.add(shiny);
-  // Glass looks the same as chrome from outside (render/cabinGlass.ts clears it from your own seat).
+  // The windows, tinted pane by pane once per model (render/glassTint.ts; cabinGlass.ts picks the
+  // material each frame).
+  if (b.glass && b.glass.userData.panes === undefined) b.glass = tintPanes(b.glass, eyePoint(spec).x, spec.glass === 'privacy');
   const glass = b.glass ? new THREE.Mesh(b.glass, shinyMat) : null;
   if (glass) root.add(glass);
   const view: VehicleView = { root, turret: null, rotors: [], tailRotors: [], sirens: [], lamps: [], legs: [], gait: null, trailer: null, key: `${type}:${colorIdx}:${wrecked}:${look}`,

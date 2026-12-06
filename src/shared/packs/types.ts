@@ -152,6 +152,9 @@ export interface VehicleSpec {
   /** What its dash is like ('sport', 'mdt', 'fleet'...): with one, your phone sits on the dash on its
    *  side while you ride (client hud/phone.ts landscape). Without (a horse, a 1930s car) it's in hand. */
   dash?: string;
+  /** Its rear side and back windows' glass (client render/glassTint.ts): 'privacy', dark (SUVs,
+   *  vans, limos); without, light like the front ones. The windshield's always clear. */
+  glass?: 'privacy';
   model: Part[];
   /** Plan-view body shaping (seen from above): without it the body is a straight-sided box. */
   shape?: BodyShape;
