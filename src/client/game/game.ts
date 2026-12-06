@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { BTN, type BuyKind, EK, type GearView, type InputMsg, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { BTN, type BuyKind, EK, type GearView, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -81,6 +81,7 @@ import { downedInReach, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
 import { ThrowAim } from './throwAim';
+import { righting } from './righting';
 import { FreeAim } from './freeAim';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
@@ -813,11 +814,19 @@ export class Game {
     const inp = this.input;
     if (!this.you || !own) return;
     const c = this.steering.step(inp, this.you, own.angle, STEP, own, this.autoAim);
+    // Helping a robot up: up to it if you're a step off, then still, facing it, as the server has you
+    // (server systems/righting.ts; game/righting.ts).
+    const robot = this.store.all.get(righting.robotOf(this.you.pid) ?? -1);
     // At eye level on foot with a gun, it points where the view's middle is, up or down too (or onto
     // whoever the pad's aim help turned you to): game/freeAim.ts.
-    const free = this.you.mode === Mode.Foot ? this.freeAim.aim : null;
+    const free = this.you.mode === Mode.Foot && !robot ? this.freeAim.aim : null;
     const aim = free && c.aim !== inp.fpYaw ? this.freeAim.assisted(c.aim) ?? free : free;
     if (aim) c.aim = aim.yaw;
+    if (robot) {
+      const dx = robot.x - own.x, dy = robot.y - own.y, d = Math.hypot(dx, dy), step = d > LIFT_CLOSE;
+      c.mx = step ? dx / d : 0; c.my = step ? dy / d : 0;
+      c.aim = Math.atan2(dy, dx);
+    }
     this.aimAngle = c.aim;
     // On foot the gas slot carries how far you're aiming a throw, a share of its range (game/throwAim.ts).
     const msg: InputMsg = [
@@ -947,11 +956,13 @@ export class Game {
     this.crosshair.armed = eyeLevel && this.armed.gun;
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
+    // Helping a robot up, your eyes go down with you (game/righting.ts).
+    if (this.view.firstPerson && !sat && this.you) righting.eye(this.stage.camera, this.you.pid);
     this.throwAim.frame(shot || sat ? null : this.you, own, this.viewMode, this.input, this.cam, this.aimAngle, !!up && up.f !== 0);
     // On foot in your eyes, what you hold is in view (render/fpWeapon.ts), the arm drawn back while a
     // throw's held ready.
     this.fpWeapon.windUp = this.throwAim.windUp;
-    this.fpWeapon.update(dt, this.view.firstPerson && !sat && own && !own.vid ? this.fpState(own) : null);
+    this.fpWeapon.update(dt, this.view.firstPerson && !sat && own && !own.vid && righting.body(own.pid) === null ? this.fpState(own) : null);
     // A listing photo's taken before the frame's own lighting and render, which put everything back.
     this.photos.pump();
     const vr = this.cam.viewRect();
@@ -1149,7 +1160,7 @@ export class Game {
     const aim = this.viewMode === 'top' && this.input.mouseActive ? this.cam.screenToWorld(this.input.crosshair().x, this.input.crosshair().y) : null;
     const build = this.builder.prompt(own, aim, this.interiors.openIndex,this.profile.build ?? [], you.mode === Mode.Foot && !spot && !chat && !seat);
     this.downNear = downedInReach(you, own, this.players, this.myId, (p) => this.store.all.get(p.pid) ?? p);
-    const prompt = this.pane.isOpen ? null
+    const prompt = this.pane.isOpen || righting.body(you.pid) !== null ? null // (helping a robot up: game/righting.ts)
       : this.downNear ? revivePrompt(this.downNear, you)
       : this.builder.active ? build
       : this.seats.verb === 'stand' ? chat ?? seat

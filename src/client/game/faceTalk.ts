@@ -62,12 +62,15 @@ export class FaceTalk {
       if (door && !talkerOf(e) && !arch?.serves && !arch?.rover) continue;
       best = e; bd = d;
     }
-    if (!best || car < bd) return null;
+    // A car nearer is what the action gets you into; but not over a robot you're facing on its side
+    // (often knocked over by that car).
+    const tipped = !!best && !!PEDS[best.data[2]]?.rover && !!(best.data[6] & PF.down);
+    if (!best || (car < bd && !tipped)) return null;
     this.target = best;
     const rain = PEDS[best.data[2]]?.rain;
     if (rain) return `Make it rain · $${rain}`;
     if (PEDS[best.data[2]]?.serves) return `Talk · ${PEDS[best.data[2]].name}`;
-    if (PEDS[best.data[2]]?.rover) return `${best.data[6] & PF.down ? 'Help' : 'Talk'} · ${best.npcName ?? PEDS[best.data[2]].name}`;
+    if (PEDS[best.data[2]]?.rover) return `${tipped ? 'Help up' : 'Talk'} · ${best.npcName ?? PEDS[best.data[2]].name}`;
     const who = CALLERS.find((c) => c.id === talkerOf(best));
     const name = who?.name ?? best.npcName?.split(' · ')[0];
     return name ? `Talk · ${name}` : 'Talk';

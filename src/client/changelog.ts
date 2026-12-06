@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 378, date: '2026-12-05', title: 'Help a Swifty back up', items: [
+    'Walk up to a Swifty robot that\'s been knocked over and press the action button to help it up, even with a weapon out or a car parked next to it.',
+    'You step up to it, crouch, get hold of it and heave it back onto its wheels, and everyone nearby sees it. You can\'t move until it\'s done, and getting hit stops you.',
+    'Once it\'s up it thanks you in its own way and carries on with its delivery. Unit 404 remembers you as before.',
+  ] },
   { id: 377, date: '2026-12-05', title: 'Aiming on hills', items: [
     'Out on the hills of the western, a shot now flies in a straight line up or down the slope instead of rising and falling with the ground under it.',
     'Aim at someone up the hill or down it and you hit them where the crosshair is; aim over their head and you miss. A shot fired level into a rising hill goes into the ground where the hill meets it.',

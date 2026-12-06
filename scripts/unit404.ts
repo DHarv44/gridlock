@@ -1,6 +1,7 @@
 // Headless check of the awake robots (PedArchetype.rover.awake; server systems/unit404.ts,
 // roverMinds.ts): the unit turns up near a player stuck on its side and begs; pressed E, it's
-// helped up, thanks you, the character remembers, and it rolls off; none of the rest are awake on
+// helped up (over a moment: systems/righting.ts), thanks you, the character remembers, and it rolls
+// off; none of the rest are awake on
 // day 0, about `perDay` a day more after; they take each player by their kill count (the unit by
 // what they did for it): friendly, wary, hostile (going for you on foot), fleeing; they stop to
 // huff; and wrecked, the unit's back elsewhere after its `respawn`.
@@ -52,7 +53,10 @@ if (unit) {
   check(said(awake.unit.name), 'it begs you not to report it');
   sent.length = 0;
   faceTalk(w, room.missions, pl, unit.id);
-  check(unit.down === 0 && pl.robots?.unit === 'helped' && said(awake.unit.name), `pressed E, it's helped up and thanks you (${pl.robots?.unit})`);
+  tick(1);
+  check(unit.down > 0 && !pl.robots?.unit, 'pressed E, you set about helping it up (it takes a moment)');
+  tick(1.5);
+  check(unit.down === 0 && pl.robots?.unit === 'helped' && said(awake.unit.name), `then it's up and thanks you (${pl.robots?.unit})`);
   const at = { x: unit.body.x, y: unit.body.y };
   me.body.x += 40;
   tick(15);

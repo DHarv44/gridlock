@@ -58,8 +58,9 @@ export function doorLine(w: World, p: Ped, stop: 'pickup' | 'drop'): void {
   speak(w, p, pick(w, moodOf(w, p)[stop]));
 }
 
-/** A line in its mood: robbed, back on its wheels after a knock, a word with you, or handing you
- *  your order (to `only`). */
-export function roverSays(w: World, p: Ped, what: 'robbed' | 'righted' | 'chat' | 'drop', only?: Player): void {
-  speak(w, p, pick(w, moodOf(w, p)[what]), only);
+/** A line in its mood: robbed, back on its wheels after a knock (or helped back onto them), a word
+ *  with you, or handing you your order (to `only`). */
+export function roverSays(w: World, p: Ped, what: 'robbed' | 'righted' | 'helped' | 'chat' | 'drop', only?: Player): void {
+  const mood = moodOf(w, p);
+  speak(w, p, pick(w, what === 'helped' ? mood.helped ?? mood.righted : mood[what]), only);
 }
