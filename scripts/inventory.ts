@@ -317,6 +317,7 @@ try {
   const home = old.census.households.findIndex((h: { gone?: boolean; owner?: string }) => !h.gone && !h.owner);
   old.census.households[home] = { ...old.census.households[home], owner, paid: 40000 };
   Object.assign(old, {
+    deals: { asks: [], offers: [{ id: 1, key: 'home:99', from: owner, amount: 25000, until: 2000 }], due: [['guest:payee', 1500]], next: 2 },
     owners: [...old.owners, [9001, owner, 12345, 'The Test Diner'], [9002, owner]],
     safes: [...(old.safes ?? []), [9001, 500]],
     owned: [...(old.owned ?? []), { place: 9003, owner, till: 300, wages: 0, takings: 0 }],
@@ -339,7 +340,7 @@ try {
   // kind; the safe's cash; the home at what they paid), and told so.
   const dearest = Math.max(0, ...PROPERTIES.map((p) => p.price ?? 0)), ranch = Math.max(0, ...SERVICES.map((s) => s.owned?.price ?? 0));
   const heir = bumped.join('Reset', conn('r')) as Player;
-  assert.equal(heir.bank, 1000 + 12345 + 500 + dearest + 40000 + ranch + 300, 'their places, their safe, their home and their ranch (and its till) refunded into the bank');
+  assert.equal(heir.bank, 1000 + 12345 + 500 + dearest + 40000 + ranch + 300 + 25000, 'their held offer, places, their safe, their home and their ranch (and its till) refunded into the bank');
   assert(JSON.stringify(inbox.get('r')).includes('The Test Diner was refunded $12,345, and its safe'), 'and they\'re told what was refunded');
   assert(!profilesOf(bumped)[owner]?.notes, 'once');
   // The bought things they kept there and set down: in a safe deposit box at any bank; found ones gone.
@@ -350,7 +351,29 @@ try {
   const me = bumped.world.peds.get(heir.pid)!;
   me.body.x = bank.counter.x; me.body.y = bank.counter.y;
   assert.equal(bumped.items.stashes.at(heir, me)?.name, 'Safe deposit box', 'opened at a bank');
+  const balance = heir.bank;
+  bumped.items.stashes.deposit(owner, Array.from({ length: 350 }, () => ({ u: G.newU(), i: itemIndex('wallet'), n: 1, bought: true })));
+  const contents = bumped.items.stashes.save().find(([k]) => k.startsWith(`${owner}|deposit|`))!;
+  assert.equal(contents[1].length, 352);
   bumped.leave(heir);
+  bumped.persist();
+  const reopened = new Room('ITEM', RULES.citySeed);
+  reopened.stop();
+  assert.deepEqual(reopened.items.stashes.save().find(([k]) => k === contents[0]), contents, 'every item and grid position survives reopening');
+  const paid = reopened.join('Reset', conn('reset-again')) as Player;
+  assert.equal(paid.bank, balance, 'the buyer was refunded exactly once');
+  const payee = reopened.join('Payee', conn('payee')) as Player;
+  assert.equal(payee.bank, 1500, 'offline proceeds survive a reset and another save before first login');
+  reopened.leave(payee);
+  assert.equal((reopened.join('Payee', conn('payee-again')) as Player).bank, 1500, 'proceeds are paid once');
+  reopened.persist();
+  reopened.stop();
+  const secondReset = JSON.parse(readFileSync(roomFile, 'utf8'));
+  writeFileSync(roomFile, JSON.stringify({ ...secondReset, version: SAVE_VERSION - 1 }));
+  const rebuilt = new Room('ITEM', RULES.citySeed);
+  rebuilt.stop();
+  const carried = rebuilt.items.stashes.save().find(([k]) => k.startsWith(`${owner}|deposit|`));
+  assert.deepEqual(carried?.[1].map(row => row[3]), contents[1].map(row => row[3]), 'a full box survives a world reset, too');
   console.log('Grid, guns in slots, use, counters, fence, give and sell, stash, trunks and keys, bust, death drop, bodies, street and saves (and a save-version bump: refunds and a safe deposit box) passed.');
 } finally {
   rmSync(dir, { recursive: true, force: true });

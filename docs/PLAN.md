@@ -1757,6 +1757,19 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Still to design with the user: the road and transit tools, zone types and densities, utilities
   as physical networks or coverage areas, the disaster list, the planner UI, and how much of
   today's city generator becomes the zone grower.
+  - **Cities in the cloud, joined by a shared highway** (the user's idea, 2026-12-05; roadmap, not
+    designed). Besides the shared region map, a player can build their own city and keep it in the
+    cloud, and other players' cities link to it along one long shared highway (a named route,
+    something like "Highway 99"). Leaving your city on the highway, the game hands over to the
+    highway itself: open road with small things along the way (gas stations, diners, billboards,
+    rest stops, scenery). Further on, an off-ramp leads into another player's city. To design with
+    the user alongside the region map: how cities are stored and hosted in the cloud, the order and
+    spacing of cities along the route, what lives on the highway stretch, and visiting a city whose
+    owner is offline.
+- **Night sky follow-ups after the real star map** (the user approved the star map v1, 2026-12-05:
+  real HYG stars with a credit, turning with the game clock). Later, each its own item: the Moon
+  (lighting the scene and its phases), the Milky Way (Redrock's dark sky only; invisible from a lit
+  city), and the bright planets.
 - **Out-of-town commuters (asked 2026-12-04).** The user: "another way to get more population is
   commuters from different towns cities that aren't on our map". To build after the failing-check
   fixes, and after census homes scale with floor area (both touch census.ts).

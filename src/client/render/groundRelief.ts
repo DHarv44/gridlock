@@ -1,3 +1,4 @@
+import { paintCanvas, type PaintContext } from './paintCanvas';
 // Open country's ground, painted from the land's shape (shared/world/relief.ts): color by height
 // (pale washes, the zone's own ground, drier or redder tops), broad drifts of its ground colors,
 // rock layers banding the steep slopes, and hillshading lit from the north-west as maps are. Zones
@@ -48,7 +49,7 @@ const BAND = 16;
  * Pixels outside open country are left clear for the town painting under/over them. A generator:
  * it pauses every BAND rows, so the caller can spread the work over frames.
  */
-export function* paintRelief(ctx: CanvasRenderingContext2D, map: CityMap, X0: number, Y0: number, size: number): Generator<void> {
+export function* paintRelief(ctx: PaintContext, map: CityMap, X0: number, Y0: number, size: number): Generator<void> {
   const seed = map.city.seed;
   // Each meter's zone, found at a point wobbled at two scales: where one kind of country gives way
   // to another the line wanders and frays, as soil and rock change, rather than ruling straight.
@@ -120,7 +121,7 @@ export function* paintRelief(ctx: CanvasRenderingContext2D, map: CityMap, X0: nu
       d[k + 3] = 255;
     }
   }
-  const off = document.createElement('canvas');
+  const off = paintCanvas();
   off.width = off.height = size;
   off.getContext('2d')!.putImageData(img, 0, 0);
   ctx.imageSmoothingEnabled = true;

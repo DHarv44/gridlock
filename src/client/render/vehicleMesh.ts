@@ -1,6 +1,7 @@
 // Builds vehicle meshes from pack part lists. Static parts are merged per (type, color, wrecked)
 // into one geometry with vertex colors; animated parts (rotors, turrets, sirens) stay separate.
 import * as THREE from 'three';
+import { onMirrorReflections } from '../game/mirrorSettings';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE, type Paint, type Part, VEHICLES, type VehicleSpec } from '../../shared/packs';
 import { isJet, onLegs } from '../../shared/sim/kinds';
@@ -126,7 +127,7 @@ function tinted(p: ModelPart, body: string, wrecked: boolean): THREE.BufferGeome
  *  shiny (glass, chrome), lamp lenses, and the moving parts (rotors, turret, siren halves). */
 function fromModel(m: Model, body: string, wrecked: boolean): Built {
   const statics: THREE.BufferGeometry[] = [], shiny: THREE.BufferGeometry[] = [], lights: THREE.BufferGeometry[] = [];
-  const glass: THREE.BufferGeometry[] = [];
+  const glass: THREE.BufferGeometry[] = [], doorGlass: THREE.BufferGeometry[] = [];
   const animated: Built['animated'] = [];
   let wheels: THREE.BufferGeometry | null = null;
   for (const p of m.parts) {
@@ -137,7 +138,7 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
     } else if (p.role === 'door_mirror' && !wrecked) {
       // Chrome from outside; from the seat, a copy just behind its face shows the road behind
       // (render/mirrorView.ts), one per door.
-      shiny.push(g);
+      doorGlass.push(g);
       for (const side of bySide(p.geometry)) animated.push({ tag: 'mirror', geo: side.translate(-0.002, 0, 0), offset: new THREE.Vector3(), glb: true });
     } else if (p.role === 'shiny' && p.material === 'glass' && !wrecked) glass.push(g);
     else if (p.role === 'shiny' && !wrecked) shiny.push(g);
@@ -157,9 +158,17 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
     if (screen.length) animated.push({ tag: 'dash', geo: mergeGeometries(screen.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
     if (glassBack.length) animated.push({ tag: 'mirror', geo: mergeGeometries(glassBack.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
   }
+  // Exterior mirror faces are last in the existing chrome draw. Off leaves the painted
+  // housings in place and skips the faces, without adding a draw call to traffic.
+  const chrome = shiny.length || doorGlass.length ? mergeGeometries([...shiny, ...doorGlass]) : null;
+  if (chrome && doorGlass.length) {
+    const fixed = shiny.reduce((count, g) => count + (g.index?.count ?? g.attributes.position.count), 0);
+    const unsubscribe = onMirrorReflections(on => chrome.setDrawRange(0, on ? Infinity : fixed));
+    chrome.addEventListener('dispose', unsubscribe);
+  }
   return {
     body: mergeGeometries(statics)!,
-    shiny: shiny.length ? mergeGeometries(shiny) : null,
+    shiny: chrome,
     glass: glass.length ? mergeGeometries(glass) : null,
     lights: lights.length ? mergeGeometries(lights) : null,
     animated,

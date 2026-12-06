@@ -41,7 +41,7 @@ export class StreetPropsView {
 
   /** Builds `batches` (render/tileBatches.ts) with the props in it, after what's already asked for a
    *  place there (render/signalHeads.ts: a traffic light's heads go in its post's tile). */
-  constructor(scene: THREE.Scene, readonly props: Breakables, private batches: TileBatches) {
+  constructor(scene: THREE.Scene, readonly props: Breakables, readonly batches: TileBatches) {
     // Lamp heads are their own boxes, to glow at night (lampLight.ts).
     const kind = (part: (typeof STREET_PROPS)[number]['parts'][number]) => (part.lamp && part.shape === 'box' ? 'head' : part.shape);
     // A modeled prop's pieces (propParts.ts), shared by the kinds drawn with the same model.

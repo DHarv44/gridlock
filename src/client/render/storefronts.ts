@@ -2,6 +2,7 @@
 // along the street side, and the shop's name: on its awning in a modern town (shopAwnings.ts), on a
 // sign board over the sidewalk, the fascia and a blade by the door in an older one. Unsold
 // properties get a FOR SALE board out front. Signs lie flat and read north-up from the camera.
+import { StorefrontBatch } from './storefrontBatch';
 import { markBuilding } from './buildingPicking';
 import { playerFade } from './playerFade';
 import { onEyeLevel } from './eyeLevel';
@@ -71,7 +72,11 @@ const planeGeo = new THREE.PlaneGeometry(1, 1);
 interface Glow { x: number; y: number; r: number; g: number; b: number; size: number }
 
 export class Storefronts {
-  private forSale = new Map<number, THREE.Object3D>();
+  private frames = new StorefrontBatch(boxGeo, new THREE.MeshLambertMaterial());
+  private openings = new StorefrontBatch(boxGeo, new THREE.MeshBasicMaterial());
+  private backings = new StorefrontBatch(boxGeo, playerFade.wrap(new THREE.MeshLambertMaterial()));
+  private saleFlat: StorefrontBatch;
+  private saleUpright: StorefrontBatch;
   private glows: Glow[] = [];
   /** Signs for one view or the other: flat boards read from above, upright ones from the street. */
   private flat: THREE.Object3D[] = [];
@@ -80,6 +85,10 @@ export class Storefronts {
   private awnings = new ShopAwnings();
 
   constructor(private scene: THREE.Scene, private city: City) {
+    const label = WORLD.modern ? signTexture('FOR SALE', '#b8261d', '#ffffff') : signTexture('FOR SALE', '#6a4a2e', '#efe6d2');
+    const saleMat = new THREE.MeshBasicMaterial({ map: label });
+    this.saleFlat = new StorefrontBatch(flatGeo, saleMat);
+    this.saleUpright = new StorefrontBatch(planeGeo, saleMat);
     for (const s of city.services) {
       const spec = SERVICES[s.spec];
       const t = VERBS[spec.verb];
@@ -96,6 +105,10 @@ export class Storefronts {
     // A fishing harbor's premises that aren't properties: their names (harbourPremises.ts).
     premisesSigns(scene, city, this.awnings);
     this.awnings.build(scene);
+    this.frames.build(scene);
+    this.openings.build(scene);
+    this.flat.push(...this.backings.build(scene), ...this.saleFlat.build(scene));
+    this.upright.push(...this.saleUpright.build(scene));
     onEyeLevel((eyes) => {
       for (const o of this.flat) o.visible = !eyes;
       for (const o of this.upright) o.visible = eyes;
@@ -112,48 +125,36 @@ export class Storefronts {
     // Door center on the wall (place.x/y sits just outside the door).
     const wx = place.x - dx * 0.9, wy = place.y - dy * 0.9;
     const doorW = garage ? Math.min(6, facadeLen * 0.5) : 2.2, doorH = garage ? 3.4 : 2.6;
-    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z);
-      m.scale.set(sx, sy, sz);
-      m.matrixAutoUpdate = false;
-      m.updateMatrix();
-      markBuilding(m, lot.id);
-      this.scene.add(m);
-      return m;
-    };
-    const lit = new THREE.MeshBasicMaterial({ color: garage ? '#2b2a27' : '#ffd9a0' });
-    const frame = new THREE.MeshLambertMaterial({ color });
+    const frame = (tint: string, x: number, y: number, z: number, sx: number, sy: number, sz: number) =>
+      this.frames.add(lot.id, tint, x, y, z, sx, sy, sz);
     if (place.counter) {
       // Walk-in: an open doorway, two posts and a lintel round the 1.6 m gap in the wall (world/interiors.ts).
       for (const s of [-1, 1]) {
         const o = s * 0.92;
-        add(boxGeo, frame, wx + dx * 0.12 + (along ? o : 0), 0, wy + dy * 0.12 + (along ? 0 : o), 0.24, doorH + 0.3, 0.24);
+        frame(color, wx + dx * 0.12 + (along ? o : 0), 0, wy + dy * 0.12 + (along ? 0 : o), 0.24, doorH + 0.3, 0.24);
       }
-      add(boxGeo, frame, wx + dx * 0.12, doorH, wy + dy * 0.12, along ? 2.1 : 0.25, 0.3, along ? 0.25 : 2.1);
+      frame(color, wx + dx * 0.12, doorH, wy + dy * 0.12, along ? 2.1 : 0.25, 0.3, along ? 0.25 : 2.1);
     } else {
       // Doorway: frame + glowing opening (a roller door for drive-in services).
-      add(boxGeo, frame, wx + dx * 0.12, 0, wy + dy * 0.12, along ? doorW + 0.5 : 0.25, doorH + 0.3, along ? 0.25 : doorW + 0.5);
-      add(boxGeo, lit, wx + dx * 0.26, 0, wy + dy * 0.26, along ? doorW : 0.06, doorH, along ? 0.06 : doorW);
+      frame(color, wx + dx * 0.12, 0, wy + dy * 0.12, along ? doorW + 0.5 : 0.25, doorH + 0.3, along ? 0.25 : doorW + 0.5);
+      this.openings.add(lot.id, garage ? '#2b2a27' : '#ffd9a0', wx + dx * 0.26, 0, wy + dy * 0.26, along ? doorW : 0.06, doorH, along ? 0.06 : doorW);
     }
     if (garage && WORLD.modern) {
-      const stripes = new THREE.MeshLambertMaterial({ color: '#8f9296' });
-      for (let k = 0; k < 6; k++) add(boxGeo, stripes, wx + dx * 0.3, 0.4 + k * 0.5, wy + dy * 0.3, along ? doorW : 0.04, 0.06, along ? 0.04 : doorW);
+      for (let k = 0; k < 6; k++) frame('#8f9296', wx + dx * 0.3, 0.4 + k * 0.5, wy + dy * 0.3, along ? doorW : 0.04, 0.06, along ? 0.04 : doorW);
     } else if (garage) {
       // Barn doors: two leaves of boards, each with a Z of bracing.
-      const wood = new THREE.MeshLambertMaterial({ color: '#6a4a2e' }), brace = new THREE.MeshLambertMaterial({ color: '#4a321e' });
-      add(boxGeo, wood, wx + dx * 0.28, 0, wy + dy * 0.28, along ? doorW : 0.05, doorH, along ? 0.05 : doorW);
+      frame('#6a4a2e', wx + dx * 0.28, 0, wy + dy * 0.28, along ? doorW : 0.05, doorH, along ? 0.05 : doorW);
       for (const s of [-1, 1]) {
         const o = s * doorW / 4;
-        for (const yy of [0.4, doorH - 0.5]) add(boxGeo, brace, wx + dx * 0.33 + (along ? o : 0), yy, wy + dy * 0.33 + (along ? 0 : o), along ? doorW / 2 - 0.2 : 0.04, 0.16, along ? 0.04 : doorW / 2 - 0.2);
+        for (const yy of [0.4, doorH - 0.5]) frame('#4a321e', wx + dx * 0.33 + (along ? o : 0), yy, wy + dy * 0.33 + (along ? 0 : o), along ? doorW / 2 - 0.2 : 0.04, 0.16, along ? 0.04 : doorW / 2 - 0.2);
       }
-      add(boxGeo, brace, wx + dx * 0.33, 0, wy + dy * 0.33, along ? 0.1 : 0.05, doorH, along ? 0.05 : 0.1);
+      frame('#4a321e', wx + dx * 0.33, 0, wy + dy * 0.33, along ? 0.1 : 0.05, doorH, along ? 0.05 : 0.1);
     }
     // Fascia band along the frontage (the awning carries the color where there is one).
     const awned = WORLD.modern && !lot.building?.obb;
     const fx = (b.x0 + b.x1) / 2, fy = (b.y0 + b.y1) / 2;
     const fcx = dx !== 0 ? (dx > 0 ? b.x1 : b.x0) + dx * 0.15 : fx, fcy = dy !== 0 ? (dy > 0 ? b.y1 : b.y0) + dy * 0.15 : fy;
-    if (!awned) add(boxGeo, frame, fcx, doorH + 0.5, fcy, along ? facadeLen * 0.92 : 0.3, 1.1, along ? 0.3 : facadeLen * 0.92);
+    if (!awned) frame(color, fcx, doorH + 0.5, fcy, along ? facadeLen * 0.92 : 0.3, 1.1, along ? 0.3 : facadeLen * 0.92);
     // Sign board over the sidewalk, flat so it reads from above, its long side along the facade and
     // kept within it. On east/west fronts it turns a quarter so the text's top points at the wall.
     const w = signWidth(text, facadeLen), h = 2.2;
@@ -170,13 +171,14 @@ export class Storefronts {
     }
     // It hangs over the sidewalk, so it opens up over the player (playerFade.ts).
     const sign = playerFade.wrap(new THREE.MeshBasicMaterial({ map: signTexture(text, color, readableInk(color)) }));
-    const board = add(flatGeo, sign, sx, doorH + 1.4, sy, w, 1, h);
-    if (!along) {
-      board.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
-      board.updateMatrix();
-    }
-    const backing = add(boxGeo, playerFade.wrap(new THREE.MeshLambertMaterial({ color: '#2a2c30' })), sx, doorH + 1.25, sy, along ? w + 0.2 : h + 0.2, 0.14, along ? h + 0.2 : w + 0.2);
-    this.flat.push(board, backing);
+    const board = new THREE.Mesh(flatGeo, sign);
+    board.position.set(sx, doorH + 1.4, sy);
+    board.scale.set(w, 1, h);
+    if (!along) board.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
+    markBuilding(board, lot.id);
+    this.scene.add(board);
+    this.flat.push(board);
+    this.backings.add(lot.id, '#2a2c30', sx, doorH + 1.25, sy, along ? w + 0.2 : h + 0.2, 0.14, along ? h + 0.2 : w + 0.2);
     this.standing(text, color, along, dx, dy, along ? mid : fcx, along ? fcy : mid, facadeLen, doorH, along ? wx : wy, doorW, b);
   }
 
@@ -226,35 +228,18 @@ export class Storefronts {
     // on the side away from the ATM.
     const x = place.counter ? place.x + dx * 0.8 - (dy !== 0 ? side : 0) : edgeX - dx * 1.2 + (dy !== 0 ? side : 0);
     const y = place.counter ? place.y + dy * 0.8 - (dx !== 0 ? side : 0) : edgeY - dy * 1.2 + (dx !== 0 ? side : 0);
-    const group = new THREE.Group();
-    // A realtor's board; before realtors, a hand-painted board on a stake.
-    const post = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: WORLD.modern ? '#e8e4da' : '#5a4026' }));
-    post.scale.set(0.12, 2.2, 0.12);
-    const label = WORLD.modern ? signTexture('FOR SALE', '#b8261d', '#ffffff') : signTexture('FOR SALE', '#6a4a2e', '#efe6d2');
-    const board = new THREE.Mesh(flatGeo, new THREE.MeshBasicMaterial({ map: label }));
-    board.scale.set(2.6, 1, 0.95);
-    board.position.y = 2.25;
-    group.add(post, board);
-    this.flat.push(board);
-    // From the street: the same board standing on its post, a face to the street and one to the lot.
-    const mat = new THREE.MeshBasicMaterial({ map: label });
+    this.frames.add(lot.id, WORLD.modern ? '#e8e4da' : '#5a4026', x, 0, y, 0.12, 2.2, 0.12, 0, place.id);
+    this.saleFlat.add(lot.id, '#ffffff', x, 2.25, y, 2.6, 1, 0.95, 0, place.id);
     for (const s of [1, -1]) {
-      const up = new THREE.Mesh(planeGeo, mat);
-      up.scale.set(1.2, 0.45, 1);
-      up.position.set(s * dx * 0.07, 1.9, s * dy * 0.07);
-      up.rotation.y = Math.atan2(s * dx, s * dy);
-      up.visible = false;
-      group.add(up);
-      this.upright.push(up);
+      this.saleUpright.add(lot.id, '#ffffff', x + s * dx * 0.07, 1.9, y + s * dy * 0.07,
+        1.2, 0.45, 1, Math.atan2(s * dx, s * dy), place.id);
     }
-    group.position.set(x, 0, y);
-    this.scene.add(group);
-    markBuilding(group, lot.id);
-    this.forSale.set(place.id, group);
   }
 
   setOwners(owners: Map<number, string>): void {
-    for (const [id, obj] of this.forSale) obj.visible = !owners.has(id);
+    this.frames.setOwners(owners);
+    this.saleFlat.setOwners(owners);
+    this.saleUpright.setOwners(owners);
   }
 
   /** Night glow under signs and light spilling out of open doors. */

@@ -64,7 +64,7 @@ W A S D move relative to where you look.
 - 1–9, 0 pick a weapon.
 - The mouse wheel switches weapon.
 - The mouse points (always in a vehicle, and with Aim held on foot).
-- Left click inspects when not aiming.
+- Left click inspects under the pointer in top view or the center of the screen in first person and chase. Hold the right mouse button and left click to fire.
 - Esc pauses and closes whatever's open.
 - Build mode ("Place" on a thing in your bag, game/build.ts): E or a left click puts it down, R turns
   it, Esc or a right click is done. On the controller: the Action button puts it down, X turns it, B
