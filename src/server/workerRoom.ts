@@ -21,7 +21,7 @@ export type FromWorker =
   | { t: 'info'; size: number; names: string[]; tickMs: number; emptySince: number; cheated: boolean }
   | { t: 'closed' };
 
-export interface WorkerRoomInit { code: string; universe: string; mode?: string; month?: number }
+export interface WorkerRoomInit { code: string; universe: string; mode?: string; month?: number; days?: number }
 
 export class WorkerRoom implements RoomHost {
   readonly code: string;

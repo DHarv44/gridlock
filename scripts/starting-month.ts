@@ -2,9 +2,11 @@
 // calendar starts in that month, so the season, the weather's odds and (midwinter) snow on the ground
 // are that month's from the first minute, on its 1st; it's saved with the room; a room opened with no
 // month (or the usual one) starts as games always have, and a create request with none (or junk)
-// starts in the real-world month, on the 1st. `npx tsx scripts/starting-month.ts`
+// starts in the real-world month, on the 1st. And the host's Days per month: a 14- and a 30-day
+// game roll their months over on their own day, the season and weather with them; the players are
+// told; it's saved with the game, and an older save keeps the universe's. `npx tsx scripts/starting-month.ts`
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,7 +15,7 @@ process.env.GRIDLOCK_DATA = dir;
 const { Room } = await import('../src/server/room');
 const { Lobby } = await import('../src/server/lobby');
 const { loadRoom, roomFile, SAVE_VERSION } = await import('../src/server/persist');
-const { calendarSpec, dateOf, realMonth, seasonOf } = await import('../src/shared/calendar');
+const { calendarSpec, dateOf, realMonth, seasonOf, setDaysPerMonth } = await import('../src/shared/calendar');
 const { climateOdds } = await import('../src/server/game/systems/weather');
 const { WEATHER_KINDS } = await import('../src/shared/world/weather');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
@@ -72,13 +74,14 @@ try {
   }
   const lobby = new Lobby();
   const rooms = (lobby as unknown as { rooms: Map<string, { room: InstanceType<typeof Room> }> }).rooms;
-  const create = async (who: string, code: string, month: unknown) => {
+  const create = async (who: string, code: string, month: unknown, days?: unknown, got?: FakeWs['got']) => {
     const ws = new FakeWs();
     lobby.attach(ws as never);
-    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: who, room: code, create: true, month }));
+    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: who, room: code, create: true, month, days }));
     await new Promise((r) => setTimeout(r, 50));
     const room = rooms.get(code)?.room;
     room?.stop();
+    got?.push(...ws.got);
     return room;
   };
   const dec = await create('Frost', 'MDEC', 12);
@@ -119,6 +122,48 @@ try {
     const d = room && dateOf(room.world.calendarDay, room.world.gameMinutes);
     check(!!d && d.month === now && d.day === 1, `Continue into ${code === 'MOLD' ? 'a game reset by a save-version change' : 'a code that never saved'} starts on ${d?.day} ${name(d?.month ?? 0)}, the real month`);
   }
+
+  // Days per month, the host's pick (shared/calendar.ts DAYS_PER_MONTH): a 14-day game started in
+  // November. Its 14th is still November, the 15th is 1 December: winter, and the holiday month.
+  const got: FakeWs['got'] = [];
+  const g14 = await create('Fortnight', 'MDFN', 11, 14, got);
+  if (g14) {
+    const w = g14.world, on = (k: number) => dateOf(w.calendarDay + k, 0, w.calendar);
+    const first = on(0), d14 = on(13), d15 = on(14);
+    check(w.calendar.daysPerMonth === 14 && first.month === 11 && first.day === 1, `a 14-day game starts on ${first.day} ${name(first.month)}`);
+    check(d14.month === 11 && d14.day === 14 && d15.month === 12 && d15.day === 1 && d15.season === 'winter', `its 14th is ${d14.day} ${name(d14.month)}, its 15th ${d15.day} ${name(d15.month)} (${d15.season})`);
+    w.gameDay += 14;
+    const usualDec = new Room('MDWK', RULES.citySeed, undefined, 12);
+    usualDec.stop();
+    check(JSON.stringify(climateOdds(w)) === JSON.stringify(climateOdds(usualDec.world)), 'and the weather turns to December\'s with it');
+    const welcome = got.find((m) => m.t === 'welcome') as { dpm?: number } | undefined;
+    check(welcome?.dpm === 14, `the players are told it's a 14-day game (${welcome?.dpm}), so their date and seasons match`);
+    // The page's calendar, set from that: the same date.
+    setDaysPerMonth(welcome?.dpm);
+    check(dateOf(w.calendarDay).month === 12 && dateOf(w.calendarDay).day === 1, 'the page\'s calendar reads the same date');
+    setDaysPerMonth(undefined);
+    g14.persist();
+    check(loadRoom('MDFN')?.daysPerMonth === 14, 'the month\'s length is saved with the game');
+    const back = new Room('MDFN', RULES.citySeed, undefined, 3, 30);
+    back.stop();
+    check(back.world.calendar.daysPerMonth === 14 && dateOf(back.world.calendarDay, 0, back.world.calendar).month === 12, 'reopened, it keeps its own (a length sent then is ignored)');
+    // A game saved before months had a length: the universe's.
+    const save = JSON.parse(readFileSync(roomFile('MDFN'), 'utf8'));
+    delete save.daysPerMonth;
+    writeFileSync(roomFile('MDFN'), JSON.stringify(save));
+    const old = new Room('MDFN', RULES.citySeed);
+    old.stop();
+    check(old.world.calendar.daysPerMonth === calendarSpec().daysPerMonth, `an older save's months are the universe's ${calendarSpec().daysPerMonth} days`);
+  } else check(false, 'a 14-day game');
+  // A 30-day game: the 30th is still the month it started in, the 31st the next.
+  const g30 = await create('Monthly', 'MDTH', 6, 30);
+  if (g30) {
+    const w = g30.world, d30 = dateOf(w.calendarDay + 29, 0, w.calendar), d31 = dateOf(w.calendarDay + 30, 0, w.calendar);
+    check(d30.month === 6 && d30.day === 30 && d31.month === 7 && d31.day === 1 && d31.season === 'summer', `a 30-day game: ${d30.day} ${name(d30.month)}, then ${d31.day} ${name(d31.month)}`);
+  } else check(false, 'a 30-day game');
+  // Junk: the universe's length.
+  const odd = await create('Odd days', 'MDXX', 6, 9);
+  check(odd?.world.calendar.daysPerMonth === calendarSpec().daysPerMonth, 'a length that isn\'t offered: the universe\'s');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

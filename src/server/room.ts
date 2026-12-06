@@ -42,6 +42,7 @@ import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
 import { startInMonth } from './game/systems/startingMonth';
+import { cleanDays } from '../shared/calendar';
 import { tickRoadSnow } from './game/systems/roadSnow';
 import { tickSledYards } from './game/systems/sledYards';
 import { playerPlows } from './game/systems/plowBlade';
@@ -161,16 +162,17 @@ export class Room {
   tickMs = 0;
   emptySince = Date.now();
 
-  /** `month`: a new game's starting month (1-12), its host's choice; a saved game keeps its own. */
-  constructor(readonly code: string, seed: number, mode?: string, month?: number) {
+  /** `month`: a new game's starting month (1-12) and `days` how long its months are, its host's
+   *  choices; a saved game keeps its own (one saved before months had a length: its universe's). */
+  constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number) {
     this.saver = new RoomSaver(code);
     // A save from another city's layout would point property ids at the wrong buildings: skip it.
     const loaded = loadRoom(code);
     const save = loaded && loaded.seed === seed ? loaded : null;
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
-    if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0; w.settings = cleanSettings(save.settings); w.cheated = !!save.cheated; }
-    else if (month) startInMonth(w, month);
+    if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0; w.settings = cleanSettings(save.settings); w.cheated = !!save.cheated; w.daysPerMonth = cleanDays(save.daysPerMonth); }
+    else { w.daysPerMonth = cleanDays(days); if (month) startInMonth(w, month); }
     // A save that can't be loaded resets the world, never what players bought (server/reset.ts).
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
@@ -430,7 +432,7 @@ export class Room {
       else { strikeOff(character!.id); fate.fate = {}; } // nowhere in this town to keep them
     }
     ensureOwned(w, pl);
-    pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
+    pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers, dpm: w.calendar.daysPerMonth } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
     if (w.cheated) pl.send({ t: 'cheats' } satisfies S2C); // a game where cheats were used (systems/cheats.ts)
     // Owed from a reset (server/reset.ts): into the bank, and told why (saved to their browser below);
@@ -934,7 +936,7 @@ export class Room {
   private capture(): RoomSave {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    return { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
+    return { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, ...(this.world.daysPerMonth ? { daysPerMonth: this.world.daysPerMonth } : {}), owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
   }
 
   start(): void {

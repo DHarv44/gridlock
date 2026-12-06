@@ -9,7 +9,7 @@ import { LiveRooms } from '../rooms';
 import { cleanGameName, cleanSettings, defaultSettings, GAME_NAME_MAX, gameName, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
 import { gamesOf } from '../../lobby/characterStore';
 import { checkGames, gameListScreen } from './gameList';
-import { calendarSpec, realMonth, seasonOf } from '../../../shared/calendar';
+import { calendarSpec, DAYS_PER_MONTH, realMonth, seasonOf } from '../../../shared/calendar';
 
 const PREFS = 'gridlock.newGame';
 /** How many of their games the list shows. */
@@ -49,6 +49,9 @@ export function gamesScreen(f: Front): Screen {
   // (None chosen: the real month, on the host's clock. The game starts on its 1st either way.)
   const startMonth = () => g.month ?? realMonth();
   const monthName = () => calendarSpec().months[startMonth() - 1] ?? '';
+  // How long a month lasts (shared/calendar.ts DAYS_PER_MONTH), and in hours of play at the game's clock.
+  const days = () => (g.days && DAYS_PER_MONTH.includes(g.days) ? g.days : DAYS_PER_MONTH[0]);
+  const hours = (n: number) => Math.round((n * 1440) / RULES.gameMinutesPerSecond / 3600);
   // (What's typed, cleaned as the server will store it: shared/roomSettings.ts cleanGameName.)
   const ownName = () => gameName(cleanGameName(g.name), who?.name ?? '');
 
@@ -105,6 +108,13 @@ export function gamesScreen(f: Front): Screen {
       label: 'Starting month', value: monthName,
       step: (d) => set({ month: wrap(startMonth() - 1 + d, 12) + 1 }),
       detail: () => card(monthName(), [`The game starts on ${monthName()} 1, in ${seasonOf(startMonth())}: its daylight and weather, and in the depths of winter, snow on the ground.`, 'Left be, it\'s the month it is now.']),
+    },
+    {
+      // How long each month lasts (shared/calendar.ts): the seasons, weather and holidays follow it.
+      label: 'Days per month', value: () => `${days()}`,
+      step: (d) => set({ days: DAYS_PER_MONTH[wrap(DAYS_PER_MONTH.indexOf(days()) + d, DAYS_PER_MONTH.length)] }),
+      detail: () => card('Days per month', [`Each month lasts ${days()} game days, about ${hours(days())} hours of play, so a year is about ${hours(days() * 12)} hours. The seasons, weather and holiday months go by at that pace.`,
+        'Things counted in days, like rent and jail time, stay the same. It\'s set for good when the game starts.']),
     },
     // The game's rules (shared/roomSettings.ts): yours to change later from the menu's Online page.
     ...SETTINGS.map((s): Row => ({

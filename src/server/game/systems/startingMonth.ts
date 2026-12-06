@@ -4,7 +4,7 @@
 // sky starts with a spell of that month's weather, not the usual fair start, and in a winter month
 // (the universe's calendar) that has snow in its odds the city starts under a light cover, as if
 // it had been snowing.
-import { calendarSpec, dateOf, shiftToMonth } from '../../../shared/calendar';
+import { dateOf, shiftToMonth } from '../../../shared/calendar';
 import type { World } from '../world';
 import { setSnow } from './roadSnow';
 import { climateOdds, startSpell } from './weather';
@@ -14,7 +14,7 @@ const COVER_IN = 2;
 
 /** Starts a brand-new world's calendar on the 1st of `month` (1-12). */
 export function startInMonth(w: World, month: number): void {
-  const spec = calendarSpec();
+  const spec = w.calendar;
   // (A new world's game day 0 is the 1st already; were it not, back to the 1st of the month.)
   w.calendarShift -= dateOf(w.calendarDay, 0, spec).day - 1;
   if (dateOf(w.calendarDay, 0, spec).month === month) return; // the usual start already

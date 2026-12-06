@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 483, date: '2026-12-06', title: 'Days per month', items: [
+    'When you start a new game, choose how many days a month lasts: 7 (as before), 14 or 30.',
+    'The seasons, the weather and the holiday months go by at that pace, and everyone in the game sees the same date.',
+    'Rent, jail time and other things counted in days don\'t change. Games you already have keep 7-day months.',
+  ] },
   { id: 482, date: '2026-12-06', title: 'The state prison on the map', items: [
     'Coldwater State Prison has its own pin and its own State prison row in the map legend, so you can tell it from the county jail and show or hide each one.',
     'The livestock auction and the packing plant out in the country now have pins and legend rows under Work.',
