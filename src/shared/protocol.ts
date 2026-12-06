@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 71;
+export const PROTOCOL_VERSION = 72;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -227,7 +227,7 @@ export interface YouState {
   pid: number;
   vid: number;
   mode: Mode;
-  body: number[];          // [x, y, angle, vx, vy, av, alt, trailer angle, skid]
+  body: number[];          // [x, y, angle, vx, vy, av, alt, trailer angle, skid, trailer yaw rate, trailer vx, vy]
   hp: number;
   ar: number;
   cash: number;

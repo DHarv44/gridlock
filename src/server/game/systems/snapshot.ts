@@ -252,6 +252,12 @@ function sameRow(a: number[], b: number[]): boolean {
  *  rest carry a position first, which picks who's near enough to get them.) */
 const ID_EVENTS = new Set<number>([FX.Swing, FX.Horn, FX.Throw, FX.Hit, FX.Stomp, FX.Lift, FX.Move]);
 
+/** The driver's own trailer's motion, for the client's prediction (shared/sim/trailerBody.ts). */
+function rigMotion(v: Vehicle | undefined, seat: number): number[] {
+  const m = v && seat === 0 && v.spec.trailer ? v.trailerMotion : undefined;
+  return m && m.at === v!.trailer ? [m.rate, m.vx, m.vy] : [];
+}
+
 function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const v = p?.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   const b = v && p!.seat === 0 ? v.body : p?.body;
@@ -261,7 +267,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     mode: pl.mode === Mode.Foot && v ? (p!.seat === 0 ? Mode.Driver : Mode.Passenger) : pl.mode,
     // [x, y, angle, vx, vy, av, alt, trailer angle, skid] — the trailer and a hit's skid for client
     // prediction (rigs; sim/physics.ts Body.skid).
-    body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle, b.skid ?? 0] : [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle, b.skid ?? 0, ...rigMotion(v, p!.seat)] : [0, 0, 0, 0, 0, 0, 0, 0, 0],
     hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, xp: pl.xp, wl: pl.wanted, heat: Math.round(pl.heat),
     // Each gun: [weapon, ammo, clip, bought, ...its fitted parts' item indices].
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip, h.bought ? 1 : 0, ...(h.parts ?? [])]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,

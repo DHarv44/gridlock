@@ -10,7 +10,7 @@ import { handbrakeTurns } from './kinds';
 import { type Wear, wearPull, wearSpec } from './wear';
 import { cornerLimit, snowSpec } from './snow';
 export { type Wear, wearOf } from './wear';
-export { backingSteer, hitchOffset, stepTrailer, trailerAxle, trailerCentre, trailerFold, type TrailerStep } from './trailer';
+export { backingSteer, hitchOffset, stepTrailer, trailerAxle, trailerBraking, trailerCentre, trailerFold, type TrailerMotion, type TrailerStep } from './trailer';
 import { holdOnRoof, ROOF_MIN } from './roofWalk';
 import { crossLanding } from '../world/stairs';
 

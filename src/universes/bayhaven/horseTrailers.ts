@@ -14,20 +14,22 @@ export const HORSE_TRUCKS: VehicleSpec[] = [
     shape: boxy, model: M.pickup() },
   // The dually towing a horse trailer (engine systems/hitching.ts, like the semi): a two-horse
   // bumper-pull on the receiver ball 0.15 m behind the bumper, or a gooseneck on the ball over the
-  // rear axle, its nose over the bed. Heavier and slower; the trailer swings and can jack-knife
-  // backing up. The Hitch key, stopped, leaves the trailer standing (the `_trailer` ids below).
+  // rear axle, its nose over the bed. The truck is the dually (its weight, pull and brakes); the
+  // trailer carries its own weight with its horses (engine shared/sim/trailerBody.ts), so the rig
+  // pulls away slower and stops longer. The bumper-pull sways at speed, the gooseneck hardly; either
+  // can jack-knife backing up. The Hitch key, stopped, leaves the trailer standing (the `_trailer` ids below).
   { ...rig(), id: 'horse_rig', name: 'Dually & Two-Horse Trailer', price: 55000, roles: ['traffic'],
-    hitch: { team: 'dually', wagon: 'horse_rig_trailer' }, trailer: { length: 5.4, width: 2.4, height: 2.3, model: M.boxTrailer(), hitch: 3.2, axle: 4.35, fold: 1.25, stalls: 2 } },
-  { ...rig(), id: 'goose_rig', name: 'Dually & Gooseneck Trailer', price: 62000, roles: [], mass: 5600, maxSpeed: 27,
-    hitch: { team: 'dually', wagon: 'goose_rig_trailer' }, trailer: { length: 7.2, width: 2.45, height: 2.75, model: M.boxTrailer(), hitch: 1.89, axle: 5.6, fold: 1.4, stalls: 3 } },
+    hitch: { team: 'dually', wagon: 'horse_rig_trailer' }, trailer: { length: 5.4, width: 2.4, height: 2.3, model: M.boxTrailer(), hitch: 3.2, axle: 4.35, fold: 1.25, mass: 2300, sway: 2.5, stalls: 2 } },
+  { ...rig(), id: 'goose_rig', name: 'Dually & Gooseneck Trailer', price: 62000, roles: [], maxSpeed: 27,
+    hitch: { team: 'dually', wagon: 'goose_rig_trailer' }, trailer: { length: 7.2, width: 2.45, height: 2.75, model: M.boxTrailer(), hitch: 1.89, axle: 5.6, fold: 1.4, mass: 3700, sway: 1.2, stalls: 3 } },
   { ...standing(), id: 'horse_rig_trailer', name: 'Two-Horse Trailer', hitchAs: 'horse_rig', length: 5.4, width: 2.4, height: 2.3, mass: 1300, hp: 400 },
   { ...standing(), id: 'goose_rig_trailer', name: 'Gooseneck Horse Trailer', hitchAs: 'goose_rig', length: 7.2, width: 2.45, height: 2.75, mass: 2200, hp: 500 },
 ];
 
 /** A rig: the dually's cab with a trailer behind (drawn from the dually's model, `bodyModelId`). */
 function rig(): Omit<VehicleSpec, 'id' | 'name' | 'price' | 'roles'> {
-  return { movement: 'wheels', horn: 'horn_deep', engine: 'engine_diesel', bodyModelId: 'dually', length: 6.1, width: 2.35, height: 1.95, mass: 4700,
-    maxSpeed: 28, accel: 6, brake: 16, reverse: 6, grip: 8.5, turnRate: 1.9, turnIn: 0.2, rearAxle: 1.89, hp: 650, seats: 4, colors: 'dull', shape: boxy, model: M.pickup() };
+  return { movement: 'wheels', horn: 'horn_deep', engine: 'engine_diesel', bodyModelId: 'dually', length: 6.1, width: 2.35, height: 1.95, mass: 3400,
+    maxSpeed: 28, accel: 7.5, brake: 20, reverse: 6, grip: 8.5, turnRate: 1.9, turnIn: 0.2, traction: 1.35, rearAxle: 1.89, hp: 650, seats: 4, colors: 'dull', shape: boxy, model: M.pickup() };
 }
 
 /** A trailer standing on its own: nobody drives it; a dually backed up to its coupler hitches on. */

@@ -8,6 +8,8 @@
 import { clamp, wrapAngle } from '../math';
 import type { VehicleSpec } from '../packs';
 import type { StaticWorld } from '../world/collision';
+import { restMotion, settleTrailer, type TrailerMotion } from './trailerBody';
+export { type TrailerMotion, trailerGrip, trailerMass } from './trailerBody';
 
 /** Boxes lower than this pass under a trailer's floor (a curb, a low planter). */
 const TRAILER_CLEAR = 0.5;
@@ -39,8 +41,8 @@ export function trailerCentre(b: { x: number; y: number; angle: number }, spec: 
 interface RigBody { x: number; y: number; angle: number; vx: number; vy: number; av: number }
 
 /** What a trailer step did: its new heading; `bound`, backed into the fold stop (the rig binds);
- *  `wall`, how hard the trailer hit a wall (m/s into it, 0 for none). */
-export interface TrailerStep { angle: number; bound: boolean; wall: number }
+ *  `folded`, against it at all; `wall`, how hard the trailer hit a wall (m/s into it, 0 for none). */
+export interface TrailerStep { angle: number; bound: boolean; folded: boolean; wall: number }
 
 /** Sideways speed of the hitch across a trailer at `angle` (m/s, to its left). */
 function hitchAcross(b: RigBody, off: number, angle: number): number {
@@ -50,29 +52,50 @@ function hitchAcross(b: RigBody, off: number, angle: number): number {
   return -hvx * Math.sin(angle) + hvy * Math.cos(angle);
 }
 
+/** How a rig's trailer is driven this tick: its motion (trailerBody.ts; absent, it follows the
+ *  hitch without mass), how hard the driver brakes (0..1) and the surface under it (snow.ts). */
+export interface TrailerDrive { motion?: TrailerMotion; braking?: number; surface?: number }
+
 /**
- * Advances a rig's trailer one tick. `world`, when given, is what the trailer can hit: it pushes the
- * whole rig back out of a wall (b moves) and takes its speed into the wall. Returns the new heading.
+ * Advances a rig's trailer one tick. With a motion it has mass (trailerBody.ts) and pushes and
+ * pulls on the tractor (b); without, it follows the hitch. `world`, when given, is what the trailer
+ * can hit: it pushes the whole rig back out of a wall (b moves) and takes its speed into the wall.
  */
-export function stepTrailer(b: RigBody, spec: VehicleSpec, trailerAngle: number, dt: number, world?: StaticWorld): TrailerStep {
+export function stepTrailer(b: RigBody, spec: VehicleSpec, trailerAngle: number, dt: number, world?: StaticWorld, drive: TrailerDrive = {}): TrailerStep {
   const t = spec.trailer;
-  if (!t) return { angle: b.angle, bound: false, wall: 0 };
-  const off = hitchOffset(spec), axle = trailerAxle(spec);
+  if (!t) return { angle: b.angle, bound: false, folded: false, wall: 0 };
+  const off = hitchOffset(spec), axle = trailerAxle(spec), m = drive.motion;
   // The axle can't slide sideways, so the trailer turns about it as the hitch moves across it.
-  let a = trailerAngle + (hitchAcross(b, off, trailerAngle) / axle) * dt;
+  const follow = hitchAcross(b, off, trailerAngle) / axle;
+  let a: number;
+  if (m) {
+    const d = Math.min(t.length / 2, axle * 0.9);
+    if (m.at !== trailerAngle) Object.assign(m, restMotion(b, off, trailerAngle, d, follow));
+    a = settleTrailer(b, spec, m, trailerAngle, off, axle, dt, drive.braking ?? 0, drive.surface ?? 0);
+  } else a = trailerAngle + follow * dt;
   // The fold stop: its nose against the cab. Pulled forward it swings off it; backed further into
   // it, the two can't both roll, so the rig binds up and hardly moves.
-  let bound = false;
+  let bound = false, folded = false;
   const rel = wrapAngle(a - b.angle), fold = trailerFold(spec);
   if (Math.abs(rel) > fold) {
     a = b.angle + Math.sign(rel) * fold;
+    folded = true;
     if (b.vx * Math.cos(b.angle) + b.vy * Math.sin(b.angle) < 0) {
       bound = true;
       b.vx *= BIND; b.vy *= BIND; b.av *= BIND;
     }
+    // Against the stop it turns with the tractor.
+    if (m) Object.assign(m, restMotion(b, off, a, Math.min(t.length / 2, axle * 0.9), b.av));
   }
-  const wall = world && moving(b) ? trailerWalls(b, spec, a, world) : 0;
-  return { angle: a, bound, wall };
+  const wall = world && moving(b) ? trailerWalls(b, spec, a, world, m) : 0;
+  if (m) m.at = a;
+  return { angle: a, bound, folded, wall };
+}
+
+/** How hard a driver's controls brake the rig (0..1): the pedal against the way it's rolling. */
+export function trailerBraking(b: RigBody, c: { throttle: number }): number {
+  const vf = b.vx * Math.cos(b.angle) + b.vy * Math.sin(b.angle);
+  return vf > 0.5 && c.throttle < 0 ? -c.throttle : vf < -0.5 && c.throttle > 0 ? c.throttle : 0;
 }
 
 const moving = (b: RigBody): boolean => b.vx * b.vx + b.vy * b.vy > 0.0025 || Math.abs(b.av) > 0.01;
@@ -80,7 +103,7 @@ const moving = (b: RigBody): boolean => b.vx * b.vx + b.vy * b.vy > 0.0025 || Ma
 /** A wall in the trailer's way: the hitch can't hold the trailer off it, so the whole rig is pushed
  *  back out and loses its speed into the wall (backing into one, it stops); sliding along, it
  *  scrapes and drags. Returns the speed it hit at. */
-function trailerWalls(b: RigBody, spec: VehicleSpec, angle: number, world: StaticWorld): number {
+function trailerWalls(b: RigBody, spec: VehicleSpec, angle: number, world: StaticWorld, m?: TrailerMotion): number {
   const t = spec.trailer!;
   const at = trailerCentre(b, spec, angle), probe = { x: at.x, y: at.y, angle };
   if (!world.resolveObb(probe, t.length / 2, t.width / 2, TRAILER_CLEAR)) return 0;
@@ -88,10 +111,15 @@ function trailerWalls(b: RigBody, spec: VehicleSpec, angle: number, world: Stati
   if (depth < 1e-6) return 0;
   b.x += dx; b.y += dy;
   const nx = dx / depth, ny = dy / depth;
+  const k = Math.max(0, 1 - SCRAPE * depth);
+  if (m) {
+    const tn = m.vx * nx + m.vy * ny;
+    if (tn < 0) { m.vx -= tn * nx; m.vy -= tn * ny; }
+    m.vx *= k; m.vy *= k; m.rate *= k;
+  }
   const vn = b.vx * nx + b.vy * ny;
   if (vn >= 0) return 0;
   b.vx -= vn * nx; b.vy -= vn * ny;
-  const k = Math.max(0, 1 - SCRAPE * depth);
   b.vx *= k; b.vy *= k;
   return -vn;
 }

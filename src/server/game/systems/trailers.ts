@@ -1,7 +1,7 @@
 // Articulated trailers: swing behind the tractor (shared/sim/trailer.ts, as the client predicts
 // them), stop or drag the rig against walls, shove cars, flatten people.
 import { flies } from '../../../shared/sim/kinds';
-import { PED_RADIUS, stepTrailer, trailerCentre, trailerFold } from '../../../shared/sim/physics';
+import { PED_RADIUS, stepTrailer, trailerBraking, trailerCentre, trailerFold } from '../../../shared/sim/physics';
 import { wrapAngle } from '../../../shared/math';
 import { obbVsCircle } from '../../../shared/world/collision';
 import { damagePed, wallCrash } from '../combat/damage';
@@ -18,23 +18,26 @@ export function updateTrailers(w: World, dt: number): void {
       delete v.plannedTrailer;
     } else {
       const vx = v.body.vx, vy = v.body.vy;
-      const step = stepTrailer(v.body, v.spec, v.trailer, dt, w.statics);
+      // With its mass, braking on the rig's own surface (as the client predicts it).
+      const motion = (v.trailerMotion ??= { rate: 0, vx: 0, vy: 0, at: NaN });
+      const step = stepTrailer(v.body, v.spec, v.trailer, dt, w.statics, { motion, braking: trailerBraking(v.body, v.ctl), surface: v.surface ?? 0 });
       v.trailer = step.angle;
       // The trailer's corner into a wall dents the rig like the cab's would.
       if (step.wall) wallCrash(w, v, step.wall, vx, vy);
-      jackknife(w, v, step.bound);
+      jackknife(w, v, step.bound, step.folded);
     }
     const ctr = trailerCentre(v.body, v.spec, v.trailer);
     shove(w, v, ctr.x, ctr.y, Math.cos(v.trailer), Math.sin(v.trailer), t.length / 2, t.width / 2);
   }
 }
 
-/** Backing a trailer folded hard against the tractor binds the rig (shared/sim/trailer.ts): the
- *  trailer's nose dents the cab, and the driver hears about it once per fold. */
-function jackknife(w: World, v: Vehicle, bound: boolean): void {
+/** Folded hard against the tractor (shared/sim/trailer.ts), backed into the stop (the rig binds) or
+ *  slammed into it at speed (a jackknife on a slick road): the trailer's nose dents the cab, and the
+ *  driver hears about it once per fold. */
+function jackknife(w: World, v: Vehicle, bound: boolean, hit: boolean): void {
   const folded = Math.abs(wrapAngle(v.trailer - v.body.angle)) >= trailerFold(v.spec) - 0.02;
   if (!folded) { v.jackknifed = false; return; }
-  if (!bound || v.jackknifed) return;
+  if (v.jackknifed || !(bound || (hit && Math.hypot(v.body.vx, v.body.vy) > 3))) return;
   v.jackknifed = true;
   v.hp = Math.max(1, v.hp - v.spec.hp * 0.02);
   const pl = v.seats[0] ? w.peds.get(v.seats[0])?.player : undefined;
