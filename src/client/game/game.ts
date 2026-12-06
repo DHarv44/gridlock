@@ -1346,6 +1346,8 @@ export class Game {
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
     this.radar.heading = this.radarHeading.of(own); // on foot, the way you're going, not your aim
+    // Looking down on the city, the radar keeps north up like the view does (game/radarSettings.ts).
+    this.radar.northUp = this.viewMode === 'top';
     this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor, this.bigMap.hidden);
     // How far you've to go (by road where there's a route; close by, as the crow flies, since the
     // route runs out to the middle of the street and back): the objective badge shows it.

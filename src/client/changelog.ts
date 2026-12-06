@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 447, date: '2026-12-06', title: 'North up from above', items: [
+    'In the top-down view the radar now keeps north at the top, like the view itself. In the chase and first-person views it still turns with you, unless you\'ve turned that off in Settings.',
+  ] },
   { id: 446, date: '2026-12-06', title: 'Arm out only to shoot', items: [
     'Driving, your arm only goes out of the window when you actually shoot. Just aiming keeps both hands in the car.',
     'After your last shot your arm stays out a moment, somewhere between under a second and a second and a half, then comes back in. Everyone sees it.',
