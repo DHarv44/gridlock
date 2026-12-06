@@ -1,7 +1,7 @@
 // Headless checks of free aim over hills, in the western (shared/sim/aimRay.ts): a shot is a straight
 // line, not one that rises and falls with the ground. Aimed up a slope at someone's chest it hits
 // them, over their head it misses; the same downhill; a level shot up a hill goes into it where it
-// rises to the gun's height; and the client's aim (game/freeAim.ts) lands its shot where the
+// rises to your eyes' height; and the client's aim (game/freeAim.ts) lands its shot where the
 // crosshair says. `npx tsx scripts/free-aim-slopes.ts`
 export {};
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -18,7 +18,7 @@ const { Room } = await import('../src/server/room');
 const { PEDS, RULES, WEAPONS } = await import('../src/shared/packs');
 const { giveWeapon, spawnPed } = await import('../src/server/game/factory');
 const { tryFire } = await import('../src/server/game/combat/fire');
-const { pedTop } = await import('../src/shared/sim/aimRay');
+const { EYE, pedTop } = await import('../src/shared/sim/aimRay');
 const { EK, FX, HIT, PF } = await import('../src/shared/protocol');
 const { MAP_SIZE } = await import('../src/shared/world/worldSpec');
 const { FreeAim } = await import('../src/client/game/freeAim');
@@ -36,11 +36,12 @@ const w = room.world, me = w.peds.get(pl.pid)!, s = w.statics;
 pl.god = true;
 check(!!s.terrain, 'the western has hills');
 const g = (x: number, y: number) => s.groundAt(x, y);
-// A long gun with no spread: every shot goes exactly where it's aimed.
+// A long gun with no spread and no recoil (shared/sim/recoil.ts): every shot goes exactly where it's aimed.
 const gun = WEAPONS.findIndex((x) => x.kind === 'hitscan' && !x.pellets && x.range >= 40);
-(WEAPONS[gun] as { spread: number }).spread = 0;
+Object.assign(WEAPONS[gun], { spread: 0, recoil: undefined });
 me.wi = giveWeapon(me, gun, 900);
-const reach = 0.4 + WEAPONS[gun].size * 0.6;
+// Aimed at eye level the shot leaves your eyes (shared/sim/aimRay.ts EYE: server combat/fire.ts).
+const reach = EYE.fwd;
 // Nobody else about, nothing parked: only the two of us on the hill.
 for (const id of [...w.peds.keys()]) if (id !== me.id) w.peds.delete(id);
 w.vehicles.clear();
@@ -76,8 +77,8 @@ const put = (at: { x: number; y: number }): Ped => {
   return target;
 };
 const standAt = (at: { x: number; y: number }) => { me.body.x = at.x; me.body.y = at.y; me.body.alt = 0; me.body.vx = 0; me.body.vy = 0; };
-/** The gun's true height, standing where you are. */
-const gunZ = () => g(me.body.x, me.body.y) + 1.2;
+/** Your eyes' true height, standing where you are. */
+const gunZ = () => g(me.body.x, me.body.y) + EYE.h;
 /** Fires once along `yaw`, tipped `pitch`; the shot. */
 function fire(yaw: number, pitch: number): number[] {
   me.aim = yaw; me.aimPitch = pitch; me.steady = false;
@@ -109,7 +110,7 @@ check(fire(yawDown, pitchTo(15, g(A.x, A.y) + 1.2))[6] === HIT.flesh, 'down the 
 check(fire(yawDown, pitchTo(15, g(A.x, A.y) + top + 1))[6] !== HIT.flesh, 'down the slope a meter over their head: a miss');
 check(fire(yawDown, pitchTo(15, g(A.x, A.y) + 0.3))[6] === HIT.flesh, 'down the slope at their feet: a hit');
 
-// 3. Level up the hill: into the ground where it rises to the gun's height.
+// 3. Level up the hill: into the ground where it rises to your eyes' height.
 standAt(A); if (target) { w.peds.delete((target as Ped).id); target = null; }
 const sh = fire(yawUp, 0);
 check(sh[6] === HIT.wall && Math.abs(sh[8]) < 0.15 && Math.abs(g(sh[3], sh[4]) - gunZ()) < 0.25,

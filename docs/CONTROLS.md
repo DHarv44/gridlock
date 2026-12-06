@@ -66,8 +66,11 @@ W A S D move relative to where you look.
 - The mouse points (always in a vehicle, and with Aim held on foot).
 - In the top view the mouse moves the game's own reticle (no system pointer): it shows while the
   mouse moves and rests after about a second and a half still, and it names what's under it. A left
-  click there inspects that person, car or building (the info card); with Aim held it fires. In first
-  person and the chase view a left click fires from the hip and never inspects.
+  click there inspects that person, car or building (the info card). On foot in the top view a gun
+  only fires while you aim (the right mouse button, the left trigger or the right stick): there's
+  no hip fire from above, on any fire button; with Aim held a left click fires.
+- In first person and chase, left click always fires (or swings) and never inspects: from the hip, or
+  aimed with the right mouse button held, which tightens the spread.
 - The Action, tapped, talks or interacts on letting go (`game/actionHold.ts`). Held about half a
   second on foot, it shows the info card for whoever or whatever is under the crosshair (else
   whoever you're facing) instead, with a ring filling at the crosshair first; the card stays about
@@ -92,7 +95,7 @@ Why these choices:
 
 The sticks and triggers are the same in every layout:
 
-- On foot: left stick moves, right stick aims, RT fires, LT held is Aim (as the right mouse button:
+- On foot: left stick moves, right stick aims, RT fires (from the hip on its own, tighter with LT), LT held is Aim (as the right mouse button:
   the view closes in and the crosshair goes strong, from above, in first person and in the chase
   view; with the right stick let go you keep facing the same way as you walk).
 - In a car: RT accelerates, LT brakes or reverses, the left stick steers and the right stick aims a

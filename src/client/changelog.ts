@@ -8,7 +8,15 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-05', title: 'Look before you talk', items: [
     'Tap the action button to talk to someone or use what\'s in front of you, as before. Hold it for half a second to see their info card instead (people, cars, buildings and doors), without talking. A ring fills at the crosshair while you hold, and the card stays a few seconds after you let go. It works on the controller too.',
     'In the top view the mouse moves the game\'s reticle freely, naming what\'s under it. It fades out when you leave the mouse still and comes back as soon as you move it. Clicking inspects what\'s under it.',
-    'In first person and the chase view, clicking fires from the hip and never opens the info card.',
+    'In the top view a gun only fires while you aim, on every fire button: no shooting from the hip from above.',
+  ] },
+  { id: 0, date: '2026-12-05', title: 'Gunplay: recoil, not luck', items: [
+    'Fire from the hip in first person and the chase view: the fire button shoots on its own, no aiming needed, on mouse and controller. Hip shots spread wider; aim to tighten them. In these views the fire button no longer inspects what you\'re looking at.',
+    'Your first shot goes where the crosshair is. Take your time, aim, stand still, and a single shot lands on the spot.',
+    'Every shot kicks your view up and a little to one side, each gun its own way. Pistols snap up and settle quickly, SMGs climb steadily, a shotgun gives one big kick, and rifles kick harder but group tighter. Hold the trigger and pull down against the climb to stay on target; tap and each shot is as good as the first.',
+    'The crosshair opens up with sustained fire and while you move, and closes again when you aim and stand still. It shows what your next shot will really do.',
+    'In first person, tracers now leave the barrel of the gun in your hands, as they already did over the shoulder and from above.',
+    'Police, gangs and soldiers fight their guns\' kick too, the better shots holding it down more.',
   ] },
   { id: 381, date: '2026-12-05', title: 'Guns carried, not pointed', items: [
     'With a handgun out you walk and run normally, the gun hanging at your side. It only comes up when you aim (in both hands) or fire (one hand from the hip), and drops back about a second after your last shot.',

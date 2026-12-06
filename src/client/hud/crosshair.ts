@@ -86,8 +86,8 @@ export class Crosshair {
     this.el.classList.add(c);
   }
 
-  /** How far the arms stand off the middle: `spread` the shot's spread now (rad), opened up by
-   *  sustained fire and moving (shared/sim/spreadBloom.ts). */
+  /** How far the arms stand off the middle: `spread` the shot's cone now (rad), opened up by
+   *  sustained fire and moving (shared/sim/recoil.ts). */
   spread(spread: number): void {
     const gap = Math.round(Math.min(60, 4 + spread * 260));
     if (gap === this.gapNow) return;

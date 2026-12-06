@@ -93,8 +93,9 @@ export interface Ped {
   weapons: HeldWeapon[];
   wi: number;
   fireCd: number; reloadT: number;
-  /** Players: how far sustained fire has opened their spread (shared/sim/spreadBloom.ts). */
-  bloom?: import('../../shared/sim/spreadBloom').Bloom;
+  /** How far their gun's climbed and drifted with recoil, and how hot sustained fire has it
+   *  (shared/sim/recoil.ts). */
+  recoil?: import('../../shared/sim/recoil').Recoil;
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
@@ -104,7 +105,7 @@ export interface Ped {
    *  running all the while (combat/throwing.ts). */
   throwAt?: number;
   cook?: { wi: number; since: number };
-  /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (shared/sim/spreadBloom.ts). */
+  /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (shared/sim/recoil.ts). */
   steady?: boolean;
   /** Players at eye level on foot (BTN.eye): the aim tipped down (rad, - up); shots follow it
    *  (shared/sim/aimRay.ts). Undefined: level, as from above. */

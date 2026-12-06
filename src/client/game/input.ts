@@ -75,6 +75,9 @@ export class Input {
   private freed = false;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
+  /** Set by the game each frame: on foot in the top view with a gun out, which fires only while
+   *  aiming (Aim held, or the right stick pointing): no hip fire from above. */
+  fireNeedsAim = false;
   /** On foot with a throwable out (game/throwAim.ts): top-down, it goes toward the cursor. */
   throwing = false;
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
@@ -148,19 +151,17 @@ export class Input {
         this.takeMouse();
         return;
       }
-      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2')) {
-        if (this.enabled && !this.navMode) {
-          if (this.fp) {
-            const rect = canvas.getBoundingClientRect();
-            this.onInspect(rect.left + rect.width / 2, rect.top + rect.height / 2);
-          } else this.onInspect(e.clientX, e.clientY);
-        }
+      // From above a click inspects what's under the pointer (Aim held: it fires). At eye level (first
+      // person, the chase view) a click is always the fire button: from the hip, or aimed.
+      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2') && !this.fp) {
+        if (this.enabled && !this.navMode) this.onInspect(e.clientX, e.clientY);
         return;
       }
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);
     });
     window.addEventListener('mouseup', (e) => {
-      if (e.button === 2) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
+      // From above, letting go of Aim stops the fire it allowed; at eye level fire's its own.
+      if (e.button === 2 && !this.fp) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
       this.press(`Mouse${e.button}`, false);
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -295,6 +296,7 @@ export class Input {
   /** Is the action held (or was it tapped since the last tick)? */
   held(a: Action): boolean {
     if (!this.enabled) return false;
+    if (a === 'fire' && this.fireNeedsAim && !this.scoped && !this.aimingNow) return false;
     if (a === 'fire' && this.mouseFireTap) return true;
     if (this.pressed.has(a)) return true;
     const t = this.touch;

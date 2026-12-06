@@ -44,7 +44,7 @@ import { StoryView } from '../story/storyView';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { gunStats } from '../../shared/weaponParts';
 import { PaintGarage } from '../hud/paintGarage';
-import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
+import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, WEAPONS, ZONES } from '../../shared/packs';
 import { solidBoxes } from '../../shared/placing';
 import { PlacedView } from '../render/placedView';
 import { gearItems } from '../hud/inventory/view';
@@ -85,6 +85,7 @@ import { ThrowAim } from './throwAim';
 import { righting } from './righting';
 import { FreeAim } from './freeAim';
 import { Inspect } from './inspect';
+import { OwnRecoil } from './ownRecoil';
 import { PerformancePanel } from '../hud/performancePanel';
 import { OnFire } from '../hud/onFire';
 import { makeAimAssist } from './aimAssist';
@@ -698,7 +699,7 @@ export class Game {
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
         this.feel.pid = m.you.pid;
-        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.view.muzzle(pid), this.feel);
+        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.muzzle(pid, m.you.pid), this.feel);
         this.fpWeapon.events(m.fx, m.you.pid);
         this.view.shots(m.fx);
         break;
@@ -807,6 +808,8 @@ export class Game {
   private steering = new Steering();
   private throwAim: ThrowAim;
   private freeAim: FreeAim;
+  /** Your own gun's climb at eye level, shot by shot (game/ownRecoil.ts). */
+  private recoil = new OwnRecoil();
   private autoAim = makeAimAssist(this.store, () => this.you?.pid ?? 0, () => this.you?.w[this.you.wi]?.[0] ?? -1);
 
   private tick(own: OwnState | null): void {
@@ -835,6 +838,7 @@ export class Game {
       inp.takeWeaponWish(),
     ];
     if (aim) msg[8] = aim.pitch;
+    this.recoil.tick(STEP, this.you, msg[6], !!aim);
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
     this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
@@ -859,6 +863,9 @@ export class Game {
     // keep driving.
     const phonePad = this.phone.capturing && !this.touch.active, wheel = this.you?.mode === Mode.Driver;
     this.input.pollPad(dt, this.inventory.isOpen || this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.smith.isOpen || this.tables.isOpen || (phonePad && !wheel), this.phone.ringingNow || (phonePad && wheel));
+    // From above, on foot, a gun fires only aimed: no hip fire in the top view (game/input.ts held).
+    const inHand = this.you?.w[this.you.wi], kind = inHand ? WEAPONS[inHand[0]]?.kind : undefined;
+    this.input.fireNeedsAim = this.viewMode === 'top' && this.you?.mode === Mode.Foot && (kind === 'hitscan' || kind === 'projectile' || kind === 'flame');
     this.builder.padTick(); // every frame: the HUD's update, which moves the ghost, runs every other one
     this.acc += dt;
     this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
@@ -938,6 +945,9 @@ export class Game {
     }
     // Aiming at eye level up against a wall or a car: hug it, lean out past its edge (game/coverView.ts).
     const leaning = !!eyes && !!own && !own.vid && this.input.fp && this.input.scoped;
+    // Your gun's recoil climbs your view on foot, settling back (game/ownRecoil.ts); the aim goes with it.
+    this.recoil.frame(dt);
+    if (eyes && own && !own.vid) { eyes.pitch = (eyes.pitch ?? 0) - this.recoil.r.up; eyes.angle += this.recoil.r.side; }
     this.cover.step(dt, leaning, own?.x ?? 0, own?.y ?? 0, upH + (own?.alt ?? 0), this.input.fpYaw, this.statics, this.predict.obstacles);
     // A weapon out on foot: the chase view over a shoulder (render/seatView.ts).
     this.seatView.armed = !sat && !own?.vid && this.armed.weapon;
@@ -951,9 +961,8 @@ export class Game {
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);
     const eyeLevel = this.seatView.inside && !!eyes;
     this.armed = this.feel.frame(dt, this.you, own, eyeLevel ? cameraFacing(this.stage.camera) : null, own ? Math.hypot(own.vx, own.vy) : 0,
-      !own?.vid && this.input.fp && this.input.scoped); // aiming at eye level tightens it, as the server's BTN.steady does
-    this.crosshair.armed = eyeLevel && this.armed.gun;
-    // Your own body's out of the way only looking out of your eyes.
+      !own?.vid && this.input.scoped, this.recoil); // aiming tightens it, as the server's BTN.aim does
+    this.crosshair.armed = eyeLevel && this.armed.gun;    // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
     // Helping a robot up, your eyes go down with you (game/righting.ts).
     if (this.view.firstPerson && !sat && this.you) righting.eye(this.stage.camera, this.you.pid);
@@ -1064,6 +1073,13 @@ export class Game {
     if (!amount || !own) return;
     const up = groundOf(own.x, own.y);
     (this.cashPops ??= new CashPops(this.hud.root, this.stage.camera)).pop(amount, up.x, up.y, heightAt(own.x, own.y) + own.alt + 3);
+  }
+
+  /** Where `pid`'s shot leaves their gun as it's drawn (scene x, y over the map, z up): yours out of
+   *  your eyes is the gun in view (render/fpWeapon.ts). */
+  private muzzle(pid: number, me: number): { x: number; y: number; z: number } | null {
+    const fp = pid === me && this.view.firstPerson ? this.fpWeapon.muzzleAt(this.stage.camera) : null;
+    return fp ? { x: fp.x, y: fp.z, z: fp.y } : this.view.muzzle(pid);
   }
 
   /** What the first-person weapon needs this frame: the held weapon (its row: [weapon, ammo, clip,

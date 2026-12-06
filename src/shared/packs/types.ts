@@ -236,6 +236,22 @@ export interface SignalHeadSpec {
   lit: [string, string, string]; dark: [string, string, string]; poleY: number;
 }
 
+/** How a gun kicks and spreads as it fires (shared/sim/recoil.ts). Angles in radians. */
+export interface WeaponRecoil {
+  /** Each shot the aim climbs this much, and drifts this much aside (+ right: mostly the same way
+   *  every shot, a little random on top). */
+  kick: number;
+  drift: number;
+  /** It settles back toward where you aimed at this rate (rad/s). */
+  recover: number;
+  /** The cone a shot lands in, aimed and standing still; the most sustained fire widens it by. */
+  cone: number;
+  bloom: number;
+  /** The cone's this many times wider running flat out, and fired from the hip (not aiming). */
+  move: number;
+  hip: number;
+}
+
 export interface WeaponSpec {
   id: string;
   name: string;
@@ -244,7 +260,9 @@ export interface WeaponSpec {
   damage: number;
   rate: number;            // shots per second
   range: number;
-  spread: number;          // radians
+  spread: number;          // radians (a gun with `recoil`: its pellets' spread; melee: its arc)
+  /** A gun's kick and cone (left out: the engine makes one from `spread`, no kick). */
+  recoil?: WeaponRecoil;
   pellets?: number;
   auto: boolean;
   clip: number;            // 0 = no ammo (melee)
