@@ -22,6 +22,7 @@ import { Business } from './game/systems/business';
 import { Robberies } from './game/systems/robbery';
 import { LapDances } from './game/systems/lapDances';
 import { Rinks } from './game/systems/rinks';
+import { Races } from './game/systems/races';
 import { AirportTravellers } from './game/systems/airportTravellers';
 import { DancerChats } from './game/systems/dancerChats';
 import { dialDancer } from './game/systems/dancerNumbers';
@@ -236,6 +237,8 @@ export class Room {
     this.robberies = new Robberies(w, this.econ.owners, this.business);
     this.lapDances = new LapDances(w);
     this.rinks = new Rinks(w);
+    this.races = new Races(w);
+    this.races.load(save?.races);
     this.dancerChats = new DancerChats(w, this.lapDances);
     this.travellers = new AirportTravellers(w);
     this.furniture = new StreetFurniture(w);
@@ -337,6 +340,7 @@ export class Room {
   readonly lapDances: LapDances;
   /** The parks' skating rinks: the huts, who's skating, the rinks' own skaters (game/systems/rinks.ts). */
   readonly rinks: Rinks;
+  readonly races: Races;
   /** Dancers stepping off the stage to talk (game/systems/dancerChats.ts). */
   readonly dancerChats: DancerChats;
   /** Travelers sitting airside at an airport's gates and bar (game/systems/airportTravellers.ts). */
@@ -460,6 +464,7 @@ export class Room {
     this.jukeboxes.sendTo(pl);
     this.keno.sendTo(pl);
     this.arcade.sendTo(pl);
+    this.races.sendTo(pl);
     sendFriends(pl);
     this.crews.joined(pl);
     w.notify('info', `${name} joined`);
@@ -543,6 +548,7 @@ export class Room {
       case 'buy': {
         const items = msg.kind === 'item' || msg.kind === 'goods' || msg.kind === 'fence';
         const err = msg.kind === 'lapdance' ? this.lapDances.buy(pl, Number(msg.place))
+          : msg.kind === 'race' ? this.races.buy(pl, String(msg.id), Number(msg.place))
           : (items ? this.items : this.econ).buy(pl, msg.kind, String(msg.id), Number(msg.place));
         if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
         else this.sendProfile(pl);
@@ -928,7 +934,7 @@ export class Room {
   private capture(): RoomSave {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    return { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails };
+    return { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
   }
 
   start(): void {
@@ -1068,6 +1074,7 @@ export class Room {
     g.run('Robberies', () => this.robberies.update());
     g.run('Stage rota', () => updateStageRota(w, DT));
     g.run('Lap dances', () => this.lapDances.update(DT));
+    g.run('Races', () => this.races.update(DT));
     g.run('Dancer chats', () => this.dancerChats.update(DT));
     g.run('Travelers', () => this.travellers.update(DT));
     g.run('Rain play', () => updateRainPlay(w));

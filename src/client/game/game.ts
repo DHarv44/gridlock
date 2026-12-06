@@ -132,6 +132,9 @@ import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
 import { JailCard } from '../hud/chargeSheet';
 import { setBailSend, setInside } from '../hud/bailRows';
+import { currentRace, setRace, setRaceSend } from '../hud/raceRows';
+import { RaceHud } from '../hud/raceHud';
+import { pylonOrder } from '../render/speedwayView';
 import { checkedOutCard } from '../hud/checkedOut';
 import { holdExit } from '../lobby/checkOutExit';
 import { SeatPrompt } from './seats';
@@ -235,6 +238,8 @@ export class Game {
   private meetCard: MeetCard;
   /** Doing time: the booking slip, and the charge sheet at your cell (hud/chargeSheet.ts). */
   private jailCard: JailCard;
+  /** In a race at a speedway: your place, lap and times (hud/raceHud.ts). */
+  private raceHud: RaceHud;
   /** The second an open menu was last refreshed (its countdowns). */
   private menuSec = 0;
   private seats: SeatPrompt;
@@ -390,6 +395,8 @@ export class Game {
     this.jailCard = new JailCard(this.hud.root.querySelector('.hud-tr')!, city);
     this.jailCard.onCheckOut = () => conn.send({ t: 'checkOut' });
     setBailSend((who, bond, place) => conn.send({ t: 'bail', who, bond, ...(place !== undefined ? { place } : {}) }), () => this.myId);
+    setRaceSend((id, place) => conn.send({ t: 'buy', kind: 'race', id, place }), () => this.myId, () => city);
+    this.raceHud = new RaceHud(this.hud.root, () => this.myId, (r) => city.circuits?.[r.site]?.courses[r.course]?.name ?? '');
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
       return e ? { x: e.x, y: e.y } : null;
@@ -801,6 +808,15 @@ export class Game {
         break;
       }
       case 'inside': setInside(m.list); this.pane.refresh(); this.phone.refresh(); break; // who's doing time (hud/bailRows.ts)
+      case 'race': { // a race at a speedway (server systems/races.ts): the counter, the race panel, the pylon
+        const was = currentRace();
+        setRace(m.race, m.board);
+        this.raceHud.set(m.race);
+        const site = m.race && this.map.city.circuits?.[m.race.site];
+        if (site && m.race) pylonOrder(site, m.race.phase === 'racing' || m.race.phase === 'done' ? m.race.cars.map((c) => c.num) : []);
+        if (!m.race || m.race.phase !== was?.phase || m.race.cars.length !== was?.cars.length) this.pane.refresh();
+        break;
+      }
       case 'gates':
         this.statics.openGates.clear();
         for (const k of m.open) this.statics.openGates.add(k);
@@ -1200,6 +1216,7 @@ export class Game {
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
     this.meetCard.update(this.stage.camera, own);
+    this.raceHud.update();
     // Aim held: a crosshair out the way you're aiming. In first person or behind you on foot, it
     // marks where a shot lands (game/freeAim.ts), without a gun 30 m out.
     const lands = this.freeAim.aim;
