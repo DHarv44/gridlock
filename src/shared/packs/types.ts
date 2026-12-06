@@ -963,7 +963,7 @@ export interface WalledSpec {
   reserve: string;
   /** The service's building: width along the front, depth, height; how far back from the plot's
    *  front, and the walls' and roof's colors. */
-  building: { size: [number, number, number]; setback: number; wall: string; roof: string };
+  building: { id: string; size: [number, number, number]; setback: number; wall: string; roof: string };
   /** The parking lot beside the building, this wide, on the side away from the gate. */
   parking: number;
   /** The fences: their panel and end post models (a panel `panel` long), how high (they collide as
@@ -982,7 +982,7 @@ export interface WalledSpec {
    *  facing the front, so 1 faces left and 3 right), and closed buildings (plain boxes until
    *  they have models). */
   yard: { model: string; size: [number, number]; h: number; at: [number, number]; face?: 0 | 1 | 2 | 3 }[];
-  blocks: { size: [number, number]; h: number; at: [number, number]; color: string }[];
+  blocks: { id: string; size: [number, number]; h: number; at: [number, number]; color: string }[];
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the

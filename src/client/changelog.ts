@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 446, date: '2026-12-06', title: 'Coldwater State Prison', items: [
+    'The state prison now stands out in the east country: a cellhouse behind a double fence with razor wire, a guarded gate and four towers, with a basketball court and weights in the yard.',
+    'With Jail Time on, a sentence of five days or more is served there, in state blues. Shorter sentences are still served at the county jail.',
+    'Its officers, desk sergeant and warden are townspeople on shifts. Ten inmates are always inside, in their cells or at the day room\'s tables.',
+  ] },
   { id: 445, date: '2026-12-06', title: 'Quieter to start', items: [
     'The game now starts at 25% master volume. If you already set your own volume, it stays as you left it.',
     'The menu clicks, the pool and darts sounds and the voice samples in the character builder now follow the master volume too.',

@@ -12,7 +12,7 @@ export const PRISONS: ServiceSpec[] = [
     jail: { minDays: 5, uniform: { top: 'Long sleeve', topColor: '#5c7fa3', bottom: 'Track pants', bottomColor: '#2c3e57', shoes: 'Sneakers', shoesColor: '#f2f2ee', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } },
     walled: {
       reserve: 'prison',
-      building: { size: [44, 34, 9], setback: 24, wall: '#b8b1a1', roof: '#6f7275' },
+      building: { id: 'prison_cellhouse', size: [44, 34, 9], setback: 24, wall: '#b8b1a1', roof: '#6f7275' },
       parking: 46,
       fence: { panel: 'prison_fence', post: 'prison_fence_post', length: 4, h: 4.5, inset: 8, gap: 4, meet: 8, span: [160, 110] },
       gate: { leaf: 'prison_gate_leaf', width: 8, booth: 'prison_gate', boothSize: [4, 5, 3.4] },
@@ -26,11 +26,11 @@ export const PRISONS: ServiceSpec[] = [
         { model: 'prison_weights', size: [2.2, 1.4], h: 1.3, at: [-12, 20], face: 1 },
         { model: 'prison_weights', size: [2.2, 1.4], h: 1.3, at: [-12, 25], face: 1 },
       ],
-      // Two more cell blocks and the mess hall: closed for now.
+      // Two more cell blocks and the mess hall: closed for now (`size` across the site, then deep).
       blocks: [
-        { size: [16, 40], h: 8, at: [36, 34], color: '#b3ab9b' },
-        { size: [16, 40], h: 8, at: [60, 34], color: '#b3ab9b' },
-        { size: [30, 20], h: 6, at: [10, 78], color: '#a9a294' },
+        { id: 'prison_cellblock', size: [16, 40], h: 8, at: [36, 34], color: '#b3ab9b' },
+        { id: 'prison_cellblock', size: [16, 40], h: 8, at: [60, 34], color: '#b3ab9b' },
+        { id: 'prison_mess', size: [20, 14], h: 6, at: [10, 78], color: '#a9a294' },
       ],
     } },
 ];

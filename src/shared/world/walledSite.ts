@@ -9,8 +9,9 @@
 //   - a tower inside each corner;
 //   - out back, the yard's pieces and closed buildings.
 // The fences, gate, towers and yard pieces collide (Obstacles of kind 'walled'); the client draws them
-// from the universe's models (render/walledView.ts). Server and clients both run this: arithmetic
-// only, no randomness.
+// from the universe's models (render/walledView.ts). Every building's footprint, height and angle is
+// kept as data (`buildings`, like farms'), however it's drawn. Server and clients both run this:
+// arithmetic only, no randomness.
 import { type Rect, rectH, rectW } from '../math';
 import { RESERVES, SERVICES } from '../packs';
 import type { WalledSpec } from '../packs/types';
@@ -45,12 +46,20 @@ export function walledBlock(b: Builder, block: Block, area: Rect, reserve: numbe
     open.name = SERVICES[si].name;
   }
   b.out.obstacles.push(...out.obstacles);
-  sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces });
+  sites.push({ service: si, lot: lot.id, front, fences: out.fences, pieces: out.pieces, buildings: out.buildings });
   return true;
 }
 
 /** A model stood on a walled site: where, and which way its +X faces (a Dir). */
 export interface SitePiece { model: string; x: number; y: number; face: Dir }
+
+/** A building on a walled site, as farms keep theirs (world/farms.ts FarmBuilding): its footprint,
+ *  height and the world angle its front faces. The data any way of drawing it starts from (today
+ *  the booth and towers are models and the blocks boxes; the city builder can draw them all). */
+export interface SiteBuilding { id: string; rect: Rect; h: number; angle: number }
+
+/** The world angle each Dir (N, E, S, W) faces. */
+const ANGLE = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
 
 /** A run of fence, end to end, its outside facing `face`. */
 export interface FenceRun { x0: number; y0: number; x1: number; y1: number; face: Dir }
@@ -63,6 +72,8 @@ export interface WalledSite {
   fences: FenceRun[];
   /** The gate's leaves (closed, in the fence lines), the booth, the towers and the yard's pieces. */
   pieces: SitePiece[];
+  /** Its buildings: the service's (also in city.buildings), the booth, the towers and the blocks. */
+  buildings: SiteBuilding[];
 }
 
 /** What laying a site out makes: the lots to add (the building's, its parking lot, and the open
@@ -75,6 +86,7 @@ export interface WalledLayout {
   obstacles: Obstacle[];
   fences: FenceRun[];
   pieces: SitePiece[];
+  buildings: SiteBuilding[];
 }
 
 const FENCE_T = 0.3, FENCE_COLOR = '#8a8f94', STEEL = '#6f7a72';
@@ -119,7 +131,7 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
   const bu0 = (L - bw) / 2, bu1 = bu0 + bw, bv0 = sb, bv1 = sb + bd;
   const fo = bv0 + meet, fi = fo + g;
   if (L < bw + 2 * (spec.parking + 3 * MARGIN) || D < bv1 + 60 || fi > bv1 - 1 || fo < MARGIN * 3) return null;
-  const obstacles: Obstacle[] = [], fences: FenceRun[] = [], pieces: SitePiece[] = [];
+  const obstacles: Obstacle[] = [], fences: FenceRun[] = [], pieces: SitePiece[] = [], buildings: SiteBuilding[] = [];
   const solid = (r: Rect, h: number, color = STEEL) => obstacles.push({ rect: r, h, color, kind: 'walled' });
   const piece = (model: string, u: number, v: number, face: Dir) => { const [x, y] = F.pt(u, v); pieces.push({ model, x, y, face }); };
   /** A fence from (u0, v0) to (u1, v1), along u or along v, its outside `face`. */
@@ -154,12 +166,16 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
   const [bx, by, bz] = spec.gate.boothSize;
   const boothU = gu + gw / 2 + by / 2 + 1, boothV = fo - bx / 2 - 1.5;
   piece(spec.gate.booth, boothU, boothV, front);
-  solid(F.rect(boothU - by / 2, boothU + by / 2, boothV - bx / 2, boothV + bx / 2), bz, '#b9b2a2');
+  const booth = F.rect(boothU - by / 2, boothU + by / 2, boothV - bx / 2, boothV + bx / 2);
+  solid(booth, bz, '#b9b2a2');
+  buildings.push({ id: spec.gate.booth, rect: booth, h: bz, angle: ANGLE[front] });
   // A tower inside each corner of the inner fence, facing out the front or the back.
   const t = spec.tower.size, ti = g + t / 2 + 1;
   for (const [u, v, face] of [[ua + ti, fi + t / 2 + 1, front], [ub - ti, fi + t / 2 + 1, front], [ua + ti, vb - ti, F.back], [ub - ti, vb - ti, F.back]] as const) {
     piece(spec.tower.model, u, v, face);
-    solid(F.rect(u - t / 2, u + t / 2, v - t / 2, v + t / 2), spec.tower.h);
+    const r = F.rect(u - t / 2, u + t / 2, v - t / 2, v + t / 2);
+    solid(r, spec.tower.h);
+    buildings.push({ id: spec.tower.model, rect: r, h: spec.tower.h, angle: ANGLE[face] });
   }
   // Out back: the yard's pieces and the closed buildings, from the middle of the building's back.
   for (const y of spec.yard) {
@@ -171,7 +187,9 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
   }
   for (const b of spec.blocks) {
     const u = mu + b.at[0], v = bv1 + b.at[1];
-    obstacles.push({ rect: F.rect(u - b.size[0] / 2, u + b.size[0] / 2, v - b.size[1] / 2, v + b.size[1] / 2), h: b.h, color: b.color, kind: 'country' });
+    const r = F.rect(u - b.size[0] / 2, u + b.size[0] / 2, v - b.size[1] / 2, v + b.size[1] / 2);
+    obstacles.push({ rect: r, h: b.h, color: b.color, kind: 'country' });
+    buildings.push({ id: b.id, rect: r, h: b.h, angle: ANGLE[front] });
   }
   // The lots: the building's, the parking lot on the low side, and the open ground around them.
   const lot0 = bu0 - MARGIN, lot1 = bu1 + MARGIN, lotD = bv1 + MARGIN;
@@ -182,9 +200,11 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
   keep(0, lot0, pv1, lotD);
   keep(lot1, L, 0, lotD);
   keep(0, L, lotD, D);
+  const building = F.rect(bu0, bu1, bv0, bv1);
+  buildings.unshift({ id: spec.building.id, rect: building, h: spec.building.size[2], angle: ANGLE[front] });
   return {
-    buildingLot: F.rect(lot0, lot1, 0, lotD), building: F.rect(bu0, bu1, bv0, bv1),
+    buildingLot: F.rect(lot0, lot1, 0, lotD), building,
     parking: pu0 < lot0 ? F.rect(pu0, lot0, 0, pv1) : null,
-    open, obstacles, fences, pieces,
+    open, obstacles, fences, pieces, buildings,
   };
 }

@@ -81,6 +81,12 @@ if (prison) {
   check(yard.length === 2 && out === 0, `from the yard, every way out ends at a fence, the gate, a tower or the cellhouse (${out} of 24 got out)`);
   check(site.pieces.filter((p) => p.model === 'prison_tower').length === 4 && site.pieces.filter((p) => p.model === 'prison_gate_leaf').length === 2,
     'four towers, and the gate shut through both fences');
+  // Its buildings as data (footprint, height, angle: however they're drawn), none on another.
+  const bs = site.buildings, ids = bs.map((b) => b.id).join(' ');
+  const apart = bs.every((a, n) => bs.every((b, m) => m <= n || a.rect.x1 <= b.rect.x0 || b.rect.x1 <= a.rect.x0 || a.rect.y1 <= b.rect.y0 || b.rect.y1 <= a.rect.y0));
+  check(ids === 'prison_cellhouse prison_gate prison_tower prison_tower prison_tower prison_tower prison_cellblock prison_cellblock prison_mess'
+    && JSON.stringify(bs[0].rect) === JSON.stringify(city.lots[site.lot].building?.rect) && bs.every((b) => b.h > 0 && Number.isFinite(b.angle)) && apart,
+  `its buildings kept as data, none on another (${ids})`);
 
   // Sentences: long ones to the prison, short ones to the county jail, wherever they're caught.
   const dir = mkdtempSync(join(tmpdir(), 'gridlock-prison-'));
