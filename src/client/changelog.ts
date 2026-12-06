@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 406, date: '2026-12-05', title: 'People in cars', items: [
+    'You can now see who\'s in a car: the driver and every passenger sit in their seats, seen through the windows, in every view.',
+    'Riding with friends, you see them beside you or in the back, and they see you. In first person you see everyone in there with you, hands on the wheel or in their laps.',
+    'Traffic, buses, cabs, police and ambulances have people in them too, each in their own clothes up close.',
+  ] },
   { id: 405, date: '2026-12-05', title: 'Controls lists that match the game', items: [
     'The controls lists now say what the mouse does in each view: from above it points and inspects what you click, firing only while you aim; in first person and the chase view it looks around and fires.',
     'The action button\'s line now says it also talks to people, and that holding it on foot brings up the info card. The map zooms with the mouse wheel, and the list says so too.',
