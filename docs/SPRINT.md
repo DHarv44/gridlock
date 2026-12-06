@@ -39,6 +39,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
+1. fixes/trees-all-seasons (TOP: it's live on main): the user, after #407: "winter trees are better but the artist didn't account for other seasons. fix it". Check every season, not just winter: spring buds, full summer leaves, fall color and leaf drop, with the twig cards and bare wood only where they belong (art/trees.py, render/treeModels.ts, twigCards.ts, seasonLook.ts). The Artist takes it after snow-plow-art; if another builder frees first, they take it
 3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
 5. feature/snow-plows: utilities depot, 8 plows, main roads first (Worker B)
