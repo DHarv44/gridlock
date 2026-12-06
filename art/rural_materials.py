@@ -91,6 +91,15 @@ RURAL = {
     "ru_pr_stain":   ((0.72, 0.73, 0.74), 0.70, 0.35, "fixed"),
     "ru_pr_roof":    ((0.46, 0.46, 0.45), 0.00, 0.95, "fixed"),
     "ru_pr_pane":    ((0.22, 0.27, 0.31), 0.10, 0.20, "fixed"),
+    # the livestock auction (auction_barn.py, auction_yard.py): cream steel siding with green trim and
+    # a green tin roof, the ring's sawdust, the stands' boards, the chute's sheet steel, trough water
+    "ru_la_siding":  ((0.84, 0.82, 0.75), 0.10, 0.75, "fixed"),
+    "ru_la_trim":    ((0.22, 0.34, 0.26), 0.20, 0.60, "fixed"),
+    "ru_la_roof":    ((0.26, 0.37, 0.29), 0.40, 0.55, "fixed"),
+    "ru_la_dirt":    ((0.64, 0.53, 0.37), 0.00, 1.00, "fixed"),
+    "ru_la_board":   ((0.56, 0.45, 0.32), 0.00, 0.90, "fixed"),
+    "ru_la_sheet":   ((0.58, 0.60, 0.60), 0.50, 0.55, "fixed"),
+    "ru_la_water":   ((0.28, 0.36, 0.38), 0.20, 0.15, "fixed"),
     "ru_glass":      ((0.10, 0.13, 0.16), 0.10, 0.05, "glass"),
     "ru_lamp":       ((1.00, 0.86, 0.62), 0.00, 0.50, "lamp"),
 }
