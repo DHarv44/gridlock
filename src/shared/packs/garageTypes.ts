@@ -29,7 +29,19 @@ export interface CarPart {
   /** A nitrous kit: a bottle good for `seconds` of boost (held on the gallop action, in a car), the
    *  pull and top speed it gives (×), refilled at the garage for `refill`. */
   nitro?: { seconds: number; accel: number; maxSpeed: number; refill: number };
+  /** Armor (with `needs: 'armorable'`): the car counts as armored (VehicleSpec.armored: small arms
+   *  don't reach who's inside, no one drags them out), takes `hull` of the damage it would (×), and
+   *  with `runFlats` no bullet punctures a tire. */
+  armor?: { hull: number; runFlats?: boolean };
+  /** A decal (shown to everyone): one of the engine's patterns (client render/decals.ts) in the
+   *  pack's colors (hex); `text`: what a pattern with lettering says (a race number). */
+  decal?: { pattern: DecalPattern; colors: number[]; text?: string };
 }
+
+/** The decal patterns the client can draw: twin stripes over the hood, roof and trunk; flames
+ *  licking back along the sides; a checkered band along the sides; a lightning bolt down each side;
+ *  a race number in a roundel on each door. */
+export type DecalPattern = 'stripes' | 'flames' | 'checker' | 'bolt' | 'roundel';
 
 /** A part's effect on the car's spec: multipliers (1, or absent: no change), except `topSpeed`, a cap
  *  (m/s), and `turnIn`, added. `traction` is how it copes with snow (VehicleSpec.traction); `grip`

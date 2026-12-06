@@ -3,6 +3,7 @@ import { angleDiff, r2 } from '../../../shared/math';
 import { VEHICLES, WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
+import { isArmored } from '../../../shared/garage';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { FX, HIT } from '../../../shared/protocol';
 import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
@@ -243,7 +244,7 @@ function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: num
     if (!v.wrecked && driver?.ai && !driver.dead && driver.spec.behaviour === 'civilian') {
       driver.ai.panicT = Math.max(driver.ai.panicT, 6);
     }
-    if (!v.spec.armored) {
+    if (!isArmored(v.spec, v.mods)) {
       // Bullets through glass and open tops can reach occupants.
       for (const sid of v.seats) {
         const occ = sid ? w.peds.get(sid) : undefined;

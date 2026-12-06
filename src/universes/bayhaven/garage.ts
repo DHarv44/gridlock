@@ -63,6 +63,25 @@ const NITROUS: CarPart[] = [
     nitro: { seconds: 6, accel: 1.9, maxSpeed: 1.22, refill: 250 } },
 ];
 
+/** Decals: the shop's own designs, over whatever paint the car has. */
+const DECALS: CarPart[] = [
+  { id: 'decal_none', slot: 'decal', name: 'No decals', price: 0, stock: true, blurb: 'Clean paint.' },
+  { id: 'decal_stripes', slot: 'decal', name: 'Twin stripes', price: 800, blurb: 'Two white stripes, nose to tail.', decal: { pattern: 'stripes', colors: [0xf4f4f0] } },
+  { id: 'decal_flames', slot: 'decal', name: 'Side flames', price: 1500, blurb: 'Hot-rod flames licking back from the front wheels.',
+    decal: { pattern: 'flames', colors: [0xffd23a, 0xff7a1a, 0xd42a1a] } },
+  { id: 'decal_checker', slot: 'decal', name: 'Checkered band', price: 1000, blurb: 'A black-and-white check down each side.', decal: { pattern: 'checker', colors: [0x161616, 0xf4f4f0] } },
+  { id: 'decal_bolt', slot: 'decal', name: 'Lightning bolt', price: 1200, blurb: 'A yellow bolt down each side.', decal: { pattern: 'bolt', colors: [0xffe14a, 0x1a1a1a] } },
+  { id: 'decal_number', slot: 'decal', name: 'Race number', price: 700, blurb: 'Number 77 in a roundel on each door.', decal: { pattern: 'roundel', colors: [0xf4f4f0, 0x161616], text: '77' } },
+];
+
+/** Armor: only on the cars built to carry it (VehicleSpec.armorable). */
+const ARMOR: CarPart[] = [
+  { id: 'armor_none', slot: 'armor', name: 'No armor', price: 0, stock: true, needs: 'armorable', blurb: 'Sheet metal and glass.' },
+  { id: 'armor_plate', slot: 'armor', name: 'Armor plating', price: 14000, needs: 'armorable',
+    blurb: 'Steel plate, bullet-resistant glass and run-flat tires. Heavy and slower.',
+    tune: { mass: 1.45, accel: 0.85, maxSpeed: 0.93, brake: 0.9, turnRate: 0.95 }, armor: { hull: 0.5, runFlats: true } },
+];
+
 export const GARAGE: GarageCatalog = {
   menu: [
     { name: 'Paint', slots: ['finish'], paint: true },
@@ -73,5 +92,5 @@ export const GARAGE: GarageCatalog = {
     { name: 'Decals', slots: ['decal'] },
     { name: 'Armor', slots: ['armor'] },
   ],
-  parts: [...FINISHES, ...TIRES, ...ENGINE, ...SUSPENSION, ...NITROUS],
+  parts: [...FINISHES, ...TIRES, ...ENGINE, ...SUSPENSION, ...NITROUS, ...DECALS, ...ARMOR],
 };

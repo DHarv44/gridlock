@@ -8,6 +8,7 @@ import { FX } from '../../../shared/protocol';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { obbVsCircle } from '../../../shared/world/collision';
 import { bump, bumpMasses, type Hit, obbVsObb } from '../../../shared/sim/dynamic';
+import { tunedSpec } from '../../../shared/sim/tuning';
 import { damagePed, damageVehicle } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
@@ -80,10 +81,12 @@ export function resolveContacts(w: World): void {
 
 function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
   // The same bump a player's own car is predicted with (shared/sim/dynamic.ts). A wheel lift holds
-  // its car to the rig: that end doesn't give way, the other vehicle takes it all.
-  const impact = bump(a.body, a.spec, b.body, b.spec, h, afloat(a), !!(a.liftedEnd || a.wheelLoad), !!(b.liftedEnd || b.wheelLoad));
+  // its car to the rig: that end doesn't give way, the other vehicle takes it all. Each at its tuned
+  // weight (armor's heavy: shared/sim/tuning.ts).
+  const sa = tunedSpec(a.spec, a.mods), sb = tunedSpec(b.spec, b.mods);
+  const impact = bump(a.body, sa, b.body, sb, h, afloat(a), !!(a.liftedEnd || a.wheelLoad), !!(b.liftedEnd || b.wheelLoad));
   if (impact <= 0) return;
-  const [ma, mb] = bumpMasses(a.spec, b.spec);
+  const [ma, mb] = bumpMasses(sa, sb);
   if (impact > RULES.crashSafe) {
     const base = (impact - RULES.crashSafe) * RULES.crashDamage;
     const da = a.seats[0], db = b.seats[0];

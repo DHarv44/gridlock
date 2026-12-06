@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 415, date: '2026-12-06', title: 'Decals and armor', items: [
+    'The tuning garage now does decals: twin stripes, side flames, a checkered band, a lightning bolt and a race number. Everyone sees them on the street.',
+    'Sedans, pickups, SUVs, vans, limos and a few others can be armored. Armor plating halves the damage the car takes, keeps gunfire from reaching anyone inside, and its run-flat tires can\'t be shot out. Nobody can pull you out of it either.',
+    'Armor is heavy: the car is slower off the line and on top speed, and it hits harder in a crash.',
+  ] },
   { id: 414, date: '2026-12-05', title: 'Engines, suspension and nitrous', items: [
     'The tuning garage now does engines: Stage 1, 2 and 3, each pulling away quicker and going faster than the last.',
     'Suspension: sport springs and a lowered setup corner and hold a slide better, but a lowered car sits low and struggles in snow. Trucks and SUVs can take a lift kit instead, riding high on bigger wheels: better in snow and off the road, worse in the corners.',
