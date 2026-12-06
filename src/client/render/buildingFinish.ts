@@ -84,7 +84,7 @@ export const WINDOW_TRIM = /* glsl */ `
     // own blinds (slats), curtains drawn to the sides, or a bare pane. The reveal shades it too.
     float room = inWin * wins;
     float style = h21(cell * 2.3 + vWin.y);
-    float inside = mix(0.42, 0.7, smoothstep(0.84, 0.4, fy));
+    float inside = mix(0.42, 0.7, 1.0 - smoothstep(0.4, 0.84, fy));
     if (style < 0.3) inside *= 1.0 - 0.3 * step(0.55, fract(fy * paneWidth * 9.0)) * aaV;
     else if (style < 0.65) inside *= 1.0 - 0.6 * step(abs(fx - 0.5), 0.5) * (1.0 - step(abs(fx - 0.5), 0.3));
     lit *= mix(1.0, inside * (1.0 - 0.6 * rev), room);

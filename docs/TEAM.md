@@ -17,8 +17,8 @@ dropped them. Workers do the work:
    copy to the coordinator.
 4. The integrator merges, numbers the changelog, deletes the branch and reports the sha.
 5. CI green on staging is the gate. Branches: staging → `testing` → main (the user's call, 2026-12-05).
-   The integrator clears green staging with "TESTING OK <sha>" and the coordinator pushes it to `testing`
-   (fast-forward). `main` (what Railway deploys) changes only when the user says so: then `testing` goes
+   The integrator fast-forwards `testing` to staging's tip after every staging update (the user's call,
+   2026-12-05). `main` (what Railway deploys) changes only when the user says so: then `testing` goes
    to main as a release. Older notes below that say "to main" now mean "to testing".
 
 The tester, QA/QC and performance sessions stand by and take no part unless the user asks for

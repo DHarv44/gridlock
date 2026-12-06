@@ -31,6 +31,11 @@ export interface MenuRow {
   value?: MenuValue;
   /** Read-only text in the value column, in the normal text color (a fixed input, a room code). */
   fixed?: string;
+  /** Read-only text that changes by itself (a countdown): redrawn in place on each refresh, the
+   *  menu not rebuilt (which would lose a click landing as it's rebuilt). */
+  ticking?: () => string;
+  /** The same for the small line under the name (in place of `sub`). */
+  tickingSub?: () => string;
   /** Column headings over the slots ("Primary", "Secondary"): drawn small, never focused. */
   head?: string[];
   /** Set apart from the rows above (Restore defaults, at the foot of a page). */
@@ -58,12 +63,14 @@ export function buildRow(r: MenuRow, changed: () => void): { row: HTMLElement; b
   const live = !r.disabled;
   const v = r.value;
   const acts = live && (!!r.onClick || v?.kind === 'toggle' || v?.kind === 'select');
-  const row = el('div', `mm-row${r.gap ? ' gap' : ''}${r.disabled ? ' disabled' : ''}${r.slots ? ' slotted' : ''}${acts && !r.slots ? ' act' : ''}${v || r.fixed !== undefined ? ' valued' : ''}${v?.kind === 'slider' && live ? ' live' : ''}`);
+  const row = el('div', `mm-row${r.gap ? ' gap' : ''}${r.disabled ? ' disabled' : ''}${r.slots ? ' slotted' : ''}${acts && !r.slots ? ' act' : ''}${v || r.fixed !== undefined || r.ticking ? ' valued' : ''}${v?.kind === 'slider' && live ? ' live' : ''}`);
   const nm = row.appendChild(el('div', 'mm-nm', r.name));
   if (r.sub) nm.appendChild(el('small', '', r.sub));
+  else if (r.tickingSub) nm.appendChild(el('small', '', r.tickingSub()));
   if (r.price) row.appendChild(el('div', `mm-pr${r.affordable === false ? ' no' : ''}`, r.price));
   // (A lone › opens a list of its own: it sits where the other rows' › do.)
   if (r.fixed !== undefined && !v) row.appendChild(el('div', `mm-val fixed${r.fixed === '›' ? ' more' : ''}`, r.fixed));
+  else if (r.ticking && !v) row.appendChild(el('div', 'mm-val fixed', r.ticking()));
   if (r.slots) {
     const focus: HTMLElement[] = [];
     for (const s of r.slots) {

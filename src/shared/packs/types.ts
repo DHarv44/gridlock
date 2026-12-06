@@ -31,6 +31,8 @@ export interface CrimeSpec {
   felony?: string;
   /** Seconds before the same felony is recorded again for one player. */
   cooldown?: number;
+  /** Bail a count of it adds (RULES.bail; default its heat times `perHeat`). */
+  bail?: number;
 }
 
 /** Fractions of the body width lost toward the ends and the top. */

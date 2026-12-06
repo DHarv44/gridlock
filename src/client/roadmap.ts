@@ -83,9 +83,9 @@ export const ROADMAP: RoadmapItem[] = [
     progress: [] },
   // Crime and the law
   { id: 'state-prison', group: 'Crime and the law', title: 'A state prison', state: 'In progress',
-    summary: 'A state prison, with bail and breakouts.',
-    details: 'Longer sentences are served out at a state prison instead of the city jail. Post bail to get out early, or plan a way out over the wall.',
-    progress: [] },
+    summary: 'A state prison to serve long sentences in, and breakouts.',
+    details: 'Longer sentences are served out at a state prison instead of the city jail, with a way out over the wall for anyone who plans it well.',
+    progress: [{ change: 408, line: 'Bail: post your own from your cell, or have a friend or a bondsman bail you out.' }] },
   // Work and money
   { id: 'ranching', group: 'Work and money', title: 'Ranching', state: 'In progress',
     summary: 'Ranching, a livestock auction and a meat-packing plant.',
