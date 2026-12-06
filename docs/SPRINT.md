@@ -55,7 +55,7 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 | Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
 | Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
 | Worker E | Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
-| Worker F (other computer) | fixes/towing-checks (unpark the heavy-tow, npc-tow and tow-yards checks), then fixes/trailer-wording (the "Jackknifed." message and American spelling in the trailer code). Done: trailer-physics (#438-#440), default volume (#445) |
+| Worker F (other computer) | Idle. Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450) |
 | Artist | For Worker B's winter (the user, 2026-12-06): art/snowmen, then art/igloos (tent footprints, swap in place); then wait |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
 | Artist 3 (other computer) | Trailer homes, farm buildings, fences, corn and scarecrow pushed directly to staging. Trailer homes not yet hooked in (PLAN) |
@@ -67,7 +67,7 @@ Integrator 2, once Coordinator 2 confirms the user has tested them. The Integrat
 
 ### Waiting to merge
 
-Nothing. Next ids: changelog 446, PROTOCOL 78.
+Nothing. Next ids: changelog 451, PROTOCOL 78.
 
 ### Branches
 
@@ -122,7 +122,7 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Existing saves keep their dates.
     - Owner: whoever frees first. Small. Bayhaven only.
 42. First-person driving camera and car interiors (the user, 2026-12-06: "the camera is inside the drivers head", "it should be just like when the player is walking around. We should see passengers in the car for sure", "this issue was supposed to go with the car interiors missing"). This is the MUST-FIX from #406 that was folded into feature/lean-out on 2026-12-05 and slipped through: lean-out never touched seated.ts or cabinGlass.ts.
-    - Restore vehicle interiors: seats, dash, wheel and cabin.
+    - Vehicle interiors: moved to Artist 3 on the other computer and widened to a full overhaul (the user: "have the artist on the other machine do the interior work", "It needs to be more than this. it needs to overhaul the vehicles interiors"). The work is on feature/vehicle-interiors, in five PR slices ahead of the building conversion: cabins built from parts, a dash per dash kind, live gauges and wheel, signature interiors, and LOD. Details in docs/ARTIST-3.md.
     - Make the first-person camera in a vehicle match first person on foot.
     - Show passengers fully, hiding only your own head, for you.
     - Check every seat and vehicle class. The #446 arm must still look right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.
