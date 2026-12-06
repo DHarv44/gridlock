@@ -83,6 +83,8 @@ export const CHECKS = [
   { script: 'combat-feel', covers: ['src/server/game/combat/**', 'src/shared/sim/recoil.ts', 'src/server/game/systems/{players,economy}.ts', 'src/server/game/items/{loot,inventory}.ts'] },
   { script: 'free-aim', covers: ['src/server/game/combat/**', 'src/shared/sim/{aimRay,gunHold}.ts', 'src/client/game/freeAim.ts', 'src/server/game/systems/players.ts'] },
   { script: 'gunplay', covers: ['src/server/game/combat/**', 'src/shared/sim/recoil.ts', 'src/client/game/{ownRecoil,freeAim}.ts', 'src/universes/*/weapons.ts', 'src/shared/weaponParts.ts'] },
+  { script: 'lean-out', covers: ['src/server/game/combat/**', 'src/shared/sim/{leanOut,firingArc}.ts', 'src/server/game/systems/snapshot.ts', 'src/universes/*/{weapons,vehicles}.ts'] },
+  { script: 'driver-gun', covers: ['src/server/game/combat/{driverGun,fire}.ts', 'src/shared/sim/firingArc.ts', 'src/server/game/factory.ts', 'src/server/game/systems/players.ts', 'src/universes/*/{weapons,vehicles}.ts'] },
   { script: 'accuracy', covers: ['src/server/game/combat/**', 'src/shared/sim/recoil.ts', 'src/universes/*/{weapons,peds}.ts'] },
   { script: 'free-aim-slopes', universe: 'redrock', covers: ['src/server/game/combat/**', 'src/shared/sim/{aimRay,gunHold}.ts', 'src/client/game/freeAim.ts', 'src/shared/world/terrain.ts'] },
   { script: 'molotov-fire', covers: ['src/server/game/combat/**', 'src/server/game/systems/projectiles.ts'] },
