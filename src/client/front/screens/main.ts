@@ -40,7 +40,7 @@ export function mainScreen(f: Front): Screen {
         ...(c && last ? [{
           label: 'Continue', sub: mode ? `${lastName} · ${mode}` : lastName,
           act: () => f.join(last, true),
-          detail: () => card('Continue', [`Back into ${lastName} (code ${last}), where ${c.name} left off${lastGame ? `, ${ago(lastGame.at)}` : ''}.`, 'If everyone has left, the game opens again (private) with you in it.']),
+          detail: () => card('Continue', [`Back into ${lastName} (code ${last}), where ${c.name} left off${lastGame ? `, ${ago(lastGame.at)}` : ''}.`, lastGame?.private ? 'If everyone has left, the game opens again with you in it, private as you left it.' : 'If everyone has left, the game opens again with you in it, public in Multiplayer.']),
         }] : []),
         {
           label: 'Games', sub: !c ? later : games.length ? `${games.length} of yours, or start a new one` : 'Start a game of your own', off: !c,

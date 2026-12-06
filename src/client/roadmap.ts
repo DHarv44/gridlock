@@ -14,6 +14,9 @@ export const ROADMAP: RoadmapGroup[] = [
     { title: 'Slippery roads', line: 'Roads that turn slick in the snow, so cars slide and take longer to stop.' },
     { title: 'Tire tracks', line: 'Cars leave tracks behind them in fresh snow.' },
     { title: 'Riding bareback', line: 'Ride a horse with no saddle on it.' },
+    { title: 'A tuning garage', line: 'Fit your car out: tires (chains and studs too), engine, suspension, lift kits, nitrous, decals, armor, and metallic or matte paint.' },
+    { title: 'Snowmobiles', line: 'Snowmobiles to ride across the snow.' },
+    { title: 'Hedges', line: 'Hedges you can push through on foot, and crash through in a car.' },
   ] },
   { state: 'Planned', items: [
     { title: 'Build a city', line: 'A mode for laying out a city of your own, with players\' cities online joined by a shared highway.' },

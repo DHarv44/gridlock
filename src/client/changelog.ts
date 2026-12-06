@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 395, date: '2026-12-05', title: 'Public games, out in the open', items: [
+    'New games are public: they show up in Multiplayer for anyone to join. Pick private when you start one if you want it invite only. The choice isn\'t remembered, so the next game starts public again.',
+    'Continuing a game brings it back public too, unless it was private when you left it.',
+    'The host can switch the game between public and private on the menu\'s Online page, and everyone in the game is told when it changes.',
+    'Multiplayer lists every public game with someone in it, and keeps itself up to date every few seconds.',
+  ] },
   { id: 394, date: '2026-12-05', title: 'A roadmap', items: [
     'The main menu has a Roadmap beside What\'s new: what\'s being worked on for the game right now, and what\'s planned after that.',
     'Each item has a line saying what it is. Like What\'s new, it works with the mouse, the keyboard and a controller.',
