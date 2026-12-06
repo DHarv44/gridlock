@@ -42,6 +42,20 @@ export function hostOf(code: string): string | null {
   return host;
 }
 
+/** Which of these games the character hosts, and which were deleted (the Games screen). An older
+ *  game's host is worked out from its save (a few MB), one at a time, letting the lobby's sockets in
+ *  between; then it's kept. */
+export async function aboutGames(id: string, codes: string[]): Promise<{ hosted: string[]; gone: string[] }> {
+  const hosted: string[] = [], gone: string[] = [];
+  for (const code of codes) {
+    const rec = readGameRecord(code);
+    if (rec?.deleted) { gone.push(code); continue; }
+    if (!rec?.host) await new Promise((r) => setImmediate(r));
+    if (hostOf(code) === id) hosted.push(code);
+  }
+  return { hosted, gone };
+}
+
 /** The game's save settled and handed over to its players' characters, then removed; its record marked
  *  deleted. Why not, when there's no save of this universe to delete. */
 export function deleteSaved(code: string, name: string): string | null {
@@ -92,10 +106,9 @@ export function deliverHandover(w: World, stashes: Stashes, pl: Player, h: Hando
   for (const note of h.notes) w.notify('money', note, pl);
 }
 
-/** The lobby's side: deleting a game (null: done; or why not), and what a character's games are to them. */
+/** The lobby's side: deleting a game (null: done; or why not). */
 export interface GameBooks {
   deleteGame(code: string, id: string, name: string): Promise<string | null>;
-  about(id: string, codes: string[]): { hosted: string[]; gone: string[] };
 }
 
 const cleanCode = (c: unknown) => String(c ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
@@ -112,7 +125,8 @@ export function gamesRoute(req: IncomingMessage, res: ServerResponse, url: URL, 
   if (url.pathname === '/api/games/about') {
     const id = cleanId(url.searchParams.get('id'));
     const codes = (url.searchParams.get('codes') ?? '').split(',').map(cleanCode).filter((c) => c.length === 4).slice(0, 50);
-    answer(200, id ? books.about(id, codes) : { hosted: [], gone: [] });
+    void (id ? aboutGames(id, codes) : Promise.resolve({ hosted: [], gone: [] })).then(
+      (about) => answer(200, about), () => answer(500, { hosted: [], gone: [] }));
     return true;
   }
   if (url.pathname !== '/api/games/delete') return false;

@@ -15,7 +15,7 @@ const { Lobby } = await import('../src/server/lobby');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
 const { UNIVERSE, VEHICLES } = await import('../src/shared/packs');
 const { characterPath, roomFile, writeGameRecord } = await import('../src/server/persist');
-const { hostOf } = await import('../src/server/deleteGame');
+const { aboutGames, hostOf } = await import('../src/server/deleteGame');
 type Room = import('../src/server/room').Room;
 
 let failures = 0;
@@ -67,13 +67,13 @@ ann.emit('close'); bob.emit('close');
 await wait(20);
 const notHost = await lobby.deleteGame('DLGA', 'dg-bob', 'Test Town');
 check(!!notHost && /host/.test(notHost) && existsSync(roomFile('DLGA')), `Bob, who only joined, can't delete it (${notHost})`);
-check(lobby.about('dg-bob', ['DLGA']).hosted.length === 0 && lobby.about('dg-ann', ['DLGA']).hosted[0] === 'DLGA', 'Ann is its host, Bob isn\'t');
+check((await aboutGames('dg-bob', ['DLGA'])).hosted.length === 0 && (await aboutGames('dg-ann', ['DLGA'])).hosted[0] === 'DLGA', 'Ann is its host, Bob isn\'t');
 
 // 2. Ann deletes it, empty: the save and the running world go, and the code with them.
 const done = await lobby.deleteGame('DLGA', 'dg-ann', 'Test Town');
 check(done === null, `Ann, its host, deletes it once it's empty${done ? ` (${done})` : ''}`);
 check(!existsSync(roomFile('DLGA')) && !existsSync(`${roomFile('DLGA')}.bak`) && !rooms.has('DLGA'), 'its save is gone and it\'s not running');
-check(lobby.about('dg-bob', ['DLGA']).gone[0] === 'DLGA', 'everyone\'s lists learn it was deleted');
+check((await aboutGames('dg-bob', ['DLGA'])).gone[0] === 'DLGA', 'everyone\'s lists learn it was deleted');
 const back = await enter('dg-bob', 'Bob', 'DLGA', { resume: true });
 check(!welcomed(back) && back.got.some((m) => m.t === 'reject' && /deleted/.test(m.reason ?? '')) && !existsSync(roomFile('DLGA')), 'going back into it is refused, and doesn\'t open it again');
 back.emit('close');
@@ -87,7 +87,7 @@ const next = rooms.get('DLGB')!.room;
 const box = next.items.stashes.save().find(([k]) => k.startsWith('character:dg-bob|deposit|'));
 check(!!box && box[1].length === 1, 'Bob\'s bought thing is in his safe deposit box there');
 const car = next.world.registry.find('dg-car');
-check(!!car && car.stored && car.owner === 'player:character:dg-bob', 'and his car is in storage there');
+check(!!car && !!car.stored && car.owner === 'player:character:dg-bob', 'and his car is in storage there');
 check(bob2.got.filter((m) => m.t === 'msg' && /^Test Town was deleted/.test(m.text ?? '')).length === 2, 'he\'s told about both');
 check(!existsSync(characterPath('handover', 'dg-ann', UNIVERSE.id)) && !existsSync(characterPath('handover', 'dg-bob', UNIVERSE.id)), 'each is handed over once');
 

@@ -104,12 +104,6 @@ export class Lobby {
     } finally { this.deleting.delete(code); }
   }
 
-  /** Which of these games the character hosts, and which were deleted (the Games screen). */
-  about(id: string, codes: string[]): { hosted: string[]; gone: string[] } {
-    const gone = codes.filter(gameGone);
-    return { hosted: codes.filter((c) => !gone.includes(c) && hostOf(c) === id), gone };
-  }
-
   stats(): { rooms: number; players: number; tickMs: number[] } {
     const rooms = [...this.rooms.values()];
     return { rooms: rooms.length, players: rooms.reduce((a, r) => a + r.size, 0), tickMs: rooms.map((r) => Math.round(r.tickMs * 100) / 100) };
