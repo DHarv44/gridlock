@@ -4,7 +4,7 @@
 //   - the service's building, set back from the front, on a lot of its own (the service takes it:
 //     world/placegen.ts), its door on the front;
 //   - a parking lot beside it;
-//   - a double fence round the rest, its front lines meeting the building's sides, with a vehicle gate
+//   - a double fence around the rest, its front lines meeting the building's sides, with a vehicle gate
 //     through both on the other side from the parking lot, a booth outside it;
 //   - a tower inside each corner;
 //   - out back, the yard's pieces and closed buildings.
@@ -78,7 +78,7 @@ export interface WalledLayout {
 }
 
 const FENCE_T = 0.3, FENCE_COLOR = '#8a8f94', STEEL = '#6f7a72';
-/** Round the building's lot, and between the parking lot and the fence (m). */
+/** Around the building's lot, and between the parking lot and the fence (m). */
 const MARGIN = 2;
 
 /** The side of `area` facing the point (cx, cy): its front. */
@@ -93,22 +93,22 @@ function frame(area: Rect, f: Dir) {
   const across = f === Dir.N || f === Dir.S;
   const L = across ? rectW(area) : rectH(area), D = across ? rectH(area) : rectW(area);
   const pt = (u: number, v: number): [number, number] => {
+    // (Seen from outside: from the north looking south, the left is east.)
     switch (f) {
-      case Dir.N: return [area.x0 + u, area.y0 + v];
+      case Dir.N: return [area.x1 - u, area.y0 + v];
       case Dir.S: return [area.x0 + u, area.y1 - v];
       case Dir.W: return [area.x0 + v, area.y0 + u];
-      default: return [area.x1 - v, area.y0 + u];
+      default: return [area.x1 - v, area.y1 - u];
     }
   };
   const rect = (u0: number, u1: number, v0: number, v1: number): Rect => {
     const [ax, ay] = pt(u0, v0), [bx, by] = pt(u1, v1);
     return { x0: Math.min(ax, bx), y0: Math.min(ay, by), x1: Math.max(ax, bx), y1: Math.max(ay, by) };
   };
-  // The ways out of each side: the front, the back, the low-u and high-u ends.
-  const back = ((f + 2) % 4) as Dir, low = (across ? Dir.W : Dir.N) as Dir, high = ((low + 2) % 4) as Dir;
-  /** `q` quarter turns round from `f`. */
+  /** `q` quarter turns around from `f` (clockwise on the map: 1 is toward low `u`, 3 toward high). */
   const turn = (q: number): Dir => ((f + q) % 4) as Dir;
-  return { L, D, pt, rect, back, low, high, turn, across };
+  // The ways out of each side: the back, the low-u and high-u ends.
+  return { L, D, pt, rect, back: turn(2), low: turn(1), high: turn(3), turn, across };
 }
 
 /** Lays `spec` out on `area` from its `front`; null when the plot's too small for it. */
@@ -130,17 +130,22 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
     const h = FENCE_T / 2;
     solid(v0 === v1 ? F.rect(Math.min(u0, u1), Math.max(u0, u1), v0 - h, v0 + h) : F.rect(u0 - h, u0 + h, Math.min(v0, v1), Math.max(v0, v1)), spec.fence.h, FENCE_COLOR);
   };
+  // The outer fence's ends and back: `span` around the building's middle (the rest of the plot open
+  // country), or all of the plot.
+  const mu = L / 2, [across, deep] = spec.fence.span ?? [L, D];
+  const ua = Math.max(i, mu - across / 2), ub = Math.min(L - i, mu + across / 2), vb = Math.min(D - i, bv1 + deep);
   // The gate: halfway between the building and the fences' far end, through both.
-  const gw = spec.gate.width, gu = (bu1 + L - i) / 2;
+  const gw = spec.gate.width, gu = (bu1 + ub) / 2;
+  if (bu0 - ua < g + 2 * MARGIN || ub - bu1 < g + gw + spec.gate.boothSize[1] + 4 * MARGIN || vb - bv1 < 2 * g + spec.tower.size * 2) return null;
   // Both fences: the front in two pieces (meeting the building's sides; the gate's gap on the high
   // side), the two ends and the back.
-  for (const [k, v] of [[i, fo], [i + g, fi]] as const) {
-    run(k, v, bu0, v, front);
+  for (const [k, v] of [[0, fo], [g, fi]] as const) {
+    run(ua + k, v, bu0, v, front);
     run(bu1, v, gu - gw / 2, v, front);
-    run(gu + gw / 2, v, L - k, v, front);
-    run(k, v, k, D - k, F.low);
-    run(L - k, v, L - k, D - k, F.high);
-    run(k, D - k, L - k, D - k, F.back);
+    run(gu + gw / 2, v, ub - k, v, front);
+    run(ua + k, v, ua + k, vb - k, F.low);
+    run(ub - k, v, ub - k, vb - k, F.high);
+    run(ua + k, vb - k, ub - k, vb - k, F.back);
     // Its leaf, shut across the gap.
     piece(spec.gate.leaf, gu, v, front);
     solid(F.rect(gu - gw / 2, gu + gw / 2, v - FENCE_T / 2, v + FENCE_T / 2), spec.fence.h, FENCE_COLOR);
@@ -151,13 +156,12 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
   piece(spec.gate.booth, boothU, boothV, front);
   solid(F.rect(boothU - by / 2, boothU + by / 2, boothV - bx / 2, boothV + bx / 2), bz, '#b9b2a2');
   // A tower inside each corner of the inner fence, facing out the front or the back.
-  const t = spec.tower.size, ti = i + g + t / 2 + 1;
-  for (const [u, v, face] of [[ti, fi + t / 2 + 1, front], [L - ti, fi + t / 2 + 1, front], [ti, D - ti, F.back], [L - ti, D - ti, F.back]] as const) {
+  const t = spec.tower.size, ti = g + t / 2 + 1;
+  for (const [u, v, face] of [[ua + ti, fi + t / 2 + 1, front], [ub - ti, fi + t / 2 + 1, front], [ua + ti, vb - ti, F.back], [ub - ti, vb - ti, F.back]] as const) {
     piece(spec.tower.model, u, v, face);
     solid(F.rect(u - t / 2, u + t / 2, v - t / 2, v + t / 2), spec.tower.h);
   }
   // Out back: the yard's pieces and the closed buildings, from the middle of the building's back.
-  const mu = L / 2;
   for (const y of spec.yard) {
     const q = y.face ?? 0, u = mu + y.at[0], v = bv1 + y.at[1];
     // Its size is along its +X (the front, turned) and across it.
@@ -169,7 +173,7 @@ export function layoutWalled(area: Rect, front: Dir, spec: WalledSpec): WalledLa
     const u = mu + b.at[0], v = bv1 + b.at[1];
     obstacles.push({ rect: F.rect(u - b.size[0] / 2, u + b.size[0] / 2, v - b.size[1] / 2, v + b.size[1] / 2), h: b.h, color: b.color, kind: 'country' });
   }
-  // The lots: the building's, the parking lot on the low side, and the open ground round them.
+  // The lots: the building's, the parking lot on the low side, and the open ground around them.
   const lot0 = bu0 - MARGIN, lot1 = bu1 + MARGIN, lotD = bv1 + MARGIN;
   const pv1 = fo - MARGIN, pu0 = lot0 - spec.parking >= 6 ? lot0 - spec.parking : lot0;
   const open: Rect[] = [];

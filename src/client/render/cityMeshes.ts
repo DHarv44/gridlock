@@ -22,6 +22,7 @@ import { modelContainers } from './containerModels';
 import { docksModel } from './models';
 import { industrialKit } from './industrialKit';
 import { farmView } from './farmView';
+import { walledView } from './walledView';
 import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
@@ -171,8 +172,11 @@ export class CityMeshes {
     const fenced = industrialKit(scene, city, masses);
     // Farm buildings with a model (farmView.ts) aren't boxes.
     const farmed = farmView(scene, city.farms ?? []);
+    // A walled site's fences, gate, towers and yard with their models (walledView.ts) aren't boxes.
+    const walled = walledView(scene, city);
     for (const o of city.obstacles) {
       if (farmed.has(o.rect)) continue;
+      if (o.kind === 'walled' && walled) continue;
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
       if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'ranch' || o.kind === 'works' || o.kind === 'harbour' || o.kind === 'portico' || o.kind === 'tank') continue; // parkView.ts, zooView.ts (zoos, ranches, works), harbourView.ts, civicView.ts, airportView.ts

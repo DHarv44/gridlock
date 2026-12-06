@@ -65,7 +65,7 @@ if (prison) {
   // The way in from the street: the door's clear from the pad; from the door the cells are behind
   // the counter and the bars.
   const svc = city.services[prison.place.id];
-  check(!statics.raycast(svc.pad.x, svc.pad.y, svc.x, svc.y, 1.2), 'the street door is clear from the curb');
+  check(!!svc.pad && !statics.raycast(svc.pad.x, svc.pad.y, svc.x, svc.y, 1.2), 'the street door is clear from the curb');
   check(!!statics.raycast(svc.x, svc.y, (cells[0].x0 + cells[0].x1) / 2, (cells[0].y0 + cells[0].y1) / 2, 1.2), 'from the door, the cells are behind something');
 
   // The fences: from the yard behind the cellhouse, nobody walks out of the outer fence's bounds.

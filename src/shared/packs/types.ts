@@ -968,15 +968,18 @@ export interface WalledSpec {
   parking: number;
   /** The fences: their panel and end post models (a panel `panel` long), how high (they collide as
    *  walls), the outer one in this far from the plot's edge, the inner this far inside it, and how
-   *  far behind the building's front they meet its sides. */
-  fence: { panel: string; post: string; length: number; h: number; inset: number; gap: number; meet: number };
+   *  far behind the building's front they meet its sides. `span`: the outer fence's width and how
+   *  far it runs back past the building (the rest of the plot left open); without it the fences go
+   *  around the whole plot. */
+  fence: { panel: string; post: string; length: number; h: number; inset: number; gap: number; meet: number; span?: [number, number] };
   /** The vehicle gate in both fences, halfway between the building and the side: a leaf model
    *  `width` wide closing each, and a booth outside the outer one beside the drive. */
   gate: { leaf: string; width: number; booth: string; boothSize: [number, number, number] };
   /** A tower inside each corner of the inner fence. */
   tower: { model: string; size: number; h: number };
-  /** Out back: models stood in the yard (`at`: across from the middle and back from the building's
-   *  back, `face`: quarter turns from facing the front), and closed buildings (plain boxes until
+  /** Out back: models stood in the yard (`at`: across from the middle, left to right seen from the
+   *  front, and back from the building's back; `face`: quarter turns clockwise on the map from
+   *  facing the front, so 1 faces left and 3 right), and closed buildings (plain boxes until
    *  they have models). */
   yard: { model: string; size: [number, number]; h: number; at: [number, number]; face?: 0 | 1 | 2 | 3 }[];
   blocks: { size: [number, number]; h: number; at: [number, number]; color: string }[];
