@@ -105,7 +105,7 @@ export interface Ped {
    *  running all the while (combat/throwing.ts). */
   throwAt?: number;
   cook?: { wi: number; since: number };
-  /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (shared/sim/spreadBloom.ts). */
+  /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (shared/sim/recoil.ts). */
   steady?: boolean;
   /** Players at eye level on foot (BTN.eye): the aim tipped down (rad, - up); shots follow it
    *  (shared/sim/aimRay.ts). Undefined: level, as from above. */

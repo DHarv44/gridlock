@@ -26,6 +26,8 @@ const COOL = 1.6, HOLD = 0.2;
 const MAX_UP = 0.35;
 /** The drift's random share: each shot's is the gun's own, this much either way of it. */
 const DRIFT_RANDOM = 0.35;
+/** The aim starts settling back this long (s) after a shot: a gun fired faster than that climbs on. */
+const SETTLE_AFTER = 0.1;
 /** Sideways it settles this share as fast as it does climbing. */
 const SIDE_RECOVER = 0.6;
 /** Slower than this (m/s) is standing still. */
@@ -51,10 +53,14 @@ export function recoilShot(r: Recoil, rc: WeaponRecoil, rate: number, rand: numb
   r.since = 0;
 }
 
-/** Time passing: the aim settles back toward where it was, the heat cools once you've stopped. */
+/** Time passing: once you're not firing flat out, the aim settles back toward where it was and the
+ *  heat cools. */
 export function recoilCool(r: Recoil, rc: WeaponRecoil, dt: number): void {
+  const was = r.since;
   r.since += dt;
-  if (r.since > HOLD) r.heat = Math.max(0, r.heat - COOL * dt);
+  if (r.since > HOLD) r.heat = Math.max(0, r.heat - COOL * Math.min(dt, r.since - HOLD));
+  // Held on the trigger the climb builds: it starts back down a beat after each shot.
+  dt = Math.max(0, Math.min(dt, r.since - Math.max(was, SETTLE_AFTER)));
   r.up = Math.max(0, r.up - rc.recover * dt);
   const s = rc.recover * SIDE_RECOVER * dt;
   r.side = r.side > 0 ? Math.max(0, r.side - s) : Math.min(0, r.side + s);
