@@ -66,7 +66,7 @@ const LIST: VehicleSpec[] = [
   // trailer rolls on its own tandem 9.6 m behind it (where the model draws it), so it cuts inside a
   // turn and backs the way a real one does (scripts/trailer-backing.ts). The box runs loaded, 12 t
   // behind a 9 t tractor: it pulls away slowly, stops long, sways a little at speed and can
-  // jack-knife braking hard in a bend on a wet or snowy road (scripts/trailer-weight.ts).
+  // jackknife braking hard in a bend on a wet or snowy road (scripts/trailer-weight.ts).
   { ...heavy, id: 'semi', name: 'Hauler Rig', length: 6.6, width: 2.5, height: 3.2, maxSpeed: 26, mass: 9000, accel: 5.5, turnRate: 1.9, hp: 1000, price: 85000, colors: [5, 7, 1, 0, 12], roles: ['traffic', 'parked'], model: M.semiTractor(),
     rearAxle: 2.1, minTurnRadius: 6.5, maxLateral: 9,
     hitch: { team: 'semi_cab', wagon: 'semi_trailer' }, trailer: { length: 11, width: 2.55, height: 3.6, model: M.boxTrailer(), hitch: 1.85, axle: 9.6, mass: 12000, sway: 2 } },

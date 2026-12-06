@@ -55,19 +55,19 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 | Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
 | Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
 | Worker E | Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
-| Worker F (other computer) | fixes/towing-checks (unpark the heavy-tow, npc-tow and tow-yards checks), then fixes/trailer-wording (the "Jackknifed." message and American spelling in the trailer code). Done: trailer-physics (#438-#440), default volume (#445) |
+| Worker F (other computer) | fixes/rejoin-starter-kit (PLAN "Rejoining hands out the starter kit again"), then feature/starting-month (queue 41). Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450) |
 | Artist | For Worker B's winter (the user, 2026-12-06): art/snowmen, then art/igloos (tent footprints, swap in place); then wait |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
 | Artist 3 (other computer) | Trailer homes, farm buildings, fences, corn and scarecrow pushed directly to staging. Trailer homes not yet hooked in (PLAN) |
 | Perf | Idle. wide-map-tick done (#435) |
 | Integrator | Merges whatever still arrives; "GREEN <sha>" after each green CI (GREEN* for a known flake) |
 
-**Team 2's branches** (Worker F's, now fixes/towing-checks and fixes/trailer-wording) are merged only by
+**Team 2's branches** (Worker F's, now fixes/rejoin-starter-kit and feature/starting-month) are merged only by
 Integrator 2, once Coordinator 2 confirms the user has tested them. The Integrator (team 1) leaves them alone.
 
 ### Waiting to merge
 
-Nothing. Next ids: changelog 446, PROTOCOL 78.
+Nothing. Next ids: changelog 451, PROTOCOL 78.
 
 ### Branches
 
@@ -97,7 +97,6 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
 24. Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
 25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus; the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md)
 28. Snow a bit more slippery, and rain too: the user: "make roads in snow a bit more slippery" and "rain should be a little slippery too". Rain already leaves a touch of slip (#399) that the user didn't notice: make wet roads noticeably (but only a little) slippery while it rains and for a while after. Lower grip on snowy streets a notch, keeping slush lanes grippier than fresh snow and vehicle traction differences (shared/sim/snow.ts, VehicleSpec.traction in universes/*/vehicles.ts) (whoever frees first; small) Also the handbrake: the user: "overall, dial E break back a bit. E break in the snow and rain should also be adjusted accordingly". Soften the handbrake everywhere a bit, and scale it with the same wet and snow grip so it slides more in rain and snow (handbrake in sim/physics.ts stepVehicle). And by traffic: the user: "in weather, roads that are traveled more have less of the weather driving effects, but things like back alleys and residential roads should be effected more". Busy roads (main roads, avenues) lose less grip in rain and snow; alleys and residential streets lose more. Use the street's class and how much traffic actually drives it, for snow depth, wet slip and the handbrake alike.
-29. Default volume 25%: the user: "make default audio volume 25%". Master volume default 100 -> 25 (src/client/audio/sound.ts VOLUME.master.def); saved settings keep theirs. Check that front-end and bar sounds (front/uiSound.ts, hud/barSound.ts read the game volume directly) and the radio honor master too, so a fresh player really hears 25% everywhere (whoever frees first; small)
 30. Bridges like other roads: the user: "Why are bridges so different than other roads? No snow on brigdes... make bridges like other roads. Bridges should be slipperier in bad weather". Bridge decks are drawn on their own (render/water.ts), apart from the street ground (streetGround.ts) and the per-street snow (shared/sim/snow.ts, server roadSnow.ts), so they get no snow, tracks or slush. Give bridge decks the same road look and snow, tracks and plowing as streets, plus extra slip in rain, snow and freezing weather, since bridges ice first (whoever frees first; Worker B knows the snow code)
 32. feature/crouch (Worker D, after melee-blunt): the user: "we need to add crouching to the game". A crouch action on foot (keyboard and controller, in both layouts, with no clash: check controls.ts and layouts.ts), toggle or hold per the settings. Crouched: slower walk, a lower body and camera (first person too), steadier aim, quieter, so NPCs and police notice you less, and low cover (walls, cars, planters) actually blocks shots at a crouched player. Blocky crouch pose and crouch-walk, seen by everyone (protocol). Sprint or jump stands you up (whoever frees first; Worker D knows combat and AI)
 33. feature/bay-doors: the user: "bay doors have buttons next to them. the bay doors buttons should open or close the doors". Today the roller shutters on industrial fronts are painted by the building shader (render/buildingStreetFloor.ts), with a push-button box from render/industrialKit.ts beside each: decoration only. Make each one a real roller door: press the button (the action, like any door) and it rolls up or down with a motor sound, everyone sees it (protocol), and an open bay shows a real ground-floor interior behind it (the generic workshop/warehouse floors, world/genericInteriors.ts) that people and vehicles can enter. Closed doors block. Keep it cheap: only nearby bays become real doors (whoever frees first)
@@ -115,12 +114,18 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Density lower than the city, but the roads never feel empty near players.
     - Keep the server tick cost flat (Perf's budgets).
     Owner: Worker A, who knows the east country and traffic. Bayhaven only.
-41. Starting month (the user, 2026-12-06: "when creating a new game, player can choose starting month").
+41. Starting month (the user, 2026-12-06: "when creating a new game, player can choose starting month"). Worker F (team 2), checked out as feature/starting-month.
     - Today every game starts in the calendar's fixed month (shared/calendar.ts DEFAULT_CALENDAR start, month 10, 2026).
     - Creating a new game (front/screens/games.ts) gets a month picker, a clean list in the menu style, defaulting to today's start month.
     - The choice is saved with the game. Season, weather, snow, December lights and holidays all follow it from the first minute (e.g. pick January and the snow is already lying).
     - Existing saves keep their dates.
     - Owner: whoever frees first. Small. Bayhaven only.
+42. First-person driving camera and car interiors (the user, 2026-12-06: "the camera is inside the drivers head", "it should be just like when the player is walking around. We should see passengers in the car for sure", "this issue was supposed to go with the car interiors missing"). This is the MUST-FIX from #406 that was folded into feature/lean-out on 2026-12-05 and slipped through: lean-out never touched seated.ts or cabinGlass.ts.
+    - Vehicle interiors: moved to Artist 3 on the other computer and widened to a full overhaul (the user: "have the artist on the other machine do the interior work", "It needs to be more than this. it needs to overhaul the vehicles interiors"). The work is on feature/vehicle-interiors, in five PR slices ahead of the building conversion: cabins built from parts, a dash per dash kind, live gauges and wheel, signature interiors, and LOD. Details in docs/ARTIST-3.md.
+    - Make the first-person camera in a vehicle match first person on foot.
+    - Show passengers fully, hiding only your own head, for you.
+    - Check every seat and vehicle class. The #446 arm must still look right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.
+43. Save size over the perf guard's limit (the integrator, 2026-12-06). Staging at 55e57934 already saves 4333-4349 KiB against the 4300 KiB limit (street crowds #449 adds only about 4-16). Likely the wide map or the east country. Find what grew and shrink the save; don't raise the limit without the user's word. Logs: T:\Dev\gridlock-logs\2026-12-06\perf-guard-staging-55e57934-*.log. Owner: Perf, when the user restarts work.
 
 ## Sprint 3 (started 2026-12-04)
 
