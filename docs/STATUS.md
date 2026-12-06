@@ -3,7 +3,7 @@
 ## Start here (handover, 2026-12-06)
 
 Nobody is working on GRIDLOCK right now: every session finished its feature and stopped. main, staging
-and testing hold the same game (changelog #481, PROTOCOL 86, SAVE_VERSION 19).
+and testing hold the same game (changelog #486, PROTOCOL 87, SAVE_VERSION 19).
 
 Read in this order:
 1. This file: what works (below) and the known gaps (at the end).
@@ -42,7 +42,17 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
 - Saltmarsh Motor Speedway (#478 site, #481 races: systems/races.ts, raceGrid.ts, raceDriver.ts,
   hud/raceHud.ts; checks scripts/speedway.ts, scripts/races.ts). Design: docs/SPEEDWAY.md.
 - Calendar: new games start on the 1st of the real month (#463); reopened games with no save too
-  (#480, server/lobby.ts, systems/startingMonth.ts). Christmas songs only in December (#466).
+  (#480, server/lobby.ts, systems/startingMonth.ts). Christmas songs only in December (#466). The
+  host picks days per month (7, 14 or 30) when creating a game, saved with the world (#483,
+  shared/calendar.ts). The HUD clock shows only the month and time, "December, 9:30 AM"
+  (shared/gameTime.ts); the phone keeps the full date. The menu city behind the front end shows the
+  real month's season, snow and lights (#485, front/backdrop.ts).
+- Map: the state prison has its own pin and legend row; the auction and packing plant are pinned
+  (#482, pack data ServiceSpec.icon and ReserveSpec.icon).
+- December decorations (#484, #486, render/holidayLights.ts): most homes lit, mostly multicolor,
+  strings across shopping streets, lit trees in parks and squares, snowmen in yards while snow lies,
+  and Linda's laser projector on her Maple Court house (content marks it with "decorate"; the row
+  pick is shared/story/streetRow.ts, shared with the 1.3 mission).
 
 ## Working (verified)
 - Lobby: create room (4-letter code), join by code / invite link `/#CODE`, open-room list. Max 6 per room
