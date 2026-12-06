@@ -12,8 +12,30 @@ const CARRY: Record<string, Pick<WeaponSpec, 'cells' | 'carry'>> = {
   flamethrower: { cells: [5, 2] }, grenade: { cells: [1, 1] }, molotov: { cells: [2, 1] }, grenade_launcher: { cells: [4, 2] }, rpg: { cells: [6, 2] },
 };
 
-/** Each weapon picks up its model (packs/weaponModels.ts), its space and its part slots (gunParts.ts) by id. */
-const W = (w: WeaponSpec): WeaponSpec => { const parts = gunSlots(w.id); return { ...w, model: WEAPON_MODELS[w.id], ...CARRY[w.id], ...(parts ? { parts } : {}) }; };
+/** How each gun kicks and spreads (WeaponSpec.recoil, shared/sim/recoil.ts; radians): the climb and
+ *  the drift aside per shot, how fast it settles (rad/s), the cone aimed and standing still, the most
+ *  sustained fire adds to it, and how much wider on the run and from the hip. Pistols snap up and
+ *  settle quickly; SMGs climb steadily; shotguns kick once, hard (their pellets spread by `spread`);
+ *  rifles kick harder than an SMG but group tighter. Tapping lands; holding the trigger climbs. */
+const R = (kick: number, drift: number, recover: number, cone: number, bloom: number, move: number, hip: number) =>
+  ({ recoil: { kick, drift, recover, cone, bloom, move, hip } });
+const RECOIL: Record<string, Pick<WeaponSpec, 'recoil'>> = {
+  pistol: R(0.035, 0.004, 0.35, 0.004, 0.02, 2.2, 1.8),
+  revolver: R(0.07, 0.006, 0.4, 0.003, 0.015, 2.5, 2),
+  smg: R(0.011, 0.004, 0.09, 0.012, 0.035, 1.6, 1.5),
+  tac_smg: R(0.009, -0.003, 0.1, 0.008, 0.025, 1.6, 1.6),
+  shotgun: R(0.09, 0.01, 0.35, 0.006, 0.01, 1.6, 1.3),
+  sawnoff: R(0.11, 0.015, 0.4, 0.01, 0.015, 1.5, 1.2),
+  auto_shotgun: R(0.06, 0.012, 0.3, 0.008, 0.02, 1.6, 1.3),
+  carbine: R(0.014, 0.003, 0.12, 0.004, 0.02, 2, 2),
+  rifle: R(0.017, -0.005, 0.12, 0.005, 0.025, 2, 2.2),
+  sniper: R(0.12, 0.01, 0.25, 0.001, 0.004, 4, 6),
+  lmg: R(0.014, 0.006, 0.08, 0.01, 0.035, 2.5, 1.6),
+  minigun: R(0.003, 0.0015, 0.06, 0.02, 0.04, 2, 1.2),
+};
+
+/** Each weapon picks up its model (packs/weaponModels.ts), its space, its recoil and its part slots (gunParts.ts) by id. */
+const W = (w: WeaponSpec): WeaponSpec => { const parts = gunSlots(w.id); return { ...w, model: WEAPON_MODELS[w.id], ...CARRY[w.id], ...RECOIL[w.id], ...(parts ? { parts } : {}) }; };
 
 export const WEAPONS: WeaponSpec[] = [
   W({ id: 'fists', name: 'Fists', kind: 'melee', slot: 0, damage: 18, rate: 2.4, range: 1.6, spread: 0.9, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'punch', knockback: 4.5, stagger: 0.35, stomp: 22, hold: 'fist', size: 0 }),

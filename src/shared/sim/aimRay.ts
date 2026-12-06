@@ -7,6 +7,10 @@ import { WORLD } from '../world/worldSpec';
 
 /** The steepest you can aim up or down (rad): nearly straight, never over. */
 export const AIM_PITCH = 1.4;
+/** Your eyes standing (m over your floor), how far ahead of the middle of your head, and how far
+ *  they come down hugging cover: a shot aimed at eye level is fired along your line of sight from
+ *  there (server combat/fire.ts), the first-person camera sits there (client render/seatView.ts). */
+export const EYE = { h: 1.65, fwd: 0.12, hug: 0.22 } as const;
 /** How tall someone standing is to a shot, and someone lying down (m, at the world's ped scale). */
 export const pedTop = (down: boolean): number => (down ? 0.6 : 1.95) * (WORLD.pedScale ?? 1.55);
 /** The ray's run over the ground for a horizontal step of this (m) is tested at one height. */

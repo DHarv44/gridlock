@@ -5,10 +5,10 @@ import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { FX, HIT } from '../../../shared/protocol';
-import { bloomCool, bloomShot, bloomSpread, newBloom } from '../../../shared/sim/spreadBloom';
+import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
 import { rayCircle } from '../../../shared/world/collision';
 import { rayObb } from '../../../shared/sim/dynamic';
-import { hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../../shared/sim/aimRay';
+import { EYE, hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../../shared/sim/aimRay';
 import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
 import { onNoise } from '../ai/reactions';
 import type { Ped, Vehicle } from '../entities';
@@ -16,12 +16,14 @@ import { crime } from '../systems/wanted';
 import type { World } from '../world';
 import { damagePed, damageVehicle, spawnFire } from './damage';
 import { lobStart, nextToHand, readyThrow } from './throwing';
+import { bullets } from './gunAim';
 import { leanOf } from './lean';
+import { NO_LEAN } from '../../../shared/sim/coverLean';
 import { melee } from './melee';
 
-/** How an NPC's missing share (1 - accuracy) spoils a shot: it widens the weapon's spread by up to
- *  this many times over, and aims each shot up to this far off (rad). */
-const NPC_SPREAD = 2, NPC_AIM_ERR = 0.06;
+/** An NPC's missing share (1 - accuracy) aims each pull of the trigger up to this far off (rad);
+ *  how their shots then stray is combat/gunAim.ts. */
+const NPC_AIM_ERR = 0.06;
 /** Aimed further round than this from the heading (rad), a shot from inside leaves by the back. */
 const REAR = 2.3;
 
@@ -35,7 +37,8 @@ const vw = (id: string) => {
 /** Ticks cooldown and reload timers. */
 export function tickWeapon(p: Ped, dt: number): void {
   p.fireCd = Math.max(0, p.fireCd - dt);
-  if (p.bloom) bloomCool(p.bloom, dt);
+  // The aim settles back from its recoil at the gun in hand's own rate (shared/sim/recoil.ts).
+  if (p.recoil) { const h = p.weapons[p.wi]; recoilCool(p.recoil, recoilOf(h ? heldStats(h) : WEAPONS[0]), dt); }
   if (p.reloadT > 0) {
     p.reloadT -= dt;
     if (p.reloadT <= 0) {
@@ -129,30 +132,18 @@ export function tryFire(w: World, p: Ped): void {
   if (spec.kind !== 'melee' && p.player) crime(w, p, 'gunfire', origin.x, origin.y, spec.noise);
   if (spec.kind !== 'melee') onNoise(w, origin.x, origin.y, (spec.kind === 'flame' ? 20 : 45) * spec.noise, p.id, false);
 
-  // NPCs miss as their archetype's `accuracy` says: less steady hands widen the weapon's spread, and
-  // each pull of the trigger is aimed a little off as well (all of a shotgun's pellets with it).
-  // A perfect shot (accuracy 1) is as good as a player.
+  // NPCs miss as their archetype's `accuracy` says: each pull of the trigger is aimed a little off
+  // (all of a shotgun's pellets with it), and their shots stray more (combat/gunAim.ts). A perfect
+  // shot (accuracy 1) is as good as a player.
   const miss = p.player ? 0 : 1 - p.spec.accuracy;
   const aim = origin.angle + (spec.kind === 'melee' ? 0 : (w.rng.next() - 0.5) * 2 * NPC_AIM_ERR * miss);
-  // A player's own shots open up with sustained fire and on the move, and tighten aimed at eye
-  // level (shared/sim/spreadBloom.ts).
-  let npcSpread = 1 + NPC_SPREAD * miss;
-  if (p.player && !mounted && spec.kind === 'hitscan') {
-    const b = p.bloom ??= newBloom();
-    npcSpread *= bloomSpread(b, Math.hypot(p.body.vx, p.body.vy), p.spec.runSpeed, !!p.steady);
-    bloomShot(b, spec.rate);
-  }
   switch (spec.kind) {
     case 'melee': melee(w, p, spec, aim); break;
     case 'hitscan': {
-      const pellets = spec.pellets ?? 1;
-      // Aimed freely at eye level, up or down as well (shared/sim/aimRay.ts), the spread's both ways.
+      // Aimed freely at eye level, up or down as well (shared/sim/aimRay.ts); each bullet in the
+      // gun's cone, with its recoil (combat/gunAim.ts).
       const pitch = p.vehicle ? undefined : p.aimPitch;
-      for (let k = 0; k < pellets; k++) {
-        const a = aim + (w.rng.next() - 0.5) * 2 * spec.spread * npcSpread;
-        const pa = pitch === undefined ? undefined : pitch + (w.rng.next() - 0.5) * 2 * spec.spread * npcSpread;
-        hitscan(w, p, origin.x, origin.y, origin.z, a, spec, index, mounted?.id ?? p.vehicle, pa);
-      }
+      for (const b of bullets(w, p, spec, aim, pitch, !!mounted)) hitscan(w, p, origin.x, origin.y, origin.z, b.yaw, spec, index, mounted?.id ?? p.vehicle, b.pitch);
       break;
     }
     case 'flame': flame(w, p, origin.x, origin.y, aim, spec, index); break;
@@ -182,10 +173,16 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
     const side = d > 0 ? 1 : -1;
     return { x: b.x - Math.sin(b.angle) * off * side, y: b.y + Math.cos(b.angle) * off * side, z: Math.max(1.2, b.alt), angle: p.aim };
   }
-  const reach = 0.4 + spec.size * 0.6;
   // Leaning out past a wall or a car you're up against (combat/lean.ts): from out there.
-  const lean = spec.kind === 'melee' ? 0 : leanOf(w, p).side;
-  const x = p.body.x - Math.sin(p.aim) * lean, y = p.body.y + Math.cos(p.aim) * lean;
+  const lean = spec.kind === 'melee' ? NO_LEAN : leanOf(w, p);
+  const x = p.body.x - Math.sin(p.aim) * lean.side, y = p.body.y + Math.cos(p.aim) * lean.side;
+  // A gun aimed at eye level fires along your line of sight, from your eyes (shared/sim/aimRay.ts
+  // EYE: the camera's there in first person, and the crosshair's on that line in the chase view);
+  // the tracer still leaves the gun as it's drawn (client game/fxRouter.ts).
+  if (spec.kind === 'hitscan' && p.aimPitch !== undefined) {
+    return { x: x + Math.cos(p.aim) * EYE.fwd, y: y + Math.sin(p.aim) * EYE.fwd, z: p.body.alt + EYE.h - (lean.hug ? EYE.hug : 0), angle: p.aim };
+  }
+  const reach = 0.4 + spec.size * 0.6;
   // Up on a roof, from the roof (over its parapet, and walls lower than it).
   return { x: x + Math.cos(p.aim) * reach, y: y + Math.sin(p.aim) * reach, z: p.body.alt + 1.2, angle: p.aim };
 }

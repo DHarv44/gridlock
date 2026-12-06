@@ -2,11 +2,11 @@
 // the crosshair, an X on a kill, a click, the one hit flinching), shots and blows landing on you (a
 // red flash and an arc toward whoever it was: hud/hurtEdge.ts; the eye-level view flinching:
 // render/eyeKick.ts; a thump), the crosshair's arms opening with sustained fire and moving (the
-// server's own spread: shared/sim/spreadBloom.ts) and its reload ring. Fed by game/fxRouter.ts with
-// the server's effects, and by the game each frame.
-import { UNARMED, WEAPONS } from '../../shared/packs';
+// server's own cone, from your gun's recoil: shared/sim/recoil.ts, game/ownRecoil.ts) and its reload
+// ring. Fed by game/fxRouter.ts with the server's effects, and by the game each frame.
+import { UNARMED } from '../../shared/packs';
 import { EK, HIT, Mode, PF, type YouState } from '../../shared/protocol';
-import { bloomCool, bloomShot, bloomSpread, newBloom } from '../../shared/sim/spreadBloom';
+import { pelletSpread } from '../../shared/sim/recoil';
 import { gunStats } from '../../shared/weaponParts';
 import type { Sound } from '../audio/sound';
 import type { Crosshair } from '../hud/crosshair';
@@ -14,6 +14,7 @@ import { HurtEdge } from '../hud/hurtEdge';
 import type { EntityStore } from '../net/entities';
 import { eyeKick } from '../render/eyeKick';
 import { markFoe } from './foes';
+import type { OwnRecoil } from './ownRecoil';
 
 /** A hit on you is put down to a shot, blow or blast this recent (ms). */
 const BLAME_MS = 600;
@@ -26,7 +27,6 @@ const RUN = 6.5;
 
 export class CombatFeel {
   readonly hurt: HurtEdge;
-  private bloom = newBloom();
   private health = -1;
   private blame: { x: number; y: number; t: number } | null = null;
   /** Your ped and name (for your own shots and kills). */
@@ -44,7 +44,6 @@ export class CombatFeel {
   /** A shot (FX.Shot): from (x0, y0) to (x1, y1), `hit` what it struck (HIT), `by` the shooter. */
   shot(x0: number, y0: number, x1: number, y1: number, wi: number, hit: number, by: number): void {
     const mine = by !== 0 && by === this.pid;
-    if (mine && WEAPONS[wi]?.kind === 'hitscan') bloomShot(this.bloom, WEAPONS[wi].rate);
     if (hit !== HIT.flesh) return;
     if (!mine && Math.hypot(x1 - this.me.x, y1 - this.me.y) < AT_ME) { this.blamed(x0, y0); markFoe(by); return; }
     const on = this.pedAt(x1, y1);
@@ -73,18 +72,18 @@ export class CombatFeel {
   }
 
   /** Every frame: `me` where you are; `facing` the eye-level view's way, or null from above;
-   *  `speed` how fast you're moving; `steady` aiming at eye level. Returns whether a weapon's out
-   *  (not fists) and a gun at that. */
-  frame(dt: number, you: YouState | null, me: { x: number; y: number } | null, facing: number | null, speed: number, steady = false): { weapon: boolean; gun: boolean } {
+   *  `speed` how fast you're moving; `aimed` Aim held; `recoil` your gun's. Returns whether a
+   *  weapon's out (not fists) and a gun at that. */
+  frame(dt: number, you: YouState | null, me: { x: number; y: number } | null, facing: number | null, speed: number, aimed: boolean, recoil: OwnRecoil): { weapon: boolean; gun: boolean } {
     if (me) { this.me.x = me.x; this.me.y = me.y; eyeKick.at.x = me.x; eyeKick.at.y = me.y; }
-    bloomCool(this.bloom, dt);
     this.hurt.update(dt, me, facing);
     const held = you?.w[you.wi];
     const weapon = !!held && held[0] !== UNARMED && you!.mode === Mode.Foot;
     const spec = weapon ? gunStats(held![0], held!.slice(4)) : null;
     const gun = !!spec && spec.kind !== 'melee';
     if (spec && gun) {
-      this.crosshair.spread(spec.kind === 'hitscan' ? spec.spread * bloomSpread(this.bloom, speed, RUN, steady) : spec.spread);
+      // A shotgun's pellets spread around where the shot goes: the arms open to the two together.
+      this.crosshair.spread(spec.kind === 'hitscan' ? recoil.cone(spec, speed, RUN, aimed) + pelletSpread(spec) : spec.spread);
       this.crosshair.reloading(you!.rl > 0 && spec.reload > 0 ? 1 - you!.rl / spec.reload : -1);
     } else this.crosshair.reloading(-1);
     this.took(you, facing);

@@ -10,6 +10,9 @@ import type { CombatFeel } from './combatFeel';
 import { meleeHit } from './meleeHit';
 import { righting } from './righting';
 
+/** Your own gun's jolt at eye level, per radian of its recoil's kick (render/eyeKick.ts strength). */
+const EYE_JOLT = 8;
+
 /** How peds' bodies answer melee (render/worldView.ts): an arm swinging, flinching from a blow
  *  landing from (x, y), a boot stamping. */
 export interface MeleeMoves {
@@ -31,11 +34,13 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         fx.shot(m?.x ?? x0, m?.y ?? y0, x1, y1, wi, hit, m?.z, end);
         if (WEAPONS[wi]) sound.play(WEAPONS[wi].sound, x0, y0);
         // Your own shot kicks the view back against it, harder the heavier the gun (a rocket most).
+        // At eye level a gun's climb is your view's own (game/ownRecoil.ts): this is only the jolt
+        // over it, by the gun's kick (shared/sim/recoil.ts); a launcher's the old shove.
         const w = WEAPONS[wi];
         if (by && by === myPid && w) {
           const k = Math.min(0.9, 0.12 + (w.projectile ? 40 : w.damage * (w.pellets ?? 1)) / 110);
           cam.kick(x1 - x0, y1 - y0, k);
-          eyeKick.kick(k / 0.45); // at eye level: up and a little aside (render/eyeKick.ts)
+          eyeKick.kick(w.recoil ? Math.min(1, w.recoil.kick * EYE_JOLT) : k / 0.45); // render/eyeKick.ts
         }
         feel?.shot(x0, y0, x1, y1, wi, hit, by);
         break;

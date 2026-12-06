@@ -29,6 +29,9 @@ export function gunStats(w: number, parts: readonly number[] = []): GunStats {
   out = {
     ...base, damage: base.damage * k.damage, range: base.range * k.range, spread: base.spread * k.spread,
     rate: base.rate * k.rate, reload: base.reload * k.reload, noise: k.noise, zoom,
+    // Parts that steady a gun (a compensator, a grip, a stock) cut its kick and cone as its spread.
+    ...(base.recoil && k.spread !== 1 ? { recoil: { ...base.recoil, kick: base.recoil.kick * k.spread, drift: base.recoil.drift * k.spread,
+      cone: base.recoil.cone * k.spread, bloom: base.recoil.bloom * k.spread } } : {}),
     // A magazine's whole rounds; a single-shot gun stays single-shot.
     clip: base.clip > 1 ? Math.max(1, Math.round(base.clip * k.clip)) : base.clip,
   };

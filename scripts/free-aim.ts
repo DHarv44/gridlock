@@ -15,7 +15,7 @@ const { Room } = await import('../src/server/room');
 const { PEDS, RULES, WEAPONS, weaponIndex } = await import('../src/shared/packs');
 const { giveWeapon, spawnPed } = await import('../src/server/game/factory');
 const { tryFire } = await import('../src/server/game/combat/fire');
-const { AIM_PITCH } = await import('../src/shared/sim/aimRay');
+const { AIM_PITCH, EYE } = await import('../src/shared/sim/aimRay');
 const { BTN, EK, FX, HIT, PF } = await import('../src/shared/protocol');
 const { FreeAim } = await import('../src/client/game/freeAim');
 type Ped = import('../src/server/game/entities').Ped;
@@ -31,14 +31,15 @@ room.stop();
 const w = room.world, me = w.peds.get(pl.pid)!;
 pl.god = true;
 const rifle = weaponIndex('rifle');
-// No spread: every shot goes exactly where it's aimed.
-(WEAPONS[rifle] as { spread: number }).spread = 0;
+// No spread and no recoil (shared/sim/recoil.ts): every shot goes exactly where it's aimed.
+Object.assign(WEAPONS[rifle], { spread: 0, recoil: undefined });
 me.wi = giveWeapon(me, rifle, 900);
 // Out in the open (a long, wide street).
 const open = w.city.segs.find((s) => s.axis === 'h' && s.lanes > 1 && s.x1 - s.x0 > 120 && s.x0 > 500)!;
 const at = { x: (open.x0 + open.x1) / 2, y: (open.y0 + open.y1) / 2 };
 const civ = PEDS.findIndex((p) => p.behaviour === 'civilian');
-const muzzleX = () => me.body.x + 0.4 + WEAPONS[rifle].size * 0.6;
+// Aimed at eye level the shot leaves your eyes (shared/sim/aimRay.ts EYE: server combat/fire.ts).
+const muzzleX = () => me.body.x + EYE.fwd, EYE_H = EYE.h;
 
 /** Fires once east-ish along `aim`, tipped `pitch` (undefined: level, the top-down view); the shot. */
 function fire(aim: number, pitch: number | undefined): number[] {
@@ -50,8 +51,8 @@ function fire(aim: number, pitch: number | undefined): number[] {
   me.trigger = false;
   return w.fx.find((e) => e[0] === FX.Shot) ?? [];
 }
-/** The pitch from the gun at (x, alt) to a point `dx` m east of you, `z` m up. */
-const pitchTo = (dx: number, z: number) => Math.atan2(me.body.alt + 1.2 - z, me.body.x + dx - muzzleX());
+/** The pitch from your eyes to a point `dx` m east of you, `z` m up. */
+const pitchTo = (dx: number, z: number) => Math.atan2(me.body.alt + EYE_H - z, me.body.x + dx - muzzleX());
 let target: Ped | null = null;
 const put = (dx: number, down = 0): Ped => {
   if (target) w.peds.delete(target.id);
@@ -67,7 +68,7 @@ put(12);
 check(fire(0, pitchTo(12, 1.3))[6] === HIT.flesh, 'aimed at the chest 12 m off: a hit');
 let s = fire(0, pitchTo(12, 3.2));
 check(s[6] !== HIT.flesh, `aimed a meter over their head: a miss (${s[6]})`);
-check(Math.abs(s[8] - (1.2 + (3.2 - 1.2) * ((s[3] - muzzleX()) / (12 + at.x - muzzleX())))) < 0.1, `the shot's end height follows the climb (${s[8]} m)`);
+check(Math.abs(s[8] - (EYE_H + (3.2 - EYE_H) * ((s[3] - muzzleX()) / (12 + at.x - muzzleX())))) < 0.1, `the shot's end height follows the climb (${s[8]} m)`);
 check(fire(0, pitchTo(12, 0.3))[6] === HIT.flesh, 'aimed at their shins: a hit');
 check(fire(0, pitchTo(12, 1.3) + 0.3)[6] !== HIT.flesh, 'aimed into the ground in front of them: no hit');
 
@@ -97,10 +98,10 @@ for (const b of w.city.buildings) {
 check(!!wall, 'found a block standing alone');
 if (wall) {
   me.body.x = wall.x; me.body.y = wall.y; me.body.alt = 0;
-  const yaw = -Math.PI / 2, reach = 0.4 + WEAPONS[rifle].size * 0.6, run = wall.d - reach;
-  s = fire(yaw, Math.atan2(1.2 - (wall.h - 2), run));
+  const yaw = -Math.PI / 2, run = wall.d - EYE.fwd;
+  s = fire(yaw, Math.atan2(EYE_H - (wall.h - 2), run));
   check(s[6] === HIT.wall && Math.abs(s[8] - (wall.h - 2)) < 0.3, `up its face to 2 m under the roof: stopped there (${s[8]} m of ${wall.h})`);
-  s = fire(yaw, Math.atan2(1.2 - (wall.h + 3), run));
+  s = fire(yaw, Math.atan2(EYE_H - (wall.h + 3), run));
   check(wall.y - s[4] > wall.d + 1, 'aimed over its roof: on past the wall');
   // On the roof, 3 m in from that wall, aimed steeply down: the roof.
   me.body.y = wall.y - wall.d - 3; me.body.alt = wall.h;
