@@ -296,7 +296,9 @@ export class ServiceRoster {
   private unit(lot: number, kind: Unit['kind'], n: number, model: string, crew: string[]) {
     const posts = crew.slice(0, VEHICLES[vehicleIndex(model)].seats).map((arch, seat) => {
       const title = kind === 'patrol' ? PEDS[pedIndex(arch)].name + ' · patrol' : PEDS[pedIndex(arch)].name;
-      return this.add(lot, [kind, n, seat].join('/'), title, arch);
+      // A road crew's drivers are on call round the clock (a storm at night), so nobody's second
+      // job: someone working across town all day never makes the yard for the evening shift.
+      return this.add(lot, [kind, n, seat].join('/'), title, arch, kind !== 'roads');
     });
     this.units.push({ lot, kind, model, posts, beat: [], waypoint: 0 });
   }
