@@ -5,6 +5,40 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 389, date: '2026-12-05', title: 'Jump, climb and vault', items: [
+    'Jumping is a real jump now: you crouch, push off with your arms swinging up, tuck your knees in the air and land with your knees giving. Jump at a sprint and you go higher and farther.',
+    'Jump at a low wall, a fence, a crate or a ledge up to about head height and you climb it: hands on the top, a pull up, a leg swung over, then down the other side or standing up on top. Anything taller is too high to climb.',
+    'Running at a waist-high wall or rail, jump to vault it with one hand on top and keep going. Run at a parked car\'s hood and you slide across it on your hip.',
+    'Up on top of something you climbed, jump at the edge to drop back down.',
+    'Everyone nearby sees it, in every view. In first person your view dips as you take off and land, and you see your own hands on the top as you climb or vault.',
+  ] },
+  { id: 388, date: '2026-12-05', title: 'Flowers through the year', items: [
+    'The flowers in the park planters and the zoo\'s flower beds follow the seasons now. They come up in spring and bloom all summer.',
+    'In the fall they fade to dull browns, and by winter the beds and planters are bare soil, ready for the snow.',
+  ] },
+  { id: 387, date: '2026-12-05', title: 'Snow and the seasons', items: [
+    'Snow in winter: in Bayhaven the winter rain comes down as snow, and a winter storm is a blizzard. Out west in Redrock snow is very rare.',
+    'Snow falls softly, drifting and swirling in the wind. In a blizzard it comes thick and driven sideways, and you can\'t see far.',
+    'It settles: the lawns go white first, then the sidewalks, the roofs and the tops of parked cars. The roads only ever get a gray slush. Once it stops it melts, faster in a mild month.',
+    'The trees follow the seasons: fresh light green with some blossom in spring, deep green in summer, orange, red and gold in the fall as the crowns thin out, and bare branches in winter. The pines stay green.',
+    'The grass dries to a winter brown. The wild west hardly changes.',
+  ] },
+  { id: 386, date: '2026-12-05', title: 'Healing hands', items: [
+    'Getting a downed player up now shows: you kneel beside them, put your weapon away and rub your palms together briskly to warm them up.',
+    'Just before they\'re back on their feet, you lay both hands flat on their chest for a moment, and then they sit up and get to their feet instead of popping upright.',
+    'Everyone nearby sees it, in every view. In first person you see your own hands at work, and your view drops as you kneel. Let go early and you stand straight back up.',
+    'Paramedics do the same when they come to get someone up, kneeling and facing their patient.',
+  ] },
+  { id: 385, date: '2026-12-05', title: 'Look before you talk', items: [
+    'Tap the action button to talk to someone or use what\'s in front of you, as before. Hold it for half a second to see their info card instead (people, cars, buildings and doors), without talking. A ring fills at the crosshair while you hold, and the card stays a few seconds after you let go. It works on the controller too.',
+    'In the top view the mouse moves the game\'s reticle freely, naming what\'s under it. It fades out when you leave the mouse still and comes back as soon as you move it. Clicking inspects what\'s under it.',
+    'In the top view a gun only fires while you aim, on every fire button: no shooting from the hip from above.',
+  ] },
+  { id: 384, date: '2026-12-05', title: 'Sunsets where the sun is', items: [
+    'At sunset and sunrise the warm glow now sits on the horizon where the sun is going down or coming up: gold right at the sun, orange to red off to each side, fading out a quarter of the way around.',
+    'The other side of the sky stays cool: a dark blue band low down with a faint pink band above it, as on a real clear evening.',
+    'Overhead turns a deep blue as the sun goes down. Once it has set, the glow sinks toward where it went down and fades before the stars come out. Cloud and fog still mute it.',
+  ] },
   { id: 383, date: '2026-12-05', title: 'Gunplay: recoil, not luck', items: [
     'Fire from the hip in first person and the chase view: the fire button shoots on its own, no aiming needed, on mouse and controller. Hip shots spread wider; aim to tighten them. In these views the fire button no longer inspects what you\'re looking at.',
     'Your first shot goes where the crosshair is. Take your time, aim, stand still, and a single shot lands on the spot.',

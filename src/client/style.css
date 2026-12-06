@@ -228,6 +228,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 .crosshair .reload { position: absolute; width: calc(var(--len) * 4.2); height: calc(var(--len) * 4.2); left: calc(var(--len) * -2.1); top: calc(var(--len) * -2.1);
   transform: rotate(-90deg); display: none; overflow: visible; }
 .crosshair.loading .reload { display: block; }
+.hold-cue { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; display: none; }
+.hold-cue.on { display: block; }
+.hold-cue svg { position: absolute; width: 30px; height: 30px; left: -15px; top: -15px; transform: rotate(-90deg); }
+.hold-cue circle { fill: none; stroke: #f4f1e8; stroke-width: 3; stroke-dasharray: 100; filter: drop-shadow(0 0 1px #000); }
 .crosshair .reload circle { fill: none; stroke: #f4f1e8; stroke-width: 2.4; stroke-dasharray: 100; filter: drop-shadow(0 0 1px #000); }
 .talk { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 6; }
 .talk .tb { position: absolute; bottom: 46px; width: max-content; max-width: min(380px, 70vw); padding: 10px 14px 11px;

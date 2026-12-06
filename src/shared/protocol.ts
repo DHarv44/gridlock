@@ -152,6 +152,9 @@ export const EK = { Ped: 0, Veh: 1, Proj: 2, Pickup: 3, Fire: 4 } as const;
 /** A player's ped row ends with what they wear that shows, when they wear any: the rig's ITEMS
  *  index + 1, plus the backpack's index + 1 times this (server snapshot wornCode). */
 export const WORN_PACK = 1024;
+/** A ped row's [8] is the vehicle they're in (0: on foot) and [9] their seat in it; on foot [9] is how
+ *  far they are through getting someone up, 1..101 (0: they aren't: server snapshot reviveWork). */
+export const REVIVE_SLOT = 9;
 
 /** `roof`: up on a roof (body.alt), drawn at the roof's height under them. `pole`: dancing on a
  *  pole (packs PostPose). */
@@ -183,7 +186,10 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  (m over the ground) when it was aimed up or down (free aim at eye level), else level.
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11 } as const;
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12 } as const;
+/** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy, edge]: a jump, climb,
+ *  vault, hood slide or drop off something setting out (shared/sim/parkour.ts; server
+ *  systems/parkour.ts; client game/moves.ts). [12, ped, 0]: it ended early (a knock). */
 /** Rain: [10, x, y, bills, landing height (cm), from x, from y]: a bundle of bills thrown from
  *  (from x, from y) at a dancer at (x, y), fluttering down to the stage under her. */
 /** Lift: [11, helper ped, robot ped, how long (ms)]: someone heaving a knocked-over robot back onto its
@@ -231,6 +237,9 @@ export interface YouState {
   down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up
   rv?: [number, number];   // getting someone up: their player id, how far along 0..1 (hundredths)
   gu?: number;             // down, the action key held to give up: how far along 0..1 (hundredths)
+  /** A jump, climb, vault, slide or drop under way (FX.Move's numbers after the ped): your client
+   *  predicts it from there (game/predict.ts). */
+  mv?: number[];
   rs: number[];            // respect per gang (GANGS order)
   mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
   mk?: number;             // what it is (shared/marks.ts MarkKind); absent: Go

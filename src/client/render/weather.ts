@@ -3,6 +3,7 @@
 // fog and the light under them are the Stage's (render/scene.ts applyWeather).
 import * as THREE from 'three';
 import { skyOf, type Sky } from '../../shared/world/weather';
+import { Snowfall } from './snowfall';
 
 /** Raindrops at the heaviest (a storm); lighter rain draws fewer of them. */
 const DROPS = 24000;
@@ -62,6 +63,8 @@ export class WeatherView {
   private shown: [number, number, number] = [0, 0, 1];
   private mesh: THREE.LineSegments;
   private mat: THREE.ShaderMaterial;
+  /** Snow, when it falls instead (snowfall.ts), on the same square of ground. */
+  private snowfall: Snowfall;
   private clock = 0;
   private tile = FULL_TILE;
   /** Seconds to the next lightning strike, and where in a strike's flickers we are. */
@@ -92,6 +95,7 @@ export class WeatherView {
     this.mesh.renderOrder = 5;
     this.mesh.visible = false;
     scene.add(this.mesh);
+    this.snowfall = new Snowfall(scene);
   }
 
   /** The weather from the server's snapshot (`wx`): spell from, spell to, how far between. */
@@ -108,21 +112,24 @@ export class WeatherView {
     s[2] += Math.max(-dt / 2, Math.min(dt / 2, k - s[2]));
     skyOf(s[0], s[1], s[2], this.sky, this.freezing);
     this.lightning(dt);
-    const rain = this.sky.rain, u = this.mat.uniforms;
+    const rain = this.sky.rain, snow = this.sky.snow, u = this.mat.uniforms;
     this.mesh.visible = rain > 0.01;
-    if (!this.mesh.visible) return;
+    if (!this.mesh.visible && snow <= 0.01) { this.snowfall.update(this.clock, 0, 0, night, 0, this.tile, 0, u.uFocus.value, 0, null); return; }
     const need = Math.max(vr.x1 - vr.x0, vr.y1 - vr.y0) + 12;
     while (this.tile < need) this.tile *= 2;
     while (this.tile > MIN_TILE && need < this.tile * 0.4) this.tile /= 2;
-    this.mesh.geometry.setDrawRange(0, 2 * Math.floor(DROPS * rain * Math.min(1, (this.tile / FULL_TILE) ** 2)));
-    u.uTime.value = this.clock;
-    u.uTop.value = Math.max(8, Math.min(60, camH * 0.8));
+    const share = Math.min(1, (this.tile / FULL_TILE) ** 2), top = Math.max(8, Math.min(60, camH * 0.8));
     u.uFocus.value.set((vr.x0 + vr.x1) / 2, (vr.y0 + vr.y1) / 2);
+    if (room) u.uRoom.value.set(room.x0, room.y0, room.x1, room.y1); else u.uRoom.value.copy(NOWHERE);
+    this.snowfall.update(this.clock, snow, this.sky.storm, night, this.flash, this.tile, share, u.uFocus.value, top, room ? u.uRoom.value : null);
+    if (!this.mesh.visible) return;
+    this.mesh.geometry.setDrawRange(0, 2 * Math.floor(DROPS * rain * share));
+    u.uTime.value = this.clock;
+    u.uTop.value = top;
     u.uSpan.value = this.tile;
     const gust = 0.35 + 0.65 * this.sky.storm;
     u.uWind.value.set(GUST[0] * gust, GUST[1] * gust);
     u.uAlpha.value = (0.45 + 0.3 * rain) * (1 - 0.4 * night) + this.flash * 0.4;
-    if (room) u.uRoom.value.set(room.x0, room.y0, room.x1, room.y1); else u.uRoom.value.copy(NOWHERE);
   }
 
   /** A storm throws lightning every so often: two or three quick flickers, then dark again. */

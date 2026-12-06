@@ -4,11 +4,15 @@
 // Drawn over the world in its own little scene after the frame (its own lens and depth), so it never
 // pokes into a wall you're standing against, and aim's zoom doesn't blow it up.
 import * as THREE from 'three';
-import { type CharLook, WEAPONS } from '../../shared/packs';
+import { type CharLook, RULES, WEAPONS } from '../../shared/packs';
 import { FX } from '../../shared/protocol';
 import { gunStats } from '../../shared/weaponParts';
+import { MOVE } from '../../shared/sim/parkour';
+import type { MoveNow } from '../game/moves';
 import { FpRig } from './fpRig';
+import { handsOn } from './movePose';
 import { dressOf } from './pedDress';
+import { reviveHands } from './revivePose';
 
 /** What the frame knows: the weapon in hand (`wi` its index, -1 none; `parts` fitted), reload time
  *  left (s), walking speed (m/s), where you look (rad), aim held, fire held, the optic's zoom (0:
@@ -16,8 +20,15 @@ import { dressOf } from './pedDress';
 export interface FpState {
   wi: number; parts: readonly number[]; rl: number; speed: number;
   yaw: number; pitch: number; aim: boolean; fire: boolean; optic: number;
+  /** Getting someone up: how far through (0..1), or -1. */
+  revive: number;
   who: { id: number; arch: number; color: string | null; look?: CharLook };
+  /** A jump, climb, vault, slide or drop of yours under way (game/moves.ts). */
+  move?: MoveNow | null;
 }
+
+/** Your eyes over your feet on foot (m; game/viewMode.ts): where a ledge is from them. */
+const EYE = 1.65;
 
 /** The lens it's drawn through (degrees tall), and the lights' floor (indoors at night). */
 const FOV = 54, MIN_LIGHT = 0.55;
@@ -74,6 +85,9 @@ export class FpWeapon {
   private last: { yaw: number; pitch: number } | null = null;
   private t = 0;
   private who: FpState['who'] | null = null;
+  /** Your hands getting someone up (eye space). */
+  private handR = new THREE.Vector3();
+  private handL = new THREE.Vector3();
   /** A throw held back ready (0..1): the arm pulls back while a throw's aimed, until it goes. */
   windUp = 0;
 
@@ -129,6 +143,17 @@ export class FpWeapon {
     if (s && (!was || s.who.look !== was.look || s.who.id !== was.id || s.who.color !== was.color)) {
       this.who = s.who;
       this.rig.dress(dressOf(s.who.id, s.who.arch, s.who.color, s.who.look));
+    }
+    // Getting someone up: what's in hand put away, your palms rubbed together low in view, then laid
+    // on them (render/revivePose.ts); after, it comes back up as on a switch.
+    if (s && s.revive >= 0) {
+      reviveHands(s.revive, RULES.revive.hold, this.t, this.handR, this.handL);
+      this.rig.hand.position.copy(this.handR);
+      this.rig.orient(0.4, 0, 0);
+      this.rig.gun.visible = this.rig.flash.visible = false;
+      this.rig.reach(this.handL, 0, 0);
+      this.low = 1;
+      return;
     }
     const rig = this.rig, p = rig.pose, grip = rig.grip, melee = grip === 'fists' || grip === 'blade' || grip === 'stab' || grip === 'bat';
     // Aim: a gun comes in to the middle, its sights under your eye; with an optic it drops away
@@ -205,6 +230,16 @@ export class FpWeapon {
     if (leftAt) leftAt.y -= 0.32 * l;
     // A handgun's in one hand until you aim; then the other comes up onto it.
     rig.reach(leftAt, drop, grip === 'pistol' ? this.aim : 1);
+    // A climb, vault or hood slide (render/movePose.ts): what's held goes, your hands come up onto the
+    // top of it and stay there as you go up and over (the left alone vaulting or sliding).
+    const on = s?.move ? handsOn(s.move) : 0;
+    if (on > 0.01) {
+      // Up high reaching for it, then pressing down as you come up over it: kept in sight throughout.
+      const n = s!.move!, top = THREE.MathUtils.clamp(-0.02 + (n.m.top - n.z - EYE + 0.3) * 0.35, -0.22, 0.04);
+      const hand = (x: number) => new THREE.Vector3(x * (1 + 0.4 * (1 - on)), THREE.MathUtils.lerp(-0.5, top, on), -0.4 - 0.06 * on);
+      rig.grab(hand(-0.15), n.m.k === MOVE.climb ? hand(0.15) : null);
+      show = false;
+    }
     // The muzzle flash: a blink, turned each time.
     this.flash = Math.max(0, this.flash - dt);
     rig.flash.visible = this.flash > 0 && show;

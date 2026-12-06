@@ -23,9 +23,9 @@ import { stepPedBody, turnTurret } from './movement';
 import { checkSeat, holdSeat } from './seating';
 import { downedNear, downTick, helpUp } from './revive';
 import { righting } from './righting';
+import { footMove } from './parkour';
 import { chargePending, clearHeat, crime } from './wanted';
 
-export const JUMP_TIME = 0.5;
 /** How long a player's held waiting for their next input before the server carries on without it. */
 const HOLD_TICKS = 8;
 
@@ -149,10 +149,9 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     // On foot the gas slot carries how far you're aiming to throw, a share of its range (client
     // game/throwAim.ts).
     p.throwAt = Math.max(0, throttle);
-    // GTA2 jump: a short hop at running speed; cars pass under you while airborne.
-    p.jumpT = Math.max(0, p.jumpT - dt);
-    if (btn & BTN.jump && p.jumpT === 0 && p.down <= 0) p.jumpT = JUMP_TIME;
-    stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady));
+    // Jump: a jump, or a climb, vault or hood slide where there's something to go over
+    // (systems/parkour.ts); cars pass under you while you're off the ground.
+    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt)) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady));
     p.body.angle = aim;
   }
   tickWeapon(p, dt);

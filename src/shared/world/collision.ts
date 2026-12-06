@@ -36,6 +36,9 @@ const N = Math.ceil(MAP_SIZE / CELL);
 const cellX = (x: number) => Math.max(0, Math.min(NX - 1, Math.floor(x / CELL)));
 const cellY = (y: number) => Math.max(0, Math.min(N - 1, Math.floor(y / CELL)));
 const TRUNK_R = 0.45;
+/** A perch (stood on, climbed up to: sim/parkour.ts CLIMB) is no taller than this (m) and no
+ *  narrower than this. */
+const PERCH_MAX = 2.3, PERCH_SIDE = 0.9;
 /** How far past the map's edge a boat can go out to sea (the map has ~80 m of sea all round). */
 const SEA_MARGIN = 0;
 
@@ -137,6 +140,15 @@ export class StaticWorld {
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.roofCells[j * N + i].push(id);
       }
     });
+    // Perches: what's low and broad enough to climb up onto and stand on (a crate, a pump island, a
+    // rock, a fountain's rim: sim/parkour.ts), as roofs no building owns.
+    for (const o of city.obstacles) {
+      const r = o.rect;
+      if (o.obb || o.h > PERCH_MAX || o.h < 0.5 || Math.min(r.x1 - r.x0, r.y1 - r.y0) < PERCH_SIDE) continue;
+      const id = this.roofs.push({ ...r, h: o.h, bi: -1 }) - 1;
+      const [i0, j0, i1, j1] = StaticWorld.cellRange(r.x0, r.y0, r.x1, r.y1);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.roofCells[j * N + i].push(id);
+    }
   }
 
   /** The same banks and timber decks used by pedestrian movement and rendering. */

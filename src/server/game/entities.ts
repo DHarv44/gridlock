@@ -143,7 +143,9 @@ export interface Ped {
   wheeling?: boolean;
   onGurney?: number;
   swimT: number;
-  jumpT: number;            // seconds left in a hop (GTA2 jump)
+  jumpT: number;            // seconds left in a move off the ground (cars pass under: contacts.ts)
+  /** A jump, climb, vault, hood slide or drop under way (shared/sim/parkour.ts; systems/parkour.ts). */
+  move?: import('../../shared/sim/parkour').Move | null;
 }
 
 export interface Vehicle {
