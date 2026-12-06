@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 389, date: '2026-12-05', title: 'Jump, climb and vault', items: [
+    'Jumping is a real jump now: you crouch, push off with your arms swinging up, tuck your knees in the air and land with your knees giving. Jump at a sprint and you go higher and farther.',
+    'Jump at a low wall, a fence, a crate or a ledge up to about head height and you climb it: hands on the top, a pull up, a leg swung over, then down the other side or standing up on top. Anything taller is too high to climb.',
+    'Running at a waist-high wall or rail, jump to vault it with one hand on top and keep going. Run at a parked car\'s hood and you slide across it on your hip.',
+    'Up on top of something you climbed, jump at the edge to drop back down.',
+    'Everyone nearby sees it, in every view. In first person your view dips as you take off and land, and you see your own hands on the top as you climb or vault.',
+  ] },
   { id: 388, date: '2026-12-05', title: 'Flowers through the year', items: [
     'The flowers in the park planters and the zoo\'s flower beds follow the seasons now. They come up in spring and bloom all summer.',
     'In the fall they fade to dull browns, and by winter the beds and planters are bare soil, ready for the snow.',

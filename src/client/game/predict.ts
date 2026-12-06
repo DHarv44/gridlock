@@ -5,11 +5,14 @@ import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBod
 import { unpackParts } from '../../shared/sim/parts';
 import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
 import { flies, floats } from '../../shared/sim/kinds';
+import { type Move, moveFromWire, planPress, stepMove } from '../../shared/sim/parkour';
 import type { StreetPropsView } from '../render/breakables';
 import type { CityMap } from '../../shared/world/city';
 import type { StaticWorld } from '../../shared/world/collision';
 
-interface Pending { seq: number; inp: InputMsg }
+/** An input not yet acknowledged, and whether jump was still held from before it (a replay starts
+ *  from there). */
+interface Pending { seq: number; inp: InputMsg; held: boolean }
 
 /** How quickly a hit car loses the speed your hit gave it (s), for drawing it ahead of the snapshots. */
 const KICK_FADE = 0.6;
@@ -57,6 +60,9 @@ export class Predictor {
   private mount = 0;
 
   private onRoad: (x: number, y: number) => boolean;
+  /** A jump, climb, vault, slide or drop under way on foot, and jump held since it set one off. */
+  private move: Move | null = null;
+  private held = false;
 
   constructor(private world: StaticWorld, private map: CityMap) {
     this.onRoad = (x, y) => map.onRoad(x, y);
@@ -100,7 +106,7 @@ export class Predictor {
       }
       // A rig's trailer is predicted with the cab, so it answers the steering without lag.
       this.trailer = spec.trailer ? stepTrailer(b, spec, this.trailer, DT) : b.angle;
-    } else {
+    } else if (!this.footMove(inp)) {
       const ox = b.x, oy = b.y;
       stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0), DT, this.world, false);
       blockBy(b, { r: PED_RADIUS }, this.obstacles);
@@ -108,12 +114,32 @@ export class Predictor {
     }
   }
 
+  /** On foot, the jump button (shared/sim/parkour.ts, as the server's systems/parkour.ts runs it): on
+   *  with a move under way, or into one on a fresh press. True while one is (no walking this tick). */
+  private footMove(inp: InputMsg): boolean {
+    const jump = (inp[6] & BTN.jump) !== 0;
+    if (!jump) this.held = false;
+    if (!this.move) {
+      if (!jump || this.held) return false;
+      this.held = true;
+      this.move = planPress(this.world, this.body, inp[1], inp[2], inp[5], (x, y) => this.map.isWater(x, y), this.obstacles);
+    }
+    if (stepMove(this.body, this.move, DT, this.world, false)) this.move = null;
+    return true;
+  }
+
+  /** Your move now, and how far in it's drawn at `alpha` of the way from the last tick to this one. */
+  moveNow(alpha: number): { m: Move | null; t: number } {
+    const m = this.active && this.mode === Mode.Foot ? this.move : null;
+    return { m, t: m ? Math.max(0, m.t - DT * (1 - alpha)) : 0 };
+  }
+
   /** Runs one local tick with this input. */
   apply(inp: InputMsg): void {
     if (!this.active) return;
     copyBody(this.prev, this.body);
     this.prevTrailer = this.trailer;
-    this.pending.push({ seq: inp[0], inp });
+    this.pending.push({ seq: inp[0], inp, held: this.held });
     if (this.pending.length > 90) this.pending.shift();
     this.live = true;
     this.step(inp);
@@ -159,6 +185,9 @@ export class Predictor {
     b.x = x; b.y = y; b.angle = angle; b.vx = vx; b.vy = vy; b.av = av; b.alt = alt; b.skid = skid ?? 0;
     this.trailer = trailer ?? angle;
     this.pending = this.pending.filter((p) => p.seq > ack);
+    // The server's move as of that input (exact), and replayed on from there.
+    this.move = you.mv ? moveFromWire(you.mv) : null;
+    if (this.pending.length) this.held = this.pending[0].held;
     for (const p of this.pending) this.step(p.inp);
     if (changed) {
       this.active = true;
