@@ -9,11 +9,13 @@ spinning wheels. The rest are at real size, Z up, +X forward:
   client stretches it in Z to the gap.
 - `armor_pushbar`: a push bar for the front, 1 m wide across Y (stretched to the car), its back at X 0.
 - `nos_kit`: two nitrous bottles in cradles on a base plate, 0.5 m by 0.85 m, for a bed or trunk.
+- `<vehicle id>_armor` (armor.py) and `<vehicle id>_lift` (lift.py): kits built on each car itself.
 """
 import math
 
 import armor
 import kit
+import lift
 import materials as M
 
 
@@ -95,7 +97,8 @@ def nos_kit(col):
 
 
 MODELS = {"chains": chains, "studs": studs, "lift_shock": lift_shock, "armor_pushbar": armor_pushbar, "nos_kit": nos_kit,
-          **{vid + "_armor": (lambda col, v=vid: armor.build(v, col)) for vid in armor.ARMORED}}
+          **{vid + "_armor": (lambda col, v=vid: armor.build(v, col)) for vid in armor.ARMORED},
+          **{vid + "_lift": (lambda col, v=vid: lift.build(v, col)) for vid in lift.LIFTED}}
 
 
 def build(mid, col):

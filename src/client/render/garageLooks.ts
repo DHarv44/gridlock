@@ -24,20 +24,52 @@ function colored(m: Model): THREE.BufferGeometry | null {
 
 const kits = new Map<string, THREE.BufferGeometry | null>();
 
-/** The armor kit for a vehicle (pack id): grilles, plates and bull bar as one mesh in its model
- *  space, to add to its root and show or hide as the part is fitted. Null if it has none (or the
- *  garage models haven't loaded yet: ask again later). */
-export function armorMesh(vehicleId: string): THREE.Mesh | null {
-  let geo = kits.get(vehicleId);
+/** A garage model (`<vehicle id>_<part>`) as one steel mesh named after the part, or null. */
+function kitMesh(vehicleId: string, part: string): THREE.Mesh | null {
+  const id = `${vehicleId}_${part}`;
+  let geo = kits.get(id);
   if (geo === undefined) {
-    const m = garageModel(`${vehicleId}_armor`);
+    const m = garageModel(id);
     if (!m) return null;
     geo = colored(m);
-    kits.set(vehicleId, geo);
+    kits.set(id, geo);
   }
   if (!geo) return null;
   const mesh = new THREE.Mesh(geo, steel);
   mesh.castShadow = true;
-  mesh.name = 'armor';
+  mesh.name = part;
   return mesh;
+}
+
+/** The armor kit for a vehicle (pack id): grilles, plates and bull bar as one mesh in its model
+ *  space, to add to its root and show or hide as the part is fitted. Null if it has none (or the
+ *  garage models haven't loaded yet: ask again later). */
+export const armorMesh = (vehicleId: string): THREE.Mesh | null => kitMesh(vehicleId, 'armor');
+
+/** How a lift kit lifts a car (art/lift.py builds its kits for these numbers): the tires grow
+ *  `tire` times about the ground (liftWheels) and the body (everything but the wheels and the
+ *  kit) rises `rise` meters. */
+export const LIFT = { tire: 1.15, rise: 0.25 } as const;
+
+/** The lift kit for a vehicle (pack id): axles, shocks, links and frame rails as one mesh in its
+ *  model space as lifted, to add to its root (not to the raised body). Null if it has none, or
+ *  before the garage models load. */
+export const liftMesh = (vehicleId: string): THREE.Mesh | null => kitMesh(vehicleId, 'lift');
+
+/** A copy of a vehicle's wheels (its `hub`-tagged spinning geometry, render/wheelSpin.ts) with
+ *  taller tires: each wheel grown `tire` times about where it meets the ground, in height and
+ *  length (not width), its hub raised to match. */
+export function liftWheels(geo: THREE.BufferGeometry, tire: number = LIFT.tire): THREE.BufferGeometry {
+  const out = geo.clone();
+  const pos = out.attributes.position, hub = out.attributes.hub;
+  const h = new Float32Array(hub.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const hx = hub.getX(i), hy = hub.getY(i);
+    pos.setXY(i, hx + (pos.getX(i) - hx) * tire, pos.getY(i) * tire);
+    h[i * 2] = hx;
+    h[i * 2 + 1] = hy * tire;
+  }
+  out.setAttribute('hub', new THREE.BufferAttribute(h, 2));
+  out.computeBoundingSphere();
+  return out;
 }
