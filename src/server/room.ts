@@ -28,6 +28,7 @@ import { Doorways } from './game/systems/doorways';
 import { Rounds } from './rounds';
 import { resolveContacts } from './game/systems/contacts';
 import { StreetFurniture } from './game/systems/breakables';
+import { HedgeGrowth } from './game/systems/hedges';
 import { Dispatch } from './game/systems/dispatch';
 import { Economy } from './game/systems/economy';
 import { updateNpcPeds, updateVehicles } from './game/systems/movement';
@@ -229,6 +230,7 @@ export class Room {
     this.dancerChats = new DancerChats(w, this.lapDances);
     this.travellers = new AirportTravellers(w);
     this.furniture = new StreetFurniture(w);
+    this.hedges = new HedgeGrowth(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
     this.barGames = new BarGames(w, (pl) => this.sendSave(pl));
     // The bar's owner's share of the jukebox goes in the bar's safe, collected like its takings.
@@ -329,6 +331,8 @@ export class Room {
   /** Travelers sitting airside at an airport's gates and bar (game/systems/airportTravellers.ts). */
   readonly travellers: AirportTravellers;
   readonly furniture: StreetFurniture;
+  /** Yard hedges flattened and growing back (game/systems/hedges.ts). */
+  readonly hedges: HedgeGrowth;
   readonly rounds: Rounds;
   /** Card and casino tables (systems/cardTables.ts); pool and darts (systems/barGames.ts). */
   readonly tables: CardTables;
@@ -432,6 +436,7 @@ export class Room {
     pl.send({ t: 'inside', list: JSON.parse(this.insideSig) } satisfies S2C); // who's doing time (systems/bail.ts)
     pl.send({ t: 'doors', open: this.doorways.open() } satisfies S2C);
     this.furniture.sendTo(pl);
+    this.hedges.sendTo(pl);
     this.placements.sendTo(pl);
     this.zoos.sendTo(pl);
     this.owned.sendTo(pl);
@@ -1012,6 +1017,7 @@ export class Room {
     g.run('Collisions', () => resolveContacts(w));
     w.traceStep?.('room', 'Furniture');
     g.run('Furniture', () => this.furniture.update(DT));
+    g.run('Hedges', () => this.hedges.update(DT));
     w.traceStep?.('room', 'Trailer movement');
     g.run('Trailers', () => updateTrailers(w, DT));
     mark?.('Contacts and trailers');
