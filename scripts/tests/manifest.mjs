@@ -80,6 +80,7 @@ export const CHECKS = [
   { script: 'tables', covers: ['src/server/game/systems/{card,keno}*.ts', 'src/shared/games/**', 'src/shared/world/tables.ts', 'src/universes/*/tables.ts'] },
   { script: 'melee', covers: ['src/server/game/combat/**', 'src/shared/meleeSwing.ts'] },
   { script: 'melee-pose', covers: ['src/client/render/{meleePose,fpSwing,keyframes,weaponPose}.ts', 'src/shared/meleeSwing.ts'] },
+  { script: 'melee-guard', covers: ['src/server/game/combat/**', 'src/shared/meleeSwing.ts', 'src/shared/sim/parkour.ts', 'src/server/game/systems/{players,parkour}.ts'] },
   { script: 'melee-swing', covers: ['src/server/game/combat/**', 'src/shared/meleeSwing.ts', 'src/server/game/systems/{players,movement}.ts'] },
   { script: 'combat-ai', covers: ['src/server/game/combat/**', 'src/server/game/ai/{combat,cover,arrest,tasks}.ts', 'src/shared/sim/{coverLean,recoil}.ts'] },
   { script: 'combat-feel', covers: ['src/server/game/combat/**', 'src/shared/sim/recoil.ts', 'src/server/game/systems/{players,economy}.ts', 'src/server/game/items/{loot,inventory}.ts'] },
@@ -91,6 +92,7 @@ export const CHECKS = [
   { script: 'accuracy', covers: ['src/server/game/combat/**', 'src/shared/sim/recoil.ts', 'src/universes/*/{weapons,peds}.ts'] },
   { script: 'free-aim-slopes', universe: 'redrock', covers: ['src/server/game/combat/**', 'src/shared/sim/{aimRay,gunHold}.ts', 'src/client/game/freeAim.ts', 'src/shared/world/terrain.ts'] },
   { script: 'molotov-fire', covers: ['src/server/game/combat/**', 'src/server/game/systems/projectiles.ts'] },
+  { script: 'boom-sounds', covers: ['src/server/game/combat/damage.ts', 'src/server/game/systems/projectiles.ts', 'src/client/audio/{glass,sound}.ts', 'src/client/game/fxRouter.ts'] },
   { script: 'grenades', covers: ['src/server/game/combat/**', 'src/server/game/systems/{projectiles,players}.ts', 'src/shared/sim/lob.ts'] },
   { script: 'calendar', covers: ['src/shared/{calendar,daylight,gameTime}.ts', 'src/shared/world/weather.ts', 'src/server/game/systems/{weather,cheats}.ts'] },
   { script: 'weather-months', covers: ['src/shared/world/weather.ts', 'src/server/game/systems/weather.ts', 'src/universes/bayhaven/index.ts'] },
@@ -143,6 +145,7 @@ export const CHECKS = [
   { script: 'garage', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/packs/garageTypes.ts', 'src/server/game/systems/{carMods,carDelivery,economy}.ts', 'src/server/{characters,reset}.ts', 'src/universes/*/garage.ts'] },
   { script: 'garage-tires', weight: 1, covers: ['src/shared/sim/{tuning,snow,physics,kinds}.ts', 'src/shared/garage.ts', 'src/universes/*/garage.ts', 'src/server/game/systems/{carMods,movement,players}.ts'] },
   { script: 'garage-performance', weight: 1, covers: ['src/shared/sim/{tuning,physics,kinds}.ts', 'src/shared/garage.ts', 'src/universes/*/garage.ts', 'src/server/game/systems/{carMods,players}.ts', 'src/client/game/predict.ts'] },
+  { script: 'garage-looks', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/sim/tuning.ts', 'src/universes/*/garage.ts', 'src/server/game/combat/{damage,parts,fire}.ts', 'src/server/game/ai/dragOut.ts', 'src/server/game/systems/contacts.ts'] },
   // All of world generation: a change there re-rolls the city and with it the hedges tried.
   { script: 'hedges', weight: 2, covers: ['src/shared/world/**', 'src/server/game/systems/hedges.ts', 'src/server/game/ai/footNavigation.ts', 'src/shared/sim/physics.ts', 'src/universes/*/hedge.ts'] },
   { script: 'snow-driving', weight: 2, covers: ['src/shared/sim/{snow,physics}.ts', 'src/server/game/systems/roadSnow.ts', 'src/server/game/ai/driving.ts', 'src/shared/world/weather.ts'] },
