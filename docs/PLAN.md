@@ -654,6 +654,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Top camera at Normal sees past the no-spawn ring at speed** (Worker A, 2026-12-05): above about 30 m/s on 16:9,
   and sooner on ultrawide, the top view's leading edge passes the 85 m spawn ring, so cars can appear on screen.
   High and Highest are capped (#363); Normal isn't, because that would change the GTA2 camera.
+- **Redrock's doctor is too slow** (integrator, 2026-12-05, after #397 medics): in Redrock the doctor reaches a
+  downed player at only 1 of 8 spots within the 3-minute window, and the stretcher run never happens (it
+  couldn't make the old 30 s window either). Needs a faster way out for the western's doctor (a buggy or
+  horse, posted nearer town, or more doctors) and the medics check run for Redrock too.
 - **Parkour in Redrock** (integrator, 2026-12-05, after #389): `parkour` for Redrock fails its vault, fence, crate
   and too-high checks because it finds no matching wall, fence or crate in the western's town. Either the
   script needs Redrock targets (hitching rails, corral fences, barrels, porches), or Redrock has too
