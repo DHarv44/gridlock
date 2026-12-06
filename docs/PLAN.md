@@ -242,8 +242,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   game. A one-sided street and the angled look are the user's call.
 - **Job titles don't match workplaces** (tester, 2026-12-04, pre-existing): for example a butcher at
   Northgate Threads (a clothes shop) and a social worker at a restaurant.
-- **A fresh join had a Pistol at 0/0** (tester, 2026-12-04, seen on the camps branch, not caused by
-  it): check on staging alongside "Rejoining hands out the starter kit again".
+- (done) **A fresh join had a Pistol at 0/0** (tester, 2026-12-04, seen on the camps branch, not caused by
+  it): not reproduced on staging; scripts/starter-kit.ts checks a new character and a new guest join
+  with the pistol loaded (60 rounds).
 - **Fire looks flat at eye level** (the artist, 2026-12-04): the particle layer (render/particles.ts)
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
@@ -515,13 +516,14 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
   "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
   keydown and blur. Check input.isConnected before remove().
-- **Rejoining hands out the starter kit again** (checked out 2026-12-06: fixes/rejoin-starter-kit, Worker F.
+- (done) **Rejoining hands out the starter kit again** (checked out 2026-12-06: fixes/rejoin-starter-kit, Worker F.
   Tester, 2026-12-04, pre-existing; confirmed again on
   the safety-net branch: every join adds 60 pistol rounds, 645 → 705 → 765 → 825, and the save keeps
   them; equipStart runs on every join (room.ts:370); sprint 2,
   high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
   keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
-  profiles or to players with no sidearm.
+  profiles or to players with no sidearm. Done: room.ts join gives the kit only when no gear is saved for
+  the character or guest, else arms them from their gear; scripts/starter-kit.ts checks three rejoins.
 - **Renting polish** (tester, 2026-12-04): you can't find your own home (homeDoor falls back to a road
   node 4–6 buildings share; a map marker or a real door per lot); the building inspector shows a
   rented unit as "No current residents"; Move out has no confirmation; a small lobby leaves almost no
