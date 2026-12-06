@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 452, date: '2026-12-06', title: 'Slippery when wet', items: [
+    'Rain now makes the roads a little slippery, and you\'ll feel it: you take longer to stop and the back steps out sooner. It stays that way for a few hours after the rain stops, until the roads dry.',
+    'Snowy streets are a notch more slippery than before. The slush tracks in the driving lanes still grip better than fresh snow.',
+    'The handbrake is dialed back: a handbrake turn swings the car around less violently, and it slides further on a wet road and further still in snow.',
+    'Busy roads handle the weather better than quiet ones. Main roads and streets with plenty of traffic hold less snow and stay grippier in rain and snow. Residential streets and back alleys get the worst of it.',
+  ] },
   { id: 451, date: '2026-12-06', title: 'Ambulances find you', items: [
     'An ambulance no longer turns off a riverside street into a block and gets stuck there.',
     'Someone down on a sidewalk behind a hedge gets an ambulance stopping right beside them, not one racing past.',
