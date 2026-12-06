@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 78;
+export const PROTOCOL_VERSION = 79;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -79,6 +79,8 @@ export type C2S =
     gameName?: string;
     /** A new game's server settings (shared/roomSettings.ts). */
     settings?: Partial<RoomSettings>;
+    /** A new game's starting month (1-12, shared/calendar.ts); none: the universe's own start. */
+    month?: number;
     /** A headless monitor (scripts/monitor.ts) watching a running room with the server's MONITOR_KEY:
      *  it gets the room's performance samples, roster and snapshot beats, and takes no place in it. */
     watch?: string }

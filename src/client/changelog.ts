@@ -5,17 +5,25 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 457, date: '2026-12-06', title: 'Car dashboards come alive', items: [
+  { id: 459, date: '2026-12-06', title: 'Car dashboards come alive', items: [
     'The radio in your car shows the station that\'s playing, and goes dark when you turn it off. Old muscle cars light up their dial and point the needle at the station.',
     'The handbrake lever pulls up while you hold the handbrake.',
     'Buttons, knobs and the gear letters light up at night.',
     'A turn-signal arrow blinks on the gauges when you swing the wheel for a turn, and the high-beam light comes on out on dark country roads.',
     'The wipers now sweep away snow as well as rain.',
   ] },
-  { id: 456, date: '2026-12-06', title: 'Real car interiors', items: [
+  { id: 458, date: '2026-12-06', title: 'Real car interiors', items: [
     'Everyday cars have new interiors: seats with headrests and belts, door panels with armrests and speakers, a center console with a shifter, a handbrake and cupholders, pedals and sun visors.',
     'Each kind of dash looks different: small radios in cheap cars, a wide screen in family cars, round vents and a starter button in sports cars, a floating tablet in the supercar, a chrome push-button radio in the muscle cars and lowriders.',
     'Cars with people in them no longer look empty from outside: you see their seats through the windows.',
+  ] },
+  { id: 457, date: '2026-12-06', title: 'Pick your starting month', items: [
+    'Starting a new game, you can now choose the month it begins in, under Starting month. Leave it be and games start in October as before.',
+    'The season is right from the first minute: the daylight, the weather and, in a winter month, snow already on the ground.',
+  ] },
+  { id: 456, date: '2026-12-06', title: 'No free ammo for rejoining', items: [
+    'Your starting pistol and its 60 rounds come once, with a new character. Rejoining a game no longer hands out another pistol or more ammo.',
+    'Whatever you had when you left is what you have when you come back: rounds you fired stay fired, a gun you stashed stays in the stash and one you sold stays sold.',
   ] },
   { id: 455, date: '2026-12-06', title: 'Holiday FM', items: [
     'A new station is on the air: 89.3 Holiday FM, playing holiday songs. It comes last when you flip through the stations in a car.',
