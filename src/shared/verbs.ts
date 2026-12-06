@@ -66,6 +66,8 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   lawyer: { site: 'storefront', automatic: true },
   // A junkyard (world/junkyard.ts): walk in at the gate and look round its wrecks.
   junkyard: { site: 'grounds', automatic: true },
+  // A city works yard (world/worksGrounds.ts): its trucks come and go by the gate (ServiceSpec.roadCrew).
+  yard: { site: 'grounds', automatic: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */

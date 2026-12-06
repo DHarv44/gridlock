@@ -6,6 +6,7 @@
 import { SERVICES, VEHICLES, vehicleIndex } from '../../../shared/packs';
 import { Dir } from '../../../shared/world/cityTypes';
 import { type FleetLayout, fleetLayout } from '../../../shared/world/fleetLot';
+import { PARK_IN } from '../../../shared/world/worksYard';
 import type { World } from '../world';
 import { crewVehicle, seasonWork } from './roadCrew';
 
@@ -17,9 +18,19 @@ export function yardVans(w: World): { x: number; y: number; angle: number; type:
   for (const place of w.city.services) {
     const lot = w.city.lots[place.lot], crew = SERVICES[place.spec].roadCrew;
     const rounds = SERVICES[place.spec].rounds ?? (crew && { vehicle: crewVehicle(crew, seasonWork(w)), parked: crew.parked });
-    const b = lot?.building?.rect;
-    if (!rounds?.parked || !b || lot.front < 0) continue;
+    if (!rounds?.parked) continue;
     const type = vehicleIndex(rounds.vehicle), spec = VEHICLES[type];
+    // A works yard (world/worksGrounds.ts): out on the apron before every other bay door, nose out.
+    const yard = w.city.grounds?.find((g) => g.place === place.id)?.depot;
+    if (yard) {
+      for (let n = 0; n < rounds.parked && 2 * n < yard.bays.length; n++) {
+        const bay = yard.bays[2 * n], out1 = PARK_IN + spec.length / 2 + 0.6;
+        out.push({ x: bay.x + Math.cos(bay.angle) * out1, y: bay.y + Math.sin(bay.angle) * out1, angle: bay.angle, type, leash: 15 });
+      }
+      continue;
+    }
+    const b = lot?.building?.rect;
+    if (!b || lot.front < 0) continue;
     // A depot with a van lot (world/fleetLot.ts) keeps them there, backed into its bays: every
     // other bay from the gates in, row after row (a spawn wants nothing within 5 m of it).
     const vans = fleetOf(w, place.lot);

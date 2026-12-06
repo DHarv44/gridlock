@@ -117,7 +117,7 @@ export class PlaceBuilder {
   readonly studios: Place[] = [];
   readonly grounds: Grounds[] = [];
 
-  constructor(private rng: Rng, private lots: Lot[], private blocks: Block[], private obstacles: Obstacle[]) {}
+  constructor(private rng: Rng, readonly lots: Lot[], readonly blocks: Block[], private obstacles: Obstacle[]) {}
 
   build(): void {
     SERVICES.forEach((spec, si) => { if (!spec.late) this.place(si); });
@@ -143,7 +143,7 @@ export class PlaceBuilder {
         && (!spec.outskirts || this.outward(l) >= OUTSKIRTS)
         // A back alley's lot (world/alleys.ts) has no room out front for a forecourt or a pad.
         && (!l.alley || (!t.pad && t.site !== 'forecourt' && t.site !== 'grounds'))
-        && (t.site === 'grounds' ? (GROUNDS_KINDS[spec.verb]?.fit ?? groundsFit)(l) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
+        && (t.site === 'grounds' ? (GROUNDS_KINDS[spec.verb]?.fit(l, this) ?? groundsFit(l)) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));
       // Away from another verb's places where it can be (ServiceSpec.apart), else wherever it fits.
@@ -164,7 +164,7 @@ export class PlaceBuilder {
         if (t.site === 'grounds') {
           // Fenced off the park (world/grounds.ts); its place is the gate. A ranch or a works
           // (world/groundsKinds.ts) fills the park; its place is its own (the barn door), its pad too.
-          const r = GROUNDS_KINDS[spec.verb]?.layout(lot, spec, this.services.length, this.obstacles);
+          const r = GROUNDS_KINDS[spec.verb]?.layout(lot, spec, this.services.length, this.obstacles, this);
           const g = r?.g ?? layoutGrounds(lot, spec, this.services.length, this.obstacles), at = r?.door ?? g.gate;
           this.grounds.push(g);
           this.services.push({ id: this.services.length, lot: lot.id, verb: spec.verb, spec: si, x: at.x, y: at.y, pad: r?.pad ?? { ...g.gate, angle: 0 }, name });

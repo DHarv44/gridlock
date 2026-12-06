@@ -781,7 +781,9 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
    *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
   | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer'
   /** A junkyard out in the country: rows of wrecks behind a chain fence (world/junkyard.ts). */
-  | 'junkyard';
+  | 'junkyard'
+  /** A city works yard: a barn of trucks, a salt dome and pumps behind chain-link (world/worksGrounds.ts). */
+  | 'yard';
 
 /** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
  *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
