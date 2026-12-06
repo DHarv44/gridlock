@@ -258,6 +258,8 @@ export interface City {
   /** Places built on kept plots before they have a service (world/reserveSite.ts): the livestock
    *  auction, the packing plant. */
   sites?: import('./reserveSite').ReserveSite[];
+  /** Racing circuits on reserved plots: a speedway (world/circuit.ts). */
+  circuits?: import('./circuit').CircuitSite[];
   /** The ground's height in open country (world/terrain.ts); absent: flat. */
   terrain?: Terrain;
   /** Built from a hand-made map (world/authored.ts), not generated: its water, areas and ground,

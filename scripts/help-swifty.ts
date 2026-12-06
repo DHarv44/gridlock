@@ -61,8 +61,10 @@ if (r) {
   pl.talkT = 0;
   faceTalk(w, room.missions, pl, r.id);
   check(lifts.length === 1, 'pressed again meanwhile, nothing new starts');
+  // (Its body lying there can leave you a step off: you're stepped up to it first, then held.)
+  tick(0.4, true);
   const at = { x: me.body.x, y: me.body.y };
-  tick(HELP_S - 0.4, true);
+  tick(HELP_S - 0.8, true);
   check(Math.hypot(me.body.x - at.x, me.body.y - at.y) < 0.05, 'you stand there while you do it, whatever you press');
   check(r.down > 0, `it isn't up before the time's up (down ${r.down.toFixed(2)})`);
   tick(0.6);

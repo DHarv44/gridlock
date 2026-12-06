@@ -18,6 +18,7 @@ import type { AirportSea } from './airportSite';
 import type { RoadLayout } from './roadgen';
 import { compoundBlock, containerStacks, houseRows, plainStalls } from './lotLayouts';
 import { walledBlock, type WalledSite } from './walledSite';
+import { circuitBlock, type CircuitSite } from './circuit';
 
 export interface LotOutput {
   airports: Airport[];
@@ -32,6 +33,8 @@ export interface LotOutput {
   ponds: Rect[];
   /** Fenced-in sites on reserved plots (world/walledSite.ts). */
   walled: WalledSite[];
+  /** Racing circuits on reserved plots (world/circuit.ts). */
+  circuits: CircuitSite[];
 }
 
 function touchingSides(r: Rect, area: Rect): Dir[] {
@@ -44,7 +47,7 @@ function touchingSides(r: Rect, area: Rect): Dir[] {
 }
 
 export class LotBuilder {
-  readonly out: LotOutput = { airports: [], blocks: [], lots: [], buildings: [], trees: [], obstacles: [], rocks: [], fixtures: [], parking: [], ponds: [], walled: [] };
+  readonly out: LotOutput = { airports: [], blocks: [], lots: [], buildings: [], trees: [], obstacles: [], rocks: [], fixtures: [], parking: [], ponds: [], walled: [], circuits: [] };
 
   private deferred: (() => void)[] = [];
   /** Runs `fn` once the whole town's laid out (runLater, from world/city.ts): lots added then come
@@ -179,6 +182,8 @@ export class LotBuilder {
       // A plot a service fences in (a state prison: world/walledSite.ts); or kept for a place still
       // to come (world/reserves.ts): open ground, named.
       if (walledBlock(this, block, area, block.reserve, this.out.walled)) return;
+      // Or a circuit (a speedway: world/circuit.ts).
+      if (circuitBlock(this, block, area, block.reserve, this.out.circuits)) return;
       const lot = this.addLot(block, area, 'reserve', -1);
       lot.reserve = block.reserve;
       lot.name = RESERVES[block.reserve].name;

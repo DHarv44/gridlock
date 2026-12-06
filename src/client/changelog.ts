@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 478, date: '2026-12-06', title: 'Saltmarsh Motor Speedway', items: [
+    'Out in the farmland east of town, Saltmarsh Motor Speedway is open: a mile-long oval with steep banked turns, a pit road, garages and three big grandstands.',
+    'Two road courses share the oval\'s straights: the Infield Course winds through the middle, and the Grand Prix Course loops out around the back.',
+    'The banking holds a car in the turns, so you can carry more speed through them than on a flat road. It\'s on the map under Sights.',
+    'The speedway took over its plot in the country, so every saved game starts its world over with this update. Your characters keep their cash, cars and everything they bought, as last time.',
+  ] },
   { id: 477, date: '2026-12-06', title: 'Plows that keep up', items: [
     'The plows now keep the main roads open in a steady snow instead of falling behind. A blizzard can still bury the city faster than they can clear it.',
     'A plow clears the snow only where its blade goes: a clean strip the blade\'s width behind it, while the lane beside it stays snowy until a plow comes down that one. Cars grip better in the plowed strip. The crews plow a street one lane at a time.',
