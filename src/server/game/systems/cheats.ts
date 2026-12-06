@@ -109,6 +109,13 @@ const COMMANDS: Record<string, Cheat> = {
     const d = dateOf(w.calendarDay, w.gameMinutes, spec);
     return `It's ${formatDate(d, spec)} ${d.year}: ${d.season}.`;
   } },
+  choir: { args: '', about: 'The children\'s home choir comes caroling in the streets around you (in their season: their songs\' month).', run: (w, _pl, me) => {
+    if (!w.choir?.spec) return 'No choir in this town.';
+    if (w.choir.now) return 'The choir\'s already out.';
+    if (!w.choir.songs().length) return 'Not the season for caroling.';
+    const at = w.pedPos(me);
+    return w.choir.goOut(at.x, at.y) ? 'Here comes the choir.' : 'Nowhere near here for them to sing (try a quiet neighborhood).';
+  } },
   weather: { args: `<${WEATHER_KINDS.join(' | ')}>`, about: 'Change the weather.', words: () => [...WEATHER_KINDS], run: (w, _pl, _me, [k]) =>
     setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : `Usage: weather <${WEATHER_KINDS.join(' | ')}>` },
   snow: { args: '<inches>', about: 'Lay snow on every street (up to 6 inches), and three times as much off them; 0 clears it.', run: (w, _pl, _me, [n]) => {

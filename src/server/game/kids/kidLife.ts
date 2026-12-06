@@ -15,6 +15,7 @@ import { roomToWalk } from '../walkers';
 import type { World } from '../world';
 import { careLot, daytime, inCare, inClass, isKid, kidArch, newHome, placesOf, recess, seedCare } from './kidPlaces';
 import { callIn, FELT, grieve, type Kid, scare, stepKid } from './kidMinds';
+import { Choir, type KidsOut } from './choir';
 
 /** Around a player (m): where kids are brought out, and at most how many are out there. */
 const RANGE = 150, MOST = 8;
@@ -28,7 +29,9 @@ const hash = (n: number) => { let h = Math.imul(n ^ 0x2c1b3c6d, 0x297a2d39); h ^
 
 interface Home { id: number; lot: number; x: number; y: number; kids: Resident[]; school: number }
 
-export class KidLife {
+export class KidLife implements KidsOut {
+  /** The children's home's kids out caroling, in season (choir.ts). */
+  readonly choir: Choir;
   private kids = new Map<number, Kid>();
   /** Residents out now (a ped each). */
   private out = new Set<Resident>();
@@ -47,7 +50,24 @@ export class KidLife {
   constructor(private w: World, private census: Census) {
     seedCare(w, census);
     this.parks = w.city.lots.filter((l) => l.use === 'park');
+    this.choir = w.choir = new Choir(w, census, this);
   }
+
+  /** The children's home's kids not out already (choir.ts). */
+  carolers(): Resident[] {
+    this.index();
+    return this.inCare.filter((r) => !this.out.has(r));
+  }
+
+  /** One of the Home's kids out at (x, y) (choir.ts), going home to the Home if anything happens. */
+  bringOut(r: Resident, x: number, y: number, angle: number): { p: Ped; k: Kid } | undefined {
+    const p = this.bring(r, x, y, angle), k = p && this.kids.get(p.id);
+    if (!p || !k) return undefined;
+    k.safe = careLot(this.w) ?? k.safe;
+    return { p, k };
+  }
+
+  kidOf(id: number): Kid | undefined { return this.kids.get(id); }
 
   /** Families with kids, where they live and their nearest school (again each game hour). */
   private index(): void {
@@ -73,6 +93,7 @@ export class KidLife {
   /** Twice a second: each kid's mind, kills felt nearby, and those gone inside let go. */
   update(): void {
     const w = this.w;
+    this.choir.update();
     if (!this.kids.size) { this.felt.clear(); return; }
     for (const [id, k] of this.kids) {
       const p = w.peds.get(id);
@@ -128,6 +149,7 @@ export class KidLife {
     const w = this.w;
     if (!daytime(w) || kidArch(w, false) < 0) return;
     this.index();
+    this.choir.keep(x, y);
     let near = 0;
     for (const id of this.kids.keys()) { const p = w.peds.get(id); if (p && dist(p.body.x, p.body.y, x, y) < RANGE) near++; }
     if (near >= MOST || !roomToWalk(w)) return;
