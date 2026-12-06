@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Deep snow', items: [
+    'Each street shows its own snow: up to six inches of it, with traffic wearing gray wheel paths and slush down the lanes.',
+    'Snow banks up along the curbs, and off the streets it drifts up to three feet, piled against walls, fences and parked cars.',
+    'A plowed street is a smooth packed layer, and the snow it held goes onto the banks at the curb.',
+    'A plow at work throws snow off the side of its blade.',
+    'People and cars sink a little into deep snow. Road paint disappears under it.',
+  ] },
   { id: 431, date: '2026-12-06', title: 'What\'s new in date order', items: [
     'First-person view is no longer pinned to the top of What\'s new and the front page\'s news. The latest update comes first.',
   ] },
