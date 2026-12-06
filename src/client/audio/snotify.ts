@@ -75,12 +75,12 @@ export class Snotify {
 
   pause(): void { this.want = false; this.onChange(this.current); }
 
-  /** The music (talk show episodes left out). */
-  get music(): Song[] { return [...this.songs.values()].filter((s) => !s.talk); }
+  /** The music (talk show episodes left out), a song on two stations once. */
+  get music(): Song[] { return once([...this.songs.values()].filter((s) => !s.talk)); }
 
   /** Carries on with the queue; with nothing queued, all your liked songs (else all the music) shuffled. */
   resume(fallback: Song[] = []): void {
-    if (!this.current) { this.play(fallback.length ? fallback : this.music, null, true); return; }
+    if (!this.current) { this.play(fallback.length ? once(fallback) : this.music, null, true); return; }
     this.want = true;
     void this.el.play().catch(() => {});
     this.onChange(this.current);
@@ -138,6 +138,18 @@ export class Snotify {
     if (!this.want && this.vol <= 0 && !this.el.paused) this.el.pause();
     if (this.want && this.el.paused && this.el.getAttribute('src') && this.el.readyState >= 2) void this.el.play().catch(() => {});
   }
+}
+
+/** A song on two stations (the same artist and title) once: its first copy. Shuffle plays it as
+ *  often as any other song, and the lists show it once. */
+export function once(songs: Song[]): Song[] {
+  const seen = new Set<string>();
+  return songs.filter((s) => {
+    const k = `${s.artist}|${s.title}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 /** Fisher-Yates, in place (play order only: not shared, so Math.random is fine). */
