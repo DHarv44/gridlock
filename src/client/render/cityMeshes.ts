@@ -21,7 +21,7 @@ import { modelTrees } from './treeModels';
 import { modelContainers } from './containerModels';
 import { docksModel } from './models';
 import { industrialKit } from './industrialKit';
-import { farmView } from './farmView';
+import { ruralView } from './rural/ruralView';
 import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
@@ -169,8 +169,8 @@ export class CityMeshes {
     const boxes = modelContainers(scene, city.obstacles.filter((o) => o.kind === 'container'), docksModel('container'));
     // Sheds' roller-door hoods, guard posts and services; compounds' chain-link (industrialKit.ts).
     const fenced = industrialKit(scene, city, masses);
-    // Farm buildings with a model (farmView.ts) aren't boxes.
-    const farmed = farmView(scene, city.farms ?? []);
+    // Farm buildings, generated (rural/ruralView.ts; the models with ?ruralModels), aren't boxes.
+    const farmed = ruralView(scene, city.farms ?? []);
     for (const o of city.obstacles) {
       if (farmed.has(o.rect)) continue;
       if (o.kind === 'fence' && fenced && !o.obb) continue;
