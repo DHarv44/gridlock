@@ -23,6 +23,19 @@ import { resolveContacts } from '../src/server/game/systems/contacts';
 import type { Vehicle } from '../src/server/game/entities';
 
 const dt = 1 / 30;
+// The recorded Bayhaven curb scenes below sit on a north-south street with a row of curb spaces
+// along each side. Layout changes slide the spaces along the street, so find the space the scenes
+// were recorded around (by place) and slide every pose with it.
+const CURB = (() => {
+  const w = new World(1337);
+  let best = { dx: 0, dy: 0, d: Infinity };
+  for (const p of w.city.parking) {
+    const d = Math.hypot(p.x - 1049.774, p.y - 902.122);
+    if (p.lot === undefined && d < best.d) best = { dx: p.x - 1049.774, dy: p.y - 902.122, d };
+  }
+  assert(best.d < 6, 'the recorded curb row is still there');
+  return best;
+})();
 const box = (v: Vehicle) => ({ ...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2 });
 // Charge one simulated millisecond for each collision probe of a straight shunt.
 // A long candidate must pause mid-curve and resume, then recheck live traffic before moving.
@@ -57,12 +70,13 @@ const box = (v: Vehicle) => ({ ...v.body, hl: v.spec.length / 2, hw: v.spec.widt
 }
 
 // The recording shows a truck hooked at its rear axle, with an occupied
-// Regent at the load's back corner and traffic waiting on both cross streets.
+// Regent at the load's back corner and traffic waiting on both cross streets. Hooked at the front
+// instead (the wrecker came the other way), the load is turned end for end: the same scene.
 function stageJunction(w: World, node: RoadNode, truck: Vehicle, car: Vehicle) {
-  assert.equal(car.liftedEnd, -1, 'staged on a rear-axle hook: turn the load if the approach changes');
-  Object.assign(car.body, { x: node.x, y: node.y + 2, angle: 0.96, vx: 0, vy: 0, av: 0 });
-  const axle = offset(car.body, towAxle(car.spec, -1));
-  Object.assign(truck.body, offset({ ...axle, angle: -1.17 }, forkDistance(truck, car, -1)), { vx: 0, vy: 0, av: 0 });
+  const end = car.liftedEnd!;
+  Object.assign(car.body, { x: node.x, y: node.y + 2, angle: end < 0 ? 0.96 : 0.96 + Math.PI, vx: 0, vy: 0, av: 0 });
+  const axle = offset(car.body, towAxle(car.spec, end));
+  Object.assign(truck.body, offset({ ...axle, angle: -1.17 }, forkDistance(truck, car, end)), { vx: 0, vy: 0, av: 0 });
   const spawn = (id: string, x: number, y: number, angle: number) => {
     const v = spawnVehicle(w, vehicleIndex(id), x, y, angle, 4, { publicService: true });
     const driver = spawnPed(w, pedIndex('civilian'), x, y);
@@ -184,7 +198,7 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
 // The Bayhaven box truck has traffic at each end and an SUV across the street.
 {
   const w = new World(1337), yard = heavyImpound(w.city)!, bay = yard.longBays[0];
-  const x = 1049.824, y = 912.022, north = -Math.PI/2;
+  const x = 1049.824 + CURB.dx, y = 912.022 + CURB.dy, north = -Math.PI/2;
   const spawn = (model: string, dx: number, dy: number, angle = north) =>
     spawnVehicle(w, vehicleIndex(model), x+dx, y+dy, angle);
   const truck = spawn('wrecker', -3.05, 17.79), load = spawn('boxtruck', 0, 0);
@@ -228,7 +242,7 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
 // A stopped taxi blocks a two-meter run-up but leaves the front axle accessible.
 {
   const w = new World(1337), yard = heavyImpound(w.city)!;
-  const spawn = (model: string, x: number, y: number, a: number) => spawnVehicle(w, vehicleIndex(model), x, y, a);
+  const spawn = (model: string, x: number, y: number, a: number) => spawnVehicle(w, vehicleIndex(model), x + CURB.dx, y + CURB.dy, a);
   const truck = spawn('wrecker', 1045.426, 902.536, -1.7434), load = spawn('boxtruck', 1049.824, 912.022, -Math.PI/2);
   const driver = spawnPed(w, pedIndex('civilian'), truck.body.x, truck.body.y);
   seatPed(w, driver, truck, 0); truck.recoveryDriver = driver.id;
@@ -252,8 +266,8 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
 {
   const w = new World(1337), yard = heavyImpound(w.city)!;
   const north = -Math.PI/2;
-  const load = spawnVehicle(w, vehicleIndex('boxtruck'), 1049.824, 912.022, north);
-  const truck = spawnVehicle(w, vehicleIndex('wrecker'), 1046.77, 928, north);
+  const load = spawnVehicle(w, vehicleIndex('boxtruck'), 1049.824 + CURB.dx, 912.022 + CURB.dy, north);
+  const truck = spawnVehicle(w, vehicleIndex('wrecker'), 1046.77 + CURB.dx, 928 + CURB.dy, north);
   const driver = spawnPed(w, pedIndex('civilian'), truck.body.x, truck.body.y);
   seatPed(w, driver, truck, 0); truck.recoveryDriver = driver.id;
   w.rebuildHashes();
@@ -275,8 +289,11 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
 {
   const w = new World(1337), yard = heavyImpound(w.city)!;
   const north = -Math.PI/2;
+  // One curb space farther from the corner than recorded: this layout's spaces sit a little nearer
+  // the stop sign, and the loaded rig needs its whole length before the line to pull around.
+  const SPACE = 6.6;
   const spawn = (model: string, x: number, y: number, angle = north) =>
-    spawnVehicle(w, vehicleIndex(model), x, y, angle);
+    spawnVehicle(w, vehicleIndex(model), x + CURB.dx, y + CURB.dy + SPACE, angle);
   const truck = spawn('wrecker', 1046.035, 900.620, -1.530);
   const load = spawn('boxtruck', 1046.963, 908.656, -2.013);
   const wagon = spawn('wagon', 1048.482, 892.101, -1.956);
@@ -288,7 +305,7 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
   const driver = occupy(truck);
   occupy(wagon);
   // The curb space it's pulling out of, found by place: layout changes renumber the parking list.
-  wagon.departureBay = w.city.parking.findIndex(p => p.lot === undefined && Math.hypot(p.x-1049.774, p.y-895.522) < 0.1);
+  wagon.departureBay = w.city.parking.findIndex(p => p.lot === undefined && Math.hypot(p.x-1049.774-CURB.dx, p.y-895.522-CURB.dy-SPACE) < 0.1);
   assert(wagon.departureBay >= 0);
   truck.recoveryDriver = driver.id;
   truck.wheelLoad = load.id; load.towedBy = truck.id; load.liftedEnd = 1; load.body.alt = 0.32;
@@ -323,7 +340,7 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
     resolveContacts(w);
     passed = !job.exit && load.body.y + load.spec.length/2 < wagon.body.y-wagon.spec.length/2;
   }
-  assert(testedOncoming && passing && passed, 'clear the stalled curb departure with the load attached');
+  assert(testedOncoming && passing && passed, `clear the stalled curb departure with the load attached (oncoming ${testedOncoming}, passing ${passing}, passed ${passed}; ${driver.ai!.drive?.why}, truck ${truck.body.x.toFixed(1)},${truck.body.y.toFixed(1)})`);
 }
 
 // Southbound bus tow at a four-way stop. The cab from the east has edged past
