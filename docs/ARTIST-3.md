@@ -21,6 +21,11 @@ The vehicle interiors are yours, ahead of the building conversion below. Restori
 is only the floor. The goal is interiors that hold up in first person, where the player spends
 whole drives looking at them.
 
+**Read first: docs/CAR-INTERIORS-PLAN.md.** It's an existing 222-line plan from 2026-12-04, based on a
+first-person drive-round. It covers the eye position, art/car.py, the parts and dash kinds, and how
+to give every vehicle a real cabin and a working dash. Build on it rather than starting over; where
+it and this brief differ, this brief wins.
+
 **What's there today.** Worker C checked staging in the browser on 2026-12-06:
 - **First person, from the driver's seat:**
   - The sedan and pickup show a dash pod with live gauges, the wheel, A-pillars and mirrors.

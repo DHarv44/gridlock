@@ -155,7 +155,8 @@ export const CHECKS = [
   { script: 'garage-looks', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/sim/tuning.ts', 'src/universes/*/garage.ts', 'src/server/game/combat/{damage,parts,fire}.ts', 'src/server/game/ai/dragOut.ts', 'src/server/game/systems/contacts.ts'] },
   // All of world generation: a change there re-rolls the city and with it the hedges tried.
   { script: 'hedges', weight: 2, covers: ['src/shared/world/**', 'src/server/game/systems/hedges.ts', 'src/server/game/ai/footNavigation.ts', 'src/shared/sim/physics.ts', 'src/universes/*/hedge.ts'] },
-  { script: 'snow-driving', weight: 2, covers: ['src/shared/sim/{snow,physics}.ts', 'src/server/game/systems/roadSnow.ts', 'src/server/game/ai/driving.ts', 'src/shared/world/weather.ts'] },
+  { script: 'snow-driving', weight: 2, covers: ['src/shared/sim/{snow,physics}.ts', 'src/server/game/systems/{roadSnow,roadUse}.ts', 'src/server/game/ai/driving.ts', 'src/shared/world/weather.ts'] },
+  { script: 'road-use', weight: 1, covers: ['src/shared/sim/snow.ts', 'src/server/game/systems/{roadSnow,roadUse}.ts'] },
   { script: 'determinism', weight: 2 },
 ];
 

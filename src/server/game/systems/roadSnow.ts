@@ -4,13 +4,15 @@
 // melts once it stops: slowly at midwinter, quickly in a mild month, faster on a street (traffic
 // and salt) and faster still in the rain. Each street fills a little faster or slower than the
 // next (shelter, traffic), so the numbers change a few streets at a time; a snapshot sends only
-// the streets that changed (snapshot.ts snowWire). Rain leaves the roads wet for a while.
+// the streets that changed (snapshot.ts snowWire). Rain leaves the roads wet for a while. A busy
+// road gets less of it and loses it sooner than a quiet street or an alley (systems/roadUse.ts).
 import { coldOf, dateOf } from '../../../shared/calendar';
 import { RULES } from '../../../shared/packs';
 import { GROUND_CAP, PACKED, ROAD_CAP, RoadSnow, SNOW_STEP_IN } from '../../../shared/sim/snow';
 import { freezes, type Sky, skyOf } from '../../../shared/world/weather';
 import type { Player, Vehicle } from '../entities';
 import type { World } from '../world';
+import { countUse, type RoadUse, roadUse } from './roadUse';
 
 /** The streets are looked at this often (real seconds). */
 const EVERY = 1;
@@ -23,7 +25,10 @@ const MELT_ROAD = 0.45, MELT_GROUND = 0.25;
 /** ...and this much more in the warmest month, and in the rain (at sky.rain 1). */
 const MELT_WARM = 4, MELT_RAIN = 1.5;
 /** A wet road dries in about this many game hours once the rain stops. */
-const DRY_H = 1.5;
+const DRY_H = 4;
+/** How fast the snow builds on a street and how fast it melts off, by its use (USE_*: ordinary,
+ *  busy, quiet, alley): traffic packs it and salt melts it on a busy road. */
+const FILL_BY_USE = [1, 0.75, 1.1, 1.2], MELT_BY_USE = [1, 1.5, 0.85, 0.7];
 
 export interface SnowState {
   field: RoadSnow;
@@ -37,6 +42,8 @@ export interface SnowState {
   version: number;
   changed: number[];
   next: number;
+  /** The traffic counted on each street, for its use (systems/roadUse.ts); set up on first use. */
+  use?: RoadUse;
 }
 
 export const newSnow = (segments: number): SnowState =>
@@ -57,25 +64,31 @@ export function tickRoadSnow(w: World): void {
   skyOf(w.weather.from, w.weather.to, w.weather.t, sky, freezes(date.season));
   const hours = (EVERY * RULES.gameMinutesPerSecond) / 60;
   const cold = coldOf(date.yearT);
+  const version = s.version;
   stepSnow(s, w, sky, cold, hours);
+  // Streets whose use changed go out with this second's snow (one version, either way).
+  const snowed = s.changed.length;
+  countUse(w, s);
+  if (s.changed.length > snowed && s.version === version) s.version++;
 }
 
 /** The snow after `hours` of game time under `sky`, `cold` (0 midsummer..1 midwinter): what's
  *  falling or melting, rounded into the field; the streets whose numbers moved go in `changed`. */
-export function stepSnow(s: SnowState, w: Pick<World, 'city'>, sky: Sky, cold: number, hours: number): void {
+export function stepSnow(s: SnowState, w: Pick<World, 'city'> & Partial<Pick<World, 'map'>>, sky: Sky, cold: number, hours: number): void {
   const f = s.field, segs = w.city.segs;
   const falling = sky.snow > 0.05 ? FALL * sky.snow ** 1.4 * hours / SNOW_STEP_IN : 0;
   const warm = MELT_WARM * (1 - cold) ** 2, rain = MELT_RAIN * sky.rain;
   const meltRoad = falling ? 0 : (MELT_ROAD + warm + rain) * hours / SNOW_STEP_IN;
   const meltGround = falling ? 0 : (MELT_GROUND + warm + rain) * hours / SNOW_STEP_IN;
   s.changed = [];
+  roadUse(s, segs, w.map);
   let moved = false;
   for (let i = 0; i < segs.length; i++) {
     const was = s.depth[i];
-    // A main road's heavier traffic packs it down a little more.
-    const open = exposure(i);
-    const fill = falling * open * (segs[i].lanes > 1 ? 0.85 : 1);
-    const d = Math.min(ROAD_CAP, Math.max(0, was + fill - meltRoad * (0.5 + open / 2)));
+    // A busy road's traffic packs it down and its salt melts it; a quiet street keeps more.
+    const open = exposure(i), use = f.use[i];
+    const fill = falling * open * FILL_BY_USE[use];
+    const d = Math.min(ROAD_CAP, Math.max(0, was + fill - meltRoad * (0.5 + open / 2) * MELT_BY_USE[use]));
     if (d === was) continue;
     s.depth[i] = d;
     const v = Math.round(d) | (f.seg[i] & PACKED && d > 0 ? PACKED : 0);
