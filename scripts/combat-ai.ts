@@ -17,7 +17,12 @@ const { MAX_SHOOTERS } = await import('../src/server/game/ai/combat');
 const { addHeat } = await import('../src/server/game/systems/wanted');
 const { bloomSpread, newBloom } = await import('../src/shared/sim/spreadBloom');
 const { leanOf } = await import('../src/server/game/combat/lean');
+const { deterministic } = await import('../src/server/game/determinism');
 type Ped = import('../src/server/game/entities').Ped;
+
+// The fights play out the same every run, however busy the machine (game/determinism.ts): the
+// passers-by and traffic around them, and who first thinks when, as on CI.
+deterministic();
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -67,16 +72,17 @@ const run = (s: number, each: (t: number) => void = () => {}) => {
   clear();
 }
 
-// Four on one: never more than two in a burst at once, and the turns go round.
+// Four on one: never more than two in a burst at once, and the turns go round. All on one side,
+// abreast, so a miss flies off down the street and not into one across from you.
 {
   place();
-  const gs = [gunman(15, -4), gunman(16, 4), gunman(-15, -3), gunman(-16, 3)];
+  const gs = [gunman(15, -6), gunman(16, -2), gunman(15, 2), gunman(16, 6)];
   let most = 0;
   const fired = new Set<number>();
   const last = new Map(gs.map((g) => [g.id, rounds(g)]));
   run(10, () => {
-    // (Shots across at the far pair can drop one, or turn him on whoever hit him: only those on
-    // their feet and still on you count.)
+    // (Should a stray round still drop one, or turn him on whoever hit him, only those on their
+    // feet and still on you count.)
     most = Math.max(most, gs.filter((g) => !g.dead && g.down <= 0 && g.ai?.task === 'attack' && g.ai.target === me.id && g.ai.fight?.phase === 'burst').length);
     for (const g of gs) { if (rounds(g) < last.get(g.id)!) fired.add(g.id); last.set(g.id, rounds(g)); }
   });
@@ -88,7 +94,7 @@ const run = (s: number, each: (t: number) => void = () => {}) => {
 // One knocked down mid-burst: his turn goes to another, and his burst ends with it.
 {
   place();
-  const gs = [gunman(15, -4), gunman(16, 4), gunman(-15, -3)];
+  const gs = [gunman(15, -4), gunman(16, 0), gunman(15, 4)];
   let downed: Ped | undefined;
   let most = 0;
   run(8, () => {
