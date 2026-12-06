@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 380, date: '2026-12-05', title: 'Pause in one press', items: [
+    'In first person and the chase view, the pause menu now opens on the first press (it used to take two).',
+    'Resume gives the mouse back. If the browser won\'t hand it over straight away, a "Click to look around" note says one click will.',
+  ] },
   { id: 379, date: '2026-12-05', title: 'Real stars over the city', items: [
     'The night sky is now the real one: the actual stars, in their constellations, each its own brightness and a faint tint of its color. Look south on a winter night for Orion, with Sirius below it.',
     'The sky turns with the clock. Stars rise in the east and set in the west through the night, and the season moves on a little each day.',

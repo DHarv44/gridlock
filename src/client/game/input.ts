@@ -6,6 +6,7 @@ import { AIM_PITCH } from '../../shared/sim/aimRay';
 import { type Action, ACTIONS, Bindings } from './controls';
 import { CHASE_ZOOM, type CameraZoom } from './cameraZoom';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
+import { LockHint } from './lockHint';
 import { PadLook } from './padLook';
 import { type FindTarget, PadAim } from './padAim';
 import { assistEveryView } from './steerAssist';
@@ -26,6 +27,8 @@ const AIM_DEAD = 6;
 const FP_MOUSE = 0.0025, FP_PITCH = AIM_PITCH;
 /** The left trigger pulled this far is Aim held, on foot. */
 const PAD_AIM = 0.3;
+/** An Esc this soon (ms) after the browser took the mouse back is the same press. */
+const LOST_ESC = 250;
 const NAV: [number, NavCmd][] = [[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right'], [PAD.a, 'ok'], [PAD.b, 'back'], [PAD.rb, 'zoomIn'], [PAD.lb, 'zoomOut'], [PAD.x, 'use'], [PAD.y, 'turn']];
 
 export class Input {
@@ -153,6 +156,8 @@ export class Input {
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.lock = canvas;
+    document.addEventListener('pointerlockchange', () => this.lockChanged());
+    document.addEventListener('pointerlockerror', () => { this.refused = true; });
     canvas.addEventListener('wheel', (e) => {
       if (!this.enabled) return;
       const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; // lines (Firefox) as pixels
@@ -165,6 +170,12 @@ export class Input {
 
   /** The game's canvas, which holds the mouse in first person. */
   private lock: HTMLCanvasElement | null = null;
+  /** The canvas had the mouse at the last pointerlockchange; the browser refused it since it was
+   *  last given (lockHint shows); when it was last taken from the game (performance.now()). */
+  private hadLock = false;
+  private refused = false;
+  private lostAt = -1e9;
+  private lockHint = new LockHint();
 
   /** First person on or off: on, you look the way you already face and the mouse is the game's;
    *  off, the mouse is let go. */
@@ -181,8 +192,25 @@ export class Input {
    *  it, as ever). */
   private takeMouse(): void {
     if (!this.lock || document.pointerLockElement === this.lock) return;
-    Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => {});
+    Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => { this.refused = true; });
   }
+
+  /** The game had the mouse and the browser took it back (Esc, which never reaches the page as a
+   *  key, or another window): the pause menu opens, as Esc would. Not when the game let it go
+   *  itself (a menu, chat, the phone, the top view): by then it no longer wants it. */
+  private lockChanged(): void {
+    const locked = !!this.lock && document.pointerLockElement === this.lock;
+    if (locked) this.refused = false;
+    else if (this.hadLock && this.wantsLock()) {
+      this.refused = true;
+      this.lostAt = performance.now();
+      this.onUi('menu');
+    }
+    this.hadLock = locked;
+  }
+
+  /** The game should have the mouse now: first person or the chase view, nothing over the view. */
+  private wantsLock(): boolean { return this.fp && this.on && !this.wantsCursor(); }
 
   /** Each frame: while the phone is open on foot the mouse is let go and shows over the game (in
    *  every view); as it closes the mouse is taken back in first person and the chase view, and in
@@ -195,6 +223,8 @@ export class Input {
     else if (!free && this.freed && this.fp && this.on) this.takeMouse();
     this.freed = free;
     lock.style.cursor = free ? 'default' : 'none';
+    // Wanted but refused (after Esc, Resume can be too soon): say a click takes it.
+    this.lockHint.show(this.refused && this.wantsLock() && !this.pad.active && document.pointerLockElement !== lock, lock);
   }
 
   /** Turns your head in first person (rad across, rad down). */
@@ -218,7 +248,9 @@ export class Input {
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
     if (isDown) this.pad.active = false;
-    if (isDown && code === 'Escape') { this.onUi('menu'); return; }
+    // Esc: the menu (or back out of what's open). Where a browser does pass on the Esc that let the
+    // mouse go, the menu that opened for it (lockChanged) mustn't shut straight away.
+    if (isDown && code === 'Escape') { if (performance.now() - this.lostAt > LOST_ESC) this.onUi('menu'); return; }
     const actions = this.bindings.actionsFor(code);
     // Keep the browser from acting on game keys (Ctrl+R reload, Space scroll, Tab focus...).
     if (actions.length || (e.ctrlKey && this.enabled)) e.preventDefault();
