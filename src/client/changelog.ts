@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 382, date: '2026-12-05', title: 'Sunsets where the sun is', items: [
+    'At sunset and sunrise the warm glow now sits on the horizon where the sun is going down or coming up: gold right at the sun, orange to red off to each side, fading out a quarter of the way around.',
+    'The other side of the sky stays cool: a dark blue band low down with a faint pink band above it, as on a real clear evening.',
+    'Overhead turns a deep blue as the sun goes down. Once it has set, the glow sinks toward where it went down and fades before the stars come out. Cloud and fog still mute it.',
+  ] },
   { id: 381, date: '2026-12-05', title: 'Guns carried, not pointed', items: [
     'With a handgun out you walk and run normally, the gun hanging at your side. It only comes up when you aim (in both hands) or fire (one hand from the hip), and drops back about a second after your last shot.',
     'Rifles and other two-handed guns are carried at the low ready, muzzle down across the body, and come up to the shoulder when you aim or fire.',
