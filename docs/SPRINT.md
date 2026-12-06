@@ -50,7 +50,7 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 
 | Who | Group: items in order |
 |---|---|
-| Worker A | NOW (the user: "finish kids."): kids + Children's Home (24) on feature/kids-in-city, then stop. Done: street crowds (#449), medics fix (#451). Later: corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
+| Worker A | Stopped. Kids + Children's Home (24) READY at feature/kids-in-city 91bcbe41, with the integrator. Done: street crowds (#449), medics fix (#451). Later: corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
 | Worker B | Winter, then Christmas: snow plows (5, gl-plow), snow that stays (16), snowmen (17), igloos (21), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14); then Nicky Claus (20), El Gordo (25, needs A's Children's Home) |
 | Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
 | Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
@@ -120,6 +120,7 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Show passengers fully, hiding only your own head, for you.
     - Check every seat and vehicle class. The #446 arm must still look right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.
 43. Save size over the perf guard's limit (the integrator, 2026-12-06). Staging at 55e57934 already saves 4333-4349 KiB against the 4300 KiB limit (street crowds #449 adds only about 4-16). Likely the wide map or the east country. Find what grew and shrink the save; don't raise the limit without the user's word. Logs: T:\Dev\gridlock-logs\2026-12-06\perf-guard-staging-55e57934-*.log. Owner: Perf, when the user restarts work.
+44. Ambulance stuck in stopped traffic (Worker A, 2026-12-06). The medics check fails 1 of 8 spots: spot 0 at (1217, 989), where the ambulance sits in stopped traffic and never reaches the victim. Worker B reproduced it on a branch with no kid code, so it's a staging bug that kids-in-city only exposed by moving the spots. Fix: ambulances (and other sirens) get past stopped traffic, by traffic yielding or the ambulance using the other lane or the curb. Owner: whoever the user restarts first; Worker A knows the medics code (#451).
 
 ## Sprint 3 (started 2026-12-04)
 
