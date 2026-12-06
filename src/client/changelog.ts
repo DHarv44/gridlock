@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Standing in a doorway', items: [
+    'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
+  ] },
   { id: 396, date: '2026-12-05', title: 'Shots leave the barrel', items: [
     'Every shot now starts at the tip of the gun\'s barrel, in every view, whether you\'re aiming or firing from the hip, with a pistol, a rifle or a heavy gun.',
     'Other players\' and the city\'s shots leave their guns too, even when they\'re running: no more tracers starting a step ahead of them or down at their side.',
