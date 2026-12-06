@@ -29,6 +29,9 @@ export interface Fate {
    *  `charges`: the felonies this bust put on their record (crime kind: count), and `stars` the wanted
    *  level they were caught at: their charge sheet (client hud/chargeSheet.ts). */
   jail?: Sentence;
+  /** Checked out early from a sentence (server/checkOut.ts), at `at` (epoch ms): the character's done
+   *  for good and leaves nothing behind (its card's deleted, not kept as a memorial). */
+  gone?: { at: number };
 }
 
 export interface Sentence {
@@ -108,9 +111,9 @@ export const rulesLabel = (r: HardRules | undefined): string =>
 /** Real time in a game day. */
 export const GAME_DAY_MS = (24 * 60 / RULES.gameMinutesPerSecond) * 1000;
 
-/** Why a character can't be played (dead for good), or null: they can (a prisoner plays their time
- *  out in their cell). */
-export const lockedBy = (fate: Fate | undefined): 'dead' | null => (fate?.dead ? 'dead' : null);
+/** Why a character can't be played (dead for good, or checked out), or null: they can (a prisoner
+ *  plays their time out in their cell). */
+export const lockedBy = (fate: Fate | undefined): 'dead' | 'gone' | null => (fate?.dead ? 'dead' : fate?.gone ? 'gone' : null);
 
 /** Still serving a sentence. */
 export const inside = (fate: Fate | undefined, now = Date.now()): boolean => !!fate?.jail && fate.jail.until > now;

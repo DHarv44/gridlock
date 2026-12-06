@@ -5,11 +5,27 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 410, date: '2026-12-05', title: 'The tuning garage opens', items: [
+  { id: 412, date: '2026-12-05', title: 'The tuning garage opens', items: [
     'The body shops are now tuning garages. Drive in and pick from a list of what can be done to your car, starting with Paint.',
     'Paint comes in finishes on top of the color: gloss, metallic, pearlescent (it shifts color as you go around it), satin, matte and chrome. Each one shows on the car before you buy it, and everyone sees it on the street.',
     'A part you buy stays with that car for good. Switching back to one it already has costs nothing.',
     'Your own cars keep their paint and finish when you save, and they come back that way in any game you join.',
+  ] },
+  { id: 411, date: '2026-12-05', title: 'Hedges', items: [
+    'The hedges around suburban yards are thick now. You can push through one on foot, but only at a crawl, with the leaves shaking and falling as you go. Walkers go around a hedge when there\'s a way.',
+    'Drive into a hedge slowly and it holds the car back hard, the more so the faster you go, so you squeeze through or wear a gap. Hit one fast and you break straight through, flattening that stretch in a burst of leaves and twigs, and lose most of your speed.',
+    'A hedge won\'t wreck your car, just scratch it. Bikes and motorbikes get slowed much more than cars, and heavy trucks hardly at all.',
+    'Everyone sees the gaps you leave, and the hedges grow back over a few days.',
+  ] },
+  { id: 410, date: '2026-12-05', title: 'Checking out early', items: [
+    'Doing time under Jail Time, your charge sheet now has a way to check out early. It ends that character for good, after one last "are you sure".',
+    'Everything they owned stays behind: their places go back on the market and their card is gone. Everyone in the game sees that they checked out.',
+    'You go straight to making a new character.',
+  ] },
+  { id: 409, date: '2026-12-05', title: 'More on the roadmap', items: [
+    'The Roadmap is now grouped by part of the game, from getting around and the seasons to work and game modes, with each item marked In progress or Planned.',
+    'There\'s a lot more on it too: everything that\'s planned so far, from snowballs and fireworks to new ways to play.',
+    'Pick an item to read more about it: what it is and what it adds. Once a piece of it has come out, its progress shows too, with the update it came in, and you can open that update to read it.',
   ] },
   { id: 408, date: '2026-12-05', title: 'Bail', items: [
     'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',

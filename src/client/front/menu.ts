@@ -35,6 +35,8 @@ export interface Row {
   back?: boolean;
   /** A line to read (an update's), not a choice: plain type, as long as it runs. */
   text?: boolean;
+  /** A small tag on the right (a roadmap item's state); `hot` lights it in the accent color. */
+  badge?: { text: string; hot?: boolean };
 }
 
 export interface Screen {
@@ -164,6 +166,8 @@ export class Menu {
       const b = el('div', `fr-row${r.off ? ' off' : ''}${r.input ? ' entry' : ''}${r.back ? ' back' : ''}${r.text ? ' text' : ''}${r.hold ? ' hold' : ''}`);
       b.style.setProperty('--i', String(Math.min(i, 14))); // (a long list's rows past the first screenful come in together)
       const text = b.appendChild(el('div', 'fr-label'));
+      // (Beside the label, so the line under it keeps the column's whole width.)
+      if (r.badge) text.appendChild(el('em', `fr-badge${r.badge.hot ? ' hot' : ''}`, r.badge.text));
       text.appendChild(el(r.text ? 'p' : 'span', '', r.label));
       const sub = typeof r.sub === 'function' ? r.sub() : r.sub;
       if (sub) text.appendChild(el('small', '', sub));

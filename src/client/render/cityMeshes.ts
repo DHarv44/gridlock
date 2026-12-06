@@ -34,6 +34,8 @@ import { buildZoos } from './zooView';
 import { StreetPropsView } from './breakables';
 import { TileBatches } from './tileBatches';
 import { Breakables } from '../../shared/world/breakables';
+import { Hedges } from '../../shared/world/hedges';
+import { HedgeView } from './hedgeView';
 
 /** A crown lobe. Leaves let light through, so its underside isn't the black of a solid ball seen
  *  from below (walking under a tree): the lower half's normals tip up a little to catch the sky.
@@ -96,6 +98,8 @@ export class CityMeshes {
   lamps!: LampSpot[];
   props!: StreetProps;
   furniture!: StreetPropsView;
+  /** Yard hedges, each length flattened on its own (render/hedgeView.ts). */
+  hedges!: HedgeView;
   /** Fixtures (render/fixtures.ts): update() turns their wheels. */
   fixtures!: FixturesView;
   /** Surfaces on gang turf that can carry graffiti, with the gang that owns them. */
@@ -191,6 +195,7 @@ export class CityMeshes {
     // heads go in with their posts.
     const batches = new TileBatches();
     this.props = new StreetProps(scene, city, rng, batches);
+    this.hedges = new HedgeView(new Hedges(city), batches);
     yield;
     // Lamp posts, hydrants, trash cans and boxes: knockable (shared/world/breakables.ts).
     this.furniture = new StreetPropsView(scene, new Breakables(city), batches);
