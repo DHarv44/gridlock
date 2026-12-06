@@ -8,6 +8,7 @@ import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
 import { flies, floats } from '../../shared/sim/kinds';
 import { type Move, moveFromWire, planPress, stepMove } from '../../shared/sim/parkour';
 import type { StreetPropsView } from '../render/breakables';
+import type { HedgeView } from '../render/hedgeView';
 import type { CityMap } from '../../shared/world/city';
 import type { StaticWorld } from '../../shared/world/collision';
 
@@ -50,6 +51,8 @@ export class Predictor {
   /** Street props (render/breakables.ts): your car knocks them over at once, or stops at them when
    *  too slow, the same way the server does. */
   furniture: StreetPropsView | null = null;
+  /** Yard hedges (render/hedgeView.ts): your car's break through one shows at once. */
+  hedges: HedgeView | null = null;
   /** Your car ran into a street prop it was too slow to knock over (prop, speed into it m/s). */
   onBlocked: (i: number, into: number) => void = () => {};
 
@@ -112,6 +115,11 @@ export class Predictor {
         // Stopped dead by one (live ticks only: a replay would hear it again).
         f.props.meet(b, spec.length / 2, spec.width / 2, (i) => f.standing(i), (i, a) => f.knock(i, a), true,
           (i, into) => { if (this.live) this.onBlocked(i, into); });
+      }
+      // Yard hedges hold it up, or it breaks through (shared/world/hedges.ts, as the server's
+      // systems/hedges.ts): a break shows at once (live ticks only).
+      if (!floats(spec) && !(flies(spec) && b.alt > 1)) {
+        this.world.hedges.meet(b, spec, DT, (hit) => { if (hit.broke && this.live) this.hedges?.broke(hit.i); });
       }
       // A rig's trailer is predicted with the cab, so it answers the steering without lag.
       this.trailer = spec.trailer ? stepTrailer(b, spec, this.trailer, DT) : b.angle;

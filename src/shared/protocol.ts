@@ -13,7 +13,9 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 63;
+export const PROTOCOL_VERSION = 64;
+/** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
+export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -424,6 +426,9 @@ export type S2C =
   /** Street props knocked flat (world/breakables.ts index, and the way it fell in centiradians);
    *  the whole list, sent when it changes and on joining. */
   | { t: 'props'; down: [number, number][] }
+  /** Yard hedges flattened (world/hedges.ts index, and how far in twentieths: 20 flat); the whole
+   *  list, sent when it changes and on joining. */
+  | { t: 'hedges'; flat: [number, number][] }
   /** The character's progress, for the browser to save (sent every few seconds and after buys). */
   | { t: 'save'; id: string; p: CharacterProgress }
   /** A character's hardcore rules and fate as the server keeps them (server/fate.ts), to save with

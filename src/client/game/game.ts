@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { BTN, type BuyKind, EK, type GearView, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { BTN, type BuyKind, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import { setSeason } from './season';
@@ -140,6 +140,8 @@ import { type Blip, Jobs } from './jobs';
 import { BLIP_KIND, FIRM_GLYPH } from '../hud/placePins';
 import { Predictor } from './predict';
 import { hookPropHits } from './propHits';
+import { hookHedges } from './hedgeHits';
+import type { HedgeView } from '../render/hedgeView';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
 import { CoverView } from './coverView';
@@ -343,6 +345,11 @@ export class Game {
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
     hookPropHits(meshes.furniture, this.predict, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
+    // Yard hedges (render/hedgeView.ts): your car breaks through at once, and everyone hears it.
+    this.hedges = meshes.hedges;
+    this.hedges.attach(this.fx.alpha, statics.hedges);
+    this.predict.hedges = this.hedges;
+    hookHedges(this.hedges, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
     this.radar = new Minimap(this.map);
     this.jobs = new Jobs(this.stage.scene, this.hud.root, city);
     this.jobs.myId = myId;
@@ -587,6 +594,7 @@ export class Game {
   private tableSeated = false;
   private props: StreetProps;
   private furniture: StreetPropsView;
+  private hedges: HedgeView;
   private fixtures: FixturesView;
   private water: Water;
   private jetBridges: JetBridges;
@@ -744,6 +752,7 @@ export class Game {
         this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
         break;
       case 'props': this.furniture.setDown(m.down); break;
+      case 'hedges': this.hedges.setFlat(m.flat, HEDGE_STEPS); break;
       case 'fate': this.jailCard.set(m.fate?.jail ?? null); break;
       case 'gates':
         this.statics.openGates.clear();
@@ -1096,6 +1105,7 @@ export class Game {
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
+    this.hedges.update(dt, this.store, vr);
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
     this.water.update(dt);
