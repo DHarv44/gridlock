@@ -5,6 +5,8 @@
 // radio stays quiet.
 import { RADIO, UNIVERSE } from '../../shared/packs';
 import type { RadioListing } from '../../shared/radioSchedule';
+import { inSeason } from '../../shared/radioSeason';
+import { currentSeason } from '../game/season';
 
 /** `talk`: an episode of a talk show (its station's), kept out of the music lists and shuffle. */
 export interface Song { key: string; station: string; file: string; title: string; artist: string; album: string; dur: number; talk: boolean }
@@ -16,8 +18,9 @@ const FADE_S = 0.3, RESTART_S = 3;
 export const songKey = (station: string, file: string) => `${station}/${file}`;
 
 export class Snotify {
-  /** Every song it can play, by key; in listing order. */
-  readonly songs = new Map<string, Song>();
+  /** Every song listed, by key, in listing order; `songs` those it plays this month. */
+  private all = new Map<string, Song>();
+  private inMonth = { month: 0, size: -1, songs: new Map<string, Song>() };
   private el = new Audio();
   private queue: Song[] = [];
   /** The play order over the queue (shuffled or straight), and where we are in it. */
@@ -44,10 +47,21 @@ export class Snotify {
     for (const st of RADIO) {
       for (const t of list.stations[st.id]?.songs ?? []) {
         const key = songKey(st.id, t.file);
-        this.songs.set(key, { key, station: st.id, file: t.file, title: t.title ?? t.file.replace(/\.[^.]+$/, ''), artist: t.artist ?? 'Unknown artist', album: t.album ?? '', dur: t.dur, talk: !!st.talk });
+        this.all.set(key, { key, station: st.id, file: t.file, title: t.title ?? t.file.replace(/\.[^.]+$/, ''), artist: t.artist ?? 'Unknown artist', album: t.album ?? '', dur: t.dur, talk: !!st.talk });
       }
     }
     this.onChange(this.current);
+  }
+
+  /** Every song it can play this month, by key, in listing order: holiday songs only in their
+   *  months of the game's calendar (shared/radioSeason.ts). Out of season they drop out of every
+   *  list (liked songs and playlists keep them for next time). */
+  get songs(): Map<string, Song> {
+    const month = currentSeason().month, c = this.inMonth;
+    if (c.month !== month || c.size !== this.all.size) {
+      this.inMonth = { month, size: this.all.size, songs: new Map([...this.all].filter(([, s]) => inSeason(s.file, month))) };
+    }
+    return this.inMonth.songs;
   }
 
   get current(): Song | null { return this.pos >= 0 ? this.queue[this.order[this.pos]] ?? null : null; }
@@ -112,13 +126,18 @@ export class Snotify {
   /** A song finished (`ended`) or was skipped. */
   private advance(ended: boolean): void {
     if (!this.current) return;
-    if (ended && this.repeat === 'one') { this.el.currentTime = 0; void this.el.play().catch(() => {}); return; }
-    if (this.pos + 1 < this.order.length) this.pos++;
-    else if (this.repeat !== 'off' || !ended) {
-      if (this.shuffle) shuffleIn(this.order);
-      this.pos = 0;
-    } else { this.want = false; this.el.currentTime = 0; this.onChange(this.current); return; }
-    this.startSong();
+    const playable = this.songs;
+    if (ended && this.repeat === 'one' && playable.has(this.current.key)) { this.el.currentTime = 0; void this.el.play().catch(() => {}); return; }
+    // The next in the queue, passing over any whose month is over since it was queued.
+    for (let n = this.order.length; n > 0; n--) {
+      if (this.pos + 1 < this.order.length) this.pos++;
+      else if (this.repeat !== 'off' || !ended) {
+        if (this.shuffle) shuffleIn(this.order);
+        this.pos = 0;
+      } else break;
+      if (playable.has(this.current!.key)) { this.startSong(); return; }
+    }
+    this.want = false; this.el.currentTime = 0; this.onChange(this.current);
   }
 
   private startSong(): void {

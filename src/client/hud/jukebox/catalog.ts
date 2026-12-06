@@ -4,6 +4,7 @@
 import { RADIO, UNIVERSE } from '../../../shared/packs';
 import { jukeboxCatalogue, type JukeboxSong } from '../../../shared/jukebox';
 import type { RadioListing } from '../../../shared/radioSchedule';
+import { currentSeason } from '../../game/season';
 import { coverUrl } from './covers';
 
 export interface Album { key: string; artist: string; title: string; st: string; songs: JukeboxSong[]; mins: number }
@@ -12,18 +13,23 @@ export interface Catalog { genres: Genre[]; albums: Album[]; song: Map<number, J
 
 let cat: Catalog | null = null;
 let loading = false;
+/** The game month it was made for: holiday songs are in it only in theirs (shared/radioSeason.ts). */
+let catMonth = 0;
 
 /** The catalog, or null while it loads (asked for again on the next redraw). */
 export function catalog(): Catalog | null {
+  const month = currentSeason().month;
+  if (cat && catMonth !== month && !loading) cat = null;
   if (!cat && !loading) {
     loading = true;
     fetch(`/api/radio?u=${encodeURIComponent(UNIVERSE.id)}`).then((r) => r.json() as Promise<RadioListing>)
       .then((l) => {
-        cat = build(jukeboxCatalogue(l.stations));
+        catMonth = month;
+        cat = build(jukeboxCatalogue(l.stations, month));
         // Every sleeve drawn now, in the background, so browsing never waits on one.
         for (const al of cat.albums) coverUrl(al.artist, al.title, al.st);
       })
-      .catch(() => { cat = { genres: [], albums: [], song: new Map(), albumOf: new Map() }; })
+      .catch(() => { catMonth = month; cat = { genres: [], albums: [], song: new Map(), albumOf: new Map() }; })
       .finally(() => { loading = false; });
   }
   return cat;

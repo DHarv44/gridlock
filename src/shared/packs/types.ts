@@ -1415,6 +1415,10 @@ export interface Universe {
   rules: Partial<import('./defaults').Rules>;
   respect: Partial<import('./defaults').Respect>;
   radio: RadioStation[];
+  /** Songs kept for some months (shared/radioSeason.ts): a song folder one down in a station's
+   *  folder (holliday/Christmas/) → the months (1-12) its songs play in. A station left with
+   *  nothing to play that month is off the dial. Folders not named play all year. */
+  radioMonths?: Record<string, number[]>;
   /** Background sound that follows what's round you (zones carry their own: ZoneSpec.ambience). */
   ambience?: AmbienceSpec;
   /** Its night sky (default 40 degrees north, stars to magnitude 4.5). */

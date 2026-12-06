@@ -26,10 +26,17 @@ export const RADIO: RadioStation[] = [
   { id: 'kiss', name: '106.1 Neon FM', color: '#ff3b3b', font: 'Monoton' },
   // Anything that doesn't fit anywhere else.
   { id: 'wtf', name: '107.7 WTF', color: '#c86bff', font: 'Rubik Glitch' },
-  // Holiday songs, sorted into a folder per holiday (content/radio/holliday/Christmas/). Last, as
+  // Holiday songs, sorted into a folder per holiday (content/radio/holliday/Christmas/), each
+  // played only in its months (RADIO_MONTHS): off the dial in a month with no holiday. Last, as
   // the jukebox numbers songs by station order. No studio of its own.
   { id: 'holliday', name: '89.3 Holiday FM', color: '#2fae5f', font: 'Yellowtail' },
 ];
+
+/** A holiday's song folder (in any station's folder, or borrowed from one: kiss's "Christmas/Ho")
+ *  → the months (1-12) its songs are played in. Add a holiday by adding its folder here. */
+export const RADIO_MONTHS: Record<string, number[]> = {
+  Christmas: [12],
+};
 
 /** Where they broadcast from. The talk shows share one tower downtown; the two country stations
  *  are one company's; the smooth stations share a midtown block; the rest have their own place. */

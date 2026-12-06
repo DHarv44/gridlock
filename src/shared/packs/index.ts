@@ -51,6 +51,8 @@ export const ROLE_CREWS: Record<string, RoleCrew> = {};
 export const RULES: Rules = { ...DEFAULT_RULES };
 export const RESPECT: Respect = { ...DEFAULT_RESPECT };
 export const RADIO: RadioStation[] = [];
+/** Song folders kept for some months → those months (Universe.radioMonths; shared/radioSeason.ts). */
+export const RADIO_MONTHS: Record<string, number[]> = {};
 /** The buildings the stations broadcast from (StudioSpec). */
 export const STUDIOS: StudioSpec[] = [];
 /** The town squares (SquareSpec; world/squares.ts). */
@@ -142,7 +144,7 @@ export function installUniverse(u: Universe): void {
   refillObj(ROLE_CREWS, u.roleCrews);
   refillObj(RULES, { ...DEFAULT_RULES, ...u.rules });
   refillObj(RESPECT, { ...DEFAULT_RESPECT, ...u.respect });
-  refill(RADIO, u.radio); refill(STUDIOS, u.studios ?? []); refill(SQUARES, u.squares ?? []); refill(RESERVES, u.reserves ?? []); refill(CAMPS, u.camps ?? []);
+  refill(RADIO, u.radio); refillObj(RADIO_MONTHS, u.radioMonths ?? {}); refill(STUDIOS, u.studios ?? []); refill(SQUARES, u.squares ?? []); refill(RESERVES, u.reserves ?? []); refill(CAMPS, u.camps ?? []);
   refillObj(CHEATS, Object.fromEntries(Object.entries(u.cheats ?? {}).map(([n, c]) => [n.replace(/\D/g, ''), c])));
   refill(PALETTE, u.palette.colors); refill(PALETTE_NAMES, u.palette.names);
   refill(PAINT_SHOP, u.palette.shop ?? u.palette.colors.map((_, i) => i));
