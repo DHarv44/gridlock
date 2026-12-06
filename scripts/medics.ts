@@ -1,7 +1,8 @@
-// Headless checks of the paramedics (server/game/systems/dispatch.ts, ai/tasks.ts revive): a player
-// downed anywhere in town gets an ambulance and is got up by a paramedic inside the down window
-// (RULES.revive.window), paying the hospital's fee; holding the action key RULES.revive.giveUp
-// seconds gives up (WASTED now), a tap or letting go early does nothing.
+// Headless checks of the paramedics (server/game/systems/dispatch.ts, ai/tasks.ts revive, ai/gurney.ts):
+// a player downed anywhere in town gets an ambulance and is got up by a paramedic inside the down
+// window (RULES.revive.window), paying the hospital's fee; holding the action button RULES.revive.giveUp
+// seconds gives up (WASTED now), a tap or letting go early does nothing. A resident run down goes on the
+// gurney, into the ambulance and into the hospital, and is let out of it some hours later.
 // `npx tsx scripts/medics.ts [spots]`
 export {};
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -33,7 +34,7 @@ const me = () => w.peds.get(pl.pid)!;
 let seq = 1;
 /** While set, no ambulance crew is about (you come in by the hospital: one would get you up). */
 let noMedics = false;
-/** `secs` of ticks (an input a tick, the action key held or not); stops early once `done`. */
+/** `secs` of ticks (an input a tick, the action button held or not); stops early once `done`. */
 const run = (secs: number, act = false, done: () => boolean = () => false): number => {
   for (let i = 0; i < secs * TICK_HZ; i++) {
     pl.queue.push([seq++, 0, 0, 0, 0, 0, act ? BTN.act : 0, -1]);
@@ -47,14 +48,15 @@ const up = () => !pl.down && pl.mode === Mode.Foot;
 /** Back on your feet, wherever (after a WASTED: the respawn). */
 const standUp = () => { if (!up()) run(60, false, up); };
 const medicSquads = () => [...w.squads.values()].filter((s) => s.key === 'medic');
+const blocks = w.city.blocks;
 
-// 1. Down: the window is the rules' (3 minutes), and giving up takes the action key held.
+// 1. Down: the window is the rules' (3 minutes), and giving up takes the action button held.
 standUp();
 noMedics = true;
 killPed(w, me(), null);
 check(pl.down === RULES.revive.window && RULES.revive.window >= 180, `down for ${pl.down} s`);
 run(0.5, true); run(0.5, false); run(0.5, true); run(0.5, false);
-check(!!pl.down, 'taps of the action key while down give nothing up');
+check(!!pl.down, 'taps of the action button while down give nothing up');
 run(RULES.revive.giveUp - 0.5, true); run(0.5, false);
 check(!!pl.down, `letting go after ${RULES.revive.giveUp - 0.5} s gives nothing up`);
 const deaths = pl.deaths;
@@ -63,9 +65,35 @@ check(!pl.down && pl.deaths === deaths + 1, `held ${RULES.revive.giveUp} s: WAST
 standUp();
 noMedics = false;
 
-// 2. Downed on the sidewalks all over town: an ambulance comes and a paramedic gets you up in time.
+// 2. A resident run down by you: the paramedic fetches the gurney, wheels them to the ambulance,
+// and they're kept in at the hospital (not dead), out of town till they're let out (section 4).
+standUp();
+const s3 = sidewalkPoint(w, blocks[11 % blocks.length]);
+devTeleport(w, pl, s3.x, s3.y);
+run(3);
+const victim = [...w.peds.values()].find((p) => p.resident && !p.dead && !p.player && !p.vehicle && !p.duty && !p.persistent)!;
+check(!!victim, 'a resident about to be run down');
+victim.body.x = s3.x + 4; victim.body.y = s3.y; victim.body.vx = victim.body.vy = 0;
+const r = victim.resident!;
+killPed(w, victim, me(), true);
+let wheeled = false, carried = false;
+run(RULES.revive.window, false, () => {
+  for (const p of w.peds.values()) if (p.wheeling) wheeled = true;
+  if (victim.onGurney) carried = true;
+  return !w.peds.has(victim.id);
+});
+const hospital = w.city.services.find((h) => h.lot === r.occupiedLot);
+check(wheeled && carried, `a paramedic wheeled the gurney out (${wheeled}) and them on it (${carried})`);
+check(!w.peds.has(victim.id) && !r.deceased && hospital?.verb === 'hospital' && (r.ward ?? 0) > w.gameDay * 1440 + w.gameMinutes,
+  `loaded in: kept in at the hospital till minute ${r.ward} (not dead: ${!r.deceased})`);
+if (hospital) {
+  devTeleport(w, pl, hospital.x, hospital.y);
+  run(20);
+  check(!w.services!.pool.live(r) && r.ward !== undefined, 'by the hospital: still kept in before they\'re let out');
+}
+
+// 3. Downed on the sidewalks all over town: an ambulance comes and a paramedic gets you up in time.
 const want = Number(process.argv[2] ?? 8);
-const blocks = w.city.blocks;
 const step = Math.max(1, Math.floor(blocks.length / want));
 let revived = 0, worst = 0;
 for (let k = 0; k < want; k++) {
@@ -93,43 +121,21 @@ for (let k = 0; k < want; k++) {
 }
 check(revived === want, `a paramedic got you up at ${revived} of ${want} spots (slowest ${worst.toFixed(0)} s of ${RULES.revive.window})`);
 
-// 3. A resident run down by you: the paramedic fetches the gurney, wheels them to the ambulance,
-// and they're kept in at the hospital (not dead), out of town till they're let out.
-{
+// 4. By the hospital (last: the clock jumps on, if section 3 hasn't run it past already): the
+// resident from section 2, let out, is anyone in a building again.
+if (hospital) {
   standUp();
-  const s = sidewalkPoint(w, blocks[11 % blocks.length]);
-  devTeleport(w, pl, s.x, s.y);
-  run(3);
-  const victim = [...w.peds.values()].find((p) => p.resident && !p.dead && !p.player && !p.vehicle && !p.duty && !p.persistent)!;
-  check(!!victim, 'a resident about to be run down');
-  victim.body.x = s.x + 4; victim.body.y = s.y; victim.body.vx = victim.body.vy = 0;
-  const r = victim.resident!;
-  killPed(w, victim, me(), true);
-  let wheeled = false, carried = false;
-  run(RULES.revive.window, false, () => {
-    for (const p of w.peds.values()) if (p.wheeling) wheeled = true;
-    if (victim.onGurney) carried = true;
-    return !w.peds.has(victim.id);
-  });
-  const hospital = w.city.services.find((h) => h.lot === r.occupiedLot);
-  check(wheeled && carried, `a paramedic wheeled the gurney out (${wheeled}) and them on it (${carried})`);
-  check(!w.peds.has(victim.id) && !r.deceased && hospital?.verb === 'hospital' && (r.ward ?? 0) > w.gameDay * 1440 + w.gameMinutes,
-    `loaded in: kept in at the hospital till minute ${r.ward} (not dead: ${!r.deceased})`);
-  // By the hospital: not out before they're let out, and out of its door after.
-  if (hospital) {
-    const pool = w.services!.pool;
-    devTeleport(w, pl, hospital.x, hospital.y);
-    run(20);
-    check(!pool.live(r), 'still kept in before they\'re let out');
-    const out = r.ward! + 1;
+  const pool = w.services!.pool;
+  devTeleport(w, pl, hospital.x, hospital.y);
+  if (r.ward !== undefined && w.gameDay * 1440 + w.gameMinutes <= r.ward) {
+    const out = r.ward + 1;
     w.gameDay = Math.floor(out / 1440); w.gameMinutes = out % 1440;
-    run(20, false, () => !!pool.live(r) || r.occupiedLot !== hospital.lot);
-    // Out they go like anyone leaving a building: seen walking out if the street has room for them,
-    // or on to where their day takes them.
-    const p = pool.live(r);
-    check(r.ward === undefined && !r.deceased && (!!p || r.occupiedLot !== hospital.lot),
-      `let out: ${p ? `walking out, ${Math.round(Math.hypot(p.body.x - hospital.x, p.body.y - hospital.y))} m from the hospital` : `on to lot ${r.occupiedLot}`}`);
   }
+  run(30, false, () => r.ward === undefined);
+  // Out of its door when their day takes them out and the street has room for them (residentPool.ts).
+  const p = pool.live(r);
+  check(r.ward === undefined && !r.deceased,
+    `let out: ${p ? `walking out, ${Math.round(Math.hypot(p.body.x - hospital.x, p.body.y - hospital.y))} m from the hospital` : r.occupiedLot === hospital.lot ? 'in the hospital till their day takes them out' : r.occupiedLot === undefined ? 'out and about' : `on to lot ${r.occupiedLot}`}`);
 }
 
 console.log(failures ? `${failures} check(s) failed` : 'all medic checks passed');

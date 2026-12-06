@@ -68,6 +68,7 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'guard', name: 'Bank guard', behaviour: 'guard', faction: 'folk', talker: 'bank_guard', courage: 0.9, accuracy: 0.25, hp: 110, cash: [2, 8], atPost: 'Guarding the bank',
     loadout: [{ weapon: 'shotgun', chance: 1, ammo: 12 }], look: { skin: SKIN, top: ['#4a4f55'], bottom: ['#2a2a30'], hat: ['#2a2018'], hatChance: 0.8 } },
   { ...base, id: 'doctor', name: 'Doctor', behaviour: 'medic', faction: 'services', courage: 0.3, cash: [3, 15],
+    medKit: { bag: ['#2a1a12', '#8a6a3a'] },
     look: { skin: SKIN, top: ['#1a1612'], bottom: ['#2a2a30'], hat: ['#1a1612'], hatChance: 1 } },
   { ...base, id: 'volunteer', name: 'Fire volunteer', behaviour: 'firefighter', faction: 'services', courage: 0.5, hp: 130, cash: [1, 5],
     look: { skin: SKIN, top: ['#7a2a20'], bottom: ['#3a3024'], hat: ['#2a2018'], hatChance: 0.8 } },

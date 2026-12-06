@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 390, date: '2026-12-05', title: 'Paramedics', items: [
+    'When you go down you now have three minutes to be got up, and an ambulance is called for you straight away. A paramedic who gets to you gets you back on your feet for the hospital fee.',
+    'Don\'t want to wait? Hold the action button for three seconds to respawn. A ring fills while you hold it, and a tap does nothing.',
+    'Paramedics come with their gear: a red bag they set down beside you and a defibrillator, its paddles rubbed together before they go on your chest. In the wild west the doctor brings a black bag.',
+    'Someone hurt too badly to get up where they lie goes to the hospital: a paramedic wheels the gurney out of the back of the ambulance, lifts them onto it and loads them in. They\'re kept in for a few hours, then let out.',
+    'Ambulances no longer get stuck nose-first against a wall on the way to a call.',
+  ] },
   { id: 389, date: '2026-12-05', title: 'Jump, climb and vault', items: [
     'Jumping is a real jump now: you crouch, push off with your arms swinging up, tuck your knees in the air and land with your knees giving. Jump at a sprint and you go higher and farther.',
     'Jump at a low wall, a fence, a crate or a ledge up to about head height and you climb it: hands on the top, a pull up, a leg swung over, then down the other side or standing up on top. Anything taller is too high to climb.',

@@ -8,7 +8,8 @@
 import { angleDiff, dist } from '../../../shared/math';
 import { RULES } from '../../../shared/packs';
 import { GURNEY_AHEAD } from '../../../shared/protocol';
-import type { Ped, Vehicle } from '../entities';
+import { killPed } from '../combat/damage';
+import type { Ped, Player, Vehicle } from '../entities';
 import { removePed } from '../factory';
 import type { World } from '../world';
 import { moveToward } from './tasks';
@@ -19,8 +20,11 @@ export interface GurneyRun { patient: number; phase: 'fetch' | 'out' | 'to' | 'l
 
 /** Seconds to pull the gurney out, lift someone onto it, load it back in. */
 const OUT_S = 1.2, LIFT_S = 2, LOAD_S = 1.5;
-/** How close (m) to the back doors, and to the patient with the gurney, counts as there. */
-const AT_DOORS = 1.2, AT_PATIENT = 1.6;
+/** How close (m) to the back doors, and to the patient with the gurney, counts as there; after
+ *  NEAR_S seconds of a walk, as close as NEAR (m) does (a car parked hard behind the ambulance, a
+ *  bin by the patient). A walk taking GIVE_S seconds calls the run off: they're seen to where they
+ *  lie instead. */
+const AT_DOORS = 1.2, AT_PATIENT = 1.6, NEAR = 4, NEAR_S = 6, GIVE_S = 25;
 
 /** Whether a paramedic, having looked this patient over, takes them on the gurney: a resident too
  *  badly hurt, with the crew's ambulance there to put them in. */
@@ -32,6 +36,7 @@ export function wantsGurney(w: World, medic: Ped, body: Ped): boolean {
 
 export function startGurney(medic: Ped, body: Ped): void {
   medic.ai!.gurney = { patient: body.id, phase: 'fetch', t: 0 };
+  medic.ai!.workT = 0; // up off their knees (PF.busy: systems/snapshot.ts)
   // Nobody tidies the body away mid-run (systems/population.ts despawn).
   body.persistent = true;
 }
@@ -93,9 +98,17 @@ export function gurneyRun(w: World, p: Ped, dt: number): boolean {
   run.t += dt;
   const back = doors(v);
   const next = (phase: GurneyRun['phase']) => { run.phase = phase; run.t = 0; };
+  /** Got there on a walk (`d` m to go, `at` close enough): or near enough, a while on. */
+  const there = (d: number, at: number) => d < at || (run.t > NEAR_S && d < NEAR);
+  // Getting nowhere: no gurney after all, seen to where they lie (ai/tasks.ts revive).
+  if (run.phase !== 'out' && run.phase !== 'lift' && run.phase !== 'load' && run.t > GIVE_S) {
+    letGo(w, p, run);
+    body.badlyHurt = false;
+    return true;
+  }
   switch (run.phase) {
     case 'fetch':
-      if (moveToward(w, p, back.x, back.y, p.spec.runSpeed, dt) < AT_DOORS) next('out');
+      if (there(moveToward(w, p, back.x, back.y, p.spec.runSpeed, dt), AT_DOORS)) next('out');
       break;
     case 'out':
       hold(p, body.body);
@@ -103,7 +116,7 @@ export function gurneyRun(w: World, p: Ped, dt: number): boolean {
       break;
     case 'to':
       // Wheeled (walking), the gurney's end leading.
-      if (moveToward(w, p, body.body.x, body.body.y, p.spec.walkSpeed, dt) < AT_PATIENT + GURNEY_AHEAD * 0.5) next('lift');
+      if (there(moveToward(w, p, body.body.x, body.body.y, p.spec.walkSpeed, dt), AT_PATIENT + GURNEY_AHEAD * 0.5)) next('lift');
       break;
     case 'lift':
       hold(p, body.body);
@@ -112,7 +125,7 @@ export function gurneyRun(w: World, p: Ped, dt: number): boolean {
     case 'back': {
       moveToward(w, p, back.x, back.y, p.spec.walkSpeed, dt);
       carry(p, body);
-      if (dist(p.body.x, p.body.y, back.x, back.y) < AT_PATIENT + GURNEY_AHEAD) next('load');
+      if (there(dist(p.body.x, p.body.y, back.x, back.y), AT_PATIENT + GURNEY_AHEAD)) next('load');
       break;
     }
     case 'load':
@@ -128,6 +141,23 @@ export function gurneyRun(w: World, p: Ped, dt: number): boolean {
       break;
   }
   return false;
+}
+
+/** Dev only ("/down", "/down npc": server/room.ts): you down where you stand, or the nearest
+ *  passer-by on foot down badly hurt beside you, to watch the paramedics come. */
+export function devDown(w: World, pl: Player, npc: boolean): void {
+  const me = w.peds.get(pl.pid);
+  if (!me || me.dead) return;
+  if (!npc) { killPed(w, me, null); return; }
+  let best: Ped | undefined, bd = 40;
+  w.pedsNear(me.body.x, me.body.y, bd, (p) => {
+    const d = dist(p.body.x, p.body.y, me.body.x, me.body.y);
+    if (!p.dead && !p.player && !p.vehicle && !p.spec.rover && !p.ai?.squad && d < bd) { bd = d; best = p; }
+  });
+  const p = best as Ped | undefined;
+  if (!p) return;
+  p.body.x = me.body.x + Math.cos(me.aim) * 3; p.body.y = me.body.y + Math.sin(me.aim) * 3;
+  killPed(w, p, null, true);
 }
 
 /** On a gurney someone's wheeling now (what the client draws: systems/snapshot.ts). */
