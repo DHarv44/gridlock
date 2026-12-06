@@ -3,7 +3,15 @@
 // halters; pads and blankets in their cloths; shoes; feed, treats and a grooming kit. Fitted, each
 // shows on the horse (art/ranch_horse.py `tack_<part>`) in its color.
 import type { ServiceSpec } from '../../shared/packs/types';
-import type { HorseGoodSpec, TackColour, TackSpec } from '../../shared/packs/tackTypes';
+import type { BareRides, HorseGoodSpec, TackColour, TackSpec } from '../../shared/packs/tackTypes';
+
+/** With no tack. Bareback: a slower gallop, the wind gone twice as fast, thrown twice as easily.
+ *  By the mane (nothing on its head): a canter at most, slow to answer a turn, and twice as easily
+ *  thrown again (both bare: four times a saddled horse's). Any saddle and a bridle beat either. */
+export const BARE_RIDES: BareRides = {
+  bareback: { speed: 0.9, wind: 2, buck: 2 },
+  mane: { speed: 1, wind: 1.25, buck: 2, steer: 0.55, rein: 'canter' },
+};
 
 const c = (name: string, hex: string): TackColour => ({ name, hex });
 const LEATHER = [c('Saddle tan', '#b07a45'), c('Chestnut', '#7a4528'), c('Dark oil', '#4a2e1c'), c('Black', '#1e1a18'), c('Oxblood', '#5e1e1a'), c('Natural', '#cfa878')];

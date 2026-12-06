@@ -1,6 +1,9 @@
 // Headless checks of horse tack and the feed & tack store (packs TACK / HORSE_GOODS, server
-// systems/tack.ts + tackStore.ts): a ranch horse comes in a bridle; a bare horse is led, not ridden;
-// a halter holds it to a canter; saddles set its pace and wind; the store fits what you buy onto the
+// systems/tack.ts + tackStore.ts): a ranch horse comes in a bridle; a bare horse is ridden by the
+// mane (a canter at most, slow to turn, easily thrown: worse than any tack), said once; got off, it
+// stands where you left it (systems/graze.ts) so you can get back on; the whistle
+// with your horse at your side leads it on foot and lets it go again; a halter holds it to a canter;
+// saddles set its pace and wind; the store fits what you buy onto the
 // horse you've brought and swaps it with your tack room; tack stays with a horse in storage and on
 // a stolen one; feed, treats and the grooming kit; the store stands out by a ranch, its saddler at
 // the counter.  `npx tsx scripts/horse-tack.ts`
@@ -8,10 +11,12 @@ import { rmSync } from 'node:fs';
 process.env.GRIDLOCK_DATA = 'data-smoke/horse-tack';
 rmSync('data-smoke/horse-tack', { recursive: true, force: true });
 const { Room } = await import('../src/server/room');
-const { RULES, SERVICES, TACK } = await import('../src/shared/packs');
+const { BARE_RIDES, RULES, SERVICES, TACK } = await import('../src/shared/packs');
+const { BTN } = await import('../src/shared/protocol');
 const { cheat } = await import('../src/server/game/systems/cheats');
-const { BAREBACK, howItRides, tackCode, tackShown, SHOD } = await import('../src/shared/tack');
-const { leadInstead, reinByTack, rides, nerveOf, mendsOf } = await import('../src/server/game/systems/tack');
+const { howItRides, tackCode, tackShown, SHOD } = await import('../src/shared/tack');
+const { reinByTack, rides, nerveOf, mendsOf } = await import('../src/server/game/systems/tack');
+const BAREBACK = BARE_RIDES.bareback;
 const { removeVehicle, seatPed } = await import('../src/server/game/factory');
 const { shownName } = await import('../src/server/game/professions');
 
@@ -21,7 +26,8 @@ const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAI
 check(TACK.length > 0, `Bayhaven has tack (${TACK.length} pieces)`);
 const room = new Room('HORSETACK', RULES.citySeed);
 room.stop();
-const pl = room.join('Rider', { send: () => {}, close: () => {} });
+const told: string[] = [];
+const pl = room.join('Rider', { send: (m) => { const o = JSON.parse(m); if (o.t === 'msg') told.push(o.text); }, close: () => {} });
 if (typeof pl === 'string') throw new Error(pl);
 room.stop();
 const w = room.world;
@@ -50,22 +56,55 @@ check(horse.tack?.head?.id === 'bridle' && !horse.tack.saddle, 'it comes in a br
 const bare = howItRides(horse.tack);
 check(bare.reins === 'gallop' && bare.speed === BAREBACK.speed && bare.wind === BAREBACK.wind, 'ridden bareback: full reins, bareback pace and wind');
 
-// A horse with nothing on its head is led, and follows at your shoulder. (The paddocks fill once
-// someone's about.)
+// A horse with nothing on its head is ridden by the mane: worse than with any tack, but ridden. (The
+// paddocks fill once someone's about.)
 tick(30 * 3);
 const paddock = [...w.vehicles.values()].filter((v) => v.spec.comesWhenCalled && !v.tack && !v.owner && !v.seats[0]);
 console.log(`${paddock.length} horses in the paddocks`);
 const [loose, other] = paddock;
 check(!!loose, 'a bare horse in a paddock');
+let seq = 1;
+/** One tick with these buttons held (and the gas and the reins). */
+const hold = (btn: number, throttle = 0, steer = 0) => { pl.queue.push([seq++, 0, 0, throttle, steer, 0, btn, -1]); tick(1); };
+const bridled = howItRides({ saddle: { id: 'western_saddle', colour: 0 }, head: { id: 'bridle', colour: 0 } });
 if (loose) {
-  check(howItRides(loose.tack).reins === 'lead', 'nothing on its head: lead only');
-  tp(loose.body.x + 10, loose.body.y);
-  check(leadInstead(w, pl, loose) && loose.ledBy === pl.id && !me.vehicle, 'getting on leads it instead of riding');
+  const r = howItRides(loose.tack);
+  check(r.mane && r.reins === 'canter' && r.steer < 1, `nothing on its head: by the mane, a canter at most, slow to turn (×${r.steer})`);
+  check(r.speed <= bridled.speed && r.wind > bridled.wind && r.buck > bridled.buck * 4 && r.steer < bridled.steer,
+    `a saddle and a bridle stay far better (thrown ×${r.buck} against ×${bridled.buck}, wind ×${r.wind.toFixed(2)} against ×${bridled.wind})`);
+  check(r.buck > BAREBACK.buck && r.wind > BAREBACK.wind, 'and worse than bareback in a bridle');
+  tp(loose.body.x + 1.6, loose.body.y);
+  pl.wanted = 0;
+  told.length = 0;
+  hold(BTN.enter); hold(0);
+  check(me.vehicle === loose.id && me.seat === 0, 'getting on rides it, saddle and bridle or not');
+  const said = told.filter((t) => /by the mane/.test(t)).length;
+  check(said === 1 && !told.some((t) => /Nothing on its head/.test(t)), `one short line the first time ("${told.find((t) => /by the mane/.test(t)) ?? 'none'}")`);
+  for (let k = 0; k < 30; k++) hold(BTN.sprint, 1, 1);
+  check(!loose.ctl.sprint && Math.abs(loose.ctl.steer - r.steer) < 1e-9, `no gallop, and the reins answer slowly (steer ${loose.ctl.steer.toFixed(2)})`);
+  // Rein in first (off a moving horse, it carries on a few steps without you), then get off.
+  for (let k = 0; k < 90 && Math.hypot(loose.body.vx, loose.body.vy) > 0.05; k++) hold(0);
+  hold(BTN.enter); for (let k = 0; k < 30; k++) hold(0);
+  check(!me.vehicle, 'reined in, you get off again');
+  const left = { x: loose.body.x, y: loose.body.y };
+  check(Math.hypot(loose.body.vx, loose.body.vy) < 0.05 && Math.hypot(left.x - me.body.x, left.y - me.body.y) < 3,
+    'got off, it stands where you left it (no wandering off before you can get back on)');
+  told.length = 0;
+  hold(BTN.enter); hold(0);
+  check(me.vehicle === loose.id && !told.some((t) => /by the mane/.test(t)), 'getting back on: nothing said the second time');
+  hold(BTN.enter); for (let k = 0; k < 30; k++) hold(0);
+
+  // Led on foot: whistle with it at your side, and it follows at your shoulder; whistle again to let go.
+  tick(30 * 2);
+  hold(BTN.call);
+  check(loose.ledBy === pl.id && !me.vehicle, 'the whistle with your horse at your side: you lead it');
+  tp(loose.body.x + 12, loose.body.y);
   const d0 = Math.hypot(loose.body.x - me.body.x, loose.body.y - me.body.y);
   tick(30 * 6);
   const d1 = Math.hypot(loose.body.x - me.body.x, loose.body.y - me.body.y);
   check(d1 < d0 - 3, `it follows (${d0.toFixed(1)} -> ${d1.toFixed(1)} m)`);
-  check(leadInstead(w, pl, loose) && !loose.ledBy, 'and you let it go');
+  hold(BTN.call);
+  check(!loose.ledBy, 'whistle again and you let it go');
 }
 
 // At the store: what you buy goes on the horse you've brought.

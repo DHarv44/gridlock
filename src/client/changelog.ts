@@ -5,16 +5,43 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 404, date: '2026-12-05', title: 'Checking out early', items: [
+  { id: 409, date: '2026-12-05', title: 'Checking out early', items: [
     'Doing time under Jail Time, your charge sheet now has a way to check out early. It ends that character for good, after one last "are you sure".',
     'Everything they owned stays behind: their places go back on the market and their card is gone. Everyone in the game sees that they checked out.',
     'You go straight to making a new character.',
   ] },
-  { id: 403, date: '2026-12-05', title: 'Bail', items: [
+  { id: 408, date: '2026-12-05', title: 'Bail', items: [
     'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',
     'Post your own bail from the bank right from your cell, or have a friend bail you out at the Bail bonds office or with the new Bail app on their phone. You\'re told who paid.',
     'Bail paid in full comes back to whoever paid it when the sentence would have ended. A bondsman posts it for a tenth of the bail, and keeps it.',
     'Hosts can turn bail off in the game\'s settings, so every sentence is served.',
+  ] },
+  { id: 407, date: '2026-12-05', title: 'Trees in winter', items: [
+    'The city\'s bare trees in winter now look like trees: a trunk that forks into limbs, then branches, then a fine haze of twigs at the crown\'s edge, from the street and from above. Their shadows on the ground are branching tree shadows too.',
+    'When it snows, it settles along the tops of the limbs and twigs, and the pines keep their needles with snow on their boughs.',
+    'There are two kinds of maple and two kinds of plane tree now, so a row of street trees no longer repeats the same tree.',
+    'In spring you see the branches through the thin new leaves, and in the fall through the turning ones as they drop.',
+  ] },
+  { id: 406, date: '2026-12-05', title: 'People in cars', items: [
+    'You can now see who\'s in a car: the driver and every passenger sit in their seats, seen through the windows, in every view.',
+    'Riding with friends, you see them beside you or in the back, and they see you. In first person you see everyone in there with you, hands on the wheel or in their laps.',
+    'Traffic, buses, cabs, police and ambulances have people in them too, each in their own clothes up close.',
+  ] },
+  { id: 405, date: '2026-12-05', title: 'Controls lists that match the game', items: [
+    'The controls lists now say what the mouse does in each view: from above it points and inspects what you click, firing only while you aim; in first person and the chase view it looks around and fires.',
+    'The action button\'s line now says it also talks to people, and that holding it on foot brings up the info card. The map zooms with the mouse wheel, and the list says so too.',
+  ] },
+  { id: 404, date: '2026-12-05', title: 'Burnouts that build', items: [
+    'Burnout smoke now builds. It starts as a thin wisp off the back tires and pours thicker and darker the longer you spin them.',
+    'The puffs grow, rise, spread and drift off on the breeze, lit by the sun and sky like real smoke. Hold a burnout long enough and it piles into a cloud that hangs around the car and clears slowly after you stop.',
+    'A tire that blows, from a burnout or a bullet, goes with a sharp bang, a burst of rubber smoke and a hiss of air instead of a splash of water.',
+    'Drive on bare rims and you hear the metal grinding on the road, louder and higher the faster you go.',
+  ] },
+  { id: 403, date: '2026-12-05', title: 'Ride bareback', items: [
+    'You can get on and ride any horse now, even one with no saddle or bridle. With nothing on its head you hang on by the mane: no faster than a canter, slow to answer a turn, and much easier to be thrown off.',
+    'With no saddle either, it\'s the roughest ride of all. A saddle and a bridle are still by far the best way to ride, so tack is worth buying.',
+    'To lead a horse on foot instead, whistle with your horse right beside you and it follows at your shoulder. Whistle again to let it go.',
+    'A horse you\'ve just gotten off or let go stands where you left it for a while before it wanders off to graze, so you can get straight back on.',
   ] },
   { id: 402, date: '2026-12-05', title: 'Tire tracks in the snow', items: [
     'Once snow is lying, every car, truck and bike leaves tire tracks in it, yours and the traffic\'s: a darker, pressed-down rut along each wheel\'s own path. Two lines going straight, four through a turn.',

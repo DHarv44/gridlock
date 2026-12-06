@@ -8,6 +8,7 @@ import { beamTexture } from './carLights';
 import { groundSpans } from './groundSpans';
 import { ParticleLayer } from './particles';
 import { blastExtras } from './blast';
+import { TireSmoke } from './tireSmoke';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -21,6 +22,8 @@ export class Effects {
   /** A blast's fire and its smoke and dust, turned to face you (render/blast.ts). */
   readonly blastFire: ParticleLayer;
   readonly blastSmoke: ParticleLayer;
+  /** Burnout smoke: lit puffs that build into a cloud (render/tireSmoke.ts). */
+  readonly puffs: TireSmoke;
   private flashes: { light: THREE.PointLight; t: number; max: number; i: number }[] = [];
 
   constructor(scene: THREE.Scene, private lights: THREE.PointLight[]) {
@@ -32,6 +35,7 @@ export class Effects {
     this.bills = new ParticleLayer(scene, 700, false, 2, billTexture());
     this.blastSmoke = new ParticleLayer(scene, 400, false, 3, undefined, true);
     this.blastFire = new ParticleLayer(scene, 200, true, 4, undefined, true);
+    this.puffs = new TireSmoke(scene);
   }
 
   /** Seconds left of a big blast's slow beat: its fire and smoke (only the effects: the game, shared
@@ -47,6 +51,7 @@ export class Effects {
     this.decals.update(dt);
     this.blastFire.update(dt);
     this.blastSmoke.update(dt);
+    this.puffs.update(dt);
     for (const f of this.flashes) {
       f.t += dt;
       f.light.intensity = f.i * Math.max(0, 1 - f.t / f.max);

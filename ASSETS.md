@@ -74,6 +74,9 @@ Test with the game muted (`?mute`); never play sounds out loud while testing.
 | `door_open` | [400329 "Door_Open.wav"](https://freesound.org/s/400329/) | N-RAZM | CC0 | 2026-12-04 | Doors: the latch going as one swings open (0.49 s) |
 | `door_shut` | [266682 "door_close"](https://freesound.org/s/266682/) | wjtaylor | CC0 | 2026-12-04 | Doors: the leaf meeting its frame and latching (0.36 s) |
 | `door_rattle` | [321087 "Door Locked"](https://freesound.org/s/321087/) | BenjaminNelan | CC0 | 2026-12-04 | Doors: a locked door's handle tried (0.6 s) |
+| `tire_pop` | [843249 "Explosion 3 (Burning Car rec by Ñado)"](https://freesound.org/s/843249/) | qubodup | CC0 | 2026-12-05 | A tire blowing: the bang (0.44 s) |
+| `tire_hiss` | [457443 "DEFLATING TYRE"](https://freesound.org/s/457443/) | SamuelGremaud | CC0 | 2026-12-05 | A tire blowing: the air rushing out (the first 1.5 s) |
+| `rim_grind` | [385939 "S023_Metal_Rail_Scrape_Mono.wav"](https://freesound.org/s/385939/) | Pól | CC0 | 2026-12-05 | A car on its bare rims: metal grinding on the road (a 2.4 s loop) |
 
 ## Music
 

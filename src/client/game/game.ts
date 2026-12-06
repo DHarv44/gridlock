@@ -728,7 +728,7 @@ export class Game {
       case 's':
         this.performancePanel.snapshot();
         if (!this.you) document.getElementById('loading')!.hidden = true;
-        this.store.ingest(m.st, m.e, m.k, m.names);
+        this.store.ingest(m.st, m.e, m.k, m.names, m.oc);
         this.inspect.refresh();
         this.gameMinutes = m.gt;
         this.gameDay = m.gd ?? this.gameDay;
@@ -1107,6 +1107,8 @@ export class Game {
     this.shotLag.due(this.store.renderTime, (e) => drawShot(e, this.fx, (pid) => this.muzzle(pid, me)));
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
+    const rim = this.view.skids.rim;
+    this.sound.rims(rim.k, rim.x, rim.y);
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
