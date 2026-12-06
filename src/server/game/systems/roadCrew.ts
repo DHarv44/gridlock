@@ -1,0 +1,166 @@
+// A public works yard's road crew (ServiceSpec.roadCrew). In a season cold enough to snow its trucks
+// are plows: once the main roads average `deploy` inches they go out, take the nearest main road
+// with snow worth a pass that no other plow has, drive down it slowly with their beacons on (in
+// traffic, stopping at the lights; cars pass them), and leave it a thin packed layer (roadSnow.ts
+// plowStreet) that fills again while it snows. Main roads first, then side streets, never alleys or
+// dirt trails; back to the yard once every street's under `worth` inches. The rest of the year the
+// yard's sweepers, if it has them, go round a few main roads by day. StationFleet deploys and
+// recalls the trucks like a depot's vans; this picks their streets and counts what they clear.
+import { dateOf } from '../../../shared/calendar';
+import { SERVICES, type RoadCrewSpec } from '../../../shared/packs';
+import { SNOW_STEP_IN } from '../../../shared/sim/snow';
+import type { Place, Segment } from '../../../shared/world/cityTypes';
+import { freezes } from '../../../shared/world/weather';
+import { laneOf } from '../ai/route';
+import type { Ped, Vehicle } from '../entities';
+import type { Unit } from '../serviceRoster';
+import type { World } from '../world';
+import { PLOWED, plowStreet } from './roadSnow';
+
+export type CrewWork = 'plow' | 'sweep';
+
+/** A truck has done a street once it's driven this share of it. */
+const DONE = 0.8;
+/** Sweepers go out between these hours, and a street swept is left this long (real s). */
+const SWEEP_HOURS = [9, 17], SWEPT_FOR = 900;
+/** After a run a truck's in the yard this long (real s) before it goes out again. */
+const REST = { plow: 20, sweep: 300 };
+
+export const crewSpec = (place: Place): RoadCrewSpec | undefined => SERVICES[place.spec].roadCrew;
+
+/** Streets a plow works: main roads (two lanes or more) and side streets; not alleys or trails. */
+const streets = new WeakMap<World, { main: Segment[]; side: Segment[] }>();
+function streetsOf(w: World): { main: Segment[]; side: Segment[] } {
+  let s = streets.get(w);
+  if (!s) {
+    const all = w.city.segs.filter((g) => !g.alley && !g.trail);
+    streets.set(w, s = { main: all.filter((g) => g.lanes > 1), side: all.filter((g) => g.lanes === 1) });
+  }
+  return s;
+}
+
+export const lengthOf = (g: Segment): number => Math.hypot(g.x1 - g.x0, g.y1 - g.y0);
+
+/** The main roads' average depth (inches), by length. */
+export function mainDepth(w: World): number {
+  let d = 0, m = 0;
+  for (const g of streetsOf(w).main) { const l = lengthOf(g); d += w.snow.depth[g.id] * l; m += l; }
+  return m ? (d / m) * SNOW_STEP_IN : 0;
+}
+
+/** Plowing in a season it snows (or while there's snow on the streets), sweeping otherwise. */
+export function seasonWork(w: World): CrewWork {
+  return freezes(dateOf(w.calendarDay).season) || w.snow.field.any ? 'plow' : 'sweep';
+}
+
+/** What the yard's trucks would go out to do now, if anything. */
+export function crewDue(w: World, spec: RoadCrewSpec): CrewWork | null {
+  const work = seasonWork(w);
+  if (work === 'plow') return mainDepth(w) >= spec.deploy ? 'plow' : null;
+  const hour = w.gameMinutes / 60;
+  return spec.sweeper && hour >= SWEEP_HOURS[0] && hour < SWEEP_HOURS[1] ? 'sweep' : null;
+}
+
+/** A truck going out: the vehicle for the work, which the fleet then puts on the road. */
+export const crewVehicle = (spec: RoadCrewSpec, work: CrewWork): string => work === 'sweep' && spec.sweeper ? spec.sweeper : spec.plow;
+
+/** On the road: slow, beacon on, nothing done yet. */
+export function startCrew(u: Unit, v: Vehicle, spec: RoadCrewSpec): void {
+  v.crawl = spec.speed;
+  delete u.street; delete u.run; u.swept = 0; u.waypoint = 0;
+}
+
+/** Back in the yard: when it may go out again. */
+export function crewRest(w: World, u: Unit, spec: RoadCrewSpec): number {
+  delete u.street; delete u.run; u.swept = 0;
+  return w.time + REST[u.model === spec.sweeper && spec.sweeper !== spec.plow ? 'sweep' : 'plow'];
+}
+
+const sweptAt = new WeakMap<World, Map<number, number>>();
+const swept = (w: World): Map<number, number> => { let m = sweptAt.get(w); if (!m) sweptAt.set(w, m = new Map()); return m; };
+/** Streets a truck couldn't get down (it kept arriving the wrong way round): left a while (real s). */
+const passedAt = new WeakMap<World, Map<number, number>>(), PASS_FOR = 120;
+const passed = (w: World): Map<number, number> => { let m = passedAt.get(w); if (!m) passedAt.set(w, m = new Map()); return m; };
+
+/** Does street `g` still want this work? */
+function wants(w: World, g: Segment, work: CrewWork, spec: RoadCrewSpec): boolean {
+  if (w.time - (passed(w).get(g.id) ?? -Infinity) < PASS_FOR) return false;
+  if (work === 'sweep') return w.time - (swept(w).get(g.id) ?? -Infinity) > SWEPT_FOR;
+  return w.snow.depth[g.id] * SNOW_STEP_IN >= spec.worth && w.snow.depth[g.id] > PLOWED;
+}
+
+/** Another truck's street this close (m) counts the nearer street as this much further, so the
+ *  trucks spread out rather than queue behind one another down one road. */
+const CROWD = 250, CROWDED = 600;
+const mid = (g: Segment) => ({ x: (g.x0 + g.x1) / 2, y: (g.y0 + g.y1) / 2 });
+
+/** The nearest street wanting it that no other truck has, away from the others: a main road if
+ *  any, else (plowing) a side street. */
+function pick(w: World, at: { x: number; y: number }, taken: Set<number>, work: CrewWork, spec: RoadCrewSpec): Segment | undefined {
+  const { main, side } = streetsOf(w);
+  const others = [...taken].map((id) => mid(w.city.segs[id]));
+  for (const list of work === 'plow' ? [main, side] : [main]) {
+    let best: Segment | undefined, far = Infinity;
+    for (const g of list) {
+      if (taken.has(g.id) || !wants(w, g, work, spec)) continue;
+      const m = mid(g);
+      let d = Math.abs(m.x - at.x) + Math.abs(m.y - at.y);
+      if (others.some((o) => Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < CROWD)) d += CROWDED;
+      if (d < far) { far = d; best = g; }
+    }
+    if (best) return best;
+  }
+  return undefined;
+}
+
+/** Where to aim to drive down street `g`: near its far end from `at` (or the near end: `back`), in
+ *  the lane that runs that way. */
+function along(w: World, g: Segment, at: { x: number; y: number }, back: boolean): { x: number; y: number } {
+  const A = w.city.nodes[g.a], B = w.city.nodes[g.b];
+  const fromA = Math.hypot(at.x - A.x, at.y - A.y) <= Math.hypot(at.x - B.x, at.y - B.y);
+  const dir: 1 | -1 = fromA !== back ? 1 : -1;
+  const lane = laneOf(w, g, dir, 0), inset = Math.min(8, lengthOf(g) / 3);
+  return { x: lane.ex - lane.hx * inset, y: lane.ey - lane.hy * inset };
+}
+
+/** A truck on the road, every tick: counts the street it's driving down (cleared once it's done
+ *  most of it: plowed, or swept), takes the next when its own is done, and aims down it. False:
+ *  nothing left to do, back to the yard. */
+export function crewStep(w: World, u: Unit, v: Vehicle, driver: Ped | undefined, units: Unit[], spec: RoadCrewSpec): boolean {
+  const work: CrewWork = u.model === spec.sweeper && spec.sweeper !== spec.plow ? 'sweep' : 'plow';
+  // How far it's come down the street under it.
+  const on = driver?.ai?.drive?.seg, b = v.body;
+  if (on !== undefined) {
+    const r = u.run;
+    if (!r || r.seg !== on) u.run = { seg: on, m: 0, x: b.x, y: b.y };
+    else {
+      r.m += Math.hypot(b.x - r.x, b.y - r.y); r.x = b.x; r.y = b.y;
+      const g = w.city.segs[on];
+      if (r.m >= DONE * lengthOf(g) && !g.alley && !g.trail) {
+        // (Plowing, the blade's down on any main road on the way, but a side street only its own.)
+        if (work === 'plow') { if (g.lanes > 1 || on === u.street) plowStreet(w, on); }
+        else if (wants(w, g, work, spec)) { swept(w).set(on, w.time); u.swept = (u.swept ?? 0) + 1; }
+        r.m = -Infinity; // counted
+      }
+    }
+  }
+  if (work === 'sweep' && (u.swept ?? 0) >= (spec.sweeps ?? 6)) return false;
+  let g = u.street !== undefined ? w.city.segs[u.street] : undefined;
+  // Its street's done (by it, or another truck on the way past): the next.
+  if (!g || !wants(w, g, work, spec)) {
+    const taken = new Set(units.filter((o) => o !== u && o.street !== undefined).map((o) => o.street!));
+    g = pick(w, b, taken, work, spec);
+    u.waypoint = 0;
+    if (!g) { delete u.street; return false; }
+    u.street = g.id;
+    v.serviceGoal = along(w, g, b, false);
+  }
+  // At the end without having driven it (it came the wrong way round): back down it, once; then
+  // it's left for the next pass.
+  const goal = v.serviceGoal;
+  if (goal && Math.hypot(b.x - goal.x, b.y - goal.y) < 12) {
+    if (u.waypoint++ < 1) v.serviceGoal = along(w, g, b, true);
+    else { passed(w).set(g.id, w.time); delete u.street; }
+  }
+  return true;
+}

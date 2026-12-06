@@ -29,11 +29,17 @@ const FROZEN: Partial<Record<WeatherKind, WeatherKind>> = { rain: 'snow', storm:
 /** Does it freeze in `season` (ClimateSpec.freezes)? Then rain comes down as snow. */
 export const freezes = (season: import('../calendar').Season): boolean => !!WORLD.climate?.freezes?.includes(season);
 
+/** The kind a spell (an index into WEATHER_KINDS) really comes down as: in a freezing season, rain
+ *  as snow and a storm as a blizzard. */
+export function fallsAs(i: number, freezing: boolean): WeatherKind {
+  const k = WEATHER_KINDS[i] ?? 'clear';
+  return freezing ? FROZEN[k] ?? k : k;
+}
+
 /** The sky between spell `from` and spell `to`, `t` of the way (indexes into WEATHER_KINDS);
  *  `freezing`, rain as snow and a storm as a blizzard (freezes). */
 export function skyOf(from: number, to: number, t: number, out: Sky, freezing = false): Sky {
-  const kind = (i: number) => { const k = WEATHER_KINDS[i] ?? 'clear'; return freezing ? FROZEN[k] ?? k : k; };
-  const a = LOOK[kind(from)], b = LOOK[kind(to)];
+  const a = LOOK[fallsAs(from, freezing)], b = LOOK[fallsAs(to, freezing)];
   const k = Math.max(0, Math.min(1, t));
   out.cloud = a.cloud + (b.cloud - a.cloud) * k;
   out.rain = a.rain + (b.rain - a.rain) * k;

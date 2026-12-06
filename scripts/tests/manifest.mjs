@@ -129,6 +129,7 @@ export const CHECKS = [
   { script: 'burnout', covers: ['src/server/game/systems/{burnout,mechanic,overheat}.ts'] },
   { script: 'stalker', covers: ['src/server/game/systems/stalker.ts', ...CAMPS] },
   { script: 'snow-driving', weight: 2, covers: ['src/shared/sim/{snow,physics}.ts', 'src/server/game/systems/roadSnow.ts', 'src/server/game/ai/driving.ts', 'src/shared/world/weather.ts'] },
+  { script: 'snow-plows', weight: 4, covers: ['src/server/game/systems/{roadCrew,roadSnow,weather,stationFleet,depotYard}.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/weather.ts'] },
   { script: 'determinism', weight: 2 },
 ];
 

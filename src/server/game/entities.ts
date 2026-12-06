@@ -159,6 +159,9 @@ export interface Vehicle {
   stationLot?: number;
   /** Where a service vehicle's headed; `stop`: pulling up there at the curb (a delivery). */
   serviceGoal?: {x: number; y: number; returning?: boolean; stop?: boolean; bay?: {x:number;y:number;angle:number}};
+  /** A road crew truck at work (systems/roadCrew.ts): no faster than this (m/s), its beacon on, and
+   *  counted as traffic. */
+  crawl?: number;
   serviceParked?: boolean;
   waitingForCrew?: boolean;
   recoveryDriver?: number;

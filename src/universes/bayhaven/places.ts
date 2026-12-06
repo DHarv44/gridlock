@@ -29,6 +29,11 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'bank', outing: 'errand', counterHours: 'day', name: 'Harbor Trust Bank', verb: 'bank', zones: ['downtown', 'midtown', 'commercial'], count: 3, sign: '#1e5a46', signText: 'BANK', atm: true, interior: 'bank',
     onSquare: 'small' },
   { id: 'casino', outing: 'leisure', counterHours: 'continuous', name: 'Golden Anchor Casino', verb: 'casino', zones: ['downtown', 'midtown', 'commercial'], count: 1, sign: '#c9a227', signText: 'CASINO', atm: true, interior: 'casino' },
+  // Public works: the city's yard in the industrial district. Its trucks plow the streets once the
+  // snow's two inches deep on the main roads (main roads first, never the alleys), and sweep the
+  // main roads by day the rest of the year (systems/roadCrew.ts). Tune the fleet here.
+  { id: 'public_works', name: 'Bayhaven Public Works', verb: 'depot', mapLabel: 'Public works yard', zones: ['industrial'], count: 1, sign: '#e8731a', signText: 'PUBLIC WORKS',
+    jobs: 20, roadCrew: { plow: 'plow', sweeper: 'sweeper', count: 8, crew: ['road_crew'], speed: 8, deploy: 2, worth: 1, sweeps: 6, parked: 4 } },
   // Swiftbox: the city's everything-store. One fulfillment center out by an arterial in the
   // industrial district, two or three blocks long; its vans go round the houses delivering.
   { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', mapLabel: 'Fulfillment depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',

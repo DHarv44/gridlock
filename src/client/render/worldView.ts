@@ -19,7 +19,7 @@ import { WetStreaks } from './wetStreaks';
 import type { Effects } from './effects';
 import { animatePed, FIRE_HOLD, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
 import { npcWorn, setPedGear } from './pedGear';
-import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
+import { animateWheelLift, beaconMats, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { dropTack, showTack } from './tackView';
 import { showCargoDoors } from './cargoDoors';
 import { roll } from './wheelSpin';
@@ -574,16 +574,20 @@ export class WorldView {
     if (v.tackParts) showTack(v, e.data[13]); // what it's wearing (render/tackView.ts)
     const sirenOn = !!(flags & VF.siren);
     const phase = Math.floor(this.time * 6) % 2;
+    // A works truck's beacon (a plow at work): its two halves flashing in turn, slower than a siren.
+    const beacon = spec.beacon ? beaconMats(spec.beacon) : null, beaconOn = !!(flags & VF.beacon) && !wreck;
+    const slow = Math.floor(this.time * 3) % 2;
     for (const s of v.sirens) {
       const blue = s.userData.blue as boolean;
-      s.material = !sirenOn ? (blue ? sirenMats.blueDim : sirenMats.redDim) : (phase === (blue ? 1 : 0) ? (blue ? sirenMats.blue : sirenMats.red) : (blue ? sirenMats.blueDim : sirenMats.redDim));
+      s.material = beacon ? (beaconOn && slow === (blue ? 1 : 0) ? beacon.on : beacon.dim)
+        : !sirenOn ? (blue ? sirenMats.blueDim : sirenMats.redDim) : (phase === (blue ? 1 : 0) ? (blue ? sirenMats.blue : sirenMats.red) : (blue ? sirenMats.blueDim : sirenMats.redDim));
       if (cutaway) s.material = cutaway.material(s.material) as typeof s.material;
     }
     const c = Math.cos(a), s = Math.sin(a);
     if (sirenOn) {
       const col = phase ? [0.2, 0.35, 1] : [1, 0.15, 0.1];
       this.fx.glow.put(x, y, alt - above + 0.1, 9 + night * 6, 1, 0, col[0], col[1], col[2], 0.18 + night * 0.25);
-    }
+    } else if (beacon && beaconOn) this.fx.glow.put(x, y, alt - above + 0.1, 8 + night * 5, 1, 0, 1, 0.62, 0.1, (0.1 + night * 0.2) * (0.6 + 0.4 * slow));
     const lit = !!(flags & VF.lights) && !wreck;
     for (const m of v.lamps) {
       const lamp = lampMaterial(v, m, lit);

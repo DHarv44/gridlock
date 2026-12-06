@@ -64,6 +64,10 @@ const LIST: VehicleSpec[] = [
     rearAxle: 2.1, minTurnRadius: 6.5, maxLateral: 9,
     hitch: { team: 'semi_cab', wagon: 'semi_trailer' }, trailer: { length: 11, width: 2.55, height: 3.6, model: M.boxTrailer(), hitch: 1.85 } },
   { ...heavy, id: 'garbage', towAxles: [0.36, 0.31], name: 'Garbage Truck', length: 8.5, mass: 9000, maxSpeed: 20, price: 35000, colors: [18, 9, 0], roles: ['traffic'], model: M.garbage() },
+  // Public works (places.ts `public_works`): plows in winter, sweepers the rest of the year, slow and
+  // amber-lit at work (systems/roadCrew.ts). Stand-ins till the artist's models.
+  { ...heavy, id: 'plow', name: 'City Plow', length: 9, width: 2.6, height: 3.2, mass: 11000, maxSpeed: 22, traction: 1.4, price: 0, colors: [12], roles: ['service'], beacon: '#ffae1a', model: M.plowTruck() },
+  { ...heavy, id: 'sweeper', name: 'Street Sweeper', length: 6.2, width: 2.4, height: 2.9, mass: 7000, maxSpeed: 20, price: 0, colors: [12], roles: ['service'], beacon: '#ffae1a', model: M.sweeperTruck() },
   { ...car, horn: 'horn_small', engine: 'engine_bike', id: 'streetbike', name: 'Streetbike', movement: 'bike', traction: BIKE, length: 2.1, width: 0.8, height: 1.2, mass: 220, maxSpeed: 46, accel: 15, brake: 22, grip: 10, turnRate: 3.2, hp: 150, seats: 2, openTop: true, price: 14000, colors: 'bright', roles: ['traffic', 'parked'], shape: undefined, model: M.bike(),
     saddles: [{ x: -0.22, z: 0.92, lean: 0.45 }, { x: -0.55, z: 0.98, lean: 0.2 }] },
   { ...car, horn: 'horn_small', engine: 'engine_bike', id: 'dirtbike', name: 'Dirt Bike', movement: 'bike', traction: 0.75, length: 2.0, width: 0.8, height: 1.2, mass: 120, maxSpeed: 36, accel: 13, brake: 18, grip: 8, turnRate: 3.4, hp: 120, seats: 1, openTop: true, price: 7000, colors: [12, 5, 18, 7], roles: ['parked'], shape: undefined, model: M.bike(),

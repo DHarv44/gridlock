@@ -1,25 +1,34 @@
-// The weather: spells of one kind (shared/world/weather.ts) a few minutes long, each drifting into
-// the next over a minute, picked at random by the universe's climate (WorldSpec.climate). Fog comes
-// mostly around dawn; snow only in a season whose odds list it (ClimateSpec.seasons). Everyone in
-// the room sees the same sky (snapshots carry `wx`).
+// The weather: spells of one kind (shared/world/weather.ts) a few game hours long, each drifting
+// into the next over a minute, picked at random by the universe's climate (WorldSpec.climate). Fog
+// comes mostly around dawn; snow only in a season whose odds list it (ClimateSpec.seasons). How long
+// a spell lasts is the climate's (`spells`, by the kind as it falls: a blizzard blows long enough to
+// bury the roads), and some kinds ease off into another (`tapers`: a blizzard into snow, snow into
+// cloud) rather than snapping to clear. Everyone in the room sees the same sky (snapshots carry `wx`).
 import { dateOf } from '../../../shared/calendar';
+import { RULES } from '../../../shared/packs';
 import type { ClimateSpec } from '../../../shared/packs/types';
-import { WEATHER_KINDS, DEFAULT_CLIMATE, type WeatherKind } from '../../../shared/world/weather';
+import { WEATHER_KINDS, DEFAULT_CLIMATE, fallsAs, freezes, type WeatherKind } from '../../../shared/world/weather';
 import { WORLD } from '../../../shared/world/worldSpec';
 import { loose } from '../determinism';
 import type { World } from '../world';
 
-/** A spell lasts this long (real seconds), give or take; the change into it takes DRIFT. */
-const SPELL = [240, 600] as const;
+/** A spell lasts this long (game hours), give or take, unless the climate says; the change into it
+ *  takes DRIFT (real seconds). */
+const SPELL_H: [number, number] = [4, 10];
 const DRIFT = 60;
 
 export interface WeatherState { from: number; to: number; t: number; until: number }
 
+const climate = (): ClimateSpec => WORLD.climate ?? DEFAULT_CLIMATE;
+
 /** The climate's odds this time of year: its season's, if it gives them (shared/calendar.ts). */
 export function climateOdds(w: World): ClimateSpec['odds'] {
-  const climate = WORLD.climate ?? DEFAULT_CLIMATE;
-  return climate.seasons?.[dateOf(w.calendarDay).season] ?? climate.odds;
+  const c = climate();
+  return c.seasons?.[dateOf(w.calendarDay).season] ?? c.odds;
 }
+
+/** The kind spell `i` really comes down as today (a winter storm is a blizzard). */
+const falls = (w: World, i: number): WeatherKind => fallsAs(i, freezes(dateOf(w.calendarDay).season));
 
 const pick = (w: World, not: number): number => {
   const odds = climateOdds(w);
@@ -33,23 +42,28 @@ const pick = (w: World, not: number): number => {
   return not;
 };
 
-const spell = (w: World) => w.time + SPELL[0] + loose(w) * (SPELL[1] - SPELL[0]);
+/** When a spell of `i` starting now ends (`share` of its kind's length: a tapering one is half). */
+const spell = (w: World, i: number, share = 1): number => {
+  const [lo, hi] = climate().spells?.[falls(w, i)] ?? SPELL_H;
+  return w.time + (share * (lo + loose(w) * (hi - lo)) * 60) / RULES.gameMinutesPerSecond;
+};
 
-/** Each tick: on with this spell, or on to the next. */
+/** Each tick: on with this spell, or on to the next (what it tapers into, or a fresh pick). */
 export function tickWeather(w: World, dt: number): void {
   const s = w.weather;
   if (s.t < 1) s.t = Math.min(1, s.t + dt / DRIFT);
   if (w.time < s.until) return;
-  const next = pick(w, s.to);
+  const into = climate().tapers?.[falls(w, s.to)];
+  const next = into ? WEATHER_KINDS.indexOf(into) : pick(w, s.to);
   s.from = s.to; s.to = next; s.t = next === s.from ? 1 : 0;
-  s.until = spell(w);
+  s.until = spell(w, next, into ? 0.5 : 1);
 }
 
 /** Sets the weather at once (the `weather` cheat); false: no such kind. */
 export function setWeather(w: World, kind: string): boolean {
   const i = WEATHER_KINDS.indexOf(kind as WeatherKind);
   if (i < 0) return false;
-  w.weather = { from: i, to: i, t: 1, until: spell(w) };
+  w.weather = { from: i, to: i, t: 1, until: spell(w, i) };
   return true;
 }
 

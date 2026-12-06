@@ -125,7 +125,9 @@ export const BAYHAVEN: Universe = {
       spring: { clear: 5, cloudy: 3, rain: 2.5, storm: 0.6, fog: 1.5 },
       summer: { clear: 7, cloudy: 2, rain: 1.2, storm: 1.4, fog: 0.8 },
       autumn: { clear: 5, cloudy: 3.5, rain: 2, storm: 0.6, fog: 2 },
-    }, freezes: ['winter'] }, // (winter's rain falls as snow, its storms come as blizzards)
+    }, freezes: ['winter'], // (winter's rain falls as snow, its storms come as blizzards)
+    // A blizzard blows long enough to bury the roads, then eases off through snow and cloud.
+    spells: { blizzard: [6, 12], snow: [3, 8] }, tapers: { blizzard: 'snow', snow: 'cloudy' } },
     // A week a month: a year is 84 game days (about 34 hours of play), a season three weeks. A new
     // game starts on the first of October.
     calendar: {

@@ -70,6 +70,9 @@ export interface VehicleSpec {
   colors: number[] | 'civil' | 'bright' | 'dull';
   roles: string[];      // spawn roles: traffic, parked, police, ambulance, fire, military, ...
   siren?: boolean;
+  /** A works truck's light bar (its `siren` parts) flashes this color while it's at work, with no
+   *  siren to go with it (a plow's amber beacon). */
+  beacon?: string;
   /** Sound voices (src/client/audio/sound.ts): the horn it honks and the engine heard while you
    *  drive it. Without them it has no horn / no engine sound. */
   horn?: string;
@@ -789,6 +792,18 @@ export interface FriendSpec {
   busy: string[];
 }
 
+/** A public works yard's trucks (server systems/roadCrew.ts): `count` of them, each crewed by `crew`
+ *  (ped archetypes, one a seat). In a season cold enough to snow they're `plow`s: out once the main
+ *  roads average `deploy` inches, clearing main roads first and then side streets (never alleys), one
+ *  truck to a street, no faster than `speed` m/s with their beacons on. A street with `worth` inches
+ *  or more gets a pass, which leaves a thin packed layer that fills again while it snows; they're
+ *  back in the yard once every street's under that. The rest of the year its `sweeper`s, if it has
+ *  them, go round `sweeps` main roads at a time by day. `parked`: more standing in the yard. */
+export interface RoadCrewSpec {
+  plow: string; sweeper?: string; count: number; crew: string[];
+  speed: number; deploy: number; worth: number; sweeps?: number; parked?: number;
+}
+
 export interface ServiceSpec {
   counterHours?: ShopHours;
   /** What people go there for in their free time (server habits.ts): a shop on an errand, or out to
@@ -859,6 +874,8 @@ export interface ServiceSpec {
    *  seconds at each while the first of the crew walks to the door. `parked`: more of them
    *  standing in its yard, nose-in to the wall either side of the door (server systems/depotYard.ts). */
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
+  /** Its road crew (a public works yard; server systems/roadCrew.ts). */
+  roadCrew?: RoadCrewSpec;
   /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
    *  about `near` of them out on the sidewalks round each player, rolling door to door and waiting
    *  `dwell` seconds at each. `from`: the places one picks an order up at, as tags
@@ -1083,6 +1100,12 @@ export interface ClimateSpec {
   seasons?: Partial<Record<import('../calendar').Season, Partial<Record<import('../world/weather').WeatherKind, number>>>>;
   freezes?: import('../calendar').Season[];
   fog?: string;
+  /** How long a spell of each kind lasts, [shortest, longest] in game hours, by the kind as it falls
+   *  (a freezing season's storm counts as a blizzard). Default: 4 to 10 hours. */
+  spells?: Partial<Record<import('../world/weather').WeatherKind, [number, number]>>;
+  /** What a spell of each kind eases into, rather than a fresh pick (a blizzard into snow, snow into
+   *  cloud): a short spell, half its kind's length. */
+  tapers?: Partial<Record<import('../world/weather').WeatherKind, import('../world/weather').WeatherKind>>;
 }
 
 /** A railway along one road line. 'elevated': on a viaduct over the street (a city's L), on its own

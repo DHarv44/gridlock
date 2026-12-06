@@ -4,6 +4,7 @@ import { flies } from '../../../shared/sim/kinds';
 import type { Place } from '../../../shared/world/cityTypes';
 import { MEDICAL_RADIUS, needsMedic } from '../ai/medicalScene';
 import { kerbPose, planRound, runStop } from './deliveryRounds';
+import { crewDue, crewRest, crewSpec, crewStep, crewVehicle, startCrew } from './roadCrew';
 import { parkingFits } from '../ai/parking';
 import { setTask } from '../ai/tasks';
 import type { Ped, Squad, Vehicle } from '../entities';
@@ -132,10 +133,10 @@ export class StationFleet {
       if (!checkedIn && !p.dead) this.strand(p);
       else this.staff.release(p);
     }
-    // Reserve vehicles and delivery vans go back into the yard; the rest stay out front.
-    const keep = v && !v.wrecked && ((u.kind !== 'reserve' && u.kind !== 'rounds') || v.stolenBy || v.seats.some(Boolean));
+    // Reserve vehicles, delivery vans and road crews go back into the yard; the rest stay out front.
+    const keep = v && !v.wrecked && ((u.kind !== 'reserve' && u.kind !== 'rounds' && u.kind !== 'roads') || v.stolenBy || v.seats.some(Boolean));
     if (v) {
-      v.siren = false; delete v.serviceGoal; delete v.waitingForCrew;
+      v.siren = false; delete v.serviceGoal; delete v.waitingForCrew; delete v.crawl;
       v.persistent = !!keep;
       if (keep) v.serviceParked = checkedIn;
       if (!w.peds.get(v.seats[0])?.player) { v.ctl.throttle = 0; v.ctl.handbrake = true; }
@@ -147,7 +148,8 @@ export class StationFleet {
     if (u.kind === 'rounds') { u.beat = []; delete u.doors; delete u.stopUntil; u.waypoint = 0; }
     if (!keep) delete u.vehicle;
     // A van's loaded for its next round a while before it goes out again.
-    u.returning = false; u.retry = w.time + (u.kind === 'rounds' ? 45 : 2);
+    const roads = u.kind === 'roads' ? crewSpec(this.stations.get(u.lot)!) : undefined;
+    u.returning = false; u.retry = roads ? crewRest(w, u, roads) : w.time + (u.kind === 'rounds' ? 45 : 2);
   }
 
   /** Crew left on foot when their unit stood down away from the station (ped ids). */
@@ -205,6 +207,14 @@ export class StationFleet {
           if (!u.beat.length) planRound(w, u, (door) => this.pose(door, u, false));
           if (u.beat.length) this.deploy(u, station, 'rounds');
         }
+        // A road crew's truck out when there's snow to plow (or streets to sweep): systems/roadCrew.ts.
+        const roads = u.kind === 'roads' && w.time >= (u.retry ?? 0) ? crewSpec(station) : undefined;
+        const work = roads && crewDue(w, roads);
+        if (roads && work) {
+          u.model = crewVehicle(roads, work);
+          const sq = this.deploy(u, station, 'roads');
+          if (sq) startCrew(u, w.vehicles.get(sq.vehicle)!, roads);
+        }
         if (u.kind === 'patrol') {
           // Populate remote beats on room load. Subsequent patrols leave their precinct.
           const anchor = u.beat[0];
@@ -240,7 +250,9 @@ export class StationFleet {
       const partnerReturning = u.kind === 'patrol' && this.staff.units.some(other =>
         other !== u && other.kind === 'patrol' && other.lot === u.lot && (other.returning || !!w.squads.get(other.squad ?? 0)?.player));
       // A van on its rounds heads back when its round's done (or its driver's shift is).
-      if (u.kind === 'rounds' ? relieved || u.waypoint >= u.beat.length : u.kind !== 'patrol' || (relieved && !partnerReturning)) u.returning = true;
+      // A road crew's truck when there's nothing left for it to do (systems/roadCrew.ts).
+      if (u.kind === 'roads' ? relieved || (!u.returning && !crewStep(w, u, v, driver, this.staff.units, crewSpec(station)!)) :
+        u.kind === 'rounds' ? relieved || u.waypoint >= u.beat.length : u.kind !== 'patrol' || (relieved && !partnerReturning)) u.returning = true;
       if (u.returning) {
         delete sq.incident; sq.player = 0; sq.key = 'returning';
         if (driver && ['respond', 'pursue'].includes(driver.ai!.task)) setTask(driver, 'drive');

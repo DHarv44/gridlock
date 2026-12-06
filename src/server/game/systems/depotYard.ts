@@ -1,12 +1,13 @@
-// A depot's own vans parked in its yard (ServiceSpec.rounds.parked): in its van lot's bays if it has
-// one, else a row nose-in to the front wall, either side of the door, the door and the loading pad
-// in front of it kept clear. Kept like
-// a station's cars (systems/population.ts fixed spawns): put back while nobody's near to see, and
-// one driven off is replaced a while later.
+// A depot's own vans parked in its yard (ServiceSpec.rounds.parked; a public works yard's trucks,
+// roadCrew.parked: the season's, plows or sweepers): in its van lot's bays if it has one, else a row
+// nose-in to the front wall, either side of the door, the door and the loading pad in front of it
+// kept clear. Kept like a station's cars (systems/population.ts fixed spawns): put back while nobody's
+// near to see, and one driven off is replaced a while later.
 import { SERVICES, VEHICLES, vehicleIndex } from '../../../shared/packs';
 import { Dir } from '../../../shared/world/cityTypes';
 import { type FleetLayout, fleetLayout } from '../../../shared/world/fleetLot';
 import type { World } from '../world';
+import { crewVehicle, seasonWork } from './roadCrew';
 
 /** Clear either side of the door (m), the gap between vans (m), off the wall (m). */
 const DOOR_CLEAR = 10, GAP = 1.3, OFF_WALL = 0.8;
@@ -14,7 +15,8 @@ const DOOR_CLEAR = 10, GAP = 1.3, OFF_WALL = 0.8;
 export function yardVans(w: World): { x: number; y: number; angle: number; type: number; leash: number }[] {
   const out: { x: number; y: number; angle: number; type: number; leash: number }[] = [];
   for (const place of w.city.services) {
-    const rounds = SERVICES[place.spec].rounds, lot = w.city.lots[place.lot];
+    const lot = w.city.lots[place.lot], crew = SERVICES[place.spec].roadCrew;
+    const rounds = SERVICES[place.spec].rounds ?? (crew && { vehicle: crewVehicle(crew, seasonWork(w)), parked: crew.parked });
     const b = lot?.building?.rect;
     if (!rounds?.parked || !b || lot.front < 0) continue;
     const type = vehicleIndex(rounds.vehicle), spec = VEHICLES[type];

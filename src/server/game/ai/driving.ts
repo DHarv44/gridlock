@@ -627,7 +627,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   if (d.pts.length < 5) extend(w, d, goal);
   const laneCount = d.pts.find(pt => pt.stop !== undefined)?.lanes ?? 1;
   let target = (panic ? 18 : laneCount > 1 ? 16 : 11.5) * care.speed;
-  target = Math.min(target, v.spec.maxSpeed * 0.8, junctionPass ? 3.5 : Infinity);
+  target = Math.min(target, v.spec.maxSpeed * 0.8, junctionPass ? 3.5 : Infinity, v.crawl ?? Infinity);
   // Slow for turns ahead.
   let pathDistance = 0, lastX = P.x, lastY = P.y;
   for (const pt of d.pts) {

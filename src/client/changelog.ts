@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Snow plows', items: [
+    'Bayhaven has a Public Works yard in the industrial district. Once the snow is two inches deep on the main roads, its eight orange plows roll out with their amber lights flashing.',
+    'They clear the main roads first, then the side streets, but never the alleys. A plowed street is left with a thin packed layer that grips better, until fresh snow buries it again.',
+    'Plows drive slowly, stop at the lights, and the traffic passes them. They head back to the yard once the streets are clear.',
+    'The rest of the year, street sweepers go out from the yard by day.',
+    'Blizzards now last six to twelve hours, long enough to bury the roads, and ease off through snow and cloud instead of clearing all at once. Ordinary snow falls for three to eight hours.',
+  ] },
   { id: 402, date: '2026-12-05', title: 'Tire tracks in the snow', items: [
     'Once snow is lying, every car, truck and bike leaves tire tracks in it, yours and the traffic\'s: a darker, pressed-down rut along each wheel\'s own path. Two lines going straight, four through a turn.',
     'Busy streets wear down to gray-brown slush along the wheel paths, while the curbs, the lots and the quiet streets nobody drives on stay white.',

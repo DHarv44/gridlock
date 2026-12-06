@@ -248,6 +248,13 @@ export const sirenMats = {
   red: new THREE.MeshBasicMaterial({ color: '#ff2a2a' }), redDim: new THREE.MeshLambertMaterial({ color: '#661010' }),
   blue: new THREE.MeshBasicMaterial({ color: '#3a6bff' }), blueDim: new THREE.MeshLambertMaterial({ color: '#10205a' }),
 };
+/** A works truck's light bar (VehicleSpec.beacon): its color lit, and dim; made once a color. */
+const beacons = new Map<string, { on: THREE.Material; dim: THREE.Material }>();
+export function beaconMats(color: string): { on: THREE.Material; dim: THREE.Material } {
+  let m = beacons.get(color);
+  if (!m) beacons.set(color, m = { on: new THREE.MeshBasicMaterial({ color }), dim: new THREE.MeshLambertMaterial({ color: new THREE.Color(color).multiplyScalar(0.35) }) });
+  return m;
+}
 const animMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
 export interface VehicleView {
