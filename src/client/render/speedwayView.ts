@@ -87,8 +87,28 @@ function canopies(scene: THREE.Scene, site: CircuitSite): void {
   }
 }
 
+/** Each circuit's pylon board, to redraw with a race's running order. */
+const boards = new Map<CircuitSite, { draw: (nums: number[]) => void }>();
+
+/** The running order on a circuit's pylon (the cars' numbers, leader first; none: dark slots). */
+export function pylonOrder(site: CircuitSite, nums: number[]): void { boards.get(site)?.draw(nums); }
+
+/** The pylon's face: the name at the top, then a slot a place, each with the number of the car in it. */
+function drawBoard(g: CanvasRenderingContext2D, spec: ReturnType<typeof circuitSpec>, nums: number[]): void {
+  g.fillStyle = spec.pylon.face; g.fillRect(0, 0, 128, 896);
+  g.fillStyle = spec.colors.accent; g.fillRect(0, 0, 128, 70);
+  g.fillStyle = '#ffffff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(spec.colors.name, 64, 44);
+  for (let k = 0; k < 10; k++) {
+    g.fillStyle = '#1c2024'; g.fillRect(10, 90 + k * 80, 108, 66);
+    g.textAlign = 'left'; g.font = 'bold 16px monospace'; g.fillStyle = '#7b8288'; g.fillText(String(k + 1), 15, 108 + k * 80);
+    if (k >= nums.length) continue;
+    g.textAlign = 'center'; g.font = 'bold 44px monospace'; g.fillStyle = k ? '#f2f2ee' : spec.colors.accent;
+    g.fillText(String(nums[k]), 70, 140 + k * 80);
+  }
+}
+
 /** The scoring pylon: a tall board on its base, facing the grandstands, the name at the top and a
- *  column of position slots (lit with the running order in a race). */
+ *  column of position slots (lit with the running order in a race: pylonOrder). */
 function pylon(scene: THREE.Scene, site: CircuitSite): void {
   const spec = circuitSpec(site), p = spec.pylon, [x, y] = toWorld(site, p.at[0], p.at[1]);
   const W = 4.2, D = 1.4, H = p.h;
@@ -98,16 +118,11 @@ function pylon(scene: THREE.Scene, site: CircuitSite): void {
   const canvas = document.createElement('canvas');
   canvas.width = 128; canvas.height = 896;
   const g = canvas.getContext('2d')!;
-  g.fillStyle = p.face; g.fillRect(0, 0, 128, 896);
-  g.fillStyle = spec.colors.accent; g.fillRect(0, 0, 128, 70);
-  g.save(); g.fillStyle = '#ffffff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(spec.colors.name, 64, 44); g.restore();
-  g.font = 'bold 44px monospace'; g.textAlign = 'center';
-  for (let k = 0; k < 10; k++) {
-    g.fillStyle = '#1c2024'; g.fillRect(10, 90 + k * 80, 108, 66);
-    g.fillStyle = spec.colors.accent; g.fillText(String(k + 1), 64, 140 + k * 80);
-  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  const board = { draw: (nums: number[]) => { drawBoard(g, spec, nums); tex.needsUpdate = true; } };
+  boards.set(site, board);
+  board.draw([]);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.9, H * 0.96), new THREE.MeshBasicMaterial({ map: tex }));
   // Facing the front stretch (+w): north on the map when the frame isn't turned.
   face.rotation.y = site.flip > 0 ? Math.PI : 0;

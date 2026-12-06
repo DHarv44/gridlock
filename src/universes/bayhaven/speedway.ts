@@ -9,7 +9,7 @@ import type { InteriorPlan, ServiceSpec } from '../../shared/packs/types';
 // turn 1 starts at 200, the back stretch runs 671-1071, turn 3 starts at 1071, the lap is 1742.
 export const SPEEDWAYS: ServiceSpec[] = [
   { id: 'speedway', name: 'Saltmarsh Motor Speedway', verb: 'raceway', zones: ['farmland'], count: 1, sign: '#1f5d63', signText: 'SALTMARSH',
-    late: true, interior: 'race_office', jobs: 4,
+    late: true, interior: 'race_office', jobs: 4, counterHours: 'extended',
     circuit: {
       reserve: 'speedway',
       oval: { name: 'Saltmarsh Oval', straight: 400, radius: 150, width: 20, bank: 0.29, ease: 40 },
@@ -47,6 +47,15 @@ export const SPEEDWAYS: ServiceSpec[] = [
       tires: { turn: 0.25, color: '#202224' },
       pylon: { at: [0, 66], base: 6, h: 30, color: '#1f5d63', face: '#101214' },
       colors: { asphalt: '#3a3c3f', apron: '#5c5f62', infield: '#6f8d4a', paddock: '#55585c', lines: '#f2f2ee', accent: '#e8742a', name: 'SALTMARSH' },
+      // Races: come without a car and the speedway lends one (a Brute on the oval, a Spyder on the
+      // Infield Course, an Arrow GT on the Grand Prix Course); the field is made up from the regulars.
+      racing: {
+        cars: { stock: 'muscle', open: 'roadster', gt: 'sports' },
+        driver: 'mechanic',
+        names: ['Dale Rourke', 'Wade Pruitt', 'Cass Delmonte', 'Tommy Varga', 'Rhonda Kell', 'Buck Lassiter', 'Nina Szabo',
+          'Earl Fontaine', 'Jojo Mares', 'Lyle Becker', 'Vic Amato', 'Darla Pike'],
+        field: 8, laps: [3, 5, 10], prize: 400, purse: [1, 0.5, 0.25], open: 60,
+      },
     } },
 ];
 

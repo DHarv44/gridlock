@@ -1020,6 +1020,11 @@ export interface CircuitSpec {
   pylon: { at: [number, number]; base: number; h: number; color: string; face: string };
   /** The house colors (paint, signs, the pylon's lettering) and its lettering. */
   colors: { asphalt: string; apron: string; infield: string; paddock: string; lines: string; accent: string; name: string };
+  /** Races (server systems/races.ts): the car each kind of course lends whoever comes without one
+   *  (a vehicle id), the computer drivers (a ped archetype, their names, at most how many), the lap
+   *  counts to pick from, the purse for the first places (each a share of `prize` a lap) and how long
+   *  a race takes entries (s). None: no races. */
+  racing?: { cars: Record<CourseKind, string>; driver: string; names: string[]; field: number; laps: number[]; prize: number; purse: number[]; open: number };
 }
 
 /** What a course races (docs/SPEEDWAY.md): stock cars on the oval, open-wheel and GT on the road courses. */
