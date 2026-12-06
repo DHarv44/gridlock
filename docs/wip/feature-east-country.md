@@ -34,7 +34,10 @@ READY was sent at 7f28b9a6. The coordinator sent it back: the bugs this item exp
 Already passing: npc-commute (fixture fixed), the farm checks, smoke 60 and perf-guard-draws (`GUARD_PORT=5245`).
 
 ## Next
-1. **semi-recovery**: fix the wrecker deadlock in `src/server/game/ai/wreckerManoeuvre.ts`. Fix the engine, not the layout. Details are under Gotchas.
+1. **semi-recovery**: done.
+   - Engine (546d4114): `manoeuvre()` treats "near" the goal as arrived when leaving a lot and the last hop is refused.
+   - Fixture (906e3154): the taxi waits on the north arm, because the wrecker now approaches up the east arm.
+   - heavy-tow, tow-yards and npc-tow also fail on origin/staging, independent of this branch. heavy-tow fails the same way here without the wrecker change. Report these to the coordinator; don't fix them here.
 2. **medics**: fix the ambulance that takes the oncoming lane and wedges at (1634,1222). Engine fix, in the emergency driving code. Reproduce with `K0=5 node node_modules/tsx/dist/cli.mjs scripts/medics.ts 6`; the traced copy is T:\Dev\dbg\medics.mts (`FINE=1`, `TRACE=1`).
 3. **Split `src/shared/world/lotgen.ts`** (431 lines) to about 300 lines or less. Keep the Rng call order, so Redrock stays 1748805505 and the Bayhaven layout is unchanged.
 4. Merge origin/staging and bump PROTOCOL_VERSION to 72 (staging is at 71, from Worker D's melee). Keep changelog `id: 0` on top.
