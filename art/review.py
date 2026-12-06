@@ -105,6 +105,11 @@ def render(models, views, clay, name, w=520, h=330, dist=1.3, grid=0):
     specs = os.path.join(ART, "specs") if UNIVERSE == "bayhaven" else os.path.join(ART, "specs", UNIVERSE)
     with open(os.path.join(specs, "game.json")) as f:
         paints = {k: v.get("paint") for k, v in json.load(f)["vehicles"].items()}
+    # A model drawn before its pack entry (build.py: its look's own `size`) shows that size's paint.
+    with open(os.path.join(specs, "vehicles.json")) as f:
+        for k, v in json.load(f)["vehicles"].items():
+            if k not in paints and "size" in v:
+                paints[k] = v["size"].get("paint")
     paint = bpy.data.materials.get("paint")
     base = tuple(paint.diffuse_color) if paint else None
     for mid in models:
