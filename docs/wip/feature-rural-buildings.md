@@ -102,9 +102,13 @@ Left for later: the speedway's buildings, and the prison's admin building (its l
 These stay models: fences and gates (the prison gate leaf too), the pen panels, corn, the scarecrow, junk piles and
 crushed cars, trailer homes, pens and chutes, the pen shed, troughs, signs, and the yard props.
 
-## Checks
+## Checks (after the staging merge, 2026-12-06)
 - `npx tsc --noEmit -p .` is clean.
-- `npm run smoke 30`: avg 3.6 ms/tick, NaN 0.
-- Server perf guard: all within limits (save size 4294 KiB, limit 4300).
-- Client draw guard: all within limits (top 386 calls, chase 1058, first 983; 13.2 K objects,
+- `npm run smoke 30`: avg 4.5 ms/tick, NaN 0. `scripts/kids.ts` and `scripts/choir.ts` pass (the Home changed shape).
+- Server perf guard: all within limits (save size 4281 KiB, limit 4300; staging is at 4209).
+  - The census counts a lot as one workplace: a generated building on a lot that already has jobs
+    (a farm's outbuildings, the prison's halls) adds none. Without that, the farms and halls
+    added about 230 jobs, newcomers moved in to fill them, and the save went to 4340 KiB.
+- Client draw guard: all within limits (top 397 calls, chase 1112, first 1044; 13.3 K objects,
   limit 14.6 K). On this machine it needs Chrome's throttling off (the stock run times out).
+- City 1337: 2715 buildings, 61 generated.

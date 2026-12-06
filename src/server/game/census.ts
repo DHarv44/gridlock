@@ -162,6 +162,9 @@ export function createCensus(city: City, seed: number): Census {
   // Homes standing empty, on the market from the start (RULES.homeVacancy; housing.ts lists them),
   // drawn from their own stream.
   const vacant = new Rng(seed ^ 0x56414341);
+  // A lot is one workplace: a generated building on a lot that already has one (a farm's outbuildings,
+  // a walled site's halls, render/rural/) adds no jobs of its own.
+  const staffed = new Set<number>();
   for (const building of city.buildings) {
     const lot = city.lots[building.lot];
     const property = lot.property === undefined ? undefined : PROPERTIES[lot.property];
@@ -171,7 +174,9 @@ export function createCensus(city: City, seed: number): Census {
     const homes = residential ? (building.kind === 'house' ? 1 : flatsOf(building)) : 0;
     const service = lot.service === undefined ? undefined : SERVICES[lot.service];
     const premises = lot.premises === undefined ? undefined : ZONES[lot.zone].premises?.[lot.premises];
-    const jobs = residential ? 0 : service?.jobs ?? premises?.jobs ?? Math.max(2, Math.min(20, Math.ceil(building.h / 2)));
+    const extra = building.gen !== undefined && staffed.has(lot.id);
+    const jobs = residential || extra ? 0 : service?.jobs ?? premises?.jobs ?? Math.max(2, Math.min(20, Math.ceil(building.h / 2)));
+    if (jobs > 0) staffed.add(lot.id);
     addresses.push({ lot: lot.id, homes, jobs });
     for (let j = 0; j < jobs; j++) jobSlots.push(lot.id);
     for (let unit = 1; unit <= homes; unit++) {
