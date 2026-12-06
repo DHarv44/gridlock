@@ -102,7 +102,8 @@ export const FIXED_KEYS: { group: string; input: string; use: string }[] = [
   { group: 'Weapons', input: 'Mouse', use: 'Point or look around: in the top view it points (in a vehicle always, on foot with Aim held); in first person and the chase view it looks around' },
   { group: 'General', input: 'Mouse wheel', use: 'Zoom the camera: the chase view in and out, the top view up and down (phone open: scroll it; map open: zoom the map)' },
   { group: 'General', input: 'Arrow keys, Enter, Backspace', use: 'Phone open, on foot: move through it, choose, go back' },
-  { group: 'General', input: 'Left click', use: 'Inspect or fire: in the top view it inspects what you click, or fires with Aim held; in first person and the chase view it fires' },  { group: 'General', input: 'Esc', use: 'Menu; closes whatever\'s open' },
+  { group: 'General', input: 'Left click', use: 'Inspect or fire: in the top view it inspects what you click, or fires with Aim held; in first person and the chase view it fires' },
+  { group: 'General', input: 'Esc', use: 'Menu; closes whatever\'s open' },
 ];
 
 export class Bindings {
