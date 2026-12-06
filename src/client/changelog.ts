@@ -11,6 +11,17 @@ export const CHANGELOG: ChangeEntry[] = [
     'A truck and trailer is driven up to you like any car. A trailer you\'d left standing is dropped off nearby for you to hitch on.',
     'A trailer left standing no longer vanishes from where you parked it.',
   ] },
+  { id: 423, date: '2026-12-06', title: 'Swings with weight', items: [
+    'Bats, blades and fists now wind up, swing through and recover. Heavier weapons take longer at each step, and you move slower while you swing.',
+    'A blow lands only as the weapon comes through, on whoever its arc actually reaches. It never hits someone behind you or through a wall. Bats, pipes, crowbars and clubs carry on into a second person standing beside the first.',
+    'Tap to swing light. Keep holding as you swing and it winds up into a heavy blow: slower, but it hits harder and knocks people down.',
+    'A light hit with something heavy staggers people back; with fists or a blade they flinch. Hit someone while they wind up and their swing never comes.',
+    'Everyone sees a blow land: both people freeze for a beat and the one hit reels away.',
+    'New weapons: the lead pipe, the crowbar and the club, sold where guns are sold.',
+  ] },
+  { id: 422, date: '2026-12-06', title: 'New song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "Who Took The Glove" by Jaxon Moon.',
+  ] },
   { id: 421, date: '2026-12-06', title: 'Hang out of the window', items: [
     'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
     'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
