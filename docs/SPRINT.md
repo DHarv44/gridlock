@@ -29,7 +29,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 |---|---|
 | Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
 | Worker B | fixes/burnout-no-explode (monthly-weather READY aa03bdae) |
-| Worker C | feature/lean-out (passengers lean out, driver's arm out, one-handed while driving, reticle follows the camera; PROTOCOL 66). roadmap-details READY d8052437 |
+| Worker C | feature/lean-out (passengers lean out, driver's arm out, one-handed while driving, reticle follows the camera; PROTOCOL 66) + MUST-FIX from #406: car interiors gone, first-person camera inside your own head (same files: seated.ts, cabinGlass.ts, worldView.ts). roadmap-details READY d8052437 |
 | Worker D | fixes/trees-all-seasons (check-out-early READY 552abbeb) |
 | Worker E | feature/garage-base, then fixes/hedge-sounds (hedges READY 59f48f1f) |
 | Artist | feature/snow-plow-art (plow, sweeper, utilities depot) |
