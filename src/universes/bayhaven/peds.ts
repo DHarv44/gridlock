@@ -27,6 +27,13 @@ export const FACTIONS: FactionSpec[] = [
 ];
 
 const base = { hp: 100, armor: 0, walkSpeed: 1.5, runSpeed: 5.2, courage: 0.1, accuracy: 0.1, loadout: [], cash: [5, 60] as [number, number] };
+// Kids: unarmed, no fight in them, pocket money.
+const KID = { ...base, behaviour: 'civilian' as const, faction: 'civ', child: true, hp: 60, walkSpeed: 1.2, runSpeed: 4.2, courage: 0, cash: [0, 5] as [number, number] };
+// Half a grown-up's height, a child's big head; any hair color but gray.
+const KID_LOOK = { skin: SKIN, size: 0.52, head: 1.5, build: 0.92, hair: ['#1a1410', '#2b1d14', '#4a3020', '#6b4a2a', '#a07a4a', '#c9a76a', '#5a1e14'] };
+// Bright children's colors (kept off the gangs' lime, red and yellow) and caps to match.
+const KID_TOP = ['#4fa3e0', '#f08a3c', '#f28fb0', '#2fb5a8', '#8a5ad0', '#ff7a6b', '#f2f2ee', '#3a5a9a', '#8fd6b0'];
+const KID_CAP = ['#4fa3e0', '#f08a3c', '#2fb5a8', '#3a5a9a', '#f2f2ee'];
 
 export const PEDS: PedArchetype[] = [
   { ...base, id: 'player', name: 'Player', behaviour: 'player', faction: 'player', runSpeed: 6.5, courage: 1, accuracy: 1, cash: [0, 0],
@@ -246,4 +253,17 @@ export const PEDS: PedArchetype[] = [
   // The depot's robot technicians (professions.ts `bot_tech`): Swiftbox navy coveralls, a gray cap.
   { ...base, id: 'swiftbox_tech', name: 'Robot technician', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.3, hp: 105,
     look: { skin: SKIN, top: ['#1f2f4f'], bottom: ['#1f2f4f'], hat: ['#4a4f55', '#3a3a3a'], hatChance: 0.6 } },
+  // Kids (docs/SPRINT.md item 24): about half as tall as a grown-up, with a child's big head, short
+  // legs that step quickly, and a children's haircut. They can never be hurt or targeted (`child`).
+  // Play clothes, summer shorts, a school uniform with a bag, and the Children's Home's hand-me-downs.
+  { ...KID, id: 'child', name: 'Kid',
+    look: { ...KID_LOOK, top: KID_TOP, bottom: ['#3d5a80', '#2c3e57', '#a89a78', '#6a6e75'], hat: KID_CAP, hatChance: 0.2,
+      pack: ['schoolbag', 'daypack'], packChance: 0.2 } },
+  { ...KID, id: 'child_summer', name: 'Kid',
+    look: { ...KID_LOOK, outfit: 'summer', top: KID_TOP, bottom: ['#3d5a80', '#a89a78', '#5c7fa3', '#e8e2d0'], hat: KID_CAP, hatChance: 0.3 } },
+  { ...KID, id: 'child_school', name: 'Schoolkid',
+    look: { ...KID_LOOK, top: ['#f2f2ee', '#c8dcf0', '#f2f2ee'], bottom: ['#22304a', '#4a4f58'], pack: ['schoolbag'], packChance: 0.85 } },
+  { ...KID, id: 'child_home', name: "Kid from the Children's Home",
+    look: { ...KID_LOOK, top: ['#8a9aa8', '#a08a70', '#7a8a6a', '#9a7a8a', '#b8b0a0'], bottom: ['#4a5a6e', '#6b5a45', '#5a5a5a'],
+      hat: ['#5a4f5e', '#4a5a6e', '#7a5a3c'], hatChance: 0.3, build: 0.88 } },
 ];

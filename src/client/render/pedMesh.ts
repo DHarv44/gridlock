@@ -93,6 +93,13 @@ export interface PedView {
   weaponParts?: string;
   phase: number;
   deadT: number;
+  /** How quickly the legs step for a speed against a grown-up's (a child's short legs, quicker). */
+  stride?: number;
+  /** A child (PedArchetype.child): never drawn down, dead or flinching from a blow. */
+  child?: boolean;
+  /** What's worn on the back or chest against the body (pedGear.ts): bigger on a small figure, as a
+   *  child's schoolbag is. */
+  bag?: number;
   lookKey?: string;         // what the look was built from (players rebuild when it changes)
   /** The held weapon's muzzle in the gun's own space (setPedWeapon), where shots leave it. */
   muzzle?: THREE.Vector3 | null;
@@ -202,9 +209,10 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   pack.position.set(-0.28 * S, 0.86 * S, 0);
   pack.scale.setScalar(S);
   body.add(pack);
-  // Built (and, for a player, as tall) as the archetype and the chosen body make them.
-  const build = (PEDS[arch].look.build ?? 1) * dress.body.build;
-  body.scale.set(build, dress.height, build);
+  // Built (and, for a player, as tall) as the archetype and the chosen body make them; a child small.
+  const look = PEDS[arch].look, size = look.size ?? 1;
+  const build = (look.build ?? 1) * dress.body.build * size;
+  body.scale.set(build, dress.height * size, build);
   const parts = [bodyGeo, legGeo, shinGeo, armGeo, foreGeo, foreLGeo];
   // The far shadow: every part merged where it hangs standing (shared by everyone dressed the same).
   let shadow: PedView['shadow'];
@@ -239,6 +247,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     body.add(head);
   }
   return { root, body, torso, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
+    stride: 1 / size, child: !!PEDS[arch].child, bag: Math.sqrt(1 / size),
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 
@@ -369,6 +378,8 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   // A hit pause: the blow and the one it landed on hang a beat before going on.
   if (v.holdT) { v.holdT = Math.max(0, v.holdT - dt); dt = 0; }
   relax(v.armL, v.foreL); relax(v.armR, v.foreR);
+  // Kids are never hurt: never down, dead or flinching.
+  if (v.child) { dead = down = false; v.flinchT = v.stompT = 0; }
   holdBox(v, pose === 'carry' && !dead && !down, S);
   if (dead || down) {
     v.deadT = Math.min(1, v.deadT + dt * 5);
@@ -385,7 +396,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   b.rotation.set(0, 0, 0); // (holding a weapon or throwing a blow turns it)
   b.position.set(0, busy ? -0.55 : 0, 0); // (a pole dance moves it round the pole)
   v.legL.rotation.x = v.legR.rotation.x = v.legL.rotation.y = v.legR.rotation.y = 0; // (a blow's stance turns them)
-  v.phase += dt * Math.min(speed, 8) * 2.1;
+  v.phase += dt * Math.min(speed, 8) * 2.1 * (v.stride ?? 1);
   const swing = Math.min(1, speed / 2) * 0.7;
   const s = Math.sin(v.phase) * swing;
   v.legL.rotation.z = s; v.legR.rotation.z = -s;
