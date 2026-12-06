@@ -920,18 +920,16 @@ item reports before-and-after numbers measured the same way. The tester checks n
       turn rate and scrub retuned); the wheel-lift rig needs retuning to the new handbrake.
       Now its own backlog item, "Heavy tow maneuvering since the handbrake change" (end of this
       section); the check's test-setup fixes are on fixes/towing-checks.
-    - scripts/npc-tow.ts (CI: `strictEqual` expects 'parking:1552', a hard-coded place) and
-      :1195: in the blocked-exit case the flatbed sits "waiting for signal"
-      about 90 s near the wedged junction while hauling, and misses the 180 s delivery.
-    - scripts/tow-yards.ts:232: a returning flatbed waits forever behind an occupied bus stopped
-      in the middle of a junction. It needs to back off and reroute.
+    - scripts/tow-yards.ts:232: a returning wrecker waits forever behind an occupied bus held in the
+      middle of a junction. Now its own backlog item, "Tow trucks stuck at a held junction" (end of
+      this section). (npc-tow is fixed and back in every run since fixes/towing-checks.)
     - scripts/service-shifts.ts:138: an outgoing recovery operator doesn't reach their next
       place in ten minutes. This is new on staging (it passed in changelog 276).
     - scripts/placing.ts (never in `npm test`): "a pot down (You can only put things down in a room of yours.)".
       Suspects: server/reset.ts settle clearing owners, owned places in Profile.places, the room.ts merge.
-    - The tow scripts still hard-code places in some scenarios (heavy-tow's recorded curb and
-      junction scenes, npc-tow, tow-yards). The next layout change will break them again unless
-      they find their places by shape.
+    - The tow scripts still hard-code places in some scenarios (heavy-tow's junction scenes,
+      tow-yards). The next layout change will break them again unless they find their places by
+      shape (heavy-tow's curb scenes now slide with the recorded curb space).
   - (done #328) Front-menu once-over, not started: no truncated labels on any front screen (the view rows
     in shared/roomSettings.ts), the selected character posed beside every front menu, a visible
     "‹ Back" row on every submenu that also works with a gamepad, and a per-character games list.
@@ -957,7 +955,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
       on their own. None stand parked at the ranches, because the yard pad is where bought horses
       are delivered (shared/world/ranch.ts).
     - Only your own registered horse can be loaded, so a stolen horse can't be trailered to the glue works.
-    - A trailer only jack-knifes while reversing (server/game/systems/trailers.ts). A crash at speed
+    - A trailer only jackknifes while reversing (server/game/systems/trailers.ts). A crash at speed
       doesn't fold it. (Part of trailer physics, SPRINT queue 31.)
     - If a trailer is destroyed with horses in it, they reappear where they were loaded, unhurt.
     - In-game, only seen spawned by cheat: horse_rig AI traffic, the gooseneck's turning, and
@@ -1195,14 +1193,14 @@ item reports before-and-after numbers measured the same way. The tester checks n
     through the Blender pipeline, in traffic around the ranches and for sale. It has a gooseneck or
     hitch for towing.
   - **Horse trailers.** A towed trailer (two-horse bumper-pull and a big gooseneck). This brings
-    trailer towing into the engine: hitch to a truck, it follows and swings on turns, can jack-knife
+    trailer towing into the engine: hitch to a truck, it follows and swings on turns, can jackknife
     in a crash, and is unhitched where you leave it. Walk a horse in and out at the back ramp; the
     horses ride inside, and trailers can be stolen with the horses in them.
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
   Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
   Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (306); horse trailers that hitch, swing,
-  jack-knife backing up and carry your horses (311); the walk-in barn (317); riding bareback and
+  jackknife backing up and carry your horses (311); the walk-in barn (317); riding bareback and
   leading on foot (403); stored horses and trailers called to you from anywhere (424). Still to do (see the wind-down list above):
   - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
     Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
@@ -1889,6 +1887,14 @@ item reports before-and-after numbers measured the same way. The tester checks n
     across the street and stays jammed.
   - Fix: retune the wheel-lift path and the stuck recovery (server/game/ai/driving.ts,
     ai/wheelLift.ts), then remove heavy-tow's `skip`.
+- **Tow trucks stuck at a held junction** (the user, 2026-12-06; backlog, unassigned; several
+  hours). scripts/tow-yards.ts stays parked (`skip` in scripts/tests/manifest.mjs) until this is
+  fixed. A returning wrecker reaches a junction with an occupied bus standing in the middle of it.
+  Every exit fails `exitClear`, so `divertFlatbed` has nowhere to send it, and the wrecker waits
+  forever.
+  - Fix: let it turn around, and re-plan its route around a held junction (the route planner only
+    counts drivers in a head-on standoff today). New turn-around logic in
+    server/game/ai/driving.ts; then remove tow-yards' `skip`.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)

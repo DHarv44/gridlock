@@ -21,10 +21,30 @@ The vehicle interiors are yours, ahead of the building conversion below. Restori
 is only the floor. The goal is interiors that hold up in first person, where the player spends
 whole drives looking at them.
 
-**History.** #406 ("People in cars", 2026-12-05) put drivers and passengers in every vehicle, and
-the cabin interiors were lost along the way. In first person and through the windows you see no
-seats, dash or wheel. The fix was meant to ride with feature/lean-out, but it slipped through:
-lean-out never touched render/seated.ts or render/cabinGlass.ts.
+**What's there today.** Worker C checked staging in the browser on 2026-12-06:
+- **First person, from the driver's seat:**
+  - The sedan and pickup show a dash pod with live gauges, the wheel, A-pillars and mirrors.
+  - The streetbike shows bars, gauges and the tank.
+  - The box truck shows only a dash pod and one pillar: no wheel, hood or windshield frame.
+  - The bus shows nothing of its cabin.
+  - Boats and helicopters weren't checked.
+- **From outside, no cabin ever shows, in any view.** render/cabinView.ts `showCabin` (about line
+  59) shows the parts only when `inside` (you in it, first person). They're hidden at creation
+  (`addCabinPart`, line 34 on). The parts come from art/cabin.py, tagged interior, steer, dash
+  and mirror.
+- **What #406 changed (merge 74cbd810):**
+  - cabinGlass.ts streetGlass went from opacity 0.8 to 0.55. Cars with people in them now have
+    see-through tinted glass, where they used to have a dark mirror. You see the people (seated.ts)
+    but nothing behind them, so the cabin reads as empty.
+  - It deleted render/occupant.ts, the old driver bust.
+  - No interior geometry was removed. The near-opaque glass had been hiding the fact that cabins
+    were never drawn from outside.
+- **A starting hook from C:**
+  - Show the 'interior' and 'steer' parts when the car has people drawn in it near you, and keep
+    them hidden in empty cars.
+  - Keep 'dash' (the local player's live gauge texture) and 'mirror' (render targets) first
+    person only.
+  - It's about 15 lines in cabinView.ts, plus a `seen` flag from worldView.ts.
 
 **The overhaul covers every Bayhaven vehicle class:** cars, pickups and the dually, SUVs, vans,
 the bus, trucks and the semi cab, police and service vehicles, bikes, boats with cabins and
@@ -60,9 +80,25 @@ helicopters. Start by diffing render/ before and after #406, to see what dropped
    - garbage truck and plow: work controls
    - boats: a helm
    - helicopters: a cockpit panel and a collective
-5. **It reads in every view.** It holds up in first person, through the windows in the chase view,
+5. **Realistic window tint on every vehicle, by pane.** The user: "windshields cannot be
+   completely tinted", then: "vehicles with drivers in them don't have their glass tinted, but
+   without have fully tented. We should have realistic window tinting on all vehicles".
+   - Today the glass depends on whether anyone is inside. Empty vehicles get the dark,
+     fully-tinted mirror glass. Occupied ones get see-through glass (#406, cabinGlass.ts
+     streetGlass).
+   - Tint must never depend on occupancy. A parked car and the same car with a driver have the
+     same glass. The only difference is the people you see through it.
+   - Each vehicle model has its own fixed glass, pane by pane:
+   - **Windshield:** clear, with at most a light factory tint and a darker sun strip across the top.
+     From outside you clearly see the driver, the wheel and the dash. In first person the road
+     ahead is untinted.
+   - **Front side windows:** light tint.
+   - **Rear side and back windows:** may be darker privacy glass on SUVs, vans, limos and the
+     like, and light on everyday cars.
+   - Police, cabs, the bus and service vehicles follow the same rules.
+6. **It reads in every view.** It holds up in first person, through the windows in the chase view,
    and as a hint from above.
-6. **It stays cheap.**
+7. **It stays cheap.**
    - Full detail only in the vehicle you're in and the ones near you. Everything else gets a cheap
      cabin (LOD).
    - Instanced, with three or fewer materials per instanced part.

@@ -10,6 +10,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'Each kind of dash looks different: small radios in cheap cars, a wide screen in family cars, round vents and a starter button in sports cars, a floating tablet in the supercar, a chrome push-button radio in the muscle cars and lowriders.',
     'Cars with people in them no longer look empty from outside: you see their seats through the windows.',
   ] },
+  { id: 450, date: '2026-12-06', title: 'Jackknifed', items: [
+    'Folding a trailer up against its truck now says "Jackknifed." in American spelling.',
+  ] },
   { id: 449, date: '2026-12-06', title: 'Busier sidewalks', items: [
     'More people are out walking around you, especially when you play alone. Downtown and the shopping streets feel crowded again.',
     'Traffic, cops on patrol and staff at their counters no longer leave the sidewalks empty.',
