@@ -654,6 +654,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Top camera at Normal sees past the no-spawn ring at speed** (Worker A, 2026-12-05): above about 30 m/s on 16:9,
   and sooner on ultrawide, the top view's leading edge passes the 85 m spawn ring, so cars can appear on screen.
   High and Highest are capped (#363); Normal isn't, because that would change the GTA2 camera.
+- **Rain falls through things overhead** (the user's ask, 2026-12-05): rain comes straight through the
+  elevated railroad tracks and anything else above the player (overpasses, awnings, bus shelters,
+  roofs and canopies), so standing under cover still shows rain falling around you. Rain should stop
+  at whatever is above: dry under the L and other cover, with the drops landing on top of it (and
+  dripping off the edges, if cheap). Check which overhead pieces the rain needs to know about (a
+  height map of cover per area is likely cheaper than per-drop tests) and the cost at eye level.
 - **Sellow needs work** (the user's ask, 2026-12-05): (1) a listing doesn't say which floor an apartment is
   on (show the floor and unit, and the building); (2) every listing can be bought from the phone, without
   having to go to the property (today door-bought places, ranches and zoos still close in person); (3) the
