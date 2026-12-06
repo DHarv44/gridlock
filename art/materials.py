@@ -250,6 +250,9 @@ PALETTE = {
     "rk_siding":   ((0.55, 0.16, 0.13), 0.00, 0.85, "fixed"),
     "rk_roof":     ((0.20, 0.22, 0.24), 0.20, 0.70, "fixed"),
     "rk_mat":      ((0.07, 0.07, 0.08), 0.00, 0.95, "fixed"),
+    # Horse-drawn sleighs (sleigh.py): the bobsled's painted planks, the seats' velvet.
+    "sl_green":    ((0.10, 0.27, 0.17), 0.05, 0.50, "fixed"),
+    "sl_velvet":   ((0.40, 0.05, 0.07), 0.00, 0.90, "fixed"),
     # horse ranches (ranch_buildings.py, ranch_pieces.py)
     "rn_white":    ((0.92, 0.91, 0.87), 0.00, 0.70, "fixed"),
     "rn_rail":     ((0.50, 0.44, 0.36), 0.00, 0.95, "fixed"),
