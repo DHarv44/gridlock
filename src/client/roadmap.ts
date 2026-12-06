@@ -35,7 +35,10 @@ export const ROADMAP: RoadmapItem[] = [
   { id: 'tuning-garage', group: 'Getting around', title: 'A tuning garage', state: 'In progress',
     summary: 'Fit your car out: tires, engine, suspension, nitrous, armor and paint.',
     details: 'A garage where you change how your car looks and drives: tires for the weather (chains and studs too), a stronger engine, stiffer suspension or a lift kit, nitrous, armor, decals, and metallic or matte paint. What you fit stays on the car.',
-    progress: [{ change: 415, line: 'The body shops became tuning garages, starting with paint finishes from metallic to matte and chrome.' }] },
+    progress: [
+      { change: 415, line: 'The body shops became tuning garages, starting with paint finishes from metallic to matte and chrome.' },
+      { change: 420, line: 'Tires for the weather: all-season, performance, off-road, studded and snow chains.' },
+    ] },
   { id: 'cars-that-take-off', group: 'Getting around', title: 'Cars that take off', state: 'Planned',
     summary: 'Hit a ramp, a curb or a bridge hump fast and your car leaves the ground.',
     details: 'Cars, trucks and bikes can get airborne off ramps, loading docks, a curb taken at an angle or the hump of a bridge. In the air they hold their heading and spin, and a hard landing hurts the car as much as the drop deserves. Everyone sees you fly, with your shadow on the ground below, and the monster truck gets big launches of its own.',
