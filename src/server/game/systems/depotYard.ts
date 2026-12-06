@@ -1,8 +1,10 @@
-// A depot's own vans parked in its yard (ServiceSpec.rounds.parked; a public works yard's trucks,
-// roadCrew.parked: the season's, plows or sweepers): in its van lot's bays if it has one, else a row
-// nose-in to the front wall, either side of the door, the door and the loading pad in front of it
-// kept clear. Kept like a station's cars (systems/population.ts fixed spawns): put back while nobody's
-// near to see, and one driven off is replaced a while later.
+// A depot's own vans parked in its yard (ServiceSpec.rounds.parked): in its van lot's bays if it has
+// one, else a row nose-in to the front wall, either side of the door, the door and the loading pad in
+// front of it kept clear. A public works yard's trucks (ServiceSpec.roadCrew) each have a bay of the
+// barn, and stand on the apron before it while their crew's home, the season's kind (plows or
+// sweepers); out on the streets, theirs stands empty. Kept like a station's cars (systems/
+// population.ts fixed spawns): put back, or taken away, only while nobody's near to see, and one
+// driven off is replaced a while later.
 import { SERVICES, VEHICLES, vehicleIndex } from '../../../shared/packs';
 import { Dir } from '../../../shared/world/cityTypes';
 import { type FleetLayout, fleetLayout } from '../../../shared/world/fleetLot';
@@ -13,22 +15,30 @@ import { crewVehicle, seasonWork } from './roadCrew';
 /** Clear either side of the door (m), the gap between vans (m), off the wall (m). */
 const DOOR_CLEAR = 10, GAP = 1.3, OFF_WALL = 0.8;
 
-export function yardVans(w: World): { x: number; y: number; angle: number; type: number; leash: number }[] {
-  const out: { x: number; y: number; angle: number; type: number; leash: number }[] = [];
+/** A vehicle kept parked in a yard. `home`: only while this says so (a road crew's truck while its
+ *  crew's in); `typeOf`: the kind it is when it's put there (the season's); `clear`: nothing else
+ *  this near (m) when it's put there (default the population's). */
+export interface YardVan { x: number; y: number; angle: number; type: number; leash: number; home?: () => boolean; typeOf?: () => number; clear?: number }
+
+export function yardVans(w: World): YardVan[] {
+  const out: YardVan[] = [];
   for (const place of w.city.services) {
     const lot = w.city.lots[place.lot], crew = SERVICES[place.spec].roadCrew;
-    const rounds = SERVICES[place.spec].rounds ?? (crew && { vehicle: crewVehicle(crew, seasonWork(w)), parked: crew.parked });
-    if (!rounds?.parked) continue;
-    const type = vehicleIndex(rounds.vehicle), spec = VEHICLES[type];
-    // A works yard (world/worksGrounds.ts): out on the apron before every other bay door, nose out.
-    const yard = w.city.grounds?.find((g) => g.place === place.id)?.depot;
-    if (yard) {
-      for (let n = 0; n < rounds.parked && 2 * n < yard.bays.length; n++) {
-        const bay = yard.bays[2 * n], out1 = PARK_IN + spec.length / 2 + 0.6;
-        out.push({ x: bay.x + Math.cos(bay.angle) * out1, y: bay.y + Math.sin(bay.angle) * out1, angle: bay.angle, type, leash: 15 });
+    // A works yard (world/worksGrounds.ts): each truck on the apron before its own bay, nose out.
+    const yard = crew && w.city.grounds?.find((g) => g.place === place.id)?.depot;
+    if (crew && yard) {
+      const typeOf = () => vehicleIndex(crewVehicle(crew, seasonWork(w)));
+      const length = Math.max(VEHICLES[vehicleIndex(crew.plow)].length, crew.sweeper ? VEHICLES[vehicleIndex(crew.sweeper)].length : 0);
+      for (let n = 0; n < crew.count && n < yard.bays.length; n++) {
+        const bay = yard.bays[n], out1 = PARK_IN + length / 2 + 0.6;
+        const home = () => !w.services?.units.filter((u) => u.kind === 'roads' && u.lot === place.lot)[n]?.squad;
+        out.push({ x: bay.x + Math.cos(bay.angle) * out1, y: bay.y + Math.sin(bay.angle) * out1, angle: bay.angle, type: typeOf(), leash: 15, home, typeOf, clear: 2 });
       }
       continue;
     }
+    const rounds = SERVICES[place.spec].rounds;
+    if (!rounds?.parked) continue;
+    const type = vehicleIndex(rounds.vehicle), spec = VEHICLES[type];
     const b = lot?.building?.rect;
     if (!b || lot.front < 0) continue;
     // A depot with a van lot (world/fleetLot.ts) keeps them there, backed into its bays: every

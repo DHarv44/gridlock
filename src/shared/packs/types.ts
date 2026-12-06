@@ -871,10 +871,12 @@ export interface FriendSpec {
  *  truck to a street, no faster than `speed` m/s with their beacons on. A street with `worth` inches
  *  or more gets a pass, which leaves a thin packed layer that fills again while it snows; they're
  *  back in the yard once every street's under that. The rest of the year its `sweeper`s, if it has
- *  them, go round `sweeps` main roads at a time by day. `parked`: more standing in the yard. */
+ *  them, go around `sweeps` main roads at a time by day. Each truck stands in its own bay of the yard
+ *  while its crew's home. `pace`: how many times the road a truck gets through while nobody's near
+ *  enough to see it (the game's clock runs far faster than its traffic drives; default 1). */
 export interface RoadCrewSpec {
   plow: string; sweeper?: string; count: number; crew: string[];
-  speed: number; deploy: number; worth: number; sweeps?: number; parked?: number;
+  speed: number; deploy: number; worth: number; sweeps?: number; pace?: number;
 }
 
 export interface ServiceSpec {

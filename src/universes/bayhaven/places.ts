@@ -31,10 +31,11 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'casino', outing: 'leisure', counterHours: 'continuous', name: 'Golden Anchor Casino', verb: 'casino', zones: ['downtown', 'midtown', 'commercial'], count: 1, sign: '#c9a227', signText: 'CASINO', atm: true, interior: 'casino' },
   // Public works: the city's yard in the industrial district. Its trucks plow the streets once the
   // snow's two inches deep on the main roads (main roads first, never the alleys), and sweep the
-  // main roads by day the rest of the year (systems/roadCrew.ts). Tune the fleet here. Placed late
-  // (its yard clears a lot of its building), so it moves nothing else in town.
+  // main roads by day the rest of the year (systems/roadCrew.ts). Tune the fleet here. Placed late,
+  // on a whole block of its own (world/worksGrounds.ts). `pace` 9: out of sight, a truck gets through
+  // what it would in the game's time, so eight keep up with a steady snow and fall behind in a blizzard.
   { id: 'public_works', name: 'Bayhaven Public Works', verb: 'yard', mapLabel: 'Public works yard', zones: ['industrial'], count: 1, late: true, sign: '#e8731a', signText: 'PUBLIC WORKS',
-    jobs: 20, roadCrew: { plow: 'plow', sweeper: 'sweeper', count: 8, crew: ['road_crew'], speed: 8, deploy: 2, worth: 1, sweeps: 6, parked: 4 } },
+    jobs: 20, roadCrew: { plow: 'plow', sweeper: 'sweeper', count: 8, crew: ['road_crew'], speed: 8, deploy: 2, worth: 1, sweeps: 6, pace: 9 } },
   // Swiftbox: the city's everything-store. One fulfillment center out by an arterial in the
   // industrial district, two or three blocks long; its vans go round the houses delivering.
   { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', mapLabel: 'Fulfillment depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',

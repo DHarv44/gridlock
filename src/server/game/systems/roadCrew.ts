@@ -115,7 +115,7 @@ export function crewWedged(w: World, u: Unit, v: Vehicle): boolean {
 
 /** Back in the yard: when it may go out again. */
 export function crewRest(w: World, u: Unit, spec: RoadCrewSpec): number {
-  delete u.street; delete u.run; u.swept = 0; lastMoved.delete(u);
+  delete u.street; delete u.run; u.swept = 0; lastMoved.delete(u); ahead.delete(u);
   return w.time + REST[u.model === spec.sweeper && spec.sweeper !== spec.plow ? 'sweep' : 'plow'];
 }
 
@@ -163,6 +163,38 @@ function pick(w: World, at: { x: number; y: number }, taken: Set<number>, work: 
   return undefined;
 }
 
+/** Nobody this near (m) sees a truck: what it gets through then runs at its `pace`. */
+const SEEN = 140;
+/** Road a truck's banked out of sight (m) and where it was a tick ago; `next`: the street it's
+ *  banking for. */
+const ahead = new WeakMap<Unit, { x: number; y: number; m: number; next?: number }>();
+
+/** Out of sight a truck gets through `pace` times the road it drives (the game's clock runs far
+ *  faster than its traffic): what it drives beyond its own street goes on the nearest streets that
+ *  want the work, main roads first, as if it had driven them. A truck going nowhere banks nothing. */
+function unseenWork(w: World, u: Unit, v: Vehicle, units: Unit[], work: CrewWork, spec: RoadCrewSpec): void {
+  const b = v.body, pace = spec.pace ?? 1;
+  let a = ahead.get(u);
+  if (!a) { ahead.set(u, a = { x: b.x, y: b.y, m: 0 }); return; }
+  const moved = Math.hypot(b.x - a.x, b.y - a.y);
+  a.x = b.x; a.y = b.y;
+  if (pace <= 1 || w.nearestPlayerDist2(b.x, b.y) < SEEN * SEEN) { a.m = 0; delete a.next; return; }
+  a.m += moved * (pace - 1);
+  for (;;) {
+    let g = a.next !== undefined ? w.city.segs[a.next] : undefined;
+    if (!g || g.id === u.street || units.some((o) => o.street === g!.id) || !wants(w, g, work, spec)) {
+      const taken = new Set(units.filter((o) => o.street !== undefined).map((o) => o.street!));
+      g = pick(w, b, taken, work, spec);
+      a.next = g?.id;
+    }
+    if (!g || a.m < lengthOf(g)) return;
+    a.m -= lengthOf(g);
+    delete a.next;
+    if (work === 'plow') plowStreet(w, g.id);
+    else { swept(w).set(g.id, w.time); u.swept = (u.swept ?? 0) + 1; }
+  }
+}
+
 /** Where to aim to drive down street `g`: near its far end from `at` (or the near end: `back`), in
  *  the lane that runs that way. */
 function along(w: World, g: Segment, at: { x: number; y: number }, back: boolean): { x: number; y: number } {
@@ -194,6 +226,7 @@ export function crewStep(w: World, u: Unit, v: Vehicle, driver: Ped | undefined,
       }
     }
   }
+  unseenWork(w, u, v, units, work, spec);
   if (work === 'sweep' && (u.swept ?? 0) >= (spec.sweeps ?? 6)) return false;
   let g = u.street !== undefined ? w.city.segs[u.street] : undefined;
   // Its street's done (by it, or another truck on the way past): the next; with nothing else

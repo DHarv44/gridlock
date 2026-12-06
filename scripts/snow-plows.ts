@@ -16,7 +16,7 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-plows-'));
 process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
-const { RULES, SERVICES } = await import('../src/shared/packs');
+const { RULES, SERVICES, VEHICLES } = await import('../src/shared/packs');
 const { calendarSpec, shiftToMonth } = await import('../src/shared/calendar');
 const { ROAD_CAP, SNOW_STEP_IN } = await import('../src/shared/sim/snow');
 const { WEATHER_KINDS } = await import('../src/shared/world/weather');
@@ -65,10 +65,11 @@ const hours = (w: World, until: number) => (until - w.time) * RULES.gameMinutesP
     const vans = yardVans(w).filter((v) => inside(v, g!.rect));
     const clear = vans.every((v) => solids.every((o) => Math.max(o.rect.x0 - v.x, v.x - o.rect.x1, o.rect.y0 - v.y, v.y - o.rect.y1) > 1.2));
     console.log(`     yard ${Math.round(g!.rect.x1 - g!.rect.x0)} x ${Math.round(g!.rect.y1 - g!.rect.y0)} m at ${Math.round(place.x)}, ${Math.round(place.y)}; ${vans.length} trucks on the apron`);
-    check(vans.length === SERVICES[place.spec].roadCrew!.parked && clear, 'its idle trucks stand on the apron, clear of the barn and the fences');
-    check(seasonWork(w) === 'plow', 'in January the yard runs plows');
+    const crew = SERVICES[place.spec].roadCrew!;
+    check(vans.length === crew.count && clear && vans.every((v) => v.home?.()), 'each truck has its bay, its spot on the apron clear of the barn and the fences, and stands there while its crew\'s home');
+    check(seasonWork(w) === 'plow' && vans.every((v) => VEHICLES[v.typeOf!()].id === crew.plow), 'in January the yard runs plows, and they\'re what stands in it');
     w.calendarShift += shiftToMonth(w.calendarDay, 7, calendarSpec());
-    check(seasonWork(w) === 'sweep', 'in July, sweepers');
+    check(seasonWork(w) === 'sweep' && vans.every((v) => VEHICLES[v.typeOf!()].id === crew.sweeper), 'in July, sweepers');
   }
 }
 
