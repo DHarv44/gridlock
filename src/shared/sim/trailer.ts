@@ -27,7 +27,7 @@ export const trailerAxle = (spec: VehicleSpec): number => {
   return t ? t.axle ?? t.length * 0.8 : 1;
 };
 
-/** How far the trailer swings off the tractor's line before it's jack-knifed against it (rad). */
+/** How far the trailer swings off the tractor's line before it's jackknifed against it (rad). */
 export const trailerFold = (spec: VehicleSpec): number => spec.trailer?.fold ?? 1.45;
 
 /** Center of the trailer box for a given trailer heading. */

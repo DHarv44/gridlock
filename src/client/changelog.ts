@@ -11,6 +11,17 @@ export const CHANGELOG: ChangeEntry[] = [
     'The handbrake is dialed back: a handbrake turn swings the car around less violently, and it slides further on a wet road and further still in snow.',
     'Busy roads handle the weather better than quiet ones. Main roads and streets with plenty of traffic hold less snow and stay grippier in rain and snow. Residential streets and back alleys get the worst of it.',
   ] },
+  { id: 450, date: '2026-12-06', title: 'Jackknifed', items: [
+    'Folding a trailer up against its truck now says "Jackknifed." in American spelling.',
+  ] },
+  { id: 449, date: '2026-12-06', title: 'Busier sidewalks', items: [
+    'More people are out walking around you, especially when you play alone. Downtown and the shopping streets feel crowded again.',
+    'Traffic, cops on patrol and staff at their counters no longer leave the sidewalks empty.',
+  ] },
+  { id: 448, date: '2026-12-06', title: 'Fair shuffle on Snotify', items: [
+    'Shuffling all your music now plays a song that\'s on two stations as often as any other, not twice as often.',
+    'All songs now counts each song once.',
+  ] },
   { id: 447, date: '2026-12-06', title: 'North up from above', items: [
     'In the top-down view the radar now keeps north at the top, like the view itself. In the chase and first-person views it still turns with you, unless you\'ve turned that off in Settings.',
   ] },

@@ -13,7 +13,110 @@ brief. Written by the coordinator on 2026-12-06. The user, the product owner, ch
    If the user has set up the workbench MCP on your computer, `blender_run` does the same live.
 4. Run the game with `npm run dev` and look at your models in it, muted.
 
-## NEW, do this next: generate the buildings, like the city's (the user, 2026-12-06 late)
+## NEW, FIRST: overhaul the vehicle interiors (the user, 2026-12-06 late)
+
+The user: "have the artist on the other machine do the interior work", and then, on seeing a
+plain restore: "It needs to be more than this. it needs to overhaul the vehicles interiors".
+The vehicle interiors are yours, ahead of the building conversion below. Restoring what #406 lost
+is only the floor. The goal is interiors that hold up in first person, where the player spends
+whole drives looking at them.
+
+**What's there today.** Worker C checked staging in the browser on 2026-12-06:
+- **First person, from the driver's seat:**
+  - The sedan and pickup show a dash pod with live gauges, the wheel, A-pillars and mirrors.
+  - The streetbike shows bars, gauges and the tank.
+  - The box truck shows only a dash pod and one pillar: no wheel, hood or windshield frame.
+  - The bus shows nothing of its cabin.
+  - Boats and helicopters weren't checked.
+- **From outside, no cabin ever shows, in any view.** render/cabinView.ts `showCabin` (about line
+  59) shows the parts only when `inside` (you in it, first person). They're hidden at creation
+  (`addCabinPart`, line 34 on). The parts come from art/cabin.py, tagged interior, steer, dash
+  and mirror.
+- **What #406 changed (merge 74cbd810):**
+  - cabinGlass.ts streetGlass went from opacity 0.8 to 0.55. Cars with people in them now have
+    see-through tinted glass, where they used to have a dark mirror. You see the people (seated.ts)
+    but nothing behind them, so the cabin reads as empty.
+  - It deleted render/occupant.ts, the old driver bust.
+  - No interior geometry was removed. The near-opaque glass had been hiding the fact that cabins
+    were never drawn from outside.
+- **A starting hook from C:**
+  - Show the 'interior' and 'steer' parts when the car has people drawn in it near you, and keep
+    them hidden in empty cars.
+  - Keep 'dash' (the local player's live gauge texture) and 'mirror' (render targets) first
+    person only.
+  - It's about 15 lines in cabinView.ts, plus a `seen` flag from worldView.ts.
+
+**The overhaul covers every Bayhaven vehicle class:** cars, pickups and the dually, SUVs, vans,
+the bus, trucks and the semi cab, police and service vehicles, bikes, boats with cabins and
+helicopters. Start by diffing render/ before and after #406, to see what dropped out.
+
+1. **A real cabin per class, built from parts, not one generic box:**
+   - Seats for every seat position, shaped for the class: bucket seats, a bench in pickups,
+     headrests, belts, and rear rows.
+   - Door cards with handles and armrests, pillars, a headliner, the floor and pedals.
+   - A center console with a shifter. The handbrake lever pulls up when the handbrake is on.
+   - A rear-view mirror, sun visors, and the glass seen from inside.
+   - The cargo area where there is one: a van's load bay, a pickup's bed seen through the back
+     window, the bus aisle and poles.
+2. **A dash per dash kind** (VehicleSpec.dash in universes/bayhaven/dashes.ts: economy, standard,
+   sport, hyper, luxury, classic, utility and the working kinds). Each one looks different: gauge
+   clusters, vents, a head unit, a glovebox. Your phone rides on it (hud/phone.ts).
+3. **Live parts that follow the game** (the code in render/, by PR):
+   - The steering wheel turns with the steering. On bikes, the handlebars do.
+   - The speedometer and tach needles move.
+   - The turn signals and high-beam lights show.
+   - The radio display shows the station that's playing, and is dark when the radio is off.
+   - The dash and gauges glow at night.
+   - The wipers run in rain and snow.
+4. **Signature interiors** for the vehicles players notice:
+   - police: the cage partition, a laptop and the radio
+   - cab: a meter and partition
+   - ambulance: a stretcher and cabinets
+   - limo: facing seats and a bar
+   - ice cream truck: freezers and a serving window
+   - Swiftbox van: package shelves
+   - semi: a sleeper cab
+   - bus: rows and the driver's area
+   - garbage truck and plow: work controls
+   - boats: a helm
+   - helicopters: a cockpit panel and a collective
+5. **Glass by pane, like real cars.** The user: "windshields cannot be completely tinted".
+   Today cabinGlass.ts gives every pane the same tint (streetGlass, opacity 0.55). Change it to
+   per-pane glass:
+   - **Windshield:** clear, with at most a light factory tint and a darker sun strip across the top.
+     From outside you clearly see the driver, the wheel and the dash. In first person the road
+     ahead is untinted.
+   - **Front side windows:** light tint.
+   - **Rear side and back windows:** may be darker privacy glass on SUVs, vans, limos and the
+     like, and light on everyday cars.
+   - Police, cabs, the bus and service vehicles follow the same rules.
+6. **It reads in every view.** It holds up in first person, through the windows in the chase view,
+   and as a hint from above.
+7. **It stays cheap.**
+   - Full detail only in the vehicle you're in and the ones near you. Everything else gets a cheap
+     cabin (LOD).
+   - Instanced, with three or fewer materials per instanced part.
+   - The perf guard and the draw-call budget pass.
+   - Follow docs/ART.md: built by script, no textures, flat colors and geometry, and lettering in
+     American English with no real brands.
+
+**Not yours:** Worker C on this computer is fixing the first-person vehicle camera (it will match
+first person on foot), showing passengers fully, and hiding only your own head, for you. C is on
+`fixes/fp-driver-camera`, touching the camera and the local player's hiding only. You own the
+interior geometry. Merge origin/staging often, since you share seated.ts.
+
+**Handing over.** It's code, so open pull requests into staging, one per slice:
+1. The cabin parts and dashes for everyday cars.
+2. The live parts.
+3. Trucks, vans and the bus.
+4. The signature vehicles.
+5. Bikes, boats and helicopters.
+
+Check out `feature/vehicle-interiors` with the create-only push. Each PR needs before and after
+shots in first person and from outside, with passengers aboard, by day and by night. Bayhaven only.
+Push WIP often with a docs/wip handoff. When it's all in, go on to the building conversion below.
+
+## NEW, next: generate the buildings, like the city's (the user, 2026-12-06 late)
 
 The user decided that buildings should be made the way the city's buildings are, not as models.
 You're the one doing the conversion. Their words: "have that same artist make that conversion.

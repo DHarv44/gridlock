@@ -35,7 +35,7 @@ const DRIVE_SHARE = 0.55, SHOVED = 0.35;
  *  its line at once, at speed a slide is taken out a little at a time (and it can sway). */
 const STIFF = 60;
 /** On a road this slick, standing on the brakes locks the tractor's wheels too (no ABS): with no
- *  hold sideways, the trailer's shove at the hitch swings it round (a jackknife). */
+ *  hold sideways, the trailer's shove at the hitch swings it around (a jackknife). */
 const LOCK_GRIP = 0.62, LOCK_PEDAL = 0.8, LOCKED = 0.5;
 
 /** What the trailer's tires can hold on surface code `surface` (a share of g). */
@@ -89,7 +89,7 @@ export function settleTrailer(b: RigBody, spec: VehicleSpec, m: TrailerMotion, a
   }
   const side = !locked ? Math.sqrt(Math.max(0, most * most - want * want)) : 0;
   // The tractor's drive wheels locked on a slick road (no ABS): they hold nothing sideways, and the
-  // trailer rolling on into it swings it round.
+  // trailer rolling on into it swings it around.
   if (slides && braking >= LOCK_PEDAL && mu < LOCK_GRIP && b.vx * c + b.vy * s > 3) b.skid = Math.max(b.skid ?? 0, LOCKED);
   // Its tires give with speed: the faster it goes, the more of a slide is left to the next tick.
   const give = 1 - Math.min(1, STIFF * dt / (Math.max(0.5, Math.abs(along)) * Math.max(0.05, t.sway ?? 1)));
