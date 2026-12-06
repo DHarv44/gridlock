@@ -38,6 +38,7 @@ import { updateCargoDoors } from './game/systems/cargoDoors';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
+import { startInMonth } from './game/systems/startingMonth';
 import { tickRoadSnow } from './game/systems/roadSnow';
 import { coverOp, devWreck, loadCover, tickInsurance } from './game/systems/insurance';
 import { devDown } from './game/ai/gurney';
@@ -155,7 +156,8 @@ export class Room {
   tickMs = 0;
   emptySince = Date.now();
 
-  constructor(readonly code: string, seed: number, mode?: string) {
+  /** `month`: a new game's starting month (1-12), its host's choice; a saved game keeps its own. */
+  constructor(readonly code: string, seed: number, mode?: string, month?: number) {
     this.saver = new RoomSaver(code);
     // A save from another city's layout would point property ids at the wrong buildings: skip it.
     const loaded = loadRoom(code);
@@ -163,6 +165,7 @@ export class Room {
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
     if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0; w.settings = cleanSettings(save.settings); w.cheated = !!save.cheated; }
+    else if (month) startInMonth(w, month);
     // A save that can't be loaded resets the world, never what players bought (server/reset.ts).
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);

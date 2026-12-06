@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 457, date: '2026-12-06', title: 'Pick your starting month', items: [
+    'Starting a new game, you can now choose the month it begins in, under Starting month. Leave it be and games start in October as before.',
+    'The season is right from the first minute: the daylight, the weather and, in a winter month, snow already on the ground.',
+  ] },
   { id: 456, date: '2026-12-06', title: 'No free ammo for rejoining', items: [
     'Your starting pistol and its 60 rounds come once, with a new character. Rejoining a game no longer hands out another pistol or more ammo.',
     'Whatever you had when you left is what you have when you come back: rounds you fired stay fired, a gun you stashed stays in the stash and one you sold stays sold.',
