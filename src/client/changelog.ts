@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 467, date: '2026-12-06', title: 'Snowmobiles', items: [
+    'The Northfang Trail 600 snowmobile is out. It seats a rider and a passenger, and it flies across deep snow and plowed streets, holding a turn where a car would slide.',
+    'On bare pavement or dry ground it bogs down to a crawl, and its skis scrape and spark. Hit a plowed bank of snow fast and it jumps.',
+    'Once the snow is down, you\'ll find them parked by country homes and farm sheds, and see people out riding them. When the snow melts, they\'re put away.',
+    'Prestige Motors sells them. A snowmobile you buy is yours to keep, and you can call it from the phone\'s Cars app.',
+  ] },
   { id: 466, date: '2026-12-06', title: 'Holiday songs in their month', items: [
     'Christmas songs now play only in December of your game\'s calendar, on the radio, on Snotify and on jukeboxes. In any other month, 89.3 Holiday FM is off the dial.',
     'If the month changes while a holiday song is playing, the song finishes first, and then a radio tuned to Holiday FM moves on to the next station.',

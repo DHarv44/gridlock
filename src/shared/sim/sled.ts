@@ -21,9 +21,9 @@ export function sledBog(code: number): number {
 }
 
 /** What bare ground leaves of its pull, its top speed and its steering; how much harder it stops. */
-const BOG = { accel: 0.3, speed: 0.3, turn: 0.45, brake: 1.4 };
+const BOG = { accel: 0.35, speed: 0.4, turn: 0.45, brake: 1.4 };
 /** On bare ground the skis drag: this share of its speed scraped off a second. */
-const BOG_DRAG = 0.6;
+const BOG_DRAG = 0.45;
 
 /** The spec it rides with on this surface (cached per spec and bog step). */
 const cache = new Map<VehicleSpec, VehicleSpec[]>();
