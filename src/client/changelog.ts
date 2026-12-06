@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 404, date: '2026-12-05', title: 'Checking out early', items: [
+    'Doing time under Jail Time, your charge sheet now has a way to check out early. It ends that character for good, after one last "are you sure".',
+    'Everything they owned stays behind: their places go back on the market and their card is gone. Everyone in the game sees that they checked out.',
+    'You go straight to making a new character.',
+  ] },
   { id: 403, date: '2026-12-05', title: 'Bail', items: [
     'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',
     'Post your own bail from the bank right from your cell, or have a friend bail you out at the Bail bonds office or with the new Bail app on their phone. You\'re told who paid.',

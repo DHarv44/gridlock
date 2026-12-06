@@ -405,6 +405,8 @@ export interface Player {
   jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear;
     /** The bail on this sentence (systems/bail.ts), none where there's no bail. */
     bail?: number };
+  /** Checked out early (server/checkOut.ts), when (epoch ms): leaving clears what they held here. */
+  gone?: number;
 }
 
 export interface MissionState {

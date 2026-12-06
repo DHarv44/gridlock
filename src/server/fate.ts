@@ -30,6 +30,7 @@ export function admit(c: CharacterSave, now = Date.now()): { rules: HardRules; f
   if (!kept && s.jail && inside(s, now)) writeCharacterFile(KIND, c.id, { ...s, rules: rulesIn(s.rules, c.rules ?? {}) });
   const rules = rulesIn(s.rules, c.rules ?? {});
   if (lockedBy(s) === 'dead') return { rules, fate: { dead: s.dead }, refuse: `${c.name} is dead. ${s.dead!.cause}.` };
+  if (lockedBy(s) === 'gone') return { rules, fate: { gone: s.gone }, refuse: `${c.name} checked out. They're done for good.` };
   if (s.jail && inside(s, now)) {
     if (newRules(rules, s)) writeCharacterFile(KIND, c.id, { ...s, rules });
     return { rules, fate: { jail: s.jail }, jail: s.jail };
@@ -56,6 +57,12 @@ export function sendDown(w: World, pl: Player, now = Date.now()): NonNullable<Fa
   const s = read(pl.character.id);
   writeCharacterFile(KIND, pl.character.id, { ...s, rules: rulesIn(s.rules, pl.hard?.rules ?? {}), jail });
   return jail;
+}
+
+/** Checked out early (server/checkOut.ts): the sentence goes, and they're done for good. */
+export function goneFor(id: string, now: number): void {
+  const s = read(id);
+  writeCharacterFile(KIND, id, { ...s, jail: undefined, gone: { at: now } });
 }
 
 /** Time served (while they're in the game): struck off. */

@@ -1,7 +1,7 @@
 // WebSocket connection to the game server.
 import { type CharacterSave, UNIVERSE } from '../../shared/packs';
 import { type C2S, type NetReport, PROTOCOL_VERSION, type S2C } from '../../shared/protocol';
-import { addPlayTime, noteGame, saveFate, saveProgress } from '../lobby/characterStore';
+import { addPlayTime, deleteCharacter, noteGame, saveFate, saveProgress } from '../lobby/characterStore';
 import { lockedBy } from '../../shared/hardcore';
 
 export class Connection {
@@ -53,7 +53,8 @@ export class Connection {
         if (this.room) noteGame(who.id, this.room, this.about);
       }
       // Their story's over (One Life) or they're sent down: the connection closes without a fuss.
-      if (m.t === 'fate') { saveFate(m.id, m.rules, m.fate); if (lockedBy(m.fate)) this.ended = true; }
+      // Checked out (server/checkOut.ts): the card's deleted, not kept.
+      if (m.t === 'fate') { if (m.fate?.gone) deleteCharacter(m.id); else saveFate(m.id, m.rules, m.fate); if (lockedBy(m.fate)) this.ended = true; }
       if (m.t === 'pong') this.rtt = this.rtt ? this.rtt * 0.7 + (performance.now() - m.ts) * 0.3 : performance.now() - m.ts;
       // Between the lobby letting go (on 'welcome') and the game listening, the joining messages wait
       // (and anything after them, so they're handled in order).
