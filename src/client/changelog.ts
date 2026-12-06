@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 420, date: '2026-12-06', title: 'Winter tires', items: [
+    'The tuning garage now sells tires: all-season, studded, snow chains, off-road and performance. You can always switch back to the factory tires for free.',
+    'Snow chains are the best in deep snow, and studded tires come next (they bite best on packed snow and ice). Both slide more on a dry road, and with chains on you can\'t drive fast.',
+    'Performance tires grip hard on dry pavement but are poor in snow. All-seasons are a little better in snow and no worse anywhere else.',
+  ] },
   { id: 419, date: '2026-12-06', title: 'Hedges you can hear', items: [
     'Pushing through a hedge on foot now rustles the leaves, and a car breaking through one crashes through the branches.',
   ] },
