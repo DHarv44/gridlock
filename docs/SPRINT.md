@@ -42,7 +42,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 1. fixes/burnout-no-explode (TOP: live on main since #404): the user: "burnouts should not make a car expload. when the tires pop is when it should play the blowout sound". A long burnout pops the tires (with the blowout sound at that moment), and never sets the car on fire or blows it up; the sound must not play at any other time (#404, 4bc00bac; Worker B wrote it; whoever frees first)
 3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
-5. feature/snow-plows: utilities depot, 8 plows, main roads first (Worker B)
+5. feature/snow-plows: utilities depot, 8 plows, main roads first. The user: "utility vehicles should be placed on the map as they drive around": plows (and any other city utility vehicle from the depot) show as moving icons on the map and the minimap (Worker B)
 7. feature/garage-base, then -tires, -performance, -looks-armor (Worker E)
 8. December lights, then the deep-snow look (Artist)
 9. Garage parts, east-country models, rink pieces (Artist 2)
