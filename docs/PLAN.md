@@ -925,6 +925,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
       about 90 s near the wedged junction while hauling, and misses the 180 s delivery.
     - scripts/tow-yards.ts:232: a returning flatbed waits forever behind an occupied bus stopped
       in the middle of a junction. It needs to back off and reroute.
+      Now its own backlog item, "Tow trucks stuck at a held junction" (end of this section).
     - scripts/service-shifts.ts:138: an outgoing recovery operator doesn't reach their next
       place in ten minutes. This is new on staging (it passed in changelog 276).
     - scripts/placing.ts (never in `npm test`): "a pot down (You can only put things down in a room of yours.)".
@@ -1889,6 +1890,14 @@ item reports before-and-after numbers measured the same way. The tester checks n
     across the street and stays jammed.
   - Fix: retune the wheel-lift path and the stuck recovery (server/game/ai/driving.ts,
     ai/wheelLift.ts), then remove heavy-tow's `skip`.
+- **Tow trucks stuck at a held junction** (the user, 2026-12-06; backlog, unassigned; several
+  hours). scripts/tow-yards.ts stays parked (`skip` in scripts/tests/manifest.mjs) until this is
+  fixed. A returning wrecker reaches a junction with an occupied bus standing in the middle of it.
+  Every exit fails `exitClear`, so `divertFlatbed` has nowhere to send it, and the wrecker waits
+  forever.
+  - Fix: let it turn around, and re-plan its route around a held junction (the route planner only
+    counts drivers in a head-on standoff today). New turn-around logic in
+    server/game/ai/driving.ts; then remove tow-yards' `skip`.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
