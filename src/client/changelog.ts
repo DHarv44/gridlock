@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Skating rinks', items: [
+    'Some of the city\'s parks now have a skating rink, marked on the map. It\'s ice in December, January and February, and a roller rink the rest of the year.',
+    'Rent skates at the hut by the gate for $8, or buy your own pair for $90 to keep for good and use at any rink.',
+    'On the rink you glide: push off, carve around the corners and coast. Stop too hard at full speed, or hit the boards too fast, and you\'ll fall.',
+    'People skate around the rink from morning until late in the evening, and during the day kids come out with their parents. Kids never fall. Music plays from the hut while the rink is open.',
+  ] },
   { id: 466, date: '2026-12-06', title: 'Holiday songs in their month', items: [
     'Christmas songs now play only in December of your game\'s calendar, on the radio, on Snotify and on jukeboxes. In any other month, 89.3 Holiday FM is off the dial.',
     'If the month changes while a holiday song is playing, the song finishes first, and then a radio tuned to Holiday FM moves on to the next station.',
