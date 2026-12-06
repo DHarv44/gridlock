@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Holiday lights', items: [
+    'In December, about a third of the city puts up holiday lights: strings along the eaves and up the gables of houses, along rooflines, and swagged over shopfronts. Most in the suburbs and on the shopping streets, fewer in the industrial parts and the projects.',
+    'Warm white, the old multicolor, or icy white and blue, lit from dusk, and some of them twinkle.',
+    'Wreaths on many front doors, and lit trees in some front yards.',
+    'Each town square puts up a big decorated tree with a star on top, presents underneath and a little white fence around it.',
+    'They\'re up from the first of December and come down for the New Year.',
+  ] },
   { id: 421, date: '2026-12-06', title: 'Hang out of the window', items: [
     'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
     'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
