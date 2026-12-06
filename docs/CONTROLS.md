@@ -64,7 +64,9 @@ W A S D move relative to where you look.
 - 1–9, 0 pick a weapon.
 - The mouse wheel switches weapon.
 - The mouse points (always in a vehicle, and with Aim held on foot).
-- Left click inspects under the pointer in top view or the center of the screen in first person and chase. Hold the right mouse button and left click to fire.
+- Left click inspects under the pointer in top view; hold the right mouse button and left click to fire there.
+- In first person and chase, left click always fires (or swings) and never inspects: from the hip, or
+  aimed with the right mouse button held, which tightens the spread.
 - Esc pauses and closes whatever's open.
 - Build mode ("Place" on a thing in your bag, game/build.ts): E or a left click puts it down, R turns
   it, Esc or a right click is done. On the controller: the Action button puts it down, X turns it, B
@@ -83,7 +85,7 @@ Why these choices:
 
 The sticks and triggers are the same in every layout:
 
-- On foot: left stick moves, right stick aims, RT fires, LT held is Aim (as the right mouse button:
+- On foot: left stick moves, right stick aims, RT fires (from the hip on its own, tighter with LT), LT held is Aim (as the right mouse button:
   the view closes in and the crosshair goes strong, from above, in first person and in the chase
   view; with the right stick let go you keep facing the same way as you walk).
 - In a car: RT accelerates, LT brakes or reverses, the left stick steers and the right stick aims a
@@ -147,4 +149,4 @@ Not on the controller, on purpose:
 - **Turret left / right** is the right stick.
 - **Weapon number keys and mouse wheel** are covered by D-pad left / right.
 
-Inspect (left click) is mouse-only.
+Inspect (left click, top view only) is mouse-only.

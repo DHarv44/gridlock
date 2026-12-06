@@ -27,6 +27,8 @@ const FOV = 54, MIN_LIGHT = 0.55;
 const HALF_SWAP = 0.125;
 /** A shot's kick: how fast it settles (1/s), how far back toward you (m) and up (rad) at full. */
 const KICK_SETTLE = 13, KICK_BACK = 0.07, KICK_UP = 0.22;
+/** A gun's kick in hand: this much at the least, and this much more per radian its recoil climbs. */
+const KICK_BASE = 0.15, KICK_PER = 9;
 /** A muzzle flash lasts this long (s). */
 const FLASH_S = 0.05;
 /** Walking sway: the bob's pace (rad per m walked) and size (m) at a run. */
@@ -93,9 +95,12 @@ export class FpWeapon {
   private shot(wi: number): void {
     const w = WEAPONS[wi];
     if (!w) return;
-    const k = Math.min(1, 0.3 + (w.projectile ? 70 : w.damage * (w.pellets ?? 1)) / 90);
+    // By the gun's recoil (shared/sim/recoil.ts, with its parts): its kick, and aside the way it drifts.
+    const [held, parts] = this.key.split(':');
+    const rc = w.recoil ? gunStats(wi, Number(held) === wi && parts ? parts.split(',').map(Number) : []).recoil ?? w.recoil : null;
+    const k = rc ? Math.min(1, KICK_BASE + rc.kick * KICK_PER) : Math.min(1, 0.3 + (w.projectile ? 70 : w.damage * (w.pellets ?? 1)) / 90);
     this.kick = Math.min(1.2, this.kick + k);
-    this.kickSide = (Math.random() - 0.5) * k;
+    this.kickSide = rc ? (Math.sign(rc.drift) * 0.3 + (Math.random() - 0.5) * 0.4) * k : (Math.random() - 0.5) * k;
     this.flash = w.kind === 'hitscan' ? FLASH_S : 0;
     this.upT = FIRE_HOLD;
   }
@@ -204,6 +209,18 @@ export class FpWeapon {
     this.flash = Math.max(0, this.flash - dt);
     rig.flash.visible = this.flash > 0 && show;
     if (rig.flash.visible) rig.flash.rotation.x = this.t * 37;
+  }
+
+  /** Where the gun's muzzle shows, as a point of the world `main` (the frame's camera) looks at, in
+   *  the scene's coordinates: a shot's tracer leaves it. Null with no gun up in view. */
+  muzzleAt(main: THREE.PerspectiveCamera): THREE.Vector3 | null {
+    if (!this.rig.root.visible || !this.rig.gun.visible || this.low > 0.5) return null;
+    // In the gun's little scene its lens sits at the middle looking ahead (-z): the flash is where it
+    // shows. The same spot on the screen, as far ahead, through the frame's own lens.
+    const p = this.rig.flash.getWorldPosition(new THREE.Vector3());
+    const k = Math.tan(THREE.MathUtils.degToRad(main.getEffectiveFOV() / 2)) / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    p.x *= k; p.y *= k;
+    return main.localToWorld(p);
   }
 
   /** Draws it over the frame just rendered, lit like the world (`light`: the scene's sky and sun). */
