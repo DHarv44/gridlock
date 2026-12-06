@@ -23,7 +23,8 @@ export const rinkIced = (w: World): boolean => RINK.ice.includes(dateOf(w.calend
 /** A pair of your own in what you carry. */
 export function ownsSkates(pl: Player): boolean {
   const i = itemIndex(RINK.skates);
-  if (i < 0) return false;
+  // (A player made up by a headless check may carry no gear at all.)
+  if (i < 0 || !pl.gear) return false;
   for (const { t } of everything(pl.gear)) if (!isGun(t) && t.i === i) return true;
   return false;
 }
