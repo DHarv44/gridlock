@@ -176,6 +176,8 @@ class Car:
         for a, b in g.get("pillars", []):
             stops |= {a, b}
         stops |= set(g.get("side", [rear, cowl]))
+        serve = g.get("serve")  # a serving window in the curb side only (-y: the ice cream truck's)
+        stops |= set(serve or [])
         n_mid = 4
         for i in range(1, n_mid):
             stops.add(ctop + (atop - ctop) * i / n_mid)
@@ -216,7 +218,7 @@ class Car:
                 faces.append((i * k + j, (i + 1) * k + j, (i + 1) * k + j + 1, i * k + j + 1))
                 band = j if j < 3 else 5 - j  # 0 side, 1 pillar/drip, 2 roof
                 if band == 0:
-                    mat = 1 if (side_glass or front) else 0
+                    mat = 1 if (side_glass or front or (serve and j == k - 2 and serve[0] <= xm <= serve[1])) else 0
                 elif band == 1:
                     mat = 0
                 else:
@@ -303,6 +305,8 @@ class Car:
                 z0 = self.zt(g["x"][0]) - self.cr
                 z1 = curve(g["roof"], g["x"][1]) * self.H
                 out.append(kit.tube("post", [(x0 + 0.01, 0, z0), (x1 + 0.01, 0, z1)], 0.03, col, M.get("paint"), n=6))
+            elif e["kind"] == "serve":
+                out += parts.serving_hatch(self, e, col)
             elif e["kind"] == "hatch":
                 out.append(kit.lathe("hatch", [(z - 0.01, 0.36), (z + 0.07, 0.34), (z + 0.09, 0.0)], col, M.get("paint"), n=14, axis='Z', at=(x * L, 0, 0)))
             elif e["kind"] == "pushbar":

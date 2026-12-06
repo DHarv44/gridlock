@@ -28,7 +28,8 @@ _data = None
 
 def layout(vid):
     """The cabin class for a vehicle id (a truck's cab is `<id>_cab`, a monster truck's body
-    `<id>_shell`), with that vehicle's own props added to the class's; or None."""
+    `<id>_shell`), with that vehicle's own props added to the class's (a `-name` drops one of the
+    class's: the ice cream truck's shop has no load bay); or None."""
     global _data
     if _data is None:
         _data = json.load(open(SPECS)) if os.path.exists(SPECS) else {"classes": {}, "vehicles": {}}
@@ -41,7 +42,10 @@ def layout(vid):
     c = _data["classes"].get(v["class"]) if v else None
     if not c:
         return None
-    return dict(c, props=list(c.get("props", [])) + list(v.get("props", [])))
+    own = list(v.get("props", []))
+    drop = {p[1:] for p in own if p.startswith("-")}
+    props = [p for p in list(c.get("props", [])) + own if not p.startswith("-") and p not in drop]
+    return dict(c, props=props)
 
 
 class Fit:

@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 463, date: '2026-12-06', title: 'Signature vehicle interiors', items: [
+    'Ambulances have a real patient compartment: a stretcher, a bench, cabinets and an oxygen bottle, which you can see through the back door windows.',
+    'The ice cream truck has a serving window with an awning on the curb side, and inside: freezers, a counter, cones and a soft-serve machine.',
+    'Limos have a lounge in the back with facing seats and a bar. Big rigs have a bunk behind the seats. Police cars have a siren controller and radio that light up at night.',
+    'Plows and garbage trucks have their work controls beside the driver. Swiftbox vans and trucks have proper models in their colors, and the vans have parcel shelves in the back.',
+  ] },
   { id: 462, date: '2026-12-06', title: 'Truck, van and bus cabs', items: [
     'Pickups, vans, trucks and the city bus each have their own dashboard now, not a family car\'s.',
     'Pickups have a bench seat right across with a fold-down armrest, a 4x4 knob and a grab handle. Work vans have a plain radio, an open cubby and a clipboard on the passenger seat, with boxes strapped in the back.',

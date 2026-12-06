@@ -1,12 +1,13 @@
 """Trucks: a cab (a short car body, car.py) on a chassis with dual rear wheels, and the body behind it:
-box, ambulance, fire tender, garbage compactor, army canopy, tractor unit, or a trailer on its own.
-Axles are fractions of the whole length (+ = front); cab sizes are meters."""
+box, ambulance (truck_bodies.py), fire tender, garbage compactor, army canopy, tractor unit, or a
+trailer on its own. Axles are fractions of the whole length (+ = front); cab sizes are meters."""
 import math
 
 import car
 import kit
 import materials as M
 import parts
+import truck_bodies
 
 
 def _shift(obs, dx):
@@ -67,10 +68,11 @@ def chassis(st, dims, col, x_front):
     return out
 
 
-def box_body(st, dims, col, x0, z0, mat="paint", x1=None):
+def box_body(st, dims, col, x0, z0, mat="paint", x1=None, solid=True):
     L, W, H = dims["length"], dims["width"], dims["height"]
     x1 = -L / 2 + 0.04 if x1 is None else x1
-    out = [kit.box("box", x1, x0, -W / 2, W / 2, z0, H, col, M.get(mat), bev=0.04, seg=2)]
+    # `solid`: the block itself (the ambulance builds its own, hollow: truck_bodies.py).
+    out = [kit.box("box", x1, x0, -W / 2, W / 2, z0, H, col, M.get(mat), bev=0.04, seg=2)] if solid else []
     # Corner posts, roof rail and rear door frame in bare metal.
     for x in (x0, x1):
         for sd in (1, -1):
@@ -85,20 +87,9 @@ def box_body(st, dims, col, x0, z0, mat="paint", x1=None):
     return out
 
 
-def ambulance(st, dims, col, x0, z0):
-    L, W, H = dims["length"], dims["width"], dims["height"]
-    out = box_body(st, dims, col, x0, z0)
-    x1 = -L / 2 + 0.04
-    for sd in (1, -1):
-        y = sd * (W / 2 + 0.006)
-        out.append(kit.box("stripe", x1, x0, min(y, y - sd * 0.01), max(y, y - sd * 0.01), z0 + 0.55, z0 + 0.75, col, M.get("red")))
-        cx, cz = (x0 + x1) / 2 - 0.3, z0 + 1.35
-        out.append(kit.box("cross_v", cx - 0.1, cx + 0.1, min(y, y + sd * 0.012), max(y, y + sd * 0.012), cz - 0.35, cz + 0.35, col, M.get("red")))
-        out.append(kit.box("cross_h", cx - 0.35, cx + 0.35, min(y, y + sd * 0.012), max(y, y + sd * 0.012), cz - 0.1, cz + 0.1, col, M.get("red")))
-    for sd in (1, -1):
-        out.append(kit.box("rearwin", x1 - 0.02, x1 + 0.01, sd * 0.4 - 0.25, sd * 0.4 + 0.25, H - 0.95, H - 0.45, col, M.get("glass")))
-    base, lamps = parts.lightbar("bar", x0 - 0.2, H, W * 0.42, col)
-    return out + base + lamps
+def box(st, dims, col, x0, z0):
+    """A box truck's body, and its livery band if it has one (truck_bodies.band)."""
+    return box_body(st, dims, col, x0, z0) + truck_bodies.band(st, dims, col, x0, z0, -dims["length"] / 2 + 0.04)
 
 
 def fire(st, dims, col, x0, z0):
@@ -208,7 +199,7 @@ def trailer(st, dims, col):
     return out
 
 
-KINDS = {"box": box_body, "ambulance": ambulance, "fire": fire, "garbage": garbage, "canopy": canopy, "tractor": tractor}
+KINDS = {"box": box, "ambulance": truck_bodies.ambulance, "fire": fire, "garbage": garbage, "canopy": canopy, "tractor": tractor}
 
 
 def build(vid, st, dims, col):

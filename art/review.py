@@ -23,6 +23,7 @@ VIEWS = {
     "side": (0.0, -1.5, 0.12),
     "top": (0.0, -0.02, 1.7),
     "front": (1.5, 0.0, 0.25),
+    "rear": (-1.5, 0.0, 0.3),    # straight at the back (an ambulance's door windows)
     "low34": (0.75, -0.9, 0.12),
     "wside": (0.0, -1.0, 0.0),   # weapons: flat side view
     "w34": (0.45, -0.8, 0.45),
