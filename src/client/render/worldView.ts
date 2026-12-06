@@ -47,7 +47,8 @@ import { liftDone, lifting } from './liftPose';
 import { moves } from '../game/moves';
 import { moveDone, movePose } from './movePose';
 import { xray } from './xray';
-import { atEyeLevel } from './eyeLevel';
+import { atEyeLevel, eyeCamera } from './eyeLevel';
+import { showTrafficWheels } from './trafficWheels';
 import { CABIN_NEAR, cabinGlass } from './cabinGlass';
 import { Seated } from './seated';
 import { showCabin, type CabinLive } from './cabinView';
@@ -615,6 +616,9 @@ export class WorldView {
     v.root.visible = seen && e.id !== this.hiddenVehicle && this.shows(g.f);
     v.root.matrixWorldAutoUpdate = seen;
     if (mat.dents) showDamage(v, spec, e.id, dents);
+    if (v.traffic && v.root.visible) {
+      showTrafficWheels(v.cab.body, v.traffic, v.root.position, eyeCamera(), own?.vid === e.id || !!v.dents || wreck);
+    }
     if (spec.cargoDoors) showCargoDoors(v, spec, !!(flags & VF.doors), dt);
     if (cutaway && v.dents) {
       v.cab.body.material = cutaway.material(v.dents.body);

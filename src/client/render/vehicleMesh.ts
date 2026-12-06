@@ -11,6 +11,7 @@ import { type Model, type ModelPart, vehicleModel } from './models';
 import { type Dents, makeDents, setDents } from './vehicleDamage';
 import { addCabinPart, bySide, type Cabin, type CabinTag, isCabinTag } from './cabinView';
 import { hubbed, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
+import { trafficBodies, type TrafficBodies, type TrafficDetail } from './trafficWheels';
 import { withSnow } from './seasonLook';
 import { addWorkPart, type WorkParts } from './workParts';
 import { lookOf } from '../../shared/garage';
@@ -114,6 +115,7 @@ interface Built {
   animated: { tag: Part['tag'] | CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean; axis?: THREE.Vector3; ratio?: number }[];
   /** The Blender model's wheels, each vertex tagged with its hub (render/wheelSpin.ts). */
   wheels?: THREE.BufferGeometry | null;
+  trafficBodies?: TrafficBodies;
   trailer?: Built;
 }
 const cache = new Map<string, Built>();
@@ -313,6 +315,7 @@ export interface VehicleView {
   cabin?: Cabin;
   /** Its wheels' turn (render/wheelSpin.ts roll), cab and trailer alike. */
   wheels?: WheelSpin;
+  traffic?: TrafficDetail;
   /** Its decal (render/decals.ts): lost once it's badly dented. */
   decal?: THREE.Mesh;
   /** A work vehicle's blade, spinners and beacons (render/workParts.ts). */
@@ -320,7 +323,7 @@ export interface VehicleView {
 }
 
 /** The wheels of a Blender model, turning (render/wheelSpin.ts): one mesh, the view's own material. */
-function addWheels(view: VehicleView, geo: THREE.BufferGeometry | null | undefined, into: THREE.Object3D): void {
+function addWheels(view: VehicleView, geo: THREE.BufferGeometry | null | undefined, into: THREE.Object3D): THREE.Mesh | undefined {
   if (!geo) return;
   view.wheels ??= wheelSpin();
   const m = spinMesh(geo, view.wheels);
@@ -328,6 +331,7 @@ function addWheels(view: VehicleView, geo: THREE.BufferGeometry | null | undefin
   m.receiveShadow = true;
   m.userData.wheel = true;
   into.add(m);
+  return m;
 }
 
 /** Shows the vehicle's dent levels (front, rear, left, right): the cab swaps to its own denting
@@ -404,7 +408,13 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
     root.add(arm,cradle); view.wheelLift={arm,cradle};
   }
   if (b.lights) { const m = new THREE.Mesh(b.lights, lampMats.off); view.lamps.push(m); view.cab.lamps = m; root.add(m); }
-  addWheels(view, b.wheels, root);
+  const wheels = addWheels(view, b.wheels, root);
+  if (wheels && !look && !wrecked && spec.movement === 'wheels' && spec.shape && !spec.trailer &&
+      (spec.roles.includes('traffic') || spec.roles.includes('parked'))) {
+    b.trafficBodies ??= trafficBodies(b.body, wheels.geometry);
+    view.traffic = { bodies: b.trafficBodies, wheels };
+    body.geometry = b.trafficBodies.near;
+  }
   if (b.trailer && spec.trailer) {
     const pivot = new THREE.Group();
     pivot.position.x = -hitchOffset(spec);

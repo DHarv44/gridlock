@@ -283,3 +283,34 @@ for (const mesh of [snowNear, snowFar]) {
   assert.deepEqual(matrix.premultiply(mesh.matrixWorld).elements, new THREE.Matrix4().makeTranslation(380, 2, 50).elements);
 }
 console.log('Snowman batches share placement, cutaways and shadows and switch detail with hysteresis.');
+
+const { trafficBodies, showTrafficWheels } = await import('../src/client/render/trafficWheels');
+const { hubbed } = await import('../src/client/render/wheelSpin');
+const { mergeGeometries } = await import('three/examples/jsm/utils/BufferGeometryUtils.js');
+const wheelParts = [-0.75, 0.75].map(z => new THREE.CylinderGeometry(0.4, 0.4, 0.2, 32)
+  .rotateX(Math.PI / 2).translate(1, 0.4, z));
+const axle = hubbed(mergeGeometries(wheelParts)!, [1, 0.4, 0]);
+const shell = new THREE.BoxGeometry(3, 1, 1.5);
+shell.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(shell.attributes.position.count * 3).fill(1), 3));
+for (const original of [shell, shell.toNonIndexed()]) {
+  const bodies = trafficBodies(original, axle);
+  const detailedCount = original.index?.count ?? original.attributes.position.count;
+  assert.equal(bodies.near.drawRange.count, detailedCount);
+  assert.equal(bodies.near.attributes.position, bodies.far.attributes.position);
+  assert.equal(bodies.near.index, bodies.far.index);
+  const farCount = bodies.far.index?.count ?? bodies.far.attributes.position.count;
+  assert.ok(farCount > detailedCount && farCount < detailedCount + axle.index!.count);
+  const body = new THREE.Mesh(original), wheels = new THREE.Mesh(axle), detail = { bodies, wheels };
+  const here = new THREE.Vector3(160, 0, 200);
+  const atDistance = (d: number, fine: boolean, keep = false) => {
+    driver.position.copy(here); driver.position.z += d;
+    showTrafficWheels(body, detail, here, driver, keep);
+    assert.equal(wheels.visible, fine); assert.equal(body.geometry, fine ? bodies.near : bodies.far);
+  };
+  driver.zoom = 1; atDistance(105, true); atDistance(115, false); atDistance(100, false);
+  atDistance(90, true); atDistance(240, true, true); atDistance(240, false);
+  driver.zoom = 3; atDistance(240, true);
+  showTrafficWheels(body, detail, here, null, false);
+  assert.ok(wheels.visible);
+}
+console.log('Distant traffic shares body buffers, reduces wheel triangles and keeps detail through zooms and boundary crossings.');

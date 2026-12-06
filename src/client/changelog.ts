@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 492, date: '2026-12-06', title: 'Lighter distant traffic', items: [
+    'Distant traffic cars draw their wheels together with the body on Low, Medium and High. Nearby cars and the vehicle you ride in keep their detailed turning wheels.',
+  ] },
   { id: 491, date: '2026-12-06', title: 'Lighter snowmen on winter drives', items: [
     'Distant yard snowmen now use simpler models on Low, Medium and High. Drive closer to see their coal faces, hat bands and forked twigs in full detail.',
   ] },
