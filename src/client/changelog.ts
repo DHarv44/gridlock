@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 418, date: '2026-12-06', title: 'Reload and the radio on their own buttons', items: [
+    'Reloading in a car no longer changes the radio station. Drivers can reload too, now that they fire one-handed out of the window.',
+    'On the keyboard, the Custom layout\'s radio is now on the same keys as the Default layout\'s. If your saved Custom keys had the radio on the reload key, the radio moves and reload stays where it was. The tank turret\'s nudge keys move with it, to the Default layout\'s.',
+    'On a controller\'s Default layout, the radio is now on the D-pad in a vehicle, and descending in a helicopter has its own button, so neither shares the reload button anymore.',
+    'The controls list in Settings shows the new buttons.',
+  ] },
   { id: 417, date: '2026-12-06', title: 'Smoother view switch', items: [
     'The first time you switch from the top-down view down to the street, the camera no longer freezes for up to a second partway down. The game now gets the street view ready while it loads.',
   ] },

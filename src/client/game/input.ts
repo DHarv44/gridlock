@@ -360,8 +360,9 @@ export class Input {
       } else if ((this.navRepeat -= dt) <= 0) { this.onNav(dir); this.navRepeat = 0.12; }
       return;
     }
-    // In a vehicle the previous-station button wins a button it shares with Scores (D-pad down).
-    const carDown = this.inVehicle && pad.buttonFor('radioPrev') === pad.buttonFor('scores');
+    // In a vehicle a radio button wins a button it shares with Scores (D-pad down).
+    const sb = pad.buttonFor('scores');
+    const carDown = this.inVehicle && (pad.buttonFor('radioPrev') === sb || pad.buttonFor('radio') === sb);
     if (this.inVehicle && pad.pressed('radioPrev')) this.onUi('radioPrev');
     if (!carDown && pad.pressed('scores')) this.onUi('scoreOn');
     if (pad.released('scores')) this.onUi('scoreOff');
