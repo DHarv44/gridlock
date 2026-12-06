@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Ride bareback', items: [
+    'You can get on and ride any horse now, even one with no saddle or bridle. With nothing on its head you hang on by the mane: no faster than a canter, slow to answer a turn, and much easier to be thrown off.',
+    'With no saddle either, it\'s the roughest ride of all. A saddle and a bridle are still by far the best way to ride, so tack is worth buying.',
+    'To lead a horse on foot instead, whistle with your horse right beside you and it follows at your shoulder. Whistle again to let it go.',
+  ] },
   { id: 393, date: '2026-12-05', title: 'A new game menu', items: [
     'The menu in a game is rebuilt: Resume, Map, Character, Online, Settings and Leave game. Leaving asks first.',
     'Settings has a tab for each part: Gameplay, Camera, Controls, Graphics, Audio, HUD and Accessibility, the same as the title screen\'s Settings. Every setting has its value on the right, and left and right change it, on the keyboard and the controller alike. Each tab can restore its defaults.',
