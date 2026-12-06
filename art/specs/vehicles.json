@@ -353,7 +353,12 @@
    "tail": {"y": 0.82, "dz": 0.03, "w": 0.16, "h": 0.2},
    "grille": {"w": 0.7, "h": 0.1, "dz": 0.1},
    "bumpers": {"h": 0.2, "mat": "trim"}
-  }
+  },
+  "sleigh_team": {"kind": "team", "rig": "pair", "bells": true, "x": 0.1, "spread": 0.42, "horse_size": [2.6, 0.82, 1.72], "reins_z": 1.1,
+                  "horse": {"style": "redrock:horse", "build": {"girth": 1.1, "depth": 1.05, "neck": 1.1, "head": 1.05, "leg": 1.15},
+                            "mane": {"h": 0.05, "w": 0.035, "fall": 0.015}, "bridle": {"leather": "leather_black"}, "harness": {"leather": "leather_black"}}},
+  "sleigh_cutter": {"kind": "sleigh", "body": "cutter", "runner_y": 0.4},
+  "sleigh_bob": {"kind": "sleigh", "body": "bob", "runner_y": 0.6}
  },
  "vehicles": {
   "compact": {"style": "compact"},
@@ -431,6 +436,15 @@
   "trawler": {"kind": "workboat", "type": "trawler"},
   "lobster_boat": {"kind": "workboat", "type": "lobster"},
   "horse_rig_trailer": {"kind": "horse_trailer", "type": "bumper", "coupler": 0.74},
-  "goose_rig_trailer": {"kind": "horse_trailer", "type": "gooseneck", "coupler": 1.06}
+  "goose_rig_trailer": {"kind": "horse_trailer", "type": "gooseneck", "coupler": 1.06},
+  "cutter_sleigh": {"style": "sleigh_team", "over": {"rig": "shafts", "shaft_y": 0.37, "horse_size": [2.5, 0.75, 1.7], "reins_z": 1.0,
+                    "horse": {"build": {"girth": 0.95, "depth": 1.0, "neck": 0.95, "head": 1.0, "leg": 0.95}}},
+                    "size": {"length": 2.5, "width": 0.8, "height": 1.7, "paint": "#4a2c1a",
+                             "trailer": {"length": 2.3, "width": 1.2, "height": 1.3, "hitch": 1.0}}},
+  "cutter_sleigh_trailer": {"style": "sleigh_cutter", "dims": "cutter_sleigh"},
+  "bob_sleigh": {"style": "sleigh_team",
+                 "size": {"length": 2.8, "width": 1.7, "height": 1.72, "paint": "#2a2420",
+                          "trailer": {"length": 3.6, "width": 1.6, "height": 1.4, "hitch": 1.2}}},
+  "bob_sleigh_trailer": {"style": "sleigh_bob", "dims": "bob_sleigh"}
  }
 }
