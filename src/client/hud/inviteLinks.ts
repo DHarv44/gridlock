@@ -1,13 +1,14 @@
 import { hostScope, roomLink, type InviteAddresses } from '../../shared/invites';
 import type { MenuRow } from './menuModal';
 
-async function copyInvite(url: string): Promise<boolean> {
+/** Puts `text` on the clipboard (false: the browser wouldn't, and it was shown to copy by hand). */
+export async function copyText(text: string): Promise<boolean> {
   try {
-    if (navigator.clipboard) { await navigator.clipboard.writeText(url); return true; }
+    if (navigator.clipboard) { await navigator.clipboard.writeText(text); return true; }
   } catch { /* Clipboard permission may be denied. */ }
   // Plain HTTP on a LAN may only support the older clipboard command.
   const field = document.createElement('textarea');
-  field.value = url;
+  field.value = text;
   field.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
   const previous = document.activeElement;
   document.body.append(field);
@@ -16,47 +17,51 @@ async function copyInvite(url: string): Promise<boolean> {
     if (document.execCommand('copy')) return true;
   } catch { /* Manual copy below. */ }
   finally { field.remove(); if (previous instanceof HTMLElement) previous.focus({ preventScroll: true }); }
-  window.prompt('Copy this room invite', url);
+  window.prompt('Copy this', text);
   return false;
 }
 
-/** A menu instance keeps its links and copy feedback between menu refreshes. */
-export function inviteRows(code: string, universe: string): () => MenuRow[] {
+/** An invite row, with the link it copies. */
+export type InviteRow = MenuRow & { url?: string };
+
+/** The Online page's invite rows: a link to copy for each way in (same Wi-Fi, the internet), or
+ *  where one isn't there what's happening with it. A menu instance keeps its links and copy
+ *  feedback between menu refreshes. */
+export function inviteRows(code: string, universe: string): () => InviteRow[] {
   const page = new URL(location.origin);
   const scope = hostScope(page.hostname);
   let data: InviteAddresses | undefined;
   let failed = false, nextRead = 0, copied = '', copiedUntil = 0;
-  let rows: MenuRow[] = [];
-  const linkRow = (name: string, origin: string): MenuRow => {
+  let rows: InviteRow[] = [];
+  const group = 'Invite friends';
+  const linkRow = (name: string, origin: string): InviteRow => {
     const url = roomLink(origin, code, universe);
-    return { group: 'Invite friends', name, sub: url, price: copied === url ? 'Copied ✓' : undefined,
+    return { group, name, url, fixed: copied === url ? 'Copied' : 'Copy link',
       onClick: async () => {
-        copied = await copyInvite(url) ? url : '';
+        copied = await copyText(url) ? url : '';
         copiedUntil = Date.now() + 3000;
         rebuild();
       } };
   };
-  const hint = (name: string, sub?: string): MenuRow => ({ group: 'Invite friends', name, sub, disabled: true });
+  const status = (name: string, fixed: string): InviteRow => ({ group, name, fixed, disabled: true });
   function rebuild(): void {
     rows = [];
-    if (scope === 'lan') rows.push(linkRow('Copy same Wi-Fi invite', page.origin));
+    if (scope === 'lan') rows.push(linkRow('Same Wi-Fi invite', page.origin));
     if (scope === 'loopback') {
       const adapters = data?.lan ?? [];
       for (const { host, adapter } of adapters) {
         const base = new URL(page.origin);
         base.hostname = host;
-        rows.push(linkRow('Copy same Wi-Fi invite' + (adapters.length > 1 ? ' · ' + adapter : ''), base.origin));
+        rows.push(linkRow('Same Wi-Fi invite' + (adapters.length > 1 ? ` (${adapter})` : ''), base.origin));
       }
-      if (!adapters.length) rows.push(data || failed
-        ? hint('Wi-Fi address unavailable', 'Open the game using the host PC’s Wi-Fi address and reopen this menu.')
-        : hint('Finding Wi-Fi address…'));
+      if (!adapters.length) rows.push(status('Same Wi-Fi invite', data || failed ? 'Unavailable' : 'Finding…'));
     }
     const internet = data?.publicOrigin ?? (scope === 'internet' ? page.origin : undefined);
-    if (internet) rows.push(linkRow('Copy internet invite', internet));
-    else if (data?.sharing === 'starting') rows.push(hint('Starting internet sharing…'));
-    else if (data?.sharing === 'failed') rows.push(hint('Internet sharing stopped', 'Check the host terminal for details.'));
-    else if (failed) rows.push(hint('Checking internet sharing…', 'Could not reach the server. Retrying.'));
-    else if (data) rows.push(hint('Internet sharing is off', 'The host can start Gridlock with npm run share.'));
+    if (internet) rows.push(linkRow('Internet invite', internet));
+    else if (data?.sharing === 'starting') rows.push(status('Internet invite', 'Starting…'));
+    else if (data?.sharing === 'failed') rows.push(status('Internet invite', 'Stopped'));
+    else if (failed) rows.push(status('Internet invite', 'Checking…'));
+    else if (data) rows.push(status('Internet invite', 'Off'));
   }
   async function read(): Promise<void> {
     try {

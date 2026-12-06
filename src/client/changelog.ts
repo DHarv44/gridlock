@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'A new game menu', items: [
+    'The menu in a game is rebuilt: Resume, Map, Character, Online, Settings and Leave game. Leaving asks first.',
+    'Settings has a tab for each part: Gameplay, Camera, Controls, Graphics, Audio, HUD and Accessibility, the same as the title screen\'s Settings. Every setting has its value on the right, and left and right change it, on the keyboard and the controller alike. Each tab can restore its defaults.',
+    'Volumes go all the way down to 0%, and there\'s a new Master volume. Graphics quality has an Auto choice that steps down by itself when frames run slow.',
+    'Controls shows your sensitivities and then your keys or buttons, with a Clear button while one waits for a new key. A key taken from another action says so.',
+    'Online has the room code (choose it to copy it), invite links, who can join and the game\'s rules. The compass markers have a list of their own under HUD.',
+    'New in Accessibility: turn down camera shake, and soften lightning flashes in a storm.',
+  ] },
   { id: 387, date: '2026-12-05', title: 'Snow and the seasons', items: [
     'Snow in winter: in Bayhaven the winter rain comes down as snow, and a winter storm is a blizzard. Out west in Redrock snow is very rare.',
     'Snow falls softly, drifting and swirling in the wind. In a blizzard it comes thick and driven sideways, and you can\'t see far.',
