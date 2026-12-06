@@ -315,6 +315,8 @@ PALETTE = {
     "camp_rust":    ((0.38, 0.20, 0.11), 0.20, 0.92, "fixed"),
     "camp_coals":   ((0.45, 0.16, 0.06), 0.00, 1.00, "lamp"),
     "camp_brick":   ((0.45, 0.22, 0.16), 0.00, 0.95, "fixed"),
+    # the camps' igloos (igloo.py): packed snow blocks, a little blue in the shade of the cuts
+    "ig_snow":      ((0.80, 0.84, 0.90), 0.00, 0.85, "fixed"),
     # the glue works (glue_works.py): sooty old brick, its darker courses and soot, stone dressings,
     # corrugated doors, grimy glass, the painted sign band, concrete, rust and steel drums
     "gw_brick":    ((0.36, 0.17, 0.12), 0.00, 0.92, "fixed"),
