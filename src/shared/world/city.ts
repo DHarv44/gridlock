@@ -269,12 +269,16 @@ export class CityMap {
     const n = this.nearestNode(x, y);
     let near = this.streetsByJunction.get(n.id);
     if (!near) {
+      // Every street meeting a junction up to two streets away: the nearest junction can be an
+      // alley's mouth beside the middle of a long street whose own ends are both two away.
       near = new Set<number>();
+      const across = (from: RoadNode, id: number) => { const s = this.city.segs[id]; return this.city.nodes[s.a === from.id ? s.b : s.a]; };
       for (const id of n.segs) {
-        near.add(id);
-        const street = this.city.segs[id];
-        const other = this.city.nodes[street.a === n.id ? street.b : street.a];
-        for (const next of other.segs) near.add(next);
+        const other = across(n, id);
+        for (const next of other.segs) {
+          near.add(next);
+          for (const far of across(other, next).segs) near.add(far);
+        }
       }
       this.streetsByJunction.set(n.id, near);
     }
