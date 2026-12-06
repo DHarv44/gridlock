@@ -8,7 +8,6 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-06', title: 'First person at the wheel', items: [
     'Driving in first person now works like first person on foot: none of your own head or body gets in the way, and your field of view setting applies in vehicles too.',
     'Shooting from a vehicle in first person, you now see your gun in your hands, just like on foot. Everyone else still sees you lean or reach out of the window.',
-    'Cars with people in them show their seats, dashboard and steering wheel through the glass again, from every view.',
   ] },
   { id: 449, date: '2026-12-06', title: 'Busier sidewalks', items: [
     'More people are out walking around you, especially when you play alone. Downtown and the shopping streets feel crowded again.',

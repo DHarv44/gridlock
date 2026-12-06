@@ -1,8 +1,7 @@
 // The cabin you sit in (art/cabin.py): dash, seats, door cards and mirror, the steering wheel turning
-// as you turn, and the instrument cluster drawing your speed and revs live (dashFace.ts). All of it
-// for the vehicle you're in, seen from its seat; a car near you with people in it shows its seats,
-// dash and wheel through its tinted glass (render/seated.ts, cabinGlass.ts), in every view. An empty
-// one keeps its dark glass, and shows none of it.
+// as you turn, and the instrument cluster drawing your speed and revs live (dashFace.ts). Drawn only
+// for the vehicle you're driving, seen from its seat; every other car, and yours from outside or
+// above, shows none of it (dark glass covers the cabin anyway).
 import * as THREE from 'three';
 import type { VehicleSpec } from '../../shared/packs';
 import type { VehicleView } from './vehicleMesh';
@@ -16,11 +15,6 @@ export const isCabinTag = (t: unknown): t is CabinTag => t === 'interior' || t =
 
 export interface Cabin {
   parts: THREE.Object3D[];
-  /** The ones seen through its glass from outside, with people in it: seats, door cards, the dash
-   *  and the wheel (not the gauges' live face, the mirrors' picture or the windshield's rain). */
-  outside: THREE.Object3D[];
-  /** Drawn from outside now. */
-  seen: boolean;
   /** Rain and wipers on its windshield, once you've sat in it (null: it has none). */
   screen?: Windscreen | null;
   steer?: THREE.Mesh;
@@ -38,7 +32,7 @@ const face = new DashFace();
 
 /** A cabin part from the model, hidden until you're in the seat. */
 export function addCabinPart(view: VehicleView, tag: CabinTag, geo: THREE.BufferGeometry, offset: THREE.Vector3, mat: THREE.Material, axis?: THREE.Vector3): void {
-  const c = (view.cabin ??= { parts: [], outside: [], seen: false, mirrors: {}, shown: false, wheel: 0 });
+  const c = (view.cabin ??= { parts: [], mirrors: {}, shown: false, wheel: 0 });
   if (tag === 'dash' && !geo.getAttribute('uv')) faceUv(geo);
   // A mirror's picture is the view behind, turned round: its left edge shows the car's left. Which
   // mirror it is goes by where it is: in the middle the rear-view, else the door it's on.
@@ -49,35 +43,23 @@ export function addCabinPart(view: VehicleView, tag: CabinTag, geo: THREE.Buffer
   if (tag === 'steer') { m.position.copy(offset); c.steer = m; c.axis = axis ?? new THREE.Vector3(1, 0, 0); }
   if (kind) c.mirrors[kind] = m;
   c.parts.push(m);
-  if (tag === 'interior' || tag === 'steer') c.outside.push(m);
   view.root.add(m);
 }
 
 /** Steering ratio: the wheel's turn for the road wheels' (a car's is about 15:1), and its lock. */
 const RATIO = 15, LOCK = 2.6 * Math.PI, WHEEL_RATE = 10;
 
-/** Each frame: `inside` while you're in its seat looking out, `seen` while it's seen from outside
- *  with people in its seats (its tinted glass shows them: render/cabinGlass.ts); its heading (rad),
- *  speed (m/s), flags (protocol VF), the radio station on air and the rain (0..1). */
-export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, dt: number, heading: number, speed: number, flags: number, radio: string | null, rain = 0, seen = false): void {
+/** Each frame: `inside` while you're in its seat looking out; its heading (rad), speed (m/s),
+ *  flags (protocol VF), the radio station on air and the rain (0..1). */
+export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, dt: number, heading: number, speed: number, flags: number, radio: string | null, rain = 0): void {
   const c = v.cabin;
   if (!c) return;
-  // From outside: its seats, dash and wheel through the glass, nothing that's only for the driver.
-  const out = seen && !inside;
-  if (c.seen !== out) {
-    c.seen = out;
-    if (!c.shown) for (const m of c.outside) m.visible = out;
-  }
   // The windshield's drops and wipers, made the first time you sit in it (render/windscreen.ts).
   if (inside && c.screen === undefined) {
     c.screen = v.cab.glass ? makeWindscreen(v.root, v.cab.glass.geometry, eyePoint(spec).x) : null;
     if (c.screen) for (const p of windscreenParts(c.screen)) { p.visible = c.shown; c.parts.push(p); }
   }
-  if (c.shown !== inside) {
-    c.shown = inside;
-    for (const m of c.parts) m.visible = inside;
-    if (!inside && c.seen) for (const m of c.outside) m.visible = true;
-  }
+  if (c.shown !== inside) { c.shown = inside; for (const m of c.parts) m.visible = inside; }
   if (!inside) { c.heading = undefined; return; }
   if (c.screen) stepWindscreen(c.screen, rain, speed, dt);
   // The wheel follows how hard you're turning: the turn rate makes a road-wheel angle over the
