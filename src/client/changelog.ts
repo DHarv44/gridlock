@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 453, date: '2026-12-06', title: 'Trailer homes', items: [
+    'The trailer parks out east, Pine Acres and Shady Rest, now have real trailer homes instead of plain boxes: single-wides and double-wides with skirting, steps, decks and porches, some with a satellite dish, and a few rough ones up on cinder blocks under a tarp.',
+    'Like every other house, they get snow on their roofs in winter and lights in their windows at night.',
+  ] },
   { id: 452, date: '2026-12-06', title: 'Slippery when wet', items: [
     'Rain now makes the roads a little slippery, and you\'ll feel it: you take longer to stop and the back steps out sooner. It stays that way for a few hours after the rain stops, until the roads dry.',
     'Snowy streets are a notch more slippery than before. The slush tracks in the driving lanes still grip better than fresh snow.',
