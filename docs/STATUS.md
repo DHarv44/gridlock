@@ -3,7 +3,7 @@
 ## Start here (handover, 2026-12-06)
 
 Nobody is working on GRIDLOCK right now: every session finished its feature and stopped. main, staging
-and testing hold the same game (changelog #486, PROTOCOL 87, SAVE_VERSION 19).
+and testing hold the same game (changelog #489, PROTOCOL 87, SAVE_VERSION 19).
 
 Read in this order:
 1. This file: what works (below) and the known gaps (at the end).
@@ -46,7 +46,13 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   host picks days per month (7, 14 or 30) when creating a game, saved with the world (#483,
   shared/calendar.ts). The HUD clock shows only the month and time, "December, 9:30 AM"
   (shared/gameTime.ts); the phone keeps the full date. The menu city behind the front end shows the
-  real month's season, snow and lights (#485, front/backdrop.ts).
+  real month's season, snow and lights (#485, front/backdrop.ts); in snowy months with falling snow and
+  clean white streets (#488, backdrop-only switches).
+- Esc always opens the pause menu on the first press, in every view; Resume takes the mouse back on
+  its own or on the next click, with no on-screen note (#487, client/game/input.ts).
+- Distant rooftop equipment and shop canopies draw simpler shapes, detail coming in as you approach
+  (#489, from TK's fork: render/rooftops.ts, canopies.ts, buildingTrim.ts; check
+  scripts/render-streaming.ts).
 - Map: the state prison has its own pin and legend row; the auction and packing plant are pinned
   (#482, pack data ServiceSpec.icon and ReserveSpec.icon).
 - December decorations (#484, #486, render/holidayLights.ts): most homes lit, mostly multicolor,
