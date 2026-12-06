@@ -88,6 +88,9 @@ JOBS = {
     "tire_pop": {"src": "tire_pop", "mode": "first", "max": 0.6},
     "tire_hiss": {"src": "tire_hiss", "mode": "first", "max": 1.5},
     "rim_grind": {"src": "rim_grind", "mode": "loop", "max": 2.0},
+    # Hedges: a short rustle of leaves on foot, and the crash of a car through one.
+    "rustle": {"src": "rustle", "mode": "first", "max": 1.2},
+    "hedge_break": {"src": "hedge_break", "mode": "first", "max": 1.2},
 }
 BED_FADE = 3.0
 BED_KBPS = 64000
