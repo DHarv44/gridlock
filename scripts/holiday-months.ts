@@ -56,7 +56,9 @@ try {
     // The jukeboxes: the catalog and a pick by code, every other song keeping its code.
     const cat = jukeboxCatalogue(all, m), base = jukeboxCatalogue(all);
     const songs = cat.flatMap((s) => s.songs), christmasIn = songs.filter((s) => s.file.startsWith('Christmas/'));
-    check(dec ? christmasIn.length === christmas(HOLIDAY).length + christmas(KISS).length : christmasIn.length === 0, `${name}: the jukebox lists ${christmasIn.length} Christmas songs`);
+    // Every station's Christmas songs, its own and borrowed (KISS's "Ho", The Spa's "Silent Night").
+    const everyChristmas = RADIO.reduce((n, s) => n + christmas(s.id).length, 0);
+    check(dec ? christmasIn.length === everyChristmas : christmasIn.length === 0, `${name}: the jukebox lists ${christmasIn.length} Christmas songs`);
     check(cat.some((s) => s.station === HOLIDAY) === dec, `${name}: the jukebox ${dec ? 'has a' : 'has no'} Holiday FM section`);
     const ho = base.flatMap((s) => s.songs).find((s) => s.st === KISS && s.file === HO)!;
     check(!!songOf(all, ho.code, m) === dec, `${name}: "Ho" on KISS ${dec ? 'can' : 'can\'t'} be picked`);
