@@ -552,8 +552,11 @@ export interface ZoneSpec {
   /** Lot widths (m), the building's setback and height, coverage; `width`: a house's own frontage
    *  (m), when it stands on a plot wider than itself (layout 'houses'; default: the plot's width);
    *  `depth`: how deep a house runs back from its front at the most (m; default 10 to 13.5: a
-   *  trailer home's long and narrow). */
-  lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number]; depth?: [number, number] };
+   *  trailer home's long and narrow). `yard`: a modern house's yard (render/yardLayout.ts,
+   *  world/hedges.ts): `hedges` false leaves it open, `pool` the chance of a pool behind the house
+   *  (default: hedged, 0.35). */
+  lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number]; depth?: [number, number];
+    yard?: { hedges?: boolean; pool?: number } };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
   layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour' | 'airport';

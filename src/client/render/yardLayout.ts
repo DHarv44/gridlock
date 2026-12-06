@@ -1,6 +1,7 @@
 // Where a house's yard puts things (street audit B3), shared by the ground paint (lotPaint.ts), the
 // 3D pieces standing on it (buildingDetail.ts: a pool's coping; hedgeView.ts: the hedges) and the curb (world/pavement.ts:
 // it drops where a driveway crosses it). Only a modern town's yards (lot use 'yard') have them.
+import { ZONES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { Lot } from '../../shared/world/cityTypes';
 
@@ -26,7 +27,7 @@ export function yardBack(lot: Lot): { pool?: R; patio?: R } {
   const back = behind(lot, b, 1);
   const w = back.x1 - back.x0, h = back.y1 - back.y0;
   if (w < 6 || h < 6) return {};
-  if (rng.chance(0.35)) {
+  if (rng.chance(ZONES[lot.zone]?.lot.yard?.pool ?? 0.35)) {
     const pw = Math.min(w - 2, rng.range(5, 8)), ph = Math.min(h - 2, rng.range(3.5, 5));
     const x = back.x0 + (w - pw) / 2, y = back.y0 + (h - ph) / 2;
     return { pool: { x0: x, y0: y, x1: x + pw, y1: y + ph } };

@@ -22,7 +22,7 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
   {
     // Houses well back on big plots, a pickup in the drive, trees between them.
     id: 'countryside', name: 'Countryside', mapColor: '#5f7a45', ground: '#76924f', sidewalk: '#a9a79a',
-    lot: { min: 32, max: 54, setback: [8, 16], height: [4.5, 7], coverage: 0.3, width: [10, 15] }, layout: 'houses',
+    lot: { min: 32, max: 54, setback: [8, 16], height: [4.5, 7], coverage: 0.3, width: [10, 15], yard: { hedges: false, pool: 0.12 } }, layout: 'houses',
     wall: ['#e8e2d0', '#d8ccb0', '#c8a888', '#b8c4c8', '#e0d4b8', '#a8b898', '#c86a4a'], roof: ['#5a3a30', '#3f4a55', '#4a4a4a', '#6b4a3a', '#7a7f85'],
     trees: 1.6, parkingChance: 0, plazaChance: 0, pedDensity: 0.6,
     peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 3 }, { id: 'ranch_hand', weight: 1 }, { id: 'worker', weight: 1 }],
@@ -32,7 +32,7 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
   {
     // A trailer park: single- and double-wides, end on to the lane, close together.
     id: 'trailers', name: 'Trailer park', mapColor: '#7a7a62', ground: '#7f8a5a', sidewalk: '#a39f90',
-    lot: { min: 11, max: 14, setback: [2, 4], height: [3.6, 4.2], coverage: 0.5, width: [6.2, 8.6], depth: [15, 19] }, layout: 'houses',
+    lot: { min: 11, max: 14, setback: [2, 4], height: [3.6, 4.2], coverage: 0.5, width: [6.2, 8.6], depth: [15, 19], yard: { hedges: false, pool: 0 } }, layout: 'houses',
     wall: ['#ecebe4', '#e2dcc8', '#c9d6d8', '#d8cfa8', '#b8c8b0', '#e0d0c8', '#d6d6d0'], roof: ['#a9adb0', '#8f9497', '#b8b8b0', '#9a9a92'],
     trees: 0.8, parkingChance: 0, plazaChance: 0, pedDensity: 1.8,
     peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 2 }, { id: 'worker', weight: 2 }, { id: 'dealer', weight: 0.4 }, { id: 'kid', weight: 0.6 }],
