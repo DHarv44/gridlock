@@ -494,11 +494,13 @@ export class WorldView {
     const charred = wreck && !!mat.charred;
     const boat = spec.movement === 'boat';
     const cutaway = onRails(spec) ? this.railFade : boat || flies(spec) ? undefined : this.bridgeFade;
-    const key = `${type}:${color}:${charred}`;
+    // Its look from the garage (shared/garage.ts lookCode: a paint finish...); a burnt-out wreck has none.
+    const look = charred ? 0 : d[13] ?? 0;
+    const key = `${type}:${color}:${charred}:${look}`;
     let v = this.vehs.get(e.id);
     if (!v || v.key !== key) {
       if (v) this.dropVehicle(e.id, v);
-      v = makeVehicle(type, color, charred);
+      v = makeVehicle(type, color, charred, look);
       if (boat) setVesselOrder(v.root, -2);
       if (cutaway) v.root.traverse((part) => {
         if (part instanceof THREE.Mesh) part.material = cutaway.material(part.material);
@@ -538,7 +540,7 @@ export class WorldView {
     v.root.rotation.y = -a;
     const lifted = flags & VF.liftFront ? 1 : flags & VF.liftRear ? -1 : 0;
     v.root.rotation.z = pitch + (lifted ? lifted * Math.atan2(e.alt, Math.abs(towAxle(spec, lifted === 1 ? -1 : 1))) : 0);
-    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[13], e.data[14], dt);
+    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[14], e.data[15], dt);
     // The wheels roll with it: its speed along its heading.
     if (v.wheels) roll(v.wheels, (mine ? own!.vx : e.vx) * Math.cos(a) + (mine ? own!.vy : e.vy) * Math.sin(a), dt);
     if (mat.liesDown || spec.temper) {
@@ -579,7 +581,7 @@ export class WorldView {
     for (const r of v.tailRotors) r.rotation.z += dt * (spinning ? 40 : 0);
     if (v.legs.length) animateLegs(v, VEHICLES[e.data[2]], e.x, e.y, dt, !!(flags & VF.lame));
     if (v.tack) v.tack.visible = !!(flags & VF.tack);
-    if (v.tackParts) showTack(v, e.data[13]); // what it's wearing (render/tackView.ts)
+    if (v.tackParts) showTack(v, e.data[14]); // what it's wearing (render/tackView.ts)
     const sirenOn = !!(flags & VF.siren);
     const phase = Math.floor(this.time * 6) % 2;
     for (const s of v.sirens) {
