@@ -2,7 +2,11 @@
 // first join, and never again. Rejoining keeps the guns and ammo they left with, and a gun they put
 // away (stashed, sold) doesn't come back free. `npx tsx scripts/starter-kit.ts`
 export {};
-process.env.GRIDLOCK_DATA = 'data-smoke/starter-kit';
+import { rmSync } from 'node:fs';
+const DATA = 'data-smoke/starter-kit';
+process.env.GRIDLOCK_DATA = DATA;
+// A clean start: a guest's kit is kept by the room, so last run's would count against this one.
+rmSync(DATA, { recursive: true, force: true });
 const { sanitizeCharacter } = await import('../src/server/characters');
 const { Room } = await import('../src/server/room');
 const { RULES, UNIVERSE, WEAPONS } = await import('../src/shared/packs');
