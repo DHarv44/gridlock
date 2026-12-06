@@ -650,12 +650,16 @@ export class ResidentPool {
           const home = this.census.households[r.household - 1].lot;
           const target = scheduledLot(this.census, r, w.gameMinutes);
           const origin = target === home ? r.job.lot : home;
+          // Coming from near this stop: the cheap test first. Most of the commuters passing fail it,
+          // and the household's parking and the doorway lookups cost far more (on the wide map a
+          // pass that found nobody spent up to 69 ms).
+          const rect = w.city.lots[origin].rect;
+          if (Math.hypot((rect.x0 + rect.x1) / 2 - entry.x, (rect.y0 + rect.y1) / 2 - entry.y) >= (byBus ? 140 : 240)) return false;
           if (this.parking?.available(r, origin, home) || r.pickupVin) return false;
-          const rect = w.city.lots[origin].rect, goal = this.footGoal(target).entrance;
+          const goal = this.footGoal(target).entrance;
           const toDest = Math.hypot(goal.x - dest.x, goal.y - dest.y);
           // The ride has to beat walking there from this stop (trains.ts planRailTrip).
-          return Math.hypot((rect.x0 + rect.x1) / 2 - entry.x, (rect.y0 + rect.y1) / 2 - entry.y) < (byBus ? 140 : 240) &&
-            toDest < (byBus ? 120 : 210) && toDest + 100 < Math.hypot(goal.x - entry.x, goal.y - entry.y);
+          return toDest < (byBus ? 120 : 210) && toDest + 100 < Math.hypot(goal.x - entry.x, goal.y - entry.y);
         }, true);
         if (!resident) continue;
         const exit = byBus ? entry : rail.stations[si].exits[resident.id % rail.stations[si].exits.length];

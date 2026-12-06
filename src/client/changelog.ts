@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 423, date: '2026-12-06', title: 'Fewer hitches on the bigger map', items: [
+    'The game no longer stalls for a moment every few seconds near train stations and bus stops when the streets are quiet. Since the map grew, the search for commuters to bring onto the platforms could hold everything up.',
+  ] },
   { id: 422, date: '2026-12-06', title: 'New song on The Mullet', items: [
     '100.3 The Mullet has a new song: "Who Took The Glove" by Jaxon Moon.',
   ] },
