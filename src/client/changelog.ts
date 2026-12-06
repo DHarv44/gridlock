@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 413, date: '2026-12-05', title: 'Smoother view switch', items: [
+    'The first time you switch from the top-down view down to the street, the camera no longer freezes for up to a second partway down. The game now gets the street view ready while it loads.',
+  ] },
   { id: 412, date: '2026-12-05', title: 'Weather by the month', items: [
     'Bayhaven\'s weather now follows the month. The first snow mixes with the rain in November, and December brings more snow than rain.',
     'January and February bring snow and never rain, and they\'re when blizzards are likeliest. March is a mix of snow and rain, and April has showers but no snow.',
