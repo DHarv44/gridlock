@@ -7,12 +7,15 @@ import { Batch } from './instancing';
 import { lampHeadMaterial } from './lampLight';
 import type { Model } from './models';
 import { playerFade } from './playerFade';
-import { withSnow } from './seasonLook';
+import { withFlowers, withSnow } from './seasonLook';
 
 const water = new THREE.MeshPhongMaterial({ color: '#ffffff', shininess: 60, specular: '#5f7a86', transparent: true, opacity: 0.88 });
 const glass = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.18, depthWrite: false });
 const plain = withSnow(new THREE.MeshLambertMaterial({ color: '#ffffff' }));
 const leaf = playerFade.wrap(withSnow(new THREE.MeshLambertMaterial({ color: '#ffffff' })));
+const flowers = withFlowers(new THREE.MeshLambertMaterial({ color: '#ffffff' }));
+/** The paints (art/materials.py) of a planter's soil and of the flowers in it. */
+const SOIL = 'pk_soil', FLOWER = 'pk_flower_';
 
 interface PartBatch { batch: Batch; color: string; leaf: boolean }
 
@@ -25,10 +28,13 @@ export class PropBatches {
     let k = this.kinds.get(id);
     if (k !== undefined) return k;
     const m = this.lookup(id);
+    // Flowers growing in soil (a planter's: art/park.py) follow the seasons; the same paints on a
+    // stand's toys don't.
+    const planted = !!m?.parts.some((p) => p.material === SOIL);
     k = m ? m.parts.map((p) => {
-      const see = p.role === 'water' || p.role === 'glass';
-      const mat = p.role === 'water' ? water : p.role === 'glass' ? glass : p.role === 'lamp' ? lampHeadMaterial : p.role === 'leaf' ? leaf : plain;
-      return { batch: new Batch(p.geometry, mat, { cast: !see, receive: p.role !== 'leaf' }), color: `#${p.color.getHexString()}`, leaf: p.role === 'leaf' };
+      const see = p.role === 'water' || p.role === 'glass', bloom = planted && p.material.startsWith(FLOWER);
+      const mat = p.role === 'water' ? water : p.role === 'glass' ? glass : p.role === 'lamp' ? lampHeadMaterial : p.role === 'leaf' ? leaf : bloom ? flowers : plain;
+      return { batch: new Batch(p.geometry, mat, { cast: !see && !bloom, receive: p.role !== 'leaf' }), color: `#${p.color.getHexString()}`, leaf: p.role === 'leaf' };
     }) : null;
     this.kinds.set(id, k);
     return k;
