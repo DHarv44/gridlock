@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 370, date: '2026-12-05', title: 'Pistols in one hand until you aim', items: [
+    'Pistols, revolvers, compact SMGs and the sawn-off are carried in one hand, with your other arm free at your side. Hold Aim and your other hand comes up onto the grip; let go and it drops back.',
+    'Firing without aiming, you shoot one-handed with your arm out. Other players see your grip just as you do, and gang members and police shooting at you hold theirs in both hands.',
+    'Rifles, shotguns and other long guns stay in both hands as before.',
+  ] },
   { id: 369, date: '2026-12-05', title: 'A softer night sky', items: [
     'The stars over the city are much dimmer: a scattering of faint points, with only the odd brighter one, as you\'d see above a lit city.',
     'They come out slowly once the dusk has gone and fade before dawn shows, and any cloud, fog or haze hides them.',
