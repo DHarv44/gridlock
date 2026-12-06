@@ -1,8 +1,9 @@
 import { towAxle } from '../../shared/sim/wheelLift';
 // Syncs interpolated entities to meshes each frame, plus per-entity effects and night glows.
 import * as THREE from 'three';
-import { type CharLook, PEDS, VEHICLES, WEAPONS } from '../../shared/packs';
-import { EK, FX, PF, PK, VF } from '../../shared/protocol';
+import { type CharLook, PEDS, RULES, VEHICLES, WEAPONS } from '../../shared/packs';
+import { EK, FX, PF, PK, REVIVE_SLOT, VF } from '../../shared/protocol';
+import { reviveK, reviveTime } from './revivePose';
 import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
 import { poseThrown, thrownModel } from './thrownView';
@@ -317,6 +318,13 @@ export class WorldView {
     v.root.visible = seen && this.shows(g.f) && !(isMe && this.firstPerson);
     v.root.matrixWorldAutoUpdate = seen;
     v.root.rotation.y = -a;
+    // Getting someone up: kneeling at them, facing them, as far through as the server says (render/revivePose.ts).
+    v.reviveK = flags & PF.busy ? reviveK(d[REVIVE_SLOT]) : -1;
+    if (v.reviveK >= 0) {
+      v.reviveDur = reviveTime(!!(flags & PF.player));
+      const at = this.downNear(e.id, x, y);
+      if (at) v.root.rotation.y = -Math.atan2(at.y - y, at.x - x);
+    }
     setPedWeapon(v, d[7], partsOf(d));
     setPedGear(v, d[12] || (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
@@ -398,6 +406,17 @@ export class WorldView {
     s.renderOrder = 10;
     v.root.add(s);
     this.labels.set(id, s);
+  }
+
+  /** The nearest one lying dead within reach of a reviver `id` at (x, y): who they're getting up. */
+  private downNear(id: number, x: number, y: number): { x: number; y: number } | null {
+    let best: { x: number; y: number } | null = null, bd = (RULES.revive.reach + 0.5) ** 2;
+    for (const o of this.store?.all.values() ?? []) {
+      if (o.kind !== EK.Ped || o.id === id || !(o.data[6] & PF.dead)) continue;
+      const d = (o.x - x) ** 2 + (o.y - y) ** 2;
+      if (d < bd) { bd = d; best = o; }
+    }
+    return best;
   }
 
   /** Where a ped's gun muzzle is drawn right now (game x, y and height), for shots to leave it. */

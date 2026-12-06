@@ -14,7 +14,8 @@ process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { sanitizeCharacter } = await import('../src/server/characters');
 const { Room } = await import('../src/server/room');
 const { damagePed, explode, killPed } = await import('../src/server/game/combat/damage');
-const { BTN, Mode, TICK_HZ } = await import('../src/shared/protocol');
+const { BTN, Mode, PF, REVIVE_SLOT, TICK_HZ } = await import('../src/shared/protocol');
+const { pedFlags, reviveWork } = await import('../src/server/game/systems/snapshot');
 const { pedIndex, RULES, UNIVERSE, VEHICLES } = await import('../src/shared/packs');
 const { removePed, removeVehicle, seatPed, spawnPed, spawnVehicle, unseatPed } = await import('../src/server/game/factory');
 const { revive, setTask } = await import('../src/server/game/ai/tasks');
@@ -94,7 +95,16 @@ removeVehicle(w, car); // (gone, or Bob stands in it)
 beside(B, A);
 run(1, [B]);
 check(!!B.reviving && B.reviving.t > 0.5, `holding the key over them: getting them up (${B.reviving?.t.toFixed(1)} s; Bob hit ${(w.time - body(B).lastHitT).toFixed(1)} s ago)`);
+// Everyone sees it (client render/revivePose.ts): Bob kneeling (busy), his weapon put away, and how
+// far through he is in his row's on-foot seat slot.
+{
+  const row = [...a.sent].reverse().map((m) => (m.e as number[][] | undefined)?.find((r) => r[0] === body(B).id)).find(Boolean);
+  const k = row ? (row[REVIVE_SLOT] - 1) / 100 : -1, want = B.reviving!.t / RULES.revive.hold;
+  check(!!row && !!(row[6] & PF.busy) && row[7] === -1 && Math.abs(k - want) < 0.1,
+    `Alice's snapshot: Bob kneeling, hands free, ${(k * 100).toFixed(0)}% through (${(want * 100).toFixed(0)}%)`);
+}
 run(1); // let go: starts over
+check(reviveWork(body(B)) === 0 && !(pedFlags(body(B)) & PF.busy), 'let go, he stands: not kneeling, nothing through');
 check(!B.reviving && A.mode === Mode.Dead, 'letting go starts it over');
 beside(B, A);
 run(RULES.revive.hold + 0.5, [B]);
@@ -145,7 +155,11 @@ const d3 = A.deaths;
 killPed(w, body(A), null);
 const medic = spawnPed(w, pedIndex('paramedic'), body(A).body.x + 0.8, body(A).body.y);
 setTask(medic, 'revive', body(A).id);
-run(3.2);
+run(1.6);
+// A medic shows the same: kneeling, facing them, as far through.
+const mw = reviveWork(medic), faces = Math.abs(Math.atan2(body(A).body.y - medic.body.y, body(A).body.x - medic.body.x) - medic.body.angle) < 0.05;
+check(A.mode === Mode.Foot || (!!(pedFlags(medic) & PF.busy) && mw > 1 && faces), `the medic kneels at them, facing them, ${mw - 1}% through`);
+run(1.6);
 for (let i = 0; i < 4 * TICK_HZ && A.mode === Mode.Dead; i++) revive(w, medic, 1 / TICK_HZ);
 check(A.mode === Mode.Foot && A.deaths === d3 && A.cash === 1000 - RULES.hospitalFee, `a medic got them up, for the fee ($${A.cash})`);
 
