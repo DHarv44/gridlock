@@ -10,6 +10,8 @@
 // How much the seasons show is the universe's (SkySpec.seasons): the desert hardly changes.
 import * as THREE from 'three';
 import { UNIVERSE } from '../../shared/packs';
+import { roadSnowUniforms } from './roadSnowMap';
+import { ROAD_SNOW_GLSL } from './roadSnowLook';
 import { TRACK_GLSL } from './snowTrackLook';
 
 /** How much snow is lying (0..1). */
@@ -35,13 +37,21 @@ const MELT_S = 360;
 
 let started = false;
 
+/** Snow lying this deep off the road (inches) covers everything: the cover follows the server's. */
+const FULL_IN = 3;
+
 /** Each frame: the time of year (`yearT` 0..1 from January 1; `cold` 1 at midwinter, 0 midsummer)
- *  and how hard it's snowing (`snow`, `storm`: sky, render/weather.ts). */
-export function updateSeason(dt: number, yearT: number, cold: number, snow: number, storm: number): void {
+ *  and how hard it's snowing (`snow`, `storm`: sky, render/weather.ts). `lying`: how deep the snow
+ *  is off the road (inches), as the server keeps it (shared/sim/snow.ts), when there's a server to
+ *  say: the cover eases to it, so every client shows the same; without, it builds and melts here. */
+export function updateSeason(dt: number, yearT: number, cold: number, snow: number, storm: number, lying: number | null = null): void {
   // Joining in the middle of a snow, some is already lying.
-  if (!started) { started = true; snowCover.value = snow * cold * 0.8; }
+  if (!started) { started = true; snowCover.value = lying !== null ? Math.min(1, lying / FULL_IN) : snow * cold * 0.8; }
   const c = snowCover.value;
-  if (snow > 0.05) snowCover.value = Math.min(1, c + dt * snow * (1 + storm) / BUILD_S);
+  if (lying !== null) {
+    const to = Math.min(1, lying / FULL_IN);
+    snowCover.value = to > c ? Math.min(to, c + dt / 20) : Math.max(to, c - dt / 40);
+  } else if (snow > 0.05) snowCover.value = Math.min(1, c + dt * snow * (1 + storm) / BUILD_S);
   else snowCover.value = Math.max(0, c - dt * (0.15 + 4 * (1 - cold) ** 2) / MELT_S);
   const k = UNIVERSE.sky.seasons ?? 1, y = ((yearT % 1) + 1) % 1, ss = THREE.MathUtils.smoothstep;
   // Leaves out from mid April, full by mid May; turning from mid September, gone by late November.
@@ -95,15 +105,18 @@ export const SEASON_GLSL = /* glsl */ `
   #ifdef SNOW_TRACKS
   ${TRACK_GLSL}
   #endif
+  ${ROAD_SNOW_GLSL}
   // The ground at p: lawns (grass 0..1) whiten first, paving next, the dark of the road last
   // (traffic keeps it clear: at most a gray slush). With SNOW_TRACKS (snowTrackLook.ts), the
-  // wheels' ruts and worn slush lanes on it.
+  // wheels' ruts and worn slush lanes on it. With the streets' own snow from the server
+  // (roadSnowLook.ts), each street as deep as it is, its berms, and the drifts off it.
   vec3 snowGround(vec3 c, vec2 p, float grass) {
     if (uSnowCover <= 0.0) return c;
     // (Any green at all is lawn: the painted lawns' paler tufts would otherwise come out in squares.)
     float lawn = smoothstep(0.0, 0.3, grass);
     float l = dot(c, vec3(0.3, 0.59, 0.11));
     float road = (1.0 - lawn) * (1.0 - smoothstep(0.26, 0.4, l));
+    if (uRsInfo.w > 0.0) return deepSnowGround(c, p, lawn, road);
     #ifdef SNOW_TRACKS
       // Near you the road holds its snow and the traffic wears its own lanes in it.
       float k = trackWeight(p);
@@ -141,6 +154,7 @@ export function seasonUniforms(sh: THREE.WebGLProgramParametersWithUniforms): vo
   sh.uniforms.uSnowCover = snowCover;
   sh.uniforms.uGrassTint = grassTint;
   sh.uniforms.uFlowers = flowerSeason;
+  roadSnowUniforms(sh);
 }
 
 /** A planter's flowers (propBatches.ts): they come up out of the soil in spring (sunk below it
@@ -192,6 +206,8 @@ export function withSnow<M extends THREE.Material>(mat: M, start = 0, edge = 0.4
         if (uSnowCover > 0.0) {
           float up = (vec4(normal, 0.0) * viewMatrix).y;
           float s = snowAt(vSnowW.xz + vSnowW.y * 0.37, ${start.toFixed(2)}) * smoothstep(${edge.toFixed(2)}, ${(edge + 0.35).toFixed(2)}, up);
+          // Standing in deep snow: white up to the drift (roadSnowLook.ts).
+          s = max(s, snowBanked(vSnowW));
           diffuseColor.rgb = mix(diffuseColor.rgb, SNOW, s);
         }
         #include <emissivemap_fragment>`);

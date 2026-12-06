@@ -18,10 +18,26 @@ People and cars sink a little in deep snow if that's cheap. Screenshots wanted: 
   there. Build the look on what staging has (per-street depth, tire tracks) and leave hooks for plowed state.
 
 ## Done
-- (nothing yet)
+- render/roadSnowMap.ts: RoadSnowMap(city) builds three GPU textures (2 m street index, street lines,
+  per-street state: depth, packed, curb berm). `update(predict.snow)` each frame (game.ts). Berms grow when
+  a street turns PACKED (what came off goes to the curbs) and settle as the ground snow melts.
+- render/roadSnowLook.ts: ROAD_SNOW_GLSL (roadSnowAt, snowDepthM, deepSnowGround, snowBanked), included in
+  SEASON_GLSL; snowGround takes the deep path while `uRsInfo.w` (server snow live). withSnow banks snow on
+  walls and props up to the drift's height.
+- seasonLook updateSeason takes `lying` (inches off road from the server); the cover eases to lying/3 in.
+- tsc clean.
 
 ## Next
-- Study the current snow rendering and state (see Commands).
+- Browser check (cheat month 1, weather blizzard, snow 6): suburb, downtown, berms, drifts. Simulate a plowed
+  street: `__game.predict.snow.seg[i] = 1 | 32` (PACKED) on a street.
+- Sinking: worldView offsets peds (<= ~0.25 m) and vehicles (<= ~0.12 m) by depth under them.
+- Plow spray: at worldView's animateWork, when VF.work, speed > ~2 and snow under > 1 in, white fx.alpha puffs
+  thrown right of the blade.
+- Perf guard, `npm run test:changed`, changelog (id 0), screenshots + notes (notes folder art/, deep-snow.md).
+
+## Gotchas
+- Plowing (seg = 1 | PACKED) comes from Worker B's feature/snow-plows, not on staging yet.
+- Bridges are left out of the index (decks are drawn by render/water.ts).
 
 ## Commands
 - `npx tsc --noEmit -p .`, `npm run test:changed`, `node --import tsx scripts/perf-guard-draws.ts`
