@@ -29,7 +29,7 @@ when the user says.
 |---|---|
 | Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
 | Worker B | fixes/monthly-weather (weather odds by month, longer tapering blizzards) |
-| Worker C | fixes/seen-in-cars (everyone, players and NPC traffic, drawn in their seats) |
+| Worker C | feature/roadmap-details (list plus details pane with shipped progress) |
 | Worker D | feature/bail (bail yourself or another player; charge sheet in game time) |
 | Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
 | Artist | fixes/winter-trees (bare branching trees, snow on boughs; buildingFinish smoothstep) |
@@ -38,7 +38,6 @@ when the user says.
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
-1. feature/roadmap-details: list plus details pane with shipped progress (Worker C)
 2. feature/lean-out: passengers lean out, driver's arm out and swap arms aiming right, drivers one-handed only, chase reticle follows the camera in cars (Worker C)
 3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
