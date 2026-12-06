@@ -176,6 +176,10 @@ Bounds are curb to curb, in the current build:
 - **2026-12-06, FREEZE (the user):** "no more tasking should go out to any agents. They should wrap
   up their features and then wait for further notice." Finish the item you're on, push it, then stop
   and wait. Start nothing new, including the next item in your lane list.
+- **2026-12-06 late:** the freeze is lifted for five builders on this computer only (groups in
+  docs/SPRINT.md "Now"). Artist 3 and Worker F: still wait for the user's word. New rule from the
+  user for everyone: "From here on, we don't care about redrock or the other universes, just
+  Bayhaven." Art and code target Bayhaven only.
 - **2026-12-06, received:** your trailer homes and farm buildings (rural.glb) landed on staging by
   direct push and are on main (b4e1656a). The integrator reviewed them: budget, the models.ts hook,
   tsc and build are all fine. The merged art/trailer-homes and art/farm-buildings branches were
