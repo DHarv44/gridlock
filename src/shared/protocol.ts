@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 65;
+export const PROTOCOL_VERSION = 66;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -100,6 +100,8 @@ export type C2S =
   // Posts bail for player `who` (yourself from the charge sheet; another at a bail bonds counter,
   // `place`, or by phone): in full, or through a bondsman (`bond`). Server systems/bail.ts.
   | { t: 'bail'; who: number; bond: boolean; place?: number }
+  /** From the charge sheet: end this character for good (server/checkOut.ts). */
+  | { t: 'checkOut' }
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialed on the phone's keypad (cheat codes)
   | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)

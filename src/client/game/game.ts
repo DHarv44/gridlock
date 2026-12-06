@@ -122,6 +122,8 @@ import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
 import { JailCard } from '../hud/chargeSheet';
 import { setBailSend, setInside } from '../hud/bailRows';
+import { checkedOutCard } from '../hud/checkedOut';
+import { holdExit } from '../lobby/checkOutExit';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { FpWeapon, type FpState } from '../render/fpWeapon';
@@ -359,6 +361,7 @@ export class Game {
     this.inspect = new Inspect(this.store, (m) => this.conn.send(m));
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
     this.jailCard = new JailCard(this.hud.root.querySelector('.hud-tr')!, city);
+    this.jailCard.onCheckOut = () => conn.send({ t: 'checkOut' });
     setBailSend((who, bond, place) => conn.send({ t: 'bail', who, bond, ...(place !== undefined ? { place } : {}) }), () => this.myId);
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
@@ -638,7 +641,7 @@ export class Game {
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
-        if (this.interact.current.place.verb === 'cell') { this.pane.open(() => this.jailCard.sheet(this.you?.bank ?? 0)); break; } // your charge sheet (hud/chargeSheet.ts)
+        if (this.interact.current.place.verb === 'cell') { this.jailCard.opened(); this.pane.open(() => this.jailCard.sheet(this.you?.bank ?? 0)); break; } // your charge sheet (hud/chargeSheet.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
       // The action held on foot, and let go (game/actionHold.ts): its card, which then goes a little later.
@@ -753,6 +756,8 @@ export class Game {
         const was = !!this.jailCard.sentence;
         this.jailCard.set(m.fate?.jail ?? null);
         if (was && !this.jailCard.sentence && this.pane.isOpen) this.pane.close();
+        // Checked out: fade to black on the card before the game lets go (lobby/checkOutExit.ts).
+        if (m.fate?.gone) holdExit(checkedOutCard());
         break;
       }
       case 'inside': setInside(m.list); this.pane.refresh(); this.phone.refresh(); break; // who's doing time (hud/bailRows.ts)
