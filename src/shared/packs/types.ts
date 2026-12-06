@@ -169,7 +169,7 @@ export interface VehicleSpec {
    *  meters behind the vehicle's center (the fifth wheel or ball); `axle`: meters from the hitch
    *  back to the trailer's axle, the middle of a tandem (default 0.8 of its length), what it swings
    *  on; `fold`: the most it can swing off the tractor's line (rad, default 1.45), where it
-   *  jack-knifes. Its weight (engine shared/sim/trailerBody.ts; the tractor's is the vehicle's
+   *  jackknifes. Its weight (engine shared/sim/trailerBody.ts; the tractor's is the vehicle's
    *  `mass`): `mass`, kg as it usually runs loaded (default half the tractor's); `brakes`, what its
    *  own brakes do on dry pavement (m/s², default 4.5: past its tires' grip they lock); `sway`, how
    *  readily its tires give at speed (default 1, 0 none). `stalls`: horses it carries (engine

@@ -5,10 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 449, date: '2026-12-06', title: 'Coldwater State Prison', items: [
+  { id: 451, date: '2026-12-06', title: 'Coldwater State Prison', items: [
     'The state prison now stands out in the east country: a cellhouse behind a double fence with razor wire, a guarded gate and four towers, with a basketball court and weights in the yard.',
     'With Jail Time on, a sentence of five days or more is served there, in state blues. Shorter sentences are still served at the county jail.',
     'Its officers, desk sergeant and warden are townspeople on shifts. Ten inmates are always inside, in their cells or at the day room\'s tables.',
+  ] },
+  { id: 450, date: '2026-12-06', title: 'Jackknifed', items: [
+    'Folding a trailer up against its truck now says "Jackknifed." in American spelling.',
+  ] },
+  { id: 449, date: '2026-12-06', title: 'Busier sidewalks', items: [
+    'More people are out walking around you, especially when you play alone. Downtown and the shopping streets feel crowded again.',
+    'Traffic, cops on patrol and staff at their counters no longer leave the sidewalks empty.',
   ] },
   { id: 448, date: '2026-12-06', title: 'Fair shuffle on Snotify', items: [
     'Shuffling all your music now plays a song that\'s on two stations as often as any other, not twice as often.',
