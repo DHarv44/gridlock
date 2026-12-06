@@ -36,17 +36,17 @@ export function cornerSpeeds(pts: Pt[], spec: VehicleSpec, bankAt: (x: number, y
   return out;
 }
 
-/** How far ahead (m) and how near either side of it (m) another car makes a driver move over a lane,
- *  and how far over it goes. */
-const AVOID_AHEAD = 16, AVOID_SIDE = 2.6, LANE_STEP = 3.5;
+/** How far ahead another car makes a driver move over a lane (m, and s of its speed: a car stopped
+ *  on the line is seen in time), how near either side of its line (m), and how far over it goes. */
+const AVOID_AHEAD = 16, AVOID_S = 1.3, AVOID_SIDE = 2.6, LANE_STEP = 3.5;
 
 /** A lane clear of the cars just ahead: the lane to take, or null to stay in this one. `lane`: the
  *  lane it's in (m right of the line, as raceControls), `widest` the furthest from the line it goes. */
 export function clearLane(b: Body, lane: number, others: Body[], widest: number): number | null {
-  const cos = Math.cos(b.angle), sin = Math.sin(b.angle);
+  const cos = Math.cos(b.angle), sin = Math.sin(b.angle), far = Math.max(AVOID_AHEAD, forwardSpeed(b) * AVOID_S);
   for (const o of others) {
     const dx = o.x - b.x, dy = o.y - b.y, ahead = dx * cos + dy * sin, side = dy * cos - dx * sin;
-    if (ahead < 2 || ahead > AVOID_AHEAD || Math.abs(side) > AVOID_SIDE) continue;
+    if (ahead < 2 || ahead > far || Math.abs(side) > AVOID_SIDE) continue;
     // Over to the side it isn't on (the other way if that's the wall).
     let to = lane + (side > 0 ? -LANE_STEP : LANE_STEP);
     if (Math.abs(to) > widest) to = lane + (side > 0 ? LANE_STEP : -LANE_STEP);

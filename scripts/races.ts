@@ -8,7 +8,7 @@
 // `npx tsx scripts/races.ts`
 export {};
 import { rmSync } from 'node:fs';
-const DATA = 'data-smoke/races';
+const DATA = `data-smoke/races-${process.pid}`;
 process.env.GRIDLOCK_DATA = DATA;
 rmSync(DATA, { recursive: true, force: true });
 const { sanitizeCharacter } = await import('../src/server/characters');
@@ -109,10 +109,15 @@ const va = w.vehicles.get(pa.vehicle), vb = w.vehicles.get(pb.vehicle);
 check(grid?.phase === 'grid' && grid.cars.length === 8 && !!va && !!vb && pa.seat === 0 && pb.seat === 0, `a minute on, a full field of eight on the grid, both players at the wheel of one (${grid?.phase}, ${grid?.cars.length})`);
 const near = (v?: { body: { x: number; y: number } }) => !!v && Math.hypot(...(toCircuit(site, v.body.x, v.body.y).map((x, i) => x - oval.pts[0][i]) as [number, number])) < 60;
 check(near(va) && near(vb), 'the players lined up in the back row, behind the start/finish line');
-// Ada drives her car around the line (as if at the wheel); Bo sits on the grid, in the way, and the
-// six computer drivers have to get past him and each other.
-const line = worldLine(site, oval);
-let along = line.length - 3, prizeBefore = a.pl.cash;
+// Ada drives her car around the inside lane (as if at the wheel, a little slower than the field, so
+// it passes her on the outside); Bo sits on the grid, in the way, and the six computer drivers have
+// to get past him and each other.
+const line = worldLine(site, oval).map(([x, y], k, all) => {
+  const [nx, ny] = all[(k + 1) % all.length], dx = nx - x, dy = ny - y, l = Math.hypot(dx, dy) || 1;
+  const side = -dy * (site.cx - x) + dx * (site.cy - y) > 0 ? 1 : -1; // toward the infield
+  return [x - (dy / l) * 6 * side, y + (dx / l) * 6 * side] as [number, number];
+});
+let along = line.length - 3;
 tick(Math.ceil(6 / DT));
 check(lastRace(a)?.race?.phase === 'racing', 'the countdown, then the green');
 let ended = false, guard = 0;
@@ -128,10 +133,12 @@ while (!ended && guard++ < Math.ceil(600 / DT)) {
 const res = lastRace(a)!.race!;
 const ada = res.cars.find((c) => c.pid === a.pl.id)!, npcs = res.cars.filter((c) => !c.pid);
 check(ended && ada.done > 0 && ada.lap === 3, `the race run: Ada home in ${lapClock(ada.done)} (${ada.lap} laps), P${res.cars.indexOf(ada) + 1}`);
-check(npcs.every((c) => c.done > 0 && c.best > 35000 && c.best < 90000), `the computer drivers finish, laps between 35 and 90 s (${npcs.map((c) => `${c.name} ${lapClock(c.best)}`).join(', ')})`);
-check(res.cars.find((c) => c.pid === b.pl.id)!.done === -1, 'Bo, still on the grid, is out');
+check(npcs.every((c) => c.done >= 0 && c.best > 35000 && c.best < 90000), `the computer drivers finish or are still running at the flag, laps between 35 and 90 s (${npcs.map((c) => `${c.name} ${lapClock(c.best)}${c.done > 0 ? '' : c.done < 0 ? ` out on lap ${c.lap + 1}` : ' running'}`).join(', ')})`);
+const bo = res.cars.find((c) => c.pid === b.pl.id)!;
+check(bo.done <= 0 && res.cars.indexOf(bo) > res.cars.indexOf(ada), `Bo, who never left the grid, has no time and is behind Ada (P${res.cars.indexOf(bo) + 1}, ${bo.done < 0 ? 'out' : 'still on the grid'})`);
 const place = res.cars.indexOf(ada), prize = Math.round(racing.prize * 3 * (racing.purse[place] ?? 0));
-check(a.pl.cash - prizeBefore === prize, `P${place + 1} pays $${prize}`);
+const paid = a.sent.filter((m) => m.t === 'msg' && /prize money/.test(String(m.text))).map((m) => String(m.text));
+check(prize > 0 ? paid.length === 1 && paid[0] === `P${place + 1}: $${prize.toLocaleString('en-US')} prize money.` : !paid.length, `P${place + 1} pays $${prize} (${paid.join(' ') || 'nothing'})`);
 check(a.sent.some((m) => m.t === 'msg' && /Saltmarsh Oval, 3 laps: 1\./.test(String(m.text))), 'the result told to the room');
 const board = lastRace(a)!.board['Saltmarsh Oval'] ?? [];
 check(board.some(([n, ms]) => n === 'Ada Quill' && ms === ada.best), `Ada's best lap on the board (${board.map(([n, ms]) => `${n} ${lapClock(ms)}`).join(', ')})`);

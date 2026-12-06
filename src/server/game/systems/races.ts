@@ -148,11 +148,11 @@ export class Races {
     if (onBoard(board, c.name, ms)) this.w.players.get(c.pid)?.send({ t: 'msg', kind: 'info', text: `${lapClock(ms)}: onto the ${course} board.` } satisfies S2C);
   }
 
-  /** The flag: places, the purse paid, the result told. */
+  /** The flag: places, the purse paid, the result told. Whoever's still running is placed by how far
+   *  they got, behind everyone who finished (no prize, but not out). */
   private finish(r: Race): void {
     const v = r.view, w = this.w, racing = circuitSpec(w.city.circuits![v.site]).racing!;
     v.phase = 'done'; v.t = RESULTS_S; this.sendT = 0;
-    for (const c of r.cars) if (!c.done) c.done = -1;
     this.show(r);
     const lines: string[] = [];
     v.cars.forEach((c, i) => {

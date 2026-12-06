@@ -72,12 +72,19 @@ are E's calls. PLAN.md "A speedway, after the east expansion" has the ask.
      - The grid is lap −1, its gates passed: over the line from there starts lap one (untimed), so a car that's crossed it runs ahead of one still behind it.
      - The race HUD shows your place, lap, this lap's running time, your last and best, and the running order. The pylon shows the car numbers in order.
    - Computer drivers follow the line by pure pursuit, as the AI's own steering does. Each point's corner speed comes from the car's yaw limit (physics `rollingYawRate`, more on the banking), and they brake in time for what's ahead. They change lanes now and then, move over a lane for a car just ahead of them, and back out when stuck. Each has a pace of 86-98%. On the oval the cars run out of speed before grip, so only a pace under about 94% is slower there (laps of about 42-47 s in a Brute).
+   - The flag falls when every car is home or out, 45 s after the winner, or as soon as every player is home or out (the computer drivers don't race on alone). Whoever's still running then is placed by how far they got, behind the finishers. "Out" is only wrecked, off the course for 20 s, or gone.
    - Results: the first three are paid a purse ($400 a lap for the winner, half for second, a quarter for third), and the room is told the podium. Each course's five best laps (players' only) are the board, kept with the room's save. Nothing else of a race is saved.
    - Check: `scripts/races.ts`.
-3. **Garage and street-race tie-ins:**
-   - The pit garages become a walk-in tuning garage: the tuning garage's parts and setups, fitted at the track.
-   - Classes use the tuned car's performance (stock, sport, open), so tuning matters for which race you can enter.
-   - The race engine takes any course of gates, so street races (roadmap `street-races`) run on it: a street circuit through town, started from the race office or by text.
+3. **The tuning garage and classes:**
+   - The pit garages are a tuning stop. Pull into pit road in front of them and stop, and the tuning garage opens (the body shop's parts, fitted at the track: shared/garage.ts, server systems/carMods.ts).
+     - Call: parts only, no paint. A new coat at the body shop also loses the cops, and the speedway shouldn't be a second place to do that.
+     - Engine: a verb's `tunes` trait says where parts are fitted (the body shop and the raceway). The pit stop is `pit.boxes`, the stretch of pit road along the garages (shared/world/circuit.ts `inPitBox`). At a circuit the server fits parts only in the pit stop.
+   - Classes. A car's rating comes from its tuned spec (shared/race.ts `rating`): top speed in km/h, plus 3× acceleration, plus 10× turning, plus 2× grip.
+     - A stock Brute rates 235, a Spyder 245, an Arrow GT 258, a supercar 298. An engine upgrade adds about 10-35.
+     - The race office's classes (`racing.classes`): Stock (up to 240), Sport (up to 265), Open (anything). Whoever starts a race picks one.
+     - At the wheel of your own car when the grid forms, you race it if it's in the class; otherwise the speedway lends you one, and says why. The speedway's own cars are allowed in every class.
+     - The tuning garage shows your car's rating and class as you fit parts.
+   - Street races: not here. They're their own backlog item (docs/PLAN.md), open for the user to plan (how races are found and started, checkpoints, stakes, which universes). This slice leaves the engine ready for them: the tracker (shared/race.ts) takes any closed line, and the field, timing, purse and board are course-agnostic apart from the circuit lookup.
    - Check: `scripts/race-classes.ts`.
 
 ## Known limits
