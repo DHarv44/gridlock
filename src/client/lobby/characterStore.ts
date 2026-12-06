@@ -155,6 +155,17 @@ export function noteGame(id: string, code: string, about: Partial<Pick<PlayedGam
   store(list);
 }
 
+/** Takes games off a character's list, and off Continue (removed, or deleted by their host:
+ *  server/deleteGame.ts). Where they last stood stays. */
+export function forgetGames(id: string, codes: string[]): void {
+  const list = loadAll();
+  const c = list.find((x) => x.id === id);
+  if (!c || !codes.length) return;
+  c.games = gamesOf(c).filter((g) => !codes.includes(g.code));
+  if (c.last && codes.includes(c.last.room)) c.last.room = '';
+  store(list);
+}
+
 function played(c: CharacterSave, code: string, about: Partial<Pick<PlayedGame, 'name' | 'mode' | 'private'>>): void {
   const now = Date.now(), games = gamesOf(c);
   const was = games.find((g) => g.code === code);
