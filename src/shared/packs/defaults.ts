@@ -198,9 +198,10 @@ export const DEFAULT_RULES = {
   // Duct tape and a toolkit patch a part up only so far (items' `upTo`).
   repairRate: 0.03, repairMin: 40, repairMax: 2500,
   // Shooting a hand weapon from a vehicle (radians either side of straight ahead): out of a car's
-  // windows you can't fire behind you (`windowArc`, ~110°); riding open (a bike, an open-top, a
-  // horse, a wagon bench) you can twist round further (`openArc`, ~150°), just not straight back.
-  windowArc: 1.92, openArc: 2.62,
+  // window the driver fires from ahead around to just past square to the car (`windowArc`, ~95°);
+  // riding open (a bike, an open-top, a horse, a wagon bench) you can twist around further
+  // (`openArc`, ~150°), just not straight back.
+  windowArc: 1.66, openArc: 2.62,
   // Jobs done with company: other players riding with you, or this close when it's done, split the
   // pay evenly with you.
   shareRange: 30,
