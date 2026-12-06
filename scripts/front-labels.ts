@@ -60,6 +60,8 @@ await send('Page.enable');
 // Runs in the page: the walk. `__front` is the front end's dev hook (client/lobby.ts).
 const WALK = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // The front end can still be starting (a dev server's slower to serve it).
+  for (let i = 0; i < 200 && !window.__front; i++) await wait(50);
   const { menu, f } = window.__front;
   // Never off into a game (a public one listed, or one of theirs).
   f.join = () => {}; f.create = () => {};
