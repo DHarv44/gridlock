@@ -530,6 +530,11 @@ export class ResidentPool {
     if (this.w.peds.has(this.active.get(r.id) ?? 0)) return;
     const old = r.occupiedLot;
     if (old === undefined || r.deceased) { this.occupants.delete(r); return; }
+    // In the hospital (ai/gurney.ts): kept in till they're let out, then out of its door like anyone.
+    if (r.ward !== undefined) {
+      if (this.w.gameDay * 1440 + this.w.gameMinutes < r.ward) return;
+      delete r.ward;
+    }
     const target = scheduledLot(this.census, r, this.w.gameMinutes);
     const due = target !== old;
     // Staff walk to their posts: the post they're working or due at, else (heading home from it) either.

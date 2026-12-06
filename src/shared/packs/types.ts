@@ -415,6 +415,9 @@ export interface PedArchetype {
   /** Serves the place they work at: face them and press E to do its business (a car salesman opens
    *  the dealership's showroom). */
   serves?: true;
+  /** The kit a medic sets down beside someone they're getting up (client render/medGear.ts): a
+   *  bag, in these colors (body, its band), and `defib`: a defibrillator too, its paddles in hand. */
+  medKit?: { bag: [string, string]; defib?: boolean };
   /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
    *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks.
    *  Its lid gives after `lidHits` blows or shots and what it's carrying falls out; robbed, it
