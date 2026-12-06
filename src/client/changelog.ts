@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 484, date: '2026-12-06', title: 'More Christmas lights', items: [
+    'In December most homes in the suburbs and out in the country put their lights up now, and more of them go all out: lights up the gables, a string over the porch and a lit tree in the yard.',
+    'Strings of lights hang across the shopping streets, the parks have lit trees, and lit trees stand at the corners of the town squares around the big tree.',
+  ] },
   { id: 483, date: '2026-12-06', title: 'Days per month', items: [
     'When you start a new game, choose how many days a month lasts: 7 (as before), 14 or 30.',
     'The seasons, the weather and the holiday months go by at that pace, and everyone in the game sees the same date.',

@@ -1,15 +1,18 @@
 // Where December's decorations go (render/holidayView.ts draws them), the same on every client: a
-// seeded share of the buildings put up lights, more of them in the suburbs and along the shopping
-// streets, fewer in the industrial and the poor parts of town. A house's strings run along its eaves
-// and often up its gable ends; a block's along its front roofline and, over a shopfront, swagged under
-// the first floor; a tower's over its shopfronts and often along its roofline. Some homes put a lit tree in the front yard,
-// many a wreath on the door, and each town square gets the big tree in place of its monument. A world
-// before electric light (WorldSpec.modern false) gets the wreaths only.
+// seeded share of the buildings put up lights, most homes in the suburbs and many along the shopping
+// streets, fewer in the industrial and the poor parts of town. A house's strings run along its eaves,
+// mostly up its gable ends too, and often over the porch; a block's along its front roofline and, over
+// a shopfront, swagged under the first floor; a tower's over its shopfronts and often along its
+// roofline. Along a shopping street strings swag across the street from the shopfronts. Many homes put
+// a lit tree in the front yard, most a wreath on the door; the parks get lit trees, and each town
+// square the big tree in place of its monument, lit trees at its corners. A world before electric
+// light (WorldSpec.modern false) gets the wreaths only.
 import { ZONES } from '../../shared/packs';
 import type { ZoneSpec } from '../../shared/packs/types';
 import { Rng } from '../../shared/rng';
 import { type Building, type City, DIR_VEC, type Lot } from '../../shared/world/cityTypes';
 import { type Mass, massesFor } from '../../shared/world/massing';
+import { parkClear } from '../../shared/world/parkLayout';
 import { WORLD } from '../../shared/world/worldSpec';
 
 /** A bulb: ground point (x, y), `z` up (m), its color, and its set: 0 steady, 1 and 2 twinkling turn
@@ -36,7 +39,7 @@ const SHOP_Z = 3.0;
 /** The share of buildings in a zone that put lights up. */
 function share(z: ZoneSpec | undefined): number {
   if (!z) return 0;
-  if (z.layout === 'houses') return 0.5;
+  if (z.layout === 'houses') return 0.85;
   if (z.warehouses || z.layout === 'docks' || z.layout === 'compound' || z.layout === 'airport') return 0.08;
   if ((z.homePrice ?? 300) < 250) return 0.15;
   return z.busy ? 0.36 : 0.3;
@@ -76,20 +79,65 @@ export function holidayDecorations(city: City): Decorations {
     while (look * 0.999 > acc && k < SCHEMES.length - 1) acc += SCHEMES[++k].p;
     const colors = SCHEMES[k].colors, twinkle = extra < 0.3;
     if (house) {
-      houseLights(m, string, colors, twinkle, extra > 0.5);
-      // A lit tree in the front yard, when there's room for one.
-      if (extra > 0.62) { const t = yardTree(m, lot); if (t) puts.push(t); }
-    } else frontLights(b, m, lot, ms, zone, string, colors, twinkle, extra > 0.5);
+      houseLights(m, string, colors, twinkle, extra > 0.2);
+      // Over the porch, along the front at the door's head; and a lit tree in the front yard, when
+      // there's room for one.
+      if (extra > 0.3) porchLights(m, lot, string, colors, twinkle);
+      if (extra > 0.35) { const t = yardTree(m, lot); if (t) puts.push(t); }
+    } else {
+      frontLights(b, m, lot, ms, zone, string, colors, twinkle, extra > 0.5);
+      // Along a shopping street, a string swagged across the street from the shopfronts.
+      if (zone?.busy && extra < 0.45) { owner = -1; acrossStreet(city, m, lot, string, colors); }
+    }
   }
   if (modern) {
+    owner = -1;
     for (const lot of city.lots) {
-      if (lot.square === undefined) continue;
-      const r = lot.rect;
-      // Open toward the south walk, the way the monument faces.
-      puts.push({ id: 'xmas_tree', x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, z: 0, angle: Math.PI / 2, owner: -1 });
+      const r = lot.rect, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+      if (lot.square !== undefined) {
+        // Open toward the south walk, the way the monument faces; lit trees at the square's corners.
+        puts.push({ id: 'xmas_tree', x: cx, y: cy, z: 0, angle: Math.PI / 2, owner: -1 });
+        for (const [sx, sy] of CORNERS) {
+          const x = cx + sx * ((r.x1 - r.x0) / 2 - 3), y = cy + sy * ((r.y1 - r.y0) / 2 - 3);
+          if (parkClear(lot, x, y)) puts.push({ id: 'yard_tree', x, y, z: 0, angle: 0, owner: -1 });
+        }
+      } else if (lot.use === 'park') {
+        // A park's lit trees, in from its corners where there's room.
+        for (const [sx, sy] of CORNERS) {
+          const x = cx + sx * Math.max(0, (r.x1 - r.x0) / 2 - 4), y = cy + sy * Math.max(0, (r.y1 - r.y0) / 2 - 4);
+          if (rng.next() < 0.75 && parkClear(lot, x, y)) puts.push({ id: 'yard_tree', x, y, z: 0, angle: 0, owner: -1 });
+        }
+      }
     }
   }
   return { bulbs, puts };
+}
+
+const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
+/** A string over a shopping street: this high (m), dipping this much in the middle. */
+const OVER_Z = 6.2, OVER_DIP = 0.9;
+
+/** Along the front wall at the porch's head, the length of the house's front less its corners. */
+function porchLights(m: Mass, lot: Lot, string: Str, colors: number[], twinkle: boolean): void {
+  const f = frontOf(m, lot), o = 0.12, z = 2.5, inset = 0.25;
+  const dx = f.bx - f.ax, dy = f.by - f.ay;
+  string(f.ax + dx * inset + f.ox * o, f.ay + dy * inset + f.oy * o, z, f.bx - dx * inset + f.ox * o, f.by - dy * inset + f.oy * o, z, colors, twinkle, DIP);
+}
+
+/** From mass `m`'s shopfront straight across its street to the far side's line, as far out again
+ *  past the street's middle (a building on the north or west side only, so a pair isn't strung twice). */
+function acrossStreet(city: City, m: Mass, lot: Lot, string: Str, colors: number[]): void {
+  const f = frontOf(m, lot);
+  if (f.ox > 0 || f.oy > 0) return;
+  const mx = (f.ax + f.bx) / 2, my = (f.ay + f.by) / 2;
+  // The street in front: the nearest middle line out that way.
+  let d = Infinity;
+  for (const s of city.segs) {
+    if (s.axis === 'h' && f.oy !== 0 && mx >= Math.min(s.x0, s.x1) && mx <= Math.max(s.x0, s.x1)) { const t = (s.y0 - my) * f.oy; if (t > 0 && t < d) d = t; }
+    if (s.axis === 'v' && f.ox !== 0 && my >= Math.min(s.y0, s.y1) && my <= Math.max(s.y0, s.y1)) { const t = (s.x0 - mx) * f.ox; if (t > 0 && t < d) d = t; }
+  }
+  if (!(d > 4 && d < 16)) return;
+  string(mx, my, OVER_Z, mx + f.ox * 2 * d, my + f.oy * 2 * d, OVER_Z, colors, false, OVER_DIP);
 }
 
 type Str = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, colors: number[], twinkle: boolean, dip?: number) => void;
