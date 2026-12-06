@@ -1,5 +1,6 @@
 // The jump button on foot (shared/sim/parkour.ts plans and runs each move): a jump, a climb, a vault,
-// a slide across a car's hood, a drop off whatever you stand on. Started on a press, run to the end
+// a slide across a car's hood, a drop off whatever you stand on; guarding with a melee weapon, a
+// dodge (combat/meleeGuard.ts). Started on a press, run to the end
 // with no steering; a knock or a blow ends it where you are. Everyone sees it from FX.Move (who, what,
 // the path: client game/moves.ts); your own client predicts it the same way and follows YouState.mv.
 import { FX } from '../../../shared/protocol';
@@ -18,12 +19,12 @@ export { moveWire } from '../../../shared/sim/parkour';
 
 /** Each tick on foot: on with a move, or into one on a press of jump. True while one is under way
  *  (the walk's left alone this tick). (mx, my): where they mean to go; `aim`: the way they face. */
-export function footMove(w: World, p: Ped, jump: boolean, mx: number, my: number, aim: number, dt: number): boolean {
+export function footMove(w: World, p: Ped, jump: boolean, mx: number, my: number, aim: number, dt: number, dodge = false): boolean {
   if (!jump) held.delete(p);
   if (!p.move) {
     if (!jump || held.has(p) || p.down > 0 || p.dead) return false;
     held.add(p);
-    start(w, p, mx, my, aim);
+    start(w, p, mx, my, aim, dodge);
   }
   const m = p.move!;
   if (p.down > 0 || p.dead) { endMove(w, p); return false; }
@@ -34,13 +35,13 @@ export function footMove(w: World, p: Ped, jump: boolean, mx: number, my: number
 }
 
 /** Plans the move the press makes and tells everyone. */
-function start(w: World, p: Ped, mx: number, my: number, aim: number): void {
+function start(w: World, p: Ped, mx: number, my: number, aim: number, dodge: boolean): void {
   const cars: Obb[] = [];
   for (const v of w.vehicles.values()) {
     if (Math.abs(v.body.x - p.body.x) > CARS_NEAR || Math.abs(v.body.y - p.body.y) > CARS_NEAR || v.body.alt > 1) continue;
     cars.push({ x: v.body.x, y: v.body.y, angle: v.body.angle, hl: v.spec.length / 2, hw: v.spec.width / 2, vx: v.body.vx, vy: v.body.vy, h: v.spec.height });
   }
-  const next = planPress(w.statics, p.body, mx, my, aim, (x, y) => w.map.isWater(x, y), cars);
+  const next = planPress(w.statics, p.body, mx, my, aim, (x, y) => w.map.isWater(x, y), cars, dodge);
   p.move = next;
   w.emit(FX.Move, p.id, ...moveWire(next));
 }
@@ -52,7 +53,7 @@ export function endMove(w: World, p: Ped): void {
   if (!m) return;
   p.move = null;
   p.jumpT = 0;
-  if (m.k !== MOVE.jump) {
+  if (m.k !== MOVE.jump && m.k !== MOVE.dodge) {
     const f = w.statics.floorAt(p.body.x, p.body.y, 0.35);
     p.body.alt = f > ROOF_MIN ? f : 0;
   }

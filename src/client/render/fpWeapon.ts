@@ -12,7 +12,7 @@ import { MOVE } from '../../shared/sim/parkour';
 import type { MoveNow } from '../game/moves';
 import { eyeKick } from './eyeKick';
 import { FpRig } from './fpRig';
-import { type FpBlow, fpBlow } from './fpSwing';
+import { type FpBlow, fpBlow, fpGuard } from './fpSwing';
 import { handsOn } from './movePose';
 import { dressOf } from './pedDress';
 import { reviveHands } from './revivePose';
@@ -57,6 +57,8 @@ const THROW_S = 0.38;
 /** A gun's carried low until it's aimed or fired: it comes up this fast (1/s: a shot never waits on
  *  it), stays up this long after the last shot (s), then goes back down at this pace (1/s). */
 const RAISE_RATE = 28, FIRE_HOLD = 1, LOWER_RATE = 5;
+/** A melee guard comes up and drops this fast (1/s). */
+const GUARD_RATE = 14;
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 /** This frame's blow offsets (render/fpSwing.ts). */
@@ -91,6 +93,8 @@ export class FpWeapon {
   private lagX = 0;
   private lagY = 0;
   private aim = 0;
+  /** How far up a melee guard is (0..1: Aim held, dropped while a blow's thrown). */
+  private guard = 0;
   /** Up, pointed (1), or carried low (0); and seconds left it stays up after a shot. */
   private ready = 0;
   private upT = 0;
@@ -242,6 +246,13 @@ export class FpWeapon {
         eyeKick.flinch(across, (grip === 'bat' ? 0.7 : 0.45) * (1 + this.swingHeavy * 0.6));
       }
       if (k >= 1) this.swing = -1;
+    }
+    // Guarding (Aim held with a melee weapon: server combat/meleeGuard.ts): brought up across you,
+    // let go into a blow and back up after it.
+    this.guard += ((melee && s?.aim && this.swing < 0 ? 1 : 0) - this.guard) * Math.min(1, dt * GUARD_RATE);
+    if (this.guard > 0.005 && fpGuard(grip, ease(this.guard), B)) {
+      x += B.x; y += B.y; z += B.z; pitch += B.pitch; yaw += B.yaw; roll += B.roll;
+      if (leftAt) { leftAt.x += B.fx; leftAt.y += B.fy; leftAt.z += B.fz; }
     }
     // A throw: pulled back while held, then the arm goes through and the hand comes back empty.
     if (this.throwT >= 0) {

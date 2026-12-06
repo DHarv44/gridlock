@@ -122,10 +122,20 @@ export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: nu
       aim(dir(firing ? 0 : h.tilt, 0), out.q);
       return out;
     case 'bat':
+      // Guarding (Aim held: server combat/meleeGuard.ts): up across the front in both hands.
+      if (sight) { out.yaw = -0.1; out.g.set(0.32, 1.38, 0.1); aim(da.set(0.15, 0.6, -0.8), out.q); return out; }
       // Resting on the right shoulder, hands stacked low in front of the chest.
       out.yaw = -0.15; out.g.set(0.26, 1.18, 0.12);
       aim(da.set(-0.62, 0.72, 0.3), out.q);
       return out;
+    case 'blade':
+      // Guarding: raised in front, slanting up across the body.
+      if (sight) { out.left = false; out.yaw = -0.15; out.g.set(0.3, 1.35, 0.25); aim(da.set(0.25, 0.85, -0.45), out.q); return out; }
+      break;
+    case 'stab':
+      // Guarding: held out low in front, point first.
+      if (sight) { out.left = false; out.yaw = -0.2; out.g.set(0.3, 1.2, 0.2); aim(da.set(1, 0.15, -0.1), out.q); return out; }
+      break;
     case 'throw':
       // Aiming it (the trigger held: the server's aim flag), wound up; thrown, the arm comes through.
       if (blow !== null) { out.left = false; return sample(THROW, blow, out); }

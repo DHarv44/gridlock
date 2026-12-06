@@ -42,6 +42,8 @@ export class Predictor {
   /** Other vehicles where they're drawn (set by the game each tick): the predicted car or ped stops
    *  at them instead of running into them until the server pulls it back out. */
   obstacles: Obb[] = [];
+  /** A melee weapon (fists too) in hand: jump with Aim held is a dodge (set each tick by the game). */
+  melee = false;
   /** A scratch body standing in for the vehicle you bump. */
   private other: Body = newBody(0, 0);
   /** Hits your car has just given other vehicles (kickOffsets); only live ticks add them. */
@@ -144,7 +146,9 @@ export class Predictor {
     if (!this.move) {
       if (!jump || this.held) return false;
       this.held = true;
-      this.move = planPress(this.world, this.body, inp[1], inp[2], inp[5], (x, y) => this.map.isWater(x, y), this.obstacles);
+      // Guarding with a melee weapon (Aim held), it's a dodge, as the server's players.ts makes it.
+      const dodge = this.melee && (inp[6] & BTN.aim) !== 0;
+      this.move = planPress(this.world, this.body, inp[1], inp[2], inp[5], (x, y) => this.map.isWater(x, y), this.obstacles, dodge);
     }
     if (stepMove(this.body, this.move, DT, this.world, false)) this.move = null;
     return true;

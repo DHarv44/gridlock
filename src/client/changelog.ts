@@ -13,6 +13,17 @@ export const CHANGELOG: ChangeEntry[] = [
     'Prospect Hill, Orchard Bend, Kestrel Ridge and Wolf Creek made way for the country. Every game starts its city over again with this update: the places you owned are refunded into your bank, and your own cars wait in storage, free to call for.',
     'Ambulances, police and tow trucks on a call keep to their own side of the road until their turn, and pass oncoming traffic up the middle, so they no longer end up stuck nose to nose with it. A tow truck hauling a big rig out of a lot no longer stalls in the driveway.',
   ] },
+  { id: 434, date: '2026-12-06', title: 'Block, dodge and lock on', items: [
+    'Hold aim with a melee weapon or your fists to raise your guard. A light blow from the front glances off, and the attacker is knocked back off it. A heavy swing smashes through your guard and staggers you, but hurts less than it would have.',
+    'A guard only covers your front, and you move slower behind it.',
+    'Jump while guarding to dodge: a quick step back, or whichever way you push. Blows pass right through you at the start of it.',
+    'Your swings now turn onto whoever is closest in front of you, so they land without perfect aim.',
+  ] },
+  { id: 433, date: '2026-12-06', title: 'Deep snow', items: [
+    'Each street shows its own snow: up to six inches of it, with traffic wearing gray wheel paths and slush down the lanes.',
+    'Snow banks up along the curbs, and off the streets it drifts up to three feet, piled against walls, fences and parked cars.',
+    'People and cars sink a little into deep snow. Road paint disappears under it.',
+  ] },
   { id: 432, date: '2026-12-06', title: 'Decals and armor', items: [
     'The tuning garage now does decals: twin stripes, side flames, a checkered band, a lightning bolt and a race number. Everyone sees them on the street.',
     'Snow chains and studded tires now show on the wheels.',
