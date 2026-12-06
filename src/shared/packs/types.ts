@@ -584,9 +584,10 @@ export interface ZoneSpec {
    *  `depth`: how deep a house runs back from its front at the most (m; default 10 to 13.5: a
    *  trailer home's long and narrow). `yard`: a modern house's yard (render/yardLayout.ts,
    *  world/hedges.ts): `hedges` false leaves it open, `pool` the chance of a pool behind the house
-   *  (default: hedged, 0.35). */
+   *  (default: hedged, 0.35). `models`: its houses are drawn as these models instead of boxes
+   *  (render/houseModels.ts: the widest that fits each house, stretched to its depth). */
   lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number]; depth?: [number, number];
-    yard?: { hedges?: boolean; pool?: number } };
+    yard?: { hedges?: boolean; pool?: number }; models?: string[] };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
   layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour' | 'airport';
