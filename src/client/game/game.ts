@@ -1,7 +1,7 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
 import { BTN, type BuyKind, type ChoirSong, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
-import { formatGameDayTime } from '../../shared/gameTime';
+import { formatGameDayTime, formatGameMonthTime } from '../../shared/gameTime';
 import { setSeason } from './season';
 import { freezes } from '../../shared/world/weather';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -1235,7 +1235,8 @@ export class Game {
     const facing = own && disp && this.seatView.inside && this.you?.mode !== Mode.Dead ? (own.vid ? own.angle : cameraFacing(this.stage.camera)) : null;
     this.compass.update(facing, disp ?? { x: 0, y: 0 }, this.compassMarks);
     this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
-    this.updateHud(own, disp, clock);
+    // (The HUD shows the month, never the day of it; the phone keeps the full date.)
+    this.updateHud(own, disp, formatGameMonthTime(this.gameDay, this.gameMinutes, this.calendarDay));
     this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
   }
 
