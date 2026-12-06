@@ -96,6 +96,10 @@ export interface Ped {
   swing?: import('./combat/melee').SwingState;
   lastSide?: number;
   heavyWish?: boolean;
+  /** An NPC holding its guard up (a player's is Aim held), and when a broken guard can go back up
+   *  (combat/meleeGuard.ts). */
+  guardWish?: boolean;
+  guardOffT?: number;
   burning: number;          // seconds left on fire
   weapons: HeldWeapon[];
   wi: number;

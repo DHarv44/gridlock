@@ -31,6 +31,7 @@ export function movePose(v: PedView, n: MoveNow, scale: number, speed: number): 
   // The landing, past the move's end: u from 1 to this.
   const end = 1 + LAND / n.m.dur;
   if (k === MOVE.jump) jumping(v, n.u, end, speed > 5);
+  else if (k === MOVE.dodge) dodging(v, n.u, end);
   else if (k === MOVE.drop) dropping(v, n.u, end);
   else if (k === MOVE.climb) climbing(v, n, scale);
   else if (k === MOVE.vault) vaulting(v, n, scale, end);
@@ -82,6 +83,15 @@ function jumping(v: PedView, u: number, end: number, running: boolean): void {
   const up = ease(u / 0.25) * (1 - ease((u - 0.6) / 0.4));
   if (!v.gun.visible || !v.hold) arms(v, running ? lerp(-0.6, 2.2, up) : 2.4 * up - 0.5 * push, running ? lerp(0.8, 1.2, up) : 2.4 * up - 0.5 * push, 0.4, 0.4, 0.15 * up);
   if (land > 0) crouch(v, land);
+}
+
+/** A dodge (guarding with a melee weapon): low and quick, knees bent, the body ducked away and
+ *  the weapon kept up in front. */
+function dodging(v: PedView, u: number, end: number): void {
+  const low = span(u, 0, 0.15, 0.7, end);
+  legs(v, 0.55 * low, -0.9 * low, -0.35 * low, -0.6 * low);
+  v.body.position.y -= 0.16 * low;
+  v.body.rotation.z += 0.18 * low;
 }
 
 function dropping(v: PedView, u: number, end: number): void {

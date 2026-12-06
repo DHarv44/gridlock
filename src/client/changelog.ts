@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 434, date: '2026-12-06', title: 'Block, dodge and lock on', items: [
+    'Hold aim with a melee weapon or your fists to raise your guard. A light blow from the front glances off, and the attacker is knocked back off it. A heavy swing smashes through your guard and staggers you, but hurts less than it would have.',
+    'A guard only covers your front, and you move slower behind it.',
+    'Jump while guarding to dodge: a quick step back, or whichever way you push. Blows pass right through you at the start of it.',
+    'Your swings now turn onto whoever is closest in front of you, so they land without perfect aim.',
+  ] },
   { id: 433, date: '2026-12-06', title: 'Deep snow', items: [
     'Each street shows its own snow: up to six inches of it, with traffic wearing gray wheel paths and slush down the lanes.',
     'Snow banks up along the curbs, and off the streets it drifts up to three feet, piled against walls, fences and parked cars.',

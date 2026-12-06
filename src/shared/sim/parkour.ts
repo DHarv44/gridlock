@@ -10,7 +10,10 @@ import type { Obb } from './dynamic';
 import { type Body, type Controls, emptyControls, PED_RADIUS, stepFoot } from './physics';
 import { ROOF_MIN } from './roofWalk';
 
-export const MOVE = { jump: 1, climb: 2, vault: 3, slide: 4, drop: 5 } as const;
+export const MOVE = { jump: 1, climb: 2, vault: 3, slide: 4, drop: 5, dodge: 6 } as const;
+/** A dodge (jump pressed guarding with a melee weapon: docs/MELEE.md): this long (s), this fast
+ *  (m/s), this high off the ground (m); blows pass through you for the first `clear` s of it. */
+export const DODGE = { dur: 0.32, speed: 6.5, top: 0.08, clear: 0.22 } as const;
 export type MoveKind = typeof MOVE[keyof typeof MOVE];
 
 /** A move under way: its kind, how far in (s) and how long (s); from and to (x, y, height), `top`
@@ -52,7 +55,7 @@ export function movePoint(m: Move, t: number, out = { x: 0, y: 0, z: 0 }): { x: 
   const u = Math.max(0, Math.min(1, t / m.dur)), s = (a: number, b: number) => { const k = Math.max(0, Math.min(1, (u - a) / (b - a))); return k * k * (3 - 2 * k); };
   let along = u, z: number;
   switch (m.k) {
-    case MOVE.jump: z = m.z0 + m.top * Math.sin(Math.PI * u); break;
+    case MOVE.jump: case MOVE.dodge: z = m.z0 + m.top * Math.sin(Math.PI * u); break;
     case MOVE.climb: {
       // Hands on the top and pulled up to it, then over: a leg swung across, and down the far side or
       // stood up on it.
@@ -79,8 +82,8 @@ const pt = { x: 0, y: 0, z: 0 };
  *  the body stood where it ends. `key`: may open locked doors (a jump's stepped like walking). */
 export function stepMove(b: Body, m: Move, dt: number, world: StaticWorld, key = true): boolean {
   m.t += dt;
-  if (m.k === MOVE.jump) {
-    // A jump carries the speed you set out at, colliding like walking; the height is the move's own.
+  if (m.k === MOVE.jump || m.k === MOVE.dodge) {
+    // A jump (or a dodge) carries the speed you set out at, colliding like walking; the height is the move's own.
     const v = Math.hypot(m.vx, m.vy);
     ctl.mx = v > 0 ? m.vx / v : 0; ctl.my = v > 0 ? m.vy / v : 0;
     stepFoot(b, ctl, v, dt, world, key);
@@ -101,9 +104,15 @@ export const moveHeight = (m: Move): number => movePoint(m, m.t, pt).z;
 
 /** A press of the jump button from where `b` is: the way the stick or keys point (mx, my), else the
  *  way you face (`aim`); heading somewhere, at the speed you're going, a walk's at least (held up at
- *  an edge or a wall). Server and your own client's prediction both start moves this way. */
-export function planPress(world: StaticWorld, b: Body, mx: number, my: number, aim: number, wet: (x: number, y: number) => boolean, cars: readonly Obb[]): Move {
+ *  an edge or a wall). Server and your own client's prediction both start moves this way. `dodge`:
+ *  guarding with a melee weapon, it's a quick step aside instead, the way you're heading (else
+ *  straight back), low and fast. */
+export function planPress(world: StaticWorld, b: Body, mx: number, my: number, aim: number, wet: (x: number, y: number) => boolean, cars: readonly Obb[], dodge = false): Move {
   const n = Math.hypot(mx, my), go = n > 0.2;
+  if (dodge && b.alt <= ROOF_MIN) {
+    const dx = go ? mx / n : -Math.cos(aim), dy = go ? my / n : -Math.sin(aim);
+    return { k: MOVE.dodge, t: 0, dur: DODGE.dur, x0: b.x, y0: b.y, z0: 0, x1: b.x, y1: b.y, z1: 0, top: DODGE.top, vx: dx * DODGE.speed, vy: dy * DODGE.speed, edge: 0 };
+  }
   const speed = go ? Math.max(Math.hypot(b.vx, b.vy), 1.5) : 0;
   return planMove(world, b, go ? mx / n : Math.cos(aim), go ? my / n : Math.sin(aim), speed, wet, cars);
 }
