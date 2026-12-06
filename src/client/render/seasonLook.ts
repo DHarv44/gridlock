@@ -16,7 +16,7 @@ export const snowCover = { value: 0 };
 /** The lawns' tint: rgb a multiplier, w how far they've dried to winter straw. */
 export const grassTint = { value: new THREE.Vector4(1, 1, 1, 0) };
 /** Flower beds and planters: x how much is in bloom (0 none .. 1), y how far the blooms have faded
- *  (autumn), z how much green is up in the beds (0 bare soil in winter). */
+ *  (in the fall), z how much green is up in the beds (0 bare soil in winter). */
 export const flowerSeason = { value: new THREE.Vector3(1, 0, 1) };
 /** Deciduous leaves: x how full the crown is (0 bare .. 1), y autumn's turn (0..1), z spring's
  *  freshness (0..1), w blossom (0..1). */
@@ -106,7 +106,7 @@ export const SEASON_GLSL = /* glsl */ `
     return mix(c, vec3(l * 0.9, l * 0.6, l * 0.32), uFlowers.y * 0.85);
   }
   // A painted flower bed (groundsPaint.ts marks its pixels with alpha 0.8: a): the flowers (bright
-  // on the dark soil) fade in autumn and are gone in winter, and the beds' leaves go too.
+  // on the dark soil) fade in the fall and are gone in winter, and the beds' leaves go too.
   const vec3 BED_SOIL = vec3(0.069, 0.042, 0.023);
   vec3 seasonBed(vec3 c, float a) {
     float bed = 1.0 - smoothstep(0.04, 0.08, abs(a - 0.82));
@@ -128,7 +128,7 @@ export function seasonUniforms(sh: THREE.WebGLProgramParametersWithUniforms): vo
 }
 
 /** A planter's flowers (propBatches.ts): they come up out of the soil in spring (sunk below it
- *  when not in bloom, each planter a little ahead of or behind the next), fade in autumn, and
+ *  when not in bloom, each planter a little ahead of or behind the next), fade in the fall, and
  *  take the snow like everything else. */
 export function withFlowers<M extends THREE.Material>(mat: M): M {
   withSnow(mat);
