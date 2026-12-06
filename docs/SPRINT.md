@@ -122,6 +122,7 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Existing saves keep their dates.
     - Owner: whoever frees first. Small. Bayhaven only.
 42. First-person driving camera (the user, 2026-12-06: "the camera is inside the drivers head"; for whoever has finished). The eye goes at real eye height just ahead of the face; your own head and anything clipping isn't drawn for you; every seat and vehicle class is checked; the #446 arm still looks right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.
+43. Save size over the perf guard's limit (the integrator, 2026-12-06). Staging at 55e57934 already saves 4333-4349 KiB against the 4300 KiB limit (street crowds #449 adds only about 4-16). Likely the wide map or the east country. Find what grew and shrink the save; don't raise the limit without the user's word. Logs: T:\Dev\gridlock-logs\2026-12-06\perf-guard-staging-55e57934-*.log. Owner: Perf, when the user restarts work.
 
 ## Sprint 3 (started 2026-12-04)
 
