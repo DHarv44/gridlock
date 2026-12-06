@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Healing hands', items: [
+    'Getting a downed player up now shows: you kneel beside them, put your weapon away and rub your palms together briskly to warm them up.',
+    'Just before they\'re back on their feet, you lay both hands flat on their chest for a moment, and then they sit up and get to their feet instead of popping upright.',
+    'Everyone nearby sees it, in every view. In first person you see your own hands at work, and your view drops as you kneel. Let go early and you stand straight back up.',
+    'Paramedics do the same when they come to get someone up, kneeling and facing their patient.',
+  ] },
   { id: 382, date: '2026-12-05', title: 'Months and seasons', items: [
     'The game now has a calendar. Each month lasts a week of game days, so a season passes in about eight hours of play. The clock and the phone show the date, like "Mon 12 Jan, 7:00 PM".',
     'Daylight follows the time of year. Winter evenings get dark before five, and summer evenings stay light until after seven. The night sky turns with the seasons too.',

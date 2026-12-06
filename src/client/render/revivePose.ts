@@ -60,9 +60,9 @@ export function rising(v: PedView, u: number): void {
 /** Your own hands in first person (eye space, m; -z ahead): right and left. */
 export function reviveHands(k: number, dur: number, t: number, right: THREE.Vector3, left: THREE.Vector3): void {
   const lay = layK(k, dur), rub = 1 - lay, w = rubStroke(t) * 0.035 * rub;
-  // Rubbing low in the middle of the view, palms together, sliding past each other; then reaching
-  // down and away to lay them on (out of the bottom of the view as they go).
-  const y = -0.2 * rub - 0.42 * lay, z = -0.36 * rub - 0.55 * lay, apart = 0.035 * rub + 0.09 * lay;
+  // Rubbing in the middle of the view where the gun was held, palms together, sliding past each other; then reaching
+  // down and away to lay them on (at the bottom edge of the view, still in sight).
+  const y = -0.11 * rub - 0.25 * lay, z = -0.33 * rub - 0.5 * lay, apart = 0.035 * rub + 0.09 * lay;
   right.set(apart, y - w, z);
   left.set(-apart, y + w, z);
 }
