@@ -49,6 +49,7 @@ import { PaintGarage } from '../hud/paintGarage';
 import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, WEAPONS, ZONES } from '../../shared/packs';
 import { solidBoxes } from '../../shared/placing';
 import { PlacedView } from '../render/placedView';
+import { warmShaders } from '../render/shaderWarm';
 import { gearItems } from '../hud/inventory/view';
 import { Builder } from './build';
 import { floats } from '../../shared/sim/kinds';
@@ -491,6 +492,8 @@ export class Game {
     this.view.stairUnder = (x, y) => this.statics.stairs.liftAt(x, y);
     this.quality = new QualityGovernor(this.stage);
     this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (Menu, Settings, Graphics to choose)`, 'info');
+    // The street view's shaders, compiled now rather than in the first move down from the top view.
+    warmShaders(this.stage.renderer, this.stage.scene, this.stage.camera);
     requestAnimationFrame(() => this.frame());
   }
 
