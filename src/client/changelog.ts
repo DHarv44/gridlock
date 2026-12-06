@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Trailers with weight', items: [
+    'A trailer now has real weight behind you. A loaded semi pulls away slowly and needs much more room to stop, and the horse trailers slow the dually down too.',
+    'In a bend the trailer leans on the truck and pushes its tail wide. At highway speed a flick of the wheel sets the trailer swaying for a moment, the short horse trailer most of all.',
+    'Stand on the brakes in a bend on a wet or snowy road and the wheels lock: the trailer swings round on the cab and the rig starts to jack-knife. Brake early and gently in bad weather.',
+  ] },
   { id: 0, date: '2026-12-06', title: 'Backing up a trailer for real', items: [
     'Trailers no longer straighten themselves out when you reverse. Like a real rig, the trailer swings the opposite way to your steering and keeps folding unless you keep correcting, so backing a semi or a horse trailer into a spot takes small, steady steering.',
     'Fold it all the way against the cab and the rig binds up and won\'t back any further. Pull forward to straighten it out.',
