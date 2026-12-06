@@ -80,7 +80,7 @@ import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
-import { downedInReach, revivePrompt } from '../hud/revivePrompt';
+import { downedInReach, type Patient, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
 import { ThrowAim } from './throwAim';
@@ -249,7 +249,7 @@ export class Game {
   private you: YouState | null = null;
   private players: PlayerInfo[] = [];
   /** A downed player you're standing over: the action key held gets them up (hud/revivePrompt.ts). */
-  private downNear: PlayerInfo | null = null;
+  private downNear: Patient | null = null;
   private owners = new Map<number, string>();
   private profile: Profile = { garage: [], owned: [] };
   /** Your inventory as the server last sent it (server game/items), and its screen (hud/inventory). */
@@ -1195,7 +1195,7 @@ export class Game {
     // Build mode, or a thing of yours to pick up (game/build.ts).
     const aim = this.viewMode === 'top' && this.input.mouseActive ? this.cam.screenToWorld(this.input.crosshair().x, this.input.crosshair().y) : null;
     const build = this.builder.prompt(own, aim, this.interiors.openIndex,this.profile.build ?? [], you.mode === Mode.Foot && !spot && !chat && !seat);
-    this.downNear = downedInReach(you, own, this.players, this.myId, (p) => this.store.all.get(p.pid) ?? p);
+    this.downNear = downedInReach(you, own, this.players, this.myId, (p) => this.store.all.get(p.pid) ?? p, this.store.all.values());
     const prompt = this.pane.isOpen || righting.body(you.pid) !== null ? null // (helping a robot up: game/righting.ts)
       : this.downNear ? revivePrompt(this.downNear, you)
       : this.builder.active ? build

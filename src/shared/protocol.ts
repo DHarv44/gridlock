@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 57;
+export const PROTOCOL_VERSION = 58;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -161,8 +161,10 @@ export const REVIVE_SLOT = 9;
 /** `lap`: a dancer giving someone a lap dance (server systems/lapDances.ts). `carry`: a box held in
  *  both arms (a story delivery: server game/story/verbs/deliver.ts). `lie`: lying down asleep on the
  *  ground (packs PostPose: someone bedded down in a camp, server game/campLife.ts). `sight`: aiming
- *  down the sights (a player holding Aim, anyone else firing): a handgun in both hands. */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288 } as const;
+ *  down the sights (a player holding Aim, anyone else firing): a handgun in both hands.
+ *  `revivable`: someone (not a player) lying dead who can still be got up, by a medic or a player
+ *  holding the action button over them (server systems/revive.ts). */
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576 } as const;
 /** `open`: a sidewalk robot's lid broken open (server systems/rovers.ts): the client draws it hanging open.
  *  `awake`: a robot that's woken up (server systems/roverMinds.ts): its light flashes green twice. */
 /** `pee`: stood at a wall peeing on it (server ai/relief.ts): the client draws the stream and puddle.
@@ -229,7 +231,7 @@ export interface YouState {
   hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted
   down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up
-  rv?: [number, number];   // getting someone up: their player id, how far along 0..1 (hundredths)
+  rv?: [number, number];   // getting someone up: their ped id, how far along 0..1 (hundredths)
   rs: number[];            // respect per gang (GANGS order)
   mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
   mk?: number;             // what it is (shared/marks.ts MarkKind); absent: Go

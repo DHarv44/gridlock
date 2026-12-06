@@ -36,7 +36,22 @@ export const CHATTER: Chatter = {
       "Always glad to see you, {you}.",
       "There's my friend! What'll it be?",
     ],
+    saved: [
+      "{you}! I'd be pushin' up daisies if it weren't for you.",
+      "There's the one who pulled me back from the Lord's door. Thank you kindly.",
+      "Anything you need, {you}. I owe you my life.",
+    ],
+    killer: [
+      "You! You put me in the dirt once. Stay back!",
+      "Keep your distance, {you}. I ain't forgot what you done to me.",
+      "Murderer! Somebody fetch the sheriff!",
+    ],
   },
+  thanks: [
+    "Lord... I'm still breathin'? You brought me back. Thank you, friend.",
+    "Thought I was a goner. I owe you my life, {you}.",
+    "Bless you. I won't forget this as long as I live.",
+  ],
   scared: [
     "Easy now! I don't want no trouble!",
     "Lord have mercy, put that iron away!",
