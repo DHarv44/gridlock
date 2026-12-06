@@ -102,6 +102,7 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.liftedEnd && !v.spec.hitchAs) f |= v.liftedEnd === 1 ? VF.liftFront : VF.liftRear;
   if (v.siren) f |= VF.siren;
   if (v.tune && !v.wrecked) f |= VF.tune;
+  if (v.work && !v.wrecked) f |= VF.work;
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;
   if (v.tyreFire) f |= VF.tyreFire;

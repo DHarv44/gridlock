@@ -77,6 +77,10 @@ const LIST: VehicleSpec[] = [
   { ...heavy, id: 'ambulance', name: 'Ambulance', length: 6.2, width: 2.2, height: 2.7, mass: 3500, maxSpeed: 34, accel: 8, hp: 600, seats: 2, price: 0, colors: [0], roles: ['ambulance'], siren: true, model: [...M.boxTruck('white'), ...M.stripe('red', 0.45, 0.55), ...M.crossMark('red'), ...M.lightbar(0.35)] },
   { ...heavy, id: 'firetruck', towAxles: [0.36, 0.28], name: 'Fire Truck', length: 9, width: 2.5, height: 3, mass: 12000, maxSpeed: 30, accel: 6, hp: 1200, seats: 2, price: 0, colors: [5], roles: ['fire'], siren: true, model: [...M.boxTruck('body'), ...M.ladder(), ...M.lightbar(0.35)] },
 
+  // Bayhaven Public Works: the plows and the sweeper (art/plow.py, art/sweeper.py).
+  { ...heavy, id: 'plow', name: 'Snow Plow', length: 9.4, width: 2.55, height: 3.4, mass: 14000, maxSpeed: 22, accel: 4, hp: 1400, seats: 2, traction: 1.5, price: 0, colors: [12], roles: [], works: true, model: M.plow() },
+  { ...heavy, id: 'sweeper', name: 'Street Sweeper', length: 6.3, width: 2.45, height: 3.0, mass: 9000, maxSpeed: 18, accel: 4, hp: 900, seats: 1, price: 0, colors: [0], roles: [], works: true, model: M.sweeper() },
+
   // Swiftbox's delivery vans: navy, the orange band and roof box (only the depot runs them).
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'swiftbox_van', name: 'Swiftbox Van', length: 5.2, width: 2.0, height: 2.2, mass: 2400, maxSpeed: 29, accel: 7, hp: 500, price: 0, colors: [6], roles: ['delivery'], shape: S.boxy,
     model: [...M.van(), ...M.stripe('#f08a24', 0.3, 0.42), ...M.roofSign('#f08a24', -0.15, 0.98)] },

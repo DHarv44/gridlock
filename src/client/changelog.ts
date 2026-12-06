@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Public Works trucks', items: [
+    'Bayhaven Public Works has new trucks: a snow plow with a big curved blade, a salt spreader on the back and an amber light bar, and a street sweeper with spinning brooms at its front corners. Both wear the city\'s white, orange and navy.',
+    'Behind the wheel of one, the horn puts it to work instead: the plow drops its blade and angles it to throw snow toward the curb, the spreader spins and the beacons flash. The sweeper\'s brooms start turning. Do it again to stop.',
+    'The Streets Division\'s depot is drawn and ready: a barn with eight bays, a salt dome, a fuel island and the department\'s sign at the gate. The plows move in with the winter crews.',
+  ] },
   { id: 406, date: '2026-12-05', title: 'People in cars', items: [
     'You can now see who\'s in a car: the driver and every passenger sit in their seats, seen through the windows, in every view.',
     'Riding with friends, you see them beside you or in the back, and they see you. In first person you see everyone in there with you, hands on the wheel or in their laps.',

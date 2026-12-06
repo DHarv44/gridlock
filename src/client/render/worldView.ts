@@ -22,6 +22,7 @@ import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { dropTack, showTack } from './tackView';
 import { showCargoDoors } from './cargoDoors';
+import { animateWork } from './workParts';
 import { roll } from './wheelSpin';
 import { newRide, type Ride, rideOver } from './vehicleRide';
 import { decodeDamage } from './vehicleDamage';
@@ -586,6 +587,12 @@ export class WorldView {
       const blue = s.userData.blue as boolean;
       s.material = !sirenOn ? (blue ? sirenMats.blueDim : sirenMats.redDim) : (phase === (blue ? 1 : 0) ? (blue ? sirenMats.blue : sirenMats.red) : (blue ? sirenMats.blueDim : sirenMats.redDim));
       if (cutaway) s.material = cutaway.material(s.material) as typeof s.material;
+    }
+    if (v.work) {
+      // A plow's blade, spreader and beacons; a sweeper's brooms (render/workParts.ts).
+      const speed = mine ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
+      if (animateWork(v.work, !!(flags & VF.work), speed, dt, this.time)) this.fx.glow.put(x, y, alt - above + 0.1, 8 + night * 5, 1, 0, 1, 0.6, 0.1, 0.12 + night * 0.25);
+      if (cutaway) for (const b of v.work.beacons) b.material = cutaway.material(b.material as THREE.Material);
     }
     const c = Math.cos(a), s = Math.sin(a);
     if (sirenOn) {

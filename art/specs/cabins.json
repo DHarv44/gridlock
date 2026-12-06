@@ -127,6 +127,7 @@
   "van": "van", "icecream": "van",
   "bus": "bus",
   "boxtruck": "truck", "ambulance": "truck", "firetruck": "truck", "garbage": "truck", "semi": "truck",
+  "plow": "truck", "sweeper": "truck",
   "army_truck": "military", "humvee": "military", "humvee_gun": "military",
   "monster": "utility",
   "swat": {"class": "armored", "props": ["mdt"]}, "mrap": "armored", "mrap_gun": "armored",

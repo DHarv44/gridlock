@@ -12,6 +12,7 @@ import { type Dents, makeDents, setDents } from './vehicleDamage';
 import { addCabinPart, bySide, type Cabin, type CabinTag, isCabinTag } from './cabinView';
 import { hubbed, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
 import { withSnow } from './seasonLook';
+import { addWorkPart, type WorkParts } from './workParts';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -136,6 +137,8 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
     if (p.role === 'siren_red' || p.role === 'siren_blue') {
       if (wrecked) statics.push(g);
       else animated.push({ tag: 'siren', geo: g, offset: new THREE.Vector3(), glb: true, blue: p.role === 'siren_blue' });
+    } else if (p.role === 'beacon' && !wrecked) {
+      animated.push({ tag: 'beacon' as Part['tag'], geo: g, offset: new THREE.Vector3(), glb: true });
     } else if (p.role === 'door_mirror' && !wrecked) {
       // Chrome from outside; from the seat, a copy just behind its face shows the road behind
       // (render/mirrorView.ts), one per door.
@@ -280,6 +283,8 @@ export interface VehicleView {
   cabin?: Cabin;
   /** Its wheels' turn (render/wheelSpin.ts roll), cab and trailer alike. */
   wheels?: WheelSpin;
+  /** A work vehicle's blade, spinners and beacons (render/workParts.ts). */
+  work?: WorkParts;
 }
 
 /** The wheels of a Blender model, turning (render/wheelSpin.ts): one mesh, the view's own material. */
@@ -413,6 +418,8 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
         m.position.copy(a.offset);
         (a.tag === 'rotor' ? view.rotors : view.tailRotors).push(m);
         root.add(m);
+      } else if (addWorkPart(view, a.tag as string, m, a.offset)) {
+        // A work vehicle's blade, spinners or beacons (render/workParts.ts).
       } else {
         m.userData.blue = !!a.blue;
         m.material = a.blue ? sirenMats.blueDim : sirenMats.redDim;

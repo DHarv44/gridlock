@@ -166,7 +166,7 @@
    "armored": false
   },
   "icecream": {
-   "name": "Ice Cream Van",
+   "name": "Ice Cream Truck",
    "length": 5.4,
    "width": 2.1,
    "height": 2.5,
@@ -311,6 +311,28 @@
    "movement": "wheels",
    "paint": "#c62a22",
    "siren": true,
+   "openTop": false,
+   "armored": false
+  },
+  "plow": {
+   "name": "Snow Plow",
+   "length": 9.4,
+   "width": 2.55,
+   "height": 3.4,
+   "movement": "wheels",
+   "paint": "#d9661b",
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
+  "sweeper": {
+   "name": "Street Sweeper",
+   "length": 6.3,
+   "width": 2.45,
+   "height": 3,
+   "movement": "wheels",
+   "paint": "#f2f2ee",
+   "siren": false,
    "openTop": false,
    "armored": false
   },
@@ -861,6 +883,72 @@
    "height": 2.75,
    "movement": "wheels",
    "paint": null,
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
+  "airliner_gannet": {
+   "name": "Gannet Air",
+   "length": 34,
+   "width": 3.8,
+   "height": 11,
+   "movement": "jet",
+   "paint": "#1d3557",
+   "siren": false,
+   "openTop": false,
+   "armored": true
+  },
+  "airliner_coastal": {
+   "name": "Coastal Airways",
+   "length": 34,
+   "width": 3.8,
+   "height": 11,
+   "movement": "jet",
+   "paint": "#c62a22",
+   "siren": false,
+   "openTop": false,
+   "armored": true
+  },
+  "airliner_evergreen": {
+   "name": "Evergreen",
+   "length": 34,
+   "width": 3.8,
+   "height": 11,
+   "movement": "jet",
+   "paint": "#1f4d34",
+   "siren": false,
+   "openTop": false,
+   "armored": true
+  },
+  "pushback_tug": {
+   "name": "Pushback Tug",
+   "length": 6.2,
+   "width": 2.7,
+   "height": 1.9,
+   "movement": "wheels",
+   "paint": "#e3b30c",
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
+  "baggage_tractor": {
+   "name": "Baggage Tractor",
+   "length": 3,
+   "width": 1.5,
+   "height": 2,
+   "movement": "wheels",
+   "paint": "#d9661b",
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
+  "fuel_bowser": {
+   "name": "Fuel Truck",
+   "length": 9,
+   "width": 2.5,
+   "height": 3.2,
+   "movement": "wheels",
+   "paint": "#2f6fb3",
    "siren": false,
    "openTop": false,
    "armored": false
