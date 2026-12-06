@@ -3,7 +3,7 @@
 // taken (the fish market: ZoneSpec.premises' icon), and the railway's stations. The names come
 // from the packs (ServiceSpec.mapLabel, MapIcon, RailSpec); the engine owns only the generic icon
 // per verb.
-import { RINK, SERVICES, STUDIOS, ZONES } from '../../shared/packs';
+import { RESERVES, RINK, SERVICES, STUDIOS, ZONES } from '../../shared/packs';
 import { rinks } from '../../shared/world/rinks';
 import type { MapGroup, MapIcon, ServiceVerb } from '../../shared/packs/types';
 import type { Atm } from '../../shared/world/atms';
@@ -73,6 +73,12 @@ export function premisesIcon(lot: Lot): MapIcon | undefined {
   return ZONES[lot.zone]?.premises?.[lot.premises]?.icon;
 }
 
+/** The first lot of each kept plot whose reserve has a map icon (ReserveSpec.icon). */
+export function reservePins(city: City): Lot[] {
+  const seen = new Set<number>();
+  return city.lots.filter((l) => l.reserve !== undefined && RESERVES[l.reserve]?.icon && !seen.has(l.reserve) && !!seen.add(l.reserve));
+}
+
 /** The railway stations' legend toggle and pin; an airport's (at its terminal). */
 export const STATIONS = 'stations';
 export const STATION_ICON = { color: TRAIN_COLOR, glyph: 'train' };
@@ -94,9 +100,15 @@ export interface PlacePin { key: string; x: number; y: number; color: string; gl
 export function placePins(city: City, atms: Atm[], rooms: CardVenue[]): PlacePin[] {
   const out: PlacePin[] = [];
   for (const s of city.services) {
-    const verb = SERVICES[s.spec].verb, icon = PLACE_ICON[verb];
+    // Its own icon (ServiceSpec.icon), else its verb's.
+    const spec = SERVICES[s.spec], own = spec.icon, icon = own ?? PLACE_ICON[spec.verb];
     const floor = rooms.find((v) => Math.hypot(v.x - s.x, v.y - s.y) < 1);
-    out.push({ key: verb, x: s.x, y: s.y, color: icon.color, glyph: icon.glyph, label: floor ? [s.name, ...floor.games].join('\n') : s.name });
+    out.push({ key: own ? iconKey(own.label) : spec.verb, x: s.x, y: s.y, color: icon.color, glyph: icon.glyph, label: floor ? [s.name, ...floor.games].join('\n') : s.name });
+  }
+  // Sites on the plots kept for them (ReserveSpec.icon): one pin each, mid-plot.
+  for (const lot of reservePins(city)) {
+    const icon = RESERVES[lot.reserve!].icon!;
+    out.push({ key: iconKey(icon.label), x: (lot.rect.x0 + lot.rect.x1) / 2, y: (lot.rect.y0 + lot.rect.y1) / 2, color: icon.color, glyph: icon.glyph, label: icon.label, r: 8.5 });
   }
   for (const a of atms) out.push({ key: 'atm', x: a.x, y: a.y, color: PLACE_ICON.atm.color, glyph: PLACE_ICON.atm.glyph, label: 'ATM', r: 6.5 });
   // Radio studios: in the station's color (or the shared building's); the label lists what's
