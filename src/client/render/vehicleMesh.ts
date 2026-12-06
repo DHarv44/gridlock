@@ -14,6 +14,7 @@ import { hubbed, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
 import { withSnow } from './seasonLook';
 import { addWorkPart, type WorkParts } from './workParts';
 import { lookOf } from '../../shared/garage';
+import { showStance } from './stance';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -315,6 +316,7 @@ function addWheels(view: VehicleView, geo: THREE.BufferGeometry | null | undefin
   const m = spinMesh(geo, view.wheels);
   m.castShadow = true;
   m.receiveShadow = true;
+  m.userData.wheel = true;
   into.add(m);
 }
 
@@ -489,5 +491,6 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
     leg.add(s.m);
     leg.userData.shin = s.m;
   }
+  showStance(root, look, view.trailer, spec.id);
   return view;
 }

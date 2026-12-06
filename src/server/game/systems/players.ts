@@ -7,7 +7,7 @@ import { busEnter, busLeave } from './buses';
 import { stationEnter, trainLeave } from './trains';
 import { BTN, EDGE_BUTTONS, type InputMsg, Mode, type S2C } from '../../../shared/protocol';
 import { footPace, stepVehicle, wearOf } from '../../../shared/sim/physics';
-import { tunedSpec } from '../../../shared/sim/tuning';
+import { driveSpec, nitroOn } from '../../../shared/sim/tuning';
 import { surfaceUnder } from './roadSnow';
 import { damagePed, killPed, wallCrash } from '../combat/damage';
 import { climbStairs } from './lifts';
@@ -19,6 +19,7 @@ import { mounted, reinByTack } from './tack';
 import { onAttacked } from '../ai/reactions';
 import { holdsKey } from '../items/gear';
 import { reload, tickWeapon, tryFire } from '../combat/fire';
+import { swingFacing, swingPace } from '../combat/melee';
 import { canTakeUp } from '../combat/driverGun';
 import type { Ped, Player, Vehicle } from '../entities';
 import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from '../factory';
@@ -139,7 +140,10 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       const vx = v.body.vx, vy = v.body.vy;
       // The steer assist only when the driver has it on (top-down, or every view by their setting).
       const assist = btn & BTN.assist ? (x: number, y: number) => w.map.onRoad(x, y) : undefined;
-      wallCrash(w, v, stepVehicle(v.body, tunedSpec(v.spec, v.mods), v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
+      // Its parts (shared/sim/tuning.ts), and nitrous while the gallop action's held on the gas.
+      const nos = (btn & BTN.sprint) !== 0, spec = driveSpec(v.spec, v.mods, nos, throttle);
+      if (v.mods && nitroOn(v.spec, v.mods, nos, throttle)) v.mods.nitro = Math.max(0, (v.mods.nitro ?? 0) - dt);
+      wallCrash(w, v, stepVehicle(v.body, spec, v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
       if (v.spec.turret) v.turret = turnTurret(v.turret, aim, dt, v.spec.turret);
       p.body.x = v.body.x; p.body.y = v.body.y;
       // Aiming over to the far side, the gun arm goes across the passenger's seat (kept as it comes
@@ -159,8 +163,9 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     p.throwAt = Math.max(0, throttle);
     // Jump: a jump, or a climb, vault or hood slide where there's something to go over
     // (systems/parkour.ts); cars pass under you while you're off the ground.
-    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt)) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady));
-    p.body.angle = aim;
+    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt)) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady) * swingPace(p, w.time));
+    // Swinging, you face where the blow's going (combat/melee.ts).
+    p.body.angle = swingFacing(p, aim, w.time);
   }
   tickWeapon(p, dt);
   tryFire(w, p);

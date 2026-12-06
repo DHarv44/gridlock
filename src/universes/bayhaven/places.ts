@@ -1,6 +1,6 @@
 import type { PropertySpec, ServiceSpec } from '../../shared/packs/types';
 
-const ALL_GUNS = ['knife', 'bat', 'machete', 'pistol', 'revolver', 'smg', 'tac_smg', 'shotgun', 'sawnoff', 'auto_shotgun',
+const ALL_GUNS = ['knife', 'bat', 'pipe', 'crowbar', 'club', 'machete', 'pistol', 'revolver', 'smg', 'tac_smg', 'shotgun', 'sawnoff', 'auto_shotgun',
   'carbine', 'rifle', 'sniper', 'lmg', 'flamethrower', 'grenade', 'molotov', 'grenade_launcher', 'rpg', 'minigun'];
 /** Where the civic offices may go: the middle of town, where the squares are. */
 const CIVIC = ['commercial', 'midtown', 'downtown'];

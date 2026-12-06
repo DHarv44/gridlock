@@ -5,8 +5,41 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 423, date: '2026-12-06', title: 'Fewer hitches on the bigger map', items: [
+  { id: 428, date: '2026-12-06', title: 'Fewer hitches on the bigger map', items: [
     'The game no longer stalls for a moment every few seconds near train stations and bus stops when the streets are quiet. Since the map grew, the search for commuters to bring onto the platforms could hold everything up.',
+  ] },
+  { id: 427, date: '2026-12-06', title: 'Holiday lights', items: [
+    'In December, about a third of the city puts up holiday lights: strings along the eaves and up the gables of houses, along rooflines, and swagged over shopfronts. Most in the suburbs and on the shopping streets, fewer in the industrial parts and the projects.',
+    'Warm white, the old multicolor, or icy white and blue, lit from dusk, and some of them twinkle.',
+    'Wreaths on many front doors, and lit trees in some front yards.',
+    'Each town square puts up a big decorated tree with a star on top, presents underneath and a little white fence around it.',
+    'They\'re up from the first of December and come down for the New Year.',
+  ] },
+  { id: 426, date: '2026-12-06', title: 'Swings you can feel', items: [
+    'Melee swings now use the whole body. The swinger draws back onto the back foot and twists away, then steps in and turns the hips and shoulders through the blow, leaning into it. The swing follows through and settles back.',
+    'Bats and clubs are swung with both hands. A pipe or crowbar cuts across in one hand, the other hand out on guard. A heavy swing raises it high, with the other hand up beside it, and chops it down.',
+    'A heavy swing looks heavy: a bigger wind-up, a longer step in and a deeper lean. Fists throw a quick jab, or a big hook when you hold the attack.',
+    'In first person, a bat swings across your whole view, from over your right shoulder to over your left, and your view turns a little with the swing.',
+  ] },
+  { id: 425, date: '2026-12-06', title: 'Engines, suspension and nitrous', items: [
+    'The tuning garage now does engines: Stage 1, 2 and 3, each pulling away quicker and going faster than the last.',
+    'Suspension: sport springs and a lowered setup corner and hold a slide better, but a lowered car sits low and struggles in snow. Trucks and SUVs can take a lift kit instead, riding high on bigger wheels: better in snow and off the road, worse in the corners.',
+    'Nitrous: hold the gallop button on the gas for a hard push while the bottle lasts. A bar shows what\'s left, and the garage refills it.',
+    'Each of your cars keeps its own parts and paint: tune one and your other car of the same model stays as it was.',
+  ] },
+  { id: 424, date: '2026-12-06', title: 'Horses and trailers come to you', items: [
+    'Horses kept in the stables come when you whistle, around a corner and on to you. You don\'t need a home to fetch them from.',
+    'The Cars app on your phone now lists your horses too, so you can pick which one comes, along with your trucks and horse trailers, bikes and helicopter.',
+    'A truck and trailer is driven up to you like any car. A trailer you\'d left standing is dropped off nearby for you to hitch on.',
+    'A trailer left standing no longer vanishes from where you parked it.',
+  ] },
+  { id: 423, date: '2026-12-06', title: 'Swings with weight', items: [
+    'Bats, blades and fists now wind up, swing through and recover. Heavier weapons take longer at each step, and you move slower while you swing.',
+    'A blow lands only as the weapon comes through, on whoever its arc actually reaches. It never hits someone behind you or through a wall. Bats, pipes, crowbars and clubs carry on into a second person standing beside the first.',
+    'Tap to swing light. Keep holding as you swing and it winds up into a heavy blow: slower, but it hits harder and knocks people down.',
+    'A light hit with something heavy staggers people back; with fists or a blade they flinch. Hit someone while they wind up and their swing never comes.',
+    'Everyone sees a blow land: both people freeze for a beat and the one hit reels away.',
+    'New weapons: the lead pipe, the crowbar and the club, sold where guns are sold.',
   ] },
   { id: 422, date: '2026-12-06', title: 'New song on The Mullet', items: [
     '100.3 The Mullet has a new song: "Who Took The Glove" by Jaxon Moon.',

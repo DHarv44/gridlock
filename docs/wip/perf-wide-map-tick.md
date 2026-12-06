@@ -8,7 +8,7 @@ perf/wide-map-notes.
 - **Fix 1b:** a search that finds nobody asks about every other stop. It's now sliced at `STATION_SLICE_MS` (3 ms) a pass and resumes at the same stop and destination on the next population pass.
   - 1a alone wasn't enough: still 50 runs over 10 ms, worst 55 ms.
 - **Fix 2:** `Doorways.update` walks the doors with a plain loop instead of forEach.
-- Changelog id 423.
+- Changelog id 428.
 
 ## Results
 All runs are 5-minute busy soaks, 9,000 ticks.

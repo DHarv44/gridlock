@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash32 } from '../../shared/math';
+import { grownProgress, type SwingTimes } from '../../shared/meleeSwing';
 import { type CharLook, PEDS, WEAPONS } from '../../shared/packs';
 import type { Slot } from '../../shared/packs/wardrobe';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -15,6 +16,7 @@ import { carrying, dancing, holdBox, lapDancing, lying, peeing, poleDancing, sit
 import { reviving, RISE_S, rising } from './revivePose';
 import { SHADOW_ONLY } from './shadowLayer';
 import { weaponModel } from './weaponMesh';
+import { blowBody, blowPose, punchPose } from './meleePose';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
 
 /** How large people are drawn against life (WorldSpec.pedScale; larger than life so they read from
@@ -94,12 +96,21 @@ export interface PedView {
   lookKey?: string;         // what the look was built from (players rebuild when it changes)
   /** The held weapon's muzzle in the gun's own space (setPedWeapon), where shots leave it. */
   muzzle?: THREE.Vector3 | null;
-  /** Throwing a melee blow: seconds left of it, and which arm (fists alternate). */
+  /** Throwing a melee blow or a throw: seconds into it, its timeline (the server's: shared/meleeSwing.ts)
+   *  and which side it comes from (fists alternate). */
   swingT?: number;
+  swingPh?: SwingTimes;
   swingSide?: number;
-  /** Taking a blow: seconds left of the flinch, and the way it knocks them (in their own frame:
-   *  forward x, sideways z). */
+  /** How far through its pose the blow is (0..1), whether it's a heavy one, how far the pose has
+   *  gone over to the heavy shape (eased), and where a light wind-up was when it grew heavy. */
+  swingU?: number;
+  swingHeavyOn?: boolean;
+  swingHeavy?: number;
+  swingFrom?: { u: number; t: number };
+  /** Taking a blow: seconds left of the flinch (of `flinchDur`: a stagger's longer), and the way it
+   *  knocks them (in their own frame: forward x, sideways z). */
   flinchT?: number;
+  flinchDur?: number;
   flinchX?: number; flinchZ?: number;
   /** How hard the flinch rocks them (1 a punch's; a heavy blow or a finisher more). */
   flinchK?: number;
@@ -345,19 +356,6 @@ function gunInHand(v: PedView, pitch: number): void {
   v.gun.rotation.set(0, 0, pitch);
 }
 
-/** Bare fists: both up in a guard, the striking one (swingSide) punching out and back. */
-function punch(v: PedView, u: number): void {
-  const out = Math.sin(Math.PI * u), side = (v.swingSide ?? 1) < 0 ? -1 : 1;
-  for (const s of [1, -1]) {
-    const t = s === side ? out : 0;
-    other.set(0.22 + 0.42 * t, 1.3 + 0.15 * t, s * (0.22 - 0.12 * t));
-    if (s > 0) reach(v.armR, v.foreR, SHOULDER_R, other, POLE_R);
-    else reach(v.armL, v.foreL, SHOULDER_L, other, POLE_L);
-  }
-  // The punching shoulder drives forward.
-  v.body.rotation.y = side * 0.3 * out;
-}
-
 /** How long a gun stays up after the last shot (s), and the ways of holding that are guns (the rest,
  *  blades, bats and throws, go by the blow or the aim alone). */
 export const FIRE_HOLD = 1;
@@ -376,7 +374,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
     v.deadT = Math.min(1, v.deadT + dt * 5);
     b.rotation.set(0, 0, -Math.PI / 2 * v.deadT);
     b.position.y = 0.3 * v.deadT;
-    v.legL.rotation.z = v.legR.rotation.z = 0;
+    v.legL.rotation.z = v.legR.rotation.z = v.legL.rotation.y = v.legR.rotation.y = 0;
     v.shinL.rotation.set(0, 0, 0); v.shinR.rotation.set(0, 0, 0);
     v.armL.rotation.z = 0.5; v.armR.rotation.z = -0.3;
     gunInHand(v, 0);
@@ -386,7 +384,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   if (v.deadT > 0) { v.deadT = Math.max(0, v.deadT - dt / RISE_S); if (v.deadT > 0) { rising(v, v.deadT); return; } }
   b.rotation.set(0, 0, 0); // (holding a weapon or throwing a blow turns it)
   b.position.set(0, busy ? -0.55 : 0, 0); // (a pole dance moves it round the pole)
-  v.legL.rotation.x = v.legR.rotation.x = 0;
+  v.legL.rotation.x = v.legR.rotation.x = v.legL.rotation.y = v.legR.rotation.y = 0; // (a blow's stance turns them)
   v.phase += dt * Math.min(speed, 8) * 2.1;
   const swing = Math.min(1, speed / 2) * 0.7;
   const s = Math.sin(v.phase) * swing;
@@ -417,19 +415,37 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
     gunInHand(v, Math.PI / 2);
     return;
   }
-  const blowing = !!v.swingT && v.swingT > 0;
-  if (blowing) v.swingT = Math.max(0, v.swingT! - dt);
-  const u = blowing ? 1 - v.swingT! / SWING_TIME : null;
+  const u = blowNow(v, dt);
   // A gun's carried (hanging at the side, or at the low ready) until it's aimed or fired; fired from
   // the hip it stays up a moment after the last shot (shot(): render/worldView.ts), then goes back down.
   const gun = !!v.hold && GUN_GRIPS.has(v.hold.grip);
   if (gun && aiming && !sight) v.upT = FIRE_HOLD;
   else if (v.upT) v.upT = Math.max(0, v.upT - dt);
   const up = aiming || (gun && (v.upT ?? 0) > 0);
-  if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, up, s, u, TARGET, sight), up || u !== null);
-  else if (u !== null) punch(v, u);
+  // A melee blow (render/meleePose.ts): the weapon's path, then the body's weight under it.
+  const heavy = v.swingHeavy ?? 0, side = (v.swingSide ?? 1) < 0 ? -1 : 1;
+  if (v.hold && v.gun.visible) {
+    const blow = u !== null ? blowPose(v.hold, u, heavy, TARGET) : null;
+    holdWeapon(v, dt, blow ?? weaponPose(v.hold, up, s, u, TARGET, sight), up || u !== null);
+    if (blow) blowBody(v, u!, S);
+  } else if (u !== null) { punchPose(v, u, heavy, side, S); blowBody(v, u, S, side); }
   if (v.stompT && v.stompT > 0) { v.stompT = Math.max(0, v.stompT - dt); stomping(v, 1 - v.stompT / STOMP_TIME); }
-  if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / FLINCH_TIME); }
+  if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / (v.flinchDur ?? FLINCH_TIME)); }
+}
+
+/** How quickly a swing's pose goes over to its heavy shape once it grows heavy (1/s). */
+const HEAVY_RATE = 10;
+
+/** How far through its blow's pose a ped is (0..1), or null when it isn't throwing one. */
+function blowNow(v: PedView, dt: number): number | null {
+  if (v.swingT === undefined || !v.swingPh) return null;
+  v.swingT += dt;
+  const u = grownProgress(v.swingPh, v.swingT, v.swingFrom);
+  if (u === null) { v.swingT = v.swingPh = v.swingFrom = undefined; return null; }
+  v.swingU = u;
+  const h = v.swingHeavy ?? 0;
+  v.swingHeavy = h + ((v.swingHeavyOn ? 1 : 0) - h) * (1 - Math.exp(-dt * HEAVY_RATE));
+  return u;
 }
 
 /** A boot raised and brought down hard: the right leg comes up in front, slams down, the body

@@ -30,6 +30,7 @@ export const ROADMAP: RoadmapItem[] = [
     progress: [
       { change: 415, line: 'The body shops became tuning garages, starting with paint finishes from metallic to matte and chrome.' },
       { change: 420, line: 'Tires for the weather: all-season, performance, off-road, studded and snow chains.' },
+      { change: 425, line: 'Engines from Stage 1 to 3, sport or lowered suspension, lift kits, and nitrous.' },
     ] },
   { id: 'cars-that-take-off', group: 'Getting around', title: 'Cars that take off', state: 'Planned',
     summary: 'Hit a ramp, a curb or a bridge hump fast and your car leaves the ground.',
@@ -67,10 +68,6 @@ export const ROADMAP: RoadmapItem[] = [
   { id: 'snowmobiles', group: 'Seasons and holidays', title: 'Snowmobiles', state: 'In progress',
     summary: 'Snowmobiles to ride across the snow.',
     details: 'A rider and one passenger, astride. Fast and sure-footed on deep snow, slow and scraping on bare road. Sold in winter, and found parked out in the suburbs and the country when the snow is down.',
-    progress: [] },
-  { id: 'christmas-lights', group: 'Seasons and holidays', title: 'Christmas lights', state: 'In progress',
-    summary: 'Christmas lights in December, and a tree in the town square.',
-    details: 'Through December, houses and streets put up their lights, and a big tree goes up in the town square.',
     progress: [] },
   { id: 'skating-rinks', group: 'Seasons and holidays', title: 'Skating rinks', state: 'In progress',
     summary: 'An ice rink you can skate on, and a roller rink in the warmer months.',

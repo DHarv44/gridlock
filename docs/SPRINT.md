@@ -58,9 +58,10 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 
 ### Branches
 
-staging and testing = 5597f549 (#422, CI green). main = 1347a1ac (trees). The user's call for main
-("Wait for the fixes"): push all of testing to main once fixes/stored-animals-after-reset AND Worker E's
-per-car garage parts have merged and CI is green. The coordinator pushes it.
+main = 1347a1ac (trees) until B's stored-animals fix merges. The user, 2026-12-06: "anything that gets
+pushed now gets pushed to main until further notice". The integrator fast-forwards main along with
+testing after every staging update and tells the coordinator "MAIN <sha>". The one hold: main never
+takes a tip without fixes/stored-animals-after-reset, or players' stored animals are lost.
 
 Since main: #414 wide map (SAVE_VERSION 16 city restart), #415 tuning garage, #416 burnouts, #417 view
 switch, #418 radio-off-reload, #419 hedge sounds, #420 winter tires, #421 hang out of the window, #422
@@ -98,6 +99,7 @@ weapons.
 36. feature/swift-watch: the user: "we need a watch in the game. A Swift brand ... Like the song 'Little Computer' it shows your heart rate, monitor, health.. stuff like that" and "it also talks to you occasionally". (Little Computer is Swifty's song on the mullet station, album Priority Route; listen to it for the feel.) A Swiftbox smartwatch (name it in the brand voice, e.g. the Swift Pulse): bought like gear and owned for good; worn on the wrist, seen by everyone and up close in first person; raise your wrist (the action, through the controls list) to see its face: heart rate that really follows what you're doing (sprinting, fights, chases, getting shot, sleeping), health, the time and date, steps, and stats in the same vein. It talks now and then in Swifty's cheerful even voice, in the same comic bubbles as everyone (item 35), never during a cutscene and never more than every few minutes, e.g. a heart-rate spike in a chase: "Elevated heart rate detected. Have you considered Swiftbox Calm?"; after a fight: "Great workout, [name]! That's 4 minutes of cardio."; at low health: "Your health data has been shared with our insurance partners."; idle: "You've been sitting for 40 minutes." Lines go in pack data (nouns), the triggers in the engine. Watch model by Artist 2 (whoever frees first)
 37. feature/melee-blunt (Worker D, started; four slices, a READY each: phased server swing sweeping the arc with light/heavy, reactions everyone sees and new pipe/crowbar/club/nightstick; block, dodge and soft lock; animations, hit-stop and sounds; NPC and police melee. Findings: notes workerD-melee-blunt-findings.md): the user: "game play with blunt objects is terrible... fix it up". Start by playing it and listing what's wrong. Then make bats, pipes, crowbars, clubs, fists and the rest feel AAA: a proper wind-up, swing and recovery per weapon weight; hits land along the swing arc (not a range check) with honest reach; heavy hit-stop, camera kick and hit reactions (stagger, knockdown on heavy swings) that everyone sees; light and heavy swings; blocking and a dodge; soft target lock or aim assist on foot; NPCs and police use blunt weapons properly too; good first- and third-person swing animations (client/game/meleeHit.ts, combatFeel.ts, render/fpWeapon.ts, aimAssist.ts). Recorded impact sounds: approved by the user (CC0, Freesound)
 38. Controller radio, previous station (small, whoever frees first): after fixes/radio-off-reload the Default pad has Next station on D-pad down in a vehicle and Previous unbound (every car button is taken). Make tap D-pad down = next and hold = previous, and list both in the controls list; also split the classic pad's shared X (Hitch and Reload)
+39. Street crowds back to the old level (the user: "Yes, queue it", 2026-12-06): since #414 the wide map holds about 204-214 pedestrians at the usual observer spots against about 264 before, because the same residents are spread over the new land's homes (pedCap 260 and the zones' pedDensity didn't change). Make the streets near players as busy as before the wide map, on the wide map and after east-country, without raising the server tick cost Perf is fixing (ResidentPool, residentPool.ts; Perf's numbers in docs/wip/perf-wide-map.md on perf/wide-map-notes) (Worker A after east-country; knows the wide map)
 
 ## Sprint 3 (started 2026-12-04)
 
