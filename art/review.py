@@ -37,6 +37,7 @@ COCKPIT = {
     "cockpit_aisle": (-109, -34),  # down the cabin behind you (a bus's rows)
     "cockpit_rear": (180, -12),    # straight back (a van's load bay, a bus's aisle)
     "cockpit_up": (0, 28),         # up at the windshield's head (a truck's overhead console)
+    "cockpit_pass": (-45, -24),    # across at the passenger's side of the dash and the seat
 }
 
 

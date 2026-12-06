@@ -32,6 +32,8 @@ PALETTE = {
     "cabin_tan":   ((0.54, 0.38, 0.24), 0.00, 0.60, "fixed"),
     "cabin_vinyl": ((0.21, 0.21, 0.22), 0.00, 0.55, "fixed"),
     "cabin_metal": ((0.36, 0.38, 0.31), 0.30, 0.70, "fixed"),
+    # A city bus's seat fabric, transit blue (it has to read through the windows from the street).
+    "cabin_transit": ((0.10, 0.22, 0.52), 0.00, 0.95, "fixed"),
     # The floor's carpet, the seat belts' webbing, a head unit's dark glass (cabin_dash.py).
     "cabin_carpet": ((0.11, 0.11, 0.12), 0.00, 0.98, "fixed"),
     "cabin_belt":   ((0.09, 0.09, 0.10), 0.00, 0.80, "fixed"),

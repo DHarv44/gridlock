@@ -85,7 +85,7 @@
    "dash": {"crest": 0.03, "lip": 0.2, "gap": 0.75, "below": 0.5, "mat": "cabin", "top": "cabin_dark"},
    "cluster": {"w": 0.44, "h": 0.14},
    "wheel": {"r": 0.25, "grip": 0.02, "rake": 60, "reach": 0.42, "drop": 0.57, "spokes": 2, "mat": "cabin_dark"},
-   "seats": {"kind": "upright", "w": 0.52, "depth": 0.5, "recline": 10, "mat": "cabin_vinyl", "pair": false, "rows": "cabin_cloth", "air": true},
+   "seats": {"kind": "upright", "w": 0.52, "depth": 0.5, "recline": 10, "mat": "cabin_vinyl", "pair": false, "rows": "cabin_transit", "air": true},
    "rear": false, "console": false,
    "doors": {"mat": "cabin", "arm": "cabin_vinyl"},
    "props": ["rows", "farebox", "poles", "shield"],

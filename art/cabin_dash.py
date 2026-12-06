@@ -66,6 +66,8 @@ def _vents(f, kind):
     ys = [0.17, -0.17, f.inner - 0.11, -(f.inner - 0.11)] if kind != "sport" else [0.12, 0.0, -0.12, f.inner - 0.11, -(f.inner - 0.11)]
     # Keep clear of the cluster's hood in front of the driver.
     ys = [y for y in ys if abs(y - ey) > 0.24 or abs(y) < 0.05 or abs(y) > f.inner - 0.2]
+    if kind == "trucker":  # its switch wing is there, right of the wheel (cabin_dash_work.py)
+        ys = [y for y in ys if not 0 < y < ey]
     out = []
     for y in ys:
         x = _face_x(f, zc)
@@ -168,10 +170,12 @@ def head_unit(f, w, h, z, y=0.0):
             kit.box("head_unit", face - 0.014, face - 0.011, y - w / 2, y + w / 2, z - h / 2, z + h / 2, col, M.get("radio_screen"))]
 
 
-def dial_knob(f, y, z, mat="trim", r=0.016, lit=False, n=10):
-    """A short flat-topped cylinder out of the stack's face, faceted (smooth, it reads as a ball); a
-    `lit` one has its pointer, lit at night. `n` 4 makes a diamond, 8 an octagon (a truck's air knobs)."""
-    col, face = f.car.col, stack_face(f)
+def dial_knob(f, y, z, mat="trim", r=0.016, lit=False, n=10, face=None):
+    """A short flat-topped cylinder out of the stack's face (or another `face`, its x), faceted
+    (smooth, it reads as a ball); a `lit` one has its pointer, lit at night. `n` 4 makes a diamond,
+    8 an octagon (a truck's air knobs)."""
+    col = f.car.col
+    face = stack_face(f) if face is None else face
     out = [kit.lathe("knob", [(0.0, r * 0.8), (0.004, r), (0.02, r)], col, M.get(mat), n=n, axis='X', at=(face - 0.02, y, z), smooth=False)]
     if lit:
         out.append(kit.box("knob_mark", face - 0.0215, face - 0.0195, y - 0.0025, y + 0.0025, z + r * 0.15, z + r * 0.85, col, M.get("backlit")))
@@ -179,8 +183,12 @@ def dial_knob(f, y, z, mat="trim", r=0.016, lit=False, n=10):
 
 
 def dash_top(f, x):
-    """The dash top's height at x, on its slope from the crest down to the windshield's foot."""
-    return f.crest + (f.top - f.crest) * min(1.0, max(0.0, (x - f.xk) / max(0.05, f.xc + 0.02 - f.xk)))
+    """The dash top's height at x (its skin, `body`'s dash_top): ahead of the crest on the slope down
+    to the windshield's foot, behind it on the gentle slope back to the lip."""
+    if x >= f.xk:
+        return f.crest + 0.004 + (f.top - f.crest - 0.002) * min(1.0, max(0.0, (x - f.xk) / max(0.05, f.xc + 0.02 - f.xk)))
+    xr, zr = f.xc - f.dx * 0.8, f.base + f.c["dash"]["crest"] * 0.4
+    return zr + (f.crest + 0.004 - zr) * min(1.0, max(0.0, (x - xr) / max(0.02, f.xk - xr)))
 
 
 def _glovebox(f, kind):
