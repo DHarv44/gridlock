@@ -315,7 +315,7 @@ export class Game {
     this.seatView.blocker = (x0, y0, x1, y1, z) => statics.raycast(x0, y0, x1, y1, z)?.t ?? null;
     this.seatView.pushOut = (p, z) => eyeClear(this.store, statics, p, z);
     this.ground = cs.ground;
-    this.roadSnow = new RoadSnowMap(city);
+    this.roadSnow = new RoadSnowMap(this.map);
     this.tumbleweeds = cs.tumbleweeds;
     this.gulls = cs.gulls;
     const meshes = cs.meshes;
@@ -1097,7 +1097,7 @@ export class Game {
     // The time of year on the city, and the snow lying (render/seasonLook.ts): as deep as the
     // server says, street by street (render/roadSnowMap.ts).
     const snow = this.predict.snow;
-    this.roadSnow.update(snow);
+    this.roadSnow.update(snow, this.stage.sun);
     updateSeason(dt, season.yearT, season.cold, this.weather.sky.snow, this.weather.sky.storm, snow.live ? snow.ground * SNOW_STEP_IN : null);
     const night = this.stage.lighting.night;
     // Lamps, lit signs and headlights come on in the dark: at night, or under a black sky by day.

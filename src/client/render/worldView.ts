@@ -26,7 +26,8 @@ import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { dropTack, showTack } from './tackView';
 import { showCargoDoors } from './cargoDoors';
-import { animateWork } from './workParts';
+import { animateWork, plowSpray } from './workParts';
+import { snowOffRoad, snowUnder } from './roadSnowMap';
 import { roll } from './wheelSpin';
 import { newRide, type Ride, rideOver } from './vehicleRide';
 import { decodeDamage } from './vehicleDamage';
@@ -333,8 +334,10 @@ export class WorldView {
     const g = groundOf(x, y);
     // Up on a roof (out of a helicopter, the roof door, or climbed onto a crate): at its height.
     const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
-    const floor = heightAt(x, y) + this.stairUnder(x, y);
-    v.root.position.set(g.x, mv ? floor + mv.z : roof > 0.5 ? roof : floor, g.y);
+    const stairs = this.stairUnder(x, y), floor = heightAt(x, y) + stairs;
+    // Wading through deep snow (render/roadSnowMap.ts): sunk in it a little.
+    const sink = mv || roof > 0.5 || stairs > 0 || flags & PF.sit ? 0 : Math.min(0.25, snowUnder(x, y) * 0.6);
+    v.root.position.set(g.x, mv ? floor + mv.z : roof > 0.5 ? roof : floor - sink, g.y);
     if (flags & PF.stretcher) v.root.position.y += ON_GURNEY; // lying on the gurney (render/medGear.ts)
     // Only your floor is drawn: people on another upper floor would float in mid-air. From above,
     // nobody off the screen's edge (and its margin, for shadows cast onto it) is drawn or posed into
@@ -564,7 +567,9 @@ export class WorldView {
       ? rideOver(this.rides.get(e.id) ?? this.rides.set(e.id, newRide()).get(e.id)!, spec, rx, ry, a,
         Math.hypot(mine ? own!.vx : e.vx, mine ? own!.vy : e.vy), dt)
       : undefined;
-    const lift = ride ? ride.z : heightAt(rx, ry);
+    // Down in deep snow on its wheels or legs, on the ground (render/roadSnowMap.ts).
+    const sink = ride && (mine ? own!.alt : e.alt) < 0.3 ? Math.min(0.12, snowUnder(rx, ry) * 0.5) : 0;
+    const lift = (ride ? ride.z : heightAt(rx, ry)) - sink;
     const x = g.x, y = g.y, alt = (mine ? own!.alt : e.alt) + lift;
     // Its height over the hillside under it (a viaduct still counts as up).
     const above = alt - groundAt(x, y);
@@ -633,6 +638,7 @@ export class WorldView {
       // A plow's blade, spreader and beacons; a sweeper's brooms (render/workParts.ts).
       const speed = mine ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
       if (animateWork(v.work, !!(flags & VF.work), speed, dt, this.time)) this.fx.glow.put(x, y, alt - above + 0.1, 8 + night * 5, 1, 0, 1, 0.6, 0.1, 0.12 + night * 0.25);
+      plowSpray(v.work, this.fx.alpha, x, y, alt - above, a, spec.width / 2, speed, Math.max(snowUnder(rx, ry), snowOffRoad() * 0.2), dt);
       if (cutaway) for (const b of v.work.beacons) b.material = cutaway.material(b.material as THREE.Material);
     }
     const c = Math.cos(a), s = Math.sin(a);

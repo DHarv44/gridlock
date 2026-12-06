@@ -8,7 +8,8 @@
 //     its curbs (kept here: the berms build as plows go by and settle as the snow melts).
 // The state is a texel a street (a few thousand bytes), refreshed only when a street changes.
 import * as THREE from 'three';
-import { GROUND_CAP, PACKED, ROAD_CAP, type RoadSnow } from '../../shared/sim/snow';
+import { GROUND_CAP, PACKED, ROAD_CAP, SNOW_STEP_IN, snowDepthIn, type RoadSnow } from '../../shared/sim/snow';
+import type { CityMap } from '../../shared/world/city';
 import type { City } from '../../shared/world/cityTypes';
 import { LANE_W } from '../../shared/world/cityTypes';
 
@@ -27,12 +28,30 @@ export const roadSnow = {
   /** x the index's cell (m), y streets a row, z the snow off the road (0..1 of 3 feet), w 1 while
    *  there's any snow state to show (0: the shaders fall back to the plain snow cover). */
   uRsInfo: { value: new THREE.Vector4(CELL, COLS, 0, 0) },
+  /** Toward the sun (game x, up, game y): the berms' faces lit and shaded. */
+  uRsSun: { value: new THREE.Vector3(0.3, 1, 0.2).normalize() },
 };
 
 /** Puts the road-snow uniforms on a shader (in an onBeforeCompile). */
 export function roadSnowUniforms(sh: THREE.WebGLProgramParametersWithUniforms): void {
   Object.assign(sh.uniforms, roadSnow);
 }
+
+/** The snow lying now, and the city it lies on (RoadSnowMap.update). */
+let lying: { snow: RoadSnow; map: CityMap; roofed: Uint8Array; cols: number } | null = null;
+
+/** How deep the snow is under (x, y) (m) as physics reckons it (shared/sim/snow.ts: the driving
+ *  lanes worn down), for people and wheels to sink into (render/worldView.ts); none indoors. */
+export function snowUnder(x: number, y: number): number {
+  if (!lying?.snow.live) return 0;
+  const i = Math.floor(x / CELL), j = Math.floor(y / CELL);
+  if (i >= 0 && j >= 0 && i < lying.cols && lying.roofed[j * lying.cols + i]) return 0;
+  return snowDepthIn(lying.snow.at(lying.map, x, y)) * 0.0254;
+}
+
+/** How deep the snow lies off the streets (m): what a plow's blade still finds to throw on a street
+ *  it's packed (render/workParts.ts). */
+export const snowOffRoad = (): number => (lying?.snow.live ? lying.snow.ground * SNOW_STEP_IN * 0.0254 : 0);
 
 /** A placeholder until a city's built (a 1x1 texel of nothing), so shaders always have textures. */
 const none = (format: THREE.PixelFormat, type: THREE.TextureDataType) => {
@@ -60,7 +79,12 @@ export class RoadSnowMap {
   private berm: Float32Array;
   private ground = 0;
 
-  constructor(private city: City) {
+  private city: City;
+  private roofed = new Uint8Array(0);
+  private cols = 0;
+
+  constructor(private map: CityMap) {
+    const city = this.city = map.city;
     const segs = city.segs, rows = Math.max(1, Math.ceil(segs.length / COLS));
     // The streets: (x0, y0, ux, uy), (half width, driving half width, length, 0), two texels each.
     const geo = new Float32Array(COLS * 2 * rows * 4);
@@ -101,6 +125,14 @@ export class RoadSnowMap {
         data[o] = id & 255; data[o + 1] = id >> 8;
       }
     }
+    // Under a roof, nobody wades (a cell whose middle is inside a building).
+    const roofed = this.roofed = new Uint8Array(cols * rows);
+    this.cols = cols;
+    for (const { rect: r } of this.city.buildings) {
+      const i0 = Math.max(0, Math.ceil(r.x0 / CELL - 0.5)), i1 = Math.min(cols - 1, Math.floor(r.x1 / CELL - 0.5));
+      const j0 = Math.max(0, Math.ceil(r.y0 / CELL - 0.5)), j1 = Math.min(rows - 1, Math.floor(r.y1 / CELL - 0.5));
+      for (let j = j0; j <= j1; j++) roofed.fill(1, j * cols + i0, j * cols + i1 + 1);
+    }
     // Two bytes a cell (the id); unpacked a byte a row (cols needn't be a multiple of 2).
     const t = dataTex(data, cols, rows, THREE.RGFormat);
     t.unpackAlignment = 1;
@@ -109,8 +141,10 @@ export class RoadSnowMap {
 
   /** Each frame: what the server says lies on the streets (`snow`), into the state texture. A
    *  street that's just been plowed puts what it had on its curbs' berms; the berms settle as the
-   *  snow off the road melts. */
-  update(snow: RoadSnow): void {
+   *  snow off the road melts. `sun` lights the berms. */
+  update(snow: RoadSnow, sun: THREE.DirectionalLight): void {
+    roadSnow.uRsSun.value.copy(sun.position).sub(sun.target.position).normalize();
+    if (lying?.snow !== snow) lying = { snow, map: this.map, roofed: this.roofed, cols: this.cols };
     const g = snow.live ? snow.ground : 0;
     let dirty = false;
     if (g !== this.ground) {
