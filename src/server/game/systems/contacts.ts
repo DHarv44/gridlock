@@ -6,6 +6,7 @@ import { flies, floats } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { FX } from '../../../shared/protocol';
 import { PED_RADIUS } from '../../../shared/sim/physics';
+import { exposed } from '../../../shared/sim/truckBed';
 import { obbVsCircle } from '../../../shared/world/collision';
 import { bump, bumpMasses, type Hit, obbVsObb } from '../../../shared/sim/dynamic';
 import { damagePed, damageVehicle } from '../combat/damage';
@@ -93,10 +94,10 @@ function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
     // Metal on metal strikes sparks (a horse or a wagon doesn't: shared/materials.ts).
     if (impact > 8 && materialOf(a.spec).dents && materialOf(b.spec).dents) w.emit(FX.Spark, Math.round((a.body.x + b.body.x) / 2), Math.round((a.body.y + b.body.y) / 2));
     for (const v of [a, b]) {
-      for (const sid of v.seats) {
+      v.seats.forEach((sid, seat) => {
         const occ = sid ? w.peds.get(sid) : undefined;
-        if (occ && impact > 14) damagePed(w, occ, (impact - 14) * (v.spec.openTop ? 6 : 1.5), 0, { vehicle: true });
-      }
+        if (occ && impact > 14) damagePed(w, occ, (impact - 14) * (exposed(v.spec, seat) ? 6 : 1.5), 0, { vehicle: true });
+      });
     }
   }
 }

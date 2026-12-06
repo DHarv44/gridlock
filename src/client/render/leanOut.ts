@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import type { VehicleSpec } from '../../shared/packs';
 import { armHand, driverSide, leanHips, leanSide, SEATED_S, seatHips, TILT_ACROSS, TILT_BACK, TILT_SIDE } from '../../shared/sim/leanOut';
+import { angleDiff } from '../../shared/math';
+import { bedSpot } from '../../shared/sim/truckBed';
 import { POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R } from './armIk';
 import { HIP_H, PED_S, place, type PedView } from './pedMesh';
 import { makePose, weaponPose } from './weaponPose';
@@ -24,7 +26,8 @@ const tilt = new THREE.Quaternion(), yawQ = new THREE.Quaternion(), rootQ = new 
 
 /** Each frame for a passenger in `seat` of `spec` (`v.root` a child of the vehicle's root, drawn at
  *  scale `k`) with a gun: `out` aiming or just fired, `rel` their aim against the vehicle's heading
- *  (rad, + to the right). False once they're back in the seat (in a closed car, not drawn). */
+ *  (rad, + to the right). False once they're back in the seat (in a closed car, not drawn; in a
+ *  pickup's bed, drawn sitting again: render/seated.ts). */
 export function leanPed(v: PedView, spec: VehicleSpec, seat: number, rel: number, out: boolean, k: number, dt: number): boolean {
   const was = v.leanK ?? 0;
   const t = v.leanK = was + ((out ? 1 : 0) - was) * Math.min(1, dt * SLIDE);
@@ -32,7 +35,9 @@ export function leanPed(v: PedView, spec: VehicleSpec, seat: number, rel: number
   // The window they're at stays theirs till they're back in.
   if (out || v.leanSide === undefined) v.leanSide = leanSide(0, rel);
   const side = v.leanSide;
-  const yaw = rel * t;
+  // Turned from the way the seat faces (ahead, or across a pickup's bed) to the aim.
+  const facing = bedSpot(spec, seat)?.facing ?? 0;
+  const yaw = facing + angleDiff(facing, rel) * t;
   v.deadT = 0;
   // Kneeling on the seat, the legs folded under and kept inside (turned to a side window, the knees
   // just in from the door); from sitting, the legs out ahead in the footwell, under the car's floor.

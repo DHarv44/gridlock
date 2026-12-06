@@ -55,16 +55,26 @@ export function reactionOf(s: MeleeSwing, heavy: boolean, finisher: boolean): nu
   return REACT.flinch;
 }
 
+/** How far through its pose a blow is when it's wound up, and when the arc's through. */
+export const LOADED = 0.28, THROUGH = 0.6;
+
 /** How far through a blow's pose a swing is at `at` s in (0..1; past its end, null): the wind-up
- *  draws it back over the first 28%, the arc carries it through the front to 60%, the recovery
- *  follows through (the keyframes in render/weaponPose.ts and the punch in pedMesh.ts). A throw's
- *  (no wind-up) goes straight through. */
+ *  draws it back to LOADED, the arc carries it through the front to THROUGH, the recovery follows
+ *  through (the keyframes in render/meleePose.ts and render/fpSwing.ts). A throw's (no wind-up)
+ *  goes straight through. */
 export function blowProgress(t: SwingTimes, at: number): number | null {
   const total = t.windUp + t.active + t.recovery;
   if (at >= total) return null;
   if (t.windUp <= 0) return at / total;
   const p = swingPhase(t, at);
-  return p.phase === 'windUp' ? 0.28 * p.k : p.phase === 'active' ? 0.28 + 0.32 * p.k : 0.6 + 0.4 * p.k;
+  return p.phase === 'windUp' ? LOADED * p.k : p.phase === 'active' ? LOADED + (THROUGH - LOADED) * p.k : THROUGH + (1 - THROUGH) * p.k;
+}
+
+/** A wind-up that grew heavy part way (at `from.t` s in, `from.u` through its pose) carries on from
+ *  where it got to, reaching LOADED as the longer wind-up ends, rather than jumping back. */
+export function grownProgress(t: SwingTimes, at: number, from: { u: number; t: number } | null | undefined): number | null {
+  if (!from || at >= t.windUp) return blowProgress(t, at);
+  return from.u + (LOADED - from.u) * Math.min(1, Math.max(0, (at - from.t) / Math.max(1e-3, t.windUp - from.t)));
 }
 
 /** Where a swing is at `t` s in: 'windUp', 'active' (`k` 0..1 through the arc), 'recovery' or 'done'. */

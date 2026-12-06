@@ -131,6 +131,6 @@
   "army_truck": "military", "humvee": "military", "humvee_gun": "military",
   "monster": "utility",
   "swat": {"class": "armored", "props": ["mdt"]}, "mrap": "armored", "mrap_gun": "armored",
-  "heli_police": "heli", "heli_news": "heli", "heli_civil": "heli", "gunship": "gunship"
+  "heli_police": "heli", "heli_news": "heli", "heli_civil": "heli", "gunship": "gunship", "festive_heli": "gunship"
  }
 }

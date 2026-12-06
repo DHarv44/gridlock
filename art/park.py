@@ -14,6 +14,7 @@ import math
 
 import camp
 import civic_pieces
+import gifts
 import glue_works
 import kit
 import market_pieces
@@ -21,6 +22,7 @@ import materials as M
 import ranch_buildings
 import ranch_pieces
 import rink_pieces
+import sleigh_wreck
 import square_pieces
 import zoo_pieces
 import zoo_buildings
@@ -141,8 +143,12 @@ def planter(col):
 MODELS = {"bench": bench, "park_lamp": park_lamp, "park_bin": park_bin, "fountain_basin": fountain_basin,
           "fountain_tier": fountain_tier, "planter": planter, **zoo_pieces.MODELS, **zoo_buildings.MODELS, **zoo_stands.MODELS,
           **ranch_pieces.MODELS, **ranch_buildings.MODELS, **glue_works.MODELS, **square_pieces.MODELS, **civic_pieces.MODELS,
-          **market_pieces.MODELS, **camp.MODELS, **rink_pieces.MODELS}
+          **market_pieces.MODELS, **camp.MODELS, **rink_pieces.MODELS, **gifts.MODELS}
 
 
 def build(mid, col):
     return MODELS[mid](col)
+
+
+# Nicky Claus's crash site (sleigh_wreck.py).
+MODELS.update(sleigh_wreck.MODELS)

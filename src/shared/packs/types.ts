@@ -140,6 +140,10 @@ export interface VehicleSpec {
    *  ground) and how far they lean forward (radians; negative leans back into a seat). Riders are
    *  drawn; occupants of other vehicles aren't. */
   saddles?: { x: number; y?: number; z: number; lean: number }[];
+  /** Places to sit in an open load bed (a pickup's), seats after the cab's `seats`: players ride
+   *  there once the cab's full, seen by everyone and in the open (shared/sim/truckBed.ts). Where the
+   *  hips go (meters, as `saddles`) and which way they face (rad from ahead, + to the right). */
+  bed?: { x: number; y: number; z: number; facing: number }[];
   /** The driver's eyes, looking out in first person (meters, as `saddles`: x forward, y to the
    *  right, z off the ground). Without it the client works it out from the size (game/carEye.ts). */
   eye?: { x: number; y: number; z: number };

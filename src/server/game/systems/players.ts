@@ -7,7 +7,7 @@ import { busEnter, busLeave } from './buses';
 import { stationEnter, trainLeave } from './trains';
 import { BTN, EDGE_BUTTONS, type InputMsg, Mode, type S2C } from '../../../shared/protocol';
 import { footPace, stepVehicle, wearOf } from '../../../shared/sim/physics';
-import { tunedSpec } from '../../../shared/sim/tuning';
+import { driveSpec, nitroOn } from '../../../shared/sim/tuning';
 import { surfaceUnder } from './roadSnow';
 import { damagePed, killPed, wallCrash } from '../combat/damage';
 import { climbStairs } from './lifts';
@@ -140,7 +140,10 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       const vx = v.body.vx, vy = v.body.vy;
       // The steer assist only when the driver has it on (top-down, or every view by their setting).
       const assist = btn & BTN.assist ? (x: number, y: number) => w.map.onRoad(x, y) : undefined;
-      wallCrash(w, v, stepVehicle(v.body, tunedSpec(v.spec, v.mods), v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
+      // Its parts (shared/sim/tuning.ts), and nitrous while the gallop action's held on the gas.
+      const nos = (btn & BTN.sprint) !== 0, spec = driveSpec(v.spec, v.mods, nos, throttle);
+      if (v.mods && nitroOn(v.spec, v.mods, nos, throttle)) v.mods.nitro = Math.max(0, (v.mods.nitro ?? 0) - dt);
+      wallCrash(w, v, stepVehicle(v.body, spec, v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
       if (v.spec.turret) v.turret = turnTurret(v.turret, aim, dt, v.spec.turret);
       p.body.x = v.body.x; p.body.y = v.body.y;
       // Aiming over to the far side, the gun arm goes across the passenger's seat (kept as it comes
@@ -235,7 +238,8 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
   if (!v) { stationEnter(w, pl, p); return; }
   const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
   if (driver?.player) {
-    const seat = freeSeat(v, 1);
+    // The cab full, into the back of a pickup (shared/sim/truckBed.ts).
+    const cab = freeSeat(v, 1), seat = cab > 0 ? cab : freeSeat(v, 1, true);
     if (seat > 0) seatPed(w, p, v, seat);
     return;
   }

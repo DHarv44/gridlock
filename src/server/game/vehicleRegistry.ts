@@ -38,6 +38,9 @@ export interface Registration {
   boxedIn?: string;
   /** What a tuning garage has done to it (shared/garage.ts). */
   mods?: import('../../shared/packs/garageTypes').CarMods;
+  /** A player's car: which of their cars it is (the id their saved mods know it by, CarModsOf.id),
+   *  the same in every room and save (systems/carMods.ts applyMods). */
+  car?: string;
 }
 export const newVin = () => uuid();
 export function keeper(p: Ped): string | undefined {

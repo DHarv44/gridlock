@@ -16,11 +16,11 @@ import materials as M
 import tack
 
 
-def bells(h, col):
+def bells(h, col, n=9):
     """Sleigh bells (`bells: true`): a leather strap along each flank from the shoulder to the
-    back pad, a row of brass bells riveted down it."""
+    back pad, a row of n brass bells riveted down it."""
     out = []
-    xs = tack._xs(h, 0.3, -0.2, 9)
+    xs = tack._xs(h, 0.3, -0.2, n)
     r = 0.026 * h.su
     for sd in (1, -1):
         out.append(kit.tube("bell_strap", [h.on_barrel(x, sd * 1.22, 0.012) for x in xs], 0.024, col, M.get("leather_black"), n=4))

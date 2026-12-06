@@ -296,6 +296,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   and lazy-load anything the menus don't need. Set a target and add a check that guards it.
 - Then the game itself: frame time in the busiest districts in each view, server tick cost with
   6 players, memory, glb sizes and draw calls, snapshot size and bandwidth.
+- Candidate (Perf, 2026-12-06): the client's per-frame matrix pass costs about 6 ms over about
+  12K objects, on both maps. Not assigned.
+- Wide-map server tick (Perf, 2026-12-06): station traffic and Doorways.update fixes on
+  perf/wide-map-tick (Perf); street crowds back to the old level is sprint queue 39.
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
@@ -310,6 +314,25 @@ item reports before-and-after numbers measured the same way. The tester checks n
   4. Repo: normalize server/game/room.ts to LF line endings.
   5. Swifty errand robots starting beyond their 60–110 m range (server/game/systems/rovers.ts).
   6. The objective box covers the inspector's name and Activity rows (found by the tester).
+  - (Worker C's front-labels walk, 2026-12-06) Controls: the "Action: get in/out..." label is cut off
+    at 1024x700.
+  - (Worker C's front-labels walk, 2026-12-06) The title menu scrolls once an invite row shows.
+  - (fixes/boom-sounds, 2026-12-06) The molotov's glass smash is made in code (src/client/audio/glass.ts).
+    The fire whoosh is the recorded CC0 `flame` (Freesound 260554). The user dislikes code-made sounds,
+    so swap the smash for one recorded CC0 glass-break (Freesound, id in ASSETS.md): make the `glass`
+    voice load the file and delete glass.ts.
+  - (Worker B, 2026-12-06) scripts/bums.ts fails in full test runs but passes on its own; find the
+    test-order dependency.
+  - (the user, 2026-12-06) The driver's arm out of the window: "driver should only have his arm out the
+    window if he is shooting. and it goes back in after the final shot .75 seconds to 1.5 random
+    number". The driver's arm (and gun) only leans out while shooting, and pulls back in a random
+    0.75-1.5 s after the last shot, seen by everyone (#421 lean-out, #418 drivers' one-handed guns).
+    Also the user: "the driver should be able to shoot in front of him and about 95 degrees behind
+    him". The driver's firing arc runs from straight ahead around his window side to about 95 degrees
+    behind (just past square to the car), through the open window.
+  - (the user, 2026-12-06) "roadmap top down mini map should not rotate in the direction that the player
+    is moving". In the top-down view the minimap stays north-up, whatever the heading-up setting. That
+    setting (sprint 3, "Minimap turns with the player") still applies in the chase and first-person views.
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and

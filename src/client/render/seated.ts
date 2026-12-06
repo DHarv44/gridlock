@@ -10,6 +10,7 @@ import type { VehicleSpec } from '../../shared/packs';
 import type { EntityStore } from '../net/entities';
 import type { PlayerTag } from './worldView';
 import { eyePoint } from '../game/carEye';
+import { bedSpot } from '../../shared/sim/truckBed';
 import { POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R } from './armIk';
 import { HIP_H, makePed, PED_S, type PedView } from './pedMesh';
 import type { VehicleView } from './vehicleMesh';
@@ -56,6 +57,7 @@ function bustGeometry(): THREE.BufferGeometry {
 }
 
 const seatAt = new THREE.Matrix4(), bustAt = new THREE.Matrix4();
+const UP = new THREE.Vector3(0, 1, 0);
 
 export class Seated {
   private sitters = new Map<number, Sitter>();
@@ -77,13 +79,14 @@ export class Seated {
    *  from you: whoever's in its seats. `mine`: the vehicle you're in; `me` your own ped. True when
    *  anyone in it is drawn. */
   place(vid: number, view: VehicleView, spec: VehicleSpec, occ: number[] | undefined, d2: number, store: EntityStore,
-    tags: Map<number, PlayerTag>, me: number, mine: boolean, firstPerson: boolean): boolean {
+    tags: Map<number, PlayerTag>, me: number, mine: boolean, firstPerson: boolean, leaning: (pid: number) => boolean): boolean {
     if (!occ || !view.root.visible || d2 > SEATED_FAR * SEATED_FAR) return false;
     let any = false;
     for (let i = 0, seat = 0; i < occ.length; i += 3, seat++) {
       const pid = occ[i];
-      // Someone sent as a ped of their own (a rider on a saddle, someone leaning out) draws themselves.
-      if (!pid || store.all.has(pid)) continue;
+      // Someone sent as a ped of their own (a rider on a saddle, someone leaning out) draws themselves;
+      // back down in a pickup's bed (in plain sight, unlike a closed car's seat), they're drawn here.
+      if (!pid || (store.all.has(pid) && (!bedSpot(spec, seat) || leaning(pid)))) continue;
       any = true;
       const e = eyePoint(spec, seat);
       if (mine || d2 < SEATED_NEAR * SEATED_NEAR || tags.has(pid)) this.body(pid, occ[i + 1], occ[i + 2], view, spec, seat, e, tags.get(pid), pid === me, firstPerson && mine);
@@ -124,10 +127,17 @@ export class Seated {
     if (v.root.parent !== view.root) view.root.add(v.root);
     v.root.visible = true;
     if (v.head) v.head.visible = !(isMe && inside);
-    // The hips in the seat under the eyes (model space: x forward, y up, z the driver's right).
-    v.root.position.set(e.x - EYE_BACK, e.z - EYE_UP - HIP_H * K, e.y * INBOARD);
-    v.root.quaternion.identity();
-    sit(v, seat === 0, !!spec.openTop || inside);
+    // The hips in the seat under the eyes (model space: x forward, y up, z the driver's right); in a
+    // pickup's bed, where it puts them, facing its way.
+    const b = bedSpot(spec, seat);
+    if (b) {
+      v.root.position.set(b.x, b.z - HIP_H * K, b.y);
+      v.root.quaternion.setFromAxisAngle(UP, -b.facing);
+    } else {
+      v.root.position.set(e.x - EYE_BACK, e.z - EYE_UP - HIP_H * K, e.y * INBOARD);
+      v.root.quaternion.identity();
+    }
+    sit(v, seat === 0, !!spec.openTop || inside || !!b);
   }
 }
 
