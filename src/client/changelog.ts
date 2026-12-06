@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 422, date: '2026-12-06', title: 'New song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "Who Took The Glove" by Jaxon Moon.',
+  ] },
   { id: 421, date: '2026-12-06', title: 'Hang out of the window', items: [
     'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
     'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
