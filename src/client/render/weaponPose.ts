@@ -20,8 +20,9 @@ export interface HoldInfo {
   tilt: number;
 }
 
-/** A pose: the grip's place and the weapon's turn (aim frame), the body's turn, both hands on it? */
-export interface Pose { g: THREE.Vector3; q: THREE.Quaternion; yaw: number; left: boolean }
+/** A pose: the grip's place and the weapon's turn (aim frame), the body's turn, both hands on it?
+ *  `cup`: how far the other hand has come onto it (0..1, eased after `left`: pedMesh.ts). */
+export interface Pose { g: THREE.Vector3; q: THREE.Quaternion; yaw: number; left: boolean; cup?: number }
 
 export const makePose = (): Pose => ({ g: new THREE.Vector3(), q: new THREE.Quaternion(), yaw: 0, left: false });
 
@@ -104,10 +105,11 @@ function sample(keys: Key[], u: number, out: Pose): Pose {
   return out;
 }
 
-/** The pose for this frame. `firing`: aiming or firing, so guns come up (handguns in both hands,
- *  long guns to the shoulder); `swing`: the right arm's stride swing (radians, + forward); `blow`: how
- *  far through a melee blow (0..1), or null. */
-export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: number | null, out: Pose): Pose {
+/** The pose for this frame. `firing`: aiming or firing, so guns come up (long guns to the
+ *  shoulder); `sight`: aiming down the sights (Aim held), the only time a handgun takes both hands;
+ *  `swing`: the right arm's stride swing (radians, + forward); `blow`: how far through a melee blow
+ *  (0..1), or null. */
+export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: number | null, out: Pose, sight = firing): Pose {
   out.left = !!h.support;
   switch (h.grip) {
     case 'long': {
@@ -119,7 +121,10 @@ export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: nu
       return out;
     }
     case 'pistol':
-      if (firing) { out.g.set(0.5, 1.4, 0.08); out.yaw = -0.1; aim(dir(0, 0), out.q); return out; }
+      // Aimed: up in both hands, in front of the face. Fired from the hip: the gun arm out straight
+      // from its shoulder, the other hand left at the side.
+      if (sight) { out.g.set(0.5, 1.4, 0.08); out.yaw = -0.1; aim(dir(0, 0), out.q); return out; }
+      if (firing) { out.left = false; out.g.set(0.6, 1.42, 0.26); out.yaw = -0.05; aim(dir(0, 0.02), out.q); return out; }
       // At the side in the gun hand, pointed at the ground ahead.
       out.left = false; out.yaw = 0;
       out.g.set(0.2 + 0.05 * swing, 0.98, 0.3);

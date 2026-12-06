@@ -29,6 +29,8 @@ const POSES: Record<Grip, Pose> = {
 const ELBOW_R = new THREE.Vector3(0.2, -0.3, -0.26), ELBOW_L = new THREE.Vector3(-0.12, -0.3, -0.3);
 /** The left fist's rest when there's no gun to hold (fists, a blade, a throw). */
 const FIST_L = new THREE.Vector3(-0.11, -0.14, -0.42);
+/** The left hand down at your side, out of the bottom of the view (a handgun held in one hand). */
+const LEFT_DOWN = new THREE.Vector3(-0.12, -0.36, -0.26);
 /** A sleeve's thickness, a hand's box (across, tall, along) (m): blocky, like the people. */
 const SLEEVE = 0.06, HAND: [number, number, number] = [0.055, 0.07, 0.085];
 
@@ -132,15 +134,18 @@ export class FpRig {
 
   /** The arms onto the hands: the right hand at the grip, the left at the support or its own fist
    *  (`leftAt`: where the left fist is, for fists and throws; `drop`: the left hand this far down off
-   *  the gun, fetching a magazine). */
-  reach(leftAt: THREE.Vector3 | null, drop = 0): void {
+   *  the gun, fetching a magazine; `cup`: how far the left hand has come up onto the gun, 0..1, from
+   *  down out of view: a handgun takes both hands only aimed). */
+  reach(leftAt: THREE.Vector3 | null, drop = 0, cup = 1): void {
     this.root.updateMatrixWorld(true);
     const inRoot = (p: THREE.Vector3, from: THREE.Object3D) => this.root.worldToLocal(from.localToWorld(p.clone()));
     this.right.reach(ELBOW_R, inRoot(new THREE.Vector3(), this.hand));
-    const twoHanded = this.support && this.grip !== 'blade' && this.grip !== 'stab' && this.grip !== 'throw';
+    const twoHanded = this.support && cup > 0.01 && this.grip !== 'blade' && this.grip !== 'stab' && this.grip !== 'throw';
     this.left.visible = !!(twoHanded || leftAt);
-    if (twoHanded) this.left.reach(ELBOW_L, inRoot(this.support!, this.gun).add(tmp.set(-0.4 * drop, -drop, 0.3 * drop)));
-    else if (leftAt) this.left.reach(ELBOW_L, leftAt);
+    if (twoHanded) {
+      const on = inRoot(this.support!, this.gun).add(tmp.set(-0.4 * drop, -drop, 0.3 * drop));
+      this.left.reach(ELBOW_L, cup < 0.99 ? on.lerp(LEFT_DOWN, 1 - cup) : on);
+    } else if (leftAt) this.left.reach(ELBOW_L, leftAt);
   }
 
   /** The left fist's rest, for a free left hand. */

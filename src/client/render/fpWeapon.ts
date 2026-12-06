@@ -183,7 +183,8 @@ export class FpWeapon {
     rig.orient(pitch, yaw, roll);
     rig.gun.visible = show;
     if (leftAt) leftAt.y -= 0.32 * l;
-    rig.reach(leftAt, drop);
+    // A handgun's in one hand until you aim; then the other comes up onto it.
+    rig.reach(leftAt, drop, grip === 'pistol' ? this.aim : 1);
     // The muzzle flash: a blink, turned each time.
     this.flash = Math.max(0, this.flash - dt);
     rig.flash.visible = this.flash > 0 && show;
