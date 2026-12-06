@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'The menu city follows the month', items: [
+    'The city behind the menus shows the month it is now, the month a new game starts in: the season\'s trees and lawns, snow lying in the snowy months, and in December the holiday lights and trees.',
+  ] },
   { id: 484, date: '2026-12-06', title: 'More Christmas lights', items: [
     'In December most homes in the suburbs and out in the country put their lights up now, and more of them go all out: lights up the gables, a string over the porch and a lit tree in the yard.',
     'Strings of lights hang across the shopping streets, the parks have lit trees, and lit trees stand at the corners of the town squares around the big tree.',

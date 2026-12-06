@@ -7,10 +7,8 @@
 import { dateOf, shiftToMonth } from '../../../shared/calendar';
 import type { World } from '../world';
 import { setSnow } from './roadSnow';
-import { climateOdds, startSpell } from './weather';
-
-/** The cover then: inches on the streets (three times that off them). */
-const COVER_IN = 2;
+import { startSpell } from './weather';
+import { snowLiesIn, START_COVER_IN } from '../../../shared/world/weather';
 
 /** Starts a brand-new world's calendar on the 1st of `month` (1-12). */
 export function startInMonth(w: World, month: number): void {
@@ -20,6 +18,6 @@ export function startInMonth(w: World, month: number): void {
   if (dateOf(w.calendarDay, 0, spec).month === month) return; // the usual start already
   w.calendarShift += shiftToMonth(w.calendarDay, month, spec);
   startSpell(w);
-  const odds = climateOdds(w);
-  if (dateOf(w.calendarDay, 0, spec).season === 'winter' && ((odds.snow ?? 0) > 0 || (odds.blizzard ?? 0) > 0)) setSnow(w, COVER_IN);
+  const d = dateOf(w.calendarDay, 0, spec);
+  if (snowLiesIn(d.month, d.season)) setSnow(w, START_COVER_IN);
 }

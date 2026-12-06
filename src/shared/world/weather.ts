@@ -51,3 +51,22 @@ export function skyOf(from: number, to: number, t: number, out: Sky, freezing = 
 
 /** Fair weather, everywhere that doesn't say otherwise. */
 export const DEFAULT_CLIMATE: ClimateSpec = { odds: { clear: 1 } };
+
+/** The universe's climate (WorldSpec.climate), or fair weather. */
+export const climateOf = (): ClimateSpec => WORLD.climate ?? DEFAULT_CLIMATE;
+
+/** The climate's odds in `month` (1-12), of `season`: its month's, else its season's, else its own. */
+export function oddsIn(month: number, season: import('../calendar').Season): ClimateSpec['odds'] {
+  const c = climateOf();
+  return c.months?.[month] ?? c.seasons?.[season] ?? c.odds;
+}
+
+/** A winter month that snow comes in: a game started in it begins under a light cover (server
+ *  systems/startingMonth.ts), and so does the front end's city then (front/backdrop.ts). */
+export function snowLiesIn(month: number, season: import('../calendar').Season): boolean {
+  const odds = oddsIn(month, season);
+  return season === 'winter' && ((odds.snow ?? 0) > 0 || (odds.blizzard ?? 0) > 0);
+}
+
+/** That cover: inches on the streets, and three times that off them (server systems/roadSnow.ts setSnow). */
+export const START_COVER_IN = 2;

@@ -8,6 +8,10 @@ import * as THREE from 'three';
 import type { Building } from '../../shared/world/cityTypes';
 import { cityBuild, type CityScene, type CityView, finishBuild } from '../render/cityScene';
 import type { Stage } from '../render/scene';
+import { realMonth, shiftToMonth } from '../../shared/calendar';
+import { snowLiesIn, START_COVER_IN } from '../../shared/world/weather';
+import { setSeason } from '../game/season';
+import { restartSeason, updateSeason } from '../render/seasonLook';
 
 /** Lets the page get on with anything waiting (input, the menus) before the next piece of work. */
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -55,6 +59,9 @@ export class Backdrop {
   private gone = false;
   /** The first frame's been drawn (a load-time mark, lobby.ts). */
   private drawn = false;
+  /** The calendar day the city's shown on: the 1st of this month in the real world, the month a new
+   *  game starts in (shared/calendar.ts realMonth), with its season, trees and December's lights. */
+  private cday = shiftToMonth(0, realMonth());
 
   constructor(private canvas: HTMLCanvasElement, private veil: HTMLElement) {}
 
@@ -152,6 +159,7 @@ export class Backdrop {
     const cs = this.whole ?? (this.build ? finishBuild(this.build) : undefined);
     this.cs = null; this.whole = null; this.build = null; this.stage = null;
     cs?.stage.camera.up.set(0, 0, -1);
+    restartSeason(); // the game's snow is the server's, from its first frame
     return cs;
   }
 
@@ -184,6 +192,13 @@ export class Backdrop {
     cs.stage.setTime(this.clock, f.x, f.y);
     cs.meshes.uniforms.uNight.value = cs.stage.lighting.night;
     cs.water.update(dt);
+    // The month's look, by the game's own hooks (game.ts frame): the trees, lawns and snow lying
+    // (render/seasonLook.ts: a new game's cover, off the road), the rinks and December's lights.
+    // The sun keeps the film's afternoon.
+    const season = setSeason(this.cday, this.clock);
+    updateSeason(dt, season.yearT, season.cold, 0, 0, snowLiesIn(season.month, season.season) ? START_COVER_IN * 3 : 0);
+    cs.holiday.update(season.month, cs.stage.lighting.gloom, performance.now() / 1000);
+    cs.rinks.update(season.month);
   }
 
   /** The next shot: an orbit round a tower, or a drift high over the streets. */
