@@ -330,6 +330,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     Also the user: "the driver should be able to shoot in front of him and about 95 degrees behind
     him". The driver's firing arc runs from straight ahead around his window side to about 95 degrees
     behind (just past square to the car), through the open window.
+  - (the user, 2026-12-06) "roadmap top down mini map should not rotate in the direction that the player
+    is moving". In the top-down view the minimap stays north-up, whatever the heading-up setting. That
+    setting (sprint 3, "Minimap turns with the player") still applies in the chase and first-person views.
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
