@@ -155,3 +155,28 @@ def lightbar(name, x, z, half_w, col, length=0.26):
     red = kit.box(name + "_r", x - length / 2 + 0.02, x + length / 2 - 0.02, 0.03, half_w - 0.03, z + 0.05, z + 0.13, col, M.get("siren_red"), bev=0.02)
     blue = kit.box(name + "_b", x - length / 2 + 0.02, x + length / 2 - 0.02, -half_w + 0.03, -0.03, z + 0.05, z + 0.13, col, M.get("siren_blue"), bev=0.02)
     return [base], [red, blue]
+
+
+def serving_hatch(car, e, col):
+    """The ice cream truck's serving window in the curb side (-y; its glass is the cabin's `serve`):
+    a frame round it, the awning propped up over it and the ledge under it, where the cones go."""
+    g = car.s["cabin"]
+    x0, x1 = g["serve"]
+    L, xm = car.L, (g["serve"][0] + g["serve"][1]) / 2
+    y = -car.w(xm) * 0.87 - 0.01
+    belt = car.zt(xm) - car.cr
+    top = car.roof_at(xm) - g.get("drip", 0.05) - 0.04
+    trim, mat = M.get(e.get("frame", "white")), M.get(e.get("mat", "pink"))
+    out = [kit.box("serve_frame", x0 * L - 0.04, x1 * L + 0.04, y - 0.03, y, z0, z0 + 0.05, col, trim) for z0 in (belt - 0.02, top - 0.03)]
+    for x in (x0 * L, x1 * L):
+        out.append(kit.box("serve_post", x - 0.04, x + 0.04, y - 0.03, y, belt - 0.02, top + 0.02, col, trim))
+    # The awning hinged on the frame's top, propped out and up by two struts.
+    awn = kit.prism("serve_awning", [(y, top + 0.02), (y - 0.55, top + 0.16), (y - 0.55, top + 0.19), (y, top + 0.05)],
+                    x0 * L - 0.06, x1 * L + 0.06, col, mat)
+    for v in awn.data.vertices:  # built across y, its profile in (x, z): turned to run along the side
+        v.co = Vector((v.co.y, v.co.x, v.co.z))
+    out.append(kit.recalc(awn))
+    for x in (x0 * L + 0.1, x1 * L - 0.1):
+        out.append(kit.tube("serve_strut", [(x, y - 0.03, belt + 0.25), (x, y - 0.5, top + 0.15)], 0.012, col, M.get("steel"), n=5))
+    out.append(kit.box("serve_ledge", x0 * L, x1 * L, y - 0.24, y, belt - 0.06, belt - 0.02, col, M.get("stainless"), bev=0.008))
+    return out
