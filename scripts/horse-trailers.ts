@@ -66,9 +66,10 @@ drive(1.2, 0.6, 1);
 const swing = Math.abs(wrapAngle(truck.trailer - truck.body.angle));
 check(swing > 0.05, `and swings out behind it through a turn (${(swing * 57.3).toFixed(0)}°)`);
 
-// Backing with the wheel held over: it folds up against the cab and jams.
+// Backing with the wheel held over: it folds up against the cab and jams (back on the open street,
+// clear of the yard walls the turn ended by).
 drive(1, 0, 0);
-truck.body.vx = 0; truck.body.vy = 0; truck.body.av = 0;
+Object.assign(truck.body, { x: x0 + 10, y: y0, angle: 0, vx: 0, vy: 0, av: 0 });
 truck.trailer = truck.body.angle;
 const hp0 = truck.hp;
 let jammed = false;
@@ -80,6 +81,9 @@ for (let t = 0; t < 12 * 30 && !jammed; t++) {
 const fold = Math.abs(wrapAngle(truck.trailer - truck.body.angle));
 check(jammed && fold >= trailerFold(truck.spec) - 0.03, `backed carelessly it jack-knifes (${(fold * 57.3).toFixed(0)}°)`);
 check(truck.hp < hp0, 'and dents the cab');
+// Pulled forward down the street (the whole folded rig turned back along it), it straightens out.
+truck.trailer = wrapAngle(truck.trailer - truck.body.angle);
+Object.assign(truck.body, { x: x0 + 10, y: y0, angle: 0, vx: 0, vy: 0, av: 0 });
 drive(4, 1, 0);
 check(Math.abs(wrapAngle(truck.trailer - truck.body.angle)) < 0.3 && !truck.jackknifed, 'pulling forward straightens it out');
 

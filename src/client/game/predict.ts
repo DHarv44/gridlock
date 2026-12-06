@@ -125,8 +125,9 @@ export class Predictor {
       if (!floats(spec) && !(flies(spec) && b.alt > 1)) {
         this.world.hedges.meet(b, spec, DT, (hit) => { if (hit.broke && this.live) this.hedges?.broke(hit.i); });
       }
-      // A rig's trailer is predicted with the cab, so it answers the steering without lag.
-      this.trailer = spec.trailer ? stepTrailer(b, spec, this.trailer, DT) : b.angle;
+      // A rig's trailer is predicted with the cab, so it answers the steering without lag, and
+      // stops or drags it against a wall the way the server does (shared/sim/trailer.ts).
+      this.trailer = spec.trailer ? stepTrailer(b, spec, this.trailer, DT, this.world).angle : b.angle;
     } else if (!this.footMove(inp)) {
       const ox = b.x, oy = b.y;
       stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0), DT, this.world, false);

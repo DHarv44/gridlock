@@ -157,11 +157,12 @@ export interface VehicleSpec {
   /** Truck-style turning: tightest circle at a crawl (m) and most cornering force (m/s²). */
   minTurnRadius?: number;
   maxLateral?: number;
-  /** Articulated trailer; `hitch` is meters behind the vehicle's center (the fifth wheel or ball).
-   *  `fold`: the most it can swing off the tractor's line (rad, default 1.45), where it jack-knifes;
-   *  `straighten`: how hard it settles back in line reversing (default 2; under 1 a careless
-   *  reverse folds it up). `stalls`: horses it carries (engine systems/horseboxes.ts). */
-  trailer?: { length: number; width: number; height: number; model: Part[]; hitch?: number; fold?: number; straighten?: number; stalls?: number };
+  /** Articulated trailer (engine shared/sim/trailer.ts); its box runs back from the hitch. `hitch`:
+   *  meters behind the vehicle's center (the fifth wheel or ball); `axle`: meters from the hitch
+   *  back to the trailer's axle, the middle of a tandem (default 0.8 of its length), what it swings
+   *  on; `fold`: the most it can swing off the tractor's line (rad, default 1.45), where it
+   *  jack-knifes. `stalls`: horses it carries (engine systems/horseboxes.ts). */
+  trailer?: { length: number; width: number; height: number; model: Part[]; hitch?: number; axle?: number; fold?: number; stalls?: number };
 }
 
 export type WeaponKind = 'melee' | 'hitscan' | 'projectile' | 'thrown' | 'flame';
