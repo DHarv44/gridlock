@@ -46,6 +46,7 @@ function storedCars(old: Partial<RoomSave>): Registration[] {
     ...(r.trailerAngle !== undefined ? { trailerAngle: r.trailerAngle } : {}),
     ...(r.parts ? { parts: [...r.parts] } : {}), ...(r.dents ? { dents: [...r.dents] } : {}),
     ...(r.tack ? { tack: structuredClone(r.tack) } : {}),
+    ...(r.car ? { car: r.car } : {}), // which of the player's cars (its saved parts: systems/carMods.ts)
     ...(r.boxedIn && kept.has(r.boxedIn) ? { boxedIn: r.boxedIn } : {}),
   }));
 }

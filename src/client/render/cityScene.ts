@@ -20,6 +20,7 @@ import { GasStations } from './gasStations';
 import { Graffiti } from './graffiti';
 import { Ground } from './ground';
 import { Gulls } from './gulls';
+import { HolidayView } from './holidayView';
 import { Interiors } from './interiors';
 import { RailwayView } from './railway';
 import { Stage } from './scene';
@@ -41,6 +42,8 @@ export interface CityScene {
   water: Water;
   storefronts: Storefronts;
   gas: GasStations;
+  /** December's lights, wreaths and trees (render/holidayView.ts). */
+  holiday: HolidayView;
   interiors: Interiors;
   jetBridges: JetBridges;
 }
@@ -95,6 +98,7 @@ function* onStage(seed: number, city: City, map: CityMap, stage: Stage): Generat
     gulls: new Gulls(scene, city),
     storefronts: frozen(scene, () => new Storefronts(scene, city)),
     gas: frozen(scene, () => new GasStations(scene, city)),
+    holiday: frozen(scene, () => new HolidayView(scene, city, meshes.monuments)),
     jetBridges: new JetBridges(scene, city),
   };
   frozen(scene, () => {

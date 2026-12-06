@@ -58,8 +58,8 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     // None saved (browsers didn't keep gear before 2026-12-03): the room's copy is used (room.ts join).
     ...(c.gear !== undefined ? { gear: saveGear(loadGear(c.gear)) } : {}),
     cover: loadCover(c.cover as CarCover | undefined, garage),
-    // What the garage's done to the cars they still have (by model).
-    ...(c.mods !== undefined ? { mods: cleanGarageMods(c.mods, new Set(garage.map((vi) => VEHICLES[vi].id))) } : {}),
+    // What the garage's done to the cars they still have (one entry a car).
+    ...(c.mods !== undefined ? { mods: cleanGarageMods(c.mods, garage.map((vi) => VEHICLES[vi].id)) } : {}),
     ...(Array.isArray(c.tack) ? { tack: cleanTack(c.tack) } : {}),
     ...(c.groom === true ? { groom: true } : {}),
     ...(c.robots && typeof c.robots === 'object' ? { robots: cleanRobots(c.robots as Record<string, unknown>) } : {}),
@@ -110,7 +110,7 @@ function cleanLast(raw: unknown): CharacterLast | null {
 export const progressOf = (pl: Player): CharacterProgress =>
   ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
     tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}),
-    ...(pl.mods ? { mods: { ...pl.mods } } : {}) });
+    ...(pl.mods ? { mods: pl.mods.map((e) => ({ ...e })) } : {}) });
 
 /** Saved spare tack: known pieces in colors they come in, no more than a tack room holds. */
 function cleanTack(raw: unknown[]): { id: string; colour: number }[] {

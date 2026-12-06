@@ -60,20 +60,25 @@ const sedan = VEHICLES[vehicleIndex('sedan')], bike = VEHICLES[vehicleIndex('dir
 const drive = (spec: typeof sedan, v0: number, gas: number, w: InstanceType<typeof StaticWorld>, secs = 6, gap = 0.4) => {
   const body = newBody(hx, H.y0 - spec.length / 2 - gap, Math.PI / 2), c = emptyControls();
   body.vy = v0; c.throttle = gas;
-  const speeds: number[] = [];
+  const speeds: number[] = [], nosing: number[] = [];
   let broke = false, pushed = 0, t = 0;
   for (; t < secs; t += DT) {
     stepVehicle(body, spec, c, DT, w, true);
     w.hedges.meet(body, spec, DT, (h) => { if (h.broke) broke = true; else pushed += h.m; });
     speeds.push(Math.hypot(body.vx, body.vy));
+    // Its nose still in the hedge (once it's out it's on open ground and picks up again).
+    const nose = body.y + spec.length / 2;
+    if (nose > H.y0 && nose < Hend) nosing.push(speeds.at(-1)!);
     if (body.y - spec.length / 2 > Hend + 0.5) break;
   }
-  return { body, speeds, broke, pushed, through: body.y - spec.length / 2 > Hend, t };
+  return { body, speeds, nosing, broke, pushed, through: body.y - spec.length / 2 > Hend, t };
 };
 const fresh = () => new StaticWorld(city);
 const crawl = drive(sedan, 3, 1, fresh(), 12);
-const inside = crawl.speeds.slice(5);
-check(crawl.through && !crawl.broke && Math.max(...inside) < 4, `gas held, a car pushes slowly through (at most ${Math.max(...inside).toFixed(1)} m/s in it, ${crawl.t.toFixed(1)} s)`);
+// Measured while its nose is in the hedge: how thick the length picked is (the city's roll) doesn't
+// matter, and the open ground past it, where it's free to pick up speed again, doesn't count.
+const inside = Math.max(...crawl.nosing);
+check(crawl.through && !crawl.broke && crawl.nosing.length > 0 && inside < 4, `gas held, a car pushes slowly through (at most ${inside.toFixed(1)} m/s with its nose in it, ${crawl.t.toFixed(1)} s)`);
 // The drag at 3 m/s and at 8 m/s, coasting, over its first few ticks in it (from its nose at the hedge).
 const loss = (v0: number, spec = sedan) => { const r = drive(spec, v0, 0, fresh(), 0.1, 0); return (v0 - r.speeds.at(-1)!) / 0.1; };
 const l3 = loss(3), l8 = loss(8);

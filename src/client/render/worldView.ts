@@ -186,6 +186,8 @@ export class WorldView {
   /** The people in vehicles' seats (seated.ts), and this frame's player tags for their looks. */
   private seated: Seated;
   private tagsNow = new Map<number, PlayerTag>();
+  /** Is this ped leaning out of their seat (leanOut.ts: as of last frame), so drawn as a ped? */
+  private leaning = (pid: number): boolean => (this.peds.get(pid)?.leanK ?? 0) > 0;
 
   /** Lamps and car lights reflected in a wet road at eye level (wetStreaks.ts). */
   private streaks: WetStreaks;
@@ -493,12 +495,18 @@ export class WorldView {
     const v = this.peds.get(pid);
     if (!v) return;
     if (heavy && times && v.swingPh && v.swingT !== undefined && v.swingT < v.swingPh.windUp) {
+      v.swingFrom = { u: v.swingU ?? 0, t: v.swingT };
       v.swingPh = { ...times, windUp: v.swingT + times.windUp };
+      v.swingHeavyOn = true;
       return;
     }
     v.swingT = 0;
+    v.swingU = 0;
+    v.swingFrom = undefined;
     v.swingPh = times ?? { windUp: 0, active: SWING_TIME, recovery: 0 };
     v.swingSide = side ?? -(v.swingSide ?? 1);
+    v.swingHeavyOn = heavy;
+    v.swingHeavy = heavy ? 1 : 0;
   }
 
   /** A blow landed on `pid` from (x, y): they flinch away from it, `strength` times a punch's, for
@@ -612,7 +620,7 @@ export class WorldView {
     // Whoever's in its seats (seated.ts), made out through its tinted glass, in every view.
     const fromX = own?.x ?? (sr.x0 + sr.x1) / 2, fromY = own?.y ?? (sr.y0 + sr.y1) / 2;
     const sitting = this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, (rx - fromX) ** 2 + (ry - fromY) ** 2, this.store!, this.tagsNow,
-      own?.pid ?? 0, own?.vid === e.id, this.firstPerson);
+      own?.pid ?? 0, own?.vid === e.id, this.firstPerson, this.leaning);
     cabinGlass(v, inside, !inside && sitting);
     showCabin(v, spec, inside, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null, this.rain);
     this.carLabel(e.id, v.root, spec.height);

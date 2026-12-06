@@ -32,8 +32,8 @@ import bpy  # noqa: E402
 
 import kit  # noqa: E402
 
-GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0, "docks": 8.0, "park": 14.0, "animals": 6.0, "industrial": 6.0, "harbour": 24.0, "fishing": 14.0, "swifty": 2.0, "garage": 3.0, "works": 48.0}
-COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5, "docks": 4, "park": 6, "animals": 4, "industrial": 4, "harbour": 4, "fishing": 5, "swifty": 4, "garage": 5, "works": 3}
+GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0, "docks": 8.0, "park": 14.0, "animals": 6.0, "industrial": 6.0, "harbour": 24.0, "fishing": 14.0, "swifty": 2.0, "garage": 3.0, "works": 48.0, "holiday": 12.0, "rural": 24.0}
+COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5, "docks": 4, "park": 6, "animals": 4, "industrial": 4, "harbour": 4, "fishing": 5, "swifty": 4, "garage": 5, "works": 3, "holiday": 3, "rural": 5}
 # The universe being built (--universe); Bayhaven, the default, keeps the top-level specs and output.
 UNIVERSE = "bayhaven"
 
@@ -125,8 +125,8 @@ def assemble(set_name, mid, objs, slot):
     # in a block of its own behind the vehicles.
     x0 = 0.0 if set_name in ("vehicles", "furniture") else -12.0 - cols * GRID[set_name]
     # Street furniture in a row of its own behind the furniture.
-    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0, "docks": 62.0, "park": 100.0, "animals": 80.0, "industrial": 130.0, "harbour": 170.0, "fishing": 220.0, "swifty": 270.0, "garage": 280.0, "works": 320.0}.get(set_name, 0.0)
-    if set_name in ("street", "trees", "docks", "park", "animals", "industrial", "harbour", "fishing", "swifty", "garage", "works"):
+    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0, "docks": 62.0, "park": 100.0, "animals": 80.0, "industrial": 130.0, "harbour": 170.0, "fishing": 220.0, "swifty": 270.0, "garage": 280.0, "works": 320.0, "holiday": 360.0, "rural": 500.0}.get(set_name, 0.0)
+    if set_name in ("street", "trees", "docks", "park", "animals", "industrial", "harbour", "fishing", "swifty", "garage", "works", "holiday", "rural"):
         x0 = 0.0
     root.location = (x0 + (slot % cols) * GRID[set_name], y0 - (slot // cols) * GRID[set_name] * (0.55 if set_name == "vehicles" else 0.5), 0)
     return root, kit.tris(parts)
@@ -265,6 +265,12 @@ def build_swifty(only):
     build_kit("swifty", swifty)(only)
 
 
+def build_holiday(only):
+    """December (holiday.py): the town square's big tree, a lit yard tree, a door wreath."""
+    import holiday
+    build_kit("holiday", holiday)(only)
+
+
 def build_garage(only):
     """The tuning garage's visible parts (garage_parts.py): tire chains and studs, lift shock, push bar, nitrous."""
     import garage_parts
@@ -275,6 +281,12 @@ def build_works(only):
     """Bayhaven Public Works' depot (works.py): the barn, salt dome, fuel island, sign and gate."""
     import works
     build_kit("works", works)(only)
+
+
+def build_rural(only):
+    """The countryside east of the city (rural.py, Artist 3): trailer homes, then farms, junkyard, prison."""
+    import rural
+    build_kit("rural", rural)(only)
 
 
 def export(set_name):
@@ -333,7 +345,7 @@ def main(argv):
     for s in sets:
         {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street, "trees": build_trees, "docks": build_docks, "park": build_park,
          "animals": build_animals, "industrial": build_industrial, "harbour": build_harbour, "fishing": build_fishing, "swifty": build_swifty, "garage": build_garage,
-         "works": build_works}[s](only)
+         "works": build_works, "holiday": build_holiday, "rural": build_rural}[s](only)
         if "--export" in argv:
             export(s)
 
