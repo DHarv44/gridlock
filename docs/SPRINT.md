@@ -34,6 +34,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 | Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
 | Artist | feature/snow-plow-art (plow, sweeper, utilities depot) |
 | Artist 2 | the snowmobile model |
+| Perf | feature/topdown-switch-perf (no stutter while the world fills in when switching to and from the top view) |
 | Integrator | merges; roadmap content once feature/roadmap-details lands |
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
