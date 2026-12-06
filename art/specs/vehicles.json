@@ -435,6 +435,7 @@
   "heli_news": {"kind": "heli", "blades": 2, "accent": "red"},
   "heli_civil": {"kind": "heli", "blades": 2, "accent": "white"},
   "gunship": {"kind": "heli", "type": "gunship"},
+  "festive_heli": {"kind": "festive_heli", "size": {"length": 13, "width": 3, "height": 3.2}},
   "semi_trailer": {"kind": "truck", "body": "trailer", "dims": "semi", "mat": "white", "deck": 1.25,
                    "wheel": {"r": 0.5, "w": 0.28, "x": [-0.33, -0.42], "spokes": 0}},
   "monster": {"kind": "monster", "shell": {"style": "pickup", "len": 4.9, "w": 2.15, "h": 1.75},

@@ -83,6 +83,12 @@ PALETTE = {
     "coach_yellow": ((0.80, 0.58, 0.17), 0.10, 0.50, "fixed"),
     "lacquer":      ((0.035, 0.035, 0.04), 0.20, 0.30, "fixed"),
     "army_blue":    ((0.17, 0.21, 0.31), 0.10, 0.70, "fixed"),
+    # The festive attack helicopter (festive_heli.py): candy-cane red and white, the wreath's
+    # evergreen, gold for the lights and the rotor hub.
+    "fh_red":       ((0.76, 0.07, 0.08), 0.15, 0.35, "fixed"),
+    "fh_white":     ((0.93, 0.92, 0.89), 0.10, 0.35, "fixed"),
+    "fh_green":     ((0.08, 0.30, 0.13), 0.00, 0.80, "fixed"),
+    "fh_gold":      ((0.90, 0.70, 0.22), 0.80, 0.30, "fixed"),
     # casino and card-room furniture (furniture.py): the client prints each game's layout on
     # `felt`, shows the reels on `screen` and lights `sign`
     "felt":         ((0.10, 0.40, 0.23), 0.00, 0.95, "felt"),
