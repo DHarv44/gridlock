@@ -38,7 +38,8 @@ staging. A fresh session given "continue <branch>" picks up from that file plus 
 coordinator keeps this board current at every hand-off.
 
 Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
-update, the user's call 2026-12-05) → main only when the user says (the coordinator pushes).
+update, the user's call 2026-12-05) → main after every green staging push until the user says otherwise
+(the coordinator pushes it on the integrator's "GREEN <sha>").
 
 ### Now (FROZEN, 2026-12-06 night): nobody is working; resume only on the user's word
 
@@ -63,12 +64,10 @@ Nothing from this computer. Next ids: changelog 441, PROTOCOL 78.
 ### Branches
 
 Main follows every green staging push until the user says otherwise (the integrator can't push main;
-the coordinator does on GREEN). staging = 7ee978f2 (#437); main = cdf07a89, waiting on 7ee978f2's CI.
+the coordinator does on GREEN). staging = testing = 92ec3492 (#440); main = c9b4e751 (#437).
 
-Since main: #414 wide map (SAVE_VERSION 16 city restart), #415 tuning garage, #416 burnouts, #417 view
-switch, #418 radio-off-reload, #419 hedge sounds, #420 winter tires, #421 hang out of the window, #422
-"Who Took The Glove" on The Mullet; art: garage armor, lift, tires and nitrous, rink, snow plows, melee
-weapons.
+Since main: #438-#440 trailer physics (backing up for real, trailers with weight, wagons with weight;
+PROTOCOL 77).
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 

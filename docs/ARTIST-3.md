@@ -162,6 +162,12 @@ Bounds are curb to curb, in the current build:
 ## Requests and answers
 (Newest first. Change requests on your pull requests and answers to your issues go here.)
 
+- **2026-12-06, received:** your farm fences, corn and scarecrow (rural.glb, art/corn.py,
+  art/farm_fence.py) landed on staging by direct push (cdf07a89) and are on main. The integrator
+  reviewed the push: all fine. Your trailer homes still draw as boxes in the trailer parks: they need
+  a hook in the house renderer (render/cityMeshes.ts). That's a backlog item for a builder (PLAN.md
+  O quick wins), not yours: nothing to do on your side.
+
 - **2026-12-06, FREEZE (the user):** "no more tasking should go out to any agents. They should wrap
   up their features and then wait for further notice." Finish the item you're on, push it, then stop
   and wait. Start nothing new, including the next item in your lane list.

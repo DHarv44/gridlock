@@ -4,7 +4,7 @@ Agreed with the user on 2026-11-23. Killing stays part of the game but isn't the
 loop is building an empire (money, property, standing with the gangs). Work goes milestone by milestone;
 each ends playable, tested and pushed. Ask the user before starting the next milestone.
 Now (2026-12-06): who's building what, what waits to merge and the queue are on docs/SPRINT.md; what
-has shipped is in docs/STATUS.md and the changelog (src/client/changelog.ts, up to #414 on staging).
+has shipped is in docs/STATUS.md and the changelog (src/client/changelog.ts, up to #440 on staging).
 
 ## A. Find the work (small)
 Jobs existed but nobody could find them: the "booths" were gang-colored boxes with a blinking lamp.
@@ -298,7 +298,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   6 players, memory, glb sizes and draw calls, snapshot size and bandwidth.
 - Candidate (Perf, 2026-12-06): the client's per-frame matrix pass costs about 6 ms over about
   12K objects, on both maps. Not assigned.
-- Wide-map server tick (Perf, 2026-12-06): station traffic and Doorways.update fixes on
+- (done #435) Wide-map server tick (Perf, 2026-12-06): station traffic and Doorways.update fixes on
   perf/wide-map-tick (Perf); street crowds back to the old level is sprint queue 39.
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
@@ -332,7 +332,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - (the user, 2026-12-06) The driver's arm out of the window: "driver should only have his arm out the
     window if he is shooting. and it goes back in after the final shot .75 seconds to 1.5 random
     number". The driver's arm (and gun) only leans out while shooting, and pulls back in a random
-    0.75-1.5 s after the last shot, seen by everyone (#421 lean-out, #418 drivers' one-handed guns).
+    0.75-1.5 s after the last shot, seen by everyone (#421 lean-out and drivers' one-handed guns).
     Also the user: "the driver should be able to shoot in front of him and about 95 degrees behind
     him". The driver's firing arc runs from straight ahead around his window side to about 95 degrees
     behind (just past square to the car), through the open window.
@@ -768,10 +768,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   the oval's straights the way real combined circuits do. Our own name and look, no real series or
   brands. Races players start and join, with lap timing and NPC fields; ties in with the tuning garage and
   street races. Start after Worker A's feature/east-country lands; needs a plot agreed with them.
-  (feature/east-country reserves a plot for it: docs/SPRINT.md, Now.)
+  (East country, #436, reserves a plot for it.)
 - **Big asks on the sprint board** (the user, 2026-12-05/06). Each has its detail in docs/SPRINT.md;
   these lines only point there so the backlog lists them:
-  - East country: the island's east from suburbs to farmland, plots for the prison, livestock auction,
+  - (done #436) East country: the island's east from suburbs to farmland, plots for the prison, livestock auction,
     packing plant and speedway (feature/east-country, SPRINT Now, Worker A).
   - The prison, then a jail timeskip and a jailbreak (SPRINT queue 10 and 12).
   - Ranching, then the livestock auction and the slaughterhouse (SPRINT queue 13).
@@ -780,17 +780,18 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - El Gordo de Navidad, a December mission escorting Nicky Claus (SPRINT queue 25; docs/SANTA.md).
   - Kids in the city and the Bayhaven Children's Home; kids can never be hurt (SPRINT queue 24).
   - The Swift watch, a Swiftbox smartwatch that tracks you and talks (SPRINT queue 36).
-  - Trailer physics: realistic trucks and trailers, backing up included (SPRINT queue 31).
+  - (done #438, #439, #440) Trailer physics: realistic trucks and trailers, backing up included (SPRINT queue 31).
   - Crouching (SPRINT queue 32).
-  - Blunt melee overhaul (SPRINT queue 37).
+  - Blunt melee overhaul (SPRINT queue 37). Slices done: swings #423, animations #426, block and
+    dodge #434; NPC and police melee still to do.
   - Working bay doors on the industrial roller shutters (SPRINT queue 33).
   - Fireworks on New Year's Eve and the Fourth of July (SPRINT queue 22).
   - Corn fields on the farms, and a scarecrow (SPRINT queue 23).
   - Snowmobiles: the model is in the pack (art/sled.py, no roles yet); the feature is SPRINT queue 11.
   - Horse-drawn sleighs and sleigh horses on snow (SPRINT queue 19).
   - An ice rink (SPRINT queue 14).
-  - The tuning garage: the list and paint finishes wait to merge (feature/garage-base); armor and lift
-    kit art is on staging; tires and performance parts are next (SPRINT Now, Worker E and Artist 2).
+  - (done #415, #420, #425, #432) The tuning garage: paint finishes, tires, engines, suspension and
+    nitrous, decals and armor.
 - **Street races across the city** (the user's ask, 2026-12-04; backlog, not sprint 3): race routes laid
   through the city's streets, with start points scattered all over town, in the open-world style of big
   crime sandboxes. A player starts a race and invites the others; whoever accepts is brought to the start
@@ -829,7 +830,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   home in Riverside" for both. Adding the street name would separate them. Rare.
 - **Older What's new entries that name inputs** (the integrator, 2026-12-04): #322 ("Tap or click a
   number…") and an older one ("press Hitch"). Reword with the prompts clean-up.
-- **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
+- (done #431, unpinned) **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
   ("First-person view (try it)") is pinned, so it's the first text every new player reads, and it
   names keys (backslash, W and S, A and D, the left button, Esc, the right stick). Do it first in the
   prompts clean-up, or unpin it once the first-person view is no longer news.
@@ -1200,7 +1201,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
   Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (306); horse trailers that hitch, swing,
   jack-knife backing up and carry your horses (311); the walk-in barn (317); riding bareback and
-  leading on foot (403). Still to do (see the wind-down list above):
+  leading on foot (403); stored horses and trailers called to you from anywhere (424). Still to do (see the wind-down list above):
   - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
     Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
     the interior system to take a building that stands inside grounds: stalls with horses in them,
@@ -1221,7 +1222,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Stripper animations, another pass.** The floor, pole and lap-dance moves (client render/pedPoses.ts).
 - **Chairs and couches.** Seats you can sit on (strip clubs get both). Tables, stages and other
   furniture get real depth, so a seated player's legs don't show through or above them.
-- (done #27; seasons #382, snow #387, #399, weather by the month #412) **Weather.** Weather and weather
+- (done #27; seasons #382, snow #387, #399, weather by the month #412, deep snow #433) **Weather.** Weather and weather
   events (rain, storms, fog...), with lighting to match.
 - (done) **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a
   hit on someone on an upper floor, a meeting, a pickup. Built: the upstairs hit (House Call: a
@@ -1376,8 +1377,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
     sorts are the ones in the vans and trucks outside (the trucks Benny teaches you to rob, too).
   Nouns (machines, belts, parcel kinds, targets) in the pack; the verbs (belts, routing, jams,
   throughput) in the engine.
-- **The countryside: rural land and farms** (asked 2026-12-04; before the farm game below; started
-  as feature/east-country on the island's new east, #414, docs/SPRINT.md). Past the
+- **The countryside: rural land and farms** (asked 2026-12-04; before the farm game below; the land
+  done #414 and #436: country houses, two trailer parks, farms with their farmhouses, barns and silos,
+  the junkyard; not yet: the feed store, the equipment dealer, the grain elevator, the village and
+  the sheriff). Past the
   suburbs, a rural district: farmland in fields with hedgerows and fences, farmhouses with yards,
   barns, machine sheds, silos and grain bins, a feed store and a farm-equipment dealer, a grain
   elevator by the rail line, country roads and dirt tracks between them, and a small village. Slower
