@@ -120,6 +120,7 @@ import { worksSteam } from '../render/worksSteam';
 import { CampFires } from '../render/campView';
 import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
+import { JailCard } from '../hud/chargeSheet';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { FpWeapon, type FpState } from '../render/fpWeapon';
@@ -211,6 +212,8 @@ export class Game {
   private faceTalk: FaceTalk;
   /** Who you're talking to: their card beside them (hud/meetCard.ts). */
   private meetCard: MeetCard;
+  /** Doing time: the booking slip, and the charge sheet at your cell (hud/chargeSheet.ts). */
+  private jailCard: JailCard;
   private seats: SeatPrompt;
   private seatView: SeatView;
   /** What you hold, in view in first person on foot (render/fpWeapon.ts). */
@@ -350,6 +353,7 @@ export class Game {
     this.faceTalk = new FaceTalk(this.store, this.talk);
     this.inspect = new Inspect(this.store, (m) => this.conn.send(m));
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
+    this.jailCard = new JailCard(this.hud.root.querySelector('.hud-tr')!, city);
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
       return e ? { x: e.x, y: e.y } : null;
@@ -628,6 +632,7 @@ export class Game {
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
+        if (this.interact.current.place.verb === 'cell') { this.pane.open(() => this.jailCard.sheet()); break; } // your charge sheet (hud/chargeSheet.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
       // The action held on foot, and let go (game/actionHold.ts): its card, which then goes a little later.
@@ -736,6 +741,7 @@ export class Game {
         this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
         break;
       case 'props': this.furniture.setDown(m.down); break;
+      case 'fate': this.jailCard.set(m.fate?.jail ?? null); break;
       case 'gates':
         this.statics.openGates.clear();
         for (const k of m.open) this.statics.openGates.add(k);
@@ -1220,8 +1226,9 @@ export class Game {
     this.onFire.set(you.mode !== Mode.Dead && !!((this.store.all.get(you.pid)?.data[6] ?? 0) & PF.burning));
     // Radar, place lookup and menu refresh don't need full frame rate.
     if ((this.hudFrame = (this.hudFrame + 1) % 2) !== 0) return;
-    const spot = this.interact.find(own.x, own.y, you);
+    const spot = this.interact.find(own.x, own.y, you, this.jailCard.cellAt(own.x, own.y));
     this.interact.current = spot;
+    if (this.jailCard.update() && this.pane.isOpen) this.pane.refresh(); // the charge sheet's time left
     const ring = this.jobs.touch(you, own);
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).

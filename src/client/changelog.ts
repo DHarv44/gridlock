@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 399, date: '2026-12-05', title: 'Doing your time', items: [
+    'A Jail Time sentence now survives a server restart or an update: you\'re still in your cell and in uniform, with the same time left, and your clothes and things wait at the desk until you walk out.',
+    'While you\'re inside, a booking slip under your wanted stars shows your sentence and the time left counting down.',
+    'The action button in your cell brings up your charge sheet: each charge and how many, the stars you were caught at, your sentence and the time left.',
+  ] },
   { id: 398, date: '2026-12-05', title: 'Standing in a doorway', items: [
     'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
   ] },
