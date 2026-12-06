@@ -187,7 +187,8 @@ export const PEE_OFF = 0.8;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut).
  *  (16384 was the rear tires burning after a burnout; nothing sets it now.) */
-export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, rims: 32768, steam: 65536, doors: 131072, tack: 262144, reined: 524288 } as const;
+/** `work`: a work vehicle at work (VehicleSpec.works): blade down, spinners turning, beacons flashing. */
+export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, rims: 32768, steam: 65536, doors: 131072, tack: 262144, reined: 524288, work: 1048576 } as const;
 /** `tack`: a horse that's someone's own wears its saddle and bridle (the model's `tack` part), in a
  *  universe without tack of its own (packs TACK: then the vehicle row carries its tack code).
  *  `reined`: (YouState.ml only) your mount's in a halter, no faster than a canter. */

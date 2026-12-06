@@ -78,6 +78,27 @@ export const garbage = (): Part[] => [
   ...lights(0.5, -0.5, 0.2, 0.32),
 ];
 
+/** The city's snow plow: a dump truck behind a blade, an amber bar on the cab (art/plow.py builds the real one). */
+export const plow = (): Part[] => [
+  b(0.4, 0.5, -0.5, 0.5, 0, 0.32, 'body'),
+  p([[0.1, 0.12], [0.34, 0.12], [0.34, 0.5], [0.3, 0.83], [0.1, 0.85]], -0.37, 0.37, 'body'),
+  b(0.25, 0.31, -0.36, 0.36, 0.55, 0.78, 'glass'),
+  b(-0.5, 0.09, -0.37, 0.37, 0.25, 0.84, 'body'),
+  b(-0.36, 0.0, -0.375, 0.375, 0.37, 0.47, 'white'),
+  b(0.15, 0.24, -0.3, 0.3, 0.85, 0.9, 'yellow'),
+  ...lights(0.34, -0.5, 0.2, 0.3),
+];
+
+/** A street sweeper: a short cab ahead of its hopper (art/sweeper.py builds the real one). */
+export const sweeper = (): Part[] => [
+  p([[0.15, 0.1], [0.5, 0.1], [0.5, 0.45], [0.45, 0.88], [0.15, 0.9]], -0.5, 0.5, 'body'),
+  b(0.38, 0.47, -0.47, 0.47, 0.5, 0.85, 'glass'),
+  b(-0.5, 0.14, -0.5, 0.5, 0.15, 0.85, 'body'),
+  b(-0.4, 0.05, -0.505, 0.505, 0.4, 0.5, '#d9661b'),
+  b(0.2, 0.3, -0.25, 0.25, 0.9, 0.95, 'yellow'),
+  ...lights(0.5, -0.5, 0.2, 0.3),
+];
+
 /** Monster truck: a pickup shell high on a frame over four huge tires (art/monster.py builds the real one). */
 export const monster = (): Part[] => [
   b(-0.34, -0.22, -0.5, -0.36, 0, 0.5, 'dark'),

@@ -134,7 +134,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       reinIn(v); // a rearing horse won't go, a lame one won't go faster than a trot (systems/spook.ts)
       reinByTack(v); // its saddle's pace; a halter won't gallop (systems/tack.ts)
       v.ctl.up = (btn & BTN.up) !== 0; v.ctl.down = (btn & BTN.down) !== 0;
-      if (btn & BTN.horn) { if (v.spec.siren) v.siren = !v.siren; else if (v.spec.customers) v.tune = !v.tune; else v.horn = true; }
+      if (btn & BTN.horn) { if (v.spec.siren) v.siren = !v.siren; else if (v.spec.works) v.work = !v.work; else if (v.spec.customers) v.tune = !v.tune; else v.horn = true; }
       if (btn & BTN.hitch) toggleHitch(w, pl, v);
       const vx = v.body.vx, vy = v.body.vy;
       // The steer assist only when the driver has it on (top-down, or every view by their setting).

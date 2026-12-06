@@ -210,6 +210,9 @@ export interface Vehicle {
   horn: boolean;
   /** A vendor (spec.customers): its music playing (the horn switches it), and who's lined up at it (ai/treats.ts). */
   tune?: boolean;
+  /** A work vehicle (spec.works) at work: a plow's blade down, its spreader and a sweeper's brooms
+   *  turning, the beacons flashing (the horn switches it). */
+  work?: boolean;
   served?: Set<number>;
   line?: number[];
   /** Its radio's station once someone riding in it retunes it (-1 off); until then the station
