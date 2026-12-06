@@ -27,6 +27,15 @@ export interface Kid {
   safe: number;
   /** Beside the body (a little off it) or across it. */
   side: number;
+  /** Out at recess (back in when it's over). */
+  recess?: boolean;
+}
+
+/** Playtime's over (recess, or the day): in they go, no fuss. */
+export function callIn(w: World, k: Kid, p: Ped): void {
+  k.mode = 'home';
+  k.until = w.time;
+  inside(w, p, k.safe);
 }
 
 /** How long it takes to calm down after the last violence (s); a grieving kid stays down at most

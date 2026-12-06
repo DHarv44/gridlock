@@ -79,6 +79,8 @@ const atSchool = kidsNear(school.x, school.y, 14);
 check(atSchool.length >= 3, `kids out front of ${school.name} at recess (${atSchool.length})`);
 check(atSchool.every((p) => p.spec.kidWear === 'school' && !!p.npcName), 'in their school clothes, each someone');
 w.gameMinutes = 11 * 60;
+tick(1);
+check(atSchool.every((p) => !w.peds.has(p.id) || (p.commute?.lot === school.lot && !p.crying)), 'recess over: back in they go');
 clearKids();
 tick(10);
 check(kidsNear(school.x, school.y, 14).length === 0, 'none out there in class');

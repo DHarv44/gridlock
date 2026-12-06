@@ -14,7 +14,7 @@ import { inSight } from '../systems/sightLines';
 import { roomToWalk } from '../walkers';
 import type { World } from '../world';
 import { careLot, daytime, inCare, inClass, isKid, kidArch, newHome, placesOf, recess, seedCare } from './kidPlaces';
-import { FELT, grieve, type Kid, scare, stepKid } from './kidMinds';
+import { callIn, FELT, grieve, type Kid, scare, stepKid } from './kidMinds';
 
 /** Around a player (m): where kids are brought out, and at most how many are out there. */
 const RANGE = 150, MOST = 8;
@@ -78,6 +78,7 @@ export class KidLife {
         continue;
       }
       if (k.mode === 'grief') continue;
+      if (k.mode === 'play' && !(daytime(w) && (k.recess ? recess(w) : !inClass(w)))) callIn(w, k, p);
       // A death nearby: a parent's, to their side; anyone's, crying and away.
       w.pedsNear(p.body.x, p.body.y, FELT, (o) => {
         const seen = `${o.id}/${id}`;
@@ -171,7 +172,8 @@ export class KidLife {
   private fill(place: Place, most: number, from: Resident[], r: number): void {
     if (this.countAt(place.x, place.y, r + 6) >= most) return;
     const kid = from.find((o) => !this.out.has(o));
-    if (kid) this.spawnAt(kid, { x: place.x, y: place.y, r }, place.lot);
+    const p = kid && this.spawnAt(kid, { x: place.x, y: place.y, r }, place.lot);
+    if (p) this.kids.get(p.id)!.recess = place.verb === 'school';
   }
 
   /** A kid out playing around `at`, where nobody sees them appear; `safe`: where they run when scared. */
