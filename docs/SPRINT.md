@@ -57,6 +57,8 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models from Artist 2)
 20. feature/santa: in December, Santa's sleigh and reindeer fly over the city now and then, dropping gifts players can pick up (whoever frees first; model from an artist)
 21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
+22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
+23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 2)
 
 ## Sprint 3 (started 2026-12-04)
 
