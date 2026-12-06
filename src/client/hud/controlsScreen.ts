@@ -15,7 +15,7 @@ type Device = 'keys' | 'pad';
 const RENAME: Record<string, string> = { 'Chase view': 'Swap shoulder', 'Phone open, on foot': 'Work the phone', View: 'Change view' };
 
 /** An action's name without its note: "Previous weapon (Snotify playing: …)" is "Previous weapon",
- *  "Action: get in/out, shops, property" is "Action". */
+ *  "Action: get in/out, talk, shops, property (…)" is "Action". */
 export function shortName(label: string): string {
   const s = label.replace(/ \(.*\)$/, '').split(/[:;]/)[0];
   return RENAME[s] ?? s;

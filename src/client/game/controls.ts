@@ -56,7 +56,7 @@ export const ACTIONS: ActionDef[] = [
   A('prevWeapon', 'Previous weapon (Snotify playing: previous song)', 'edge', 'any', 'Weapons', ['KeyZ']),
   A('nextWeapon', 'Next weapon (Snotify playing: next song)', 'edge', 'any', 'Weapons', ['KeyX']),
   A('shoulder', 'Chase view: swap the shoulder you look over', 'ui', 'foot', 'Weapons', ['KeyQ']),
-  A('action', 'Action: get in/out, shops, property', 'ui', 'any', 'General', ['KeyE', 'KeyF']),
+  A('action', 'Action: get in/out, talk, shops, property (on foot, hold: info card)', 'ui', 'any', 'General', ['KeyE', 'KeyF']),
   A('radio', 'Next radio station', 'ui', 'car', 'Car', ['KeyR']),
   A('radioPrev', 'Previous radio station', 'ui', 'car', 'Car', ['KeyQ']),
   A('chat', 'Chat', 'ui', 'any', 'General', ['KeyT', 'Enter']),
@@ -99,11 +99,10 @@ export function keyName(code: string): string {
 /** Inputs every layout has, not rebindable: what they do, by group. */
 export const FIXED_KEYS: { group: string; input: string; use: string }[] = [
   { group: 'Weapons', input: '1–9, 0', use: 'Pick a weapon (your inventory\'s slots)' },
-  { group: 'Weapons', input: 'Mouse', use: 'Point (in a vehicle, always; on foot, with Aim held)' },
-  { group: 'General', input: 'Mouse wheel', use: 'Zoom the camera: the chase view in and out, the top view up and down (phone open: scroll it)' },
+  { group: 'Weapons', input: 'Mouse', use: 'Point or look around: in the top view it points (in a vehicle always, on foot with Aim held); in first person and the chase view it looks around' },
+  { group: 'General', input: 'Mouse wheel', use: 'Zoom the camera: the chase view in and out, the top view up and down (phone open: scroll it; map open: zoom the map)' },
   { group: 'General', input: 'Arrow keys, Enter, Backspace', use: 'Phone open, on foot: move through it, choose, go back' },
-  { group: 'General', input: 'Left click', use: 'From above, inspect what you click (when not aiming); at eye level it fires, and holding the action button inspects' },
-  { group: 'General', input: 'Esc', use: 'Menu; closes whatever\'s open' },
+  { group: 'General', input: 'Left click', use: 'Inspect or fire: in the top view it inspects what you click, or fires with Aim held; in first person and the chase view it fires' },  { group: 'General', input: 'Esc', use: 'Menu; closes whatever\'s open' },
 ];
 
 export class Bindings {
