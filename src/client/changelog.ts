@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'A map you can use', items: [
+    'With the city map open the mouse pointer shows, in every view and in a car too: drag to move around the map, scroll to zoom in and out, and click places and pins to set a waypoint.',
+    'While the map is up you stop moving: you stand still on foot, and a car rolls on with no gas. Nothing you press or click reaches the game, so you can\'t shoot, turn or get in and out by accident.',
+    'Close the map and the controls come back as they were. A key you were holding when you opened it doesn\'t keep you walking.',
+  ] },
   { id: 389, date: '2026-12-05', title: 'Jump, climb and vault', items: [
     'Jumping is a real jump now: you crouch, push off with your arms swinging up, tuck your knees in the air and land with your knees giving. Jump at a sprint and you go higher and farther.',
     'Jump at a low wall, a fence, a crate or a ledge up to about head height and you climb it: hands on the top, a pull up, a leg swung over, then down the other side or standing up on top. Anything taller is too high to climb.',
