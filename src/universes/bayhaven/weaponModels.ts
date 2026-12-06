@@ -39,6 +39,33 @@ export const WEAPON_MODELS: Record<string, WeaponPart[]> = {
     C(0.2, 0.42, 0, 0.026, 'wood'),
     C(0.42, 0.72, 0, 0.034, 'wood'),
   ],
+  // A length of galvanized pipe with an elbow fitting on the end.
+  pipe: [
+    C(-0.1, 0.46, 0, 0.016, 'steel'),
+    C(0.46, 0.52, 0, 0.022, 'steel'),
+    C(0.5, 0.53, 0.03, 0.017, 'steel'),
+  ],
+  // Painted red, a flat tip at the grip end and the hooked claw at the other.
+  crowbar: [
+    C(-0.08, 0.62, 0, 0.011, 'red'),
+    W(-0.15, -0.08, -0.006, 0.006, 0.014, 'red', -0.25),
+    W(0.6, 0.7, 0, 0.012, 0.012, 'red', 0.9),
+    W(0.66, 0.73, 0.05, 0.062, 0.013, 'steel', 1.6),
+  ],
+  // A wooden club, thick and heavy at the head, a knob at the grip.
+  club: [
+    C(-0.13, -0.11, 0, 0.026, 'wood'),
+    C(-0.11, 0.12, 0, 0.019, 'wood'),
+    C(-0.09, 0.05, 0, 0.021, 'black'),
+    C(0.12, 0.4, 0, 0.032, 'wood'),
+    C(0.4, 0.68, 0, 0.046, 'wood'),
+  ],
+  // The police baton: black, a ribbed grip.
+  nightstick: [
+    C(-0.1, 0.5, 0, 0.016, 'black'),
+    C(-0.1, 0.06, 0, 0.019, 'polymer'),
+    C(0.06, 0.075, 0, 0.021, 'polymer'),
+  ],
   machete: [
     W(-0.07, 0.07, -0.017, 0.017, 0.014, 'black'),
     W(0.07, 0.08, -0.024, 0.024, 0.012, 'steel'),

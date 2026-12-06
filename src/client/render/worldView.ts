@@ -9,6 +9,7 @@ import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
 import { poseThrown, thrownModel } from './thrownView';
 import { materialOf } from '../../shared/materials';
+import type { SwingTimes } from '../../shared/meleeSwing';
 import type { EntityStore, ViewEntity } from '../net/entities';
 import { floorOf, groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
@@ -453,19 +454,29 @@ export class WorldView {
     }
   }
 
-  /** A ped swung a melee weapon: their arm throws the blow. */
-  swing(pid: number): void {
+  /** A ped swung a melee weapon (`times`: the server's timeline; left out, a throw's quick arm) or
+   *  threw something: their arm throws the blow. A heavy swing coming after the light one it grew
+   *  from carries on its wind-up. */
+  swing(pid: number, times?: SwingTimes, side?: number, heavy = false): void {
     const v = this.peds.get(pid);
-    if (v) { v.swingT = SWING_TIME; v.swingSide = -(v.swingSide ?? 1); }
+    if (!v) return;
+    if (heavy && times && v.swingPh && v.swingT !== undefined && v.swingT < v.swingPh.windUp) {
+      v.swingPh = { ...times, windUp: v.swingT + times.windUp };
+      return;
+    }
+    v.swingT = 0;
+    v.swingPh = times ?? { windUp: 0, active: SWING_TIME, recovery: 0 };
+    v.swingSide = side ?? -(v.swingSide ?? 1);
   }
 
-  /** A blow landed on `pid` from (x, y): they flinch away from it, `strength` times a punch's. */
-  flinch(pid: number, x: number, y: number, strength = 1): void {
+  /** A blow landed on `pid` from (x, y): they flinch away from it, `strength` times a punch's, for
+   *  `dur` s (a stagger's longer). */
+  flinch(pid: number, x: number, y: number, strength = 1, dur = FLINCH_TIME): void {
     const v = this.peds.get(pid);
     if (!v) return;
     // The way the blow travels, in their own frame (they face +x, turned by -angle about y).
     const r = Math.atan2(v.root.position.z - y, v.root.position.x - x) + v.root.rotation.y;
-    v.flinchT = FLINCH_TIME; v.flinchX = Math.cos(r); v.flinchZ = Math.sin(r); v.flinchK = strength;
+    v.flinchT = dur; v.flinchDur = dur; v.flinchX = Math.cos(r); v.flinchZ = Math.sin(r); v.flinchK = strength;
   }
 
   /** A hit pause: `pid`'s body holds its pose `s` seconds. */

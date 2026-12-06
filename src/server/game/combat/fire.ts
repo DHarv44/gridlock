@@ -20,7 +20,7 @@ import { lobStart, nextToHand, readyThrow } from './throwing';
 import { bullets } from './gunAim';
 import { leanOf } from './lean';
 import { NO_LEAN } from '../../../shared/sim/coverLean';
-import { melee } from './melee';
+import { melee, stepSwing } from './melee';
 
 /** An NPC's missing share (1 - accuracy) aims each pull of the trigger up to this far off (rad);
  *  how their shots then stray is combat/gunAim.ts. */
@@ -101,6 +101,8 @@ export function activeWeapon(w: World, p: Ped): { spec: GunStats; index: number;
 export function tryFire(w: World, p: Ped): void {
   const prev = p.triggerPrev;
   p.triggerPrev = p.trigger;
+  // A melee swing under way runs its course before anything else goes (combat/melee.ts).
+  if (stepSwing(w, p)) return;
   // A player's throw goes on letting go of the trigger, held as long as they aimed (throwing.ts).
   const held = p.player || p.cook ? readyThrow(w, p, prev, p.vehicle ? undefined : WEAPONS[p.weapons[p.wi]?.w]) : -1;
   if (held === null) return;
@@ -109,6 +111,8 @@ export function tryFire(w: World, p: Ped): void {
   if (!aw) return;
   const { spec, index, mounted } = aw;
   if (!spec.auto && prev && held < 0) return;
+  // A player swings once a press (held, the swing's a heavy one, not another).
+  if (spec.kind === 'melee' && p.player && prev) return;
   // A hand weapon from a vehicle: not behind you (shared/sim/firingArc.ts; a little slack for the
   // heading moving on since the client aimed).
   if (!mounted && p.vehicle) {
@@ -139,7 +143,7 @@ export function tryFire(w: World, p: Ped): void {
   const miss = p.player ? 0 : 1 - p.spec.accuracy;
   const aim = origin.angle + (spec.kind === 'melee' ? 0 : (w.rng.next() - 0.5) * 2 * NPC_AIM_ERR * miss);
   switch (spec.kind) {
-    case 'melee': melee(w, p, spec, aim); break;
+    case 'melee': melee(w, p, spec, aim, index); break;
     case 'hitscan': {
       // Aimed freely at eye level, up or down as well (shared/sim/aimRay.ts); each bullet in the
       // gun's cone, with its recoil (combat/gunAim.ts).
