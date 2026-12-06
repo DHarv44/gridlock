@@ -30,6 +30,7 @@ import { yardVans } from './depotYard';
 import { type Hours, inHours, marketVans } from './fishMarket';
 import { harbourCrew } from '../../../shared/world/harbourCrew';
 import { CampLife } from '../campLife';
+import { KidLife } from '../kids/kidLife';
 import { keepDrifters } from './drifters';
 import { keepRovers, noteFirms, runRovers } from './rovers';
 import { keepUnit } from './unit404';
@@ -82,6 +83,8 @@ export class Population {
   readonly residents?: ResidentPool;
   /** The homeless camps' people (campLife.ts). */
   readonly camps?: CampLife;
+  /** The town's kids out in the street (kids/kidLife.ts). */
+  readonly kids?: KidLife;
 
   constructor(private w: World, census?: Census, staffServices = false) {
     this.restoringParked = !w.registry.registrations().next().done;
@@ -102,6 +105,7 @@ export class Population {
       if (restoring) this.residents.beginRestore();
       if (w.services) w.services.pool = this.residents;
       if (w.city.camps?.length) this.camps = new CampLife(w, census, this.residents);
+      this.kids = new KidLife(w, census);
     }
     const bays = w.city.parking.length;
     this.bayD2 = new Float64Array(bays);
@@ -226,6 +230,8 @@ export class Population {
     this.residents?.stationTraffic();
     this.w.traceStep?.('population', 'Camp life');
     this.camps?.update();
+    this.w.traceStep?.('population', 'Kids');
+    this.kids?.update();
     for (const pl of this.w.players.values()) {
       const p = this.w.peds.get(pl.pid);
       if (!p) continue;
@@ -234,6 +240,7 @@ export class Population {
       this.ambientPeds(pos.x, pos.y);
       // A zone's bums: the camps' people who're out, or (no camp within reach) people of nowhere.
       this.camps?.keep(pos.x, pos.y);
+      this.kids?.keep(pos.x, pos.y);
       if (!this.camps?.reaches(pos.x, pos.y)) keepDrifters(this.w, pos.x, pos.y);
       keepRovers(this.w, pos.x, pos.y);
       keepUnit(this.w, pos.x, pos.y, pl);
@@ -263,7 +270,8 @@ export class Population {
       if (!p.player && !p.persistent && !p.dead && !p.vehicle && !p.spec.rover && d2(p.body.x, p.body.y) < r2) peds++;
     }
     for (const v of this.w.vehicles.values()) {
-      if (v.seats[0] && !v.persistent && d2(v.body.x, v.body.y) < r2) {
+      // (A road crew's trucks at work count: a plow takes a car's place in the traffic.)
+      if (v.seats[0] && (!v.persistent || v.crawl) && d2(v.body.x, v.body.y) < r2) {
         const d = this.w.peds.get(v.seats[0]);
         if (d && !d.player) cars++;
       }
@@ -295,7 +303,7 @@ export class Population {
         const resident = spec.behaviour === 'civilian' ? this.residents?.nearby(s.spot.x, s.spot.y) : undefined;
         if (this.residents && spec.behaviour === 'civilian' && !resident) continue;
         const p = spawnPed(w, resident?.archetype ? pedIndex(resident.archetype) : arch, s.spot.x + g * 0.9, s.spot.y + g * 0.6, s.spot.angle);
-        if (resident) { this.residents!.bind(resident, p); planBusTrip(w, p); }
+        if (resident) { this.residents!.bind(resident, p); planBusTrip(w, p); this.kids?.along(p); }
         this.initNpc(p, p.spec, s.spot, s.block.id);
       }
     }

@@ -1,0 +1,114 @@
+// Headless check of a new game's starting month (the create screen's Starting month): the room's
+// calendar starts in that month, so the season, the weather's odds and (midwinter) snow on the ground
+// are that month's from the first minute, on its 1st; it's saved with the room; a room opened with no
+// month (or the usual one) starts as games always have, and a create request with none (or junk)
+// starts in the real-world month, on the 1st. `npx tsx scripts/starting-month.ts`
+import { EventEmitter } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'gridlock-month-'));
+process.env.GRIDLOCK_DATA = dir;
+const { Room } = await import('../src/server/room');
+const { Lobby } = await import('../src/server/lobby');
+const { loadRoom } = await import('../src/server/persist');
+const { calendarSpec, dateOf, realMonth, seasonOf } = await import('../src/shared/calendar');
+const { climateOdds } = await import('../src/server/game/systems/weather');
+const { WEATHER_KINDS } = await import('../src/shared/world/weather');
+const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
+const { RULES, UNIVERSE } = await import('../src/shared/packs');
+
+let failures = 0;
+const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
+type World = InstanceType<typeof Room>['world'];
+const monthOf = (w: World) => dateOf(w.calendarDay, w.gameMinutes).month;
+const name = (m: number) => calendarSpec().months[m - 1];
+
+try {
+  // A room opened with no month (the checks): as every game has started (the universe's month, a
+  // fair sky, bare streets). A player's new game always has one: see the lobby's below.
+  const usual = new Room('MUSU', RULES.citySeed);
+  usual.stop();
+  const start = calendarSpec().start.month;
+  check(monthOf(usual.world) === start && usual.world.calendarShift === 0, `a room with no month: starts in ${name(start)}, as before`);
+  check(usual.world.weather.to === 0 && usual.world.snow.ground === 0, 'and with the usual fair start and no snow');
+  // The usual month chosen: the same start.
+  const same = new Room('MSAM', RULES.citySeed, undefined, start);
+  same.stop();
+  check(same.world.calendarShift === 0 && same.world.weather.to === 0, `${name(start)} chosen: exactly the usual start`);
+
+  // January: winter, its weather, snow lying.
+  const jan = new Room('MJAN', RULES.citySeed, undefined, 1);
+  jan.stop();
+  const d = dateOf(jan.world.calendarDay, jan.world.gameMinutes);
+  check(d.month === 1 && d.day === 1 && d.season === 'winter', `January chosen: ${d.day} ${name(d.month)}, ${d.season}`);
+  check(jan.world.gameDay === usual.world.gameDay && jan.world.gameMinutes === usual.world.gameMinutes, 'the week and the clock are the usual ones (only the calendar moves)');
+  const kind = WEATHER_KINDS[jan.world.weather.to];
+  check((climateOdds(jan.world)[kind] ?? 0) > 0, `the sky starts with January's weather (${kind})`);
+  check(jan.world.snow.ground > 0 && jan.world.snow.depth.every((x) => x > 0), 'snow already lies on the streets and off them');
+  jan.persist();
+  check(loadRoom('MJAN')?.calendarShift === jan.world.calendarShift, 'the month is saved with the room');
+  const reopened = new Room('MJAN', RULES.citySeed, undefined, 7);
+  reopened.stop();
+  check(monthOf(reopened.world) === 1, 'reopened, it keeps its own month (a month sent then is ignored)');
+
+  // Midsummer: no snow, summer's weather.
+  const jul = new Room('MJUL', RULES.citySeed, undefined, 7);
+  jul.stop();
+  check(monthOf(jul.world) === 7 && dateOf(jul.world.calendarDay).season === 'summer' && jul.world.snow.ground === 0, 'July chosen: summer, no snow');
+  // March: snow in its odds, but spring: no cover laid (only a winter month starts under snow).
+  const mar = new Room('MMAR', RULES.citySeed, undefined, 3);
+  mar.stop();
+  check(monthOf(mar.world) === 3 && mar.world.snow.ground === 0, 'March chosen: spring, no snow lying yet');
+
+  // Through the lobby: a create request's month reaches the new room; junk is ignored.
+  class FakeWs extends EventEmitter {
+    OPEN = 1; readyState = 1; bufferedAmount = 0; got: { t: string; room?: string }[] = [];
+    send(data: string) { this.got.push(JSON.parse(data)); }
+    ping() {}
+    close() {}
+    terminate() { this.readyState = 3; }
+  }
+  const lobby = new Lobby();
+  const rooms = (lobby as unknown as { rooms: Map<string, { room: InstanceType<typeof Room> }> }).rooms;
+  const create = async (who: string, code: string, month: unknown) => {
+    const ws = new FakeWs();
+    lobby.attach(ws as never);
+    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: who, room: code, create: true, month }));
+    await new Promise((r) => setTimeout(r, 50));
+    const room = rooms.get(code)?.room;
+    room?.stop();
+    return room;
+  };
+  const dec = await create('Frost', 'MDEC', 12);
+  const dd = dec && dateOf(dec.world.calendarDay, dec.world.gameMinutes);
+  check(!!dd && dd.month === 12 && dd.day === 1, `a create request for December starts the game on ${dd?.day} ${name(dd?.month ?? 0)}`);
+  // No month picked: the real-world month, on its 1st, with that month's season (and, a winter month
+  // with snow in its odds, snow lying).
+  const now = realMonth();
+  const none = await create('Today', 'MNOW', undefined);
+  const nd = none && dateOf(none.world.calendarDay, none.world.gameMinutes);
+  check(!!nd && nd.month === now && nd.day === 1 && nd.season === seasonOf(now), `no month picked: the real month, ${nd?.day} ${name(nd?.month ?? 0)} (${nd?.season})`);
+  // (A lobby's room has ticked a moment: the clock's moved, the day hasn't.)
+  check(!!none && none.world.gameDay === usual.world.gameDay, 'and the week is the usual one (only the calendar moves)');
+  if (none) {
+    const odds = climateOdds(none.world), sky = WEATHER_KINDS[none.world.weather.to];
+    check((odds[sky] ?? 0) > 0 || (now === start && none.world.weather.to === 0), `the sky starts with ${name(now)}'s weather (${sky})`);
+    const snowy = now !== start && seasonOf(now) === 'winter' && ((odds.snow ?? 0) > 0 || (odds.blizzard ?? 0) > 0);
+    check(snowy === none.world.snow.ground > 0, `snow lying only in a snowy winter month (${none.world.snow.ground > 0 ? 'snow' : 'bare streets'})`);
+  }
+  const junk = await create('Odd', 'MJNK', 13);
+  check(!!junk && monthOf(junk.world) === now && dateOf(junk.world.calendarDay).day === 1, `a month that isn't one starts in the real month (${name(now)}) too`);
+  // Joining someone's game with a month: theirs stands.
+  const ws = new FakeWs();
+  lobby.attach(ws as never);
+  ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Visitor', room: 'MDEC', create: false, month: 6 }));
+  await new Promise((r) => setTimeout(r, 50));
+  check(monthOf(dec!.world) === 12, 'joining a game never changes its month');
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+
+console.log(failures ? `${failures} check(s) failed` : 'all starting month checks passed');
+process.exit(failures ? 1 : 0);

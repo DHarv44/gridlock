@@ -152,7 +152,7 @@ export function devDown(w: World, pl: Player, npc: boolean): void {
   let best: Ped | undefined, bd = 40;
   w.pedsNear(me.body.x, me.body.y, bd, (p) => {
     const d = dist(p.body.x, p.body.y, me.body.x, me.body.y);
-    if (!p.dead && !p.player && !p.vehicle && !p.spec.rover && !p.ai?.squad && d < bd) { bd = d; best = p; }
+    if (!p.dead && !p.player && !p.vehicle && !p.spec.rover && !p.spec.child && !p.ai?.squad && d < bd) { bd = d; best = p; }
   });
   const p = best as Ped | undefined;
   if (!p) return;

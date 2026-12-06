@@ -34,8 +34,10 @@ export interface ModelAnim { tag: string; pivot: THREE.Vector3; parts: ModelPart
  *  x forward, y to the driver's right, z off the ground. */
 export interface Model {
   parts: ModelPart[]; anim: ModelAnim[]; eye?: { x: number; y: number; z: number };
-  /** The steering column's line (art/cabin.py), in model space: the `steer` part turns about it. */
+  /** The steering column's line (art/cabin.py), in model space: the `steer` or `helm` part turns
+   *  about it, `steerRatio` times the road wheels' angle (a car's wheel 15, a bike's bars 1). */
   steerAxis?: THREE.Vector3;
+  steerRatio?: number;
 }
 
 const vehicles = new Map<string, Model>();
@@ -132,8 +134,9 @@ function index(scene: THREE.Object3D, into: Map<string, Model>): void {
       anim.push({ tag: child.userData.anim as string, pivot, parts: partsOf(child, child.matrixWorld.clone().invert(), () => false), ...(hubs ? { hubs } : {}) });
     }
     const e = root.userData.eye as number[] | undefined, s = root.userData.steer_axis as number[] | undefined;
+    const r = root.userData.steer_ratio as number | undefined;
     into.set(id, { parts: partsOf(root, toRoot, inAnim), anim, ...(e ? { eye: { x: e[0], y: e[1], z: e[2] } } : {}),
-      ...(s ? { steerAxis: new THREE.Vector3(s[0], s[1], s[2]).normalize() } : {}) });
+      ...(s ? { steerAxis: new THREE.Vector3(s[0], s[1], s[2]).normalize() } : {}), ...(r ? { steerRatio: r } : {}) });
   }
 }
 

@@ -1,4 +1,5 @@
 import { drawTow, drawTractor, drawYard } from './impoundIcon';
+import { drawWorks } from './worksMarks';
 // Radar: the baked city map around you, place pins, players, hostiles, job blips, and waypoint
 // routes as dashed lines in their owners' colors (markers cling to the edge when out of range).
 // It turns with you, the way you're facing at the top (an N on the rim marks north), unless the
@@ -47,6 +48,8 @@ export class Minimap {
   /** The way the radar turns to put at the top (radians from east; game/radarSettings.ts RadarHeading:
    *  on foot the way you're going, not where you aim). Unset, it's the `angle` you're drawn facing. */
   heading?: number;
+  /** The road crews' trucks out on the streets (hud/worksMarks.ts). */
+  works?: YouState['works'];
   /** Held north-up whatever the setting (the top-down view, which never turns). */
   northUp = false;
 
@@ -96,6 +99,7 @@ export class Minimap {
     if (!hidden.has('towTruck')) drawTow(ctx, tow, to, true);
     if (!hidden.has('heavyTruck')) drawTow(ctx, heavy, to, true);
     if (!hidden.has('yardTractor')) drawTractor(ctx, tractor, to, true);
+    if (!hidden.has('works')) drawWorks(ctx, this.works, to, true);
     const clampEdge = (px: number, py: number) => {
       const dx = px - size / 2, dy = py - size / 2, m = size / 2 - 9;
       const d = this.round ? Math.hypot(dx, dy) : Math.max(Math.abs(dx), Math.abs(dy));

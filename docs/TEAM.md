@@ -1,8 +1,8 @@
 # How the GRIDLOCK team works
 
 Several Claude sessions work on GRIDLOCK at once, each in its own role. This page is the shared
-rulebook. Read it with CLAUDE.md, docs/PLAN.md (the roadmap; section O is the queue),
-docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style guide).
+rulebook. Read it with CLAUDE.md, docs/SPRINT.md (who's on what, the integrator's batch and the
+queue), docs/PLAN.md (the backlog; done items are in docs/PLAN-DONE.md), docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style guide).
 
 ## The flow now (the user's call, 2026-12-05: this overrides the steps below)
 
@@ -13,9 +13,12 @@ dropped them. Workers do the work:
 2. The builder builds it on its branch and checks its own work: tsc, `npm run test:changed` plus
    any script its change touches, a muted look in the browser, and its own perf harness run if the
    change could cost frames or ticks.
-3. The builder sends "READY TO MERGE: <branch> <sha>" straight to the integrator, with a one-line
-   copy to the coordinator.
-4. The integrator merges, numbers the changelog, deletes the branch and reports the sha.
+3. The builder merges origin/staging into its branch once, checks it again, and sends "READY TO
+   MERGE: <branch> <sha>" straight to the integrator, with a one-line copy to the coordinator. It
+   doesn't keep re-merging staging while it waits (2026-12-06).
+4. The integrator does the final merge, gives out the changelog id and any PROTOCOL_VERSION or
+   SAVE_VERSION number, deletes the branch and reports the sha. It may test several READY branches
+   together as one batch before they land.
 5. CI green on staging is the gate. Branches: staging → `testing` → main (the user's call, 2026-12-05).
    The integrator fast-forwards `testing` to staging's tip after every staging update (the user's call,
    2026-12-05). `main` (what Railway deploys) follows every green staging push until the user says
@@ -26,17 +29,22 @@ dropped them. Workers do the work:
 **GREEN and GREEN*.** "GREEN <sha>" means CI passed on that staging commit. Two checks are known CI
 flakes: scripts/bums.ts and indoors fail now and then in CI but pass on their own. A run whose only
 failure is one of these, and which passes locally on that sha, counts as green: the integrator sends
-"GREEN* <sha>" and names the flake. heavy-tow, npc-tow and tow-yards are skipped in the test manifest
-(since 2026-12-04), so CI doesn't run them.
+"GREEN* <sha>" and names the flake. heavy-tow and tow-yards are skipped in the test manifest
+(since 2026-12-04), so CI doesn't run them; npc-tow is back in every run since fixes/towing-checks.
 
 The tester, QA/QC and performance sessions stand by and take no part unless the user asks for
 them. The "Change sizes" and "The life of a feature" sections below are history.
 
-## Freeze (the user, 2026-12-06)
-No more tasking goes out to any agent. Every builder wraps up the feature or slice it's on, sends
-READY and then waits for further notice; nobody takes a new item, on either computer. The integrator
-keeps merging those last READYs, and main keeps following each green build. Who stopped where, and
-where each resumes, is on docs/SPRINT.md "Now".
+## One feature, then stop (the user, 2026-12-06)
+The day's freeze was lifted late on 2026-12-06 for five builders on this computer (Workers A-E),
+and Worker F and Artist 3 on the other computer are working again. Then the user ruled that when a
+builder finishes its feature it stops: it sends READY and waits for the user's word before taking
+anything else. The integrator keeps merging, and main keeps following each green build. Who is on
+what, and who has stopped, is on docs/SPRINT.md "Now".
+
+**Bayhaven only (the user, 2026-12-06).** New work and tests target Bayhaven; other universes only
+have to compile. A failing check that only covers another universe goes to the coordinator and
+doesn't block a merge.
 
 ## Save progress to git (the user, 2026-12-06)
 Any session can be cut off without warning. Builders commit and push work-in-progress to their
@@ -70,17 +78,17 @@ two agents, or two computers, starting the same thing.
 | Role | Does | Never does |
 |---|---|---|
 | **Coordinator** | Scrum master. Talks with the user (the product owner), runs the sprint board (docs/SPRINT.md), assigns work, routes hand-offs, turns every reported issue into a sprint or backlog item for the right agent, and keeps PLAN.md current. Pushes `main` on the integrator's "GREEN <sha>" | Builds features |
-| **Worker A, Worker B** | Build one roadmap item at a time on a feature branch, with the tests the change touches | Merge to staging or main |
+| **Workers A-E** | Build one roadmap item at a time on a feature branch, with the tests the change touches; each owns a group of items on docs/SPRINT.md | Merge to staging or main |
 | **Artist** | Owns the look: Blender models, materials, textures, lighting, the style guide (docs/ART.md); builds a feature's art and reviews art the workers add | Gameplay code beyond what its art needs |
 | **Artist 2** | Vehicles, garage parts and the props later features need (sleighs, the festive helicopter, the watch, rink pieces), to the style guide | Gameplay code beyond what its art needs |
-| **Artist 3** (another computer, 2026-12-06) | The rural and east-country models: trailer homes, barns, silos, junkyard, farmhouses, fences, corn, the prison, livestock auction, packing plant, speedway. Brief: docs/ARTIST-3.md. Can't receive messages. Pushes its art directly to staging (trailer homes, farm buildings, fences, corn and the scarecrow came that way); the integrator reviews each push after the fact. Asks questions as GitHub issues titled "Artist 3: ..."; the coordinator relays answers through docs/ARTIST-3.md | Gameplay code beyond what its art needs; other artists' lanes |
+| **Artist 3** (another computer, 2026-12-06) | Now: the vehicle interiors overhaul (feature/vehicle-interiors, PRs by slice), then generating the rural buildings with the city builder (feature/rural-buildings), then the Bayhaven Children's Home. Before that, the rural and east-country models: trailer homes, barns, silos, junkyard, farmhouses, fences, corn, the prison buildings, the livestock auction. Brief: docs/ARTIST-3.md. Can't receive messages. Pushes its art directly to staging (trailer homes, farm buildings, fences, corn and the scarecrow came that way); the integrator reviews each push after the fact. Asks questions as GitHub issues titled "Artist 3: ..."; the coordinator relays answers through docs/ARTIST-3.md | Gameplay code beyond what its art needs; other artists' lanes |
 | **Tester** | Plays a finished feature as a studio tester: the happy path, then tries to break it; files bugs with repro steps and, if it has one, a possible fix | Writes code of any kind |
 | **QA/QC** | Reviews a feature for UX, UI, gameplay design, performance, art fit and code quality; reports each issue with where it is and, if it has one, a possible fix | Writes code of any kind, even a typo fix |
 | **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), diagnoses, sets budgets and guards them with cheap checks, builds dev-only perf tools, verifies fixes before and after, and reviews the performance side of other work. Findings go to the coordinator, who decides who fixes them and when | Fixes game code or art itself |
 | **Integrator** | Merges this computer's branches into staging, fast-forwards `testing`, and sends the coordinator "GREEN <sha>" (or GREEN*) when a staging push's CI passes; numbers the changelog; cleans up branches. Reviews each of Artist 3's direct pushes to staging after the fact (budgets, the models.ts hook, tsc, the build) and puts any change request in docs/ARTIST-3.md. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work; pushes `main` |
 | **Coordinator 2** (team 2, second computer, 2026-12-06) | Project manager for team 2: talks with the user, checks out items (docs/TEAM.md "Checking out an item") and assigns them to Worker F, routes team 2's hand-offs | Writes code |
 | **Integrator 2** (team 2, second computer, 2026-12-06) | Merges team 2's branches into staging, then fast-forwards `testing`; numbers the changelog; keeps team 2's rows on docs/SPRINT.md current; answers research questions about the code, lore and past decisions. Both integrators merge to staging, so each fetches right before merging and takes staging's latest changelog id + 1 (and PROTOCOL_VERSION / SAVE_VERSION + 1 if the branch bumps them) at merge time. Only Integrator 2 merges team 2's branches (Worker F's), once Coordinator 2 confirms the user has tested them; the other integrator leaves them alone | Builds features; touches `main` |
-| **Worker F** (team 2, the other computer, 2026-12-06) | Builds one checked-out item at a time on its branch, with the checks the change touches; sends READY TO MERGE to Integrator 2. Ports 5256-5257. Finished feature/trailer-physics after the freeze (#438-#440) | Merges to staging or main |
+| **Worker F** (team 2, the other computer, 2026-12-06) | Builds one checked-out item at a time on its branch, with the checks the change touches; sends READY TO MERGE to Integrator 2. Ports 5256-5257. Done so far: trailer physics (#438-#440), default volume (#445), trailer wording (#450), rejoin starter kit (#456), starting month (#457) | Merges to staging or main |
 
 ## Change sizes
 
@@ -297,8 +305,12 @@ finish before the next message lands, and replies cross. To stop that:
 - **Sounds.** Only identifiable real recordings, mixed quiet. No synthesized ambience or whooshes.
 - **Downloads and packages.** Only well-established packages. Any download (sounds, textures,
   models, datasheets) needs the user's own OK and must come from the maker's or host's own site.
-- **Pre-release saves.** No save migrations: bump SAVE_VERSION and let old saves go. A reset
-  refunds bought places and moves bought items to the safe deposit box.
+- **Saves in early access.** No save migrations and no append-only contortions to keep old worlds:
+  when a change breaks saved worlds, bump SAVE_VERSION and the worlds are wiped. Characters and
+  bought gear always carry over. A reset refunds bought places and moves bought items to the safe
+  deposit box.
+- **Buildings are generated.** Anything with walls and a roof comes from the city builder and the
+  interior system; Blender models are for props. Old building models stay behind a switch.
 - **Open source.** Repo docs paraphrase the user and never quote them directly.
 - **Never commit** radio.local.json, voice/, .claude/worktrees/, content/voice-models/,
   thirdparty/_incoming/, or files that belong to someone else's work. Never delete, move or rename

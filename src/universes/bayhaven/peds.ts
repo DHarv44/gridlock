@@ -66,6 +66,9 @@ export const PEDS: PedArchetype[] = [
   // Swiftbox's delivery drivers: navy polo and cap, the van's orange (only the depot hires them).
   { ...base, id: 'courier', name: 'Swiftbox courier', behaviour: 'civilian', faction: 'civ', courage: 0.2, cash: [10, 80],
     look: { skin: SKIN, top: ['#1f2f4f'], bottom: ['#3a3a3a', '#25324a'], hat: ['#f08a24'], hatChance: 0.7, pack: ['messenger'], packChance: 0.6 } },
+  // Public works drivers: the plows and sweepers (only the yard hires them). Hi-vis orange.
+  { ...base, id: 'road_crew', name: 'Public works driver', behaviour: 'civilian', faction: 'civ', courage: 0.35, cash: [10, 90], hp: 120,
+    look: { skin: SKIN, top: ['#e8731a'], bottom: ['#25324a', '#3a3a3a'], hat: ['#e8731a', '#f2f2ee'], hatChance: 0.6 } },
   { ...base, id: 'tourist', name: 'Tourist', behaviour: 'civilian', faction: 'civ', cash: [80, 300],
     look: { skin: SKIN, top: ['#f28fb0', '#7fd1e8', '#ffffff'], bottom: ['#e8e2d0', '#5c7fa3'], hat: ['#ffffff', '#7fd1e8'], hatChance: 0.6,
       pack: ['daypack', 'hiking_pack', 'frame_pack'], packChance: 0.5 } },
@@ -256,14 +259,14 @@ export const PEDS: PedArchetype[] = [
   // Kids (docs/SPRINT.md item 24): about half as tall as a grown-up, with a child's big head, short
   // legs that step quickly, and a children's haircut. They can never be hurt or targeted (`child`).
   // Play clothes, summer shorts, a school uniform with a bag, and the Children's Home's hand-me-downs.
-  { ...KID, id: 'child', name: 'Kid',
+  { ...KID, id: 'child', name: 'Kid', kidWear: 'play',
     look: { ...KID_LOOK, top: KID_TOP, bottom: ['#3d5a80', '#2c3e57', '#a89a78', '#6a6e75'], hat: KID_CAP, hatChance: 0.2,
       pack: ['schoolbag', 'daypack'], packChance: 0.2 } },
-  { ...KID, id: 'child_summer', name: 'Kid',
+  { ...KID, id: 'child_summer', name: 'Kid', kidWear: 'summer',
     look: { ...KID_LOOK, outfit: 'summer', top: KID_TOP, bottom: ['#3d5a80', '#a89a78', '#5c7fa3', '#e8e2d0'], hat: KID_CAP, hatChance: 0.3 } },
-  { ...KID, id: 'child_school', name: 'Schoolkid',
+  { ...KID, id: 'child_school', name: 'Schoolkid', kidWear: 'school',
     look: { ...KID_LOOK, top: ['#f2f2ee', '#c8dcf0', '#f2f2ee'], bottom: ['#22304a', '#4a4f58'], pack: ['schoolbag'], packChance: 0.85 } },
-  { ...KID, id: 'child_home', name: "Kid from the Children's Home",
+  { ...KID, id: 'child_home', name: "Kid from the Children's Home", kidWear: 'care',
     look: { ...KID_LOOK, top: ['#8a9aa8', '#a08a70', '#7a8a6a', '#9a7a8a', '#b8b0a0'], bottom: ['#4a5a6e', '#6b5a45', '#5a5a5a'],
       hat: ['#5a4f5e', '#4a5a6e', '#7a5a3c'], hatChance: 0.3, build: 0.88 } },
 ];

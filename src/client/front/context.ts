@@ -4,7 +4,7 @@ import type { CharacterSave } from '../../shared/packs';
 import type { Menu } from './menu';
 
 /** A game to start: its mode, who can join, how many, its settings and the name it's listed under. */
-export interface NewGame { mode: string; public: boolean; slots: number; settings?: import('../../shared/roomSettings').RoomSettings; name?: string }
+export interface NewGame { mode: string; public: boolean; slots: number; settings?: import('../../shared/roomSettings').RoomSettings; name?: string; month?: number }
 
 export interface Front {
   menu: Menu;

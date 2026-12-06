@@ -8,6 +8,7 @@ import type { Row, Screen } from '../menu';
 import { LiveRooms } from '../rooms';
 import { cleanGameName, cleanSettings, defaultSettings, GAME_NAME_MAX, gameName, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
 import { gamesOf } from '../../lobby/characterStore';
+import { calendarSpec, realMonth, seasonOf } from '../../../shared/calendar';
 
 const PREFS = 'gridlock.newGame';
 /** How many of their games the list shows. */
@@ -23,11 +24,12 @@ function loadPrefs(): NewGame & { settings: RoomSettings } {
       public: d.public,
       slots: Math.max(2, Math.min(RULES.maxPlayers, Math.floor(Number(p.slots) || d.slots))),
       settings: cleanSettings(p.settings),
+      // (No month: a new game starts in this month, unless one's picked for it, never remembered.)
     };
   } catch { return d; }
 }
-// (Each game gets a name of its own, and starts public: neither is kept for the next.)
-const savePrefs = (g: NewGame) => { try { localStorage.setItem(PREFS, JSON.stringify({ ...g, name: undefined, public: undefined })); } catch { /* private window */ } };
+// (Each game gets a name and a month of its own, and starts public: none is kept for the next.)
+const savePrefs = (g: NewGame) => { try { localStorage.setItem(PREFS, JSON.stringify({ ...g, name: undefined, public: undefined, month: undefined })); } catch { /* private window */ } };
 
 const modeOf = (id: string) => MODES.find((m) => m.id === id);
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
@@ -40,6 +42,9 @@ export function gamesScreen(f: Front): Screen {
   const live = new LiveRooms(() => mine.map((x) => x.code));
   live.tick();
   const set = (patch: Partial<NewGame>) => { Object.assign(g, patch); savePrefs(g); };
+  // (None chosen: the real month, on the host's clock. The game starts on its 1st either way.)
+  const startMonth = () => g.month ?? realMonth();
+  const monthName = () => calendarSpec().months[startMonth() - 1] ?? '';
   // (What's typed, cleaned as the server will store it: shared/roomSettings.ts cleanGameName.)
   const ownName = () => gameName(cleanGameName(g.name), who?.name ?? '');
 
@@ -85,6 +90,12 @@ export function gamesScreen(f: Front): Screen {
       step: (d) => set({ slots: Math.max(2, Math.min(RULES.maxPlayers, g.slots + d)) }),
       detail: () => card('Players', [`Up to ${g.slots} in the game, you included.`]),
     },
+    {
+      // The calendar the game starts on (shared/calendar.ts): its season, daylight and weather.
+      label: 'Starting month', value: monthName,
+      step: (d) => set({ month: wrap(startMonth() - 1 + d, 12) + 1 }),
+      detail: () => card(monthName(), [`The game starts on ${monthName()} 1, in ${seasonOf(startMonth())}: its daylight and weather, and in the depths of winter, snow on the ground.`, 'Left be, it\'s the month it is now.']),
+    },
     // The game's rules (shared/roomSettings.ts): yours to change later from the menu's Online page.
     ...SETTINGS.map((s): Row => ({
       label: s.label, value: () => (g.settings[s.key] ? s.on : s.off),
@@ -93,7 +104,7 @@ export function gamesScreen(f: Front): Screen {
     })),
     {
       label: 'Start game', sub: () => `${ownName()} · ${modeOf(g.mode)?.name ?? ''} · ${g.public ? 'public' : 'private'} · ${g.slots} players`,
-      act: () => f.create({ ...g, name: cleanGameName(g.name) }),
+      act: () => f.create({ ...g, name: cleanGameName(g.name), month: startMonth() }),
       detail: () => card('Start game', [`${ownName()}: a new game of ${UNIVERSE.name} with you as host.`, 'Others join with its code, an invite link, or from Multiplayer if it\'s public.']),
     },
   ];

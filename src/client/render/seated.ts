@@ -126,7 +126,11 @@ export class Seated {
     const v = s.v;
     if (v.root.parent !== view.root) view.root.add(v.root);
     v.root.visible = true;
-    if (v.head) v.head.visible = !(isMe && inside);
+    // Out of your own eyes, as on foot, your head and body aren't drawn (the camera's where they'd
+    // be): only your hands, on the wheel or in your lap.
+    const fromInside = isMe && inside;
+    if (v.head) v.head.visible = !fromInside;
+    v.torso.visible = !fromInside;
     // The hips in the seat under the eyes (model space: x forward, y up, z the driver's right); in a
     // pickup's bed, where it puts them, facing its way.
     const b = bedSpot(spec, seat);
@@ -137,7 +141,7 @@ export class Seated {
       v.root.position.set(e.x - EYE_BACK, e.z - EYE_UP - HIP_H * K, e.y * INBOARD);
       v.root.quaternion.identity();
     }
-    sit(v, seat === 0, !!spec.openTop || inside || !!b);
+    sit(v, seat === 0, !fromInside && (!!spec.openTop || inside || !!b));
   }
 }
 

@@ -171,8 +171,11 @@ export interface Obstacle {
   // world/airportLots.ts, render/airportView.ts); ranch, works: a ranch's or a rendering works' fences
   // and buildings (world/ranch.ts, knacker.ts), drawn by the grounds' view (render/zooView.ts) like a zoo's;
   // country: a farm's buildings and a junkyard's wrecks and shack (world/farms.ts, junkyard.ts), plain
-  // boxes until their models are in
-  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'ranch' | 'works' | 'harbour' | 'portico' | 'tank' | 'country';
+  // boxes until their models are in; depot: a city works yard's barn, dome, pumps, sign and chain-link
+  // (world/worksGrounds.ts), drawn by render/worksView.ts
+  // walled: a walled site's fences, gate, towers and yard pieces (world/walledSite.ts), drawn from
+  // models by render/walledView.ts
+  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'ranch' | 'works' | 'harbour' | 'portico' | 'tank' | 'country' | 'depot' | 'walled';
   /** Turned to any angle: the exact box; `rect` bounds it. */
   obb?: Obb2;
 }
@@ -247,6 +250,8 @@ export interface City {
   grounds?: import('./grounds').Grounds[];
   /** Farms on farmland's plots: fields and farmyards (world/farms.ts). */
   farms?: import('./farms').Farm[];
+  /** Fenced-in sites on reserved plots: a state prison (world/walledSite.ts). */
+  walled?: import('./walledSite').WalledSite[];
   /** The ground's height in open country (world/terrain.ts); absent: flat. */
   terrain?: Terrain;
   /** Built from a hand-made map (world/authored.ts), not generated: its water, areas and ground,

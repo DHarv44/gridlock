@@ -17,9 +17,10 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  and a diner there too, world/placegen.ts; v15: homeless camps under the L and their people,
  *  world/camps.ts, game/campCensus.ts; v16: Bayhaven half as wide again, running on east into the
  *  country, world/worldSpec.ts MAP_W; v17: the country laid out there, suburbs to farmland, with
- *  plots kept for places to come, world/farms.ts, reserves.ts); older saves are left unread (what
- *  players bought is settled into their profiles: server/reset.ts). */
-export const SAVE_VERSION = 17;
+ *  plots kept for places to come, world/farms.ts, reserves.ts; v18: the schools, the children's
+ *  home and the public works yard, which took lots and moved the places after them, 2026-12-06);
+ *  older saves are left unread (what players bought is settled into their profiles: server/reset.ts). */
+export const SAVE_VERSION = 18;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
   /** A horse owner's spare tack and grooming kit (server systems/tackStore.ts). */
@@ -47,7 +48,7 @@ export interface RoomSave {
   /** A cheat has been used in this game (World.cheated): it stays marked. */
   cheated?: boolean;
   gameDay?: number;
-  /** Days the calendar runs ahead of the game day (World.calendarShift: the `month` cheat). */
+  /** Days the calendar runs ahead of the game day (World.calendarShift: a starting month, the `month` cheat). */
   calendarShift?: number;
   gameMinutes: number;
   /** Owned property: [property id, owner key, what it cost, its name] (the last two for a reset to

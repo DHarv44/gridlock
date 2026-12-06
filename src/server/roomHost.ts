@@ -39,8 +39,8 @@ export class LocalRoom implements RoomHost {
   readonly room: Room;
   readonly universe = UNIVERSE.id;
 
-  constructor(readonly code: string, seed: number, mode?: string) {
-    this.room = new Room(code, seed, mode);
+  constructor(readonly code: string, seed: number, mode?: string, month?: number) {
+    this.room = new Room(code, seed, mode, month);
   }
 
   get size(): number { return this.room.size; }

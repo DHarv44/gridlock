@@ -13,6 +13,7 @@ import { tunedSpec } from '../../../shared/sim/tuning';
 import { damagePed, damageVehicle } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
+import { untouchable } from '../../../shared/kids';
 
 
 const flying = (v: Vehicle) => flies(v.spec) && v.body.alt > 2;
@@ -44,6 +45,8 @@ export function resolveContacts(w: World): void {
       const rel = A.vx * -h.nx + A.vy * -h.ny;
       p.body.x -= h.nx * h.depth; p.body.y -= h.ny * h.depth;
       if (p.dead) return;
+      // A kid is brushed aside, never run down, and the car doesn't feel it (docs/SPRINT.md 24).
+      if (untouchable(p.spec)) { p.body.vx -= h.nx * 2; p.body.vy -= h.ny * 2; return; }
       if (rel > (p.player ? 7 : 5)) {
         const driver = a.seats[0];
         p.body.vx = A.vx * 0.8 - h.nx * rel * 0.3; p.body.vy = A.vy * 0.8 - h.ny * rel * 0.3;

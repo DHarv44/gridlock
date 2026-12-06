@@ -8,16 +8,20 @@
   on big plots, two trailer parks (Pine Acres, Shady Rest) and farmland out to the coast
   (universes/bayhaven/country.ts, shared/world/farms.ts, countryRoads.ts). Farms line paved country
   roads; the two ranches and the glue works moved out to the farmland, and Rusty's Salvage Yard is
-  out there too (world/junkyard.ts). Plots are kept for the state prison, livestock auction, packing plant and
+  out there too (world/junkyard.ts). Coldwater State Prison stands on its plot (world/walledSite.ts,
+  universes/bayhaven/prison.ts); plots are kept for the livestock auction, packing plant and
   speedway (world/reserves.ts). 16 zone types over 38 named districts (universes/bayhaven/zones.ts),
   river with bridges, the L, docks containers, military base compound, parks, suburbs with
   driveways, parking lots, curb parking. Every building fronts a street (#246) or a back alley (#272);
   about 2,300 buildings and 6,600 residents before the east was added (not counted since).
   SAVE_VERSION 17 (#436) on staging and main, so each room started its city over once more
   (server/reset.ts: owned places refunded to the bank, things kept there in a safe deposit box,
-  players' own cars waiting in storage, #282, #414, #436).
+  players' own cars waiting in storage, #282, #414, #436). The integrator's next batch (kids, snow
+  plows) bumps it again. In early access a change that breaks saved worlds bumps SAVE_VERSION and
+  the worlds are wiped; characters and bought gear always carry over.
+  Trailer homes, single- and double-wides, stand in the two trailer parks (#453).
 - Server sim at 30 Hz, ~2 ms/tick with 6 players (smoke test). Snapshots 15 Hz with interest radius,
-  permessage-deflate on the socket. PROTOCOL_VERSION 77 on staging (trailer physics, #438-#440), 76 on main. The server skips a bad message or a failing system instead of
+  permessage-deflate on the socket. PROTOCOL_VERSION 80 on staging and main (Coldwater State Prison, #458). The server skips a bad message or a failing system instead of
   going down, and saves in the background and on shutdown (#333, #334).
 - Client prediction for walking and driving with reconciliation; interpolation for everything else.
 - Vehicles: Bayhaven's pack lists 84 (universes/bayhaven/vehicles.ts and the lists it appends): 42
@@ -31,11 +35,15 @@
   archetype-appropriate weapons and cash and drop them. Drivers and passengers are drawn in their
   seats in every vehicle (#406). Passengers lean out of the window to shoot, drivers fire a one-handed
   gun out of theirs (shared/sim/leanOut.ts, client render/leanOut.ts, #421), and a full pickup's
-  extra riders sit in the bed and shoot over the side (#429).
+  extra riders sit in the bed and shoot over the side (#429). The driver's arm goes out only while
+  shooting and comes back in after the last shot, and the driver can fire from straight ahead to just
+  past the side (#446).
 - AI: sidewalk pedestrians, lane-following traffic with lights, gangs that fight rivals, dealers,
   police patrols, 5-star wanted escalation (cops → SWAT/heli → feds → army, tanks, gunship),
   ambulances that revive bodies, fire trucks that put out fires. Traffic is placed ahead of fast
-  drivers, out of sight, and parked cars stay put lap after lap (#358, #361).
+  drivers, out of sight, and parked cars stay put lap after lap (#358, #361). Sidewalks are as busy
+  as before the wide map (#449), and ambulances reach people behind hedges and stay out of blocks
+  (#451); an ambulance can still sit in stopped traffic (SPRINT queue 44).
 - Economy: gun shops, armor, hospital heals, car dealers (garage), the tuning garages (below), mechanics
   (engine and parts), chop shop,
   homes (respawn + garage) and businesses (hourly income). Property is bought, sold and rented on the
@@ -68,8 +76,9 @@
   Branches: feature → staging (the integrator) → `testing` (fast-forwarded after every staging
   update) → main. Until the user says otherwise, main follows every green staging push: the
   integrator reports "GREEN <sha>" (GREEN* when the only failure is a known flake, below) and the
-  coordinator pushes main, which the integrator can't. main is c9b4e751 (up to #437); staging and
-  testing are ahead with #438-#440 (trailer physics).
+  coordinator pushes main, which the integrator can't. main is 534c61a7 (up to #459); staging
+  matches it with only docs on top. The integrator's next batch (kids, snow plows, a SAVE_VERSION
+  bump) is listed on docs/SPRINT.md "Waiting to merge".
 
 - Jobs (2026-11-22): gang payphones (shared/world/gangSpots.ts), six job kinds (server/game/missions:
   hit, torch, steal, courier, frenzy, meet; hits, pickups and meetings can be set indoors or up in a
@@ -90,7 +99,9 @@
   game, with Settings in tabs like the title screen's (#393). On foot the cursor stays out so the
   phone can be clicked (#341). In a car, first person sees from your own seat with the cabin and the
   people in it around you (#421), and the first drop from the top view to
-  the street no longer freezes (#417).
+  the street no longer freezes (#417). First person at the wheel works like on foot: your own head and
+  body stay out of the way, the field of view setting applies, and your gun shows in your hands when
+  you shoot (#454). The cabins themselves are being overhauled by Artist 3 (docs/ARTIST-3.md).
 - Semi trailer: articulated (shared/sim/physics stepTrailer, server/systems/trailers.ts), angle at
   vehicle entity index 11 (0 for vehicles without a trailer).
   Trailer physics (2026-12-06; shared/sim/trailer.ts, trailerBody.ts, #438-#440): backing up swings
@@ -104,6 +115,8 @@
   progress returned in `save` messages (every 4 s, on purchases, on leave). One game at a time per
   character id. `?play=Name` still joins as an unsaved guest. `npx tsx scripts/characters.ts`.
   A character can be started over, keeping name, look and voice (server/startOver.ts, #338).
+  The starting pistol and its 60 rounds come once, with a new character; rejoining doesn't hand out
+  more (#456, scripts/starter-kit.ts).
 - One Life and Jail Time (2026-12-04/05; shared/hardcore.ts, server/fate.ts, systems/jail.ts,
   systems/bail.ts): picked per character, or made everyone's rule by the host (#238). One Life: death
   ends the character and its card stays as a memorial (#241); a revive in time keeps the life (#354).
@@ -112,8 +125,14 @@
   sentence survives restarts and updates, with a booking slip on the HUD and a charge sheet in the
   cell (#400). Bail: post your own from the bank, or a friend pays at the Bail bonds office or the Bail
   app, or a bondsman for a tenth; the host can turn bail off (#408). Checking out early ends the
-  character for good (#410). The jail's staff and its two prisoners are census residents (#271). Not
-  yet: court dates, fines, parole (PLAN.md O, Town square slice 4).
+  character for good (#410). The jail's staff and its two prisoners are census residents (#271).
+  A sentence of 5 days or more is served at Coldwater State Prison in state blues (ServiceSpec
+  `jail.minDays`, systems/jail.ts nearestJail): a walled site in the east country (Artist 3's double
+  fence, gate, booth, towers and yard; two more cell blocks and the mess are plain boxes until
+  they're modeled) around a walk-in cellhouse (prisonPlan.ts: intake, sally port, day room, 27
+  locked cells, 10 inmates who never leave), staffed by residents (scripts/prison.ts). Not
+  yet: the jail timeskip and breakouts (SPRINT queue 12); court dates, fines, parole
+  (docs/TOWN-SQUARE.md, slice 4). The prison's map pin still uses the county jail's icon (SPRINT queue 47).
 - Console and cheats (server systems/console.ts, cheats.ts; client hud/devConsole.ts): the console's
   output is yours alone, with auto-complete at every step (#391); every cheat, typed or dialed, is
   announced to everyone, and a game that has used one shows "Cheats used" for good (#401).
@@ -121,7 +140,9 @@
 - Games (2026-12-04/05): named games and a per-character games list with Continue (#328); new games are
   public unless made private, and the host can switch it (#395); a Roadmap beside What's new on the
   main menu (client/roadmap.ts, #394, #409); What's new lists every update, newest first, with
-  nothing pinned (#335, #431).
+  nothing pinned (#335, #431). A new game's host picks its starting month, with the season right from
+  the first minute (#457); defaulting to the real-world month on the 1st is in the integrator's batch.
+  The game starts at 25% master volume, and menu, bar-game and voice-sample sounds follow it (#445).
 - Traffic signals (2026-11-23): AI obeys red and stops on amber when it comfortably can (driving.ts
   mustStop); stop lines aren't dropped while the light says stop, and distances are measured along
   the heading. `npx tsx scripts/signals.ts` measures stop-line crossings by light state (0.3% on red,
@@ -129,16 +150,22 @@
 - Map (M) with waypoints and road routes; radio (R) with stations from packs/radio.ts.
   The open map takes the mouse (drag, scroll, click a place or pin for a waypoint) and holds you still
   (#392); pick a player to have your waypoint follow them, and players have markers at eye level
-  (client hud/mapPlayers.ts, #347). The radar turns with you unless set north-up (#348). A setting
+  (client hud/mapPlayers.ts, #347). The radar turns with you unless set north-up (#348), and in the
+  top-down view it always keeps north up (#447). A setting
   picks the station a car's radio starts on, or Off (#359). New on 100.3 The Mullet
   (content/radio/mullet/tracks.json): "Who Took The Glove" (#422) and "One World" (#428) by Jaxon
-  Moon, and "5 AM (feat. Jaxon Moon)" by The Moon Five (#437).
+  Moon, and "5 AM (feat. Jaxon Moon)" by The Moon Five (#437); more by both (#441-#443), and
+  "House Call" by Jaxon Moon on The Eagle (#444). 89.3 Holiday FM (content/radio/holliday, songs in its Christmas subfolder,
+  #455) plays "We're Not Leaving" and "El Gordo" by the Bayhaven Children's Home Choir and "Ho" by
+  Kai Delaney, which also plays on 106.1 Neon FM through a `"from": "holliday"` entry in the kiss
+  folder's tracks.json (#459). Holiday songs only in the game's December is SPRINT queue 45.
+  Snotify's shuffle plays a song that's on two stations as often as any other (#448).
 - Models (2026-11-23): all 43 vehicles (incl. the semi's trailer) and 21 weapons are built in Blender
   by art/build.py from art/specs/*.json (sizes from the packs via `npx tsx scripts/model-specs.ts`),
   reviewed as contact sheets (art/review.py), exported Draco-compressed to src/client/models/*.glb
   (~1.1 MB). render/models.ts loads them at startup; vehicleMesh/weaponMesh build from them (the
   packs' box models stay as a fallback). See art/README.md for the commands.
-- Hold-ups (2026-11-23): see docs/PLAN.md "Shop robberies". Aim is now sent to the server
+- Hold-ups (2026-11-23): see docs/PLAN-DONE.md "Shop robberies". Aim is now sent to the server
   (BTN.aim) and clerks raise their hands (PF.hands); protocol 12. `npx tsx scripts/robbery.ts`.
 - Indoor chases (2026-11-23): AI on foot reaches people inside walk-in places through the door gap
   (and follows them out), and up to tower/apartment floors by the elevator; pursuing drivers park at the
@@ -153,7 +180,8 @@
   doors are hinged and swing (front doors inward, #215, #342), and fire escapes climb to the roof (#254).
 - Jump, climb and vault (2026-12-05; shared/sim/parkour.ts, server systems/parkour.ts, #389): a real
   jump, climbing anything up to about head height, vaulting waist-high walls and sliding over a car's
-  hood, seen by everyone. Redrock has nothing that matches the checks yet (PLAN.md O).
+  hood, seen by everyone. Redrock has nothing that matches the checks yet (parked: Bayhaven only,
+  docs/PLAN-DONE.md "Parked: other universes").
 - Sirens (2026-11-23): civilian traffic pulls over for any siren coming up behind or head-on in
   its road (player or AI driving it): eases to the curb, stops, and moves off a few seconds after
   it's gone (ai/driving.ts sirenApproaching, cruise). AI emergency drivers pass yielding traffic on
@@ -227,7 +255,8 @@
   once. Any player gets them up by holding the action beside them (half health, everything kept); a
   paramedic does it for the hospital fee; giving up or running out of time is WASTED as before. Anyone
   lying dead in the street can be revived too, and remembers who saved or killed them (kept with the
-  city). Someone too hurt is taken in on a gurney. Redrock's doctor rarely makes the window (PLAN.md O).
+  city). Someone too hurt is taken in on a gurney. Redrock's doctor rarely makes the window (dropped:
+  Bayhaven only, docs/PLAN-DONE.md "Parked: other universes").
 - Persistent games (2026-11-26): the plan is one always-on server (Railway, a volume at
   GRIDLOCK_DATA; README "Over the internet, always on"), so nobody hosts: a room saves as it's
   played and when it empties, the server unloads it after ten idle minutes, and any member opens it
@@ -372,8 +401,12 @@
   of the city puts up holiday lights, wreaths and yard trees, and each town square a big tree, until
   the New Year (render/holidayLights.ts, holidayView.ts, #427).
   The night sky is the real star catalog turning with the clock, faint over the lit city
-  (render/starMap.ts, #369, #379); sunsets glow where the sun is (#384). Not yet: snow on bridge
-  decks, snow plows, snow lying through the winter, more slip in rain (SPRINT queue).
+  (render/starMap.ts, #369, #379); sunsets glow where the sun is (#384). Rain makes the roads a little
+  slippery for a few hours, snow is a notch more slippery, the handbrake is softer and slides more in
+  the wet and snow, and busy roads hold up better in weather than back streets (#452). Snow plows and
+  sweepers are in the integrator's batch (SPRINT queue 5). Not yet: snow on bridge decks (queue 30),
+  snow lying through the winter (16), snowmen in yards (17) and igloos in the camps (21), whose models
+  are on staging.
 
 - Driving smoothness (2026-12-01): the server moves your car (or ped) exactly one step per input
   (server systems/players.ts): when inputs run dry for a moment (a long browser frame, a late
@@ -385,11 +418,11 @@
   in whole texels (render/scene.ts setTime), so shadow edges don't crawl while you drive.
   `npx tsx scripts/netcode.ts` (prediction over a jittery network with browser hitches).
 
-- Bonnie & Clyde proof of concept (2026-11-29, branch bonnie-clyde-poc; docs/PLAN.md L): hand-made
+- Bonnie & Clyde proof of concept (2026-11-29, branch bonnie-clyde-poc; docs/PLAN-DONE.md L, parked): hand-made
   maps at any angle (world/authored.ts) and the Dallas 1930 universe (`?u=dallas`). Streets empty
   for now: traffic and pedestrians still assume the grid. Checks: `npx tsx scripts/universe.ts dallas smoke 20`.
 
-- A living city (2026-12-02, docs/PLAN.md M; started from TlKGames' npc-life fork): the census is
+- A living city (2026-12-02, docs/PLAN-DONE.md M; started from TlKGames' npc-life fork): the census is
   families (couples, children, elders, flatmates) with professions from packs PROFESSIONS that dress
   them, set their shifts and their household's means, and pick their cars (CARS_BY_MEANS, a trade's
   own van or cab). Residents commute on their shifts, placed along the way off-screen from the clock
@@ -405,7 +438,7 @@
   (#310); listing photos (#312); renting homes, rent paid daily only on days you're in town (#315).
   Everything for sale is bought in the app, and apartments give building, floor and unit (#357).
   Whatever you leave at a place you lose goes to a safe deposit box at any bank.
-- Inventory (2026-12-02, docs/PLAN.md N; grid inventory the same day, docs/INVENTORY.md): a
+- Inventory (2026-12-02, docs/PLAN-DONE.md N; grid inventory the same day, docs/INVENTORY.md): a
   Tarkov-style screen on I (or a PlayStation pad's touchpad; the phone's Bag app opens it too).
   Equip slots Primary/Secondary (long guns), Holster, Melee, Throwable, Rig, Backpack; four 1×1
   pockets (RULES.pockets) plus the grids of the rig and backpack you wear (items with `container`;
@@ -546,14 +579,14 @@
 ## Known gaps / next
 - **The plan: docs/PLAN.md** (milestones A–G, agreed 2026-11-23). Work milestone by milestone.
   Who's on what, what waits to merge and the queue: docs/SPRINT.md.
-- **Frozen (the user, 2026-12-06):** no new work goes out to any agent. Builders finish the feature
-  they're on, send READY and wait for further notice; the integrator merges those last READYs.
-  Worker F's trailer physics (other computer) landed as #438-#440.
-  feature/melee-blunt (slice 4, NPC and police melee) is paused on origin with its handoff. Who
-  stopped where: docs/SPRINT.md "Now". Team and roles: docs/TEAM.md.
-- Artist 3's trailer homes (trailer_single, trailer_double in rural.glb) aren't hooked into the
-  house renderer yet, so the trailer parks still draw boxes (PLAN.md O quick wins). The corn,
-  scarecrow and farm fence models are in rural.glb, waiting on their features (SPRINT queue 23).
+- **One feature each, then stop (the user, 2026-12-06 late):** builders finish only the feature in
+  hand, send READY and stop; the rest waits for the user's word. Bayhaven only: other universes just
+  have to compile. Buildings are generated by the city builder; models are for props. Who is on
+  what, the integrator's batch and the queue: docs/SPRINT.md. Team and roles: docs/TEAM.md.
+  feature/melee-blunt (slice 4, NPC and police melee) is paused on origin with its handoff.
+- The corn, scarecrow and farm fence models are in rural.glb, waiting on their features (SPRINT
+  queue 23). The prison's cell blocks and mess, the livestock auction and the other rural buildings
+  are to be generated by the city builder (Artist 3, docs/ARTIST-3.md).
 - Residents have no voices of their own yet: that needs voiced civilian lines (no civilian talkers).
   NPCs aren't arrested, so there's no arrest ripple through a family.
 - Places whose pack spec has no `interior` (respray, chop shop, fire station, heliport...) are still
@@ -568,6 +601,8 @@
   now and then in CI and full runs but pass on their own. A run whose only failure is one of these,
   and which passes locally on that sha, counts as green (GREEN*). The cause is a backlog item (PLAN.md
   O quick wins).
-- Parked checks (`skip` in scripts/tests/manifest.mjs; PLAN.md O "Failing checks"): service-shifts,
-  shop-staff (Redrock), and since 2026-12-04 heavy-tow, npc-tow and tow-yards.
+- Parked checks (`skip` in scripts/tests/manifest.mjs; docs/BACKLOG-LEFTOVERS.md "Failing checks"):
+  service-shifts, shop-staff (Redrock), and since 2026-12-04 heavy-tow and tow-yards (each its own
+  item at the end of PLAN.md section O). npc-tow is back in every run since fixes/towing-checks.
+- The save is over the perf guard's 4,300 KiB limit (SPRINT queue 43).
 - Hosting for internet play: see README (port-forward, or deploy; ask the user before deploying).

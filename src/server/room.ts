@@ -38,6 +38,7 @@ import { updateCargoDoors } from './game/systems/cargoDoors';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
+import { startInMonth } from './game/systems/startingMonth';
 import { tickRoadSnow } from './game/systems/roadSnow';
 import { coverOp, devWreck, loadCover, tickInsurance } from './game/systems/insurance';
 import { devDown } from './game/ai/gurney';
@@ -88,6 +89,7 @@ import { ZooBook } from './game/zoo/zooBook';
 import { Market as SquareMarkets } from './game/systems/market';
 import { OwnedServices } from './game/ownedServices';
 import { loadGear, saveGear } from './game/items/gearSave';
+import { arm } from './game/items/gearGuns';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
@@ -154,7 +156,8 @@ export class Room {
   tickMs = 0;
   emptySince = Date.now();
 
-  constructor(readonly code: string, seed: number, mode?: string) {
+  /** `month`: a new game's starting month (1-12), its host's choice; a saved game keeps its own. */
+  constructor(readonly code: string, seed: number, mode?: string, month?: number) {
     this.saver = new RoomSaver(code);
     // A save from another city's layout would point property ids at the wrong buildings: skip it.
     const loaded = loadRoom(code);
@@ -162,6 +165,7 @@ export class Room {
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
     if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0; w.settings = cleanSettings(save.settings); w.cheated = !!save.cheated; }
+    else if (month) startInMonth(w, month);
     // A save that can't be loaded resets the world, never what players bought (server/reset.ts).
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
@@ -398,11 +402,14 @@ export class Room {
     const resume = fate?.release || fate?.jail ? null : resumeSpot(w, character?.last);
     const spawn = fate?.release ?? resume ?? this.spawnPoint(pl);
     const ped = makeAvatar(w, pl, spawn.x, spawn.y);
-    equipStart(ped);
+    // The starter kit is for a new arrival only: anyone with gear saved has had it, and what they did
+    // with it since (stashed, sold, shot off) stands. Their guns come from that gear (items/gearGuns.ts arm).
+    if (prof.gear === undefined) equipStart(ped);
+    else arm(pl.gear, ped);
     if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume, this.code); }
     w.players.set(pl.id, pl);
     if (fate?.jail) {
-      const j = fate.jail, k = j.jail !== undefined && jailsIn(w).includes(j.jail) ? j.jail : nearestJail(w, j.at?.[0] ?? spawn.x, j.at?.[1] ?? spawn.y);
+      const j = fate.jail, k = j.jail !== undefined && jailsIn(w).includes(j.jail) ? j.jail : nearestJail(w, j.at?.[0] ?? spawn.x, j.at?.[1] ?? spawn.y, j.days);
       if (k >= 0) {
         lockUp(w, pl, ped, k, pickCell(w, k, pl, j.cell), j.until);
         pl.jailed!.bail = bailFor(j) ?? undefined;

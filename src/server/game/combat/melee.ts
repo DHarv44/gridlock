@@ -14,6 +14,7 @@ import type { World } from '../world';
 import { damagePed, damageVehicle } from './damage';
 import { rayVehicle } from './fire';
 import { dodging, guarding, meetGuard, softLock } from './meleeGuard';
+import { untouchable } from '../../../shared/kids';
 
 /** A swing under way on a ped. `dir`: the way it's aimed (locked once the arc starts); `side`: 1, or
  *  -1 mirrored (fists alternate); `k`: how far through the arc it's swept; `hit`: who it's landed on;
@@ -104,7 +105,7 @@ function sweep(w: World, p: Ped, spec: WeaponSpec, sw: SwingState, k: number): v
   const lo = Math.min(a0, a1), hi = Math.max(a0, a1);
   const found: { o: Ped; along: number }[] = [];
   w.pedsNear(p.body.x, p.body.y, reach + BODY_R + 0.2, (o) => {
-    if (o === p || o.dead || (o.vehicle && o.vehicle === p.vehicle) || sw.hit.includes(o.id) || dodging(o)) return;
+    if (o === p || o.dead || untouchable(o.spec) || (o.vehicle && o.vehicle === p.vehicle) || sw.hit.includes(o.id) || dodging(o)) return;
     const dx = o.body.x - p.body.x, dy = o.body.y - p.body.y, d = Math.hypot(dx, dy);
     if (d - BODY_R > reach || Math.abs(o.body.alt - p.body.alt) > 1.2) return;
     const rel = angleDiff(sw.dir, Math.atan2(dy, dx)), tol = Math.atan2(BODY_R, Math.max(d, BODY_R));
@@ -169,7 +170,7 @@ function landBlow(w: World, p: Ped, o: Ped, spec: WeaponSpec, sw: SwingState, fi
 function nearestDown(w: World, p: Ped, reach: number, aim: number): Ped | null {
   let best: Ped | null = null, bd = Infinity;
   w.pedsNear(p.body.x, p.body.y, reach + BODY_R, (o) => {
-    if (o === p || o.dead || o.down <= 0) return;
+    if (o === p || o.dead || o.down <= 0 || untouchable(o.spec)) return;
     const d = Math.hypot(o.body.x - p.body.x, o.body.y - p.body.y);
     if (d >= bd || Math.abs(angleDiff(aim, Math.atan2(o.body.y - p.body.y, o.body.x - p.body.x))) > 0.9) return;
     best = o; bd = d;

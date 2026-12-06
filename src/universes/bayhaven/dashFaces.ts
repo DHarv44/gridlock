@@ -14,7 +14,7 @@ export const DASH_FACES: Record<string, DashFaceSpec> = {
   luxury: { face: '#14110d', ink: '#f2e6cf', dim: '#9c8f78', needle: '#f2e6cf', accent: '#c9a45c', dials: ['speed', 'revs'], revMax: 7, redline: 6,
     readout: true, font: 'serif', screen: 'radio' },
   classic: { face: '#e9e1c8', ink: '#141210', dim: '#6d655a', needle: '#c2261b', accent: '#c2261b', dials: ['temp', 'speed', 'revs'], revMax: 7,
-    redline: 5.5, font: 'serif' },
+    redline: 5.5, font: 'serif', radio: 'dial' },
   utility: { ...plain, dials: ['speed', 'revs', 'temp'], revMax: 6, redline: 5, readout: false, screen: 'radio' },
   cab: { ...plain, dials: ['speed', 'revs'], revMax: 7, redline: 6, readout: true, screen: 'FOR HIRE' },
   vendor: { ...plain, dials: ['speed', 'temp'], readout: true, needle: '#ff8fc0', screen: 'radio' },

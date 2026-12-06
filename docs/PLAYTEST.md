@@ -2,7 +2,7 @@
 
 How to play GRIDLOCK and check it quickly. For the Tester, QA/QC and workers. Roles, ports and
 branch rules are in `docs/TEAM.md`; what's built is in `docs/STATUS.md`; known gaps are in
-`docs/PLAN.md` section O.
+`docs/PLAN.md` section O and `docs/BACKLOG-LEFTOVERS.md`; who's on what is in `docs/SPRINT.md`.
 
 ## What the game is
 
@@ -168,7 +168,7 @@ characters don't carry between them. Close servers and tabs when you're done.
   shared checkout restarts the game and drops connections. Reload and rejoin.
 - **One game per character.** Joining again with the same character takes over the old connection.
 - **"Version mismatch: refresh the page."** An old tab against a newer server.
-- **Listed as open in `docs/PLAN.md`**, so check before filing again: teleporting into a vehicle
+- **Listed as open in `docs/BACKLOG-LEFTOVERS.md`**, so check before filing again: teleporting into a vehicle
   gives a black screen; the waterfront point (1972, 1880) drops you in the sea;
   `cheat weather fog` shows nothing.
 
@@ -209,8 +209,9 @@ runs only those its changes need, and `node scripts/test-all.mjs <name>` runs on
 
 ### Already failing or flaky
 
-According to `docs/PLAN.md` and `docs/STATUS.md` (not re-verified here): `service-shifts`,
-`shop-staff`, `npc-driving`, `npc-commute`, `npc-tow`, `heavy-tow`, `tow-yards`, `placing`,
+According to `docs/BACKLOG-LEFTOVERS.md`, `docs/STATUS.md` and the `skip` entries in
+`scripts/tests/manifest.mjs` (not re-verified here): `service-shifts`,
+`shop-staff`, `npc-driving`, `npc-commute`, `heavy-tow`, `tow-yards`, `placing`,
 `citystats` (buildings with no street front). `indoors` fails about one
 run in three. If one fails, run it on `origin/staging` before blaming the branch.
 

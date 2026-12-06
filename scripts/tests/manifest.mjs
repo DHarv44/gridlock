@@ -12,6 +12,8 @@
 // (The nightly run starts only once checks.yml is on main: GitHub runs schedules from the default branch.)
 // `skip` parks a check (named in PLAN O "Failing checks"): no run picks it until it's fixed and the
 // skip is removed. `weight` is a rough run time (1 = a typical check), used to balance CI's jobs.
+// `serial` runs a check alone, after the rest, when test-all runs several at once (`--jobs`): one that
+// listens on a port, launches a browser, busies every core or asserts on wall-clock time.
 
 /** Changes that run every check: the runner, this list, the build and CI itself. */
 export const ALWAYS = [
@@ -58,25 +60,29 @@ const LIFE = ['src/server/game/{lifeEvents,habits,outings,kinship,housing,moving
 const INDOORS = ['src/server/game/ai/doors.ts', 'src/server/game/systems/{lifts,doorways}.ts', 'src/shared/world/{interiors,genericInteriors,doors,doorState,floors,storeys,storeyRooms,stairs,frontDoor,roofDoors,roofStairs}.ts'];
 const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sightLines}.ts', 'src/server/game/ai/{reactions,dragOut}.ts', 'src/server/game/serviceRoster.ts'];
 
-/** @typedef {{ script: string, via?: string, universe?: string, engine?: boolean, covers?: string[], skip?: string, weight?: number, timeout?: number }} Check */
+/** @typedef {{ script: string, via?: string, universe?: string, engine?: boolean, covers?: string[], skip?: string, weight?: number, timeout?: number, serial?: boolean }} Check */
 
 /** @type {Check[]} */
 export const CHECKS = [
   { script: 'render-streaming', engine: false, covers: ['src/client/render/**', 'src/client/game/{game,input,mirrorSettings}.ts', 'src/client/hud/performancePanel.ts', 'vite.config.ts'] },
+  { script: 'starter-kit', covers: ['src/server/room.ts', 'src/server/characters.ts', 'src/server/game/systems/players.ts', 'src/server/game/items/{gearGuns,gearSave,gear}.ts'] },
   { script: 'inventory', covers: [...SERVER_TOP, 'src/server/game/items/**', 'src/server/game/sellowDeals.ts'] },
   { script: 'bail', covers: ['src/server/game/systems/{bail,jail}.ts', 'src/server/fate.ts', 'src/shared/{hardcore,verbs,roomSettings}.ts'] },
+  { script: 'prison', covers: ['src/shared/world/{walledSite,lotgen,placegen,interiors}.ts', 'src/server/game/systems/jail.ts', 'src/server/fate.ts', 'src/universes/bayhaven/{prison,prisonPlan}.ts'] },
   { script: 'check-out', covers: ['src/server/{checkOut,startOver,fate}.ts', 'src/server/game/systems/jail.ts', 'src/shared/hardcore.ts'] },
   { script: 'jail-restart', covers: ['src/server/fate.ts', 'src/server/characters.ts', 'src/server/game/systems/{jail,players}.ts', 'src/shared/hardcore.ts', 'src/server/game/items/gearSave.ts'] },
   { script: 'market', covers: ['src/server/game/systems/market.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/{market,stalls,squareLayout}.ts'] },
   { script: 'invites', engine: false },
   { script: 'snotify-shuffle', engine: false, covers: ['src/client/hud/snotify.ts', 'content/radio/*/tracks.json'] },
+  { script: 'holiday-months', covers: ['src/shared/radioSeason.ts', 'src/client/audio/{radio,snotify,venueMusic,radioDefault}.ts', 'src/client/hud/jukebox/catalog.ts', 'src/server/game/systems/jukebox.ts', 'src/universes/bayhaven/radio.ts', 'content/radio/*/tracks.json'] },
   { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad}.ts', 'src/client/arcade/screen.ts'] },
   { script: 'controls-clash', engine: false, covers: ['src/client/game/{controls,gamepad,layouts,input}.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
   { script: 'public-games', covers: [...SERVER_TOP, 'src/server/game/systems/cheats.ts', 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
   { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
   // What a character held in a game, each released its own way (server/startOver.ts clearHoldings).
-  { script: 'start-over', covers: [...SERVER_TOP, 'src/server/game/{housing,rentals,firmBook,ownedServices,sellow,sellowDeals,movingOut,vehicleRegistry}.ts',
+  // (Serial: it listens on a port.)
+  { script: 'start-over', serial: true, covers: [...SERVER_TOP, 'src/server/game/{housing,rentals,firmBook,ownedServices,sellow,sellowDeals,movingOut,vehicleRegistry}.ts',
     'src/server/game/zoo/zooBook.ts', 'src/server/game/items/{stashes,placements,inventory,trunks}.ts', 'src/server/game/systems/{crews,economy,business}.ts'] },
   { script: 'tables', covers: ['src/server/game/systems/{card,keno}*.ts', 'src/shared/games/**', 'src/shared/world/tables.ts', 'src/universes/*/tables.ts'] },
   { script: 'melee', covers: ['src/server/game/combat/**', 'src/shared/meleeSwing.ts'] },
@@ -96,6 +102,7 @@ export const CHECKS = [
   { script: 'boom-sounds', covers: ['src/server/game/combat/damage.ts', 'src/server/game/systems/projectiles.ts', 'src/client/audio/{glass,sound}.ts', 'src/client/game/fxRouter.ts'] },
   { script: 'grenades', covers: ['src/server/game/combat/**', 'src/server/game/systems/{projectiles,players}.ts', 'src/shared/sim/lob.ts'] },
   { script: 'calendar', covers: ['src/shared/{calendar,daylight,gameTime}.ts', 'src/shared/world/weather.ts', 'src/server/game/systems/{weather,cheats}.ts'] },
+  { script: 'starting-month', covers: ['src/shared/calendar.ts', 'src/server/game/systems/{startingMonth,weather,roadSnow}.ts', 'src/server/{lobby,room,roomHost,workerRoom,roomWorker,persist}.ts'] },
   { script: 'weather-months', covers: ['src/shared/world/weather.ts', 'src/server/game/systems/weather.ts', 'src/universes/bayhaven/index.ts'] },
   { script: 'console-complete', covers: ['src/server/game/systems/{console,cheats}.ts', 'src/server/{room,persist}.ts', 'src/client/hud/{consoleComplete,devConsole}.ts'] },
   { script: 'parkour', covers: ['src/shared/sim/{parkour,roofWalk}.ts', 'src/shared/world/collision.ts', 'src/server/game/systems/{parkour,players}.ts', 'src/client/game/predict.ts'] },
@@ -140,12 +147,14 @@ export const CHECKS = [
   { script: 'family-names', via: 'redrock', covers: ['src/server/game/familyNames.ts', 'src/shared/packs/characters.ts'] },
   { script: 'bums', covers: CAMPS },
   { script: 'camps', covers: [...CAMPS, 'src/shared/world/railgen.ts'] },
+  { script: 'kids', covers: ['src/server/game/kids/**', 'src/shared/kids.ts', 'src/server/game/combat/**', 'src/server/game/systems/{projectiles,trailers}.ts',
+    'src/server/game/{lifeEvents,housing}.ts', 'src/shared/verbs.ts', 'src/universes/bayhaven/{peds,places}.ts'] },
   // Parked (PLAN O "Failing checks"): out of every run until fixed.
   { script: 'service-shifts', covers: POLICE, skip: 'runs its handoff only in Bayhaven; parked' },
   { script: 'shop-staff', via: 'redrock', covers: ['src/server/game/shopStaff.ts'], skip: 'expects 394 shop staff; the western no longer matches' },
-  { script: 'heavy-tow', weight: 3, covers: TOWING, skip: 'the wheel-lift rig needs retuning to the new handbrake' },
-  { script: 'npc-tow', weight: 4, covers: TOWING, skip: 'a hard-coded place and a missed delivery' },
-  { script: 'tow-yards', weight: 2, covers: TOWING, skip: 'a returning flatbed waits behind a stopped bus' },
+  { script: 'heavy-tow', weight: 3, covers: TOWING, skip: 'the wheel-lift rig needs retuning to the new handbrake (inside-of-turn swing, parked-obstruction jam)' },
+  { script: 'npc-tow', weight: 4, covers: TOWING },
+  { script: 'tow-yards', weight: 2, covers: TOWING, skip: 'a returning wrecker waits forever behind a bus held in a junction; it needs to turn back and reroute' },
   { script: 'burnout', covers: ['src/server/game/systems/{burnout,mechanic,overheat}.ts'] },
   { script: 'stalker', covers: ['src/server/game/systems/stalker.ts', ...CAMPS] },
   { script: 'garage', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/packs/garageTypes.ts', 'src/server/game/systems/{carMods,carDelivery,economy}.ts', 'src/server/{characters,reset}.ts', 'src/universes/*/garage.ts'] },
@@ -154,8 +163,11 @@ export const CHECKS = [
   { script: 'garage-looks', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/sim/tuning.ts', 'src/universes/*/garage.ts', 'src/server/game/combat/{damage,parts,fire}.ts', 'src/server/game/ai/dragOut.ts', 'src/server/game/systems/contacts.ts'] },
   // All of world generation: a change there re-rolls the city and with it the hedges tried.
   { script: 'hedges', weight: 2, covers: ['src/shared/world/**', 'src/server/game/systems/hedges.ts', 'src/server/game/ai/footNavigation.ts', 'src/shared/sim/physics.ts', 'src/universes/*/hedge.ts'] },
-  { script: 'snow-driving', weight: 2, covers: ['src/shared/sim/{snow,physics}.ts', 'src/server/game/systems/roadSnow.ts', 'src/server/game/ai/driving.ts', 'src/shared/world/weather.ts'] },
-  { script: 'determinism', weight: 2 },
+  { script: 'snow-driving', weight: 2, covers: ['src/shared/sim/{snow,physics}.ts', 'src/server/game/systems/{roadSnow,roadUse}.ts', 'src/server/game/ai/driving.ts', 'src/shared/world/weather.ts'] },
+  { script: 'road-use', weight: 1, covers: ['src/shared/sim/snow.ts', 'src/server/game/systems/{roadSnow,roadUse}.ts'] },
+  { script: 'snow-plows', weight: 4, covers: ['src/server/game/systems/{roadCrew,roadSnow,weather,stationFleet,depotYard}.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/weather.ts'] },
+  // (Serial: it busies every core on purpose, which would starve the checks beside it.)
+  { script: 'determinism', weight: 2, serial: true },
 ];
 
 /** A check's name: its script, after the universe it runs in when that isn't the default. */

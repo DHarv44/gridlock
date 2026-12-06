@@ -48,8 +48,8 @@ import { moveDone, movePose } from './movePose';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
-import { Seated } from './seated';
-import { showCabin } from './cabinView';
+import { SEATED_NEAR, Seated } from './seated';
+import { showCabin, type CabinLive } from './cabinView';
 
 /** At eye level, lamp pools are drawn this far round you (m). */
 const POOLS = 160;
@@ -119,8 +119,9 @@ export class WorldView {
   myFire = false;
   /** The station your car radio has on air, by name, for the dash (render/dashFace.ts); set by the game. */
   onAir: () => string | null = () => null;
-  /** How hard it's raining (0..1), for your windshield (render/windscreen.ts); set by the game. */
-  rain = 0;
+  /** What the cabin you're in shows live (render/cabinView.ts): the weather on your windshield, the
+   *  night on its legends, the handbrake, the dark road; set by the game. Its radio is `onAir`'s. */
+  readonly cabinLive: CabinLive = { radio: null, rain: 0, snow: 0, night: 0, handbrake: false, dark: false };
   /** Sat down and seeing out of your own eyes (render/seatView.ts): your own body's not drawn, nor
    *  shown through what's in front of you (xray.ts). */
   firstPerson = false;
@@ -186,8 +187,10 @@ export class WorldView {
   /** The people in vehicles' seats (seated.ts), and this frame's player tags for their looks. */
   private seated: Seated;
   private tagsNow = new Map<number, PlayerTag>();
-  /** Is this ped leaning out of their seat (leanOut.ts: as of last frame), so drawn as a ped? */
-  private leaning = (pid: number): boolean => (this.peds.get(pid)?.leanK ?? 0) > 0;
+  /** Is this ped leaning out of their seat, or a driver's arm out of the window (leanOut.ts: as of
+   *  last frame), so drawn as a ped? Yours, out of your own eyes: what you hold is in view as on
+   *  foot (game.ts, render/fpWeapon.ts). */
+  readonly leaning = (pid: number): boolean => (this.peds.get(pid)?.leanK ?? 0) > 0;
 
   /** Lamps and car lights reflected in a wet road at eye level (wetStreaks.ts). */
   private streaks: WetStreaks;
@@ -313,11 +316,10 @@ export class WorldView {
     const fromInside = this.firstPerson && !!own && own.pid === e.id;
     v.torso.visible = !fromInside;
     if (this.ride(e, v, tags, dt, !!own && own.pid === e.id)) {
-      // From your own eyes your rider's head and torso aren't drawn (the camera sits in them). At the
-      // wheel with an arm out of the window (leanOut.ts armOutPed), your arms are, the gun in hand;
-      // otherwise (on a saddle, as on foot; a passenger leaning out, the eyes left in the seat) none
-      // of you is.
-      if (fromInside && !(v.leanK && e.data[9] === 0)) v.root.visible = false;
+      // From your own eyes none of you is drawn, as on foot (on a saddle, leaning out, an arm out of
+      // the window): leaning or with your arm out, the gun in your hands is in view as it is on foot
+      // (game.ts, render/fpWeapon.ts), where you look. Everyone else sees you lean out.
+      if (fromInside) v.root.visible = false;
       pedShadowLod(v, false); v.root.matrixWorldAutoUpdate = true; return;
     }
     if (v.root.parent !== this.scene) {
@@ -359,7 +361,7 @@ export class WorldView {
     setPedGear(v, d[12] || (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && (this.myAim || this.myFire)), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
-      flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null,
+      flags & PF.grief ? 'grief' : flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null,
       isMe ? this.myAim : !!(flags & PF.sight));
     // Helping a knocked-over robot up (game/righting.ts).
     const helping = righting.pose(e.id);
@@ -620,11 +622,13 @@ export class WorldView {
     // Sat in it, at the wheel or not, looking out of your own eyes: its cabin and glass from inside.
     const inside = !!own && own.vid === e.id && this.firstPerson;
     // Whoever's in its seats (seated.ts), made out through its tinted glass, in every view.
-    const fromX = own?.x ?? (sr.x0 + sr.x1) / 2, fromY = own?.y ?? (sr.y0 + sr.y1) / 2;
-    const sitting = this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, (rx - fromX) ** 2 + (ry - fromY) ** 2, this.store!, this.tagsNow,
+    const fromX = own?.x ?? (sr.x0 + sr.x1) / 2, fromY = own?.y ?? (sr.y0 + sr.y1) / 2, d2 = (rx - fromX) ** 2 + (ry - fromY) ** 2;
+    const sitting = this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, d2, this.store!, this.tagsNow,
       own?.pid ?? 0, own?.vid === e.id, this.firstPerson, this.leaning);
     cabinGlass(v, inside, !inside && sitting);
-    showCabin(v, spec, inside, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null, this.rain);
+    // Its coarse cabin round the people in it, where they're drawn whole (seated.ts).
+    if (inside) this.cabinLive.radio = this.onAir();
+    showCabin(v, spec, inside, !inside && sitting && d2 < SEATED_NEAR * SEATED_NEAR, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.cabinLive : null);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
     // Trailer swing relative to the cab: your own rig's is predicted with the cab; others' come

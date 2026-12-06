@@ -22,6 +22,9 @@ import { modelContainers } from './containerModels';
 import { docksModel } from './models';
 import { industrialKit } from './industrialKit';
 import { ruralView } from './rural/ruralView';
+import { walledView } from './walledView';
+import { HouseModels } from './houseModels';
+import { worksView } from './worksView';
 import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
@@ -131,6 +134,7 @@ export class CityMeshes {
     const open = new Set(city.interiors.map((i) => i.building));
     // Roof doors over real stairwells (world/roofDoors.ts): their housings go where the server's are.
     const doors = new Map(roofDoors(city).map((d) => [d.bi, d]));
+    const homes = new HouseModels();
     for (let bi = 0; bi < city.buildings.length; bi++) {
       yield;
       const b = city.buildings[bi];
@@ -139,6 +143,7 @@ export class CityMeshes {
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       const lot = city.lots[b.lot];
+      if (homes.draw(b, lot, bi, ms[0].base, owner)) continue; // a trailer home (houseModels.ts)
       masses.push(...ms.map((m) => ({ ...m, lot: b.lot, owner, front: lot?.front ?? -1, wallBases: wallBases(m, ms), door: doorAlong(m, lot) })));
       // A turned building (a hand-made map): a house gets its pitched roof (and often a stovepipe),
       // turned with it; no other rooftop detail or graffiti spots yet.
@@ -164,6 +169,7 @@ export class CityMeshes {
     yield* this.buildMasses(scene, masses, rng);
     yield;
     for (const batch of Object.values(out)) batch.build(scene);
+    homes.build(scene);
     yield;
 
     // Containers (the Blender model, containerModels.ts; boxes if it didn't load), fences.
@@ -173,10 +179,16 @@ export class CityMeshes {
     const fenced = industrialKit(scene, city, masses);
     // Farm buildings, generated (rural/ruralView.ts; the models with ?ruralModels).
     ruralView(scene, city, open);
+    // City works yards (worksView.ts): their barns, domes and chain-link, once the models are in.
+    const depots = worksView(scene, (city.grounds ?? []).flatMap((g) => (g.depot ? [g.depot] : [])));
+    // A walled site's fences, gate, towers and yard with their models (walledView.ts) aren't boxes.
+    const walled = walledView(scene, city);
     for (const o of city.obstacles) {
+      if (o.kind === 'walled' && walled) continue;
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
       if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'ranch' || o.kind === 'works' || o.kind === 'harbour' || o.kind === 'portico' || o.kind === 'tank') continue; // parkView.ts, zooView.ts (zoos, ranches, works), harbourView.ts, civicView.ts, airportView.ts
+      if (o.kind === 'depot' && depots) continue; // worksView.ts
       if (o.kind === 'container' && boxes) continue;
       const r = o.rect;
       // Turned (a hand-made map); drawing only, so an angle is fine here.

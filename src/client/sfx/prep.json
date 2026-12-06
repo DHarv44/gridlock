@@ -303,5 +303,30 @@
   "seconds": 0.96,
   "loop": false,
   "src": "hedge_break"
+ },
+ "kid_cry_a": {
+  "seconds": 3.613,
+  "loop": true,
+  "src": "kid_cry_a"
+ },
+ "kid_cry_b": {
+  "seconds": 4.273,
+  "loop": true,
+  "src": "kid_cry_b"
+ },
+ "kid_cry_c": {
+  "seconds": 3.602,
+  "loop": true,
+  "src": "kid_cry_c"
+ },
+ "kid_scream_a": {
+  "seconds": 1.69,
+  "loop": false,
+  "src": "kid_scream_a"
+ },
+ "kid_scream_b": {
+  "seconds": 0.63,
+  "loop": false,
+  "src": "kid_scream_b"
  }
 }

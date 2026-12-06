@@ -1,7 +1,8 @@
 // The game's calendar: months and seasons on top of the game day (shared/gameTime.ts keeps the week).
 // A month is `daysPerMonth` game days (WorldSpec.calendar; the universe names the months and which
-// fall in which season). The date is the room's calendar day: its game day plus a shift the `month`
-// cheat sets (World.calendarShift), so jumping the season never moves rent, markets or the week.
+// fall in which season). The date is the room's calendar day: its game day plus a shift a new game's
+// starting month or the `month` cheat sets (World.calendarShift), so jumping the season never moves
+// rent, markets or the week.
 // The server picks the weather by it (systems/weather.ts); the client lights the day by it (the sun
 // rises later in winter: daylight.ts) and the artist's foliage follows it (client game/season.ts).
 import { WORLD } from './world/worldSpec';
@@ -71,4 +72,14 @@ export function shiftToMonth(cday: number, month: number, spec = calendarSpec())
 /** "12 Jan". */
 export function formatDate(d: CalendarDate, spec = calendarSpec()): string {
   return `${d.day} ${(spec.months[d.month - 1] ?? '').slice(0, 3)}`;
+}
+
+/** The real-world month (1-12) on this machine's clock: a new game starts in it, on the 1st, unless
+ *  its host picks another (front/screens/games.ts; the server's own clock if the browser sent none). */
+export const realMonth = (now = new Date()): number => now.getMonth() + 1;
+
+/** A month (1-12) as sent by a browser (a new game's starting month); anything else: none. */
+export function cleanMonth(raw: unknown): number | undefined {
+  const m = Math.round(Number(raw));
+  return m >= 1 && m <= 12 ? m : undefined;
 }

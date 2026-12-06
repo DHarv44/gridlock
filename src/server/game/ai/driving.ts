@@ -648,7 +648,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   if (d.pts.length < 5) extend(w, d, goal);
   const laneCount = d.pts.find(pt => pt.stop !== undefined)?.lanes ?? 1;
   let target = (panic ? 18 : laneCount > 1 ? 16 : 11.5) * care.speed;
-  target = Math.min(target, v.spec.maxSpeed * 0.8, junctionPass ? 3.5 : Infinity);
+  target = Math.min(target, v.spec.maxSpeed * 0.8, junctionPass ? 3.5 : Infinity, v.crawl ?? Infinity);
   // Slow for turns ahead.
   let pathDistance = 0, lastX = P.x, lastY = P.y;
   for (const pt of d.pts) {
@@ -1362,7 +1362,11 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     }
   }
   const reachable = tow && street ? onFrontage && w.map.nearestSegment(P.x, P.y).seg === street : dist < 45 || onFrontage || alignedGoal;
-  if (!diversion && !behindTruck && reachable && directStreet && P.f === T.f && !w.statics.raycast(b.x, b.y, tx, ty, 1)) {
+  // Nothing in the way short of where it'd stop. (Someone lying behind a hedge or a post by the
+  // curb is walked to: a crew gets out within reach. A tow truck's line must be clear all the way.)
+  const sight = reachable ? w.statics.raycast(b.x, b.y, tx, ty, 1) : null;
+  const clearLine = !sight || (!tow && sight.t * dist > dist - opts.stopAt);
+  if (!diversion && !behindTruck && reachable && directStreet && P.f === T.f && clearLine) {
     let target = dist <= opts.stopAt ? 0 : opts.ram ? fast : Math.min(fast, Math.sqrt(2 * 8 * Math.max(0, dist - opts.stopAt)));
     if (!opts.ram) target = Math.min(target, clear.cap + (tow ? 0 : 2));
     if (tow) {

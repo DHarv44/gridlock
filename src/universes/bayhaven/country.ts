@@ -32,7 +32,9 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
   {
     // A trailer park: single- and double-wides, end on to the lane, close together.
     id: 'trailers', name: 'Trailer park', mapColor: '#7a7a62', ground: '#7f8a5a', sidewalk: '#a39f90',
-    lot: { min: 11, max: 14, setback: [2, 4], height: [3.6, 4.2], coverage: 0.5, width: [6.2, 8.6], depth: [15, 19], yard: { hedges: false, pool: 0 } }, layout: 'houses',
+    lot: { min: 11, max: 14, setback: [2, 4], height: [3.6, 4.2], coverage: 0.5, width: [6.2, 8.6], depth: [15, 19], yard: { hedges: false, pool: 0 },
+      // Artist 3's trailer homes (art/trailers.py, rural.glb): single-wides, and double-wides on the wider plots.
+      models: ['trailer_single', 'trailer_single_deck', 'trailer_single_blocks', 'trailer_double', 'trailer_double_deck'] }, layout: 'houses',
     wall: ['#ecebe4', '#e2dcc8', '#c9d6d8', '#d8cfa8', '#b8c8b0', '#e0d0c8', '#d6d6d0'], roof: ['#a9adb0', '#8f9497', '#b8b8b0', '#9a9a92'],
     trees: 0.8, parkingChance: 0, plazaChance: 0, pedDensity: 1.8,
     peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 2 }, { id: 'worker', weight: 2 }, { id: 'dealer', weight: 0.4 }, { id: 'kid', weight: 0.6 }],

@@ -3,11 +3,18 @@
 import type * as THREE from 'three';
 import type { VehicleSpec } from '../../shared/packs';
 import type { Effects } from './effects';
+import { floats } from '../../shared/sim/kinds';
+
+/** How far a hull sits down in the water: this much of its height (a wreck half of it). */
+const SINK = 0.22, WRECK_SINK = 0.5;
+
+/** How far under its model's ground a vehicle afloat rides (m): the seat's eye comes down with it. */
+export const afloat = (spec: VehicleSpec): number => (floats(spec) ? spec.height * SINK : 0);
 
 /** `t`: this boat's own clock (seconds, offset per boat so they don't rock in step). */
 export function floatBoat(root: THREE.Object3D, fx: Effects, spec: VehicleSpec, t: number, dt: number,
   x: number, y: number, a: number, vx: number, vy: number, wreck: boolean): void {
-  root.position.y = -spec.height * (wreck ? 0.5 : 0.22) + Math.sin(t * 1.6) * 0.05;
+  root.position.y = -spec.height * (wreck ? WRECK_SINK : SINK) + Math.sin(t * 1.6) * 0.05;
   root.rotation.x = Math.sin(t * 1.1) * 0.025 + (wreck ? 0.12 : 0);
   root.rotation.z = Math.sin(t * 0.9 + 1) * 0.02;
   const speed = Math.hypot(vx, vy);

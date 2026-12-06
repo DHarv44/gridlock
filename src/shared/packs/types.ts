@@ -169,7 +169,7 @@ export interface VehicleSpec {
    *  meters behind the vehicle's center (the fifth wheel or ball); `axle`: meters from the hitch
    *  back to the trailer's axle, the middle of a tandem (default 0.8 of its length), what it swings
    *  on; `fold`: the most it can swing off the tractor's line (rad, default 1.45), where it
-   *  jack-knifes. Its weight (engine shared/sim/trailerBody.ts; the tractor's is the vehicle's
+   *  jackknifes. Its weight (engine shared/sim/trailerBody.ts; the tractor's is the vehicle's
    *  `mass`): `mass`, kg as it usually runs loaded (default half the tractor's); `brakes`, what its
    *  own brakes do on dry pavement (m/s², default 4.5: past its tires' grip they lock); `sway`, how
    *  readily its tires give at speed (default 1, 0 none). `stalls`: horses it carries (engine
@@ -459,6 +459,9 @@ export interface PedArchetype {
   /** A child (docs/SPRINT.md item 24): drawn with children's hair, and never shown down, hurt or
    *  dead: kids can never be hurt or targeted. */
   child?: boolean;
+  /** A child's clothes, for when they're worn (server kids/kidLife.ts): everyday `play`, `summer`
+   *  vacation, `school` days, and `care`: a kid who lives at the children's home. */
+  kidWear?: 'play' | 'summer' | 'school' | 'care';
   /** Always this (a stripper: female): their name, the resident who works the post, their hair.
    *  Unset: either. */
   gender?: 'male' | 'female';
@@ -584,9 +587,10 @@ export interface ZoneSpec {
    *  `depth`: how deep a house runs back from its front at the most (m; default 10 to 13.5: a
    *  trailer home's long and narrow). `yard`: a modern house's yard (render/yardLayout.ts,
    *  world/hedges.ts): `hedges` false leaves it open, `pool` the chance of a pool behind the house
-   *  (default: hedged, 0.35). */
+   *  (default: hedged, 0.35). `models`: its houses are drawn as these models instead of boxes
+   *  (render/houseModels.ts: the widest that fits each house, stretched to its depth). */
   lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number]; depth?: [number, number];
-    yard?: { hedges?: boolean; pool?: number } };
+    yard?: { hedges?: boolean; pool?: number }; models?: string[] };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
   layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour' | 'airport';
@@ -780,8 +784,13 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
   /** Civic offices, on a town square where there's one (ServiceSpec.onSquare): a courthouse, city
    *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
   | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer'
+  /** Where the town's kids are (server kidLife.ts): a school, in class on school days with recess
+   *  out front, and a children's home, where kids with nobody left live. */
+  | 'school' | 'childrens_home'
   /** A junkyard out in the country: rows of wrecks behind a chain fence (world/junkyard.ts). */
-  | 'junkyard';
+  | 'junkyard'
+  /** A city works yard: a barn of trucks, a salt dome and pumps behind chain-link (world/worksGrounds.ts). */
+  | 'yard';
 
 /** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
  *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
@@ -856,6 +865,18 @@ export interface FriendSpec {
   busy: string[];
 }
 
+/** A public works yard's trucks (server systems/roadCrew.ts): `count` of them, each crewed by `crew`
+ *  (ped archetypes, one a seat). In a season cold enough to snow they're `plow`s: out once the main
+ *  roads average `deploy` inches, clearing main roads first and then side streets (never alleys), one
+ *  truck to a street, no faster than `speed` m/s with their beacons on. A street with `worth` inches
+ *  or more gets a pass, which leaves a thin packed layer that fills again while it snows; they're
+ *  back in the yard once every street's under that. The rest of the year its `sweeper`s, if it has
+ *  them, go round `sweeps` main roads at a time by day. `parked`: more standing in the yard. */
+export interface RoadCrewSpec {
+  plow: string; sweeper?: string; count: number; crew: string[];
+  speed: number; deploy: number; worth: number; sweeps?: number; parked?: number;
+}
+
 export interface ServiceSpec {
   counterHours?: ShopHours;
   /** What people go there for in their free time (server habits.ts): a shop on an errand, or out to
@@ -913,7 +934,11 @@ export interface ServiceSpec {
   saddlery?: { tack: string[]; goods: string[] };
   atm?: boolean;              // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
-  shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
+  /** No interior of its own yet: the plain building on its lot keeps a walk-in ground floor of this
+   *  generic kind, in the slot it had before the place took the lot (world/buildingUse.ts), so the
+   *  interiors after it keep their indexes in old saves. */
+  plainInside?: 'home' | 'flats' | 'office' | 'workshop';
+  shelves?: ShelfGoods;        // what its shelves hold (default: the layout's)
   robbery?: RobberySpec;        // the counter can be held up
   /** Fills a run of whole blocks (the streets between them closed): `blocks` in a row, or one
    *  fewer where that many don't fit (world/campus.ts). `fleet`: a van lot this wide (m) beside
@@ -926,6 +951,8 @@ export interface ServiceSpec {
    *  seconds at each while the first of the crew walks to the door. `parked`: more of them
    *  standing in its yard, nose-in to the wall either side of the door (server systems/depotYard.ts). */
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
+  /** Its road crew (a public works yard; server systems/roadCrew.ts). */
+  roadCrew?: RoadCrewSpec;
   /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
    *  about `near` of them out on the sidewalks round each player, rolling door to door and waiting
    *  `dwell` seconds at each. `from`: the places one picks an order up at, as tags
@@ -945,7 +972,44 @@ export interface ServiceSpec {
   zoo?: import('./zooTypes').ZooSpec;
   /** It keeps prisoners: Jail Time sentences are served in its interior's `cells` (shared/hardcore.ts),
    *  in this uniform (look parts by name, colors as hex: the nearest of the palette's is worn). */
-  jail?: { uniform: Partial<Record<import('./characters').LookKey, string>> };
+  jail?: { uniform: Partial<Record<import('./characters').LookKey, string>>;
+    /** Only sentences this many days or longer are served here (a state prison); a shorter one
+     *  goes to the nearest place that keeps prisoners without it (server/fate.ts). */
+    minDays?: number };
+  /** It takes a plot kept for it (a RESERVES id) and fences it in (world/walledSite.ts). */
+  walled?: WalledSpec;
+}
+
+/** A fenced-in site on a reserved plot (world/walledSite.ts), laid out from the side nearest the
+ *  middle of the map (its front). Its building stands back from the front with the service's door;
+ *  a parking lot beside it. A double fence closes off the rest, meeting the building's sides, with a
+ *  vehicle gate in it and towers at the corners; out back, a yard and closed buildings. Models are
+ *  the universe's (client: render/walledView.ts), each with its +X toward the front (or out of
+ *  the fence). Sizes in meters. */
+export interface WalledSpec {
+  reserve: string;
+  /** The service's building: width along the front, depth, height; how far back from the plot's
+   *  front, and the walls' and roof's colors. */
+  building: { id: string; size: [number, number, number]; setback: number; wall: string; roof: string };
+  /** The parking lot beside the building, this wide, on the side away from the gate. */
+  parking: number;
+  /** The fences: their panel and end post models (a panel `panel` long), how high (they collide as
+   *  walls), the outer one in this far from the plot's edge, the inner this far inside it, and how
+   *  far behind the building's front they meet its sides. `span`: the outer fence's width and how
+   *  far it runs back past the building (the rest of the plot left open); without it the fences go
+   *  around the whole plot. */
+  fence: { panel: string; post: string; length: number; h: number; inset: number; gap: number; meet: number; span?: [number, number] };
+  /** The vehicle gate in both fences, halfway between the building and the side: a leaf model
+   *  `width` wide closing each, and a booth outside the outer one beside the drive. */
+  gate: { leaf: string; width: number; booth: string; boothSize: [number, number, number] };
+  /** A tower inside each corner of the inner fence. */
+  tower: { model: string; size: number; h: number };
+  /** Out back: models stood in the yard (`at`: across from the middle, left to right seen from the
+   *  front, and back from the building's back; `face`: quarter turns clockwise on the map from
+   *  facing the front, so 1 faces left and 3 right), and closed buildings (plain boxes until
+   *  they have models). */
+  yard: { model: string; size: [number, number]; h: number; at: [number, number]; face?: 0 | 1 | 2 | 3 }[];
+  blocks: { id: string; size: [number, number]; h: number; at: [number, number]; color: string }[];
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the
@@ -1384,6 +1448,10 @@ export interface Universe {
   rules: Partial<import('./defaults').Rules>;
   respect: Partial<import('./defaults').Respect>;
   radio: RadioStation[];
+  /** Songs kept for some months (shared/radioSeason.ts): a song folder one down in a station's
+   *  folder (holliday/Christmas/) → the months (1-12) its songs play in. A station left with
+   *  nothing to play that month is off the dial. Folders not named play all year. */
+  radioMonths?: Record<string, number[]>;
   /** Background sound that follows what's round you (zones carry their own: ZoneSpec.ambience). */
   ambience?: AmbienceSpec;
   /** Its night sky (default 40 degrees north, stars to magnitude 4.5). */

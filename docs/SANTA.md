@@ -1,6 +1,9 @@
 # Nicky Claus (lore, second pass)
 
 Status (2026-12-05): a draft for the user's review, written for queue item 20 (feature/santa).
+Updated 2026-12-06: the kids and the Children's Home are built (queue 24, in the integrator's
+batch), and the Home's choir is on the radio and queued to go caroling (queue 49, below). Nicky
+Claus (20) and the El Gordo mission (25) come later, by the user's word.
 
 **The user's canon:**
 - He flies over the city in December dropping gifts.
@@ -90,7 +93,8 @@ The rest is design:
   Swiftbox Futures banner over the door ("Tomorrow's valued family, today!") and a Christmas tree
   made of shipping boxes. These kids are the only ones in the city who still write Nicky letters.
   They call him El Gordo, the Fat Man.
-- **The ask**: on a December day, a few of the kids come up to the player in the street. They've
+- **The ask**: on a December day, the Home's choir is out caroling (below) and comes to the player
+  in the street. They've
   heard the police are going to shoot Nicky down this year, and they want him to make it to the
   Home. They don't have any money. They offer a drawing.
 - **The flight**: accept, and the player (each player in a party) is in a festive attack
@@ -114,6 +118,33 @@ The rest is design:
 - **Kids can't be hurt, ever.** Nothing harms them: no shots, cars, explosions, melee or falls. You
   can't aim at them, and vehicles brush past them. When violence starts nearby, they run inside.
   This rule is fixed (see the queue item).
+
+## The Bayhaven Children's Home Choir (the user's canon, 2026-12-06)
+The kids of the Children's Home sing as the **Bayhaven Children's Home Choir**, with their own songs
+on the radio:
+- **"We're Not Leaving"** (#455), on 89.3 Holiday FM, Snotify and jukeboxes.
+- **"El Gordo"** (#459), the same. It's their song about Nicky, the Fat Man.
+- **"Merry Christmas, Mister Devil"**, in the integrator's batch, not on staging yet.
+
+The files are in content/radio/holliday/Christmas/, listed with the choir as artist in
+holliday/tracks.json. The choir's songs are whatever that list credits to it, so a new choir song
+joins by itself.
+
+**Caroling (queue 49, Worker A, after the batch):**
+- In the game's December only, now and then, the choir goes out in a residential neighborhood: kids
+  who live at the Home, with a grown-up from the Home's staff. They walk the sidewalks from house to
+  house, stop at doors and sing, move on, and go home to the Home at the end.
+- They sing only their own songs, live from the group, so everyone nearby hears the same thing.
+- **Candles:** every choir kid out caroling holds a lit candle, a small warm flickering light. Only
+  the caroling choir carries candles; other kids never do.
+- The kids-can't-be-hurt rule holds the whole time.
+
+**El Gordo is their cue (the hook for the mission, which comes later).** When a player comes near
+on foot and the choir isn't already singing it, El Gordo is their next song. After it, the kids ask
+the player in speech bubbles to help Nicky Claus, and the player can say yes or no. Yes starts El
+Gordo de Navidad (queue 25) for the player or their party. Until Nicky (20) and the mission (25)
+exist, the choir still sings El Gordo for a player nearby, and the ask is skipped. This is "the ask"
+in the mission above: the choir is how the kids come to the player.
 
 ## His gifts
 - **They're stolen goods.** Nicky can't afford toys anymore. The gifts he drops are Swiftbox

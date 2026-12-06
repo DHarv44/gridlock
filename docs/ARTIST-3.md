@@ -13,7 +13,121 @@ brief. Written by the coordinator on 2026-12-06. The user, the product owner, ch
    If the user has set up the workbench MCP on your computer, `blender_run` does the same live.
 4. Run the game with `npm run dev` and look at your models in it, muted.
 
-## NEW, do this next: generate the buildings, like the city's (the user, 2026-12-06 late)
+## NEW, FIRST: overhaul the vehicle interiors (the user, 2026-12-06 late)
+
+The user: "have the artist on the other machine do the interior work", and then, on seeing a
+plain restore: "It needs to be more than this. it needs to overhaul the vehicles interiors".
+The vehicle interiors are yours, ahead of the building conversion below. Restoring what #406 lost
+is only the floor. The goal is interiors that hold up in first person, where the player spends
+whole drives looking at them.
+
+**Read first: docs/CAR-INTERIORS-PLAN.md.** It's an existing 222-line plan from 2026-12-04, based on a
+first-person drive-round. It covers the eye position, art/car.py, the parts and dash kinds, and how
+to give every vehicle a real cabin and a working dash. Build on it rather than starting over; where
+it and this brief differ, this brief wins.
+
+**What's there today.** Worker C checked staging in the browser on 2026-12-06:
+- **First person, from the driver's seat:**
+  - The sedan and pickup show a dash pod with live gauges, the wheel, A-pillars and mirrors.
+  - The streetbike shows bars, gauges and the tank.
+  - The box truck shows only a dash pod and one pillar: no wheel, hood or windshield frame.
+  - The bus shows nothing of its cabin.
+  - Boats and helicopters weren't checked.
+- **From outside, no cabin ever shows, in any view.** render/cabinView.ts `showCabin` (about line
+  59) shows the parts only when `inside` (you in it, first person). They're hidden at creation
+  (`addCabinPart`, line 34 on). The parts come from art/cabin.py, tagged interior, steer, dash
+  and mirror.
+- **What #406 changed (merge 74cbd810):**
+  - cabinGlass.ts streetGlass went from opacity 0.8 to 0.55. Cars with people in them now have
+    see-through tinted glass, where they used to have a dark mirror. You see the people (seated.ts)
+    but nothing behind them, so the cabin reads as empty.
+  - It deleted render/occupant.ts, the old driver bust.
+  - No interior geometry was removed. The near-opaque glass had been hiding the fact that cabins
+    were never drawn from outside.
+- **A starting hook from C:**
+  - Show the 'interior' and 'steer' parts when the car has people drawn in it near you, and keep
+    them hidden in empty cars.
+  - Keep 'dash' (the local player's live gauge texture) and 'mirror' (render targets) first
+    person only.
+  - It's about 15 lines in cabinView.ts, plus a `seen` flag from worldView.ts.
+
+**The overhaul covers every Bayhaven vehicle class:** cars, pickups and the dually, SUVs, vans,
+the bus, trucks and the semi cab, police and service vehicles, bikes, boats with cabins and
+helicopters. Start by diffing render/ before and after #406, to see what dropped out.
+
+1. **A real cabin per class, built from parts, not one generic box:**
+   - Seats for every seat position, shaped for the class: bucket seats, a bench in pickups,
+     headrests, belts, and rear rows.
+   - Door cards with handles and armrests, pillars, a headliner, the floor and pedals.
+   - A center console with a shifter. The handbrake lever pulls up when the handbrake is on.
+   - A rear-view mirror, sun visors, and the glass seen from inside.
+   - The cargo area where there is one: a van's load bay, a pickup's bed seen through the back
+     window, the bus aisle and poles.
+2. **A dash per dash kind** (VehicleSpec.dash in universes/bayhaven/dashes.ts: economy, standard,
+   sport, hyper, luxury, classic, utility and the working kinds). Each one looks different: gauge
+   clusters, vents, a head unit, a glovebox. Your phone rides on it (hud/phone.ts).
+3. **Live parts that follow the game** (the code in render/, by PR):
+   - The steering wheel turns with the steering. On bikes, the handlebars do.
+   - The speedometer and tach needles move.
+   - The turn signals and high-beam lights show.
+   - The radio display shows the station that's playing, and is dark when the radio is off.
+   - The dash and gauges glow at night.
+   - The wipers run in rain and snow.
+4. **Signature interiors** for the vehicles players notice:
+   - police: the cage partition, a laptop and the radio
+   - cab: a meter and partition
+   - ambulance: a stretcher and cabinets
+   - limo: facing seats and a bar
+   - ice cream truck: freezers and a serving window
+   - Swiftbox van: package shelves
+   - semi: a sleeper cab
+   - bus: rows and the driver's area
+   - garbage truck and plow: work controls
+   - boats: a helm
+   - helicopters: a cockpit panel and a collective
+5. **Realistic window tint on every vehicle, by pane.** The user: "windshields cannot be
+   completely tinted", then: "vehicles with drivers in them don't have their glass tinted, but
+   without have fully tented. We should have realistic window tinting on all vehicles".
+   - Today the glass depends on whether anyone is inside. Empty vehicles get the dark,
+     fully-tinted mirror glass. Occupied ones get see-through glass (#406, cabinGlass.ts
+     streetGlass).
+   - Tint must never depend on occupancy. A parked car and the same car with a driver have the
+     same glass. The only difference is the people you see through it.
+   - Each vehicle model has its own fixed glass, pane by pane:
+   - **Windshield:** clear, with at most a light factory tint and a darker sun strip across the top.
+     From outside you clearly see the driver, the wheel and the dash. In first person the road
+     ahead is untinted.
+   - **Front side windows:** light tint.
+   - **Rear side and back windows:** may be darker privacy glass on SUVs, vans, limos and the
+     like, and light on everyday cars.
+   - Police, cabs, the bus and service vehicles follow the same rules.
+6. **It reads in every view.** It holds up in first person, through the windows in the chase view,
+   and as a hint from above.
+7. **It stays cheap.**
+   - Full detail only in the vehicle you're in and the ones near you. Everything else gets a cheap
+     cabin (LOD).
+   - Instanced, with three or fewer materials per instanced part.
+   - The perf guard and the draw-call budget pass.
+   - Follow docs/ART.md: built by script, no textures, flat colors and geometry, and lettering in
+     American English with no real brands.
+
+**Not yours:** the first-person vehicle camera. Worker C fixed it on `fixes/fp-driver-camera`,
+now on staging and main (#454): it matches first person on foot, shows passengers fully and hides
+only your own head and body, for you. You own the interior geometry. Build on top of #454 in
+seated.ts and the camera code rather than changing them.
+
+**Handing over.** It's code, so open pull requests into staging, one per slice:
+1. The cabin parts and dashes for everyday cars.
+2. The live parts.
+3. Trucks, vans and the bus.
+4. The signature vehicles.
+5. Bikes, boats and helicopters.
+
+Check out `feature/vehicle-interiors` with the create-only push. Each PR needs before and after
+shots in first person and from outside, with passengers aboard, by day and by night. Bayhaven only.
+Push WIP often with a docs/wip handoff. When it's all in, go on to the building conversion below.
+
+## NEW, next: generate the buildings, like the city's (the user, 2026-12-06 late)
 
 The user decided that buildings should be made the way the city's buildings are, not as models.
 You're the one doing the conversion. Their words: "have that same artist make that conversion.
@@ -70,7 +184,8 @@ Add new layouts to that system where the city has none:
 - the prison's cellblock (cells, the day-room aisle, the upper tier), admin (intake desk, visiting
   room, guard post) and mess hall (serving counter and kitchen), using the sizes in item 7 below
 
-New prop kinds go in the same lists the city uses, added at the END.
+New prop kinds go in the same lists the city uses, added at the END where that's natural (see the
+save rule under "Rules that aren't optional").
 
 **What stays a model:** props and small unique pieces. That's fences and gates (including the
 sliding prison gate leaf), corn, the scarecrow, junk piles and crushed cars, trailer homes, pens and
@@ -83,8 +198,31 @@ back on (a dev URL flag such as `?ruralModels` is fine). Generated is the defaul
 **Order:**
 1. The builder's new shapes plus the farms, since those are on staging now.
 2. The livestock auction and the packing plant.
-3. The prison, after Worker D's `feature/prison` reaches staging. D is finishing it with your models
-   now, so don't touch that branch.
+3. The prison. Worker D's `feature/prison` is on staging and main (#458), with your fence, gate,
+   booth, towers and yard props; the cell blocks and the mess still draw as boxes.
+4. **The Bayhaven Children's Home** (the user, 2026-12-06: "have the other machines worker add that to
+   it's list of things to build"). This is the city's orphanage, from docs/SANTA.md. Worker A on this
+   computer chose its lot and footprint as part of kids (queue 24), built and READY on
+   feature/kids-in-city. It draws as a plain generic building until yours lands.
+   - **Where it is (confirmed, on staging fb3fdeb2, #460):** lot 590, block 83, Brickfield,
+     "Bayhaven Children's Home". The door pad is at (488.7, 403.1), angle 1.6. (It was lot 2044 in
+     Riverside and lot 3118 in Delancey on the branch, before snow plows merged.)
+   - **Sizes:** a 26.4 x 19.9 m lot (x 475.4-501.9, y 408.7-428.6), a 22 x 15.6 m building about
+     10 m tall.
+   - **The hook:** it's a service with verb `childrens_home`. It's on staging now; build on it.
+   - **The choir** (queue 49): the Home's kids go caroling in December with candles, and lead the
+     player to the El Gordo mission later (docs/SANTA.md). Nothing for you to model yet beyond the
+     Home itself.
+   Build it with the city builder like every other building:
+   - **Outside:** a tired old brick building, two or three floors. The roof leaks: a tarp and buckets
+     show from above. A "Swiftbox Futures" banner hangs over the door ("Tomorrow's valued family,
+     today!"). A small fenced yard has an old swing set.
+   - **In December:** a Christmas tree made of stacked shipping boxes, in the yard or the window.
+   - **Inside:** use the interior system like the rest of the map. That means a front hall and
+     office, a dining room with long tables, a common room with a TV and worn couches, and bunk
+     dormitories. The kids live, eat and play there.
+   - **Later:** it's the drop target for Nicky Claus's last gift drop in El Gordo de Navidad, so the
+     roof and yard must be clear and visible from the air.
 
 **Handing over.** This is code outside `art/`, so each step goes by pull request into `staging`,
 titled `READY TO MERGE: <branch> <sha>`. Check out the branch first with the create-only push, e.g.
@@ -134,6 +272,15 @@ speedway buildings that follow. **Other artists own other lanes: don't touch veh
    7. Yard: bleachers (6 x 2 m), a basketball hoop, a weight bench.
    Reuse, don't remake: the parking lot, the glue works chain fence, park benches and tables, the
    county jail bars, bunks, counters.
+   Placed so far (Worker D, feature/prison): items 1-3 and 7 are in. The cellhouse by the road is
+   a plain 44 x 34 x 9 m building with its inside drawn by the game (intake and 27 cells), like the
+   county jail, so it doesn't need a model. Out back, two 16 x 40 x 8 m boxes (40 m running away
+   from the road) wait for prison_cellblock, and a 20 x 14 x 6 m box (20 m along the road) for
+   prison_mess. prison_admin isn't placed: intake is in the cellhouse. Every prison building's
+   footprint, height and angle is in `city.walled[].buildings` (world/walledSite.ts, like
+   `farms[].buildings`): the cellhouse, the gatehouse booth, the four towers, the cell blocks and
+   the mess. Today the booth and towers are drawn from the models (render/walledView.ts) and the
+   blocks as boxes; the city builder can draw them all from that list.
 8. **Livestock auction** (lot about 160 x 120 m: a sale barn with a ring and stands, pens, loading
    chutes) and **packing plant** (about 220 x 150 m: an industrial plant with pens, loading docks).
    These are for Worker B's ranching. Keep the packing plant matter-of-fact: nothing graphic.
@@ -159,7 +306,10 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
 - **Your own glb set**: add a `rural` set to art/build.py (written to src/client/models/rural.glb,
   loaded in render/models.ts) so you don't conflict with the other artists' glbs. Touch shared
   files (build.py, models.ts, materials.py) as little as possible, and add new list entries at the
-  END of any list (inserting mid-list breaks saved games).
+  END of a list where you can.
+- **Saves (the user, 2026-12-06: early access):** don't bend a change to keep old saved worlds
+  working. If it breaks them, say so in your pull request; the integrator bumps SAVE_VERSION and the
+  worlds are wiped. Characters and bought gear always carry over.
 - Files stay under about 300 lines: split builders by kind.
 - Test muted: the game plays on the user's speakers.
 
@@ -246,11 +396,18 @@ Bounds are curb to curb, in the current build:
 ## Requests and answers
 (Newest first. Change requests on your pull requests and answers to your issues go here.)
 
+- **2026-12-06, late, status:** you're working again: the vehicle interiors overhaul first
+  (feature/vehicle-interiors), then the building conversion (feature/rural-buildings), then the
+  Children's Home, on lot 590 in Brickfield (confirmed once kids and snow plows merged, #460/#461). Received on staging and main: your prison buildings (art/prison-buildings) and the
+  livestock auction (art/livestock-auction). The prison landed as #458 and your trailer homes are
+  hooked into the trailer parks (#453): nothing more to do on either. Main and staging are at
+  534c61a7 (#459).
+
 - **2026-12-06, received:** your farm fences, corn and scarecrow (rural.glb, art/corn.py,
   art/farm_fence.py) landed on staging by direct push (cdf07a89) and are on main. The integrator
   reviewed the push: all fine. Your trailer homes still draw as boxes in the trailer parks: they need
-  a hook in the house renderer (render/cityMeshes.ts). That's a backlog item for a builder (PLAN.md
-  O quick wins), not yours: nothing to do on your side.
+  a hook in the house renderer (render/cityMeshes.ts). That's a backlog item for a builder, not
+  yours: nothing to do on your side. (Done since: #453.)
 
 - **2026-12-06, FREEZE (the user):** "no more tasking should go out to any agents. They should wrap
   up their features and then wait for further notice." Finish the item you're on, push it, then stop

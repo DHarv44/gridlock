@@ -328,16 +328,19 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
 export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Building[]; services: Place[]; properties: Place[]; grounds?: Grounds[] }): Interior[] {
   const out: Interior[] = [];
   const bIndex = new Map(city.buildings.map((b, i) => [b.lot, i]));
-  const add = (place: Place, property: boolean, layout: InteriorLayout | undefined) => {
+  const add = (place: Place, property: boolean, layout: InteriorLayout | undefined, to = out) => {
     const lot = city.lots[place.lot];
     if (!layout || !lot?.building || lot.front < 0) return;
     const i = build(place, property, bIndex.get(lot.id) ?? -1, lot, layout, city.seed);
-    if (i && i.building >= 0) out.push(i);
+    if (i && i.building >= 0) to.push(i);
   };
-  for (const s of city.services) add(s, false, SERVICES[s.spec].interior);
+  // A walled site's (a state prison: world/walledSite.ts) goes last, so adding one moved no other's
+  // index (saves and sentences keep them).
+  const late: Interior[] = [];
+  for (const s of city.services) add(s, false, SERVICES[s.spec].interior, SERVICES[s.spec].walled ? late : out);
   for (const p of city.properties) add(p, true, PROPERTIES[p.spec].interior);
   for (const g of city.grounds ?? []) for (const r of g.rooms ?? []) if (r.layout === 'barn') out.push(barnRoom(city.services[g.place], r));
-  const taken = new Set(out.map((i) => i.building));
+  const taken = new Set([...out, ...late].map((i) => i.building));
   city.buildings.forEach((b, bi) => {
     const own = city.lots[b.lot];
     // A building with its own front (a farm's: several to a lot) is framed as if it were its lot's.
@@ -351,5 +354,6 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
     const i = build(door, false, bi, lot, layout, city.seed);
     if (i) out.push(i);
   });
+  out.push(...late);
   return out;
 }
