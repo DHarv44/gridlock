@@ -12,7 +12,6 @@ export const ROADMAP: RoadmapGroup[] = [
     { title: 'Snow plows', line: 'A city utilities depot whose plows go out to clear the streets after a snowfall.' },
     { title: 'A tuning garage', line: 'Fit your car out: tires (chains and studs too), engine, suspension, lift kits, nitrous, decals, armor, and metallic or matte paint.' },
     { title: 'Snowmobiles', line: 'Snowmobiles to ride across the snow.' },
-    { title: 'Hedges', line: 'Hedges you can push through on foot, and crash through in a car.' },
     { title: 'A bigger Bayhaven', line: 'Countryside to the east, with farms, trailer parks and a junkyard.' },
     { title: 'A state prison', line: 'A state prison, with bail and breakouts.' },
     { title: 'Ranching', line: 'Ranching, a livestock auction and a meat-packing plant.' },

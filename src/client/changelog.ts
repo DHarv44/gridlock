@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 406, date: '2026-12-05', title: 'Hedges', items: [
+    'The hedges around suburban yards are thick now. You can push through one on foot, but only at a crawl, with the leaves shaking and falling as you go. Walkers go around a hedge when there\'s a way.',
+    'Drive into a hedge slowly and it holds the car back hard, the more so the faster you go, so you squeeze through or wear a gap. Hit one fast and you break straight through, flattening that stretch in a burst of leaves and twigs, and lose most of your speed.',
+    'A hedge won\'t wreck your car, just scratch it. Bikes and motorbikes get slowed much more than cars, and heavy trucks hardly at all.',
+    'Everyone sees the gaps you leave, and the hedges grow back over a few days.',
+  ] },
   { id: 405, date: '2026-12-05', title: 'Controls lists that match the game', items: [
     'The controls lists now say what the mouse does in each view: from above it points and inspects what you click, firing only while you aim; in first person and the chase view it looks around and fires.',
     'The action button\'s line now says it also talks to people, and that holding it on foot brings up the info card. The map zooms with the mouse wheel, and the list says so too.',

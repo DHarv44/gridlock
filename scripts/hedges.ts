@@ -138,7 +138,7 @@ check(!!side, 'a yard whose side hedge runs to its open front, with room either 
 if (side) {
   const p = spawnPed(w, pedIndex('civilian'), side.from.x, side.from.y);
   me.body.x = side.from.x + 20; me.body.y = side.from.y + 20;
-  p.ai!.task = 'goto';
+  p.ai!.task = 'return';
   let t = 0, inHedge = 0;
   for (; t < 30 && Math.hypot(p.body.x - side.to.x, p.body.y - side.to.y) > 0.4; t += DT) {
     w.time += DT;

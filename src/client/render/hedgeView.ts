@@ -20,7 +20,7 @@ const STUBBLE = 0.22;
 /** A shaken length rocks this far (rad) at most, this many times a second, settling in SETTLE s. */
 const ROCK = 0.1, ROCK_HZ = 2.6, SETTLE = 0.9;
 /** Leaves a second knocked off by someone pushing through, and in a break. */
-const LEAF_RATE = 6, BURST = 22;
+const LEAF_RATE = 6, BURST = 34;
 /** How long your own car's break holds before the server has said so (ms). */
 const MINE_MS = 1500;
 /** Shaking is looked for this far outside the view (m). */
@@ -142,16 +142,16 @@ export class HedgeView {
   private leaf(x: number, y: number, top: number, vx: number, vy: number): void {
     const g = groundAt(x, y);
     this.leaves?.spawn({ x: x + rnd(-0.4, 0.4), y: y + rnd(-0.4, 0.4), z: g + rnd(0.5, top), vx: vx * 0.3 + rnd(-1.2, 1.2), vy: vy * 0.3 + rnd(-1.2, 1.2), vz: rnd(0.5, 1.8),
-      size: rnd(0.09, 0.15), max: rnd(2.5, 4), r: 0.3 * rnd(0.8, 1.15), g: 0.48 * rnd(0.85, 1.1), b: 0.2, a: 0.95, drag: 2.2, fall: 3, spin: rnd(-6, 6), land: g + 0.03, keep: true });
+      size: rnd(0.14, 0.22), max: rnd(2.5, 4), r: 0.2 * rnd(0.8, 1.15), g: 0.34 * rnd(0.85, 1.1), b: 0.12, a: 1, drag: 2.2, fall: 3, spin: rnd(-6, 6), land: g + 0.03, keep: true });
   }
 
   /** A length broken through: a burst of leaves and twigs out over where it stood. */
   private burst(i: number): void {
     const h = this.hedges.list[i];
     for (let k = 0; k < BURST; k++) {
-      const x = rnd(h.x0, h.x1), y = rnd(h.y0, h.y1), g = groundAt(x, y), a = rnd(0, Math.PI * 2), s = rnd(1, 4.5), twig = k % 4 === 0;
-      this.leaves?.spawn({ x, y, z: g + rnd(0.3, h.h), vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnd(1.5, 4), size: twig ? rnd(0.14, 0.22) : rnd(0.1, 0.17), stretch: twig ? 3 : 1,
-        rot: a, max: rnd(4, 7), r: twig ? 0.4 : 0.3, g: twig ? 0.32 : 0.5 * rnd(0.85, 1.1), b: twig ? 0.18 : 0.2, a: 0.95, drag: 1.6, fall: 5, spin: rnd(-8, 8), land: g + 0.03, keep: true });
+      const x = rnd(h.x0, h.x1), y = rnd(h.y0, h.y1), g = groundAt(x, y), a = rnd(0, Math.PI * 2), s = rnd(2, 7), twig = k % 4 === 0;
+      this.leaves?.spawn({ x, y, z: g + rnd(0.3, h.h), vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnd(1.5, 4), size: twig ? rnd(0.25, 0.4) : rnd(0.22, 0.34), stretch: twig ? 3 : 1,
+        rot: a, max: rnd(5, 8), r: twig ? 0.36 : 0.2 * rnd(0.8, 1.2), g: twig ? 0.27 : 0.34 * rnd(0.85, 1.1), b: twig ? 0.15 : 0.12, a: 1, drag: 1.6, fall: 5, spin: rnd(-8, 8), land: g + 0.03, keep: true });
     }
   }
 }
