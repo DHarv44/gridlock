@@ -14,7 +14,7 @@ import { setTask } from '../ai/tasks';
 import type { Census } from '../census';
 import { seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { ResidentPool } from '../residentPool';
-import { newVin, type Registration } from '../vehicleRegistry';
+import type { Registration } from '../vehicleRegistry';
 import type { World } from '../world';
 
 /** Snow off the road (half inches) before they come out: 3 inches... */
@@ -59,7 +59,7 @@ function seed(w: World, census: Census, out: boolean): void {
     const at = spots.find((p) => parkingFits(w, spec, p));
     if (!at) return;
     const rng = new Rng(w.seed ^ Math.imul(owner.length + at.x * 7 + at.y * 13, 0x27d4eb2d));
-    const r: Registration = { vin: newVin(), model, owner, color: rng.pick(paletteFor(spec.colors)), hp: spec.hp, angle: at.angle,
+    const r: Registration = { vin: yardVin(owner), model, owner, color: rng.pick(paletteFor(spec.colors)), hp: spec.hp, angle: at.angle,
       at: { x: at.x, y: at.y }, parked: { x: at.x, y: at.y }, taken: false, reported: false, disguised: false, yard: 'yard' };
     if (!out) r.stored = true;
     w.registry.keep(r);
@@ -77,6 +77,15 @@ function seed(w: World, census: Census, out: boolean): void {
     const spec = VEHICLES[vehicleIndex(sleds.model)];
     keep('farm:' + farm.lot, sleds.model, farm.buildings.slice(1).flatMap((b) => beside(b.rect, farm.yard!, spec)));
   }
+}
+
+/** A yard's sled's VIN, from the yard: the same every time, and it draws none from the VIN
+ *  sequence (determinism.ts uuid), so every other vehicle's VIN is as it was. */
+function yardVin(owner: string): string {
+  let h = 0x811c9dc5;
+  for (const ch of owner) h = Math.imul(h ^ ch.charCodeAt(0), 0x1000193);
+  const x = (h >>> 0).toString(16).padStart(8, '0');
+  return `${x}-5eed-4000-8000-${x}0000`;
 }
 
 type Pose = { x: number; y: number; angle: number };
