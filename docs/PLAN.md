@@ -535,6 +535,13 @@ item reports before-and-after numbers measured the same way. The tester checks n
     compression (meshopt/Draco, KTX2), and splitting rarely used assets out of the first load.
   - Not Postgres: the user decided against a database for now (2026-12-06). Worlds stay as files on
     the Railway volume. A database comes back only with player accounts.
+- **Better bus routes and better train routes** (the user, 2026-12-06: "add to backlog better bus
+  routes and better train routes"). Open for the user to say what "better" means before anyone
+  starts; play the current routes and bring them a short list first. Likely questions: do routes
+  reach the east country (suburbs, trailer parks, farmland, the prison, the speedway)? Are stops
+  where people need them? How long are the waits? Does the L (or a new line) serve the new land? Do
+  the transit map and timetables read well? Code: server/game/systems/buses.ts and trains.ts,
+  server/game/transit.ts, client render/railway.ts and hud/transitMap.ts.
 - **Volumetric clouds** (the user, 2026-12-06: "add to roadmap. volumetric clouds"). Real 3D clouds
   with depth, lit by the sun and moon, instead of flat sky layers: they drift with the wind, thicken
   and lower with the weather (overcast, rain, snow, storms), cast moving shadows on the city, and
