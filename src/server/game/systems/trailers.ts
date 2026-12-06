@@ -7,6 +7,7 @@ import { obbVsCircle } from '../../../shared/world/collision';
 import { damagePed, wallCrash } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
+import { untouchable } from '../../../shared/kids';
 
 export function updateTrailers(w: World, dt: number): void {
   for (const v of w.vehicles.values()) {
@@ -64,7 +65,7 @@ function shove(w: World, v: Vehicle, x: number, y: number, c: number, s: number,
     const h = obbVsCircle(x, y, c, s, hl, hw, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
     if (!h) return;
     p.body.x -= h.nx * h.depth; p.body.y -= h.ny * h.depth;
-    if (speed > (p.player ? 7 : 5)) {
+    if (speed > (p.player ? 7 : 5) && !untouchable(p.spec)) {
       p.down = Math.max(p.down, 1.2);
       damagePed(w, p, speed * speed * 0.3, v.seats[0], { vehicle: true });
     }

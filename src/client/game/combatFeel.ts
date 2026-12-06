@@ -4,7 +4,8 @@
 // render/eyeKick.ts; a thump), the crosshair's arms opening with sustained fire and moving (the
 // server's own cone, from your gun's recoil: shared/sim/recoil.ts, game/ownRecoil.ts) and its reload
 // ring. Fed by game/fxRouter.ts with the server's effects, and by the game each frame.
-import { UNARMED } from '../../shared/packs';
+import { PEDS, UNARMED } from '../../shared/packs';
+import { untouchable } from '../../shared/kids';
 import { EK, HIT, Mode, PF, type YouState } from '../../shared/protocol';
 import { pelletSpread } from '../../shared/sim/recoil';
 import { gunStats } from '../../shared/weaponParts';
@@ -114,7 +115,7 @@ export class CombatFeel {
   private pedAt(x: number, y: number): number {
     let best = 0, bd = ON_THEM;
     for (const e of this.store.all.values()) {
-      if (e.kind !== EK.Ped || e.data[6] & PF.dead) continue;
+      if (e.kind !== EK.Ped || e.data[6] & PF.dead || untouchable(PEDS[e.data[2]])) continue;
       const d = Math.hypot(e.x - x, e.y - y);
       if (d < bd) { bd = d; best = e.id; }
     }

@@ -5,7 +5,8 @@
 // sees over, say), by the same tests as the server's hit check (shared/sim/aimRay.ts).
 import * as THREE from 'three';
 import { angleDiff } from '../../shared/math';
-import { VEHICLES, WEAPONS } from '../../shared/packs';
+import { PEDS, VEHICLES, WEAPONS } from '../../shared/packs';
+import { untouchable } from '../../shared/kids';
 import { EK, PF } from '../../shared/protocol';
 import { AIM_PITCH, EYE, hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../shared/sim/aimRay';
 import { coverLean, NO_LEAN } from '../../shared/sim/coverLean';
@@ -75,7 +76,7 @@ export class FreeAim {
     if (!f || !this.aim) return null;
     let best: { x: number; y: number; z: number } | null = null, bd = Infinity;
     for (const e of this.store.all.values()) {
-      if (e.kind !== EK.Ped || e.id === f.pid || (e.data[6] & PF.dead)) continue;
+      if (e.kind !== EK.Ped || e.id === f.pid || (e.data[6] & PF.dead) || untouchable(PEDS[e.data[2]])) continue;
       const d = Math.hypot(e.x - f.x, e.y - f.y);
       if (d >= bd || Math.abs(angleDiff(yaw, Math.atan2(e.y - f.y, e.x - f.x))) > HELPED) continue;
       bd = d;
@@ -131,7 +132,7 @@ export class FreeAim {
       let h: number | null = null;
       if (e.kind === EK.Ped) {
         const flags = e.data[6];
-        if (e.id === me || flags & PF.dead) continue;
+        if (e.id === me || flags & PF.dead || untouchable(PEDS[e.data[2]])) continue;
         const down = !!(flags & PF.down), foot = this.foot(e.x, e.y, flags);
         h = hitCylinder(x0, y0, z0, dx, dy, dz, e.x, e.y, down ? 0.3 : 0.45, foot, foot + pedTop(down));
       } else if (e.kind === EK.Veh) {
