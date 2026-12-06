@@ -67,6 +67,11 @@ anyway. Each sound's full source details are in ASSETS.md.
 | `door_open` | [400329](https://freesound.org/s/400329/) | N-RAZM |
 | `door_shut` | [266682](https://freesound.org/s/266682/) | wjtaylor |
 | `door_rattle` | [321087](https://freesound.org/s/321087/) | BenjaminNelan |
+| `kid_cry_a` | [457611](https://freesound.org/s/457611/) | 20011884 |
+| `kid_cry_b` | [504681](https://freesound.org/s/504681/) | Lendewell |
+| `kid_cry_c` | [684941](https://freesound.org/s/684941/) | Mpuddler |
+| `kid_scream_a` | [397686](https://freesound.org/s/397686/) | piermic |
+| `kid_scream_b` | [428508](https://freesound.org/s/428508/) | Santiaro99 |
 
 ## Fonts
 

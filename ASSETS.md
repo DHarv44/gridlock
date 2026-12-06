@@ -79,6 +79,14 @@ Test with the game muted (`?mute`); never play sounds out loud while testing.
 | `rim_grind` | [385939 "S023_Metal_Rail_Scrape_Mono.wav"](https://freesound.org/s/385939/) | Pól | CC0 | 2026-12-05 | A car on its bare rims: metal grinding on the road (a 2.4 s loop) |
 | `rustle` | [106114 "bushmovement.wav"](https://freesound.org/s/106114/) | j1987 | CC0 | 2026-12-06 | Pushing through a hedge on foot (the first 1.2 s) |
 | `hedge_break` | [106113 "bushhit.wav"](https://freesound.org/s/106113/) | j1987 | CC0 | 2026-12-06 | A car breaking through a hedge (0.96 s) |
+| `kid_cry_a` | [457611 "3-Year-Old crying.WAV"](https://freesound.org/s/457611/) | 20011884 | CC0 | 2026-12-06 | A kid crying (a 3.6 s loop) |
+| `kid_cry_b` | [504681 "pleurs_enfant.wav"](https://freesound.org/s/504681/) | Lendewell | CC0 | 2026-12-06 | A kid crying (a 4.3 s loop) |
+| `kid_cry_c` | [684941 "Female Child Crying.m4a"](https://freesound.org/s/684941/) | Mpuddler | CC0 | 2026-12-06 | A kid crying (a 3.6 s loop) |
+| `kid_scream_a` | [397686 "Little girl screaming.mp3"](https://freesound.org/s/397686/) | piermic | CC0 | 2026-12-06 | A kid screaming (1.7 s) |
+| `kid_scream_b` | [428508 "12-Grito niño.wav"](https://freesound.org/s/428508/) | Santiaro99 | CC0 | 2026-12-06 | A kid screaming (0.6 s) |
+
+The kids' five were fetched as the HQ MP3 previews and turned into Ogg with ffmpeg before
+prep_audio.py (`GL_SFX_SRC` names the folder they're in).
 
 ## Music
 
