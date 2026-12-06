@@ -122,7 +122,7 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Existing saves keep their dates.
     - Owner: whoever frees first. Small. Bayhaven only.
 42. First-person driving camera and car interiors (the user, 2026-12-06: "the camera is inside the drivers head", "it should be just like when the player is walking around. We should see passengers in the car for sure", "this issue was supposed to go with the car interiors missing"). This is the MUST-FIX from #406 that was folded into feature/lean-out on 2026-12-05 and slipped through: lean-out never touched seated.ts or cabinGlass.ts.
-    - Restore vehicle interiors: seats, dash, wheel and cabin.
+    - Restore vehicle interiors: seats, dash, wheel and cabin. Moved to Artist 3 on the other computer (the user: "have the artist on the other machine do the interior work"): fixes/car-interiors, by PR, ahead of the building conversion (docs/ARTIST-3.md).
     - Make the first-person camera in a vehicle match first person on foot.
     - Show passengers fully, hiding only your own head, for you.
     - Check every seat and vehicle class. The #446 arm must still look right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.

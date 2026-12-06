@@ -13,7 +13,39 @@ brief. Written by the coordinator on 2026-12-06. The user, the product owner, ch
    If the user has set up the workbench MCP on your computer, `blender_run` does the same live.
 4. Run the game with `npm run dev` and look at your models in it, muted.
 
-## NEW, do this next: generate the buildings, like the city's (the user, 2026-12-06 late)
+## NEW, FIRST: car interiors (the user, 2026-12-06 late)
+
+The user: "have the artist on the other machine do the interior work". The vehicle interiors are
+yours, ahead of the building conversion below, because they're a must-fix.
+
+**History.** #406 ("People in cars", 2026-12-05) put drivers and passengers in every vehicle, and
+the cabin interiors were lost along the way. In first person and through the windows you see no
+seats, dash or wheel. The fix was meant to ride with feature/lean-out, but it slipped through:
+lean-out never touched render/seated.ts or render/cabinGlass.ts.
+
+**The work, for every Bayhaven vehicle class** (cars, pickups and the dually, SUVs, vans, the bus,
+trucks and the semi cab, police and service vehicles, boats with cabins, helicopters):
+- Seats for every seat position (the vehicle spec's seats), with occupants sitting in them.
+- A dash of the vehicle's dash kind (VehicleSpec.dash, universes/bayhaven/dashes.ts). Your phone
+  rides on it (hud/phone.ts).
+- A steering wheel, or handlebars on bikes, where the driver's hands are.
+- The cabin walls, roof lining and door cards, enough to read as inside a vehicle.
+- It must read from first person and through the windows in every view.
+- It must be cheap: instanced, three or fewer materials, within the perf guard.
+
+Diff render/ before and after #406 to see what dropped out, and bring it back as it was or better.
+
+**Not yours:** Worker C on this computer is fixing the first-person vehicle camera (it will match
+first person on foot), showing passengers fully, and hiding only your own head, for you. C is on
+`fixes/fp-driver-camera`, touching the camera and the local player's hiding only. You own the
+interior geometry. Merge origin/staging often, since you share seated.ts.
+
+**Handing over.** It's code, so open a pull request into staging. Use the create-only checkout of
+`fixes/car-interiors`. Include before and after shots in first person and from outside, in a car,
+a truck, a bike and the bus, with passengers aboard. Bayhaven only. Then go on to the building
+conversion below.
+
+## NEW, next: generate the buildings, like the city's (the user, 2026-12-06 late)
 
 The user decided that buildings should be made the way the city's buildings are, not as models.
 You're the one doing the conversion. Their words: "have that same artist make that conversion.
