@@ -12,6 +12,8 @@
 // (The nightly run starts only once checks.yml is on main: GitHub runs schedules from the default branch.)
 // `skip` parks a check (named in PLAN O "Failing checks"): no run picks it until it's fixed and the
 // skip is removed. `weight` is a rough run time (1 = a typical check), used to balance CI's jobs.
+// `serial` runs a check alone, after the rest, when test-all runs several at once (`--jobs`): one that
+// listens on a port, launches a browser, busies every core or asserts on wall-clock time.
 
 /** Changes that run every check: the runner, this list, the build and CI itself. */
 export const ALWAYS = [
@@ -58,7 +60,7 @@ const LIFE = ['src/server/game/{lifeEvents,habits,outings,kinship,housing,moving
 const INDOORS = ['src/server/game/ai/doors.ts', 'src/server/game/systems/{lifts,doorways}.ts', 'src/shared/world/{interiors,genericInteriors,doors,doorState,floors,storeys,storeyRooms,stairs,frontDoor,roofDoors,roofStairs}.ts'];
 const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sightLines}.ts', 'src/server/game/ai/{reactions,dragOut}.ts', 'src/server/game/serviceRoster.ts'];
 
-/** @typedef {{ script: string, via?: string, universe?: string, engine?: boolean, covers?: string[], skip?: string, weight?: number, timeout?: number }} Check */
+/** @typedef {{ script: string, via?: string, universe?: string, engine?: boolean, covers?: string[], skip?: string, weight?: number, timeout?: number, serial?: boolean }} Check */
 
 /** @type {Check[]} */
 export const CHECKS = [
@@ -79,7 +81,8 @@ export const CHECKS = [
   { script: 'public-games', covers: [...SERVER_TOP, 'src/server/game/systems/cheats.ts', 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
   { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
   // What a character held in a game, each released its own way (server/startOver.ts clearHoldings).
-  { script: 'start-over', covers: [...SERVER_TOP, 'src/server/game/{housing,rentals,firmBook,ownedServices,sellow,sellowDeals,movingOut,vehicleRegistry}.ts',
+  // (Serial: it listens on a port.)
+  { script: 'start-over', serial: true, covers: [...SERVER_TOP, 'src/server/game/{housing,rentals,firmBook,ownedServices,sellow,sellowDeals,movingOut,vehicleRegistry}.ts',
     'src/server/game/zoo/zooBook.ts', 'src/server/game/items/{stashes,placements,inventory,trunks}.ts', 'src/server/game/systems/{crews,economy,business}.ts'] },
   { script: 'tables', covers: ['src/server/game/systems/{card,keno}*.ts', 'src/shared/games/**', 'src/shared/world/tables.ts', 'src/universes/*/tables.ts'] },
   { script: 'melee', covers: ['src/server/game/combat/**', 'src/shared/meleeSwing.ts'] },
@@ -146,6 +149,8 @@ export const CHECKS = [
   { script: 'camps', covers: [...CAMPS, 'src/shared/world/railgen.ts'] },
   { script: 'kids', covers: ['src/server/game/kids/**', 'src/shared/kids.ts', 'src/server/game/combat/**', 'src/server/game/systems/{projectiles,trailers}.ts',
     'src/server/game/{lifeEvents,housing}.ts', 'src/shared/verbs.ts', 'src/universes/bayhaven/{peds,places}.ts'] },
+  { script: 'choir', covers: ['src/server/game/kids/**', 'src/server/radio.ts', 'src/shared/radioSeason.ts', 'src/shared/calendar.ts', 'src/universes/bayhaven/{choir,radio}.ts',
+    'content/radio/holliday/**'] },
   // Parked (PLAN O "Failing checks"): out of every run until fixed.
   { script: 'service-shifts', covers: POLICE, skip: 'runs its handoff only in Bayhaven; parked' },
   { script: 'shop-staff', via: 'redrock', covers: ['src/server/game/shopStaff.ts'], skip: 'expects 394 shop staff; the western no longer matches' },
@@ -164,7 +169,8 @@ export const CHECKS = [
   { script: 'road-use', weight: 1, covers: ['src/shared/sim/snow.ts', 'src/server/game/systems/{roadSnow,roadUse}.ts'] },
   { script: 'snowmobile', weight: 2, covers: ['src/shared/sim/{sled,snow,physics,kinds}.ts', 'src/server/game/systems/{sledYards,population,snapshot}.ts', 'src/server/game/vehicleRegistry.ts', 'src/client/game/predict.ts', 'src/universes/bayhaven/{snowmobiles,country,zones,places}.ts'] },
   { script: 'snow-plows', weight: 4, covers: ['src/server/game/systems/{roadCrew,roadSnow,weather,stationFleet,depotYard}.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/weather.ts'] },
-  { script: 'determinism', weight: 2 },
+  // (Serial: it busies every core on purpose, which would starve the checks beside it.)
+  { script: 'determinism', weight: 2, serial: true },
 ];
 
 /** A check's name: its script, after the universe it runs in when that isn't the default. */

@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { BTN, type BuyKind, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { BTN, type BuyKind, type ChoirSong, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import { setSeason } from './season';
@@ -123,6 +123,8 @@ import { setOwned } from './ownedState';
 import { setTackRoom } from './tackState';
 import { worksSteam } from '../render/worksSteam';
 import { CampFires } from '../render/campView';
+import { CandleLights } from '../render/candles';
+import { ChoirSongs } from '../audio/choirSong';
 import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
 import { JailCard } from '../hud/chargeSheet';
@@ -182,6 +184,10 @@ export class Game {
   private view: WorldView;
   private fx: Effects;
   private campFires: CampFires;
+  /** The caroling kids' candles (render/candles.ts), and the song they're singing at a door (audio/choirSong.ts). */
+  private candles: CandleLights;
+  private choirSongs = new ChoirSongs(new URLSearchParams(location.search).has('mute'));
+  private choirNow: ChoirSong | null = null;
   private input: Input;
   private touch: TouchControls;
   private touchLabel: string | null = null;
@@ -324,6 +330,7 @@ export class Game {
     const meshes = cs.meshes;
     this.fx = new Effects(this.stage.scene, this.stage.flash);
     this.campFires = new CampFires(this.stage.scene, city);
+    this.candles = new CandleLights(this.stage.scene);
     this.railway = cs.railway;
     this.water = cs.water;
     this.jetBridges = cs.jetBridges;
@@ -757,6 +764,7 @@ export class Game {
         syncMarket(this.map.city, this.statics, m.gd, m.gt);
         this.weather.set(m.wx);
         if (m.sn) this.predict.snow.read(m.sn);
+        this.choirNow = m.ch ?? null;
         // In the game, or back from the hospital: the camera comes down onto you.
         if (this.you?.pid !== m.you.pid) this.cam.arrive();
         this.you = m.you;
@@ -1100,7 +1108,11 @@ export class Game {
     // Small detail past reach of the camera, now that it's placed and its eye level known (applyWeather).
     cullDetail(this.stage.camera.position);
     // Wet ground soaks in over a minute or so and dries slower.
-    const rain = this.view.rain = this.weather.sky.rain;
+    const live = this.view.cabinLive, rain = live.rain = this.weather.sky.rain;
+    // The rest the cabin you're in shows live (render/cabinView.ts). Out where the sky's dark (the
+    // zone's star limit: out of town), the high beams go on with the lights.
+    live.snow = this.weather.sky.snow; live.night = this.stage.lighting.night;
+    live.handbrake = this.input.held('handbrake'); live.dark = this.stage.stars.limit >= 4.25;
     this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.05 : 0.02));
     this.ground.setWet(this.wet);
     // The time of year on the city, and the snow lying (render/seasonLook.ts): as deep as the
@@ -1128,6 +1140,7 @@ export class Game {
     this.placed.putGlows(this.fx.glow);
     // The camps' burn barrels, alight from dusk (render/campView.ts).
     this.campFires.update(this.fx, this.fx.glow, disp ?? { x: this.cam.x, y: this.cam.y }, night, dt);
+    this.candles.update(this.store, this.fx.glow, disp ?? { x: this.cam.x, y: this.cam.y }, night);
     this.view.carTags = this.carTags();
     this.view.myAim = this.input.scoped;
     this.view.myFire = this.input.held('fire');
@@ -1165,6 +1178,8 @@ export class Game {
     const venue = onFoot && up ? venueAt(this.map, up) : null;
     this.venueStation = venue ? this.barTune(venue) : null;
     this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel, this.snotify.playing);
+    const lead = this.choirNow ? this.store.all.get(this.choirNow.lead) : undefined;
+    this.choirSongs.update(dt, this.choirNow, lead ?? null, disp, this.sound.musicLevel);
     this.stage.render();
     this.fpWeapon.draw(this.stage.renderer, this.stage.camera, this.stage);
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
@@ -1472,6 +1487,7 @@ export class Game {
     this.running = false;
     this.soundtrack.stop();
     this.venueMusic.stop();
+    this.choirSongs.stop();
     this.conn.close();
     this.onLeave();
   }

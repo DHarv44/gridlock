@@ -100,6 +100,7 @@ export function pedFlags(p: Ped): number {
   if (p.vehicle && p.armAcross) f |= PF.across; // the driver's gun arm across the car (shared/sim/leanOut.ts)
   if (p.crying) f |= PF.cry; // a kid (kids/kidMinds.ts)
   if (p.grieving) f |= PF.grief;
+  if (p.candle) f |= PF.candle; // out caroling (kids/choir.ts)
   return f;
 }
 
@@ -226,7 +227,8 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   const { changed, kept } = delta(pl, e);
   w.traceStep?.(pl.pid, 'Build player state');
   const sn = snowWire(w, pl);
-  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}) };
+  const ch = w.choir?.wire(center);
+  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}), ...(ch ? { ch } : {}) };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */
