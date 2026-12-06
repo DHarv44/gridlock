@@ -1,7 +1,7 @@
 // The station a car's radio comes on to when you get in (audio/radio.ts): the car's own (each car
 // comes tuned to its own station, the default), any station, or Off. It tunes only a car nobody's
 // tuned yet; one somebody has keeps its station (the server's call, room.ts). Kept on this device;
-// the front end's Settings and the pause menu list the same row.
+// the front end's Settings and the game menu's Audio tab list the same row.
 import { RADIO } from '../../shared/packs';
 
 export const RADIO_DEFAULT_KEY = 'gridlock.radioDefault';

@@ -102,7 +102,7 @@ export const FIXED_KEYS: { group: string; input: string; use: string }[] = [
   { group: 'Weapons', input: 'Mouse', use: 'Point (in a vehicle, always; on foot, with Aim held)' },
   { group: 'General', input: 'Mouse wheel', use: 'Zoom the camera: the chase view in and out, the top view up and down (phone open: scroll it)' },
   { group: 'General', input: 'Arrow keys, Enter, Backspace', use: 'Phone open, on foot: move through it, choose, go back' },
-  { group: 'General', input: 'Left click', use: 'Inspect what you click (when not aiming)' },
+  { group: 'General', input: 'Left click', use: 'From above, inspect what you click (when not aiming); at eye level it fires, and holding the action button inspects' },
   { group: 'General', input: 'Esc', use: 'Menu; closes whatever\'s open' },
 ];
 
