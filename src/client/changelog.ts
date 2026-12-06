@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 382, date: '2026-12-05', title: 'Months and seasons', items: [
+    'The game now has a calendar. Each month lasts a week of game days, so a season passes in about eight hours of play. The clock and the phone show the date, like "Mon 12 Jan, 7:00 PM".',
+    'Daylight follows the time of year. Winter evenings get dark before five, and summer evenings stay light until after seven. The night sky turns with the seasons too.',
+    'The weather follows the seasons as well: more thunderstorms in summer, more foggy mornings in the fall, and gray winter skies.',
+  ] },
   { id: 381, date: '2026-12-05', title: 'Guns carried, not pointed', items: [
     'With a handgun out you walk and run normally, the gun hanging at your side. It only comes up when you aim (in both hands) or fire (one hand from the hip), and drops back about a second after your last shot.',
     'Rifles and other two-handed guns are carried at the low ready, muzzle down across the body, and come up to the shoulder when you aim or fire.',
