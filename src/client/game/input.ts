@@ -7,7 +7,6 @@ import { ActionHold } from './actionHold';
 import { type Action, ACTIONS, Bindings } from './controls';
 import { CHASE_ZOOM, type CameraZoom } from './cameraZoom';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
-import { LockHint } from './lockHint';
 import { PadLook } from './padLook';
 import { type FindTarget, PadAim } from './padAim';
 import { assistEveryView } from './steerAssist';
@@ -171,7 +170,6 @@ export class Input {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.lock = canvas;
     document.addEventListener('pointerlockchange', () => this.lockChanged());
-    document.addEventListener('pointerlockerror', () => { this.refused = true; });
     canvas.addEventListener('wheel', (e) => {
       if (!this.enabled) return;
       const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; // lines (Firefox) as pixels
@@ -184,12 +182,10 @@ export class Input {
 
   /** The game's canvas, which holds the mouse in first person. */
   private lock: HTMLCanvasElement | null = null;
-  /** The canvas had the mouse at the last pointerlockchange; the browser refused it since it was
-   *  last given (lockHint shows); when it was last taken from the game (performance.now()). */
+  /** The canvas had the mouse at the last pointerlockchange; when it was last taken from the game
+   *  (performance.now()). */
   private hadLock = false;
-  private refused = false;
   private lostAt = -1e9;
-  private lockHint = new LockHint();
 
   /** First person on or off: on, you look the way you already face and the mouse is the game's;
    *  off, the mouse is let go. */
@@ -202,21 +198,20 @@ export class Input {
     this.syncPointer();
   }
 
-  /** Locks the mouse to the game (refused without a click when Esc let it go: then a click takes
-   *  it, as ever). */
+  /** Locks the mouse to the game, quietly. Just after Esc the browser can refuse (Resume too
+   *  soon): then the next click on the game takes it (the mousedown above), with nothing said. */
   private takeMouse(): void {
     if (!this.lock || document.pointerLockElement === this.lock) return;
-    Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => { this.refused = true; });
+    Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => {});
   }
 
   /** The game had the mouse and the browser took it back (Esc, which never reaches the page as a
-   *  key, or another window): the pause menu opens, as Esc would. Not when the game let it go
-   *  itself (a menu, chat, the phone, the top view): by then it no longer wants it. */
+   *  key, or another window): the pause menu opens, as Esc would, on that first press. Not when
+   *  the game let it go itself (a menu, chat, the phone, the top view): by then it no longer wants
+   *  it, and `on` is off while anything is open, so this only ever opens the menu, never shuts one. */
   private lockChanged(): void {
     const locked = !!this.lock && document.pointerLockElement === this.lock;
-    if (locked) this.refused = false;
-    else if (this.hadLock && this.wantsLock()) {
-      this.refused = true;
+    if (!locked && this.hadLock && this.wantsLock()) {
       this.lostAt = performance.now();
       this.onUi('menu');
     }
@@ -237,8 +232,6 @@ export class Input {
     else if (!free && this.freed && this.fp && this.on) this.takeMouse();
     this.freed = free;
     lock.style.cursor = free ? 'default' : 'none';
-    // Wanted but refused (after Esc, Resume can be too soon): say a click takes it.
-    this.lockHint.show(this.refused && this.wantsLock() && !this.pad.active && document.pointerLockElement !== lock, lock);
   }
 
   /** Turns your head in first person (rad across, rad down). */
