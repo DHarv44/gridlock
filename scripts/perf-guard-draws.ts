@@ -18,11 +18,15 @@ import { join } from 'node:path';
  *  perf/draw-distance (fix 2) landed, from eight runs at 1f4728a5: top 501–518 calls, 4.6 M
  *  triangles; chase 1,312–1,334 calls, 6.0 M; first 1,238–1,256, 6.0 M; 12.1–12.2 K objects. The
  *  eye-level limits are ~10–15% over that (draw-distance took chase from ~2,190 draws to ~1,320).
- *  Traffic moves the top-down count by ~20. */
+ *  Traffic moves the top-down count by ~20.
+ *  objectsK raised 2026-12-06 for the wider map (#414): 12.1 K → 14.1 K. The new objects are the city's
+ *  instanced tiles over the new land east of x 2048 (2,161 of the 2,500 out there), never on screen
+ *  from here. Per frame they cost nothing measured: the matrix pass 6.5 → 6.1 ms, the walk over what's
+ *  visible +0.08 ms. */
 const BUDGET: Record<string, Record<'calls' | 'trisK' | 'objectsK', [number, number]>> = {
-  top: { calls: [560, 400], trisK: [5200, 3000], objectsK: [12.5, 7] },
-  chase: { calls: [1500, 1000], trisK: [6600, 3000], objectsK: [12.5, 7] },
-  first: { calls: [1500, 1000], trisK: [6600, 3000], objectsK: [12.5, 7] },
+  top: { calls: [560, 400], trisK: [5200, 3000], objectsK: [14.6, 7] },
+  chase: { calls: [1500, 1000], trisK: [6600, 3000], objectsK: [14.6, 7] },
+  first: { calls: [1500, 1000], trisK: [6600, 3000], objectsK: [14.6, 7] },
 };
 
 const args = process.argv.slice(2);

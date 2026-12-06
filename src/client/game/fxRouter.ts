@@ -1,5 +1,6 @@
 // Routes server FX events to visual effects and sounds.
 import { VEHICLES, WEAPONS } from '../../shared/packs';
+import type { SwingTimes } from '../../shared/meleeSwing';
 import { FX } from '../../shared/protocol';
 import type { Sound } from '../audio/sound';
 import type { EntityStore } from '../net/entities';
@@ -17,12 +18,24 @@ const EYE_JOLT = 8;
 /** How peds' bodies answer melee (render/worldView.ts): an arm swinging, flinching from a blow
  *  landing from (x, y), a boot stamping. */
 export interface MeleeMoves {
-  swing(pid: number): void; flinch(pid: number, x: number, y: number, strength?: number): void; stomp(pid: number): void;
+  swing(pid: number, times?: SwingTimes, side?: number, heavy?: boolean): void;
+  flinch(pid: number, x: number, y: number, strength?: number, dur?: number): void; stomp(pid: number): void;
   /** A hit pause: the body holds its pose `s` seconds. */
   hold(pid: number, s: number): void;
 }
 
 type Muzzle = (pid: number) => { x: number; y: number; z: number } | null;
+
+/** Each swinger's whoosh, waiting for the blow to come through (a heavy one puts its own back). */
+const whooshes = new Map<number, ReturnType<typeof setTimeout>>();
+function whoosh(pid: number, inMs: number, voice: string, store: EntityStore, sound: Sound): void {
+  clearTimeout(whooshes.get(pid));
+  whooshes.set(pid, setTimeout(() => {
+    whooshes.delete(pid);
+    const ent = store.all.get(pid);
+    if (ent) sound.play(voice, ent.x, ent.y);
+  }, inMs));
+}
 
 /** A shot's tracer and flash: from the shooter's gun as it's drawn, when we can see it; else from
  *  where the server fired it (its muzzle, at the height it gives). */
@@ -91,10 +104,10 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
       case FX.Move: footMoves.start(e[1], e.slice(2)); break;
       case FX.Hit: {
         // A blow landing (game/meleeHit.ts): a thud, a flash, a flinch, a hit pause.
-        const [, by, on, wi, finisher] = e;
+        const [, by, on, wi, finisher, react = 0, heavy = 0] = e;
         const victim = store.all.get(on);
         if (!victim) break;
-        meleeHit(victim, store.all.get(by), by, on, wi, !!finisher, fx, sound, cam, moves, myPid);
+        meleeHit(victim, store.all.get(by), by, on, wi, !!finisher, react, !!heavy, fx, sound, cam, moves, myPid);
         feel?.blow(by, on); // the crosshair's tick, and who's fighting you (game/combatFeel.ts)
         break;
       }
@@ -111,13 +124,22 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         feel?.blow(by, on);
         break;
       }
-      case FX.Swing: case FX.Throw: case FX.Horn: {
+      case FX.Swing: {
+        // A melee swing (server combat/melee.ts): wound up, through, recovered from, by the server's
+        // timeline; its whoosh as it comes through (a heavy one's, when it grows into one, then).
+        const [, pid, wi, heavy, windUp, active, recovery, side] = e;
+        if (!store.all.get(pid)) break;
+        moves?.swing(pid, { windUp: windUp / 1000, active: active / 1000, recovery: recovery / 1000 }, side, !!heavy);
+        whoosh(pid, windUp, WEAPONS[wi]?.sound === 'slash' ? 'slash' : 'swing', store, sound);
+        break;
+      }
+      case FX.Throw: case FX.Horn: {
         const ent = store.all.get(e[1]);
         if (!ent) break;
-        // A blow, or a throw: the arm comes through (render/weaponPose.ts).
-        if (e[0] !== FX.Horn) moves?.swing(e[1]);
+        // A throw: the arm comes through (render/weaponPose.ts).
+        if (e[0] === FX.Throw) moves?.swing(e[1]);
         // A horn is the vehicle's own (pack field); vehicles without one stay quiet.
-        const voice = e[0] === FX.Horn ? VEHICLES[ent.data[2]]?.horn : e[0] === FX.Throw ? 'throw' : 'swing';
+        const voice = e[0] === FX.Horn ? VEHICLES[ent.data[2]]?.horn : 'throw';
         if (voice) sound.play(voice, ent.x, ent.y);
         break;
       }
