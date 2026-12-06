@@ -1,7 +1,7 @@
 // Routes server FX events to visual effects and sounds.
 import { VEHICLES, WEAPONS } from '../../shared/packs';
 import type { SwingTimes } from '../../shared/meleeSwing';
-import { FX } from '../../shared/protocol';
+import { BOOM, FX } from '../../shared/protocol';
 import type { Sound } from '../audio/sound';
 import type { EntityStore } from '../net/entities';
 import type { ChaseCamera } from '../render/camera';
@@ -70,7 +70,7 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         break;
       }
       case FX.Boom: {
-        const [, x, y, r] = e;
+        const [, x, y, r, kind] = e;
         fx.explosion(x, y, r);
         // Shake by blast size and distance from the camera: point-blank rockets hit hard,
         // a car going up across the block is a rumble, molotovs barely register.
@@ -80,7 +80,8 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         feel?.boom(x, y);
         // A big one close by: its fireball hangs a moment.
         if (r > 3 && d < 45) fx.slowBeat(0.6);
-        sound.play(r > 3 ? 'boom' : 'splash', x, y);
+        // How it sounds goes by its kind (protocol BOOM), never its size: water's only FX.Splash.
+        sound.blast(kind ?? BOOM.blast, x, y);
         // Right by you, your ears ring: everything dull a moment, longer the closer.
         const near = Math.hypot(x - sound.listenerX, y - sound.listenerY);
         if (r > 3 && near < r * 1.5) sound.stun(1 + 2 * (1 - near / (r * 1.5)));

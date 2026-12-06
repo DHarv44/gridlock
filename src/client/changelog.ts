@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Explosions that sound right', items: [
+    'A molotov now smashes like a bottle and goes up with a whoosh of fire. It no longer makes a splash.',
+    'Grenades, thrown or fired from the grenade launcher, go off with a sharp crack instead of the deep boom of a car going up.',
+    'Rockets, tank shells and cars blowing up keep their big boom. The splash is only ever for something landing in the water.',
+  ] },
   { id: 423, date: '2026-12-06', title: 'Swings with weight', items: [
     'Bats, blades and fists now wind up, swing through and recover. Heavier weapons take longer at each step, and you move slower while you swing.',
     'A blow lands only as the weapon comes through, on whoever its arc actually reaches. It never hits someone behind you or through a wall. Bats, pipes, crowbars and clubs carry on into a second person standing beside the first.',

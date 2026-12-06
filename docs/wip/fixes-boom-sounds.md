@@ -10,11 +10,13 @@
   - damage.ts `explode(..., kind)`;
   - projectiles.ts: a fire bomb sends BOOM.fire, and a charge on a fuse (`p.fuse`: grenade, grenade launcher) sends BOOM.sharp.
 
-**Next:**
-- client audio/glass.ts: a glass smash synthesized in code, kept as the `glass` buffer, so nothing to download.
-- sound.ts voices and methods `molotov()` (glass plus the `flame` whoosh) and `grenade()` (boom pitched up plus a rifle crack).
-- fxRouter: switch on the kind.
-- a check script: the FX kinds the server sends.
-- changelog id 0; tsc; test:changed; merge staging; delete this file; READY.
+- client:
+  - audio/glass.ts: a glass smash synthesized in code, kept as the `glass` buffer, so nothing to download;
+  - sound.ts `blast(kind, x, y)`: voices `glass` + `ignite` (the flame file, pitched down) for fire, `grenade` (boom at rate 1.3) + `grenade_crack` (rifle at 0.7) for sharp, `boom` otherwise;
+  - fxRouter uses `sound.blast` and never splashes.
+- scripts/boom-sounds.ts: passes, and is in the manifest.
+- Changelog id 0, "Explosions that sound right".
+
+**Next:** test:changed; merge staging (bump PROTOCOL if staging moved past 71); delete this file; READY.
 
 **Commands:** `npx tsc --noEmit -p .`, `npm run test:changed`.
