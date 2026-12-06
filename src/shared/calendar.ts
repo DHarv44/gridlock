@@ -28,7 +28,33 @@ export const DEFAULT_CALENDAR: CalendarSpec = {
   start: { month: 10, year: 2026 },
 };
 
-export const calendarSpec = (): CalendarSpec => WORLD.calendar ?? DEFAULT_CALENDAR;
+/** How long a month can be, picked by a new game's host (front/screens/games.ts): the first is the
+ *  usual. A game keeps its own (World.daysPerMonth, saved with it); one saved before has its universe's. */
+export const DAYS_PER_MONTH = [7, 14, 30];
+
+/** A month's length as sent by a browser (a new game's); anything else: none. */
+export function cleanDays(raw: unknown): number | undefined {
+  const n = Math.round(Number(raw));
+  return DAYS_PER_MONTH.includes(n) ? n : undefined;
+}
+
+const sized = new WeakMap<CalendarSpec, Map<number, CalendarSpec>>();
+/** The universe's calendar with months `days` long (none: its own length); the same object each time. */
+export function calendarFor(days?: number): CalendarSpec {
+  const spec = WORLD.calendar ?? DEFAULT_CALENDAR;
+  if (!days || days === spec.daysPerMonth) return spec;
+  let m = sized.get(spec);
+  if (!m) sized.set(spec, (m = new Map()));
+  let out = m.get(days);
+  if (!out) m.set(days, (out = { ...spec, daysPerMonth: days }));
+  return out;
+}
+
+/** This page's game's month length (the client, from the server's welcome); a server passes each
+ *  room's calendar (World.calendar) instead. */
+let pageDays: number | undefined;
+export const setDaysPerMonth = (days: number | undefined): void => { pageDays = days; };
+export const calendarSpec = (): CalendarSpec => calendarFor(pageDays);
 
 export interface CalendarDate {
   /** 1-12. */

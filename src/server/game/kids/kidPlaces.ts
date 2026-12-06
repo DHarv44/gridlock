@@ -26,7 +26,7 @@ export const isKid = (r: Resident): boolean =>
   !r.deceased && !r.moved && r.role === 'child' && (r.age ?? ADULT) >= KID_AGES[0] && (r.age ?? ADULT) <= KID_AGES[1];
 const grown = (r: Resident) => !r.deceased && !r.moved && (r.age ?? ADULT) >= ADULT;
 
-export const summer = (w: World): boolean => dateOf(w.calendarDay, w.gameMinutes).season === 'summer';
+export const summer = (w: World): boolean => dateOf(w.calendarDay, w.gameMinutes, w.calendar).season === 'summer';
 export const schoolDay = (w: World): boolean => weekday(w.gameDay) < 5 && !summer(w);
 export const daytime = (w: World): boolean => w.gameMinutes >= DAY[0] && w.gameMinutes < DAY[1];
 export const inClass = (w: World): boolean => schoolDay(w) && w.gameMinutes >= CLASS[0] && w.gameMinutes < CLASS[1];

@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 86;
+export const PROTOCOL_VERSION = 87;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -82,6 +82,8 @@ export type C2S =
     settings?: Partial<RoomSettings>;
     /** A new game's starting month (1-12, shared/calendar.ts); none: the universe's own start. */
     month?: number;
+    /** A new game's month length in game days (shared/calendar.ts DAYS_PER_MONTH); none: the universe's. */
+    days?: number;
     /** A headless monitor (scripts/monitor.ts) watching a running room with the server's MONITOR_KEY:
      *  it gets the room's performance samples, roster and snapshot beats, and takes no place in it. */
     watch?: string }
@@ -392,7 +394,8 @@ export type S2C =
      *  stall over the last second (`lag`, ms). */
     wt?: number; mt?: number; buf?: number; lag?: number }
   | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number; info: Inspection | null }
-  | { t: 'welcome'; id: number; room: string; seed: number; maxPlayers: number }
+  /** dpm: how many game days a month is in this game (shared/calendar.ts setDaysPerMonth). */
+  | { t: 'welcome'; id: number; room: string; seed: number; maxPlayers: number; dpm: number }
   /** `universe`: the room is in that universe (the page switches to it and asks again). */
   | { t: 'reject'; reason: string; universe?: string }
   /** Whether the game's listed and whether you host it; with what it goes by now (its name, or its

@@ -36,6 +36,8 @@ const BUILD_S = 120;
 const MELT_S = 360;
 
 let started = false;
+/** The next updateSeason starts afresh: the front end's city handed to a game (front/backdrop.ts). */
+export const restartSeason = (): void => { started = false; };
 
 /** Snow lying this deep off the road (inches) covers everything: the cover follows the server's. */
 const FULL_IN = 3;

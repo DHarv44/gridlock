@@ -8,8 +8,7 @@
 import { dateOf } from '../../../shared/calendar';
 import { RULES } from '../../../shared/packs';
 import type { ClimateSpec } from '../../../shared/packs/types';
-import { WEATHER_KINDS, DEFAULT_CLIMATE, fallsAs, freezes, type WeatherKind } from '../../../shared/world/weather';
-import { WORLD } from '../../../shared/world/worldSpec';
+import { WEATHER_KINDS, climateOf, fallsAs, freezes, oddsIn, type WeatherKind } from '../../../shared/world/weather';
 import { loose } from '../determinism';
 import type { World } from '../world';
 
@@ -20,17 +19,15 @@ const DRIFT = 60;
 
 export interface WeatherState { from: number; to: number; t: number; until: number }
 
-const climate = (): ClimateSpec => WORLD.climate ?? DEFAULT_CLIMATE;
-
 /** The climate's odds this time of year: its month's, else its season's, if it gives them
- *  (shared/calendar.ts). */
+ *  (shared/calendar.ts, shared/world/weather.ts oddsIn). */
 export function climateOdds(w: World): ClimateSpec['odds'] {
-  const c = climate(), date = dateOf(w.calendarDay);
-  return c.months?.[date.month] ?? c.seasons?.[date.season] ?? c.odds;
+  const date = dateOf(w.calendarDay, 0, w.calendar);
+  return oddsIn(date.month, date.season);
 }
 
 /** The kind spell `i` really comes down as today (a winter storm is a blizzard). */
-const falls = (w: World, i: number): WeatherKind => fallsAs(i, freezes(dateOf(w.calendarDay).season));
+const falls = (w: World, i: number): WeatherKind => fallsAs(i, freezes(dateOf(w.calendarDay, 0, w.calendar).season));
 
 const pick = (w: World, not: number): number => {
   const odds = climateOdds(w);
@@ -46,7 +43,7 @@ const pick = (w: World, not: number): number => {
 
 /** When a spell of `i` starting now ends (`share` of its kind's length: a tapering one is half). */
 const spell = (w: World, i: number, share = 1): number => {
-  const [lo, hi] = climate().spells?.[falls(w, i)] ?? SPELL_H;
+  const [lo, hi] = climateOf().spells?.[falls(w, i)] ?? SPELL_H;
   return w.time + (share * (lo + loose(w) * (hi - lo)) * 60) / RULES.gameMinutesPerSecond;
 };
 
@@ -55,7 +52,7 @@ export function tickWeather(w: World, dt: number): void {
   const s = w.weather;
   if (s.t < 1) s.t = Math.min(1, s.t + dt / DRIFT);
   if (w.time < s.until) return;
-  const into = climate().tapers?.[falls(w, s.to)];
+  const into = climateOf().tapers?.[falls(w, s.to)];
   const next = into ? WEATHER_KINDS.indexOf(into) : pick(w, s.to);
   s.from = s.to; s.to = next; s.t = next === s.from ? 1 : 0;
   s.until = spell(w, next, into ? 0.5 : 1);

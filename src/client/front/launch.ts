@@ -4,6 +4,7 @@
 import type { CharacterSave } from '../../shared/packs';
 import type { Game } from '../game/game';
 import { Connection } from '../net/connection';
+import { setDaysPerMonth } from '../../shared/calendar';
 import type { Backdrop } from './backdrop';
 import type { NewGame } from './context';
 import { gamesOf } from '../lobby/characterStore';
@@ -64,7 +65,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
   // was private last time: it's in the character's list.
   const was = typeof who === 'string' ? undefined : gamesOf(who).find((x) => x.code === trip.room);
   const conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume,
-    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name, month: g.month } : { gameName: was?.name, public: !was?.private });
+    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name, month: g.month, days: g.days } : { gameName: was?.name, public: !was?.private });
   let started = false;
   conn.onClose = (reason) => {
     busy = false;
@@ -79,6 +80,8 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     if (m.t === 'reject') { busy = false; conn.close(); off(); d.error(m.reason); }
     if (m.t !== 'welcome') return;
     started = true;
+    setDaysPerMonth(m.dpm); // this game's months (shared/calendar.ts): the date, seasons and weather shown
+
     off();
     d.leaving();
     history.replaceState(null, '', `#${m.room}`);
