@@ -138,8 +138,9 @@ export class PlaceBuilder {
       const zones = new Set(spec.zones.map(zoneIndex));
       const t = VERBS[spec.verb];
       const fits = (l: Lot) => serviceFits(spec, l);
-      // A campus service takes the shed laid out for it (world/campus.ts); nothing else does.
-      const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && l.premises === undefined && fits(l)
+      // A campus service takes the shed laid out for it (world/campus.ts), a walled site's service its
+      // building (world/walledSite.ts); nothing else does.
+      const want = (l: Lot) => spec.campus || spec.walled ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && l.premises === undefined && fits(l)
         && (!spec.outskirts || this.outward(l) >= OUTSKIRTS)
         // A back alley's lot (world/alleys.ts) has no room out front for a forecourt or a pad.
         && (!l.alley || (!t.pad && t.site !== 'forecourt' && t.site !== 'grounds'))

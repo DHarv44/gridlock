@@ -5,10 +5,19 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 458, date: '2026-12-06', title: 'Real car interiors', items: [
+  { id: 460, date: '2026-12-06', title: 'Real car interiors', items: [
     'Everyday cars have new interiors: seats with headrests and belts, door panels with armrests and speakers, a center console with a shifter, a handbrake and cupholders, pedals and sun visors.',
     'Each kind of dash looks different: small radios in cheap cars, a wide screen in family cars, round vents and a starter button in sports cars, a floating tablet in the supercar, a chrome push-button radio in the muscle cars and lowriders.',
     'Cars with people in them no longer look empty from outside: you see their seats through the windows.',
+  ] },
+  { id: 459, date: '2026-12-06', title: 'More holiday songs', items: [
+    'Two new songs on 89.3 Holiday FM: "El Gordo" by the Bayhaven Children\'s Home Choir and "Ho" by Kai Delaney.',
+    '"Ho" also plays on 106.1 Neon FM. Both are on Snotify and on jukeboxes too.',
+  ] },
+  { id: 458, date: '2026-12-06', title: 'Coldwater State Prison', items: [
+    'The state prison now stands out in the east country: a cellhouse behind a double fence with razor wire, a guarded gate and four towers, with a basketball court and weights in the yard.',
+    'With Jail Time on, a sentence of five days or more is served there, in state blues. Shorter sentences are still served at the county jail.',
+    'Its officers, desk sergeant and warden are townspeople on shifts. Ten inmates are always inside, in their cells or at the day room\'s tables.',
   ] },
   { id: 457, date: '2026-12-06', title: 'Pick your starting month', items: [
     'Starting a new game, you can now choose the month it begins in, under Starting month. Leave it be and games start in October as before.',

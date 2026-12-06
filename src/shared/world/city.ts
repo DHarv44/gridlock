@@ -78,7 +78,9 @@ export function generateCity(seed: number): City {
   for (const g of places.grounds) lotBuilder.keepClear(g.lot, g.rect);
   const farms = layoutFarms(lo.lots, lo.obstacles, (lot, r) => lotBuilder.keepClear(lot, r));
   lotBuilder.plantTrees();
-  const buildings = lo.lots.filter((l) => l.building).map((l) => l.building!);
+  // A walled site's building (world/walledSite.ts) last, so adding one moved no other's index.
+  const walledLots = new Set(lo.walled.map((s) => s.lot));
+  const buildings = [...lo.lots.filter((l) => l.building && !walledLots.has(l.id)), ...lo.lots.filter((l) => l.building && walledLots.has(l.id))].map((l) => l.building!);
   const serviceLots = new Set(places.services.map((p) => p.lot));
   // Parking stalls on lots turned into services/pads are dropped.
   const removedLots = new Set<number>();
@@ -116,7 +118,7 @@ export function generateCity(seed: number): City {
     nodes, segs, blocks: lo.blocks, lots: lo.lots, buildings, obstacles: lo.obstacles, rocks: lo.rocks, fixtures: lo.fixtures, trees: lo.trees,
     parking, services: places.services, properties: places.properties, studios: places.studios, bridges, interiors: [], ways, tables: [],
     ...(railway ? { railway } : {}), ...(places.grounds.length ? { grounds: places.grounds } : {}), ...(farms.length ? { farms } : {}),
-    ...(lo.airports.length ? { airports: lo.airports } : {}),
+    ...(lo.airports.length ? { airports: lo.airports } : {}), ...(lo.walled.length ? { walled: lo.walled } : {}),
   };
   // Walk-in ground floors; their places do business at the counter inside.
   city.interiors = interiorsOf(city);
@@ -135,6 +137,12 @@ export function generateCity(seed: number): City {
   // Homeless camps under the L (world/camps.ts): lots of their own, after every block's.
   const camps = placeCamps(city, (x, y) => map.zoneAt(x, y), (x, y) => map.blockAt(x, y), (x, y) => map.isWater(x, y));
   if (camps.length) city.camps = camps;
+  // A walled site's other lots, its parking stalls and what collides (world/walledSite.ts): after
+  // everything else's, camps' too, so adding one moved no other lot's or spot's index (camps are
+  // laid out by lot id; saves keep indexes). Its lot's driveway takes no curb spot.
+  const stalls = lo.parking.length;
+  lotBuilder.runLater();
+  city.parking.push(...lo.parking.slice(stalls));
   // The ground's height in open country (world/terrain.ts), when the universe has hills: nothing
   // left standing on a cliff face or in a river.
   const terrain = buildTerrain(city, map);

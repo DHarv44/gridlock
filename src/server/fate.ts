@@ -48,10 +48,11 @@ const newRules = (rules: HardRules, s: Stored) => !!rules.oneLife !== !!s.rules?
 export function sendDown(w: World, pl: Player, now = Date.now()): NonNullable<Fate['jail']> | null {
   if (!pl.character || !rulesOf(w, pl).jailTime) return null;
   const p = w.peds.get(pl.pid), pos = p ? w.pedPos(p) : { x: 0, y: 0 };
-  const k = nearestJail(w, pos.x, pos.y);
-  if (k < 0) return null;
   const stars = pl.hard?.caught ?? pl.wanted;
   const days = sentenceDays(stars, Object.values(pl.felonies).reduce((a, n) => a + n, 0));
+  // A long sentence goes to the state prison; a short one to the nearest jail.
+  const k = nearestJail(w, pos.x, pos.y, days);
+  if (k < 0) return null;
   const jail: Sentence = { until: now + days * GAME_DAY_MS, days, at: gateOf(w.city.interiors[k]), jail: k, cell: pickCell(w, k, pl),
     charges: { ...(pl.hard?.charged ?? {}) }, stars: Math.floor(stars) };
   const s = read(pl.character.id);
