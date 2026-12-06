@@ -79,6 +79,7 @@ export const CHECKS = [
     'src/server/game/zoo/zooBook.ts', 'src/server/game/items/{stashes,placements,inventory,trunks}.ts', 'src/server/game/systems/{crews,economy,business}.ts'] },
   { script: 'tables', covers: ['src/server/game/systems/{card,keno}*.ts', 'src/shared/games/**', 'src/shared/world/tables.ts', 'src/universes/*/tables.ts'] },
   { script: 'melee', covers: ['src/server/game/combat/**', 'src/shared/meleeSwing.ts'] },
+  { script: 'melee-pose', covers: ['src/client/render/{meleePose,fpSwing,keyframes,weaponPose}.ts', 'src/shared/meleeSwing.ts'] },
   { script: 'melee-swing', covers: ['src/server/game/combat/**', 'src/shared/meleeSwing.ts', 'src/server/game/systems/{players,movement}.ts'] },
   { script: 'combat-ai', covers: ['src/server/game/combat/**', 'src/server/game/ai/{combat,cover,arrest,tasks}.ts', 'src/shared/sim/{coverLean,recoil}.ts'] },
   { script: 'combat-feel', covers: ['src/server/game/combat/**', 'src/shared/sim/recoil.ts', 'src/server/game/systems/{players,economy}.ts', 'src/server/game/items/{loot,inventory}.ts'] },
