@@ -1,5 +1,5 @@
 // The front end's first screen (docs/FRONTEND.md): an invite link's game at the top, then Continue
-// (when the character has a game to go back to), Games, Multiplayer, Characters, Settings, What's new. Until there's a
+// (when the character has a game to go back to), Games, Multiplayer, Characters, Settings, What's new, Roadmap. Until there's a
 // character, only Characters.
 import { NEWS } from '../../changelog';
 import { MODES } from '../../../shared/packs';
@@ -9,6 +9,7 @@ import type { Screen } from '../menu';
 import { charactersScreen } from './characters';
 import { gamesScreen } from './games';
 import { multiplayerScreen } from './multiplayer';
+import { roadmapScreen, roadmapSub } from './roadmap';
 import { settingsScreen } from './settings';
 import { unseen, whatsNewScreen } from './whatsNew';
 
@@ -39,7 +40,7 @@ export function mainScreen(f: Front): Screen {
         ...(c && last ? [{
           label: 'Continue', sub: mode ? `${lastName} · ${mode}` : lastName,
           act: () => f.join(last, true),
-          detail: () => card('Continue', [`Back into ${lastName} (code ${last}), where ${c.name} left off${lastGame ? `, ${ago(lastGame.at)}` : ''}.`, 'If everyone has left, the game opens again (private) with you in it.']),
+          detail: () => card('Continue', [`Back into ${lastName} (code ${last}), where ${c.name} left off${lastGame ? `, ${ago(lastGame.at)}` : ''}.`, lastGame?.private ? 'If everyone has left, the game opens again with you in it, private as you left it.' : 'If everyone has left, the game opens again with you in it, public in Multiplayer.']),
         }] : []),
         {
           label: 'Games', sub: !c ? later : games.length ? `${games.length} of yours, or start a new one` : 'Start a game of your own', off: !c,
@@ -66,6 +67,11 @@ export function mainScreen(f: Front): Screen {
           label: 'What\'s new', sub: fresh ? `${fresh} new update${fresh === 1 ? '' : 's'}` : NEWS[0]?.title ?? '',
           act: () => f.menu.push(whatsNewScreen(f.menu)),
           detail: () => card('What\'s new', NEWS.slice(0, 3).map((e) => `${e.title} · ${e.pinned ? 'pinned' : e.date}`)),
+        },
+        {
+          label: 'Roadmap', sub: roadmapSub(),
+          act: () => f.menu.push(roadmapScreen()),
+          detail: () => card('Roadmap', ['What\'s being worked on now, and what\'s planned for the game.']),
         },
       ];
     },

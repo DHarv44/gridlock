@@ -5,6 +5,21 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 396, date: '2026-12-05', title: 'Shots leave the barrel', items: [
+    'Every shot now starts at the tip of the gun\'s barrel, in every view, whether you\'re aiming or firing from the hip, with a pistol, a rifle or a heavy gun.',
+    'Other players\' and the city\'s shots leave their guns too, even when they\'re running: no more tracers starting a step ahead of them or down at their side.',
+    'The bullet really comes from the gun now, not your eyes. Shots still land where the crosshair is, but if something low is between your gun and the target, like the roof of a car you\'re peeking over, it takes the bullet.',
+  ] },
+  { id: 395, date: '2026-12-05', title: 'Public games, out in the open', items: [
+    'New games are public: they show up in Multiplayer for anyone to join. Pick private when you start one if you want it invite only. The choice isn\'t remembered, so the next game starts public again.',
+    'Continuing a game brings it back public too, unless it was private when you left it.',
+    'The host can switch the game between public and private on the menu\'s Online page, and everyone in the game is told when it changes.',
+    'Multiplayer lists every public game with someone in it, and keeps itself up to date every few seconds.',
+  ] },
+  { id: 394, date: '2026-12-05', title: 'A roadmap', items: [
+    'The main menu has a Roadmap beside What\'s new: what\'s being worked on for the game right now, and what\'s planned after that.',
+    'Each item has a line saying what it is. Like What\'s new, it works with the mouse, the keyboard and a controller.',
+  ] },
   { id: 393, date: '2026-12-05', title: 'A new game menu', items: [
     'The menu in a game is rebuilt: Resume, Map, Character, Online, Settings and Leave game. Leaving asks first.',
     'Settings has a tab for each part: Gameplay, Camera, Controls, Graphics, Audio, HUD and Accessibility, the same as the title screen\'s Settings. Every setting has its value on the right, and left and right change it, on the keyboard and the controller alike. Each tab can restore its defaults.',

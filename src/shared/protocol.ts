@@ -181,8 +181,9 @@ export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven
 /** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
 export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 } as const;
 
-/** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?]: a shot fired; `end height`
- *  (m over the ground) when it was aimed up or down (free aim at eye level), else level.
+/** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?, start height?]: a shot
+ *  fired from (x0, y0), the gun's muzzle (shared/sim/gunHold.ts); the heights (m over the ground)
+ *  where it ended and where it left the gun, when given (a gun's shot always: level, both the same).
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
 export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12 } as const;

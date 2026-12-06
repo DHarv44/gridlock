@@ -83,9 +83,13 @@ games in.
   pane. If the host leaves, the longest-standing player becomes host.
 - Public: listed in Multiplayer, and anyone can join while there's a free slot.
 - Private: unlisted; join only with its code or invite link.
+- New games are public unless the host picks private (each time: the choice isn't remembered).
+  The host switches it from the pause menu's Online tab (game.ts `setPublic`); everyone in the game
+  is told.
 - The server keeps the flag in its game directory (server/gameDirectory.ts), not in the room's
-  save: a game reopened after everyone left (Continue, Your games) comes back private, its name
-  sent again from the player's own list. `/api/rooms` lists public games with name, mode, host and
+  save: a game reopened after everyone left (Continue, Your games) comes back public, or private
+  if the player's own list says it was private last time, its name sent again from that list too.
+  Opened again by someone joining with its code, it isn't listed. `/api/rooms` lists public games with name, mode, host and
   running time; `/api/rooms?codes=A,B` lists those games whatever their privacy (Games › Your
   games). The lobby tells each player their game's name and mode (protocol `privacy`).
 - The backdrop's light is a fixed late afternoon drifting toward dusk, not the clock of any game.
