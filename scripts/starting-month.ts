@@ -4,7 +4,7 @@
 // month (or the usual one) starts as games always have, and a create request with none (or junk)
 // starts in the real-world month, on the 1st. `npx tsx scripts/starting-month.ts`
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -12,7 +12,7 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-month-'));
 process.env.GRIDLOCK_DATA = dir;
 const { Room } = await import('../src/server/room');
 const { Lobby } = await import('../src/server/lobby');
-const { loadRoom } = await import('../src/server/persist');
+const { loadRoom, roomFile, SAVE_VERSION } = await import('../src/server/persist');
 const { calendarSpec, dateOf, realMonth, seasonOf } = await import('../src/shared/calendar');
 const { climateOdds } = await import('../src/server/game/systems/weather');
 const { WEATHER_KINDS } = await import('../src/shared/world/weather');
@@ -106,6 +106,19 @@ try {
   ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Visitor', room: 'MDEC', create: false, month: 6 }));
   await new Promise((r) => setTimeout(r, 50));
   check(monthOf(dec!.world) === 12, 'joining a game never changes its month');
+  // Continue into a game whose save is from an older save version (the world resets), or a code that
+  // never saved: it opens afresh in the real month, not the universe's own start.
+  writeFileSync(roomFile('MOLD'), JSON.stringify({ version: SAVE_VERSION - 1, universe: UNIVERSE.id, seed: RULES.citySeed, gameMinutes: 0, owners: [], profiles: {} }));
+  for (const code of ['MOLD', 'MNEW']) {
+    const back = new FakeWs();
+    lobby.attach(back as never);
+    back.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: `Back${code}`, room: code, resume: true }));
+    await new Promise((r) => setTimeout(r, 50));
+    const room = rooms.get(code)?.room;
+    room?.stop();
+    const d = room && dateOf(room.world.calendarDay, room.world.gameMinutes);
+    check(!!d && d.month === now && d.day === 1, `Continue into ${code === 'MOLD' ? 'a game reset by a save-version change' : 'a code that never saved'} starts on ${d?.day} ${name(d?.month ?? 0)}, the real month`);
+  }
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

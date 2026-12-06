@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 480, date: '2026-12-06', title: 'Reopened games start in this month', items: [
+    'A game that starts over when you go back into it, after an update reset its world, now starts on the 1st of this month instead of October 1.',
+  ] },
   { id: 479, date: '2026-12-06', title: 'Real window tint', items: [
     'Every vehicle\'s windows now have the same tint whether anyone\'s inside or not. Parked cars no longer have black mirror glass.',
     'Windshields are clear, with a darker sun strip across the top. From outside you can see the driver, the wheel and the dash.',

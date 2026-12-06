@@ -238,7 +238,10 @@ export class Lobby {
         const mode = MODES.some((m) => m.id === msg.mode) ? msg.mode as string : undefined;
         // A brand-new game starts on the 1st of a month of its host's choosing (systems/startingMonth.ts):
         // the real month unless they picked another (a browser sends the host's; none sent, the server's).
-        const got = this.getRoom(code, !!msg.create || resume, universe, mode, msg.create && !resume ? cleanMonth(msg.month) ?? realMonth() : undefined);
+        // A game reopened with no save it can load (a save-version change reset it, Continue on a code
+        // that never saved) starts afresh in the real month too, never the universe's own start; one
+        // with a save keeps its own (Room only starts a month without one).
+        const got = this.getRoom(code, !!msg.create || resume, universe, mode, msg.create && !resume ? cleanMonth(msg.month) ?? realMonth() : realMonth());
         if ('error' in got) { reject(got.error, got.universe); return; }
         if (fresh && charId) recordHost(code, charId);
         const host = got;
