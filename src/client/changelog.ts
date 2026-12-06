@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 454, date: '2026-12-06', title: 'First person at the wheel', items: [
+    'Driving in first person now works like first person on foot: none of your own head or body gets in the way, and your field of view setting applies in vehicles too.',
+    'Shooting from a vehicle in first person, you now see your gun in your hands, just like on foot. Everyone else still sees you lean or reach out of the window.',
+  ] },
   { id: 453, date: '2026-12-06', title: 'Trailer homes', items: [
     'The trailer parks out east, Pine Acres and Shady Rest, now have real trailer homes instead of plain boxes: single-wides and double-wides with skirting, steps, decks and porches, some with a satellite dish, and a few rough ones up on cinder blocks under a tarp.',
     'Like every other house, they get snow on their roofs in winter and lights in their windows at night.',
