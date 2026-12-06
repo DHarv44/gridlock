@@ -94,13 +94,20 @@ export function crewRest(w: World, u: Unit, spec: RoadCrewSpec): number {
 
 const sweptAt = new WeakMap<World, Map<number, number>>();
 const swept = (w: World): Map<number, number> => { let m = sweptAt.get(w); if (!m) sweptAt.set(w, m = new Map()); return m; };
-/** Streets a truck couldn't get down (it kept arriving the wrong way round): left a while (real s). */
-const passedAt = new WeakMap<World, Map<number, number>>(), PASS_FOR = 120;
-const passed = (w: World): Map<number, number> => { let m = passedAt.get(w); if (!m) passedAt.set(w, m = new Map()); return m; };
+/** Streets a truck couldn't get down (it kept arriving the wrong way around): left a while (real s)
+ *  unless there's nothing else to do (`retry`); after TRIES such tries, given up on for GIVE_UP. */
+const passedAt = new WeakMap<World, Map<number, { at: number; n: number }>>(), PASS_FOR = 120, TRIES = 3, GIVE_UP = 1800;
+const passed = (w: World): Map<number, { at: number; n: number }> => { let m = passedAt.get(w); if (!m) passedAt.set(w, m = new Map()); return m; };
+function pass(w: World, seg: number): void {
+  const p = passed(w).get(seg);
+  passed(w).set(seg, { at: w.time, n: p && w.time - p.at < GIVE_UP ? p.n + 1 : 1 });
+}
 
-/** Does street `g` still want this work? */
-function wants(w: World, g: Segment, work: CrewWork, spec: RoadCrewSpec): boolean {
-  if (w.time - (passed(w).get(g.id) ?? -Infinity) < PASS_FOR) return false;
+/** Does street `g` still want this work? (`retry`: one passed a little while ago does, if it's
+ *  not been given up on.) */
+function wants(w: World, g: Segment, work: CrewWork, spec: RoadCrewSpec, retry = false): boolean {
+  const p = passed(w).get(g.id);
+  if (p && w.time - p.at < (p.n >= TRIES ? GIVE_UP : retry ? 0 : PASS_FOR)) return false;
   if (work === 'sweep') return w.time - (swept(w).get(g.id) ?? -Infinity) > SWEPT_FOR;
   return w.snow.depth[g.id] * SNOW_STEP_IN >= spec.worth && w.snow.depth[g.id] > PLOWED;
 }
@@ -112,13 +119,13 @@ const mid = (g: Segment) => ({ x: (g.x0 + g.x1) / 2, y: (g.y0 + g.y1) / 2 });
 
 /** The nearest street wanting it that no other truck has, away from the others: a main road if
  *  any, else (plowing) a side street. */
-function pick(w: World, at: { x: number; y: number }, taken: Set<number>, work: CrewWork, spec: RoadCrewSpec): Segment | undefined {
+function pick(w: World, at: { x: number; y: number }, taken: Set<number>, work: CrewWork, spec: RoadCrewSpec, retry = false): Segment | undefined {
   const { main, side } = streetsOf(w);
   const others = [...taken].map((id) => mid(w.city.segs[id]));
   for (const list of work === 'plow' ? [main, side] : [main]) {
     let best: Segment | undefined, far = Infinity;
     for (const g of list) {
-      if (taken.has(g.id) || !wants(w, g, work, spec)) continue;
+      if (taken.has(g.id) || !wants(w, g, work, spec, retry)) continue;
       const m = mid(g);
       let d = Math.abs(m.x - at.x) + Math.abs(m.y - at.y);
       if (others.some((o) => Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < CROWD)) d += CROWDED;
@@ -162,21 +169,22 @@ export function crewStep(w: World, u: Unit, v: Vehicle, driver: Ped | undefined,
   }
   if (work === 'sweep' && (u.swept ?? 0) >= (spec.sweeps ?? 6)) return false;
   let g = u.street !== undefined ? w.city.segs[u.street] : undefined;
-  // Its street's done (by it, or another truck on the way past): the next.
-  if (!g || !wants(w, g, work, spec)) {
+  // Its street's done (by it, or another truck on the way past): the next; with nothing else
+  // left, one it couldn't get down before has another go.
+  if (!g || !wants(w, g, work, spec, true)) {
     const taken = new Set(units.filter((o) => o !== u && o.street !== undefined).map((o) => o.street!));
-    g = pick(w, b, taken, work, spec);
+    g = pick(w, b, taken, work, spec) ?? pick(w, b, taken, work, spec, true);
     u.waypoint = 0;
     if (!g) { delete u.street; return false; }
     u.street = g.id;
     v.serviceGoal = along(w, g, b, false);
   }
-  // At the end without having driven it (it came the wrong way round): back down it, once; then
+  // At the end without having driven it (it came the wrong way around): back down it, once; then
   // it's left for the next pass.
   const goal = v.serviceGoal;
   if (goal && Math.hypot(b.x - goal.x, b.y - goal.y) < 12) {
     if (u.waypoint++ < 1) v.serviceGoal = along(w, g, b, true);
-    else { passed(w).set(g.id, w.time); delete u.street; }
+    else { pass(w, g.id); delete u.street; }
   }
   return true;
 }
