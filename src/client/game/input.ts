@@ -36,6 +36,9 @@ export class Input {
   readonly pad = new Pad();
   /** On foot the right trigger fires (in vehicles it is the gas); set by Steering each tick. */
   triggerFires = true;
+  /** A weapon out on foot (not bare fists): set by the game each frame. At eye level a click then
+   *  fires it, from the hip without Aim; with nothing in hand a click looks at what's there. */
+  armed = false;
   onInspect: (x: number, y: number) => void = () => {};
   private mouseFireTap = false;
   onNav: (c: NavCmd) => void = () => {};
@@ -139,7 +142,7 @@ export class Input {
         this.takeMouse();
         return;
       }
-      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2')) {
+      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2') && !(this.fp && this.armed)) {
         if (this.enabled && !this.navMode) {
           if (this.fp) {
             const rect = canvas.getBoundingClientRect();
@@ -151,7 +154,8 @@ export class Input {
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);
     });
     window.addEventListener('mouseup', (e) => {
-      if (e.button === 2) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
+      // Letting go of Aim stops the fire it allowed; at eye level with a weapon out, fire's its own.
+      if (e.button === 2 && !(this.fp && this.armed)) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
       this.press(`Mouse${e.button}`, false);
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());

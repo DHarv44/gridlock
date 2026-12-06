@@ -28,6 +28,9 @@ const MAX_UP = 0.35;
 const DRIFT_RANDOM = 0.35;
 /** The aim starts settling back this long (s) after a shot: a gun fired faster than that climbs on. */
 const SETTLE_AFTER = 0.1;
+/** On top of the gun's own rate, a long climb comes back this much quicker the further it went (1/s):
+ *  a held burst's settled in about half a second, not as long as it took to climb. */
+const RETURN = 3;
 /** Sideways it settles this share as fast as it does climbing. */
 const SIDE_RECOVER = 0.6;
 /** Slower than this (m/s) is standing still. */
@@ -61,8 +64,8 @@ export function recoilCool(r: Recoil, rc: WeaponRecoil, dt: number): void {
   if (r.since > HOLD) r.heat = Math.max(0, r.heat - COOL * Math.min(dt, r.since - HOLD));
   // Held on the trigger the climb builds: it starts back down a beat after each shot.
   dt = Math.max(0, Math.min(dt, r.since - Math.max(was, SETTLE_AFTER)));
-  r.up = Math.max(0, r.up - rc.recover * dt);
-  const s = rc.recover * SIDE_RECOVER * dt;
+  r.up = Math.max(0, r.up - (rc.recover + r.up * RETURN) * dt);
+  const s = (rc.recover * SIDE_RECOVER + Math.abs(r.side) * RETURN) * dt;
   r.side = r.side > 0 ? Math.max(0, r.side - s) : Math.min(0, r.side + s);
 }
 
