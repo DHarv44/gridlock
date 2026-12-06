@@ -71,6 +71,8 @@ export interface PedView {
   pose?: Pose;
   /** Just changed weapon: seconds left of bringing the new one up from low (server players.ts RAISE_S). */
   raiseT?: number;
+  /** Just fired: seconds left the gun stays up, pointed, before it goes back to how it's carried. */
+  upT?: number;
   /** On the back: a weapon's pack (the flamethrower's fuel tanks), when it has one. */
   pack: THREE.Group;
   /** A box held in both arms (pose 'carry', render/pedPoses.ts), once one has been. */
@@ -348,6 +350,11 @@ function punch(v: PedView, u: number): void {
   v.body.rotation.y = side * 0.3 * out;
 }
 
+/** How long a gun stays up after the last shot (s), and the ways of holding that are guns (the rest,
+ *  blades, bats and throws, go by the blow or the aim alone). */
+export const FIRE_HOLD = 1;
+const GUN_GRIPS = new Set(['pistol', 'long', 'hip', 'shoulder']);
+
 /** Poses the ped for this frame. speed in m/s. `aiming`: the weapon's up (aiming or firing);
  *  `sight`: aiming down the sights, the only time a handgun takes both hands (weaponPose.ts). */
 export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false,
@@ -402,7 +409,13 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   const blowing = !!v.swingT && v.swingT > 0;
   if (blowing) v.swingT = Math.max(0, v.swingT! - dt);
   const u = blowing ? 1 - v.swingT! / SWING_TIME : null;
-  if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, aiming, s, u, TARGET, sight), aiming || u !== null);
+  // A gun's carried (hanging at the side, or at the low ready) until it's aimed or fired; fired from
+  // the hip it stays up a moment after the last shot (shot(): render/worldView.ts), then goes back down.
+  const gun = !!v.hold && GUN_GRIPS.has(v.hold.grip);
+  if (gun && aiming && !sight) v.upT = FIRE_HOLD;
+  else if (v.upT) v.upT = Math.max(0, v.upT - dt);
+  const up = aiming || (gun && (v.upT ?? 0) > 0);
+  if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, up, s, u, TARGET, sight), up || u !== null);
   else if (u !== null) punch(v, u);
   if (v.stompT && v.stompT > 0) { v.stompT = Math.max(0, v.stompT - dt); stomping(v, 1 - v.stompT / STOMP_TIME); }
   if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / FLINCH_TIME); }

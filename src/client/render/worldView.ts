@@ -2,7 +2,7 @@ import { towAxle } from '../../shared/sim/wheelLift';
 // Syncs interpolated entities to meshes each frame, plus per-entity effects and night glows.
 import * as THREE from 'three';
 import { type CharLook, PEDS, VEHICLES, WEAPONS } from '../../shared/packs';
-import { EK, PF, PK, VF } from '../../shared/protocol';
+import { EK, FX, PF, PK, VF } from '../../shared/protocol';
 import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
 import { poseThrown, thrownModel } from './thrownView';
@@ -15,7 +15,7 @@ import { putCarLights } from './carLights';
 import { HeadlightLights } from './headlightLight';
 import { WetStreaks } from './wetStreaks';
 import type { Effects } from './effects';
-import { animatePed, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
+import { animatePed, FIRE_HOLD, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
 import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { dropTack, showTack } from './tackView';
@@ -104,6 +104,8 @@ export class WorldView {
   stairUnder: (x: number, y: number) => number = () => 0;
   /** You're holding Aim right now: your weapon comes up without waiting for the server to say so. */
   myAim = false;
+  /** You're holding Fire right now: the same, so a shot from the hip brings it straight up. */
+  myFire = false;
   /** The station your car radio has on air, by name, for the dash (render/dashFace.ts); set by the game. */
   onAir: () => string | null = () => null;
   /** How hard it's raining (0..1), for your windshield (render/windscreen.ts); set by the game. */
@@ -318,7 +320,7 @@ export class WorldView {
     setPedWeapon(v, d[7], partsOf(d));
     setPedGear(v, d[12] || (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
-    animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && this.myAim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
+    animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && (this.myAim || this.myFire)), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
       flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null,
       isMe ? this.myAim : !!(flags & PF.sight));
     // Helping a knocked-over robot up (game/righting.ts).
@@ -403,6 +405,15 @@ export class WorldView {
     const v = this.peds.get(pid);
     const m = v ? muzzleOf(v) : null;
     return m ? { x: m.x, y: m.z, z: m.y } : null;
+  }
+
+  /** Whoever fired in a snapshot's effects: their gun stays up, pointed, a moment after
+   *  (render/pedMesh.ts FIRE_HOLD). */
+  shots(fx: number[][]): void {
+    for (const e of fx) {
+      const v = e[0] === FX.Shot && e[7] ? this.peds.get(e[7]) : undefined;
+      if (v) v.upT = FIRE_HOLD;
+    }
   }
 
   /** A ped swung a melee weapon: their arm throws the blow. */

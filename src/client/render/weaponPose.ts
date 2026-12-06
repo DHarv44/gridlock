@@ -38,7 +38,7 @@ export function holdInfo(spec: WeaponSpec, box: THREE.Box3): HoldInfo {
   if (spec.hold === 'one') {
     // A handgun's other hand cups the gun hand; anything longer is held by its front.
     const support = len < 0.22 && spec.support === undefined ? new THREE.Vector3(0, -0.035, -0.055) : along(len * 0.5);
-    return { grip: 'pistol', butt, support, tilt: 0.85 };
+    return { grip: 'pistol', butt, support, tilt: 1.25 };
   }
   if (spec.hold === 'two') return { grip: 'long', butt, support: along(THREE.MathUtils.clamp(len * 0.42, 0.12, 0.32)), tilt: 0.5 };
   return { grip: spec.shoulder ? 'shoulder' : 'hip', butt, support: along(THREE.MathUtils.clamp(len * 0.35, 0.15, 0.3), -0.04), tilt: 0.12 };
@@ -113,9 +113,11 @@ export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: nu
   out.left = !!h.support;
   switch (h.grip) {
     case 'long': {
-      // Butt in the shoulder, the body bladed into it; at rest the muzzle dips (low ready).
-      out.yaw = firing ? -0.55 : -0.45;
-      const d = dir(firing ? 0 : -0.5, firing ? 0 : -0.1, db);
+      // Carried at the low ready: both hands on it across the body, the muzzle down and to the
+      // left, at nobody; aimed or fired, the butt in the shoulder and the body bladed into it.
+      if (!firing) { out.yaw = -0.3; out.g.set(0.25, 1.2, 0.12); aim(dir(-0.45, -0.55), out.q); return out; }
+      out.yaw = -0.55;
+      const d = dir(0, 0, db);
       turned(SHOULDER_R, out.yaw, out.g).add(da.set(0.07, -0.03, -0.12)).addScaledVector(d, -h.butt);
       aim(d, out.q);
       return out;
@@ -125,14 +127,13 @@ export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: nu
       // from its shoulder, the other hand left at the side.
       if (sight) { out.g.set(0.5, 1.4, 0.08); out.yaw = -0.1; aim(dir(0, 0), out.q); return out; }
       if (firing) { out.left = false; out.g.set(0.6, 1.42, 0.26); out.yaw = -0.05; aim(dir(0, 0.02), out.q); return out; }
-      // At the side in the gun hand, pointed at the ground ahead.
-      out.left = false; out.yaw = 0;
-      out.g.set(0.2 + 0.05 * swing, 0.98, 0.3);
-      aim(dir(-h.tilt, -0.1), out.q);
-      return out;
+      // Carried: hanging in the gun hand at the side, muzzle down, the arm swinging as you walk.
+      out.left = false;
+      break;
     case 'hip':
+      // A heavy gun at the hip, its muzzle well down while it's carried.
       out.yaw = -0.6; out.g.set(0.26, 1.12, 0.14);
-      aim(dir(firing ? 0.02 : -0.12, 0), out.q);
+      aim(dir(firing ? 0.02 : -0.4, 0), out.q);
       return out;
     case 'shoulder':
       out.yaw = -0.3; out.g.set(0.1, 1.55, 0.27);
