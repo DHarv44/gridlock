@@ -96,5 +96,22 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
   answers there or adds the answer to this page.
 - Then start the next item. One item at a time.
 
+## Staying in sync with the other computer (required)
+The rest of the team works on another computer and lands work on `staging` many times a day.
+- **Never push to `staging`, `testing` or `main`.** Only your own `art/<item>` branches.
+- **Fetch first, every time**: `git fetch origin` before you start an item, before you build, and
+  before you open the pull request. Cut each new branch from the latest `origin/staging`.
+- **Merge `origin/staging` into your branch** at least at the start of each work session and right
+  before you open the pull request. If a binary glb conflicts, don't pick a side: rebuild and
+  re-export it from the merged scripts and specs.
+- **Small, frequent batches**: one item per pull request, so conflicts stay small. Push your branch
+  to origin as you go, so the team can see work in progress.
+- **After a merge**: the integrator deletes your branch on origin. Delete it locally too, and cut
+  the next one from fresh `origin/staging`.
+- If the integrator asks for changes on the pull request (a comment), fix them on the same branch,
+  merge `origin/staging` again and push. Don't open a new pull request.
+- Check this page on `origin/staging` at the start of every session: answers, new footprints and
+  priority changes land here.
+
 ## From Worker A
 (Footprints, model ids and the placement hook go here.)
