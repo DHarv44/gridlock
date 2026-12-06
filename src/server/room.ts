@@ -3,7 +3,7 @@ import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES, ZONES } from '../shared/p
 import { type C2S, type InputMsg, Mode, type NetReport, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
 import { AIM_PITCH } from '../shared/sim/aimRay';
-import { MAP_SIZE } from '../shared/world/cityTypes';
+import { MAP_H, onMap } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
 import { removeVehicle, unseatPed } from './game/factory';
@@ -166,7 +166,7 @@ export class Room {
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
     this.bails = loadRefunds(save?.bails);
-    w.registry.load(save?.vehicles ?? []);
+    w.registry.load(save?.vehicles ?? settled?.vehicles ?? []);
     // What places are worth: before the housing market, which asks it.
     w.estimates = this.estimates = new Sellestimate(w, save?.estimates);
     this.deals = new SellowDeals(w, () => this.market, save?.deals);
@@ -458,7 +458,8 @@ export class Room {
     const bought = this.housing?.homesOf(pl.ownerKey)[0];
     if (bought) return homeDoor(w, bought);
     const hospitals = w.city.services.filter((s) => s.verb === 'hospital');
-    const c = MAP_SIZE / 2;
+    // The middle of the city: of the map's square part (a wider map's east is country: worldSpec.ts).
+    const c = MAP_H / 2;
     hospitals.sort((a, b) => Math.hypot(a.x - c, a.y - c) - Math.hypot(b.x - c, b.y - c));
     return hospitals[0] ?? this.anyRoad(c);
   }
@@ -743,7 +744,7 @@ export class Room {
       case 'waypoint': {
         // Your map waypoint, shared with whoever rides with you (sent in the player list).
         const at = Array.isArray(msg.at) ? msg.at.map(Number) : null;
-        pl.waypoint = at && at.length === 2 && at.every((v) => Number.isFinite(v) && v >= 0 && v <= MAP_SIZE) ? [Math.round(at[0]), Math.round(at[1])] : null;
+        pl.waypoint = at && at.length === 2 && at.every(Number.isFinite) && onMap(at[0], at[1]) ? [Math.round(at[0]), Math.round(at[1])] : null;
         break;
       }
       case 'settings': {

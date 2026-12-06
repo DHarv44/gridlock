@@ -8,7 +8,7 @@ import { FIRMS, PEDS, PROFESSIONS, RULES, VEHICLES, ZONES, PROPERTIES } from '..
 import { harbourCrew } from '../src/shared/world/harbourCrew';
 import { CityMap, generateCity } from '../src/shared/world/city';
 import { StaticWorld } from '../src/shared/world/collision';
-import { MAP_SIZE } from '../src/shared/world/cityTypes';
+import { MAP_H, MAP_W } from '../src/shared/world/cityTypes';
 import { harbourDecks, WHARF_D } from '../src/shared/world/harbour';
 import { markets } from '../src/shared/world/fishMarket';
 import { DOCK_DEPTH, moorings } from '../src/shared/world/moorings';
@@ -26,7 +26,7 @@ const hs = city.harbours ?? [];
 check(hs.length === 1, `one harbor (${hs.map((h) => `${h.shore} ${Math.round(h.a)}..${Math.round(h.b)}, ${h.piers.length} piers`).join('; ')})`);
 for (const h of hs) {
   const decks = [h.wharf, h.hard, h.slip, ...h.piers, ...h.mole];
-  check(decks.every((r) => r.x0 >= 0 && r.y0 >= 0 && r.x1 <= MAP_SIZE && r.y1 <= MAP_SIZE), 'inside the map');
+  check(decks.every((r) => r.x0 >= 0 && r.y0 >= 0 && r.x1 <= MAP_W && r.y1 <= MAP_H), 'inside the map');
   check(decks.every((r) => { const c = mid(r); return !map.isWater(c.x, c.y) && !statics.boatWater(c.x, c.y); }), 'every deck is dry ground');
   // The basin: between the piers, off the wharf's face, is water.
   const across = h.shore === 'n' || h.shore === 's', sea = h.shore === 'n' || h.shore === 'w' ? -1 : 1;

@@ -5,7 +5,7 @@
 import { waterfront } from './waterfront';
 import type { Rect } from '../math';
 import { VEHICLES } from '../packs';
-import { type City, LAND0, LAND1 } from './cityTypes';
+import { type City, LAND0, LAND_X1, LAND_Y1 } from './cityTypes';
 import type { Shore } from './beaches';
 import { inHarbour, PIER_L, WHARF_D } from './harbour';
 
@@ -23,12 +23,12 @@ const BRIDGE_CLEAR = 18;
 export function moorings(city: City): Mooring[] {
   const out: Mooring[] = [];
   if (!VEHICLES.some(v => v.roles.includes('moored'))) return out;
-  const { lo, hi, river } = waterfront(city);
+  const { lo, hiX, hiY, river } = waterfront(city);
   if (river) {
     const north = river.y0, south = river.y1;
     // The river: alternate banks, skipping anywhere near a bridge.
     let k = 0;
-    for (let x = LAND0 + 60; x < LAND1 - 60; x += RIVER_STEP, k++) {
+    for (let x = LAND0 + 60; x < LAND_X1 - 60; x += RIVER_STEP, k++) {
       if (city.railway?.axis === 'v' && Math.abs(x - city.railway.pos) < BRIDGE_CLEAR) continue;
       if (city.bridges.some((b) => x > b.x0 - BRIDGE_CLEAR && x < b.x1 + BRIDGE_CLEAR)) continue;
       out.push(k % 2 ? { x, y: south, nx: 0, ny: -1, angle: Math.PI } : { x, y: north, nx: 0, ny: 1, angle: 0 });
@@ -36,12 +36,15 @@ export function moorings(city: City): Mooring[] {
   }
   // The coast: the island's four shores (a landlocked map has none), but for a harbor's stretch.
   const coast = (shore: Shore, m: Mooring) => { if (!inHarbour(city, shore, shore === 'n' || shore === 's' ? m.x : m.y, HARBOUR_CLEAR)) out.push(m); };
-  if (city.edge === 'sea') for (let t = LAND0 + COAST_FIRST; t < LAND1 - COAST_FIRST; t += COAST_STEP) {
-    coast('n', { x: t, y: lo, nx: 0, ny: -1, angle: 0 });
-    coast('s', { x: t, y: hi, nx: 0, ny: 1, angle: Math.PI });
-    if (river && t > river.y0 - BRIDGE_CLEAR && t < river.y1 + BRIDGE_CLEAR) continue;
+  // (The north and south shores run the map's width, the west and east ones its height.)
+  if (city.edge === 'sea') for (let t = LAND0 + COAST_FIRST; t < Math.max(LAND_X1, LAND_Y1) - COAST_FIRST; t += COAST_STEP) {
+    if (t < LAND_X1 - COAST_FIRST) {
+      coast('n', { x: t, y: lo, nx: 0, ny: -1, angle: 0 });
+      coast('s', { x: t, y: hiY, nx: 0, ny: 1, angle: Math.PI });
+    }
+    if (t >= LAND_Y1 - COAST_FIRST || (river && t > river.y0 - BRIDGE_CLEAR && t < river.y1 + BRIDGE_CLEAR)) continue;
     coast('w', { x: lo, y: t, nx: -1, ny: 0, angle: Math.PI / 2 });
-    coast('e', { x: hi, y: t, nx: 1, ny: 0, angle: -Math.PI / 2 });
+    coast('e', { x: hiX, y: t, nx: 1, ny: 0, angle: -Math.PI / 2 });
   }
   out.push(...harbourBerths(city));
   return out;

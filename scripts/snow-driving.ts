@@ -129,7 +129,8 @@ for (let m = 0; m < 6 * 60; m++) {
 const same = client.ground === w.snow.field.ground && client.wet === w.snow.field.wet && client.seg.every((v, i) => v === w.snow.field.seg[i]);
 console.log(`     ${w.city.segs.length} streets: ${sends} updates in 6 game hours, ${(bytes / 1024).toFixed(1)} KB in all, the biggest after the first ${worst} bytes`);
 check(same, "the client's snow matches the server's after 6 game hours of updates");
-check(worst < 2500, 'each update sends only the streets that changed');
+// (About 2.7 bytes a street: 2,500 for the 920 of a 2 km city.)
+check(worst < w.city.segs.length * 2.7, 'each update sends only the streets that changed');
 // Traffic's slush tracks: the driving lanes hold better than the parking lane beside them.
 {
   const { LANE_W, PARK_W } = await import('../src/shared/world/cityTypes');
