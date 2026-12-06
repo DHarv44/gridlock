@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Fair shuffle on Snotify', items: [
+    'Shuffling all your music now plays a song that\'s on two stations as often as any other, not twice as often.',
+    'All songs now counts each song once.',
+  ] },
   { id: 445, date: '2026-12-06', title: 'Quieter to start', items: [
     'The game now starts at 25% master volume. If you already set your own volume, it stays as you left it.',
     'The menu clicks, the pool and darts sounds and the voice samples in the character builder now follow the master volume too.',
