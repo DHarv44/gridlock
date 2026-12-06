@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 430, date: '2026-12-06', title: 'Explosions that sound right', items: [
+    'A molotov now smashes like a bottle and goes up with a whoosh of fire. It no longer makes a splash.',
+    'Grenades, thrown or fired from the grenade launcher, go off with a sharp crack instead of the deep boom of a car going up.',
+    'Rockets, tank shells and cars blowing up keep their big boom. The splash is only ever for something landing in the water.',
+  ] },
   { id: 429, date: '2026-12-06', title: 'Ride in the back of a pickup', items: [
     'When a pickup\'s cab is full, more players can still get in: they ride in the back, sitting in the bed, two to a side. Everyone sees them back there.',
     'Aim or fire from the bed and you kneel up and lean out over the side you\'re aiming at, the way passengers lean out of a window. A rifle or shotgun works too.',

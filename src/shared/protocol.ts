@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 72;
+export const PROTOCOL_VERSION = 73;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -207,6 +207,11 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  from now), side (1, or -1 mirrored)]: a melee swing starting (server combat/melee.ts); sent again
  *  with heavy 1 when the trigger's held into a heavy one, its wind-up what's left of it. */
 export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13 } as const;
+/** Boom: [1, x, y, radius, kind (BOOM)]: something blowing up (server combat/damage.ts explode, a
+ *  fire bomb bursting in systems/projectiles.ts). How it sounds goes by its kind: a `blast` (a car
+ *  going up, a rocket, a shell) the deep boom; a `fire` bomb glass smashing and the fire catching;
+ *  a `sharp` charge (a grenade, thrown or launched) a crack. Water's only ever FX.Splash. */
+export const BOOM = { blast: 0, fire: 1, sharp: 2 } as const;
 /** Blowout: [13, x, y, vehicle, cooked (1: a burnout's, a bigger cloud of smoke)]: a tire
  *  going with a bang and a rush of air, the moment it pops and never otherwise (server combat/parts.ts blowout). */
 /** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy, edge]: a jump, climb,
