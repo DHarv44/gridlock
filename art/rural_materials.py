@@ -26,6 +26,30 @@ RURAL = {
     "ru_tr_block":   ((0.56, 0.55, 0.52), 0.00, 0.95, "fixed"),
     "ru_tr_shutter": ((0.21, 0.28, 0.23), 0.00, 0.80, "fixed"),
     "ru_tr_dark":    ((0.15, 0.15, 0.15), 0.30, 0.70, "fixed"),
+    # farm buildings (farm_barn.py, farm_yard.py, farmhouse.py): each building's siding is role
+    # `paint` in its pack color (country.ts), so the view can recolor a farm from the pack; trim
+    # reuses the trailers' white, roofs are tin and galvanized steel, light from above against
+    # the fields
+    "ru_fm_barn":    ((0.54, 0.18, 0.15), 0.00, 0.85, "paint"),
+    "ru_fm_house":   ((0.91, 0.89, 0.82), 0.00, 0.80, "paint"),
+    "ru_fm_silo":    ((0.72, 0.74, 0.74), 0.00, 0.95, "paint"),
+    "ru_fm_bin":     ((0.75, 0.77, 0.77), 0.50, 0.45, "paint"),
+    "ru_fm_shed":    ((0.48, 0.50, 0.52), 0.30, 0.60, "paint"),
+    "ru_fm_tin":     ((0.38, 0.39, 0.40), 0.40, 0.55, "fixed"),
+    "ru_fm_galv":    ((0.74, 0.76, 0.76), 0.50, 0.40, "fixed"),
+    "ru_fm_seam":    ((0.56, 0.58, 0.58), 0.40, 0.50, "fixed"),
+    "ru_fm_stone":   ((0.55, 0.53, 0.49), 0.00, 0.95, "fixed"),
+    "ru_fm_floor":   ((0.42, 0.36, 0.29), 0.00, 1.00, "fixed"),
+    "ru_fm_hay":     ((0.82, 0.70, 0.40), 0.00, 1.00, "fixed"),
+    "ru_fm_ochre":   ((0.84, 0.62, 0.18), 0.00, 0.80, "fixed"),
+    "ru_fm_wains":   ((0.27, 0.29, 0.31), 0.30, 0.60, "fixed"),
+    "ru_fm_pane":    ((0.27, 0.32, 0.37), 0.10, 0.20, "fixed"),
+    "ru_fm_lit":     ((0.27, 0.32, 0.37), 0.10, 0.20, "lamp"),
+    "ru_fm_shutter": ((0.47, 0.19, 0.16), 0.00, 0.80, "fixed"),
+    "ru_fm_brick":   ((0.55, 0.29, 0.22), 0.00, 0.95, "fixed"),
+    "ru_fm_porch":   ((0.50, 0.52, 0.52), 0.00, 0.85, "fixed"),
+    "ru_fm_green":   ((0.22, 0.44, 0.20), 0.20, 0.50, "fixed"),
+    "ru_fm_yellow":  ((0.90, 0.74, 0.16), 0.20, 0.50, "fixed"),
     "ru_glass":      ((0.10, 0.13, 0.16), 0.10, 0.05, "glass"),
     "ru_lamp":       ((1.00, 0.86, 0.62), 0.00, 0.50, "lamp"),
 }
