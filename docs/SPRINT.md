@@ -20,8 +20,8 @@ backlog." So nobody parks or reorders a feature in flight. New asks wait in the 
 builder sends READY, the coordinator hands them the next item and updates this list. "Backlog" means
 docs/PLAN.md only.
 
-Branches: feature → staging (the integrator) → `testing` (the coordinator, on "TESTING OK") → main only
-when the user says.
+Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
+update, the user's call 2026-12-05) → main only when the user says (the coordinator pushes).
 
 ### Now (one each)
 
@@ -30,9 +30,9 @@ when the user says.
 | Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
 | Worker B | fixes/monthly-weather (weather odds by month, longer tapering blizzards) |
 | Worker C | feature/roadmap-details (list plus details pane with shipped progress) |
-| Worker D | feature/bail (bail yourself or another player; charge sheet in game time) |
+| Worker D | feature/check-out-early (end a jailed character: fade and card) |
 | Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
-| Artist | fixes/winter-trees (bare branching trees, snow on boughs; buildingFinish smoothstep) |
+| Artist | feature/snow-plow-art (plow, sweeper, utilities depot) |
 | Artist 2 | the snowmobile model |
 | Integrator | merges; roadmap content once feature/roadmap-details lands |
 
@@ -42,9 +42,8 @@ when the user says.
 3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
 5. feature/snow-plows: utilities depot, 8 plows, main roads first (Worker B)
-6. feature/check-out-early: end a jailed character, fade and card (Worker D)
 7. feature/garage-base, then -tires, -performance, -looks-armor (Worker E)
-8. Plow, sweeper and depot art, then December lights, then the deep-snow look (Artist)
+8. December lights, then the deep-snow look (Artist)
 9. Garage parts, east-country models, rink pieces (Artist 2)
 10. feature/prison, after east-country (Worker D)
 11. feature/snowmobiles (Worker C)
@@ -52,6 +51,14 @@ when the user says.
 13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
 14. feature/ice-rink (Worker C)
 15. Redrock's doctor too slow (Worker D)
+16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
+17. Snowmen in yards in the snowy months, like the December lights (Artist)
+18. feature/snowballs: players make and throw snowballs (whoever frees first)
+19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models from Artist 2)
+20. feature/santa: in December, Santa's sleigh and reindeer fly over the city now and then, dropping gifts players can pick up (whoever frees first; model from an artist)
+21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
+22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
+23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 2)
 
 ## Sprint 3 (started 2026-12-04)
 
