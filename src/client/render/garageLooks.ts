@@ -46,6 +46,22 @@ function kitMesh(vehicleId: string, part: string): THREE.Mesh | null {
  *  garage models haven't loaded yet: ask again later). */
 export const armorMesh = (vehicleId: string): THREE.Mesh | null => kitMesh(vehicleId, 'armor');
 
+/** The nitrous bottle: one bottle strapped to a small plate, lying across the car (along z), the
+ *  plate's middle at its origin, 0.68 m across and 0.22 m tall. Set it where it shows (a bed, a
+ *  trunk, behind an open car's seats). Null before the garage models load. */
+export function nitrousMesh(): THREE.Mesh | null {
+  const m = garageModel('nos_bottle');
+  let geo = kits.get('nos_bottle');
+  if (geo === undefined && m) kits.set('nos_bottle', geo = colored(m));
+  if (!geo) return null;
+  const mesh = new THREE.Mesh(geo, bottle);
+  mesh.castShadow = true;
+  mesh.name = 'nitrous';
+  return mesh;
+}
+/** The bottle is polished: shinier than the kits' bare steel. */
+const bottle = withSnow(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.3 }), 0.1);
+
 /** How a lift kit lifts a car (art/lift.py builds its kits for these numbers): the tires grow
  *  `tire` times about the ground (liftWheels) and the body (everything but the wheels and the
  *  kit) rises `rise` meters. */
@@ -55,6 +71,56 @@ export const LIFT = { tire: 1.15, rise: 0.25 } as const;
  *  model space as lifted, to add to its root (not to the raised body). Null if it has none, or
  *  before the garage models load. */
 export const liftMesh = (vehicleId: string): THREE.Mesh | null => kitMesh(vehicleId, 'lift');
+
+/** A vehicle's wheels (its `hub`-tagged spinning geometry) with tire chains or studs on every tire,
+ *  turning with them, still one draw: the garage's unit-wheel model (axle along z, radius 1, width
+ *  1) sized to each tire. Null before the garage models load. */
+export function treadWheels(geo: THREE.BufferGeometry, part: 'chains' | 'studs'): THREE.BufferGeometry | null {
+  let made = treads.get(geo);
+  if (!made) treads.set(geo, made = new Map());
+  if (!made.has(part)) made.set(part, fitTread(geo, part));
+  return made.get(part) ?? null;
+}
+/** Made once per wheels geometry and part (cars of one model share their wheels' geometry). */
+const treads = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry | null>>();
+
+function fitTread(geo: THREE.BufferGeometry, part: string): THREE.BufferGeometry | null {
+  const m = garageModel(part);
+  const unit = m && colored(m);
+  if (!unit) return null;
+  const pos = geo.attributes.position, hub = geo.attributes.hub;
+  // Each tire: a hub's vertices, split across the car where a gap wider than a tire opens (both
+  // ends of an axle share a hub; a bike's one wheel spans the middle; a tire has vertices only at
+  // its edges).
+  const zs = new Map<string, { hx: number; hy: number; z: number[] }>();
+  for (let i = 0; i < pos.count; i++) {
+    const k = `${hub.getX(i)},${hub.getY(i)}`;
+    let e = zs.get(k);
+    if (!e) zs.set(k, e = { hx: hub.getX(i), hy: hub.getY(i), z: [] });
+    e.z.push(pos.getZ(i));
+  }
+  const parts: THREE.BufferGeometry[] = [];
+  const add = (hx: number, hy: number, z0: number, z1: number) => {
+    const g = unit.clone().applyMatrix4(new THREE.Matrix4().makeScale(hy, hy, z1 - z0).setPosition(hx, hy, (z0 + z1) / 2));
+    const h = new Float32Array(g.attributes.position.count * 2);
+    for (let i = 0; i < h.length; i += 2) { h[i] = hx; h[i + 1] = hy; }
+    g.setAttribute('hub', new THREE.BufferAttribute(h, 2));
+    parts.push(g);
+  };
+  for (const { hx, hy, z } of zs.values()) {
+    z.sort((a, b) => a - b);
+    let from = z[0];
+    for (let i = 1; i <= z.length; i++) {
+      if (i < z.length && z[i] - z[i - 1] < 0.4) continue;
+      if (z[i - 1] - from > 0.05) add(hx, hy, from, z[i - 1]);
+      from = z[i];
+    }
+  }
+  const base = geo.index ? geo.toNonIndexed() : geo.clone();
+  const all = [base, ...parts.map((p) => (p.index ? p.toNonIndexed() : p))];
+  for (const g of all) for (const n of Object.keys(g.attributes)) if (!base.attributes[n]) g.deleteAttribute(n);
+  return mergeGeometries(all);
+}
 
 /** A copy of a vehicle's wheels (its `hub`-tagged spinning geometry, render/wheelSpin.ts) with
  *  taller tires: each wheel grown `tire` times about where it meets the ground, in height and

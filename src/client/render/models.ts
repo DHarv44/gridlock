@@ -69,7 +69,8 @@ const robots = new Map<string, Model>();
 export const robotModel = (id: string): Model | undefined => robots.get(id);
 const garage = new Map<string, Model>();
 /** The tuning garage's visible parts (art/garage_parts.py): tire chains and studs for a unit wheel,
- *  the lift shock, push bar and nitrous kit (render/garageLooks.ts fits them to a car). */
+ *  the nitrous bottle, and each armorable and liftable car's own armor and lift kits
+ *  (render/garageLooks.ts fits them to a car). */
 export const garageModel = (id: string): Model | undefined => garage.get(id);
 
 /** Draco's decoder ships with three; Vite gives its two files hashed URLs, so look them up by name. */
