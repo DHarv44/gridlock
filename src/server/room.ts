@@ -409,7 +409,7 @@ export class Room {
     if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume, this.code); }
     w.players.set(pl.id, pl);
     if (fate?.jail) {
-      const j = fate.jail, k = j.jail !== undefined && jailsIn(w).includes(j.jail) ? j.jail : nearestJail(w, j.at?.[0] ?? spawn.x, j.at?.[1] ?? spawn.y);
+      const j = fate.jail, k = j.jail !== undefined && jailsIn(w).includes(j.jail) ? j.jail : nearestJail(w, j.at?.[0] ?? spawn.x, j.at?.[1] ?? spawn.y, j.days);
       if (k >= 0) {
         lockUp(w, pl, ped, k, pickCell(w, k, pl, j.cell), j.until);
         pl.jailed!.bail = bailFor(j) ?? undefined;

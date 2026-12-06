@@ -43,6 +43,7 @@ import { WEAPONS } from './weapons';
 import { DISTRICTS, ZONES } from './zones';
 import { AMBIENCE } from './ambience';
 import { JUNKYARDS, RESERVES } from './country';
+import { PRISONS } from './prison';
 
 // (No welcome caller or mentor: the story brings newcomers in. The old Benny Lutz, fence and
 // mentor, was retired for the story's Benny: git tag `old-benny` has him.)
@@ -66,7 +67,8 @@ export const BAYHAVEN: Universe = {
   districts: DISTRICTS,
   // The ranches, the glue works, the feed & tack store and the junkyard last (ranches.ts,
   // glueWorks.ts, tack.ts, country.ts): placed late, after everything else in town.
-  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY, ...JUNKYARDS],
+  // (The prison last: a late service, so adding it moved nothing else.)
+  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY, ...JUNKYARDS, ...PRISONS],
   properties: PROPERTIES,
   professions: [...PROFESSIONS, ...HARBOUR_PROFESSIONS],
   carsByMeans: CARS_BY_MEANS,
