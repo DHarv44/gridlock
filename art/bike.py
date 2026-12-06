@@ -1,5 +1,8 @@
-"""Motorcycles: a sports bike with a fairing, and a dirt bike. The spec gives axles, wheel size and the
-type; the rest is built around those. x forward, meters."""
+"""Motorcycles: a sports bike with a fairing, a dirt bike, a chopper and a police tourer. The spec gives
+axles, wheel size and the type; the rest is built around those. The bars, grips, levers and switch
+pods are the `helm` (render/cabinView.ts): they turn about the steering head with the front wheel, one
+for one, while you ride, and are seen from outside too. Mirrors on a fairing show the road behind
+(`door_mirror`). x forward, meters."""
 import math
 
 import kit
@@ -47,6 +50,56 @@ def clocks(cx, cz, w, h, col):
     return [house, face]
 
 
+HELM = {"bars", "grip", "lever", "switch", "clamp", "bar_mirror", "bar_stalk", "throttle"}
+
+
+def controls(hx, y, z, col, sd):
+    """At one end of the bars (y the grip's inner end, z its height): the lever ahead of the grip
+    (the front brake on the right, the clutch on the left), the switch pod inboard of it, the
+    throttle's collar on the right."""
+    out = [kit.tube("lever", [(hx + 0.01, y - sd * 0.01, z), (hx + 0.06, y + sd * 0.04, z - 0.005), (hx + 0.045, y + sd * 0.12, z - 0.02)],
+                    0.007, col, M.get("steel"), n=5),
+           kit.box("switch", hx - 0.035, hx + 0.03, y - sd * 0.04 - 0.025, y - sd * 0.04 + 0.025, z - 0.03, z + 0.03, col, M.get("trim"), bev=0.01)]
+    if sd < 0:
+        out.append(kit.lathe("throttle", [(-0.02, 0.0), (-0.02, 0.026), (0.02, 0.026), (0.02, 0.0)], col, M.get("trim"), n=10, axis='Y', at=(hx - 0.002, y - 0.005, z)))
+    return out
+
+
+def mirror(x, y, z, col, stalk_from, helm=False):
+    """A mirror on its stalk: the housing, and its face toward the rider (live from the saddle,
+    when it's fixed to a fairing). On the bars (`helm`) it's chrome all over: it turns with them."""
+    name = "bar_mirror" if helm else "mirror"
+    out = [kit.tube("bar_stalk" if helm else "stalk", [stalk_from, (x + 0.01, y, z - 0.03)], 0.008, col, M.get("chrome" if helm else "trim"), n=5),
+           kit.box(name, x, x + 0.045, y - 0.06, y + 0.06, z - 0.035, z + 0.035, col, M.get("chrome" if helm else "paint"), bev=0.015)]
+    if not helm:
+        out.append(kit.box(name + "_glass", x - 0.003, x + 0.002, y - 0.052, y + 0.052, z - 0.028, z + 0.028, col, M.get("door_mirror")))
+    return out
+
+
+def telltales(cx, cz, w, col):
+    """A row of warning lamps under the clocks, lit at night (`backlit`, only from the saddle)."""
+    out = []
+    for k in range(4):
+        y = -w / 2 + (k + 0.5) * w / 4
+        o = kit.box("telltale", cx - 0.004, cx + 0.004, y - 0.012, y + 0.012, cz - 0.008, cz + 0.008, col, M.get("backlit"))
+        o["anim"] = "interior"
+        out.append(o)
+    return out
+
+
+def steering(out, head, foot, col):
+    """Tag the bars and what's on them `helm`, turning about the steering head (its line down the
+    forks from `head` toward the front axle `foot`), one for one with the front wheel."""
+    for o in out:
+        if o.name.split(".")[0] in HELM:
+            o["anim"], o["pivot"] = "helm", head
+    dx, dz = foot[0] - head[0], foot[2] - head[2]
+    n = math.hypot(dx, dz)
+    note = kit.marker("steer", head, col)
+    note["steer_axis"], note["steer_ratio"] = [round(dx / n, 4), round(dz / n, 4), 0.0], 1
+    return out + [note]
+
+
 def chopper(st, col):
     """Long and low: raked forks out front, a tall thin front wheel, a fat rear, a V-twin, ape-hangers."""
     fx, rx = st["axles"]
@@ -79,9 +132,14 @@ def chopper(st, col):
     out.append(kit.lathe("lamp", [(0.0, 0.0), (0.0, 0.08), (0.1, 0.085), (0.11, 0.0)], col, M.get("chrome"), n=12, axis='X', at=(head[0] + 0.04, 0, head[2] - 0.05)))
     out.append(kit.lathe("lens", [(0.11, 0.0), (0.11, 0.075), (0.115, 0.0)], col, M.get("head"), n=12, axis='X', at=(head[0] + 0.04, 0, head[2] - 0.05)))
     out.append(kit.box("tail", -1.22, -1.19, -0.04, 0.04, 0.6, 0.64, col, M.get("tail")))
+    for sd in (1, -1):
+        out += controls(head[0] - 0.02, sd * 0.38, head[2] + 0.42, col, sd)
+        out += mirror(head[0] - 0.06, sd * 0.3, head[2] + 0.62, col, (head[0] - 0.02, sd * 0.34, head[2] + 0.36), helm=True)
+    out.append(kit.box("clamp", head[0] - 0.05, head[0] + 0.05, -0.12, 0.12, head[2] + 0.02, head[2] + 0.07, col, M.get("chrome"), bev=0.015))
     # A speedo set into the top of the tank.
     out += clocks(0.06, 0.9, 0.16, 0.06, col)
-    return out
+    out += telltales(0.04, 0.855, 0.12, col)
+    return steering(out, head, (fx, 0, fr), col)
 
 
 def police(st, col, dims):
@@ -116,8 +174,13 @@ def police(st, col, dims):
     out.append(kit.tube("mast", [(-0.75, 0.0, 1.1), (-0.75, 0.0, 1.5)], 0.008, col, M.get("trim"), n=4))
     out.append(kit.box("tail", -1.1, -1.07, -0.05, 0.05, 0.72, 0.77, col, M.get("tail")))
     out.append(kit.tube("bars", [(head[0] - 0.05, -0.36, head[2] + 0.1), (head[0], 0, head[2] + 0.06), (head[0] - 0.05, 0.36, head[2] + 0.1)], 0.016, col, M.get("trim"), n=6))
+    for sd in (1, -1):
+        out += controls(head[0] - 0.05, sd * 0.32, head[2] + 0.1, col, sd)
+        out += mirror(0.6, sd * 0.36, 1.12, col, (0.64, sd * 0.27, 1.04))
+    out.append(kit.box("clamp", head[0] - 0.06, head[0] + 0.04, -0.11, 0.11, head[2] + 0.0, head[2] + 0.05, col, M.get("trim"), bev=0.015))
     out += clocks(head[0] + 0.02, head[2] + 0.17, 0.26, 0.09, col)
-    return out
+    out += telltales(head[0] + 0.005, head[2] + 0.115, 0.2, col)
+    return steering(out, head, (fx, 0, r), col)
 
 
 def build(vid, st, dims, col):
@@ -176,4 +239,11 @@ def build(vid, st, dims, col):
         out.append(shell("front_fender", [(fx - 0.2, 0.06, r + 0.3, r + 0.32), (fx, 0.08, r + 0.33, r + 0.38), (fx + 0.2, 0.06, r + 0.25, r + 0.28)], col, "paint"))
     # Clocks: small ones on the dirt bike's bars, a wide pod under the sports bike's screen.
     out += clocks(head[0] - 0.06, head[2] + 0.12, 0.13, 0.06, col) if dirt else clocks(head[0] + 0.02, head[2] + 0.12, 0.24, 0.085, col)
-    return out
+    for sd in (1, -1):
+        out += controls(head[0] - 0.05, sd * 0.36, head[2] + 0.08, col, sd)
+        if not dirt:
+            out += mirror(0.53, sd * 0.3, 1.06, col, (0.58, sd * 0.17, 0.98))
+    out.append(kit.box("clamp", head[0] - 0.08, head[0] + 0.03, -0.1, 0.1, head[2] - 0.01, head[2] + 0.04, col, M.get("trim"), bev=0.015))
+    if not dirt:
+        out += telltales(head[0] + 0.005, head[2] + 0.067, 0.18, col)
+    return steering(out, head, (fx, 0, r), col)

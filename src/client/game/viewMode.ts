@@ -10,6 +10,7 @@ import type { Input } from './input';
 import { eyePoint, HeadLook, HeadSway, restPitch } from './carEye';
 import { ChaseOrbit } from './chaseOrbit';
 import { CHASE_ZOOM } from './cameraZoom';
+import { afloat } from '../render/boats';
 
 export type ViewMode = 'top' | 'first' | 'chase';
 
@@ -65,7 +66,7 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
     const look = head.step(input, riding ? restPitch(riding) : 0);
     // Your head goes with the car's pull: out of a turn, forward when it brakes.
     const s = riding ? sway.step(riding, own.angle, own.vx, own.vy) : sway;
-    return { ...base, angle: own.angle, eye: e.z, fwd: e.x - SEAT_BACK + s.fwd, side: e.y + s.side, turn: look.yaw, pitch: look.pitch + s.pitch };
+    return { ...base, angle: own.angle, eye: e.z - (riding ? afloat(riding) : 0), fwd: e.x - SEAT_BACK + s.fwd, side: e.y + s.side, turn: look.yaw, pitch: look.pitch + s.pitch };
   }
   // Behind you indoors, looking down swings the camera up only until it's under the ceiling: the look
   // stops there, so the camera never goes into the floor above.

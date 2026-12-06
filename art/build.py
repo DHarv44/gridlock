@@ -78,6 +78,7 @@ def assemble(set_name, mid, objs, slot):
     eyes = [o for o in objs if o.get("eye")]
     # A steering wheel's column line (cabin.py), already in the game's model space.
     axes = [list(o["steer_axis"]) for o in objs if o.get("steer_axis")]
+    ratio = [o["steer_ratio"] for o in objs if o.get("steer_ratio")]
     notes = [o for o in objs if o.get("eye") or o.get("steer_axis")]
     objs = [o for o in objs if o not in notes]
     eye = [round(eyes[0].location.x, 3), round(-eyes[0].location.y, 3), round(eyes[0].location.z, 3)] if eyes else None
@@ -94,6 +95,8 @@ def assemble(set_name, mid, objs, slot):
         root["eye"] = eye
     if axes:
         root["steer_axis"] = axes[0]
+    if ratio:
+        root["steer_ratio"] = ratio[0]
     body.parent = root
     parts = [body]
     groups = {}

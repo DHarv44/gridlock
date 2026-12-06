@@ -109,7 +109,7 @@ interface Built {
   glass?: THREE.BufferGeometry | null;
   lights: THREE.BufferGeometry | null;
   /** `glb`: from the Blender model (geometry already relative to `offset`, the pivot). */
-  animated: { tag: Part['tag'] | CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean; axis?: THREE.Vector3 }[];
+  animated: { tag: Part['tag'] | CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean; axis?: THREE.Vector3; ratio?: number }[];
   /** The Blender model's wheels, each vertex tagged with its hub (render/wheelSpin.ts). */
   wheels?: THREE.BufferGeometry | null;
   trailer?: Built;
@@ -155,16 +155,20 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
   }
   for (const a of m.anim) {
     if (a.tag === 'wheels' && a.hubs) { wheels = hubbed(mergeGeometries(a.parts.map((p) => tinted(p, body, wrecked)))!, a.hubs); continue; }
-    // The cabin (art/cabin.py): its dash face apart, to take the live dials, and the rear-view
-    // mirror's glass, to take the road behind (render/cabinView.ts). Wrecked, both go dark with the rest.
+    // The cabin (art/cabin.py): its dash face apart, to take the live dials, the rear-view mirror's
+    // glass, to take the road behind, the head unit's screen, the station on air, and the legends lit
+    // at night (render/cabinView.ts). Wrecked, they go dark with the rest.
     const own = (role: string) => (a.tag === 'interior' && !wrecked ? a.parts.filter((p) => p.role === role) : []);
-    const screen = own('dash_screen'), glassBack = own('mirror_glass');
-    const rest = a.parts.filter((p) => !screen.includes(p) && !glassBack.includes(p));
+    const screen = own('dash_screen'), glassBack = own('mirror_glass'), radio = own('radio_screen'), lit = own('backlit');
+    const apart = new Set([...screen, ...glassBack, ...radio, ...lit]);
+    const rest = a.parts.filter((p) => !apart.has(p));
     // (A bike's clocks are only the face: nothing else to merge.)
     const geo = rest.length ? mergeGeometries(rest.map((p) => tinted(p, body, wrecked))) : null;
-    if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true, ...(a.tag === 'steer' && m.steerAxis ? { axis: m.steerAxis } : {}) });
+    if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true, ...((a.tag === 'steer' || a.tag === 'helm') && m.steerAxis ? { axis: m.steerAxis, ratio: m.steerRatio } : {}) });
     if (screen.length) animated.push({ tag: 'dash', geo: mergeGeometries(screen.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
     if (glassBack.length) animated.push({ tag: 'mirror', geo: mergeGeometries(glassBack.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
+    if (radio.length) animated.push({ tag: 'radio', geo: mergeGeometries(radio.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
+    if (lit.length) animated.push({ tag: 'backlit', geo: mergeGeometries(lit.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
   }
   // Exterior mirror faces are last in the existing chrome draw. Off leaves the painted
   // housings in place and skips the faces, without adding a draw call to traffic.
@@ -414,7 +418,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
   }
   const shins: { tag: string; m: THREE.Mesh; at: THREE.Vector3 }[] = [];
   for (const a of b.animated) {
-    if (isCabinTag(a.tag)) { addCabinPart(view, a.tag, a.geo, a.offset, animMat, a.axis); continue; }
+    if (isCabinTag(a.tag)) { addCabinPart(view, a.tag, a.geo, a.offset, animMat, a.axis, a.ratio); continue; }
     const limb = a.tag?.startsWith('leg_') || (a.tag as string | undefined)?.startsWith('shin_');
     const m = new THREE.Mesh(a.geo, a.tag === 'siren' ? sirenMats.redDim : limb ? skin : animMat);
     m.castShadow = true;
