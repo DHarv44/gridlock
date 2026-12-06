@@ -14,7 +14,7 @@ const CELLS: Record<string, [number, number]> = {
   chest_rig: [2, 2], tac_vest: [3, 3], daypack: [3, 3], duffel: [4, 2], hiking_pack: [4, 4],
   schoolbag: [2, 3], messenger: [3, 2], assault_pack: [3, 4], frame_pack: [4, 5],
   cue_maple: [4, 1], cue_inlaid: [4, 1], cue_carbon: [4, 1], weights_club: [2, 1], weights_pro: [2, 1],
-  pot_plastic: [2, 2], clamp_lamp: [1, 2], skates: [2, 2],
+  pot_plastic: [2, 2], clamp_lamp: [1, 2],
 };
 
 /** Each item picks up its picture and space by id. */
@@ -42,6 +42,7 @@ export const ITEMS: ItemSpec[] = ([
   { id: 'watch', name: 'Wristwatch', weight: 0.1, value: 120, found: { body: 3, safe: 1, street: 1 } },
   { id: 'sunglasses', name: 'Designer sunglasses', weight: 0.1, value: 35, found: { body: 2, street: 2 } },
   // Your own pair, bought at a rink's skate hut (RINK): on any rink, ice or roller court, you skate.
+  // Tied by the laces, one cell: a pocket holds them, so anyone can buy a pair.
   { id: 'skates', name: 'Skates', weight: 1.8, value: 30 },
   { id: 'headphones', name: 'Wireless headphones', weight: 0.3, value: 60, found: { body: 1, trunk: 1, street: 2 } },
   { id: 'speaker', name: 'Bluetooth speaker', weight: 0.8, value: 70, found: { trunk: 2, street: 1 } },

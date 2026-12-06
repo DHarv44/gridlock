@@ -4,7 +4,7 @@
 // with a parent at their side. No brain of their own: steered round the rink here each tick, they
 // skate like anyone in skates (sim/skate.ts through movement.ts). Kids can never be hurt or go down
 // (shared/kids.ts). Nobody near, and they're gone.
-import { RINK, PEDS } from '../../../shared/packs';
+import { PEDS, RINK, RULES } from '../../../shared/packs';
 import { pedPool } from '../../../shared/world/gangTurf';
 import { type Rink, rinks, toRink, toWorld } from '../../../shared/world/rinks';
 import type { Ped } from '../entities';
@@ -14,8 +14,9 @@ import { roomToWalk } from '../walkers';
 import type { World } from '../world';
 import { inSight } from './sightLines';
 
-/** A player this near a rink (m) brings its skaters out; with nobody within GONE they go. */
-const LIVE = 110, GONE = 160;
+/** A player this near a rink (m) brings its skaters out; with nobody within GONE they go. They
+ *  come out of sight (past RULES.spawnRadius, or hidden), so on the way there. */
+const LIVE = 130, GONE = 180;
 /** Their lanes: this far in from the boards (m), and their paces (m/s). */
 const LANE = [1.6, 4.2], PACE = [2.6, 4.6];
 /** Steering for a spot this far round the loop ahead (rad), and how hard they push back toward their
@@ -69,7 +70,8 @@ export class RinkSkaters {
   private bring(r: Rink, ice: 1 | 2): void {
     const w = this.w, lane = LANE[0] + w.rng.next() * (LANE[1] - LANE[0]), a = w.rng.next() * Math.PI * 2;
     const at = this.loopAt(r, lane, a);
-    if (inSight(w, at.x, at.y)) return;
+    // Not out of thin air in front of anyone (as kids come out: kids/kidLife.ts).
+    if (w.nearestPlayerDist2(at.x, at.y) < RULES.spawnRadius[0] ** 2 && inSight(w, at.x, at.y)) return;
     const arch = this.adult(r);
     if (arch < 0) return;
     const p = this.join(arch, r, at, lane, PACE[0] + w.rng.next() * (PACE[1] - PACE[0]), 0, ice);

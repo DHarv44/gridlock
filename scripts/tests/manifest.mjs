@@ -73,6 +73,7 @@ export const CHECKS = [
   { script: 'invites', engine: false },
   { script: 'snotify-shuffle', engine: false, covers: ['src/client/hud/snotify.ts', 'content/radio/*/tracks.json'] },
   { script: 'holiday-months', covers: ['src/shared/radioSeason.ts', 'src/client/audio/{radio,snotify,venueMusic,radioDefault}.ts', 'src/client/hud/jukebox/catalog.ts', 'src/server/game/systems/jukebox.ts', 'src/universes/bayhaven/radio.ts', 'content/radio/*/tracks.json'] },
+  { script: 'rinks', covers: ['src/server/game/systems/{rinks,rinkSkaters}.ts', 'src/shared/world/{rinks,parkLayout}.ts', 'src/shared/sim/skate.ts', 'src/universes/bayhaven/{rink,items}.ts'] },
   { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad}.ts', 'src/client/arcade/screen.ts'] },
   { script: 'controls-clash', engine: false, covers: ['src/client/game/{controls,gamepad,layouts,input}.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
