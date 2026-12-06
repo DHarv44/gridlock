@@ -85,7 +85,7 @@ export class Choir {
   songs(): Song[] {
     const w = this.w, spec = this.spec;
     if (!spec) return [];
-    const month = dateOf(w.calendarDay, w.gameMinutes).month;
+    const month = dateOf(w.calendarDay, w.gameMinutes, w.calendar).month;
     if (w.time - this.listAt < 60 && month === this.listMonth) return this.list;
     this.listAt = w.time;
     this.listMonth = month;

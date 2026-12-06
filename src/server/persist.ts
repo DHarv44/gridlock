@@ -51,6 +51,8 @@ export interface RoomSave {
   gameDay?: number;
   /** Days the calendar runs ahead of the game day (World.calendarShift: a starting month, the `month` cheat). */
   calendarShift?: number;
+  /** How many game days a month is in this game (World.daysPerMonth); none: the universe's. */
+  daysPerMonth?: number;
   gameMinutes: number;
   /** Owned property: [property id, owner key, what it cost, its name] (the last two for a reset to
    *  refund it: server/reset.ts; saves before 2026-12-04 have only the first two). */

@@ -25,12 +25,12 @@ const climate = (): ClimateSpec => WORLD.climate ?? DEFAULT_CLIMATE;
 /** The climate's odds this time of year: its month's, else its season's, if it gives them
  *  (shared/calendar.ts). */
 export function climateOdds(w: World): ClimateSpec['odds'] {
-  const c = climate(), date = dateOf(w.calendarDay);
+  const c = climate(), date = dateOf(w.calendarDay, 0, w.calendar);
   return c.months?.[date.month] ?? c.seasons?.[date.season] ?? c.odds;
 }
 
 /** The kind spell `i` really comes down as today (a winter storm is a blizzard). */
-const falls = (w: World, i: number): WeatherKind => fallsAs(i, freezes(dateOf(w.calendarDay).season));
+const falls = (w: World, i: number): WeatherKind => fallsAs(i, freezes(dateOf(w.calendarDay, 0, w.calendar).season));
 
 const pick = (w: World, not: number): number => {
   const odds = climateOdds(w);

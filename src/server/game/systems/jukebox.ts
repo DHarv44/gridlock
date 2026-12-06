@@ -115,7 +115,7 @@ export class Jukeboxes {
   private play(pl: Player, spot: TableSpot, box: Box, codes: number[], next: boolean, pay: (cost: number) => boolean, say: (t: string, kind?: 'warn' | 'money') => void): void {
     const spec = TABLES[spot.spec], now = Date.now(), lists = this.listing();
     // Only songs in season (holiday songs in their months of the game's calendar: shared/radioSeason.ts).
-    const month = dateOf(this.w.calendarDay, this.w.gameMinutes).month;
+    const month = dateOf(this.w.calendarDay, this.w.gameMinutes, this.w.calendar).month;
     const wanted = codes.slice(0, MAX_PICKS).map((c) => songOf(lists, c, month)).filter((s): s is JukeboxSong => !!s);
     if (!wanted.length) { say('Pick a song first.'); return; }
     const queued: string[] = [], recent: string[] = [], seen = new Set<number>(), ok: JukeboxSong[] = [];

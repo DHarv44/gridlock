@@ -105,7 +105,7 @@ const COMMANDS: Record<string, Cheat> = {
   } },
   month: { args: '<1-12 | name>', about: 'Set the month (the day and time stay); the season, daylight and weather follow.',
     words: () => calendarSpec().months.map((m) => m.toLowerCase()), run: (w, _pl, _me, [n]) => {
-    const spec = calendarSpec(), q = (n ?? '').toLowerCase();
+    const spec = w.calendar, q = (n ?? '').toLowerCase();
     const named = q.length >= 3 ? spec.months.findIndex((m) => m.toLowerCase().startsWith(q)) + 1 : 0;
     const month = named || Math.round(Number(n));
     if (!(month >= 1 && month <= 12)) return 'Usage: month <1-12 | name>, e.g. month 1 or month jan';

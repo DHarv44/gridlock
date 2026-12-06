@@ -18,7 +18,7 @@ import { RinkSkaters } from './rinkSkaters';
 const AT_WINDOW = 3, KEEP = 60;
 
 /** This month the rinks are ice (else roller courts). */
-export const rinkIced = (w: World): boolean => RINK.ice.includes(dateOf(w.calendarDay, w.gameMinutes).month);
+export const rinkIced = (w: World): boolean => RINK.ice.includes(dateOf(w.calendarDay, w.gameMinutes, w.calendar).month);
 
 /** A pair of your own in what you carry. */
 export function ownsSkates(pl: Player): boolean {

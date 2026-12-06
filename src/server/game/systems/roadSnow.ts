@@ -154,7 +154,7 @@ export function tickRoadSnow(w: World): void {
   }
   s.next = w.time + EVERY;
   s.bumped = w.time;
-  const date = dateOf(w.calendarDay, w.gameMinutes);
+  const date = dateOf(w.calendarDay, w.gameMinutes, w.calendar);
   skyOf(w.weather.from, w.weather.to, w.weather.t, sky, freezes(date.season));
   const hours = (EVERY * RULES.gameMinutesPerSecond) / 60;
   const cold = coldOf(date.yearT);
