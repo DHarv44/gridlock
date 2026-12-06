@@ -11,6 +11,16 @@ export const CHANGELOG: ChangeEntry[] = [
     'The trees follow the seasons: fresh light green with some blossom in spring, deep green in summer, orange, red and gold in autumn as the crowns thin out, and bare branches in winter. The pines stay green.',
     'The grass dries to a winter brown. The wild west hardly changes.',
   ] },
+  { id: 385, date: '2026-12-05', title: 'Look before you talk', items: [
+    'Tap the action button to talk to someone or use what\'s in front of you, as before. Hold it for half a second to see their info card instead (people, cars, buildings and doors), without talking. A ring fills at the crosshair while you hold, and the card stays a few seconds after you let go. It works on the controller too.',
+    'In the top view the mouse moves the game\'s reticle freely, naming what\'s under it. It fades out when you leave the mouse still and comes back as soon as you move it. Clicking inspects what\'s under it.',
+    'In the top view a gun only fires while you aim, on every fire button: no shooting from the hip from above.',
+  ] },
+  { id: 384, date: '2026-12-05', title: 'Sunsets where the sun is', items: [
+    'At sunset and sunrise the warm glow now sits on the horizon where the sun is going down or coming up: gold right at the sun, orange to red off to each side, fading out a quarter of the way around.',
+    'The other side of the sky stays cool: a dark blue band low down with a faint pink band above it, as on a real clear evening.',
+    'Overhead turns a deep blue as the sun goes down. Once it has set, the glow sinks toward where it went down and fades before the stars come out. Cloud and fog still mute it.',
+  ] },
   { id: 383, date: '2026-12-05', title: 'Gunplay: recoil, not luck', items: [
     'Fire from the hip in first person and the chase view: the fire button shoots on its own, no aiming needed, on mouse and controller. Hip shots spread wider; aim to tighten them. In these views the fire button no longer inspects what you\'re looking at.',
     'Your first shot goes where the crosshair is. Take your time, aim, stand still, and a single shot lands on the spot.',
