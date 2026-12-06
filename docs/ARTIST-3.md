@@ -20,8 +20,8 @@ speedway buildings that follow. **Other artists own other lanes: don't touch veh
 (Artist 2), holidays, snow or trees (the Artist).**
 
 ### In priority order
-1. **Trailer homes**: single-wide about 4.3 x 20 m, double-wide about 8.5 x 20 m, one story about
-   4 m. They replace the procedural box on a house lot; a trailer park is a grid of them on one lot.
+1. **Trailer homes**: `trailer_single` about 4.9 x 18 m and `trailer_double` about 8.2 x 18 m, about 3.8 m
+   high (exact rules under "From Worker A", which win over any size on this list). They replace the procedural box on a house lot; a trailer park is a grid of them on one lot.
    A few looks: skirting, a small porch or deck, steps, window units, a satellite dish on some.
 2. **Barns** (about 14 x 24 m on a farm lot) and **silos / grain bins** (about 6 m across, 14 m tall).
    Grounds pieces, like art/horse_barn.py (roof and loft as their own pieces for cutaways).
@@ -85,6 +85,9 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
 - Test muted: the game plays on the user's speakers.
 
 ## How to hand work over (you can't message the team)
+- **Check out every item before you start it** (docs/TEAM.md, "Checking out an item"): create its
+  `art/<item>` branch on origin with the create-only push. If the push is rejected, someone else
+  has it: leave it and take your next item.
 - One branch per batch, `art/<item>` cut from `origin/staging`. Before you hand over: merge the
   latest `origin/staging`, rebuild and export, run `npm run typecheck` and the perf guard, and look
   at it in the game.
@@ -93,7 +96,7 @@ be added to this page under "From Worker A". Until then use these sizes and ask.
   eye level), and anything a builder must wire up. Don't merge it yourself: the integrator merges it
   and numbers the changelog.
 - **Questions**: open a GitHub issue titled `Artist 3: <question>`. The coordinator reads them and
-  answers there or adds the answer to this page.
+  adds the answer to this page under "Requests and answers".
 - Then start the next item. One item at a time.
 
 ## Staying in sync with the other computer (required)
@@ -108,10 +111,53 @@ The rest of the team works on another computer and lands work on `staging` many 
   to origin as you go, so the team can see work in progress.
 - **After a merge**: the integrator deletes your branch on origin. Delete it locally too, and cut
   the next one from fresh `origin/staging`.
-- If the integrator asks for changes on the pull request (a comment), fix them on the same branch,
-  merge `origin/staging` again and push. Don't open a new pull request.
+- The team doesn't comment on GitHub. **Change requests and answers land on this page**, under
+  "Requests and answers" below. Fix requested changes on the same branch, merge `origin/staging`
+  again and push; the pull request updates itself. Don't open a new one. A pull request shows
+  as merged once the integrator lands it; the changelog number is in src/client/changelog.ts.
 - Check this page on `origin/staging` at the start of every session: answers, new footprints and
   priority changes land here.
 
-## From Worker A
-(Footprints, model ids and the placement hook go here.)
+## From Worker A (2026-12-06)
+These hooks live on Worker A's branch `feature/east-country` until it merges into staging; `git fetch` and read the code there (`git show origin/feature/east-country:<path>`), but cut your own branches from staging. Build the models to these sizes now; the view that draws them in place of the boxes can be yours (following the zoo and ranch views) once A's branch is on staging, or A's. Say which in your pull request.
+
+Sizes are meters. "Along" means along the road or lane the piece faces; "deep" means back from it.
+Model convention: the same as the ranch models. A model stood at angle `a` has its +X along (cos a, sin a), out of its front, and its +Y along (sin a, -cos a). Every hook below gives `angle` as the way the front faces: toward the road, or toward the lane in front of it.
+Until a model is in, each piece is a solid colored box: an Obstacle of kind `'country'`, drawn by render/cityMeshes.ts. When a view draws the models, it skips those boxes (kind 'country') the way the zoo and ranch views skip theirs. The collision stays as the box.
+
+### Farms (world/farms.ts). Hook: `city.farms[].buildings[]` = { id, rect, h, angle }
+The pack (src/universes/bayhaven/country.ts, farmland zone `wild.farms.buildings`) lists them in this order. The farmhouse stands nearest the road; the others stand in a row behind it in the farmyard.
+| id | along x deep | height |
+|---|---|---|
+| farmhouse_country | 12 x 10 | 7 |
+| barn_country | 20 x 14 | 10 |
+| silo | 6 x 6 (round) | 16 |
+| grain_bin | 5 x 5 (round) | 8 |
+| machine_shed | 18 x 10 | 6 |
+Each footprint and height comes from the pack. If a model is a different size, change the pack entry to match it.
+The fields are `city.farms[].fields[]` = { rect, crop color, rowsX }. They are painted on the ground (render/farmPaint.ts). The corn fields (item 23) can take strips from these.
+Farm fences: none yet. A fence model (post-and-wire or board) would run along the field edges.
+
+### Trailer homes. Hook: `city.buildings` with kind 'house' on a lot whose zone id is 'trailers'
+These are ordinary house buildings in the trailer-park zone (Pine Acres, Shady Rest). The renderer's house branch is render/cityMeshes.ts (around line 138).
+- rect: 6.2 to 8.6 along the lane x 15 to 19 deep; height 3.6 to 4.2. Its front faces `lot.front` (the lane), the narrow end to the lane.
+- Suggested models: `trailer_single` about 4.9 wide x 18 long, and `trailer_double` about 8.2 x 18, each about 3.8 high with its roof. The view would pick single when the rect is under 7.4 wide, stand it centered in the rect, and stretch it to the rect's depth.
+
+### Junkyard (world/junkyard.ts). Hook: `city.grounds[]` with kind 'junkyard', its `junk[]` = { id, rect, h, angle }
+| id | footprint | height | notes |
+|---|---|---|---|
+| junk_shack | 9 along x 5 deep | 3.2 | the office; its window (the place) is on the yard side |
+| wreck_pile | 4.5 to 12 along the row x 4.8 deep | 1.4 | a row of wrecks one high, noses to the lane in front |
+| wreck_stack | 6 to 12 x 4.8 | 2.8 | the same, two high |
+- Suggested models: one `wreck` (a car body, about 4.6 x 1.9 x 1.4, its nose along +X) and a `crushed_car` (about 4.2 x 1.8 x 0.6). The view tiles them along each pile, about 2.4 m apart: wrecks for wreck_pile, wrecks on wrecks or crushed cubes for wreck_stack.
+- Fence: chain-link 2.4 high and 0.25 thick, with a gate gap 8 wide at the drive. Today it is Obstacles of kind 'fence' around the grounds rect, drawn as boxes. A `chain_fence` panel model, about 3 m long, would replace them.
+
+### Reserves (world/reserves.ts). Hook: the lot with `use === 'reserve'` and `lot.reserve` set (the index into RESERVES; the ids are in country.ts)
+Bounds are curb to curb, in the current build:
+- prison: x 2624 to 2973, y 99 to 450 (349 x 352)
+- livestock_auction: x 2367 to 2606, y 973 to 1097 (239 x 125)
+- packing_plant: x 2624 to 2864, y 973 to 1097 (240 x 125)
+- speedway: x 1985 to 2973, y 1317 to 1949 (988 x 632)
+
+## Requests and answers
+(Newest first. Change requests on your pull requests and answers to your issues go here.)

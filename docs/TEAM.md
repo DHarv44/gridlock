@@ -24,6 +24,26 @@ dropped them. Workers do the work:
 The tester, QA/QC and performance sessions stand by and take no part unless the user asks for
 them. The "Change sizes" and "The life of a feature" sections below are history.
 
+## Checking out an item (the user, 2026-12-06)
+"agents should checkout backlog items so that no other agents or computers don't pick up that
+item". Before you write a line for an item, check it out; if someone already has it, don't touch
+it. The checkout is the item's branch on origin: whoever creates it first owns the item, on any
+computer.
+
+1. Fetch and look: `git fetch origin` then `git ls-remote --heads origin <branch>`. If it prints a
+   line, the item is taken: pick another or ask the coordinator.
+2. Claim it by creating the branch on origin, create-only (this fails if anyone got there first):
+   `git push --force-with-lease=refs/heads/<branch>: origin origin/staging:refs/heads/<branch>`
+   (the empty value after the colon means "only if it doesn't exist yet").
+3. If the push fails with "stale info" or "rejected", someone else has it. Stop, don't force it.
+4. Work on that branch and push to it as you go. The integrator deletes it after merging, which
+   frees the name.
+5. Branch names come from the item: `feature/<item>`, `fixes/<item>`, `art/<item>` (the queue in
+   docs/SPRINT.md shows the name). `git ls-remote --heads origin` lists everything checked out now.
+
+The coordinator still hands items out and keeps docs/SPRINT.md current; the checkout is what stops
+two agents, or two computers, starting the same thing.
+
 ## Roles
 
 | Role | Does | Never does |
