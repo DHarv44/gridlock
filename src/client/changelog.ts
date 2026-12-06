@@ -5,6 +5,34 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 412, date: '2026-12-05', title: 'Weather by the month', items: [
+    'Bayhaven\'s weather now follows the month. The first snow mixes with the rain in November, and December brings more snow than rain.',
+    'January and February bring snow and never rain, and they\'re when blizzards are likeliest. March is a mix of snow and rain, and April has showers but no snow.',
+    'From May to October it\'s rain and summer storms as before, and no snow.',
+    'Blizzards now last six to twelve hours, long enough to bury the roads, and ease off through snow and cloud instead of clearing all at once. Ordinary snow falls for three to eight hours.',
+  ] },
+  { id: 411, date: '2026-12-05', title: 'Hedges', items: [
+    'The hedges around suburban yards are thick now. You can push through one on foot, but only at a crawl, with the leaves shaking and falling as you go. Walkers go around a hedge when there\'s a way.',
+    'Drive into a hedge slowly and it holds the car back hard, the more so the faster you go, so you squeeze through or wear a gap. Hit one fast and you break straight through, flattening that stretch in a burst of leaves and twigs, and lose most of your speed.',
+    'A hedge won\'t wreck your car, just scratch it. Bikes and motorbikes get slowed much more than cars, and heavy trucks hardly at all.',
+    'Everyone sees the gaps you leave, and the hedges grow back over a few days.',
+  ] },
+  { id: 410, date: '2026-12-05', title: 'Checking out early', items: [
+    'Doing time under Jail Time, your charge sheet now has a way to check out early. It ends that character for good, after one last "are you sure".',
+    'Everything they owned stays behind: their places go back on the market and their card is gone. Everyone in the game sees that they checked out.',
+    'You go straight to making a new character.',
+  ] },
+  { id: 409, date: '2026-12-05', title: 'More on the roadmap', items: [
+    'The Roadmap is now grouped by part of the game, from getting around and the seasons to work and game modes, with each item marked In progress or Planned.',
+    'There\'s a lot more on it too: everything that\'s planned so far, from snowballs and fireworks to new ways to play.',
+    'Pick an item to read more about it: what it is and what it adds. Once a piece of it has come out, its progress shows too, with the update it came in, and you can open that update to read it.',
+  ] },
+  { id: 408, date: '2026-12-05', title: 'Bail', items: [
+    'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',
+    'Post your own bail from the bank right from your cell, or have a friend bail you out at the Bail bonds office or with the new Bail app on their phone. You\'re told who paid.',
+    'Bail paid in full comes back to whoever paid it when the sentence would have ended. A bondsman posts it for a tenth of the bail, and keeps it.',
+    'Hosts can turn bail off in the game\'s settings, so every sentence is served.',
+  ] },
   { id: 407, date: '2026-12-05', title: 'Trees in winter', items: [
     'The city\'s bare trees in winter now look like trees: a trunk that forks into limbs, then branches, then a fine haze of twigs at the crown\'s edge, from the street and from above. Their shadows on the ground are branching tree shadows too.',
     'When it snows, it settles along the tops of the limbs and twigs, and the pines keep their needles with snow on their boughs.',

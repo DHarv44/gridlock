@@ -3,7 +3,7 @@
 // served). A character picks them when they're made and keeps them; a game's host can make either
 // one the rule for everyone in it (roomSettings.ts). The server keeps each character's fate
 // (server/fate.ts), so clearing a browser's storage doesn't bring the dead back or open the cell.
-import { CHARACTER_LOOKS, type CharLook, COLOUR_KEYS, FELONIES, type LookKey, RULES, SERVICES } from './packs';
+import { CHARACTER_LOOKS, type CharLook, COLOUR_KEYS, CRIMES, FELONIES, type LookKey, RULES, SERVICES } from './packs';
 
 export interface HardRules {
   oneLife?: boolean;
@@ -29,6 +29,9 @@ export interface Fate {
    *  `charges`: the felonies this bust put on their record (crime kind: count), and `stars` the wanted
    *  level they were caught at: their charge sheet (client hud/chargeSheet.ts). */
   jail?: Sentence;
+  /** Checked out early from a sentence (server/checkOut.ts), at `at` (epoch ms): the character's done
+   *  for good and leaves nothing behind (its card's deleted, not kept as a memorial). */
+  gone?: { at: number };
 }
 
 export interface Sentence {
@@ -59,6 +62,21 @@ export function cleanSentence(raw: unknown, now = Date.now()): Sentence | null {
     charges, ...(stars !== null ? { stars: Math.floor(stars) } : {}),
   };
 }
+
+/** Bail on a sentence (RULES.bail), to the nearest $50; null where there's no bail. */
+export function bailFor(s: Sentence): number | null {
+  const b = RULES.bail;
+  if (!b) return null;
+  let sum = b.base + b.perDay * s.days;
+  for (const [k, n] of Object.entries(s.charges ?? {})) {
+    const c = CRIMES[k as keyof typeof CRIMES];
+    if (c) sum += n * (c.bail ?? c.heat * b.perHeat);
+  }
+  return Math.round(sum / 50) * 50;
+}
+
+/** What a bondsman takes to post `bail` (kept: it doesn't come back). */
+export const bondFor = (bail: number): number => Math.ceil(bail * (RULES.bail?.bond ?? 0.1));
 
 /** A charge sheet's lines, in record order: "Assault ×2". */
 export const chargeLines = (charges: Record<string, number> | undefined): { label: string; n: number }[] =>
@@ -93,9 +111,9 @@ export const rulesLabel = (r: HardRules | undefined): string =>
 /** Real time in a game day. */
 export const GAME_DAY_MS = (24 * 60 / RULES.gameMinutesPerSecond) * 1000;
 
-/** Why a character can't be played (dead for good), or null: they can (a prisoner plays their time
- *  out in their cell). */
-export const lockedBy = (fate: Fate | undefined): 'dead' | null => (fate?.dead ? 'dead' : null);
+/** Why a character can't be played (dead for good, or checked out), or null: they can (a prisoner
+ *  plays their time out in their cell). */
+export const lockedBy = (fate: Fate | undefined): 'dead' | 'gone' | null => (fate?.dead ? 'dead' : fate?.gone ? 'gone' : null);
 
 /** Still serving a sentence. */
 export const inside = (fate: Fate | undefined, now = Date.now()): boolean => !!fate?.jail && fate.jail.until > now;

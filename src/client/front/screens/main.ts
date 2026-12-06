@@ -70,7 +70,7 @@ export function mainScreen(f: Front): Screen {
         },
         {
           label: 'Roadmap', sub: roadmapSub(),
-          act: () => f.menu.push(roadmapScreen()),
+          act: () => f.menu.push(roadmapScreen(f.menu)),
           detail: () => card('Roadmap', ['What\'s being worked on now, and what\'s planned for the game.']),
         },
       ];

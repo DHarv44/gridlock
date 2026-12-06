@@ -50,6 +50,8 @@ export class MenuModal {
   /** What left / right does on a focused setting, and the sliders to keep up to date. */
   private steps = new Map<HTMLElement, (d: -1 | 1) => void>();
   private sliders: NonNullable<Built['slider']>[] = [];
+  /** Rows' text that changes by itself (MenuRow.ticking), redrawn in place. */
+  private ticking: (() => void)[] = [];
   private asking: Ask | null = null;
   private fr = 0;
   private fc = 0;
@@ -197,6 +199,7 @@ export class MenuModal {
     const sig = JSON.stringify([c, this.asking?.text], (_k, v) => (typeof v === 'function' ? undefined : v));
     if (sig === this.sig) {
       for (const s of this.sliders) { const v = s.get(); if (Number(s.input.value) !== v) s.input.value = String(v); s.out.textContent = s.format(v); }
+      for (const t of this.ticking) t();
       return;
     }
     // The same screen redrawn (a setting switched, a key rebound) keeps its place in the list.
@@ -207,6 +210,7 @@ export class MenuModal {
     this.grid = [];
     this.steps.clear();
     this.sliders = [];
+    this.ticking = [];
     this.box.innerHTML = '';
     this.box.appendChild(this.top(c));
     if (c.tabs && !this.asking) this.box.appendChild(this.tabs(c.tabs));
@@ -248,6 +252,11 @@ export class MenuModal {
       }
       const { row, built } = buildRow(r, () => this.refresh());
       body.appendChild(row);
+      const live = (get: (() => string) | undefined, at: HTMLElement | null) => {
+        if (get && at) this.ticking.push(() => { const t = get(); if (at.textContent !== t) at.textContent = t; });
+      };
+      live(r.ticking, row.querySelector<HTMLElement>('.mm-val'));
+      live(r.sub ? undefined : r.tickingSub, row.querySelector<HTMLElement>('.mm-nm small'));
       if (!built) continue;
       // A click puts the focus where it was (a redraw then keeps it there).
       const fr = this.grid.length;

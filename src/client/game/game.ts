@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { BTN, type BuyKind, EK, type GearView, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { BTN, type BuyKind, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import { setSeason } from './season';
@@ -122,6 +122,9 @@ import { CampFires } from '../render/campView';
 import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
 import { JailCard } from '../hud/chargeSheet';
+import { setBailSend, setInside } from '../hud/bailRows';
+import { checkedOutCard } from '../hud/checkedOut';
+import { holdExit } from '../lobby/checkOutExit';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { FpWeapon, type FpState } from '../render/fpWeapon';
@@ -141,6 +144,8 @@ import { type Blip, Jobs } from './jobs';
 import { BLIP_KIND, FIRM_GLYPH } from '../hud/placePins';
 import { Predictor } from './predict';
 import { hookPropHits } from './propHits';
+import { hookHedges } from './hedgeHits';
+import type { HedgeView } from '../render/hedgeView';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
 import { CoverView } from './coverView';
@@ -217,6 +222,8 @@ export class Game {
   private meetCard: MeetCard;
   /** Doing time: the booking slip, and the charge sheet at your cell (hud/chargeSheet.ts). */
   private jailCard: JailCard;
+  /** The second an open menu was last refreshed (its countdowns). */
+  private menuSec = 0;
   private seats: SeatPrompt;
   private seatView: SeatView;
   /** What you hold, in view in first person on foot (render/fpWeapon.ts). */
@@ -344,6 +351,11 @@ export class Game {
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
     hookPropHits(meshes.furniture, this.predict, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
+    // Yard hedges (render/hedgeView.ts): your car breaks through at once, and everyone hears it.
+    this.hedges = meshes.hedges;
+    this.hedges.attach(this.fx.alpha, statics.hedges);
+    this.predict.hedges = this.hedges;
+    hookHedges(this.hedges, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
     this.radar = new Minimap(this.map);
     this.jobs = new Jobs(this.stage.scene, this.hud.root, city);
     this.jobs.myId = myId;
@@ -357,6 +369,8 @@ export class Game {
     this.inspect = new Inspect(this.store, (m) => this.conn.send(m));
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
     this.jailCard = new JailCard(this.hud.root.querySelector('.hud-tr')!, city);
+    this.jailCard.onCheckOut = () => conn.send({ t: 'checkOut' });
+    setBailSend((who, bond, place) => conn.send({ t: 'bail', who, bond, ...(place !== undefined ? { place } : {}) }), () => this.myId);
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
       return e ? { x: e.x, y: e.y } : null;
@@ -590,6 +604,7 @@ export class Game {
   private tableSeated = false;
   private props: StreetProps;
   private furniture: StreetPropsView;
+  private hedges: HedgeView;
   private fixtures: FixturesView;
   private water: Water;
   private jetBridges: JetBridges;
@@ -637,7 +652,7 @@ export class Game {
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
-        if (this.interact.current.place.verb === 'cell') { this.pane.open(() => this.jailCard.sheet()); break; } // your charge sheet (hud/chargeSheet.ts)
+        if (this.interact.current.place.verb === 'cell') { this.jailCard.opened(); this.pane.open(() => this.jailCard.sheet(this.you?.bank ?? 0)); break; } // your charge sheet (hud/chargeSheet.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
       // The action held on foot, and let go (game/actionHold.ts): its card, which then goes a little later.
@@ -747,7 +762,17 @@ export class Game {
         this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
         break;
       case 'props': this.furniture.setDown(m.down); break;
-      case 'fate': this.jailCard.set(m.fate?.jail ?? null); break;
+      case 'hedges': this.hedges.setFlat(m.flat, HEDGE_STEPS); break;
+      case 'fate': {
+        // Out (time served, bail): the charge sheet, if it's up, goes with the sentence.
+        const was = !!this.jailCard.sentence;
+        this.jailCard.set(m.fate?.jail ?? null);
+        if (was && !this.jailCard.sentence && this.pane.isOpen) this.pane.close();
+        // Checked out: fade to black on the card before the game lets go (lobby/checkOutExit.ts).
+        if (m.fate?.gone) holdExit(checkedOutCard());
+        break;
+      }
+      case 'inside': setInside(m.list); this.pane.refresh(); this.phone.refresh(); break; // who's doing time (hud/bailRows.ts)
       case 'gates':
         this.statics.openGates.clear();
         for (const k of m.open) this.statics.openGates.add(k);
@@ -1099,6 +1124,7 @@ export class Game {
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
+    this.hedges.update(dt, this.store, vr);
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
     this.water.update(dt);
@@ -1240,7 +1266,10 @@ export class Game {
     if ((this.hudFrame = (this.hudFrame + 1) % 2) !== 0) return;
     const spot = this.interact.find(own.x, own.y, you, this.jailCard.cellAt(own.x, own.y));
     this.interact.current = spot;
-    if (this.jailCard.update() && this.pane.isOpen) this.pane.refresh(); // the charge sheet's time left
+    this.jailCard.update();
+    // Once a second, countdowns in an open menu (the charge sheet's, the bail counter's: MenuRow.ticking).
+    const sec = Math.floor(performance.now() / 1000);
+    if (sec !== this.menuSec) { this.menuSec = sec; if (this.pane.isOpen) this.pane.refresh(); }
     const ring = this.jobs.touch(you, own);
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).

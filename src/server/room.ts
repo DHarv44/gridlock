@@ -28,6 +28,7 @@ import { Doorways } from './game/systems/doorways';
 import { Rounds } from './rounds';
 import { resolveContacts } from './game/systems/contacts';
 import { StreetFurniture } from './game/systems/breakables';
+import { HedgeGrowth } from './game/systems/hedges';
 import { Dispatch } from './game/systems/dispatch';
 import { Economy } from './game/systems/economy';
 import { updateNpcPeds, updateVehicles } from './game/systems/movement';
@@ -56,8 +57,10 @@ import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
 import { giveUp, wasted } from './game/systems/revive';
 import { admit, endLife, sendDown, strikeOff } from './fate';
 import { clearHoldings, startedOverAt } from './startOver';
+import { checkOut } from './checkOut';
 import { gateOf, jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
-import { outLine } from '../shared/hardcore';
+import { bailFor, outLine } from '../shared/hardcore';
+import { bailLines, dueRefunds, inmates, loadRefunds, postBail, type Refund } from './game/systems/bail';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
 import { updateMounts } from './game/systems/mounts';
@@ -115,6 +118,10 @@ export class Room {
   private dispatch: Dispatch;
   readonly econ: Economy;
   private profiles: Record<string, SavedProfile>;
+  /** Bail paid in full, owed back when the sentence would have ended (systems/bail.ts). */
+  private bails: Refund[] = [];
+  /** The inmates list everyone was last sent (systems/bail.ts), to send it again when it changes. */
+  private insideSig = '[]';
   private loop: ReturnType<typeof setInterval> | null = null;
   private tickCount = 0;
   private acc = 0;
@@ -158,6 +165,7 @@ export class Room {
     // A save that can't be loaded resets the world, never what players bought (server/reset.ts).
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
+    this.bails = loadRefunds(save?.bails);
     w.registry.load(save?.vehicles ?? []);
     // What places are worth: before the housing market, which asks it.
     w.estimates = this.estimates = new Sellestimate(w, save?.estimates);
@@ -222,6 +230,7 @@ export class Room {
     this.dancerChats = new DancerChats(w, this.lapDances);
     this.travellers = new AirportTravellers(w);
     this.furniture = new StreetFurniture(w);
+    this.hedges = new HedgeGrowth(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
     this.barGames = new BarGames(w, (pl) => this.sendSave(pl));
     // The bar's owner's share of the jukebox goes in the bar's safe, collected like its takings.
@@ -265,6 +274,7 @@ export class Room {
       const jail = sendDown(w, pl);
       if (!jail) return;
       lockUp(w, pl, p, jail.jail!, jail.cell!, jail.until);
+      pl.jailed!.bail = bailFor(jail) ?? undefined;
       this.items.send(pl, true);
       this.sendSave(pl);
       pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { jail } } satisfies S2C);
@@ -321,6 +331,8 @@ export class Room {
   /** Travelers sitting airside at an airport's gates and bar (game/systems/airportTravellers.ts). */
   readonly travellers: AirportTravellers;
   readonly furniture: StreetFurniture;
+  /** Yard hedges flattened and growing back (game/systems/hedges.ts). */
+  readonly hedges: HedgeGrowth;
   readonly rounds: Rounds;
   /** Card and casino tables (systems/cardTables.ts); pool and darts (systems/barGames.ts). */
   readonly tables: CardTables;
@@ -393,6 +405,7 @@ export class Room {
       const j = fate.jail, k = j.jail !== undefined && jailsIn(w).includes(j.jail) ? j.jail : nearestJail(w, j.at?.[0] ?? spawn.x, j.at?.[1] ?? spawn.y);
       if (k >= 0) {
         lockUp(w, pl, ped, k, pickCell(w, k, pl, j.cell), j.until);
+        pl.jailed!.bail = bailFor(j) ?? undefined;
         // Where they're held now, on their card (the charge sheet names the jail; out of its gate).
         fate.fate = { jail: { ...j, jail: k, cell: pl.jailed!.cell, at: j.at ?? gateOf(w.city.interiors[k]) } };
       }
@@ -420,8 +433,10 @@ export class Room {
     this.items.send(pl, true);
     pl.send(this.rounds.modeMsg());
     pl.send({ t: 'gates', open: this.vaults.open() } satisfies S2C);
+    pl.send({ t: 'inside', list: JSON.parse(this.insideSig) } satisfies S2C); // who's doing time (systems/bail.ts)
     pl.send({ t: 'doors', open: this.doorways.open() } satisfies S2C);
     this.furniture.sendTo(pl);
+    this.hedges.sendTo(pl);
     this.placements.sendTo(pl);
     this.zoos.sendTo(pl);
     this.owned.sendTo(pl);
@@ -478,8 +493,10 @@ export class Room {
     const car = pl.garageCar ? w.vehicles.get(pl.garageCar) : undefined;
     if (car && !car.seats.some((s) => s)) removeVehicle(w, car, true);
     w.players.delete(pl.id);
+    // Checked out: everything they held here goes now (server/checkOut.ts), the profile just saved too.
+    if (pl.gone) this.clearStartedOver([pl.ownerKey]);
     this.crews.sendAll();
-    w.notify('info', `${pl.name} left`);
+    if (!pl.gone) w.notify('info', `${pl.name} left`);
     // The last one out: saved now, as the room stops ticking (no autosave to come).
     if (!w.players.size) { this.emptySince = Date.now(); this.persist(); this.stop(); }
     else this.saveSoon();
@@ -649,6 +666,16 @@ export class Room {
         break;
       }
       case 'giveUp': giveUp(this.world, pl); break; // down: WASTED now (systems/revive.ts)
+      case 'bail': this.bail(pl, Number(msg.who), msg.bond === true, typeof msg.place === 'number' ? msg.place : undefined); break;
+      case 'checkOut': {
+        // Done for good (server/checkOut.ts): their browser deletes the card, and they're out.
+        const err = checkOut(pl);
+        if (err) { this.world.notify('warn', err, pl); break; }
+        pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { gone: { at: pl.gone! } } } satisfies S2C);
+        this.world.notify('info', `${pl.name} checked out.`);
+        pl.close?.();
+        break;
+      }
       case 'sit': {
         const err = toggleSit(this.world, pl);
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
@@ -802,14 +829,41 @@ export class Room {
 
   /** Prisoners whose time is up (systems/jail.ts): their things and clothes back, out of the gate. */
   private serveTime(): void {
-    for (const pl of served(this.world)) {
-      letOut(this.world, pl);
-      strikeOff(pl.character!.id);
-      this.items.send(pl, true);
-      this.sendSave(pl);
-      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: {} } satisfies S2C);
-      this.world.notify('info', 'Time served. You\'re out: your things are back with you.', pl);
+    for (const pl of served(this.world)) this.release(pl, 'Time served. You\'re out: your things are back with you.');
+    // Bail paid in full comes back when the sentence would have ended (systems/bail.ts): into the
+    // payer's bank, or kept for them till they're next in this game.
+    for (const [key, amount, , name] of dueRefunds(this.bails)) {
+      const note = `Bail for ${name} came back: $${amount.toLocaleString('en-US')} into your bank.`;
+      const pl = [...this.world.players.values()].find((p) => p.ownerKey === key);
+      if (pl) { pl.bank += amount; this.world.notify('money', note, pl); this.sendSave(pl); continue; }
+      const prof = this.profiles[key];
+      if (prof) { prof.refund = (prof.refund ?? 0) + amount; prof.notes = [...(prof.notes ?? []), note]; }
     }
+    // Who's doing time with bail on it, to everyone when it changes (the bail bonds counter, the phone).
+    const list = inmates(this.world), sig = JSON.stringify(list);
+    if (sig !== this.insideSig) { this.insideSig = sig; this.world.broadcast({ t: 'inside', list } satisfies S2C); }
+  }
+
+  /** Out of jail (time served, or bail: systems/bail.ts): their things and clothes back, out of the
+   *  gate, the sentence off their card. */
+  private release(pl: Player, line: string): void {
+    letOut(this.world, pl);
+    strikeOff(pl.character!.id);
+    this.items.send(pl, true);
+    this.sendSave(pl);
+    pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: {} } satisfies S2C);
+    this.world.notify('info', line, pl);
+  }
+
+  /** Bail posted for a prisoner (systems/bail.ts): out they walk; full bail is owed back to its payer. */
+  private bail(payer: Player, who: number, bond: boolean, place?: number): void {
+    const r = postBail(this.world, payer, who, bond, place);
+    if (typeof r === 'string') { this.world.notify('warn', r, payer); return; }
+    if (r.full) this.bails.push([payer.ownerKey, r.paid, r.who.jailed!.until, r.who.name]);
+    const say = bailLines(payer, r.who, r.paid, r.full);
+    this.release(r.who, say.them);
+    if (say.payer) { this.world.notify('money', say.payer, payer); this.sendSave(payer); }
+    this.sendProfile(payer);
   }
 
   private sendSave(pl: Player): void {
@@ -855,7 +909,7 @@ export class Room {
   private capture(): RoomSave {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    return { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
+    return { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails };
   }
 
   start(): void {
@@ -963,6 +1017,7 @@ export class Room {
     g.run('Collisions', () => resolveContacts(w));
     w.traceStep?.('room', 'Furniture');
     g.run('Furniture', () => this.furniture.update(DT));
+    g.run('Hedges', () => this.hedges.update(DT));
     w.traceStep?.('room', 'Trailer movement');
     g.run('Trailers', () => updateTrailers(w, DT));
     mark?.('Contacts and trailers');

@@ -143,7 +143,7 @@ function paintDriveway(ctx: PaintContext, lot: Lot): void {
 }
 
 /** The beds the hedges stand in, and a pool or a patio behind the house (yardLayout.ts; the hedges
- *  and the pool's coping stand up in 3D: buildingDetail.ts). */
+ *  and the pool's coping stand up in 3D: hedgeView.ts, buildingDetail.ts). */
 function backyard(ctx: PaintContext, lot: Lot): void {
   ctx.fillStyle = 'rgba(40,52,26,0.85)';
   for (const h of yardHedges(lot)) ctx.fillRect(h.x0 - 0.1, h.y0 - 0.1, h.x1 - h.x0 + 0.2, h.y1 - h.y0 + 0.2);
