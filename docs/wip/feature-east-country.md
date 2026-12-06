@@ -30,11 +30,7 @@ It also leaves plots ("reserves") for the prison, the livestock auction, the pac
 
 ## Next
 1. npc-commute: a subagent is looking at why it fails (`undefined !== 4`). Fix only the fixture, and only if it is a layout-tied fixture.
-2. Run the farm checks:
-   ```
-   node node_modules/tsx/dist/cli.mjs scripts/<name>.ts
-   ```
-   for ranch, glue-works, ranch-business, horse-trailers and horse-tack. Also run citystats and `smoke 60`.
+2. Farm checks pass: ranch, glue-works, ranch-business, horse-trailers and horse-tack. glue-works now checks for a farmland plot instead of "near industry". Still to run: citystats and `smoke 60`.
 3. Merge origin/staging. Keep changelog `id: 0` on top. PROTOCOL stays 66 unless staging moved it.
 4. Check the diff stat:
    ```
