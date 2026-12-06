@@ -15,8 +15,8 @@ function tallWheels(geo: THREE.BufferGeometry, k: number): THREE.BufferGeometry 
   return g;
 }
 
-/** Fits the tires' tread, raises or drops everything on the cab but its wheels (and a trailer,
- *  which rides on its own), grows the wheels from the ground up, and fits the lift kit's running
+/** Raises or drops everything on the cab but its wheels (and a trailer, which rides on its own),
+ *  grows the wheels from the ground up, fits the tires' tread, and fits the lift kit's running
  *  gear (vehicle `id`). */
 export function showStance(root: THREE.Object3D, look: number, trailer: THREE.Object3D | null, id: string): void {
   if (!look) return;
@@ -29,8 +29,9 @@ export function showStance(root: THREE.Object3D, look: number, trailer: THREE.Ob
     const m = c as THREE.Mesh;
     if (c.userData.wheel) {
       if (!m.geometry.attributes.hub) continue;
-      if (tread) m.geometry = treadWheels(m.geometry, tread) ?? m.geometry;
+      // Grown first, then the tread fitted around the taller tire (artist 2's order).
       if (wheels !== 1) m.geometry = tallWheels(m.geometry, wheels);
+      if (tread) m.geometry = treadWheels(m.geometry, tread) ?? m.geometry;
     } else c.position.y += ride;
   }
   const kit = parts.lift?.stance ? liftMesh(id) : null;
