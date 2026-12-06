@@ -36,6 +36,12 @@ export function headingRows(spec: VehicleSpec, h: GarageHeading, mods: CarMods |
       rows.push({ label: part.name, part, blurb: part.blurb, fitted: part === on, owned: own, short: !own && cash < part.price,
         right: part === on ? 'Fitted' : own ? 'Owned' : money(part.price) });
     }
+    // A nitrous kit that's on: its bottle refilled (the server fills it when it's asked to fit it again).
+    const left = mods?.nitro ?? 0;
+    if (on?.nitro && left < on.nitro.seconds - 0.01) {
+      rows.push({ label: 'Refill the bottle', part: on, right: money(on.nitro.refill), short: cash < on.nitro.refill,
+        blurb: `${Math.round((left / on.nitro.seconds) * 100)}% left in the bottle.` });
+    }
   }
   return rows;
 }

@@ -104,6 +104,7 @@ export const CHECKS = [
   { script: 'revive-memory', universe: 'redrock', covers: ['src/server/game/systems/{revive,meet}.ts', 'src/server/game/feelings.ts', 'src/universes/redrock/chatter.ts'] },
   { script: 'coop', covers: ['src/server/game/missions/**', 'src/server/game/story/**', 'src/server/game/systems/{crews,meet}.ts', 'src/server/rounds.ts', 'src/universes/*/{missions,story}.ts', 'content/story/**'] },
   { script: 'redrock', universe: 'redrock', weight: 2, covers: ['src/server/game/systems/{mounts,spook,trailers,hitching,tack,tackStore,graze,horseboxes}.ts', 'src/shared/world/{terrain,terrainGen,relief,landforms,ranch,saloonLayout,barnLayout,fixtures}.ts', 'src/server/soundtrack.ts', 'src/shared/soundtrack.ts'] },
+  { script: 'stored-animals', weight: 2, covers: ['src/server/reset.ts', 'src/server/game/systems/{carDelivery,valet,mounts,horseboxes,hitching}.ts', 'src/shared/sim/{kinds,physics}.ts'] },
   { script: 'npc-services', covers: [...POLICE, 'src/server/game/ownedServices.ts', 'src/server/game/ai/medicalScene.ts'] },
   { script: 'building-inspection', covers: ['src/server/game/inspection.ts', 'src/shared/world/buildingUse.ts'] },
   { script: 'building-inspection', via: 'redrock', covers: ['src/server/game/inspection.ts', 'src/shared/world/buildingUse.ts'] },
@@ -139,9 +140,11 @@ export const CHECKS = [
   { script: 'tow-yards', weight: 2, covers: TOWING, skip: 'a returning flatbed waits behind a stopped bus' },
   { script: 'burnout', covers: ['src/server/game/systems/{burnout,mechanic,overheat}.ts'] },
   { script: 'stalker', covers: ['src/server/game/systems/stalker.ts', ...CAMPS] },
-  { script: 'garage', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/packs/garageTypes.ts', 'src/server/game/systems/{carMods,carDelivery,economy}.ts', 'src/server/characters.ts', 'src/universes/*/garage.ts'] },
+  { script: 'garage', weight: 1, covers: ['src/shared/garage.ts', 'src/shared/packs/garageTypes.ts', 'src/server/game/systems/{carMods,carDelivery,economy}.ts', 'src/server/{characters,reset}.ts', 'src/universes/*/garage.ts'] },
   { script: 'garage-tires', weight: 1, covers: ['src/shared/sim/{tuning,snow,physics,kinds}.ts', 'src/shared/garage.ts', 'src/universes/*/garage.ts', 'src/server/game/systems/{carMods,movement,players}.ts'] },
-  { script: 'hedges', weight: 2, covers: ['src/shared/world/hedges.ts', 'src/server/game/systems/hedges.ts', 'src/server/game/ai/footNavigation.ts', 'src/shared/sim/physics.ts', 'src/universes/*/hedge.ts'] },
+  { script: 'garage-performance', weight: 1, covers: ['src/shared/sim/{tuning,physics,kinds}.ts', 'src/shared/garage.ts', 'src/universes/*/garage.ts', 'src/server/game/systems/{carMods,players}.ts', 'src/client/game/predict.ts'] },
+  // All of world generation: a change there re-rolls the city and with it the hedges tried.
+  { script: 'hedges', weight: 2, covers: ['src/shared/world/**', 'src/server/game/systems/hedges.ts', 'src/server/game/ai/footNavigation.ts', 'src/shared/sim/physics.ts', 'src/universes/*/hedge.ts'] },
   { script: 'snow-driving', weight: 2, covers: ['src/shared/sim/{snow,physics}.ts', 'src/server/game/systems/roadSnow.ts', 'src/server/game/ai/driving.ts', 'src/shared/world/weather.ts'] },
   { script: 'determinism', weight: 2 },
 ];

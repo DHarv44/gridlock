@@ -78,6 +78,7 @@ import type { StreetPropsView } from '../render/breakables';
 import type { FixturesView } from '../render/fixtures';
 import type { Storefronts } from '../render/storefronts';
 import type { GasStations } from '../render/gasStations';
+import type { HolidayView } from '../render/holidayView';
 import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
@@ -243,6 +244,7 @@ export class Game {
   private shotLag = new ShotLag();
   private armed = { weapon: false, gun: false };
   private gas: GasStations;
+  private holiday: HolidayView;
   private interiors: Interiors;
   /** The client's collision world (prediction); vault gates and doors mirror the server's. */
   private statics: StaticWorld;
@@ -495,6 +497,7 @@ export class Game {
     this.props = meshes.props;
     this.storefronts = cs.storefronts;
     this.gas = cs.gas;
+    this.holiday = cs.holiday;
     this.interiors = cs.interiors;
     this.doorLeaves = new DoorLeaves(this.stage.scene, city, this.statics.doors, this.sound);
     // What's put down in rooms, and build mode (render/placedView.ts, game/build.ts).
@@ -1102,6 +1105,8 @@ export class Game {
     const it = this.itSpot();
     if (it) this.fx.glow.put(it.x, it.y, 0.09, 3.2 + Math.sin(performance.now() / 160) * 0.7, 1, 0, 1, 0.12, 0.08, 0.7);
     this.gas.putGlows(this.fx.glow, lit, vr);
+    // December's lights and trees (render/holidayView.ts).
+    this.holiday.update(season.month, lit, now / 1000);
     // Up on a roof you're outside: the building stays whole under you.
     if (own && up) this.interiors.update(up.x, up.y, !own.vid && own.alt < 0.5, isWayStrip(up.f) ? 0 : up.f);
     if (own) this.doorLeaves.update(dt, own.x, own.y, now / 1000);
