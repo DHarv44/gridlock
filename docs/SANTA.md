@@ -78,6 +78,43 @@ from the sky. If he gets away clean, he makes one big final drop for the people 
 - Swiftbox pays a bounty to whoever brings him down, with a Swifty text thanking them as a
   "valued contractor". Nicky remembers who that was, too.
 
+## El Gordo de Navidad (December mission)
+**The user's canon:**
+- El Gordo de Navidad is a protect-Nicky mission for players in December.
+- Kids from an orphanage come to the player and ask them to protect him.
+- The player, or a party of players, spawns in festive attack helicopters beside the sleigh as it
+  flies through the city.
+
+The rest is design:
+- **The orphanage**: the Bayhaven Children's Home, a tired brick building with a leaking roof, a
+  Swiftbox Futures banner over the door ("Tomorrow's valued family, today!") and a Christmas tree
+  made of shipping boxes. These kids are the only ones in the city who still write Nicky letters.
+  They call him El Gordo, the Fat Man.
+- **The ask**: on a December day, a few of the kids come up to the player in the street. They've
+  heard the police are going to shoot Nicky down this year, and they want him to make it to the
+  Home. They don't have any money. They offer a drawing.
+- **The flight**: accept, and the player (each player in a party) is in a festive attack
+  helicopter flying beside the sleigh: candy-cane stripes, a wreath on the nose, sleigh bells on
+  the skids. Then the chase comes, every step of it, and the job is to keep the sleigh in the air
+  across the city.
+- **The end**: if the sleigh makes it, Nicky makes his last drop of the night over the Children's
+  Home, and the kids get the good stuff. If it goes down, the mission fails, and Nicky's line
+  from the wreck is about the kids, not himself.
+- **Lines** (design):
+  - Kid: "Are you the one who blows stuff up? We need you to not blow up Santa. Nicky. Him."
+  - Kid: "We drew you a picture. It's you, protecting him. That's the helicopter."
+  - Nicky, when the helicopters pull up beside him: "Who sent you? The kids? ...Okay. Okay! Stay
+    on my wing and shoot anything navy!"
+  - Nicky, over the Home: "This one's for the Home! No Swiftbox stamps on any of it!"
+  - Nicky, from the wreck: "Tell the kids I'm sorry. Tell them next year."
+
+## The kids (the user's call: "we need kids")
+- Kids are blocky residents like everyone else, about half the height, from the census families
+  (the census already has children).
+- **Kids can't be hurt, ever.** Nothing harms them: no shots, cars, explosions, melee or falls. You
+  can't aim at them, and vehicles brush past them. When violence starts nearby, they run inside.
+  This rule is fixed (see the queue item).
+
 ## His gifts
 - **They're stolen goods.** Nicky can't afford toys anymore. The gifts he drops are Swiftbox
   packages lifted off the back of a truck, re-wrapped in plain brown paper with a red stamp:
