@@ -89,6 +89,7 @@ export const CHECKS = [
   { script: 'accuracy', covers: ['src/server/game/combat/**', 'src/shared/sim/recoil.ts', 'src/universes/*/{weapons,peds}.ts'] },
   { script: 'free-aim-slopes', universe: 'redrock', covers: ['src/server/game/combat/**', 'src/shared/sim/{aimRay,gunHold}.ts', 'src/client/game/freeAim.ts', 'src/shared/world/terrain.ts'] },
   { script: 'molotov-fire', covers: ['src/server/game/combat/**', 'src/server/game/systems/projectiles.ts'] },
+  { script: 'boom-sounds', covers: ['src/server/game/combat/damage.ts', 'src/server/game/systems/projectiles.ts', 'src/client/audio/{glass,sound}.ts', 'src/client/game/fxRouter.ts'] },
   { script: 'grenades', covers: ['src/server/game/combat/**', 'src/server/game/systems/{projectiles,players}.ts', 'src/shared/sim/lob.ts'] },
   { script: 'calendar', covers: ['src/shared/{calendar,daylight,gameTime}.ts', 'src/shared/world/weather.ts', 'src/server/game/systems/{weather,cheats}.ts'] },
   { script: 'weather-months', covers: ['src/shared/world/weather.ts', 'src/server/game/systems/weather.ts', 'src/universes/bayhaven/index.ts'] },
