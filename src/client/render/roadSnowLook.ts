@@ -19,6 +19,7 @@ export const ROAD_SNOW_GLSL = /* glsl */ `
   uniform sampler2D uRsCuts;
   uniform vec4 uRsInfo;
   uniform vec3 uRsSun;
+  uniform float uRsFresh;
   // Linear colors: slush, wet and gray-brown.
   const vec3 RS_SLUSH = vec3(0.16, 0.14, 0.11);
   // The snow on the street at p (all 0 off every street): on how much this is the street's surface
@@ -114,7 +115,7 @@ export const ROAD_SNOW_GLSL = /* glsl */ `
       float fromPath = min(abs(lp - 0.27), abs(lp - 0.73));
       float wide = 0.025 + 0.03 * snNoise(vec2(r.along * 0.11, r.across * 0.5));
       float band = 1.0 - smoothstep(wide + 0.02, wide + 0.07, fromPath), core = 1.0 - smoothstep(wide * 0.4, wide, fromPath);
-      float busy = r.lane * smoothstep(0.3, 2.0, r.depth) * smoothstep(0.25, 0.65, snNoise(vec2(r.along * 0.07, r.across * 0.25 + 3.1)) * 0.75 + snNoise(p * 0.7) * 0.35);
+      float busy = (1.0 - uRsFresh) * r.lane * smoothstep(0.3, 2.0, r.depth) * smoothstep(0.25, 0.65, snNoise(vec2(r.along * 0.07, r.across * 0.25 + 3.1)) * 0.75 + snNoise(p * 0.7) * 0.35);
       loose = mix(loose, SNOW * vec3(0.72, 0.74, 0.79) * (0.92 + 0.12 * snNoise(p * 2.3)), band * busy * fresh * 0.8);
       loose = mix(loose, mix(RS_SLUSH, c * 0.5, 0.2) * (0.85 + 0.3 * snNoise(p * 1.9)), core * busy * fresh * 0.75);
       // Plowed: a pale packed skin, the blade's streaks along it.

@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 488, date: '2026-12-06', title: 'A snowy menu city', items: [
+    'In the snowy months the city behind the menus lies under fresh, clean snow, streets and all, with a light snow falling.',
+  ] },
   { id: 487, date: '2026-12-06', title: 'The menu button just opens the menu', items: [
     'The menu button opens the pause menu on the first press in every view, on foot or driving.',
     'The "Click to look around" note is gone. Resume hands the mouse straight back; if the browser holds onto it for a moment, your next click in the game takes it back.',

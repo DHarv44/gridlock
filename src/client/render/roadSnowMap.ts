@@ -35,6 +35,9 @@ export const roadSnow = {
   uRsInfo: { value: new THREE.Vector4(CELL, COLS, 0, 0) },
   /** Toward the sun (game x, up, game y): the berms' faces lit and shaded. */
   uRsSun: { value: new THREE.Vector3(0.3, 1, 0.2).normalize() },
+  /** 1: nobody's driven the snow yet (the front end's city, front/backdropSnow.ts): no wheel paths
+   *  worn to slush. 0 in a game. */
+  uRsFresh: { value: 0 },
 };
 
 /** Puts the road-snow uniforms on a shader (in an onBeforeCompile). */

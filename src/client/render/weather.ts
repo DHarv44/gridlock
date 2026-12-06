@@ -65,7 +65,7 @@ export class WeatherView {
   private mesh: THREE.LineSegments;
   private mat: THREE.ShaderMaterial;
   /** Snow, when it falls instead (snowfall.ts), on the same square of ground. */
-  private snowfall: Snowfall;
+  readonly snowfall: Snowfall;
   private clock = 0;
   private tile = FULL_TILE;
   /** Seconds to the next lightning strike, and where in a strike's flickers we are. */
