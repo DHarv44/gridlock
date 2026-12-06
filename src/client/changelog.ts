@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 413, date: '2026-12-05', title: 'Trees in every season', items: [
+    'In full leaf, the trees\' branches no longer poke out through their leaves. The branch tips come back into view as the leaves drop in the fall, and winter\'s bare trees are just as they were.',
+    'Leaves now come and go in leafy clumps instead of square patches, and spring blossom shows in sprays across the crown.',
+    'In early spring, before the leaves are out, the bare twigs take on a haze of young green as the buds break.',
+  ] },
   { id: 412, date: '2026-12-05', title: 'Weather by the month', items: [
     'Bayhaven\'s weather now follows the month. The first snow mixes with the rain in November, and December brings more snow than rain.',
     'January and February bring snow and never rain, and they\'re when blizzards are likeliest. March is a mix of snow and rain, and April has showers but no snow.',
