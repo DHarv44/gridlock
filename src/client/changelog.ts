@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 453, date: '2026-12-06', title: 'Car dashboards come alive', items: [
+    'The radio in your car shows the station that\'s playing, and goes dark when you turn it off. Old muscle cars light up their dial and point the needle at the station.',
+    'The handbrake lever pulls up while you hold the handbrake.',
+    'Buttons, knobs and the gear letters light up at night.',
+    'A turn-signal arrow blinks on the gauges when you swing the wheel for a turn, and the high-beam light comes on out on dark country roads.',
+    'The wipers now sweep away snow as well as rain.',
+  ] },
   { id: 452, date: '2026-12-06', title: 'Real car interiors', items: [
     'Everyday cars have new interiors: seats with headrests and belts, door panels with armrests and speakers, a center console with a shifter, a handbrake and cupholders, pedals and sun visors.',
     'Each kind of dash looks different: small radios in cheap cars, a wide screen in family cars, round vents and a starter button in sports cars, a floating tablet in the supercar, a chrome push-button radio in the muscle cars and lowriders.',

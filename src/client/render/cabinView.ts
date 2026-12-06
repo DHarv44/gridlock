@@ -26,8 +26,14 @@ export const isCabinTag = (t: unknown): t is CabinTag => (TAGS as readonly unkno
  *  dark (out of town: the high beams on, with the lights). */
 export interface CabinLive { radio: string | null; rain: number; snow: number; night: number; handbrake: boolean; dark: boolean }
 
+/** A part seen only from the seat, waiting to be made the first time you sit in its car. */
+interface Pending { tag: CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; mat: THREE.Material; axis?: THREE.Vector3 }
+
 export interface Cabin {
+  /** Its parts seen only from the seat: made the first time you sit in it (`pending` till then), so
+   *  traffic doesn't carry a dozen hidden meshes a car (the draw guard counts objects). */
   parts: THREE.Object3D[];
+  pending: Pending[];
   /** The coarse cabin, drawn from outside too (near you, people inside), and whether it is now. */
   coarse: THREE.Object3D[];
   coarseShown: boolean;
@@ -56,9 +62,15 @@ const radioFace = new RadioFace();
 /** Legends and pointers: pale by day, lit at night in the kind's ink (the cluster's own). */
 const backlit = new THREE.MeshStandardMaterial({ color: '#8c9196', roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 });
 
-/** A cabin part from the model, hidden until you're in the seat. */
+/** A cabin part from the model: the coarse cabin's made now (hidden till it's near you), the rest
+ *  the first time you sit in the car. */
 export function addCabinPart(view: VehicleView, tag: CabinTag, geo: THREE.BufferGeometry, offset: THREE.Vector3, mat: THREE.Material, axis?: THREE.Vector3): void {
-  const c = (view.cabin ??= { parts: [], coarse: [], coarseShown: false, mirrors: {}, shown: false, wheel: 0, pull: 0, signal: 0 });
+  const c = (view.cabin ??= { parts: [], pending: [], coarse: [], coarseShown: false, mirrors: {}, shown: false, wheel: 0, pull: 0, signal: 0 });
+  if (tag === 'cabin') makePart(view, c, { tag, geo, offset, mat });
+  else c.pending.push({ tag, geo, offset, mat, axis });
+}
+
+function makePart(view: VehicleView, c: Cabin, { tag, geo, offset, mat, axis }: Pending): void {
   if ((tag === 'dash' || tag === 'radio') && !geo.getAttribute('uv')) faceUv(geo);
   // A mirror's picture is the view behind, turned round: its left edge shows the car's left. Which
   // mirror it is goes by where it is: in the middle the rear-view, else the door it's on.
@@ -89,6 +101,7 @@ export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, ne
   const coarse = inside || near;
   if (c.coarseShown !== coarse) { c.coarseShown = coarse; for (const m of c.coarse) m.visible = coarse; }
   // The windshield's drops and wipers, made the first time you sit in it (render/windscreen.ts).
+  if (inside && c.pending.length) { for (const p of c.pending) makePart(v, c, p); c.pending.length = 0; }
   if (inside && c.screen === undefined) {
     c.screen = v.cab.glass ? makeWindscreen(v.root, v.cab.glass.geometry, eyePoint(spec).x) : null;
     if (c.screen) for (const p of windscreenParts(c.screen)) { p.visible = c.shown; c.parts.push(p); }
