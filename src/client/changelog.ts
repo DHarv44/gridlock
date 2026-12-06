@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 460, date: '2026-12-06', title: 'Truck, van and bus cabs', items: [
+    'Pickups, vans, trucks and the city bus each have their own dashboard now, not a family car\'s.',
+    'Pickups have a bench seat right across with a fold-down armrest, a 4x4 knob and a grab handle. Work vans have a plain radio, an open cubby and a clipboard on the passenger seat, with boxes strapped in the back.',
+    'Big rigs, garbage trucks and plows have rocker switches, the yellow and red air-brake knobs, a CB radio overhead and an air-ride seat. The switches light up at night.',
+    'The city bus has its door controls beside the driver and the sign keypad on the dash. From the street you can now see its blue seats and yellow grab poles through the windows.',
+  ] },
   { id: 459, date: '2026-12-06', title: 'Car dashboards come alive', items: [
     'The radio in your car shows the station that\'s playing, and goes dark when you turn it off. Old muscle cars light up their dial and point the needle at the station.',
     'The handbrake lever pulls up while you hold the handbrake.',
