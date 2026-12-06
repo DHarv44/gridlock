@@ -66,17 +66,42 @@ function listed(dir: string, prefix: string): RadioTrack[] {
   });
 }
 
-/** Song names: <radio>/<station>/tracks.json (file → { title, artist, album }). */
-function names(dir: string): Record<string, { title?: string; artist?: string; album?: string }> {
-  try { return JSON.parse(readFileSync(join(dir, 'tracks.json'), 'utf8')) as Record<string, { title?: string; artist?: string; album?: string }>; } catch { return {}; }
+/** A song's names in tracks.json; `from` borrows it from another station's folder (see `lent`). */
+type Named = { title?: string; artist?: string; album?: string; from?: string };
+
+/** Song names: <radio>/<station>/tracks.json (file → { title, artist, album, from }). */
+function names(dir: string): Record<string, Named> {
+  try { return JSON.parse(readFileSync(join(dir, 'tracks.json'), 'utf8')) as Record<string, Named>; } catch { return {}; }
+}
+
+/** Where `file` ("Song.m4a" or "Folder/Song.m4a") is in a station's folder, if that station lists it. */
+function songIn(station: string, file: string): string {
+  const [a, b, ...rest] = file.split('/');
+  if (rest.length || !a) return '';
+  if (b === undefined) return tracks(station).includes(a) ? join(station, a) : '';
+  return a !== ADS && songFolders(station).includes(a) && tracks(join(station, a)).includes(b) ? join(station, a, b) : '';
+}
+
+/** A song a station plays from another station's folder, so the file isn't stored twice: its own
+ *  tracks.json names it by the path in that folder with `from` (kiss: "Christmas/Ho.m4a" from
+ *  holliday). '' unless `from` is another of the universe's stations and really has the file. */
+function lent(all: Record<string, string>, station: string, file: string): string {
+  const m = Object.hasOwn(names(station), file) ? names(station)[file] : undefined;
+  const from = typeof m?.from === 'string' && Object.hasOwn(all, m.from) ? all[m.from] : '';
+  return from && from !== station ? songIn(from, file) : '';
 }
 
 /** Every station's songs (named) and its own commercials with lengths: what the broadcast is built
  *  from. A station only ever plays its own commercials; one with none has no breaks. */
 export function playlists(u: Radioed): Record<string, StationList> {
-  return Object.fromEntries(Object.entries(folders(u)).map(([id, dir]) => {
+  const all = folders(u);
+  return Object.fromEntries(Object.entries(all).map(([id, dir]) => {
     const meta = names(dir);
-    const songs = [...listed(dir, ''), ...songFolders(dir).flatMap((sub) => listed(join(dir, sub), `${sub}/`))].map((t) => {
+    const borrowed = Object.keys(meta).flatMap((file) => {
+      const full = lent(all, dir, file), dur = full ? lengthOf(full) : null;
+      return dur && dur > 1 ? [{ file, dur: Math.round(dur * 1000) / 1000 }] : [];
+    });
+    const songs = [...listed(dir, ''), ...songFolders(dir).flatMap((sub) => listed(join(dir, sub), `${sub}/`)), ...borrowed].map((t) => {
       const m = meta[t.file];
       return { ...t, title: typeof m?.title === 'string' ? m.title : t.file.replace(/\.[^.]+$/, ''), ...(typeof m?.artist === 'string' ? { artist: m.artist } : {}),
         ...(typeof m?.album === 'string' ? { album: m.album } : {}) };
@@ -116,9 +141,11 @@ export function radioRoutes(req: IncomingMessage, res: ServerResponse, url: URL,
   const inSub = !!station && sub !== '' && sub !== ADS && songFolders(station).includes(sub);
   const dir = station && (sub === ADS ? join(station, ADS) : inSub ? join(station, sub) : parts.length === 5 ? station : '');
   const file = basename(decodePart(parts[parts.length - 1] ?? ''));
-  // Only files the listing would show: no paths outside the station's folders.
-  if (!dir || !tracks(dir).includes(file)) { res.writeHead(404).end(); return true; }
-  serveAudio(req, res, join(dir, file));
+  // Only files the listing would show: no paths outside the station's folders, or another station's
+  // song unless this one's tracks.json borrows it.
+  const full = dir && tracks(dir).includes(file) ? join(dir, file) : station ? lent(all, station, parts.slice(4).map(decodePart).join('/')) : '';
+  if (!full) { res.writeHead(404).end(); return true; }
+  serveAudio(req, res, full);
   return true;
 }
 

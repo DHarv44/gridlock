@@ -8,7 +8,8 @@
   on big plots, two trailer parks (Pine Acres, Shady Rest) and farmland out to the coast
   (universes/bayhaven/country.ts, shared/world/farms.ts, countryRoads.ts). Farms line paved country
   roads; the two ranches and the glue works moved out to the farmland, and Rusty's Salvage Yard is
-  out there too (world/junkyard.ts). Plots are kept for the state prison, livestock auction, packing plant and
+  out there too (world/junkyard.ts). Coldwater State Prison stands on its plot (world/walledSite.ts,
+  universes/bayhaven/prison.ts); plots are kept for the livestock auction, packing plant and
   speedway (world/reserves.ts). 16 zone types over 38 named districts (universes/bayhaven/zones.ts),
   river with bridges, the L, docks containers, military base compound, parks, suburbs with
   driveways, parking lots, curb parking. Every building fronts a street (#246) or a back alley (#272);
@@ -112,8 +113,13 @@
   sentence survives restarts and updates, with a booking slip on the HUD and a charge sheet in the
   cell (#400). Bail: post your own from the bank, or a friend pays at the Bail bonds office or the Bail
   app, or a bondsman for a tenth; the host can turn bail off (#408). Checking out early ends the
-  character for good (#410). The jail's staff and its two prisoners are census residents (#271). Not
-  yet: court dates, fines, parole (PLAN.md O, Town square slice 4).
+  character for good (#410). The jail's staff and its two prisoners are census residents (#271).
+  A sentence of 5 days or more is served at Coldwater State Prison in state blues (ServiceSpec
+  `jail.minDays`, systems/jail.ts nearestJail): a walled site in the east country (Artist 3's double
+  fence, gate, booth, towers and yard; two more cell blocks and the mess are plain boxes until
+  they're modeled) around a walk-in cellhouse (prisonPlan.ts: intake, sally port, day room, 27
+  locked cells, 10 inmates who never leave), staffed by residents (scripts/prison.ts). Not
+  yet: the jail timeskip, breakouts, court dates, fines, parole (PLAN.md O, Town square slice 4).
 - Console and cheats (server systems/console.ts, cheats.ts; client hud/devConsole.ts): the console's
   output is yours alone, with auto-complete at every step (#391); every cheat, typed or dialed, is
   announced to everyone, and a game that has used one shows "Cheats used" for good (#401).

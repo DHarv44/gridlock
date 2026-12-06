@@ -202,8 +202,15 @@ back on (a dev URL flag such as `?ruralModels` is fine). Generated is the defaul
 4. **The Bayhaven Children's Home** (the user, 2026-12-06: "have the other machines worker add that to
    it's list of things to build"). This is the city's orphanage, from docs/SANTA.md. Worker A on this
    computer is choosing its lot and footprint as part of kids (queue 24) and draws it as a plain
-   generic building until yours lands. The lot, size and placement hook get added here when A
-   reports them. Build it with the city builder like every other building:
+   generic building until yours lands.
+   - **Where A put it** (feature/kids-in-city): lot 3118, "Bayhaven Children's Home, Delancey".
+     Residential, district 24.
+   - **The door** faces north at (1613, 1745) on street segment 509.
+   - **Sizes:** a 22 x 22 m lot, a 14 x 14 m building 9.2 m tall, angle 0.
+   - **Neighbors:** 65 m from Delancey General Hospital and 417 m from Harbor View Elementary.
+   - **The hook:** it's a late-placed service with verb `childrens_home`, so no existing ids move.
+     Wait for feature/kids-in-city to reach staging before you build on it.
+   Build it with the city builder like every other building:
    - **Outside:** a tired old brick building, two or three floors. The roof leaks: a tarp and buckets
      show from above. A "Swiftbox Futures" banner hangs over the door ("Tomorrow's valued family,
      today!"). A small fenced yard has an old swing set.
@@ -262,6 +269,15 @@ speedway buildings that follow. **Other artists own other lanes: don't touch veh
    7. Yard: bleachers (6 x 2 m), a basketball hoop, a weight bench.
    Reuse, don't remake: the parking lot, the glue works chain fence, park benches and tables, the
    county jail bars, bunks, counters.
+   Placed so far (Worker D, feature/prison): items 1-3 and 7 are in. The cellhouse by the road is
+   a plain 44 x 34 x 9 m building with its inside drawn by the game (intake and 27 cells), like the
+   county jail, so it doesn't need a model. Out back, two 16 x 40 x 8 m boxes (40 m running away
+   from the road) wait for prison_cellblock, and a 20 x 14 x 6 m box (20 m along the road) for
+   prison_mess. prison_admin isn't placed: intake is in the cellhouse. Every prison building's
+   footprint, height and angle is in `city.walled[].buildings` (world/walledSite.ts, like
+   `farms[].buildings`): the cellhouse, the gatehouse booth, the four towers, the cell blocks and
+   the mess. Today the booth and towers are drawn from the models (render/walledView.ts) and the
+   blocks as boxes; the city builder can draw them all from that list.
 8. **Livestock auction** (lot about 160 x 120 m: a sale barn with a ring and stands, pens, loading
    chutes) and **packing plant** (about 220 x 150 m: an industrial plant with pens, loading docks).
    These are for Worker B's ranching. Keep the packing plant matter-of-fact: nothing graphic.

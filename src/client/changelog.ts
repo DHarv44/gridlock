@@ -13,6 +13,23 @@ export const CHANGELOG: ChangeEntry[] = [
     'The rest of the year, street sweepers go out from the yard by day.',
     'Plows and sweepers show on the map and the radar as they drive around, so you can see which streets are getting cleared.',
   ] },
+  { id: 459, date: '2026-12-06', title: 'More holiday songs', items: [
+    'Two new songs on 89.3 Holiday FM: "El Gordo" by the Bayhaven Children\'s Home Choir and "Ho" by Kai Delaney.',
+    '"Ho" also plays on 106.1 Neon FM. Both are on Snotify and on jukeboxes too.',
+  ] },
+  { id: 458, date: '2026-12-06', title: 'Coldwater State Prison', items: [
+    'The state prison now stands out in the east country: a cellhouse behind a double fence with razor wire, a guarded gate and four towers, with a basketball court and weights in the yard.',
+    'With Jail Time on, a sentence of five days or more is served there, in state blues. Shorter sentences are still served at the county jail.',
+    'Its officers, desk sergeant and warden are townspeople on shifts. Ten inmates are always inside, in their cells or at the day room\'s tables.',
+  ] },
+  { id: 457, date: '2026-12-06', title: 'Pick your starting month', items: [
+    'Starting a new game, you can now choose the month it begins in, under Starting month. Leave it be and games start in October as before.',
+    'The season is right from the first minute: the daylight, the weather and, in a winter month, snow already on the ground.',
+  ] },
+  { id: 456, date: '2026-12-06', title: 'No free ammo for rejoining', items: [
+    'Your starting pistol and its 60 rounds come once, with a new character. Rejoining a game no longer hands out another pistol or more ammo.',
+    'Whatever you had when you left is what you have when you come back: rounds you fired stay fired, a gun you stashed stays in the stash and one you sold stays sold.',
+  ] },
   { id: 455, date: '2026-12-06', title: 'Holiday FM', items: [
     'A new station is on the air: 89.3 Holiday FM, playing holiday songs. It comes last when you flip through the stations in a car.',
     'Its first song is "We\'re Not Leaving" by the Bayhaven Children\'s Home Choir. You can find it on Snotify and on jukeboxes too.',

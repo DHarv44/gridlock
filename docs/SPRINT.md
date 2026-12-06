@@ -50,24 +50,24 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 
 | Who | Group: items in order |
 |---|---|
-| Worker A | NOW (the user: "finish kids."): kids + Children's Home (24) on feature/kids-in-city, then stop. Done: street crowds (#449), medics fix (#451). Later: corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
+| Worker A | Stopped. Kids + Children's Home (24) READY at feature/kids-in-city 91bcbe41, with the integrator. Done: street crowds (#449), medics fix (#451). Later: corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
 | Worker B | Winter, then Christmas: snow plows (5, gl-plow), snow that stays (16), snowmen (17), igloos (21), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14); then Nicky Claus (20), El Gordo (25, needs A's Children's Home) |
 | Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
 | Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
 | Worker E | Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
-| Worker F (other computer) | fixes/rejoin-starter-kit (PLAN "Rejoining hands out the starter kit again"), then feature/starting-month (queue 41). Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450) |
+| Worker F (other computer) | Idle. Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450), rejoin starter kit (#456), starting month (#457) |
 | Artist | For Worker B's winter (the user, 2026-12-06): art/snowmen, then art/igloos (tent footprints, swap in place); then wait |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
 | Artist 3 (other computer) | Trailer homes, farm buildings, fences, corn and scarecrow pushed directly to staging. Trailer homes not yet hooked in (PLAN) |
 | Perf | Idle. wide-map-tick done (#435) |
 | Integrator | Merges whatever still arrives; "GREEN <sha>" after each green CI (GREEN* for a known flake) |
 
-**Team 2's branches** (Worker F's, now fixes/rejoin-starter-kit and feature/starting-month) are merged only by
+**Team 2's branches** (Worker F's; none open right now) are merged only by
 Integrator 2, once Coordinator 2 confirms the user has tested them. The Integrator (team 1) leaves them alone.
 
 ### Waiting to merge
 
-Nothing. Next ids: changelog 451, PROTOCOL 78.
+Nothing. Next ids: changelog 458, PROTOCOL 80.
 
 ### Branches
 
@@ -114,18 +114,13 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Density lower than the city, but the roads never feel empty near players.
     - Keep the server tick cost flat (Perf's budgets).
     Owner: Worker A, who knows the east country and traffic. Bayhaven only.
-41. Starting month (the user, 2026-12-06: "when creating a new game, player can choose starting month"). Worker F (team 2), checked out as feature/starting-month.
-    - Today every game starts in the calendar's fixed month (shared/calendar.ts DEFAULT_CALENDAR start, month 10, 2026).
-    - Creating a new game (front/screens/games.ts) gets a month picker, a clean list in the menu style, defaulting to today's start month.
-    - The choice is saved with the game. Season, weather, snow, December lights and holidays all follow it from the first minute (e.g. pick January and the snow is already lying).
-    - Existing saves keep their dates.
-    - Owner: whoever frees first. Small. Bayhaven only.
 42. First-person driving camera and car interiors (the user, 2026-12-06: "the camera is inside the drivers head", "it should be just like when the player is walking around. We should see passengers in the car for sure", "this issue was supposed to go with the car interiors missing"). This is the MUST-FIX from #406 that was folded into feature/lean-out on 2026-12-05 and slipped through: lean-out never touched seated.ts or cabinGlass.ts.
     - Vehicle interiors: moved to Artist 3 on the other computer and widened to a full overhaul (the user: "have the artist on the other machine do the interior work", "It needs to be more than this. it needs to overhaul the vehicles interiors"). The work is on feature/vehicle-interiors, in five PR slices ahead of the building conversion: cabins built from parts, a dash per dash kind, live gauges and wheel, signature interiors, and LOD. Details in docs/ARTIST-3.md.
     - Make the first-person camera in a vehicle match first person on foot.
     - Show passengers fully, hiding only your own head, for you.
     - Check every seat and vehicle class. The #446 arm must still look right. Owner: Worker C (fixes/fp-driver-camera), after its current item, then stop.
 43. Save size over the perf guard's limit (the integrator, 2026-12-06). Staging at 55e57934 already saves 4333-4349 KiB against the 4300 KiB limit (street crowds #449 adds only about 4-16). Likely the wide map or the east country. Find what grew and shrink the save; don't raise the limit without the user's word. Logs: T:\Dev\gridlock-logs\2026-12-06\perf-guard-staging-55e57934-*.log. Owner: Perf, when the user restarts work.
+44. Ambulance stuck in stopped traffic (Worker A, 2026-12-06). The medics check fails 1 of 8 spots: spot 0 at (1217, 989), where the ambulance sits in stopped traffic and never reaches the victim. Worker B reproduced it on a branch with no kid code, so it's a staging bug that kids-in-city only exposed by moving the spots. Fix: ambulances (and other sirens) get past stopped traffic, by traffic yielding or the ambulance using the other lane or the curb. Owner: whoever the user restarts first; Worker A knows the medics code (#451).
 
 ## Sprint 3 (started 2026-12-04)
 

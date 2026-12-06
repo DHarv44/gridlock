@@ -962,7 +962,44 @@ export interface ServiceSpec {
   zoo?: import('./zooTypes').ZooSpec;
   /** It keeps prisoners: Jail Time sentences are served in its interior's `cells` (shared/hardcore.ts),
    *  in this uniform (look parts by name, colors as hex: the nearest of the palette's is worn). */
-  jail?: { uniform: Partial<Record<import('./characters').LookKey, string>> };
+  jail?: { uniform: Partial<Record<import('./characters').LookKey, string>>;
+    /** Only sentences this many days or longer are served here (a state prison); a shorter one
+     *  goes to the nearest place that keeps prisoners without it (server/fate.ts). */
+    minDays?: number };
+  /** It takes a plot kept for it (a RESERVES id) and fences it in (world/walledSite.ts). */
+  walled?: WalledSpec;
+}
+
+/** A fenced-in site on a reserved plot (world/walledSite.ts), laid out from the side nearest the
+ *  middle of the map (its front). Its building stands back from the front with the service's door;
+ *  a parking lot beside it. A double fence closes off the rest, meeting the building's sides, with a
+ *  vehicle gate in it and towers at the corners; out back, a yard and closed buildings. Models are
+ *  the universe's (client: render/walledView.ts), each with its +X toward the front (or out of
+ *  the fence). Sizes in meters. */
+export interface WalledSpec {
+  reserve: string;
+  /** The service's building: width along the front, depth, height; how far back from the plot's
+   *  front, and the walls' and roof's colors. */
+  building: { id: string; size: [number, number, number]; setback: number; wall: string; roof: string };
+  /** The parking lot beside the building, this wide, on the side away from the gate. */
+  parking: number;
+  /** The fences: their panel and end post models (a panel `panel` long), how high (they collide as
+   *  walls), the outer one in this far from the plot's edge, the inner this far inside it, and how
+   *  far behind the building's front they meet its sides. `span`: the outer fence's width and how
+   *  far it runs back past the building (the rest of the plot left open); without it the fences go
+   *  around the whole plot. */
+  fence: { panel: string; post: string; length: number; h: number; inset: number; gap: number; meet: number; span?: [number, number] };
+  /** The vehicle gate in both fences, halfway between the building and the side: a leaf model
+   *  `width` wide closing each, and a booth outside the outer one beside the drive. */
+  gate: { leaf: string; width: number; booth: string; boothSize: [number, number, number] };
+  /** A tower inside each corner of the inner fence. */
+  tower: { model: string; size: number; h: number };
+  /** Out back: models stood in the yard (`at`: across from the middle, left to right seen from the
+   *  front, and back from the building's back; `face`: quarter turns clockwise on the map from
+   *  facing the front, so 1 faces left and 3 right), and closed buildings (plain boxes until
+   *  they have models). */
+  yard: { model: string; size: [number, number]; h: number; at: [number, number]; face?: 0 | 1 | 2 | 3 }[];
+  blocks: { id: string; size: [number, number]; h: number; at: [number, number]; color: string }[];
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the
