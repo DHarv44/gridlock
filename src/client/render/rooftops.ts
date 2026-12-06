@@ -8,6 +8,7 @@ import type { Rng } from '../../shared/rng';
 import type { Building } from '../../shared/world/cityTypes';
 import { KIND, type Mass } from '../../shared/world/massing';
 import type { RoofDoor } from '../../shared/world/roofDoors';
+import type { TrimLevels } from './buildingTrim';
 import type { DetailBatches, Housing } from './buildingDetail';
 
 const W = (r: Rect) => r.x1 - r.x0;
@@ -49,15 +50,15 @@ export const doorMass = (d: RoofDoor, masses: Mass[]): Mass | undefined =>
 
 /** A real roof door's stair housing (world/roofDoors.ts: the server's walls and doorway), on mass m.
  *  Returns the spot just outside its door. */
-export function doorHousing(d: RoofDoor, m: Mass, out: DetailBatches, housings: Housing[]): { x: number; z: number } {
+export function doorHousing(d: RoofDoor, m: Mass, out: DetailBatches, housings: Housing[], far?: DetailBatches): { x: number; z: number } {
   housings.push({ r: d.house, y: d.h, h: d.tall });
-  return housing(d.house, d.h, d.tall, m, out, d);
+  return housing(d.house, d.h, d.tall, m, out, far, d);
 }
 
 /** Every mass's roof: returns the stair and elevator housings (graffiti spots). `exit`: the building's
  *  roof door, whose housing stands where its stairs come up instead of a made-up one. */
-export function rooftops(b: Building, masses: Mass[], rng: Rng, out: DetailBatches, housings: Housing[], exit?: RoofDoor): void {
-  for (const m of masses) parapet(m, out);
+export function rooftops(b: Building, masses: Mass[], rng: Rng, { near: out, far }: TrimLevels, housings: Housing[], exit?: RoofDoor): void {
+  for (const m of masses) parapet(m, out, far);
   const top = masses.reduce((a, c) => (c.h > a.h ? c : a));
   const exitOn = exit ? doorMass(exit, masses) : undefined;
   for (const m of masses) {
@@ -65,32 +66,36 @@ export function rooftops(b: Building, masses: Mass[], rng: Rng, out: DetailBatch
     const real = m === exitOn ? exit : undefined;
     // Nothing on the roof in the housing's way or in front of its door.
     if (real) plan.reserve({ x0: Math.min(real.house.x0, real.step.x - 0.8), y0: Math.min(real.house.y0, real.step.y - 0.8), x1: Math.max(real.house.x1, real.step.x + 0.8), y1: Math.max(real.house.y1, real.step.y + 0.8) });
-    if (m.kind === KIND.metal) { if (real) doorHousing(real, m, out, housings); industrial(m, plan, rng, out); continue; }
+    if (m.kind === KIND.metal) {
+      if (real) doorHousing(real, m, out, housings, far);
+      industrial(m, plan, rng, out, far);
+      continue;
+    }
     const y = m.h, area = W(m.r) * D(m.r);
     patches(m, rng, out);
     // The stair (a tower: the elevator's motor room too), its door looking into the roof.
     let door: { x: number; z: number } | null = null;
     const tower = m === top && b.kind === 'tower';
-    if (real) door = doorHousing(real, m, out, housings);
+    if (real) door = doorHousing(real, m, out, housings, far);
     else if (tower || rng.chance(0.6)) {
       const [hw, hd, hh] = tower ? [5, 6, 3.5] : [3, 4, 2.6];
       const sw = plan.place(hw, hd);
-      if (sw) { door = housing(sw, y, hh, m, out); housings.push({ r: sw, y, h: hh }); }
+      if (sw) { door = housing(sw, y, hh, m, out, far); housings.push({ r: sw, y, h: hh }); }
     }
     if (tower) {
-      if (rng.chance(0.3) && W(m.r) > 22 && D(m.r) > 22) helipad(m, out);
-      else if (rng.chance(0.5)) mast(cx(m.r) + rng.range(-3, 3), y, cy(m.r) + rng.range(-3, 3), rng, out);
+      if (rng.chance(0.3) && W(m.r) > 22 && D(m.r) > 22) { helipad(m, out); helipad(m, far); }
+      else if (rng.chance(0.5)) mast(cx(m.r) + rng.range(-3, 3), y, cy(m.r) + rng.range(-3, 3), rng, out, far);
     }
     const plant: { x: number; z: number }[] = [];
     if (b.windows < 0.9 && rng.chance(0.35)) {
       const t = plan.place(3.4, 3.4);
-      if (t) { waterTank(cx(t), y, cy(t), out); plant.push({ x: cx(t), z: cy(t) }); }
+      if (t) { waterTank(cx(t), y, cy(t), out, far); plant.push({ x: cx(t), z: cy(t) }); }
     }
     const acs = Math.max(1, Math.min(7, Math.floor(area / 220)));
     for (let k = 0; k < acs; k++) {
       const p = plan.place(1.8, 2.6);
       if (!p) break;
-      acUnit(p, y, rng, out);
+      acUnit(p, y, rng, out, far);
       plant.push({ x: cx(p), z: cy(p) });
       if (door && k < 3) duct(p, y, door, out);
     }
@@ -112,11 +117,12 @@ export function rooftops(b: Building, masses: Mass[], rng: Rng, out: DetailBatch
   }
 }
 
-function parapet(m: Mass, out: DetailBatches): void {
+function parapet(m: Mass, out: DetailBatches, far: DetailBatches): void {
   const r = m.r, t = 0.35, h = m.kind === KIND.metal ? 0.5 : 1.0;
   const c = shade(m.wall, 0.92), cap = shade(m.wall, 1.18);
   for (const [x, z, w, d] of [[cx(r), r.y0 + t / 2, W(r), t], [cx(r), r.y1 - t / 2, W(r), t], [r.x0 + t / 2, cy(r), t, D(r) - 2 * t], [r.x1 - t / 2, cy(r), t, D(r) - 2 * t]]) {
     out.box.add(x, m.h, z, w, h, d, c);
+    far.box.add(x, m.h, z, w, h + 0.07, d, c);
     // Coping: a lighter cap a touch wider than the wall.
     out.flat.add(x, m.h + h, z, w + (w > d ? 0.08 : 0.12), 0.07, d + (d > w ? 0.08 : 0.12), cap);
   }
@@ -134,8 +140,10 @@ function patches(m: Mass, rng: Rng, out: DetailBatches): void {
 
 /** A stair housing: walls, an overhanging roof slab, a door on the side facing the roof's middle,
  *  a lamp over it, a vent on top. Returns the spot just outside the door. */
-function housing(sw: Rect, y: number, h: number, m: Mass, out: DetailBatches, at?: RoofDoor): { x: number; z: number } {
-  out.box.add(cx(sw), y, cy(sw), W(sw), h, D(sw), shade(m.wall, 0.9));
+function housing(sw: Rect, y: number, h: number, m: Mass, out: DetailBatches, far?: DetailBatches, at?: RoofDoor): { x: number; z: number } {
+  const wall = shade(m.wall, 0.9);
+  out.box.add(cx(sw), y, cy(sw), W(sw), h, D(sw), wall);
+  far?.box.add(cx(sw), y, cy(sw), W(sw), h + 0.15, D(sw), wall);
   out.box.add(cx(sw), y + h, cy(sw), W(sw) + 0.4, 0.15, D(sw) + 0.4, shade(m.roof, 0.8));
   out.cyl.add(cx(sw) + W(sw) * 0.25, y + h + 0.15, cy(sw) - D(sw) * 0.2, 0.3, 0.6, 0.3, STEEL);
   // Which side looks into the roof: toward its middle (a real roof door: where its stairs come up).
@@ -149,9 +157,10 @@ function housing(sw: Rect, y: number, h: number, m: Mass, out: DetailBatches, at
 }
 
 /** An AC unit: casing, a fan behind a grille in the top with its blades, louvres along one side. */
-function acUnit(p: Rect, y: number, rng: Rng, out: DetailBatches): void {
+function acUnit(p: Rect, y: number, rng: Rng, out: DetailBatches, far: DetailBatches): void {
   const body = rng.pick(['#a7abaf', '#bfc2c4', '#8f9498']);
   out.box.add(cx(p), y, cy(p), W(p), 1.1, D(p), body);
+  far.box.add(cx(p), y, cy(p), W(p), 1.1, D(p), body);
   out.cyl.add(cx(p), y + 1.1, cy(p) - 0.5, 1.1, 0.04, 1.1, DARK);
   for (const a of [Math.PI / 4, -Math.PI / 4]) out.flat.add(cx(p), y + 1.14, cy(p) - 0.5, 0.95, 0.02, 0.12, '#6a6e72', a);
   out.flat.add(cx(p), y + 1.15, cy(p) - 0.5, 0.18, 0.03, 0.18, '#9a9ea2');
@@ -196,9 +205,11 @@ function dish(x: number, y: number, z: number, rng: Rng, out: DetailBatches): vo
 }
 
 /** A water tank on legs: hoops round the staves, a conical lid, a ladder up the side. */
-function waterTank(x: number, y: number, z: number, out: DetailBatches): void {
+function waterTank(x: number, y: number, z: number, out: DetailBatches, far: DetailBatches): void {
   for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) out.box.add(x + dx * 1.1, y, z + dz * 1.1, 0.18, 2, 0.18, '#3a3330');
   out.cyl.add(x, y + 2, z, 3.2, 2.8, 3.2, TANK);
+  far.cyl.add(x, y + 2, z, 3.2, 3.2, 3.2, TANK);
+  far.box.add(x, y, z, 1.9, 2, 1.9, STEEL);
   for (const h of [2.5, 3.4, 4.3]) out.cyl.add(x, y + h, z, 3.28, 0.08, 3.28, '#3a2e26');
   out.cyl.add(x, y + 4.8, z, 3.3, 0.15, 3.3, '#5a4030');
   out.cyl.add(x, y + 4.95, z, 2.4, 0.25, 2.4, '#5a4030');
@@ -232,7 +243,7 @@ function drains(m: Mass, out: DetailBatches): void {
 }
 
 /** Industrial roofs: framed skylight strips along the long side, turbine vents between. */
-function industrial(m: Mass, plan: RoofPlanner, rng: Rng, out: DetailBatches): void {
+function industrial(m: Mass, plan: RoofPlanner, rng: Rng, out: DetailBatches, far: DetailBatches): void {
   const y = m.h, along = W(m.r) >= D(m.r);
   const len = (along ? W(m.r) : D(m.r)) - 4, across = along ? D(m.r) : W(m.r);
   const strips = Math.floor(across / 7);
@@ -241,6 +252,7 @@ function industrial(m: Mass, plan: RoofPlanner, rng: Rng, out: DetailBatches): v
     const [x, z, w, d] = along ? [cx(m.r), cy(m.r) + off, len, 1.6] : [cx(m.r) + off, cy(m.r), 1.6, len];
     out.box.add(x, y, z, w + 0.2, 0.3, d + 0.2, STEEL);
     out.glass.add(x, y + 0.3, z, w, 0.12, d, '#9fc2d6');
+    far.glass.add(x, y + 0.3, z, w, 0.12, d, '#9fc2d6');
   }
   for (let k = 0; k < Math.min(6, (W(m.r) * D(m.r)) / 300); k++) {
     const p = plan.place(1, 1);
@@ -262,10 +274,11 @@ function helipad(m: Mass, out: DetailBatches): void {
 }
 
 /** A radio mast: a lattice suggested by a slim pole and cross arms, a red light on top. */
-function mast(x: number, y: number, z: number, rng: Rng, out: DetailBatches): void {
+function mast(x: number, y: number, z: number, rng: Rng, out: DetailBatches, far: DetailBatches): void {
   const h = rng.range(4, 7);
   out.box.add(x, y, z, 0.9, 0.3, 0.9, STEEL);
   out.cyl.add(x, y, z, 0.25, h, 0.25, '#b9bcc0');
+  far.box.add(x, y, z, 0.25, h, 0.25, '#b9bcc0');
   for (const t of [0.45, 0.75]) out.flat.add(x, y + h * t, z, 1.2, 0.05, 0.05, '#9a9da1', rng.range(0, Math.PI));
   out.flat.add(x, y + h, z, 0.2, 0.2, 0.2, '#e0342a');
 }
