@@ -14,7 +14,7 @@ export const ROADMAP: RoadmapGroup[] = [
     { title: 'Snowmobiles', line: 'Snowmobiles to ride across the snow.' },
     { title: 'Hedges', line: 'Hedges you can push through on foot, and crash through in a car.' },
     { title: 'A bigger Bayhaven', line: 'Countryside to the east, with farms, trailer parks and a junkyard.' },
-    { title: 'A state prison', line: 'A state prison, with bail and breakouts.' },
+    { title: 'A state prison', line: 'A state prison to serve long sentences in, and breakouts.' },
     { title: 'Ranching', line: 'Ranching, a livestock auction and a meat-packing plant.' },
     { title: 'Christmas lights', line: 'Christmas lights in December, and a tree in the town square.' },
     { title: 'Skating rinks', line: 'An ice rink you can skate on, and a roller rink in the warmer months.' },

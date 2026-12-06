@@ -3,7 +3,7 @@
 // served). A character picks them when they're made and keeps them; a game's host can make either
 // one the rule for everyone in it (roomSettings.ts). The server keeps each character's fate
 // (server/fate.ts), so clearing a browser's storage doesn't bring the dead back or open the cell.
-import { CHARACTER_LOOKS, type CharLook, COLOUR_KEYS, FELONIES, type LookKey, RULES, SERVICES } from './packs';
+import { CHARACTER_LOOKS, type CharLook, COLOUR_KEYS, CRIMES, FELONIES, type LookKey, RULES, SERVICES } from './packs';
 
 export interface HardRules {
   oneLife?: boolean;
@@ -59,6 +59,21 @@ export function cleanSentence(raw: unknown, now = Date.now()): Sentence | null {
     charges, ...(stars !== null ? { stars: Math.floor(stars) } : {}),
   };
 }
+
+/** Bail on a sentence (RULES.bail), to the nearest $50; null where there's no bail. */
+export function bailFor(s: Sentence): number | null {
+  const b = RULES.bail;
+  if (!b) return null;
+  let sum = b.base + b.perDay * s.days;
+  for (const [k, n] of Object.entries(s.charges ?? {})) {
+    const c = CRIMES[k as keyof typeof CRIMES];
+    if (c) sum += n * (c.bail ?? c.heat * b.perHeat);
+  }
+  return Math.round(sum / 50) * 50;
+}
+
+/** What a bondsman takes to post `bail` (kept: it doesn't come back). */
+export const bondFor = (bail: number): number => Math.ceil(bail * (RULES.bail?.bond ?? 0.1));
 
 /** A charge sheet's lines, in record order: "Assault ×2". */
 export const chargeLines = (charges: Record<string, number> | undefined): { label: string; n: number }[] =>
