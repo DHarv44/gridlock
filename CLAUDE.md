@@ -30,6 +30,10 @@ Server-authoritative Node simulation + three.js browser client. Read `docs/STATU
   and `client.ts`. `src/shared/packs/index.ts` is the registry the engine imports (`VEHICLES`, `RULES`,
   ...), filled in place by `installUniverse` (the default universe until something else is installed);
   `packs/defaults.ts` holds the engine's default rules, which a universe overrides.
+- **Bayhaven only (the user, 2026-12-06):** "From here on, we don't care about redrock or the other
+  universes, just Bayhaven." New work, content, fixes and testing target Bayhaven only. Other universes
+  must keep compiling, nothing more; a check that only covers another universe is reported to the
+  coordinator, not fixed. Keep the engine/universe split (nouns and verbs) as it is.
 - **Nouns and verbs.** Universes hold all content. Engine code never names a pack id;
   it reads fields (`behaviour`, `verb`, `roles`, `movement`, ...). Add content by editing a universe only.
   What a verb or movement kind *does* lives in one engine table each: `src/shared/verbs.ts` (service
