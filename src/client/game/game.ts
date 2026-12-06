@@ -53,7 +53,7 @@ import { gearItems } from '../hud/inventory/view';
 import { Builder } from './build';
 import { floats } from '../../shared/sim/kinds';
 import { eyeClear, obstacleLead, vehicleObstacles } from './obstacles';
-import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
+import { MAP_H, MAP_W, type Place } from '../../shared/world/cityTypes';
 import { BigMap } from '../hud/bigMap';
 import { Minimap } from '../hud/minimap';
 import type { Pt } from './route';
@@ -662,7 +662,7 @@ export class Game {
         else {
           // What's held as it opens is let go, so a key still down when it closes doesn't walk on.
           this.input.release();
-          this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);
+          this.bigMap.open(o?.x ?? MAP_W / 2, o?.y ?? MAP_H / 2);
         }
         break;
       }

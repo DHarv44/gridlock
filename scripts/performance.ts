@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { TICK_HZ } from '../src/shared/protocol';
 import { StallTrace, breakdown, gcOverlap } from './stallTrace';
 import { Rng } from '../src/shared/rng';
-import { MAP_SIZE } from '../src/shared/world/cityTypes';
+import { MAP_H } from '../src/shared/world/cityTypes';
 
 const traceStalls = process.argv.includes('--trace-stalls');
 const [duration, scenario = 'quiet', checkpoint] = process.argv.slice(2).filter(arg => arg !== '--trace-stalls');
@@ -48,7 +48,8 @@ try {
   if (scenario !== 'quiet') {
     for (const [i, [x, y]] of [[.3, .42], [.74, .3]].entries()) {
       const observer = joinObserver('District ' + (i + 2));
-      const n = w.map.nearestNode(MAP_SIZE * x, MAP_SIZE * y);
+      // (Fractions of the map's height, as district seeds are: worldSpec.ts.)
+      const n = w.map.nearestNode(MAP_H * x, MAP_H * y);
       observer.body.x = n.x + n.wv / 2 + 1;
       observer.body.y = n.y + n.wh / 2 + 1;
     }

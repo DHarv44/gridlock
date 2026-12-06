@@ -729,6 +729,8 @@ export interface AmbienceSpec {
 }
 
 export interface DistrictSpec {
+  /** `x`, `y`: its seed, as fractions of the map's height (WorldSpec.size) on both axes; on a map
+   *  wider than it's high, x runs past 1 in the east. */
   name: string; zone: string; x: number; y: number; weight?: number;
   /** Gang that holds this district: its members hang out here and tag the walls. */
   gang?: string;
@@ -1056,8 +1058,12 @@ export type CrimeKind = 'gunfire' | 'assault' | 'assaultLaw' | 'murder' | 'murde
  * blocks) shaped by these settings. Defaults (shared/world/worldSpec.ts) are Bayhaven's island.
  */
 export interface WorldSpec {
-  /** Side of the square map, meters. */
+  /** The map's height (north-south), meters; its width too unless `width`. Map fractions (district
+   *  seeds, the river, the railway, ...) are fractions of this on both axes (world/worldSpec.ts). */
   size: number;
+  /** The map's width (east-west), meters, if wider than it's high: what's east of `size` is laid out
+   *  past fraction 1. */
+  width?: number;
   /** Width of the border outside the land: sea (boats, swimming) or cliffs (solid). */
   margin: number;
   edge: 'sea' | 'cliffs';
