@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Esc pauses in one press', items: [
+    'In first person and the chase view, one press of Esc now opens the pause menu (it used to take two).',
+    'Resume gives the mouse back. If the browser won\'t hand it over straight away, a "Click to look around" note says one click will.',
+  ] },
   { id: 378, date: '2026-12-05', title: 'Help a Swifty back up', items: [
     'Walk up to a Swifty robot that\'s been knocked over and press the action button to help it up, even with a weapon out or a car parked next to it.',
     'You step up to it, crouch, get hold of it and heave it back onto its wheels, and everyone nearby sees it. You can\'t move until it\'s done, and getting hit stops you.',
