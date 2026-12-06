@@ -5,10 +5,22 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-05', title: 'Public Works trucks', items: [
+  { id: 409, date: '2026-12-05', title: 'Public Works trucks', items: [
     'Bayhaven Public Works has new trucks: a snow plow with a big curved blade, a salt spreader on the back and an amber light bar, and a street sweeper with spinning brooms at its front corners. Both wear the city\'s white, orange and navy.',
     'Behind the wheel of one, the horn puts it to work instead: the plow drops its blade and angles it to throw snow toward the curb, the spreader spins and the beacons flash. The sweeper\'s brooms start turning. Do it again to stop.',
     'The Streets Division\'s depot is drawn and ready: a barn with eight bays, a salt dome, a fuel island and the department\'s sign at the gate. The plows move in with the winter crews.',
+  ] },
+  { id: 408, date: '2026-12-05', title: 'Bail', items: [
+    'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',
+    'Post your own bail from the bank right from your cell, or have a friend bail you out at the Bail bonds office or with the new Bail app on their phone. You\'re told who paid.',
+    'Bail paid in full comes back to whoever paid it when the sentence would have ended. A bondsman posts it for a tenth of the bail, and keeps it.',
+    'Hosts can turn bail off in the game\'s settings, so every sentence is served.',
+  ] },
+  { id: 407, date: '2026-12-05', title: 'Trees in winter', items: [
+    'The city\'s bare trees in winter now look like trees: a trunk that forks into limbs, then branches, then a fine haze of twigs at the crown\'s edge, from the street and from above. Their shadows on the ground are branching tree shadows too.',
+    'When it snows, it settles along the tops of the limbs and twigs, and the pines keep their needles with snow on their boughs.',
+    'There are two kinds of maple and two kinds of plane tree now, so a row of street trees no longer repeats the same tree.',
+    'In spring you see the branches through the thin new leaves, and in the fall through the turning ones as they drop.',
   ] },
   { id: 406, date: '2026-12-05', title: 'People in cars', items: [
     'You can now see who\'s in a car: the driver and every passenger sit in their seats, seen through the windows, in every view.',

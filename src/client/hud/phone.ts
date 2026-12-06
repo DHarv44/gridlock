@@ -11,12 +11,13 @@ import type { NavCmd } from '../game/input';
 import { CrewApp, type CrewSend, PLAYER } from './phoneCrew';
 import { SellowApp, type SellowSend } from './phoneSellow';
 import { OrdersApp, orderShop, type OrderSend } from './phoneOrders';
+import { BailApp } from './phoneBail';
 import { Keypad } from './phoneKeypad';
 import { gridStep } from './phoneNav';
 import { faceOf } from '../render/faceThumbs';
 import type { SnotifyApp } from './snotify';
 
-type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'sellow' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player' | 'insure' | 'orders';
+type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'sellow' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player' | 'insure' | 'orders' | 'bail';
 export interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
@@ -37,13 +38,14 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'bag', label: 'Bag', glyph: '▤' },
   { id: 'sellow', label: '', glyph: '⌂' },
   { id: 'orders', label: '', glyph: '▣' },
+  { id: 'bail', label: 'Bail', glyph: '⚖' },
   { id: 'keypad', label: 'Keypad', glyph: '#' },
   { id: 'snotify', label: 'Snotify', glyph: '♫' },
 ];
 /** A caller as the phone shows them: a gang, a person (packs/calls.ts), in their gang's color. */
 /** The apps this universe has (no insurer, no Insurance app; no robot fleet, no delivery app), the
  *  property and delivery apps under their own names. */
-const apps = () => APPS.filter((a) => (a.id !== 'insure' || RULES.insurer) && (a.id !== 'orders' || orderShop()))
+const apps = () => APPS.filter((a) => (a.id !== 'insure' || RULES.insurer) && (a.id !== 'orders' || orderShop()) && (a.id !== 'bail' || RULES.bail))
   .map((a) => (a.id === 'sellow' ? { ...a, label: RULES.listings.name } : a.id === 'orders' ? { ...a, label: orderShop()!.app } : a));
 const gangOf = (id: string) => Object.entries(GANG_CALLERS).find(([, crew]) => crew.includes(id))?.[0] ?? id;
 const FRIEND_NAMES = new Map<string, string>();
@@ -85,6 +87,8 @@ export class Phone {
   readonly cover = new CoverApp((m) => this.send(m), () => this.garage(), () => this.coverOf());
   /** The delivery app (hud/phoneOrders.ts). */
   readonly orders = new OrdersApp((m) => this.send(m));
+  /** The Bail app (hud/phoneBail.ts): pays from your bank. */
+  private readonly bail = new BailApp(() => this.you?.bank ?? 0);
   private cars(): number[] { return [...new Set(this.garage())].filter((i) => VEHICLES[i]?.movement === 'wheels' && !VEHICLES[i].trailer); }
   private keypad = new Keypad();
   /** The property app (hud/phoneSellow.ts); its `mark` is set by the game. */
@@ -96,7 +100,7 @@ export class Phone {
   /** The app on screen that runs itself (nav and draw). */
   private market() {
     const s = this.screen;
-    return s === 'sellow' ? this.sellow : s === 'player' ? this.crew : s === 'insure' ? this.cover : s === 'orders' ? this.orders : null;
+    return s === 'sellow' ? this.sellow : s === 'player' ? this.crew : s === 'insure' ? this.cover : s === 'orders' ? this.orders : s === 'bail' ? this.bail : null;
   }
   /** The music app (hud/snotify.ts), set by the game. */
   snotify: SnotifyApp | null = null;
@@ -257,11 +261,13 @@ export class Phone {
     if (this.isOpen && this.screen === 'bank') this.draw();
     if (this.isOpen && this.screen === 'snotify' && this.snotify?.tick()) this.draw();
     if (this.isOpen && this.screen === 'insure' && this.cover.tick()) this.draw();
+    if (this.isOpen && this.screen === 'bail' && this.bail.tick()) this.draw();
     if (this.isOpen && this.screen === 'sellow') this.sellow.tick(dt);
   }
 
-  /** Snotify's music changed (a new song, play/pause), or a listing photo's come: redraw it if it's on screen. */
-  refresh(): void { if (this.isOpen && (this.screen === 'snotify' || this.screen === 'sellow')) this.draw(); }
+  /** Snotify's music changed (a new song, play/pause), a listing photo's come, or who's doing time
+   *  (hud/bailRows.ts): redraw it if it's on screen. */
+  refresh(): void { if (this.isOpen && (this.screen === 'snotify' || this.screen === 'sellow' || this.screen === 'bail')) this.draw(); }
 
   call(g: string): void { this.send({ t: 'dial', gang: g }); this.talk = { gang: g, text: 'Calling…', until: performance.now() + 8000 }; this.open('talk'); }
 
@@ -287,6 +293,7 @@ export class Phone {
     if (s === 'snotify') this.snotify?.reset();
     if (s === 'insure') this.cover.reset();
     if (s === 'orders') this.orders.reset();
+    if (s === 'bail') this.bail.reset();
     if (s === 'sellow') this.sellow.open();
     this.draw();
     // A screen opens at its top, not wherever the last long list was left.
@@ -467,7 +474,7 @@ export class Phone {
       const cars = this.cars();
       if (!cars.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">You don\'t own a car. Buy one from a car dealer\'s salesman.</p>');
       cars.forEach((m, i) => box.appendChild(row(i, `<span>${esc(VEHICLES[m].name)}</span><em>Bring it</em>`, () => this.choose())));
-    } else if (s === 'sellow' || s === 'player' || s === 'insure' || s === 'orders') {
+    } else if (s === 'sellow' || s === 'player' || s === 'insure' || s === 'orders' || s === 'bail') {
       this.market()!.draw(box, () => this.draw());
     } else if (s === 'keypad') {
       this.keypad.draw(box, () => this.draw());

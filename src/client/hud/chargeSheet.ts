@@ -3,17 +3,27 @@
 // charge sheet in the game's menu box when you use your cell: each charge with its count, the
 // stars you were caught at, the sentence and the time left. The sentence comes from the server's
 // 'fate' message, which the browser also keeps with the character (lobby/characterStore.ts).
-import { chargeLines, type Sentence } from '../../shared/hardcore';
+import { chargeLines, GAME_DAY_MS, type Sentence } from '../../shared/hardcore';
 import type { Rect } from '../../shared/math';
 import type { City, Place } from '../../shared/world/cityTypes';
+import { bailRows, ownBail } from './bailRows';
 import type { MenuContent, MenuRow } from './menuModal';
 import './chargeSheet.css';
 
-/** Time left, real time: "1:12:04", "4:09". */
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Time left in game time, as a sentence is counted: "2 days 16 hrs", "5 hrs", "40 min". */
 export function timeLeft(until: number, now = Date.now()): string {
-  const s = Math.max(0, Math.ceil((until - now) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+  const days = Math.max(0, until - now) / GAME_DAY_MS;
+  const d = Math.floor(days), h = Math.floor((days - d) * 24), m = Math.floor((days * 24 * 60) % 60);
+  if (d) return `${plural(d, 'day', 'days')}${h ? ` ${plural(h, 'hr', 'hrs')}` : ''}`;
+  return h ? plural(h, 'hr', 'hrs') : `${Math.max(1, m)} min`;
+}
+
+/** The same, in real time: "about 64 min", "about 5 hr 36 min". */
+export function realLeft(until: number, now = Date.now()): string {
+  const m = Math.max(1, Math.ceil((until - now) / 60000));
+  return m < 90 ? `about ${m} min` : `about ${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`;
 }
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
@@ -24,6 +34,7 @@ export class JailCard {
   sentence: Sentence | null = null;
   private root = document.createElement('div');
   private left: HTMLElement;
+  private real: HTMLElement;
   private shown = '';
   /** Your cell as a place to use (game/interact.ts, verb 'cell'), while you're standing in it. */
   private spot: Place | null = null;
@@ -31,8 +42,9 @@ export class JailCard {
   constructor(parent: HTMLElement, private city: City) {
     this.root.className = 'jail-slip';
     this.root.hidden = true;
-    this.root.innerHTML = '<b></b><span class="js-days"></span><span class="js-left"><i>Out in</i> <em></em></span>';
+    this.root.innerHTML = '<b></b><span class="js-days"></span><span class="js-left"><i>Out in</i> <em></em><small></small></span>';
     this.left = this.root.querySelector('em')!;
+    this.real = this.root.querySelector('small')!;
     parent.appendChild(this.root);
   }
 
@@ -52,13 +64,13 @@ export class JailCard {
   }
 
   /** Every frame: the time left (true when it's moved on a second). */
-  update(): boolean {
-    if (!this.sentence) return false;
-    const t = timeLeft(this.sentence.until);
-    if (t === this.shown) return false;
-    this.shown = t;
+  update(): void {
+    if (!this.sentence) return;
+    const t = timeLeft(this.sentence.until), r = realLeft(this.sentence.until);
+    if (t + r === this.shown) return;
+    this.shown = t + r;
     this.left.textContent = t;
-    return true;
+    this.real.textContent = r;
   }
 
   /** Your cell, while you're inside and standing in it (any locked cell: the server may have moved
@@ -75,8 +87,8 @@ export class JailCard {
     return null;
   }
 
-  /** The charge sheet, in the menu box. */
-  sheet(): MenuContent {
+  /** The charge sheet, in the menu box; your bail on it, paid from `bank` (hud/bailRows.ts). */
+  sheet(bank: number): MenuContent {
     const s = this.sentence;
     if (!s) return { title: 'Charge sheet', subtitle: 'Time served', rows: [] };
     const charges = chargeLines(s.charges);
@@ -86,8 +98,10 @@ export class JailCard {
     if (s.stars) rows.push({ name: 'Wanted when caught', fixed: '★'.repeat(s.stars), group: 'Charges' });
     rows.push(
       { name: 'Sentence', fixed: days(s.days), group: 'Time' },
-      { name: 'Time left', fixed: timeLeft(s.until), group: 'Time' },
+      { name: 'Time left', ticking: () => timeLeft(s.until), tickingSub: () => realLeft(s.until), group: 'Time' },
     );
+    const own = ownBail();
+    if (own) rows.push(...bailRows(own, bank, `Bail · ${bank.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })} in the bank`));
     return { title: 'Charge sheet', subtitle: this.jailName(), closeText: '✕', rows };
   }
 }

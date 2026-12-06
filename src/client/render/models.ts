@@ -46,8 +46,8 @@ const street = new Map<string, Model>();
 /** Street furniture a car can knock over (art/street.py), named by the packs' street props. */
 export const streetModel = (id: string): Model | undefined => street.get(id);
 const trees = new Map<string, Model>();
-/** The city's tree species (art/trees.py): every one loaded, or none (the lobed stand-ins). */
-export const treeModels = (): Model[] => [...trees.values()];
+/** The city's tree species (art/trees.py), by id: every one loaded, or none (the lobed stand-ins). */
+export const treeModel = (id: string): Model | undefined => trees.get(id);
 const docks = new Map<string, Model>();
 /** The docks' models (art/docks.py): the shipping container. */
 export const docksModel = (id: string): Model | undefined => docks.get(id);

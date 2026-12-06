@@ -27,18 +27,18 @@ export const WANTED: WantedLevel[] = [
  *  (standing in a base, one blast) from being recorded many times. */
 export const CRIMES: Record<CrimeKind, CrimeSpec> = {
   gunfire: { heat: 2 },
-  assault: { heat: 6, felony: 'Assault' },
-  assaultLaw: { heat: 25, felony: 'Assaulting an officer' },
-  murder: { heat: 18, felony: 'Murder' },
-  murderLaw: { heat: 60, felony: 'Murdering an officer' },
-  vehicularHomicide: { heat: 18, felony: 'Vehicular homicide' },
+  assault: { heat: 6, felony: 'Assault', bail: 500 },
+  assaultLaw: { heat: 25, felony: 'Assaulting an officer', bail: 2500 },
+  murder: { heat: 18, felony: 'Murder', bail: 10000 },
+  murderLaw: { heat: 60, felony: 'Murdering an officer', bail: 25000 },
+  vehicularHomicide: { heat: 18, felony: 'Vehicular homicide', bail: 5000 },
   // A cop who sees you take a car makes you wanted; a passer-by only reports it (half: no star alone).
-  carjack: { heat: 14, felony: 'Carjacking' },
-  vehicleTheft: { heat: 10, felony: 'Grand theft auto' },
-  explosion: { heat: 15, felony: 'Arson', cooldown: 3 },
-  trespass: { heat: 30, felony: 'Trespassing on a military base', cooldown: 60 },
-  bankRobbery: { heat: 200, felony: 'Bank robbery', cooldown: 30 },
-  robbery: { heat: 30, felony: 'Armed robbery', cooldown: 20 },
+  carjack: { heat: 14, felony: 'Carjacking', bail: 1500 },
+  vehicleTheft: { heat: 10, felony: 'Grand theft auto', bail: 1000 },
+  explosion: { heat: 15, felony: 'Arson', cooldown: 3, bail: 2000 },
+  trespass: { heat: 30, felony: 'Trespassing on a military base', cooldown: 60, bail: 1500 },
+  bankRobbery: { heat: 200, felony: 'Bank robbery', cooldown: 30, bail: 15000 },
+  robbery: { heat: 30, felony: 'Armed robbery', cooldown: 20, bail: 3000 },
 };
 
 export const SERVICE_CALLS: { medic: ServiceCall; fire: ServiceCall } = {
