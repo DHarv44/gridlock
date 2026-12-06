@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 396, date: '2026-12-05', title: 'Shots leave the barrel', items: [
+    'Every shot now starts at the tip of the gun\'s barrel, in every view, whether you\'re aiming or firing from the hip, with a pistol, a rifle or a heavy gun.',
+    'Other players\' and the city\'s shots leave their guns too, even when they\'re running: no more tracers starting a step ahead of them or down at their side.',
+    'The bullet really comes from the gun now, not your eyes. Shots still land where the crosshair is, but if something low is between your gun and the target, like the roof of a car you\'re peeking over, it takes the bullet.',
+  ] },
   { id: 395, date: '2026-12-05', title: 'Public games, out in the open', items: [
     'New games are public: they show up in Multiplayer for anyone to join. Pick private when you start one if you want it invite only. The choice isn\'t remembered, so the next game starts public again.',
     'Continuing a game brings it back public too, unless it was private when you left it.',
