@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 464, date: '2026-12-06', title: 'Helms for bikes, boats and helicopters', items: [
+    'On a motorcycle the handlebars turn as you steer, with levers and switches on them. Street and police bikes have mirrors that show the road behind.',
+    'The speedboat, the skiff and the cabin cruiser have proper models. Each has a helm with a wheel that turns, live gauges and a throttle. The skiff is steered by its tiller outboard.',
+    'The cruiser has a cabin you can see into: the helm, a settee and table, a galley, and a flybridge on the roof.',
+    'In a helicopter the cyclic leans as you turn, and the overhead switch panel and radios light up at night.',
+    'Spawning a boat with the cheat now puts it on the water nearest you.',
+  ] },
   { id: 463, date: '2026-12-06', title: 'Signature vehicle interiors', items: [
     'Ambulances have a real patient compartment: a stretcher, a bench, cabinets and an oxygen bottle, which you can see through the back door windows.',
     'The ice cream truck has a serving window with an awning on the curb side, and inside: freezers, a counter, cones and a soft-serve machine.',

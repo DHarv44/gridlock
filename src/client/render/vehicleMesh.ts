@@ -109,7 +109,7 @@ interface Built {
   glass?: THREE.BufferGeometry | null;
   lights: THREE.BufferGeometry | null;
   /** `glb`: from the Blender model (geometry already relative to `offset`, the pivot). */
-  animated: { tag: Part['tag'] | CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean; axis?: THREE.Vector3 }[];
+  animated: { tag: Part['tag'] | CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean; axis?: THREE.Vector3; ratio?: number }[];
   /** The Blender model's wheels, each vertex tagged with its hub (render/wheelSpin.ts). */
   wheels?: THREE.BufferGeometry | null;
   trailer?: Built;
@@ -164,7 +164,7 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
     const rest = a.parts.filter((p) => !apart.has(p));
     // (A bike's clocks are only the face: nothing else to merge.)
     const geo = rest.length ? mergeGeometries(rest.map((p) => tinted(p, body, wrecked))) : null;
-    if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true, ...(a.tag === 'steer' && m.steerAxis ? { axis: m.steerAxis } : {}) });
+    if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true, ...((a.tag === 'steer' || a.tag === 'helm') && m.steerAxis ? { axis: m.steerAxis, ratio: m.steerRatio } : {}) });
     if (screen.length) animated.push({ tag: 'dash', geo: mergeGeometries(screen.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
     if (glassBack.length) animated.push({ tag: 'mirror', geo: mergeGeometries(glassBack.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
     if (radio.length) animated.push({ tag: 'radio', geo: mergeGeometries(radio.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
@@ -418,7 +418,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, lo
   }
   const shins: { tag: string; m: THREE.Mesh; at: THREE.Vector3 }[] = [];
   for (const a of b.animated) {
-    if (isCabinTag(a.tag)) { addCabinPart(view, a.tag, a.geo, a.offset, animMat, a.axis); continue; }
+    if (isCabinTag(a.tag)) { addCabinPart(view, a.tag, a.geo, a.offset, animMat, a.axis, a.ratio); continue; }
     const limb = a.tag?.startsWith('leg_') || (a.tag as string | undefined)?.startsWith('shin_');
     const m = new THREE.Mesh(a.geo, a.tag === 'siren' ? sirenMats.redDim : limb ? skin : animMat);
     m.castShadow = true;

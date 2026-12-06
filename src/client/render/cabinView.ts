@@ -5,7 +5,9 @@
 // seen through their glass (render/seated.ts), so a full car isn't a hollow box; an empty one's dark
 // glass covers its cabin anyway. Live in your own: the handbrake lever pulled up while you hold it,
 // the head unit showing the station on air (radioFace.ts), legends and pointers lit at night, the
-// turn signals ticking while you swing the wheel for a turn, the high beams out on dark roads.
+// turn signals ticking while you swing the wheel for a turn, the high beams out on dark roads. A
+// `helm` is a steer seen from outside too (a bike's bars, a boat's wheel or tiller): it turns only
+// while you're aboard, and sits straight otherwise.
 import * as THREE from 'three';
 import type { VehicleSpec } from '../../shared/packs';
 import type { VehicleView } from './vehicleMesh';
@@ -17,7 +19,7 @@ import { RadioFace } from './radioFace';
 import { eyePoint } from '../game/carEye';
 import { ASSETS } from '../assets';
 
-const TAGS = ['cabin', 'interior', 'steer', 'dash', 'mirror', 'radio', 'backlit', 'hbrake'] as const;
+const TAGS = ['cabin', 'interior', 'steer', 'helm', 'dash', 'mirror', 'radio', 'backlit', 'hbrake'] as const;
 export type CabinTag = (typeof TAGS)[number];
 export const isCabinTag = (t: unknown): t is CabinTag => (TAGS as readonly unknown[]).includes(t);
 
@@ -27,7 +29,7 @@ export const isCabinTag = (t: unknown): t is CabinTag => (TAGS as readonly unkno
 export interface CabinLive { radio: string | null; rain: number; snow: number; night: number; handbrake: boolean; dark: boolean }
 
 /** A part seen only from the seat, waiting to be made the first time you sit in its car. */
-interface Pending { tag: CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; mat: THREE.Material; axis?: THREE.Vector3 }
+interface Pending { tag: CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; mat: THREE.Material; axis?: THREE.Vector3; ratio?: number }
 
 export interface Cabin {
   /** Its parts seen only from the seat: made the first time you sit in it (`pending` till then), so
@@ -41,6 +43,8 @@ export interface Cabin {
   screen?: Windscreen | null;
   steer?: THREE.Mesh;
   axis?: THREE.Vector3;
+  /** The steer's turn for the road wheels' (the model's own, else a car's). */
+  ratio: number;
   /** The handbrake lever, on its foot, and how far it's pulled up (rad). */
   hbrake?: THREE.Mesh;
   pull: number;
@@ -64,25 +68,25 @@ const backlit = new THREE.MeshStandardMaterial({ color: '#8c9196', roughness: 0.
 
 /** A cabin part from the model: the coarse cabin's made now (hidden till it's near you), the rest
  *  the first time you sit in the car. */
-export function addCabinPart(view: VehicleView, tag: CabinTag, geo: THREE.BufferGeometry, offset: THREE.Vector3, mat: THREE.Material, axis?: THREE.Vector3): void {
-  const c = (view.cabin ??= { parts: [], pending: [], coarse: [], coarseShown: false, mirrors: {}, shown: false, wheel: 0, pull: 0, signal: 0 });
-  if (tag === 'cabin') makePart(view, c, { tag, geo, offset, mat });
-  else c.pending.push({ tag, geo, offset, mat, axis });
+export function addCabinPart(view: VehicleView, tag: CabinTag, geo: THREE.BufferGeometry, offset: THREE.Vector3, mat: THREE.Material, axis?: THREE.Vector3, ratio?: number): void {
+  const c = (view.cabin ??= { parts: [], pending: [], coarse: [], coarseShown: false, mirrors: {}, shown: false, wheel: 0, pull: 0, signal: 0, ratio: RATIO });
+  if (tag === 'cabin' || tag === 'helm') makePart(view, c, { tag, geo, offset, mat, axis, ratio });
+  else c.pending.push({ tag, geo, offset, mat, axis, ratio });
 }
 
-function makePart(view: VehicleView, c: Cabin, { tag, geo, offset, mat, axis }: Pending): void {
+function makePart(view: VehicleView, c: Cabin, { tag, geo, offset, mat, axis, ratio }: Pending): void {
   if ((tag === 'dash' || tag === 'radio') && !geo.getAttribute('uv')) faceUv(geo);
   // A mirror's picture is the view behind, turned round: its left edge shows the car's left. Which
   // mirror it is goes by where it is: in the middle the rear-view, else the door it's on.
   const kind = tag === 'mirror' ? mirrorKind(geo) : null;
   if (kind) faceUv(geo, true);
   const m = new THREE.Mesh(geo, tag === 'dash' ? face.material : tag === 'radio' ? radioFace.material : tag === 'backlit' ? backlit : kind ? mirrors.material(kind) : mat);
-  m.visible = false;
-  if (tag === 'steer') { m.position.copy(offset); c.steer = m; c.axis = axis ?? new THREE.Vector3(1, 0, 0); }
+  m.visible = tag === 'helm';
+  if (tag === 'steer' || tag === 'helm') { m.position.copy(offset); c.steer = m; c.axis = axis ?? new THREE.Vector3(1, 0, 0); c.ratio = ratio ?? RATIO; }
   if (tag === 'hbrake') { m.position.copy(offset); c.hbrake = m; }
   if (tag === 'backlit') c.backlit = m;
   if (kind) c.mirrors[kind] = m;
-  (tag === 'cabin' ? c.coarse : c.parts).push(m);
+  if (tag !== 'helm') (tag === 'cabin' ? c.coarse : c.parts).push(m);
   view.root.add(m);
 }
 
@@ -107,7 +111,11 @@ export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, ne
     if (c.screen) for (const p of windscreenParts(c.screen)) { p.visible = c.shown; c.parts.push(p); }
   }
   if (c.shown !== inside) { c.shown = inside; for (const m of c.parts) m.visible = inside; }
-  if (!inside || !live) { c.heading = undefined; c.signal = 0; return; }
+  if (!inside || !live) {
+    c.heading = undefined; c.signal = 0;
+    if (c.wheel && c.steer) { c.wheel = 0; c.steer.quaternion.identity(); }
+    return;
+  }
   // The wipers go in snow as well as rain (the flakes melt on the glass).
   if (c.screen) stepWindscreen(c.screen, Math.max(live.rain, live.snow * 0.8), speed, dt);
   // The wheel follows how hard you're turning: the turn rate makes a road-wheel angle over the
@@ -115,7 +123,7 @@ export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, ne
   if (c.heading !== undefined && dt > 0) {
     const rate = Math.atan2(Math.sin(heading - c.heading), Math.cos(heading - c.heading)) / dt;
     const road = Math.max(-0.6, Math.min(0.6, (rate * spec.length * 0.6) / Math.max(1.5, speed)));
-    const want = speed < 0.3 ? c.wheel : Math.max(-LOCK, Math.min(LOCK, road * RATIO));
+    const want = speed < 0.3 ? c.wheel : Math.max(-LOCK, Math.min(LOCK, road * c.ratio));
     c.wheel += (want - c.wheel) * Math.min(1, dt * WHEEL_RATE);
   }
   c.heading = heading;
