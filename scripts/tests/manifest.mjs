@@ -63,6 +63,7 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 /** @type {Check[]} */
 export const CHECKS = [
   { script: 'render-streaming', engine: false, covers: ['src/client/render/**', 'src/client/game/{game,input,mirrorSettings}.ts', 'src/client/hud/performancePanel.ts', 'vite.config.ts'] },
+  { script: 'starter-kit', covers: ['src/server/room.ts', 'src/server/characters.ts', 'src/server/game/systems/players.ts', 'src/server/game/items/{gearGuns,gearSave,gear}.ts'] },
   { script: 'inventory', covers: [...SERVER_TOP, 'src/server/game/items/**', 'src/server/game/sellowDeals.ts'] },
   { script: 'bail', covers: ['src/server/game/systems/{bail,jail}.ts', 'src/server/fate.ts', 'src/shared/{hardcore,verbs,roomSettings}.ts'] },
   { script: 'check-out', covers: ['src/server/{checkOut,startOver,fate}.ts', 'src/server/game/systems/jail.ts', 'src/shared/hardcore.ts'] },
