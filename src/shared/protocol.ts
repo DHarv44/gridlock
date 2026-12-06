@@ -13,7 +13,7 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 53;
+export const PROTOCOL_VERSION = 54;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -27,12 +27,14 @@ export const BTN = {
   assist: 32768, // steer assist on: top-down, or every view by the setting (client game/steerAssist.ts)
   act: 65536, // the action key held (not just pressed): getting someone down up (server systems/revive.ts)
   steady: 131072, // aiming at eye level (chase or first person): a slower walk, a tighter spread (sim/physics.ts footPace)
+  eye: 262144, // on foot at eye level (chase or first person): shots take the input's pitch (shared/sim/aimRay.ts)
 } as const;
 /** Edge-triggered buttons must not repeat when the server re-uses a stale input. */
 export const EDGE_BUTTONS = BTN.enter | BTN.interact | BTN.reload | BTN.next | BTN.prev | BTN.call | BTN.hitch | BTN.horn;
 
-/** [seq, mx, my, throttle, steer, aim, buttons, weaponWish] */
-export type InputMsg = [number, number, number, number, number, number, number, number];
+/** [seq, mx, my, throttle, steer, aim, buttons, weaponWish, pitch]: `pitch` the aim tipped down (rad,
+ *  - up), used with BTN.eye; absent, level. */
+export type InputMsg = [number, number, number, number, number, number, number, number, number?];
 
 /** `deposit` / `withdraw`: id is dollars or 'all'; place is a bank's service id, or -1 - an ATM's id. */
 /** `collect` / `payoff`: your business's safe, a crew at its door; `meet`: id is a gang, at your club. */
@@ -173,7 +175,9 @@ export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven
 /** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
 export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 } as const;
 
-/** Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
+/** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?]: a shot fired; `end height`
+ *  (m over the ground) when it was aimed up or down (free aim at eye level), else level.
+ *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
 export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10 } as const;
 /** Rain: [10, x, y, bills, landing height (cm), from x, from y]: a bundle of bills thrown from
