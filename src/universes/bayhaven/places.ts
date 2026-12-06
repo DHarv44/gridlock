@@ -127,6 +127,13 @@ export const SERVICES: ServiceSpec[] = [
     late: true, near: 'verb:court', interior: 'bail_bonds', jobs: 2 },
   { id: 'lawyer', counterHours: 'day', name: 'Attorney at Law', names: ['Hale & Moreno, Attorneys', 'Kessler Law'], verb: 'lawyer', zones: [...CIVIC, 'residential'], count: 2, sign: '#3a2a4a', signText: 'ATTORNEYS',
     late: true, near: 'verb:court', interior: 'law_office', jobs: 3 },
+  // Where the kids are (docs/SPRINT.md 24, server kidLife.ts): the schools, in class on school days
+  // with recess out front, and the children's home, where a kid with nobody left goes to live.
+  // Placed last, so nothing else in town moves.
+  { id: 'school', name: 'Elementary School', names: ['Harbor View Elementary', 'Lincoln Elementary', 'Bayside Elementary'], verb: 'school',
+    zones: ['residential', 'suburbs', 'barrio', 'projects'], count: 3, sign: '#f2c14a', signText: 'ELEMENTARY SCHOOL', late: true },
+  { id: 'childrens_home', name: "Bayhaven Children's Home", verb: 'childrens_home', zones: ['residential', 'suburbs'], count: 1,
+    sign: '#f29ac0', signText: "CHILDREN'S HOME", late: true },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */

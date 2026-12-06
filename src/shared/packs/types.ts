@@ -459,6 +459,9 @@ export interface PedArchetype {
   /** A child (docs/SPRINT.md item 24): drawn with children's hair, and never shown down, hurt or
    *  dead: kids can never be hurt or targeted. */
   child?: boolean;
+  /** A child's clothes, for when they're worn (server kids/kidLife.ts): everyday `play`, `summer`
+   *  vacation, `school` days, and `care`: a kid who lives at the children's home. */
+  kidWear?: 'play' | 'summer' | 'school' | 'care';
   /** Always this (a stripper: female): their name, the resident who works the post, their hair.
    *  Unset: either. */
   gender?: 'male' | 'female';
@@ -780,6 +783,9 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
   /** Civic offices, on a town square where there's one (ServiceSpec.onSquare): a courthouse, city
    *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
   | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer'
+  /** Where the town's kids are (server kidLife.ts): a school, in class on school days with recess
+   *  out front, and a children's home, where kids with nobody left live. */
+  | 'school' | 'childrens_home'
   /** A junkyard out in the country: rows of wrecks behind a chain fence (world/junkyard.ts). */
   | 'junkyard';
 

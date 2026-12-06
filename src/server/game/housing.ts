@@ -99,7 +99,8 @@ export class HousingMarket {
    *  bought at its door, not a spot in a homeless camp. */
   market(h: Household): boolean {
     const lot = this.w.city.lots[h.lot];
-    return !h.gone && !h.owner && !h.tenant && lot.property === undefined && lot.use !== 'camp';
+    // (Not the children's home's: a service's lot, kids/kidPlaces.ts.)
+    return !h.gone && !h.owner && !h.tenant && lot.property === undefined && lot.service === undefined && lot.use !== 'camp';
   }
   /** Busy right now: out on the street, at work at a post, on the move. */
   busy(r: Resident): boolean {

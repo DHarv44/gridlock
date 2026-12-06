@@ -256,14 +256,14 @@ export const PEDS: PedArchetype[] = [
   // Kids (docs/SPRINT.md item 24): about half as tall as a grown-up, with a child's big head, short
   // legs that step quickly, and a children's haircut. They can never be hurt or targeted (`child`).
   // Play clothes, summer shorts, a school uniform with a bag, and the Children's Home's hand-me-downs.
-  { ...KID, id: 'child', name: 'Kid',
+  { ...KID, id: 'child', name: 'Kid', kidWear: 'play',
     look: { ...KID_LOOK, top: KID_TOP, bottom: ['#3d5a80', '#2c3e57', '#a89a78', '#6a6e75'], hat: KID_CAP, hatChance: 0.2,
       pack: ['schoolbag', 'daypack'], packChance: 0.2 } },
-  { ...KID, id: 'child_summer', name: 'Kid',
+  { ...KID, id: 'child_summer', name: 'Kid', kidWear: 'summer',
     look: { ...KID_LOOK, outfit: 'summer', top: KID_TOP, bottom: ['#3d5a80', '#a89a78', '#5c7fa3', '#e8e2d0'], hat: KID_CAP, hatChance: 0.3 } },
-  { ...KID, id: 'child_school', name: 'Schoolkid',
+  { ...KID, id: 'child_school', name: 'Schoolkid', kidWear: 'school',
     look: { ...KID_LOOK, top: ['#f2f2ee', '#c8dcf0', '#f2f2ee'], bottom: ['#22304a', '#4a4f58'], pack: ['schoolbag'], packChance: 0.85 } },
-  { ...KID, id: 'child_home', name: "Kid from the Children's Home",
+  { ...KID, id: 'child_home', name: "Kid from the Children's Home", kidWear: 'care',
     look: { ...KID_LOOK, top: ['#8a9aa8', '#a08a70', '#7a8a6a', '#9a7a8a', '#b8b0a0'], bottom: ['#4a5a6e', '#6b5a45', '#5a5a5a'],
       hat: ['#5a4f5e', '#4a5a6e', '#7a5a3c'], hatChance: 0.3, build: 0.88 } },
 ];
