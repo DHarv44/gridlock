@@ -19,6 +19,12 @@ export function takes(spec: VehicleSpec, part: CarPart): boolean {
 /** The nitrous kit fitted (its bottle), if any. */
 export const nitroOf = (spec: VehicleSpec, mods: CarMods | undefined) => fitted(spec, mods, 'nitrous')?.nitro;
 
+/** The armor fitted, if any. */
+export const armorOf = (spec: VehicleSpec, mods: CarMods | undefined) => fitted(spec, mods, 'armor')?.armor;
+
+/** Whether who's inside is safe from small arms: built that way, or armored at the garage. */
+export const isArmored = (spec: VehicleSpec, mods: CarMods | undefined): boolean => !!spec.armored || !!armorOf(spec, mods);
+
 /** How far its body sits raised (+) or lowered (-) and how big its wheels are, from its suspension and lift. */
 export function stanceOf(parts: Partial<Record<ModSlot, CarPart>>): { ride: number; wheels: number } {
   let ride = 0, wheels = 1;

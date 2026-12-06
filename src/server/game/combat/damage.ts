@@ -3,6 +3,7 @@ import { carDestroyed } from '../systems/insurance';
 import { dist } from '../../../shared/math';
 import { FACTIONS, lawfulFaction, RULES, UNARMED, WEAPONS } from '../../../shared/packs';
 import { materialOf } from '../../../shared/materials';
+import { armorOf } from '../../../shared/garage';
 import { BOOM, FX, Mode, PK } from '../../../shared/protocol';
 import { onAttacked, onNoise } from '../ai/reactions';
 import type { HeldWeapon, Ped, Vehicle } from '../entities';
@@ -178,6 +179,8 @@ export function damageVehicle(w: World, v: Vehicle, amount: number, attackerId: 
   // Friendly fire off: a car with another player in it can't be shot or blown up under them by a player.
   if (!w.settings.friendlyFire && attackerId && w.peds.get(attackerId)?.player &&
       v.seats.some((s) => s && s !== attackerId && w.peds.get(s)?.player)) return;
+  // Armor fitted at the garage takes part of it (shared/garage.ts armorOf).
+  amount *= armorOf(v.spec, v.mods)?.hull ?? 1;
   // The dents show the hit in full; the vehicle loses only part of it in health (RULES.vehicleHpTake).
   v.hp -= amount * RULES.vehicleHpTake;
   // A bullet in a truck's cargo doors isn't felt up in the cab (the driver notices later, or not).

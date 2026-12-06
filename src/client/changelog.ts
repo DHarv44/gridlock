@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 432, date: '2026-12-06', title: 'Decals and armor', items: [
+    'The tuning garage now does decals: twin stripes, side flames, a checkered band, a lightning bolt and a race number. Everyone sees them on the street.',
+    'Snow chains and studded tires now show on the wheels.',
+    'Sedans, pickups, SUVs, vans, limos and a few others can be armored. Armor plating halves the damage the car takes, keeps gunfire from reaching anyone inside, and its run-flat tires can\'t be shot out. Nobody can pull you out of it either.',
+    'Armor is heavy: the car is slower off the line and on top speed, and it hits harder in a crash.',
+  ] },
   { id: 431, date: '2026-12-06', title: 'What\'s new in date order', items: [
     'First-person view is no longer pinned to the top of What\'s new and the front page\'s news. The latest update comes first.',
   ] },

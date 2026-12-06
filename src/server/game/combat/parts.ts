@@ -3,6 +3,7 @@
 // tires; a side hit the tires on that side and the steering. Bullets can puncture a tire. Only
 // wheeled vehicles have them.
 import { RULES } from '../../../shared/packs';
+import { armorOf } from '../../../shared/garage';
 import { FX } from '../../../shared/protocol';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
@@ -26,8 +27,11 @@ export function wearParts(w: World, v: Vehicle, amount: number, side: number, sh
   p.radiator = take(p.radiator, by.radiator);
   p.brakes = take(p.brakes, by.brakes);
   p.steering = take(p.steering, by.steering);
-  if (by.tyres) for (let i = 0; i < 4; i++) p.tyres[i] = take(p.tyres[i], by.tyres[i]);
-  if (shot && w.rng.chance(RULES.puncture)) {
+  // Run-flats (armor fitted at the garage: shared/garage.ts armorOf) wear a third as fast and
+  // don't puncture.
+  const runFlats = !!armorOf(v.spec, v.mods)?.runFlats;
+  if (by.tyres) for (let i = 0; i < 4; i++) p.tyres[i] = take(p.tyres[i], by.tyres[i] * (runFlats ? 0.33 : 1));
+  if (shot && !runFlats && w.rng.chance(RULES.puncture)) {
     const tyres = EXPOSED[side], i = tyres[w.rng.next() < 0.5 ? 0 : 1];
     if (p.tyres[i] > 0) blowout(w, v, i, false);
     p.tyres[i] = 0;
