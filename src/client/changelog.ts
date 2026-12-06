@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Cheats out in the open', items: [
+    'Every cheat is now told to everyone in the game: who used it, which one, and on whom.',
+    'The console itself stays private. Nobody else sees what you type there or what it answers.',
+    'Once a cheat has been used, the game shows "Cheats used" in Multiplayer and on the menu\'s Online page, for good: it stays marked when the game is continued.',
+  ] },
   { id: 396, date: '2026-12-05', title: 'Shots leave the barrel', items: [
     'Every shot now starts at the tip of the gun\'s barrel, in every view, whether you\'re aiming or firing from the hip, with a pistol, a rifle or a heavy gun.',
     'Other players\' and the city\'s shots leave their guns too, even when they\'re running: no more tracers starting a step ahead of them or down at their side.',
