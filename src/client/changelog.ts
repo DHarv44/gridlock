@@ -11,6 +11,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The two horse ranches and the glue works have moved out to the farmland, and Rusty\'s Salvage Yard, a fenced junkyard full of wrecks, is out there too.',
     'Plots of open ground out there are kept for what\'s coming: a state prison, a livestock auction, a packing plant and a speedway.',
     'Prospect Hill, Orchard Bend, Kestrel Ridge and Wolf Creek made way for the country. Every game starts its city over again with this update: the places you owned are refunded into your bank, and your own cars wait in storage, free to call for.',
+    'Ambulances, police and tow trucks on a call keep to their own side of the road until their turn, and pass oncoming traffic up the middle, so they no longer end up stuck nose to nose with it. A tow truck hauling a big rig out of a lot no longer stalls in the driveway.',
   ] },
   { id: 432, date: '2026-12-06', title: 'Decals and armor', items: [
     'The tuning garage now does decals: twin stripes, side flames, a checkered band, a lightning bolt and a race number. Everyone sees them on the street.',
