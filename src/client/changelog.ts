@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 455, date: '2026-12-06', title: 'Holiday FM', items: [
+    'A new station is on the air: 89.3 Holiday FM, playing holiday songs. It comes last when you flip through the stations in a car.',
+    'Its first song is "We\'re Not Leaving" by the Bayhaven Children\'s Home Choir. You can find it on Snotify and on jukeboxes too.',
+  ] },
   { id: 454, date: '2026-12-06', title: 'First person at the wheel', items: [
     'Driving in first person now works like first person on foot: none of your own head or body gets in the way, and your field of view setting applies in vehicles too.',
     'Shooting from a vehicle in first person, you now see your gun in your hands, just like on foot. Everyone else still sees you lean or reach out of the window.',
