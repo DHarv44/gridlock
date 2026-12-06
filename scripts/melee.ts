@@ -32,23 +32,28 @@ const hp0 = mark.hp;
 const fx: number[][] = [];
 const emit = w.emit.bind(w);
 w.emit = (...e: number[]) => { fx.push(e); emit(...e); };
-/** One punch: trigger for a tick facing the mark, then let things play out. */
+/** One punch: the trigger tapped facing the mark, the swing played out (wound up, through, recovered:
+ *  combat/melee.ts), then `after` ticks more. */
 const punch = (after = 6) => {
   me.aim = Math.atan2(mark.body.y - me.body.y, mark.body.x - me.body.x);
   me.trigger = true; me.fireCd = 0;
-  const x0 = mark.body.x;
+  const x0 = mark.body.x, hits = fx.length;
   // The trigger goes in with the player's input; tryFire runs in the player tick.
   pl.queue.push([0, 0, 0, 0, 0, me.aim, 1, -1]);
   room.tick();
   me.trigger = false;
-  const staggered = (mark.stagger ?? 0) > 0;
+  let staggered = false;
+  for (let i = 0; i < 30 && me.swing; i++) {
+    pl.queue.push([0, 0, 0, 0, 0, me.aim, 0, -1]); room.tick();
+    if (!staggered && fx.slice(hits).some((e) => e[0] === FX.Hit)) staggered = (mark.stagger ?? 0) > 0;
+  }
   for (let i = 0; i < after; i++) { pl.queue.push([0, 0, 0, 0, 0, me.aim, 0, -1]); room.tick(); }
   return { moved: Math.hypot(mark.body.x - x0, 0), staggered };
 };
 
 const r1 = punch();
 check(hp0 - mark.hp >= fists.damage - 0.01, `a punch lands for ${hp0 - mark.hp} (fists: ${fists.damage})`);
-check(r1.staggered && r1.moved > 0.4, `it shoves them back ${r1.moved.toFixed(2)} m and they reel`);
+check(r1.staggered && r1.moved > 0.1, `it rocks them back ${r1.moved.toFixed(2)} m and they flinch (a heavy one more: scripts/melee-swing.ts)`);
 check(fx.some((e) => e[0] === FX.Hit && e[1] === me.id && e[2] === mark.id), 'a hit event goes out (thud, jolt)');
 check(fx.some((e) => e[0] === FX.Swing && e[1] === me.id), 'and the swing (the arm throws it)');
 // Civilians can fall early on a lucky hit. A sparring player takes the full three-hit fist combo.

@@ -9,6 +9,7 @@ import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
 import { poseThrown, thrownModel } from './thrownView';
 import { materialOf } from '../../shared/materials';
+import type { SwingTimes } from '../../shared/meleeSwing';
 import type { EntityStore, ViewEntity } from '../net/entities';
 import { floorOf, groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
@@ -25,6 +26,7 @@ import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { dropTack, showTack } from './tackView';
 import { showCargoDoors } from './cargoDoors';
+import { animateWork } from './workParts';
 import { roll } from './wheelSpin';
 import { newRide, type Ride, rideOver } from './vehicleRide';
 import { decodeDamage } from './vehicleDamage';
@@ -483,19 +485,35 @@ export class WorldView {
     }
   }
 
-  /** A ped swung a melee weapon: their arm throws the blow. */
-  swing(pid: number): void {
+  /** A ped swung a melee weapon (`times`: the server's timeline; left out, a throw's quick arm) or
+   *  threw something: their arm throws the blow. A heavy swing coming after the light one it grew
+   *  from carries on its wind-up. */
+  swing(pid: number, times?: SwingTimes, side?: number, heavy = false): void {
     const v = this.peds.get(pid);
-    if (v) { v.swingT = SWING_TIME; v.swingSide = -(v.swingSide ?? 1); }
+    if (!v) return;
+    if (heavy && times && v.swingPh && v.swingT !== undefined && v.swingT < v.swingPh.windUp) {
+      v.swingFrom = { u: v.swingU ?? 0, t: v.swingT };
+      v.swingPh = { ...times, windUp: v.swingT + times.windUp };
+      v.swingHeavyOn = true;
+      return;
+    }
+    v.swingT = 0;
+    v.swingU = 0;
+    v.swingFrom = undefined;
+    v.swingPh = times ?? { windUp: 0, active: SWING_TIME, recovery: 0 };
+    v.swingSide = side ?? -(v.swingSide ?? 1);
+    v.swingHeavyOn = heavy;
+    v.swingHeavy = heavy ? 1 : 0;
   }
 
-  /** A blow landed on `pid` from (x, y): they flinch away from it, `strength` times a punch's. */
-  flinch(pid: number, x: number, y: number, strength = 1): void {
+  /** A blow landed on `pid` from (x, y): they flinch away from it, `strength` times a punch's, for
+   *  `dur` s (a stagger's longer). */
+  flinch(pid: number, x: number, y: number, strength = 1, dur = FLINCH_TIME): void {
     const v = this.peds.get(pid);
     if (!v) return;
     // The way the blow travels, in their own frame (they face +x, turned by -angle about y).
     const r = Math.atan2(v.root.position.z - y, v.root.position.x - x) + v.root.rotation.y;
-    v.flinchT = FLINCH_TIME; v.flinchX = Math.cos(r); v.flinchZ = Math.sin(r); v.flinchK = strength;
+    v.flinchT = dur; v.flinchDur = dur; v.flinchX = Math.cos(r); v.flinchZ = Math.sin(r); v.flinchK = strength;
   }
 
   /** A hit pause: `pid`'s body holds its pose `s` seconds. */
@@ -618,6 +636,12 @@ export class WorldView {
       const blue = s.userData.blue as boolean;
       s.material = !sirenOn ? (blue ? sirenMats.blueDim : sirenMats.redDim) : (phase === (blue ? 1 : 0) ? (blue ? sirenMats.blue : sirenMats.red) : (blue ? sirenMats.blueDim : sirenMats.redDim));
       if (cutaway) s.material = cutaway.material(s.material) as typeof s.material;
+    }
+    if (v.work) {
+      // A plow's blade, spreader and beacons; a sweeper's brooms (render/workParts.ts).
+      const speed = mine ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
+      if (animateWork(v.work, !!(flags & VF.work), speed, dt, this.time)) this.fx.glow.put(x, y, alt - above + 0.1, 8 + night * 5, 1, 0, 1, 0.6, 0.1, 0.12 + night * 0.25);
+      if (cutaway) for (const b of v.work.beacons) b.material = cutaway.material(b.material as THREE.Material);
     }
     const c = Math.cos(a), s = Math.sin(a);
     if (sirenOn) {

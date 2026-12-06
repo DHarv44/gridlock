@@ -353,7 +353,19 @@
    "tail": {"y": 0.82, "dz": 0.03, "w": 0.16, "h": 0.2},
    "grille": {"w": 0.7, "h": 0.1, "dz": 0.1},
    "bumpers": {"h": 0.2, "mat": "trim"}
-  }
+  },
+  "sleigh_team": {"kind": "team", "rig": "pair", "bells": true, "x": 0.1, "spread": 0.42, "horse_size": [2.6, 0.82, 1.72], "reins_z": 1.1,
+                  "horse": {"style": "redrock:horse", "build": {"girth": 1.1, "depth": 1.05, "neck": 1.1, "head": 1.05, "leg": 1.15},
+                            "mane": {"h": 0.05, "w": 0.035, "fall": 0.015}, "bridle": {"leather": "leather_black"}, "harness": {"leather": "leather_black"}}},
+  "sleigh_cutter": {"kind": "sleigh", "body": "cutter", "runner_y": 0.4},
+  "sleigh_bob": {"kind": "sleigh", "body": "bob", "runner_y": 0.6},
+  "reindeer": {"kind": "reindeer", "antlers": 1.0,
+               "horse": {"style": "redrock:horse", "body_tris": 900, "ears": [0.03, 0.08],
+                         "neck": [[0.3, 1.02, 0.2, 0.16], [0.42, 1.1, 0.22, 0.16], [0.54, 1.18, 0.2, 0.145], [0.64, 1.25, 0.17, 0.12], [0.72, 1.3, 0.14, 0.1], [0.78, 1.33, 0.12, 0.09]],
+                         "head": [[0.77, 1.38, 0.08, 0.08], [0.81, 1.32, 0.12, 0.1], [0.89, 1.24, 0.1, 0.09], [0.97, 1.16, 0.085, 0.078], [1.03, 1.11, 0.08, 0.075],
+                                  [1.07, 1.08, 0.078, 0.072], [1.09, 1.055, 0.045, 0.05]],
+                         "build": {"girth": 1.15, "depth": 1.1, "neck": 0.85, "head": 0.82, "leg": 1.0},
+                         "bridle": {"leather": "leather_black"}, "harness": {"leather": "leather_black"}}}
  },
  "vehicles": {
   "compact": {"style": "compact"},
@@ -404,6 +416,11 @@
                 "wheel": {"r": 0.52, "w": 0.3, "x": [0.36, -0.28], "spokes": 0}},
   "garbage": {"kind": "truck", "body": "garbage", "cab": {"style": "truck_cab", "len": 2.3, "h": 2.8},
               "wheel": {"r": 0.52, "w": 0.3, "x": [0.36, -0.18, -0.31], "spokes": 0}},
+  "plow": {"kind": "plow", "cab": {"style": "truck_cab", "len": 2.3, "h": 2.9},
+           "wheel": {"r": 0.54, "w": 0.32, "x": [0.33, -0.2, -0.36], "spokes": 0},
+           "blade": {"ahead": 1.5, "depth": 0.55, "w": 3.4, "h": 1.1}},
+  "sweeper": {"kind": "sweeper", "cab": {"style": "truck_cab", "len": 2.0, "h": 2.6},
+              "wheel": {"r": 0.46, "w": 0.28, "x": [0.22, -0.3]}},
   "army_truck": {"kind": "truck", "body": "canopy", "cab": {"style": "truck_cab", "len": 2.3, "h": 2.6},
                  "wheel": {"r": 0.56, "w": 0.32, "x": [0.35, -0.2, -0.34], "dual": false, "spokes": 0, "rim": "rim_dark"}},
   "semi": {"kind": "truck", "body": "tractor", "cab": {"style": "semi_cab", "len": 4.4, "h": 3.0},
@@ -418,6 +435,7 @@
   "heli_news": {"kind": "heli", "blades": 2, "accent": "red"},
   "heli_civil": {"kind": "heli", "blades": 2, "accent": "white"},
   "gunship": {"kind": "heli", "type": "gunship"},
+  "festive_heli": {"kind": "festive_heli", "size": {"length": 13, "width": 3, "height": 3.2}},
   "semi_trailer": {"kind": "truck", "body": "trailer", "dims": "semi", "mat": "white", "deck": 1.25,
                    "wheel": {"r": 0.5, "w": 0.28, "x": [-0.33, -0.42], "spokes": 0}},
   "monster": {"kind": "monster", "shell": {"style": "pickup", "len": 4.9, "w": 2.15, "h": 1.75},
@@ -426,6 +444,19 @@
   "trawler": {"kind": "workboat", "type": "trawler"},
   "lobster_boat": {"kind": "workboat", "type": "lobster"},
   "horse_rig_trailer": {"kind": "horse_trailer", "type": "bumper", "coupler": 0.74},
-  "goose_rig_trailer": {"kind": "horse_trailer", "type": "gooseneck", "coupler": 1.06}
+  "goose_rig_trailer": {"kind": "horse_trailer", "type": "gooseneck", "coupler": 1.06},
+  "cutter_sleigh": {"style": "sleigh_team", "over": {"rig": "shafts", "shaft_y": 0.37, "horse_size": [2.5, 0.75, 1.7], "reins_z": 1.0,
+                    "horse": {"build": {"girth": 0.95, "depth": 1.0, "neck": 0.95, "head": 1.0, "leg": 0.95}}},
+                    "size": {"length": 2.5, "width": 0.8, "height": 1.7, "paint": "#4a2c1a",
+                             "trailer": {"length": 2.3, "width": 1.2, "height": 1.3, "hitch": 1.0}}},
+  "cutter_sleigh_trailer": {"style": "sleigh_cutter", "dims": "cutter_sleigh"},
+  "bob_sleigh": {"style": "sleigh_team",
+                 "size": {"length": 2.8, "width": 1.7, "height": 1.72, "paint": "#2a2420",
+                          "trailer": {"length": 3.6, "width": 1.6, "height": 1.4, "hitch": 1.2}}},
+  "bob_sleigh_trailer": {"style": "sleigh_bob", "dims": "bob_sleigh"},
+  "nicky_sleigh": {"style": "reindeer", "over": {"kind": "north_pole", "reindeer": [1.9, 0.62, 1.35], "spread": 0.38, "row": 2.0},
+                   "size": {"length": 11.0, "width": 2.0, "height": 2.0, "paint": "#5e4128"}},
+  "reindeer": {"style": "reindeer", "size": {"length": 1.9, "width": 0.62, "height": 1.35, "paint": "#5e4128"}},
+  "blitzen": {"style": "reindeer", "over": {"nose": true}, "size": {"length": 1.9, "width": 0.62, "height": 1.35, "paint": "#5e4128"}}
  }
 }

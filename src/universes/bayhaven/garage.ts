@@ -36,6 +36,33 @@ const TIRES: CarPart[] = [
     tune: { traction: 2.6, grip: 0.85, topSpeed: 22, noise: 1 } },
 ];
 
+/** Engine stages: more pull, a little more top speed. */
+const ENGINE: CarPart[] = [
+  { id: 'engine_stock', slot: 'engine', name: 'Factory engine', price: 0, stock: true, blurb: 'As it left the factory.' },
+  { id: 'engine_1', slot: 'engine', name: 'Stage 1', price: 3500, blurb: 'Intake, exhaust and a tune.', tune: { accel: 1.12, maxSpeed: 1.04 } },
+  { id: 'engine_2', slot: 'engine', name: 'Stage 2', price: 8000, blurb: 'Cams, a bigger throttle body, a hotter tune.', tune: { accel: 1.25, maxSpeed: 1.08 } },
+  { id: 'engine_3', slot: 'engine', name: 'Stage 3', price: 16000, blurb: 'Built internals and forced induction.', tune: { accel: 1.4, maxSpeed: 1.12 } },
+];
+
+/** Suspension: sharper handling, sitting lower; a lift kit (trucks and SUVs) the other way. */
+const SUSPENSION: CarPart[] = [
+  { id: 'suspension_stock', slot: 'suspension', name: 'Factory suspension', price: 0, stock: true, blurb: 'Soft and sensible.' },
+  { id: 'suspension_sport', slot: 'suspension', name: 'Sport suspension', price: 2500, blurb: 'Stiffer springs: it turns in sharper and holds the road.',
+    tune: { grip: 1.06, turnRate: 1.06, turnIn: -0.03 }, stance: { ride: -0.05 } },
+  { id: 'suspension_lowered', slot: 'suspension', name: 'Lowered', price: 4000, blurb: 'Slammed. Corners flat, scrapes in snow.',
+    tune: { grip: 1.1, turnRate: 1.08, turnIn: -0.05, traction: 0.85 }, stance: { ride: -0.11 } },
+  { id: 'lift_none', slot: 'lift', name: 'No lift kit', price: 0, stock: true, needs: 'liftable', blurb: 'Sits as it came.' },
+  { id: 'lift_kit', slot: 'lift', name: 'Lift kit', price: 5000, needs: 'liftable', blurb: 'Taller springs and bigger tires: better in snow and off the road, rolls in the corners.',
+    tune: { traction: 1.35, grip: 0.95, turnRate: 0.92, turnIn: 0.08 }, stance: { ride: 0.28, wheels: 1.2 } },
+];
+
+/** Nitrous: a few seconds of shove, held on the gallop action; the bottle's refilled here. */
+const NITROUS: CarPart[] = [
+  { id: 'nitrous_none', slot: 'nitrous', name: 'No nitrous', price: 0, stock: true, blurb: 'Nothing in the trunk.' },
+  { id: 'nitrous_kit', slot: 'nitrous', name: 'Nitrous kit', price: 6000, blurb: 'Six seconds of hard push per bottle, refilled here.',
+    nitro: { seconds: 6, accel: 1.9, maxSpeed: 1.22, refill: 250 } },
+];
+
 export const GARAGE: GarageCatalog = {
   menu: [
     { name: 'Paint', slots: ['finish'], paint: true },
@@ -46,5 +73,5 @@ export const GARAGE: GarageCatalog = {
     { name: 'Decals', slots: ['decal'] },
     { name: 'Armor', slots: ['armor'] },
   ],
-  parts: [...FINISHES, ...TIRES],
+  parts: [...FINISHES, ...TIRES, ...ENGINE, ...SUSPENSION, ...NITROUS],
 };

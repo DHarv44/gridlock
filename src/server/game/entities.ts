@@ -91,6 +91,11 @@ export interface Ped {
   stagger?: number;
   /** The last few blows this ped landed: on whom and when, for a combo that floors them. */
   combo?: { target: number; hits: number; t: number };
+  /** A melee swing under way (combat/melee.ts); the side the last one came from (fists alternate);
+   *  an NPC meaning its next swing to be a heavy one (ai/tasks.ts). */
+  swing?: import('./combat/melee').SwingState;
+  lastSide?: number;
+  heavyWish?: boolean;
   burning: number;          // seconds left on fire
   weapons: HeldWeapon[];
   wi: number;
@@ -210,6 +215,9 @@ export interface Vehicle {
   horn: boolean;
   /** A vendor (spec.customers): its music playing (the horn switches it), and who's lined up at it (ai/treats.ts). */
   tune?: boolean;
+  /** A work vehicle (spec.works) at work: a plow's blade down, its spreader and a sweeper's brooms
+   *  turning, the beacons flashing (the horn switches it). */
+  work?: boolean;
   served?: Set<number>;
   line?: number[];
   /** Its radio's station once someone riding in it retunes it (-1 off); until then the station
@@ -402,9 +410,9 @@ export interface Player {
    *  they've a grooming kit (systems/tack.ts; saved with the character). */
   tackRoom?: import('../../shared/tack').Fitted[];
   groomKit?: boolean;
-  /** What the garage's done to their own cars, by model (pack vehicle id; two of a model share it):
-   *  saved with the character (systems/carMods.ts). */
-  mods?: Record<string, import('../../shared/packs/garageTypes').CarMods>;
+  /** What the garage's done to their own cars, one entry a car (each bound to one of their
+   *  registrations of its model): saved with the character (systems/carMods.ts). */
+  mods?: import('../../shared/packs/garageTypes').CarModsOf[];
   /** What they've done to the sidewalk robots (systems/roverTrouble.ts; saved with the character). */
   robots?: import('../../shared/packs/characters').RobotRecord;
   /** What they carry, guns and all: equip slots and grids (game/items/gear.ts, docs/INVENTORY.md).

@@ -5,11 +5,14 @@
 // pokes into a wall you're standing against, and aim's zoom doesn't blow it up.
 import * as THREE from 'three';
 import { type CharLook, RULES, WEAPONS } from '../../shared/packs';
+import { grownProgress, LOADED, type SwingTimes } from '../../shared/meleeSwing';
 import { FX } from '../../shared/protocol';
 import { gunStats } from '../../shared/weaponParts';
 import { MOVE } from '../../shared/sim/parkour';
 import type { MoveNow } from '../game/moves';
+import { eyeKick } from './eyeKick';
 import { FpRig } from './fpRig';
+import { type FpBlow, fpBlow } from './fpSwing';
 import { handsOn } from './movePose';
 import { dressOf } from './pedDress';
 import { reviveHands } from './revivePose';
@@ -56,6 +59,8 @@ const THROW_S = 0.38;
 const RAISE_RATE = 28, FIRE_HOLD = 1, LOWER_RATE = 5;
 
 const ease = (t: number) => t * t * (3 - 2 * t);
+/** This frame's blow offsets (render/fpSwing.ts). */
+const B: FpBlow = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, fx: 0, fy: 0, fz: 0 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class FpWeapon {
@@ -72,7 +77,14 @@ export class FpWeapon {
   private flash = 0;
   /** A melee blow or a throw under way: how far through (0..1, -1: none), which fist leads. */
   private swing = -1;
-  private swingS = 0.3;
+  private swingAt = 0;
+  private swingTimes: SwingTimes = { windUp: 0.1, active: 0.1, recovery: 0.1 };
+  /** A heavy one (and how far the pose has gone over to its shape), where a light wind-up was when
+   *  it grew heavy, and whether the view has turned with this one yet. */
+  private swingHeavyOn = false;
+  private swingHeavy = 0;
+  private swingFrom: { u: number; t: number } | null = null;
+  private swingTurned = false;
   private throwT = -1;
   private leftLead = false;
   private bob = 0;
@@ -101,7 +113,7 @@ export class FpWeapon {
   events(fx: number[][], me: number): void {
     for (const e of fx) {
       if (e[0] === FX.Shot && e[7] === me) this.shot(e[5]);
-      else if (e[0] === FX.Swing && e[1] === me) this.blow();
+      else if (e[0] === FX.Swing && e[1] === me) this.blow({ windUp: e[4] / 1000, active: e[5] / 1000, recovery: e[6] / 1000 }, !!e[3], e[7]);
       else if (e[0] === FX.Throw && e[1] === me) { this.throwT = 0; this.windUp = 0; }
     }
   }
@@ -119,14 +131,24 @@ export class FpWeapon {
     this.upT = FIRE_HOLD;
   }
 
-  private blow(): void {
-    const w = WEAPONS[this.wi()];
-    this.swingS = Math.max(0.2, Math.min(0.42, 0.8 / (w?.rate ?? 2)));
+  /** Your swing, by the server's timeline (shared/meleeSwing.ts); a heavy one it grew into carries
+   *  on the wind-up already under way. `side` -1: the other fist. */
+  private blow(t: SwingTimes, heavy: boolean, side = 1): void {
+    if (heavy && this.swing >= 0 && this.swingAt < this.swingTimes.windUp) {
+      this.swingFrom = { u: this.swing, t: this.swingAt };
+      this.swingTimes = { ...t, windUp: this.swingAt + t.windUp };
+      this.swingHeavyOn = true;
+      return;
+    }
+    this.swingTimes = t;
+    this.swingAt = 0;
     this.swing = 0;
-    this.leftLead = !this.leftLead;
+    this.swingFrom = null;
+    this.swingHeavyOn = heavy;
+    this.swingHeavy = heavy ? 1 : 0;
+    this.swingTurned = false;
+    this.leftLead = side < 0;
   }
-
-  private wi(): number { return Number(this.key.split(':')[0] || -1); }
 
   /** Each frame: `s` while you're on foot in first person, null otherwise (it drops away). */
   update(dt: number, s: FpState | null): void {
@@ -196,19 +218,30 @@ export class FpWeapon {
     let drop = 0, show = true;
     if (grip === 'throw') { y -= 0.3 * dip; show = u > 0.5 || !reload; }
     else if (dip > 0) { y -= 0.06 * dip; roll += 0.6 * dip; pitch += 0.08 * dip; x -= 0.02 * dip; drop = 0.16 * Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.15) / 0.6))); }
-    // A melee blow: fists jab out in turn; a blade slashes across; a bat swings through.
+    // A melee blow (render/fpSwing.ts): a jab or hook, a blade driven in, a one-handed weapon cut
+    // across or chopped down, a bat swept across the whole view; a left the same mirrored.
     let leftAt = grip === 'fists' || grip === 'throw' || grip === 'blade' || grip === 'stab' ? FpRig.FIST_L.clone() : null;
     if (this.swing >= 0) {
-      this.swing += dt / this.swingS;
-      const k = Math.min(1, this.swing), out = Math.sin(Math.PI * k), across = ease(k);
-      if (grip === 'fists' && this.leftLead && leftAt) leftAt.add(new THREE.Vector3(0.1 * out, 0.06 * out, -0.2 * out));
-      else if (grip === 'fists') { x -= 0.09 * out; y += 0.06 * out; z -= 0.2 * out; }
-      else if (melee) {
-        const big = grip === 'bat' ? 1.6 : 1;
-        x += (0.08 - 0.3 * across) * big * out; z -= 0.08 * out; y += 0.04 * out;
-        yaw += (0.5 - 1.5 * across) * big * out; pitch -= 0.7 * out; roll += 0.6 * out;
+      this.swingAt += dt;
+      const k = grownProgress(this.swingTimes, this.swingAt, this.swingFrom) ?? 1;
+      this.swing = k;
+      this.swingHeavy += ((this.swingHeavyOn ? 1 : 0) - this.swingHeavy) * Math.min(1, dt * 10);
+      if (fpBlow(grip, k, this.swingHeavy, B)) {
+        if (grip === 'fists' && this.leftLead && leftAt) {
+          leftAt.x -= B.x; leftAt.y += B.y; leftAt.z += B.z;
+          x -= B.fx; y += B.fy; z += B.fz;
+        } else {
+          x += B.x; y += B.y; z += B.z; pitch += B.pitch; yaw += B.yaw; roll += B.roll;
+          if (leftAt) { leftAt.x += B.fx; leftAt.y += B.fy; leftAt.z += B.fz; }
+        }
       }
-      if (this.swing >= 1) this.swing = -1;
+      // As it comes through, your view turns a touch with it: across for a swing, a dip for a jab.
+      if (!this.swingTurned && k >= LOADED) {
+        this.swingTurned = true;
+        const across = grip === 'bat' || grip === 'blade' ? 1 : grip === 'fists' && this.swingHeavy > 0.5 ? (this.leftLead ? -0.6 : 0.6) : 0;
+        eyeKick.flinch(across, (grip === 'bat' ? 0.7 : 0.45) * (1 + this.swingHeavy * 0.6));
+      }
+      if (k >= 1) this.swing = -1;
     }
     // A throw: pulled back while held, then the arm goes through and the hand comes back empty.
     if (this.throwT >= 0) {

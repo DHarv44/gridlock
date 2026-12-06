@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 70;
+export const PROTOCOL_VERSION = 72;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -187,7 +187,8 @@ export const PEE_OFF = 0.8;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut).
  *  (16384 was the rear tires burning after a burnout; nothing sets it now.) */
-export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, rims: 32768, steam: 65536, doors: 131072, tack: 262144, reined: 524288 } as const;
+/** `work`: a work vehicle at work (VehicleSpec.works): blade down, spinners turning, beacons flashing. */
+export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, rims: 32768, steam: 65536, doors: 131072, tack: 262144, reined: 524288, work: 1048576 } as const;
 /** `tack`: a horse that's someone's own wears its saddle and bridle (the model's `tack` part), in a
  *  universe without tack of its own (packs TACK: then the vehicle row carries its tack code).
  *  `reined`: (YouState.ml only) your mount's in a halter, no faster than a canter. */
@@ -199,8 +200,12 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
 /** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?, start height?]: a shot
  *  fired from (x0, y0), the gun's muzzle (shared/sim/gunHold.ts); the heights (m over the ground)
  *  where it ended and where it left the gun, when given (a gun's shot always: level, both the same).
- *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
- *  victim ped]: a boot coming down on someone lying on the ground. */
+ *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them),
+ *  reaction (shared/meleeSwing.ts REACT: 0 a flinch, 1 a stagger, 2 knocked down), heavy (1: a heavy
+ *  swing's)]: a melee blow landing. Stomp: [9, attacker ped, victim ped]: a boot coming down on
+ *  someone lying on the ground. Swing: [3, ped, weapon index, heavy, wind-up, active, recovery (ms,
+ *  from now), side (1, or -1 mirrored)]: a melee swing starting (server combat/melee.ts); sent again
+ *  with heavy 1 when the trigger's held into a heavy one, its wind-up what's left of it. */
 export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13 } as const;
 /** Blowout: [13, x, y, vehicle, cooked (1: a burnout's, a bigger cloud of smoke)]: a tire
  *  going with a bang and a rush of air, the moment it pops and never otherwise (server combat/parts.ts blowout). */
