@@ -73,6 +73,15 @@ RURAL = {
     "ru_jy_rust":    ((0.47, 0.29, 0.18), 0.20, 0.90, "fixed"),
     "ru_jy_tin":     ((0.58, 0.55, 0.50), 0.40, 0.70, "fixed"),
     "ru_jy_sign":    ((0.88, 0.86, 0.80), 0.00, 0.80, "fixed"),
+    # the state prison (prison_perimeter.py, prison_yard.py): tan and gray concrete, green-gray
+    # steel, a dark trim, white and orange for the court, the weight bench's pad
+    "ru_pr_tan":     ((0.70, 0.64, 0.53), 0.00, 0.90, "fixed"),
+    "ru_pr_gray":    ((0.56, 0.56, 0.54), 0.00, 0.90, "fixed"),
+    "ru_pr_steel":   ((0.38, 0.44, 0.40), 0.40, 0.60, "fixed"),
+    "ru_pr_dark":    ((0.16, 0.17, 0.17), 0.30, 0.70, "fixed"),
+    "ru_pr_white":   ((0.88, 0.88, 0.85), 0.00, 0.70, "fixed"),
+    "ru_pr_orange":  ((0.86, 0.40, 0.12), 0.30, 0.60, "fixed"),
+    "ru_pr_pad":     ((0.17, 0.20, 0.26), 0.00, 0.60, "fixed"),
     "ru_glass":      ((0.10, 0.13, 0.16), 0.10, 0.05, "glass"),
     "ru_lamp":       ((1.00, 0.86, 0.62), 0.00, 0.50, "lamp"),
 }
