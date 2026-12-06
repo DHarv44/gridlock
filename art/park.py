@@ -13,6 +13,7 @@ centerpiece stands in it at its own size. A lamp's lantern glass is material `st
 import math
 
 import camp
+import igloo
 import civic_pieces
 import gifts
 import glue_works
@@ -143,7 +144,7 @@ def planter(col):
 MODELS = {"bench": bench, "park_lamp": park_lamp, "park_bin": park_bin, "fountain_basin": fountain_basin,
           "fountain_tier": fountain_tier, "planter": planter, **zoo_pieces.MODELS, **zoo_buildings.MODELS, **zoo_stands.MODELS,
           **ranch_pieces.MODELS, **ranch_buildings.MODELS, **glue_works.MODELS, **square_pieces.MODELS, **civic_pieces.MODELS,
-          **market_pieces.MODELS, **camp.MODELS, **rink_pieces.MODELS, **gifts.MODELS}
+          **market_pieces.MODELS, **camp.MODELS, **igloo.MODELS, **rink_pieces.MODELS, **gifts.MODELS}
 
 
 def build(mid, col):
