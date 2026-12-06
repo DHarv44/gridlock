@@ -193,6 +193,12 @@ the same game. Staging matches with only docs commits on top.
     - the hut menu doesn't close when you teleport away;
     - art for the skates item and for skates on the feet (an artist).
     Owner: Worker C when work restarts.
+53. Snowmobile leftovers (from D's #476 READY):
+    - the sled sounds are borrowed: real recorded CC0 sounds need the user's OK to download;
+    - first-person handlebars and gauge (art);
+    - NPC passengers;
+    - sold only in winter.
+    Owner: Worker D when work restarts.
 
 ## Sprint 3 (started 2026-12-04)
 
