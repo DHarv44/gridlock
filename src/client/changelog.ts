@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Pick your starting month', items: [
+    'Starting a new game, you can now choose the month it begins in, under Starting month. Leave it be and games start in October as before.',
+    'The season is right from the first minute: the daylight, the weather and, in a winter month, snow already on the ground.',
+  ] },
   { id: 451, date: '2026-12-06', title: 'Ambulances find you', items: [
     'An ambulance no longer turns off a riverside street into a block and gets stuck there.',
     'Someone down on a sidewalk behind a hedge gets an ambulance stopping right beside them, not one racing past.',
