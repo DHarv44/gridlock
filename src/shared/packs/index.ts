@@ -12,7 +12,7 @@ import type { BareRides, HorseGoodSpec, TackSpec } from './tackTypes';
 import type { CarPart, GarageHeading } from './garageTypes';
 import type {
   AmbienceSpec, Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, ReserveSpec, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, HedgeSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, ReserveSpec, RinkSpec, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, HedgeSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
@@ -74,7 +74,9 @@ export const ARMOR_MODEL: WeaponPart[] = [];
 /** Street furniture vehicles can knock over (world/breakables.ts places it). */
 export const STREET_PROPS: StreetPropSpec[] = [];
 /** Its yards' hedges (world/hedges.ts): `on` false, and they're only drawn. */
-export const HEDGE: HedgeSpec & { on: boolean } = { on: false, footPace: 1, drag: 0, dragSpeed: 1, breakSpeed: 0, keep: 1, refMass: 1, light: 1, heavy: 1, wearPerMeter: 0, carDamage: 0, regrowDays: 1 };
+/** The parks' skating rinks (RinkSpec; world/rinks.ts): `on` false, none. */
+export const RINK = { on: false } as RinkSpec & { on: boolean };
+export const HEDGE: HedgeSpec & { on: boolean } ={ on: false, footPace: 1, drag: 0, dragSpeed: 1, breakSpeed: 0, keep: 1, refMass: 1, light: 1, heavy: 1, wearPerMeter: 0, carDamage: 0, regrowDays: 1 };
 /** Built and growing things the world places (world/fixtures.ts). */
 export const FIXTURES: FixtureSpec[] = [];
 /** Card and casino games (shared/games, world/tables.ts). */
@@ -153,6 +155,7 @@ export function installUniverse(u: Universe): void {
   refill(ARMOR_MODEL, u.armorModel);
   refill(STREET_PROPS, u.streetProps);
   if (u.hedge) Object.assign(HEDGE, u.hedge, { on: true }); else HEDGE.on = false;
+  refillObj(RINK, u.rink ? { ...u.rink, on: true } : { on: false });
   refill(FIXTURES, u.fixtures ?? []);
   refill(TABLES, u.tables ?? []); refill(VENUES, u.venues ?? []); refill(FRIENDS, u.friends ?? []);
   refill(PROFESSIONS, u.professions ?? []); refill(CARS_BY_MEANS, u.carsByMeans ?? []); refill(FIRMS, u.firms ?? []);
