@@ -60,7 +60,8 @@ def build(vid, col, L, H, hw, z0, xb, lean, belt, panes, windows):
     out += _lining(col, L, H, hw, z0, xb, lean, belt, panes, windows)
     out += _benches(col, c, xb, ex, L, z0, inner)
     for o in out:
-        o["anim"] = "interior"
+        if "anim" not in o:
+            o["anim"] = "interior"
     note = kit.marker(vid + "_eye", eye, col)
     note["eye"] = 1
     return out + cabin._wheel(f) + [note]

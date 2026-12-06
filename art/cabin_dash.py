@@ -97,49 +97,60 @@ def _stack(f, kind):
 
     def screen(w, h, z):
         return [kit.box("head_bezel", face - 0.012, face, -w / 2 - 0.012, w / 2 + 0.012, z - h / 2 - 0.012, z + h / 2 + 0.012, col, M.get("trim"), bev=0.004),
-                kit.box("head_unit", face - 0.014, face - 0.011, -w / 2, w / 2, z - h / 2, z + h / 2, col, M.get("head_unit"))]
+                kit.box("head_unit", face - 0.014, face - 0.011, -w / 2, w / 2, z - h / 2, z + h / 2, col, M.get("radio_screen"))]
 
-    def knob(y, z, mat="trim", r=0.016):
-        # A short flat-topped cylinder out of the stack's face, faceted (smooth, it reads as a ball).
-        return kit.lathe("knob", [(0.0, r * 0.8), (0.004, r), (0.02, r)], col, M.get(mat), n=10, axis='X', at=(face - 0.02, y, z), smooth=False)
+    def knob(y, z, mat="trim", r=0.016, lit=False):
+        # A short flat-topped cylinder out of the stack's face, faceted (smooth, it reads as a ball);
+        # a `lit` one has its pointer, lit at night.
+        out = [kit.lathe("knob", [(0.0, r * 0.8), (0.004, r), (0.02, r)], col, M.get(mat), n=10, axis='X', at=(face - 0.02, y, z), smooth=False)]
+        if lit:
+            out.append(kit.box("knob_mark", face - 0.0215, face - 0.0195, y - 0.0025, y + 0.0025, z + r * 0.15, z + r * 0.85, col, M.get("backlit")))
+        return out
 
     if kind == "economy":
-        out += screen(0.14, 0.05, top - 0.06) + [knob(-0.1, top - 0.06), knob(0.1, top - 0.06)]
+        out += screen(0.14, 0.05, top - 0.06) + knob(-0.1, top - 0.06) + knob(0.1, top - 0.06)
     elif kind == "sport":
         # A small screen high in the stack, two knobs and a starter button under it.
-        out += screen(0.13, 0.07, top - 0.06) + [knob(-0.06, mid - 0.03), knob(0.06, mid - 0.03)]
+        out += screen(0.13, 0.07, top - 0.06) + knob(-0.06, mid - 0.03) + knob(0.06, mid - 0.03)
         out.append(kit.lathe("start", [(0.0, 0.016), (0.012, 0.016), (0.012, 0.0)], col, M.get("red"), n=10, axis="X", smooth=False, at=(face - 0.012, 0.0, mid - 0.03)))
     elif kind == "hyper":
         # A tablet on a stem above the dash's crest, kept under the windshield's line.
         hx = f.xk - 0.06
         zt = min(f.glass_z(hx) - 0.03, f.crest + 0.17)
         out += [kit.box("tablet", hx - 0.02, hx, -0.15, 0.15, zt - 0.14, zt, col, M.get("trim"), bev=0.006),
-                kit.box("head_unit", hx - 0.022, hx - 0.019, -0.14, 0.14, zt - 0.13, zt - 0.01, col, M.get("head_unit")),
+                kit.box("head_unit", hx - 0.022, hx - 0.019, -0.14, 0.14, zt - 0.13, zt - 0.01, col, M.get("radio_screen")),
                 kit.box("tablet_stem", hx - 0.005, hx + 0.03, -0.02, 0.02, f.crest - 0.01, zt - 0.1, col, M.get("trim"))]
-        out += [knob(0.0, mid, "chrome", 0.022)]
+        out += knob(0.0, mid, "chrome", 0.022)
     elif kind == "luxury":
         out += screen(0.22, 0.09, top - 0.075)
         out.append(kit.lathe("clock", [(0.0, 0.032), (0.008, 0.032), (0.01, 0.026), (0.01, 0.0)], col, M.get("chrome"), n=16, axis="X", smooth=False,
                              at=(f.xc - f.dx - 0.012, 0.0, f.base - d["lip"] * 0.45)))
         out.append(kit.box("clock_face", f.xc - f.dx - 0.024, f.xc - f.dx - 0.02, -0.024, 0.024, f.base - d["lip"] * 0.45 - 0.024, f.base - d["lip"] * 0.45 + 0.024,
-                           col, M.get("white")))
-        out += [knob(-0.08, mid - 0.06, "chrome"), knob(0.08, mid - 0.06, "chrome")]
+                           col, M.get("backlit")))
+        out += knob(-0.08, mid - 0.06, "chrome") + knob(0.08, mid - 0.06, "chrome")
     elif kind == "classic":
+        # The radio's dial is its screen: the game draws the band and the needle on the station.
         z = top - 0.06
         out.append(kit.box("radio", face - 0.01, face, -0.11, 0.11, z - 0.03, z + 0.03, col, M.get("chrome"), bev=0.004))
-        out.append(kit.box("radio_dial", face - 0.012, face - 0.009, -0.06, 0.06, z - 0.005, z + 0.02, col, M.get("plate")))
+        out.append(kit.box("radio_dial", face - 0.012, face - 0.009, -0.06, 0.06, z - 0.005, z + 0.02, col, M.get("radio_screen")))
         for k in range(5):
             y = -0.06 + k * 0.03
             out.append(kit.box("radio_button", face - 0.022, face - 0.01, y - 0.009, y + 0.009, z - 0.026, z - 0.012, col, M.get("cabin_dark")))
-        out += [knob(-0.09, z, "chrome", 0.014), knob(0.09, z, "chrome", 0.014)]
+        out += knob(-0.09, z, "chrome", 0.014) + knob(0.09, z, "chrome", 0.014)
     else:  # standard
-        out += screen(0.2, 0.1, top - 0.08)
+        # The screen as tall as the stack leaves room for, the row of buttons under it.
+        h = max(0.05, min(0.1, top - bottom - 0.09))
+        zs = top - 0.022 - h / 2
+        zb = zs - h / 2 - 0.034
+        out += screen(0.2, h, zs)
         for k in range(4):
             y = -0.075 + k * 0.05
-            out.append(kit.box("button", face - 0.014, face, y - 0.018, y + 0.018, mid - 0.06, mid - 0.04, col, M.get("trim")))
-    # The climate controls lower down, on every kind but the classic's.
+            out.append(kit.box("button", face - 0.014, face, y - 0.018, y + 0.018, zb - 0.01, zb + 0.01, col, M.get("trim")))
+            out.append(kit.box("button_mark", face - 0.016, face - 0.014, y - 0.008, y + 0.008, zb - 0.0025, zb + 0.0025, col, M.get("backlit")))
+    # The climate controls lower down, on every kind but the classic's, their pointers lit.
     if kind not in ("classic", "hyper") and mid - 0.08 > bottom + 0.03:
-        out += [knob(-0.07, bottom + 0.05, r=0.02), knob(0.0, bottom + 0.05, r=0.02), knob(0.07, bottom + 0.05, r=0.02)]
+        for y in (-0.07, 0.0, 0.07):
+            out += knob(y, bottom + 0.05, r=0.02, lit=True)
     return out
 
 

@@ -49,7 +49,7 @@ import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
 import { SEATED_NEAR, Seated } from './seated';
-import { showCabin } from './cabinView';
+import { showCabin, type CabinLive } from './cabinView';
 
 /** At eye level, lamp pools are drawn this far round you (m). */
 const POOLS = 160;
@@ -119,8 +119,9 @@ export class WorldView {
   myFire = false;
   /** The station your car radio has on air, by name, for the dash (render/dashFace.ts); set by the game. */
   onAir: () => string | null = () => null;
-  /** How hard it's raining (0..1), for your windshield (render/windscreen.ts); set by the game. */
-  rain = 0;
+  /** What the cabin you're in shows live (render/cabinView.ts): the weather on your windshield, the
+   *  night on its legends, the handbrake, the dark road; set by the game. Its radio is `onAir`'s. */
+  readonly cabinLive: CabinLive = { radio: null, rain: 0, snow: 0, night: 0, handbrake: false, dark: false };
   /** Sat down and seeing out of your own eyes (render/seatView.ts): your own body's not drawn, nor
    *  shown through what's in front of you (xray.ts). */
   firstPerson = false;
@@ -625,7 +626,8 @@ export class WorldView {
       own?.pid ?? 0, own?.vid === e.id, this.firstPerson, this.leaning);
     cabinGlass(v, inside, !inside && sitting);
     // Its coarse cabin round the people in it, where they're drawn whole (seated.ts).
-    showCabin(v, spec, inside, !inside && sitting && d2 < SEATED_NEAR * SEATED_NEAR, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null, this.rain);
+    if (inside) this.cabinLive.radio = this.onAir();
+    showCabin(v, spec, inside, !inside && sitting && d2 < SEATED_NEAR * SEATED_NEAR, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.cabinLive : null);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
     // Trailer swing relative to the cab: your own rig's is predicted with the cab; others' come

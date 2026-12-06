@@ -126,4 +126,6 @@ def doors(f):
             detail.append(kit.box("pocket", a + 0.08, b - 0.1, y - sd * 0.075, y - sd * 0.03, f.floor + 0.32, f.floor + 0.36, col, M.get(d["mat"]), bev=0.01))
         if sd > 0:  # the driver's: the window switches on the armrest's front
             detail.append(kit.box("switches", x1 - 0.36, x1 - 0.24, y - sd * 0.1, y - sd * 0.035, belt - 0.21, belt - 0.195, col, M.get("trim")))
+            # The lock's switch, lit at night so you can find it.
+            detail.append(kit.box("switch_mark", x1 - 0.35, x1 - 0.33, y - sd * 0.09, y - sd * 0.05, belt - 0.195, belt - 0.193, col, M.get("backlit")))
     return coarse, detail

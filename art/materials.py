@@ -36,6 +36,10 @@ PALETTE = {
     "cabin_carpet": ((0.11, 0.11, 0.12), 0.00, 0.98, "fixed"),
     "cabin_belt":   ((0.09, 0.09, 0.10), 0.00, 0.80, "fixed"),
     "head_unit":    ((0.03, 0.04, 0.05), 0.20, 0.25, "fixed"),
+    # The head unit's screen: the game shows the station on air on it, dark with the radio off
+    # (render/radioFace.ts). Legends and markings lit from behind at night (render/cabinView.ts).
+    "radio_screen": ((0.03, 0.04, 0.05), 0.20, 0.25, "radio_screen"),
+    "backlit":      ((0.55, 0.57, 0.60), 0.00, 0.60, "backlit"),
     # A police laptop's screen, on (fixed: it doesn't change).
     "mdt_screen":  ((0.12, 0.24, 0.40), 0.10, 0.20, "fixed"),
     # The instrument cluster's face: the game draws the live dials on it (render/dashFace.ts).

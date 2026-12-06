@@ -4,9 +4,11 @@ a center console and the rear-view mirror, plus each class's props (a taxi's par
 rows, a police car's laptop...). One layout per class (specs/cabins.json), fitted to each body from
 its cabin stations, belt line and the driver's eye (car.py).
 
-Everything here is tagged `anim: interior` (the game shows it only for the car you're in) except the
-wheel, `anim: steer`, pivoting on its hub; a `steer_axis` marker tells the game the column's line.
-The cluster's face is the `dash_screen` material, where the game draws live dials.
+The coarse cabin is tagged `anim: cabin` (drawn in cars near you with people in them too), the
+detail `anim: interior` (only the car you're in). The wheel is `anim: steer`, pivoting on its hub (a
+`steer_axis` marker tells the game the column's line); the handbrake lever `anim: hbrake`, on its
+foot. Live faces go by material: the cluster's `dash_screen` (the dials), the head unit's
+`radio_screen` (the station on air), `backlit` legends and pointers (lit at night).
 Blender frame: x forward, y to the left (the driver's side: left-hand drive), z up.
 """
 import json
@@ -126,7 +128,8 @@ class OpenFit(Fit):
 
 def _tag(obs, tag="interior"):
     for o in obs:
-        o["anim"] = tag
+        if "anim" not in o:  # a moving part keeps its own (the handbrake lever: 'hbrake')
+            o["anim"] = tag
     return obs
 
 

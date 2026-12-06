@@ -155,16 +155,20 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
   }
   for (const a of m.anim) {
     if (a.tag === 'wheels' && a.hubs) { wheels = hubbed(mergeGeometries(a.parts.map((p) => tinted(p, body, wrecked)))!, a.hubs); continue; }
-    // The cabin (art/cabin.py): its dash face apart, to take the live dials, and the rear-view
-    // mirror's glass, to take the road behind (render/cabinView.ts). Wrecked, both go dark with the rest.
+    // The cabin (art/cabin.py): its dash face apart, to take the live dials, the rear-view mirror's
+    // glass, to take the road behind, the head unit's screen, the station on air, and the legends lit
+    // at night (render/cabinView.ts). Wrecked, they go dark with the rest.
     const own = (role: string) => (a.tag === 'interior' && !wrecked ? a.parts.filter((p) => p.role === role) : []);
-    const screen = own('dash_screen'), glassBack = own('mirror_glass');
-    const rest = a.parts.filter((p) => !screen.includes(p) && !glassBack.includes(p));
+    const screen = own('dash_screen'), glassBack = own('mirror_glass'), radio = own('radio_screen'), lit = own('backlit');
+    const apart = new Set([...screen, ...glassBack, ...radio, ...lit]);
+    const rest = a.parts.filter((p) => !apart.has(p));
     // (A bike's clocks are only the face: nothing else to merge.)
     const geo = rest.length ? mergeGeometries(rest.map((p) => tinted(p, body, wrecked))) : null;
     if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true, ...(a.tag === 'steer' && m.steerAxis ? { axis: m.steerAxis } : {}) });
     if (screen.length) animated.push({ tag: 'dash', geo: mergeGeometries(screen.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
     if (glassBack.length) animated.push({ tag: 'mirror', geo: mergeGeometries(glassBack.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
+    if (radio.length) animated.push({ tag: 'radio', geo: mergeGeometries(radio.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
+    if (lit.length) animated.push({ tag: 'backlit', geo: mergeGeometries(lit.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
   }
   // Exterior mirror faces are last in the existing chrome draw. Off leaves the painted
   // housings in place and skips the faces, without adding a draw call to traffic.

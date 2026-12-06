@@ -30,8 +30,8 @@ def console(f, kind):
     top = fl + 0.3
     mat = M.get(d["mat"])
     coarse = [kit.box("console", x0, x1, -0.11, 0.11, fl, top, col, mat, bev=0.02)]
-    detail = [kit.box("console_lid", x0 - 0.02, x0 + 0.28, -0.1, 0.1, top, top + 0.06, col, M.get(f.c["doors"]["arm"]), bev=0.02),
-              kit.box("console_top", x0 + 0.3, x1 - 0.02, -0.095, 0.095, top, top + 0.012, col, M.get("cabin_dark"))]
+    detail = [kit.box("console_lid", x0 - 0.02, x0 + 0.14, -0.1, 0.1, top, top + 0.06, col, M.get(f.c["doors"]["arm"]), bev=0.02),
+              kit.box("console_top", x0 + 0.16, x1 - 0.02, -0.095, 0.095, top, top + 0.012, col, M.get("cabin_dark"))]
     # The shifter, a hand's reach ahead of the seat's front.
     sx = ex + 0.12
     if kind == "hyper":
@@ -45,14 +45,23 @@ def console(f, kind):
         # An automatic's lever in its gate, the PRND plate beside it.
         detail.append(kit.box("gate", sx - 0.09, sx + 0.05, -0.045, 0.045, top + 0.012, top + 0.02, col, M.get("trim")))
         detail.append(kit.box("gate_slot", sx - 0.08, sx + 0.04, -0.008, 0.008, top + 0.019, top + 0.022, col, M.get("head_unit")))
-        detail.append(kit.box("prnd", sx - 0.08, sx + 0.04, 0.025, 0.04, top + 0.02, top + 0.023, col, M.get("white")))
+        detail.append(kit.box("prnd", sx - 0.08, sx + 0.04, 0.025, 0.04, top + 0.02, top + 0.023, col, M.get("backlit")))
         detail.append(kit.box("shifter", sx - 0.03, sx - 0.01, -0.012, 0.012, top + 0.02, top + 0.13, col, M.get("trim")))
         detail.append(kit.box("shift_knob", sx - 0.05, sx + 0.01, -0.025, 0.025, top + 0.12, top + 0.175, col, M.get("cabin_dark"), bev=0.01))
-    # The handbrake beside it on the driver's side, lying back along the tunnel.
-    hx, hy = ex - 0.02, 0.055
-    detail.append(kit.box("handbrake_boot", hx - 0.06, hx + 0.08, hy - 0.025, hy + 0.025, top, top + 0.015, col, M.get("cabin_dark")))
-    detail.append(kit.prism("handbrake", [(hx + 0.07, top + 0.005), (hx - 0.16, top + 0.06), (hx - 0.17, top + 0.04), (hx + 0.05, top - 0.005)],
-                            hy - 0.014, hy + 0.014, col, M.get("trim"), bev=0.006))
+    # The handbrake beside it on the driver's side, lying back along the tunnel: its own part
+    # (`hbrake`), pivoting at its foot, so the game pulls it up while you hold the handbrake.
+    # Its foot just behind the shifter's gate, its grip ahead of the armrest lid.
+    fx, hy = ex + 0.02, 0.06
+    detail.append(kit.box("handbrake_boot", fx - 0.08, fx + 0.01, hy - 0.025, hy + 0.025, top, top + 0.015, col, M.get("cabin_dark")))
+    lever = kit.prism("handbrake", [(fx, top + 0.005), (fx - 0.16, top + 0.055), (fx - 0.17, top + 0.035), (fx - 0.02, top - 0.005)],
+                      hy - 0.014, hy + 0.014, col, M.get("trim"), bev=0.006)
+    # Its grip in the armrest's trim, the chrome release button at the end, so it reads from the seat.
+    grip = kit.prism("handbrake_grip", [(fx - 0.08, top + 0.034), (fx - 0.162, top + 0.059), (fx - 0.174, top + 0.033), (fx - 0.08, top + 0.007)],
+                     hy - 0.017, hy + 0.017, col, M.get(f.c["doors"]["arm"]), bev=0.006)
+    button = kit.box("handbrake_button", fx - 0.182, fx - 0.172, hy - 0.007, hy + 0.007, top + 0.038, top + 0.05, col, M.get("chrome"))
+    for o in (lever, grip, button):
+        o["anim"], o["pivot"] = "hbrake", (fx - 0.01, hy, top)
+        detail.append(o)
     # Two cupholders ahead of the shifter.
     for cy in (-0.045, 0.045):
         detail.append(kit.lathe("cupholder", [(0.0, 0.034), (0.004, 0.034), (0.004, 0.0)], col, M.get("head_unit"), n=12, axis="Z", smooth=False, at=(sx + 0.13, cy, top + 0.012)))
