@@ -75,11 +75,30 @@ const run = (s: number, each: (t: number) => void = () => {}) => {
   const fired = new Set<number>();
   const last = new Map(gs.map((g) => [g.id, rounds(g)]));
   run(10, () => {
-    most = Math.max(most, gs.filter((g) => g.ai?.fight?.phase === 'burst').length);
+    // (Shots across at the far pair can drop one, or turn him on whoever hit him: only those on
+    // their feet and still on you count.)
+    most = Math.max(most, gs.filter((g) => !g.dead && g.down <= 0 && g.ai?.task === 'attack' && g.ai.target === me.id && g.ai.fight?.phase === 'burst').length);
     for (const g of gs) { if (rounds(g) < last.get(g.id)!) fired.add(g.id); last.set(g.id, rounds(g)); }
   });
   check(most <= MAX_SHOOTERS, `at most ${MAX_SHOOTERS} firing at once (most seen: ${most})`);
   check(fired.size >= 3, `the turns go round (${fired.size} of 4 fired)`);
+  clear();
+}
+
+// One knocked down mid-burst: his turn goes to another, and his burst ends with it.
+{
+  place();
+  const gs = [gunman(15, -4), gunman(16, 4), gunman(-15, -3)];
+  let downed: Ped | undefined;
+  let most = 0;
+  run(8, () => {
+    downed ??= gs.find((g) => g.ai?.fight?.phase === 'burst');
+    if (!downed) return;
+    downed.down = 3; // kept down from then on
+    most = Math.max(most, gs.filter((g) => g.ai?.task === 'attack' && g.ai.target === me.id && g.ai.fight?.phase === 'burst').length);
+  });
+  check(!!downed && downed.ai?.fight?.phase !== 'burst' && most <= MAX_SHOOTERS,
+    `knocked down mid-burst, he gives up his turn (${downed?.ai?.task} ${downed?.ai?.fight?.phase}, most in a burst: ${most})`);
   clear();
 }
 
