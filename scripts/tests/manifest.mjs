@@ -83,6 +83,8 @@ export const CHECKS = [
   { script: 'rooms', covers: SERVER_TOP },
   { script: 'public-games', covers: [...SERVER_TOP, 'src/server/game/systems/cheats.ts', 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
   { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
+  { script: 'durable-transfers', covers: [...SERVER_TOP, 'src/server/handovers.ts'], weight: 3 },
+  { script: 'save-off-tick', covers: [...SERVER_TOP], serial: true },
   { script: 'delete-games', covers: [...SERVER_TOP, 'src/server/game/items/{stashes,gearSave}.ts', 'src/server/game/vehicleRegistry.ts'] },
   // What a character held in a game, each released its own way (server/startOver.ts clearHoldings).
   // (Serial: it listens on a port.)

@@ -130,7 +130,7 @@ export function saveProgress(id: string, p: CharacterProgress): void {
   const list = loadAll();
   const c = list.find((x) => x.id === id);
   if (!c) return; // deleted meanwhile
-  Object.assign(c, { cash: p.cash, bank: p.bank, crapsReceipt: p.crapsReceipt, garage: p.garage, felonies: p.felonies, crimes: p.crimes ?? c.crimes, deaths: p.deaths, xp: p.xp ?? c.xp, skills: p.skills ?? c.skills, respect: p.respect, met: p.met ?? c.met, cover: p.cover ?? c.cover, gear: p.gear ?? c.gear, robots: p.robots ?? c.robots, mods: p.mods ?? c.mods, lastPlayed: Date.now() });
+  Object.assign(c, { cash: p.cash, bank: p.bank, crapsReceipt: p.crapsReceipt, handoverReceipts: p.handoverReceipts, garage: p.garage, felonies: p.felonies, crimes: p.crimes ?? c.crimes, deaths: p.deaths, xp: p.xp ?? c.xp, skills: p.skills ?? c.skills, respect: p.respect, met: p.met ?? c.met, cover: p.cover ?? c.cover, gear: p.gear ?? c.gear, robots: p.robots ?? c.robots, mods: p.mods ?? c.mods, lastPlayed: Date.now() });
   // No spot while dead or busted: keep the last good one.
   if (p.last) c.last = p.last;
   // Still playing in that game: it's the one they last played.

@@ -3,8 +3,8 @@
 // On a hosted server, point GRIDLOCK_DATA at a persistent volume so rooms outlive redeploys.
 import type { Census } from './game/census';
 import { createHash, randomUUID } from 'node:crypto';
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from 'node:fs';
-import { join } from 'node:path';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
 
 /** Bumped when the save format changes, or the city is laid out differently so property ids move
@@ -38,6 +38,8 @@ export interface SavedProfile { name?: string; cash: number; bank?: number; gara
   reset?: number }
 
 export interface RoomSave {
+  /** Deleted-game transfers already deposited into this room. */
+  receivedTransfers?: string[];
   census?: Census;
   vehicles?: import('./game/vehicleRegistry').Registration[];
   version: typeof SAVE_VERSION;
@@ -97,19 +99,45 @@ const file = roomFile;
  *  read is never written over: it's moved aside (`.corrupt-<time>`) and kept, loudly; if it can't
  *  even be moved, this throws, so no room opens empty and saves over it. Null: no save at all (or
  *  neither could be read). */
+export const missingFile = (err: unknown): boolean => (err as NodeJS.ErrnoException)?.code === 'ENOENT';
+
+function readOptional(path: string): string | undefined {
+  try { return readFileSync(path, 'utf8'); }
+  catch (err) { if (!missingFile(err)) throw err; }
+}
+
+// A running room normally rotates the exact file it wrote. Recheck its content only when the
+// file has changed on disk, so routine autosaves need no extra multi-megabyte parse.
+const verified = new Map<string, string>();
+function identity(path: string): string | undefined {
+  const st = statSync(path, { throwIfNoEntry: false, bigint: true });
+  return st && [st.dev, st.ino, st.size, st.ctimeNs, st.mtimeNs].join('/');
+}
+
+function readCandidate(path: string): Partial<RoomSave> | null {
+  const stamp = identity(path);
+  if (!stamp) return null;
+  const raw = readOptional(path);
+  if (raw === undefined) return null;
+  try {
+    const data = JSON.parse(raw);
+    if (!data || !Number.isFinite(data.seed) || !Number.isFinite(data.gameMinutes)
+        || !Array.isArray(data.owners) || !data.profiles || typeof data.profiles !== 'object'
+        || Array.isArray(data.profiles)) throw new Error('missing room header, ownership list or profiles');
+    verified.set(path, stamp);
+    return data;
+  } catch (err) {
+    const aside = `${path}.corrupt-${Date.now()}-${randomUUID()}`;
+    renameSync(path, aside);
+    verified.delete(path);
+    console.error(`[persist] DAMAGED SAVE: ${path} (${(err as Error).message}). Kept as ${aside}.`);
+    return null;
+  }
+}
+
 function readSave(code: string): Partial<RoomSave> | null {
   const f = file(code);
-  for (const at of [f, `${f}.bak`]) {
-    if (!existsSync(at)) continue;
-    try {
-      return JSON.parse(readFileSync(at, 'utf8')) as Partial<RoomSave>;
-    } catch (err) {
-      const aside = `${at}.corrupt-${Date.now()}`;
-      renameSync(at, aside);
-      console.error(`[persist] DAMAGED SAVE: ${at} could not be read (${(err as Error).message}). Kept as ${aside}; ${at === f ? 'trying the last good save' : 'starting the room afresh'}.`);
-    }
-  }
-  return null;
+  return readCandidate(f) ?? readCandidate(`${f}.bak`);
 }
 
 /** The room's save, if it's of this save version and universe. Throws only when a damaged save
@@ -148,18 +176,34 @@ export function removeRoomSave(code: string): void {
 
 /** A game's own small record beside its save (server/deleteGame.ts): its host, the character who
  *  started it; once deleted, when and what it was called (its code is never opened again). */
-export interface GameRecord { host?: string; deleted?: number; name?: string }
+export interface GameRecord { host?: string; deleted?: number; name?: string; settlement?: string; receivedTransfers?: string[] }
 const recordFile = (code: string) => join(dataDir(), `game-${code.replace(/[^A-Z0-9]/gi, '')}.json`);
 
 export function readGameRecord(code: string): GameRecord | null {
-  try { return existsSync(recordFile(code)) ? JSON.parse(readFileSync(recordFile(code), 'utf8')) as GameRecord : null; } catch { return null; }
+  const raw = readOptional(recordFile(code));
+  if (raw === undefined) return null;
+  const rec = JSON.parse(raw);
+  if (!rec || typeof rec !== 'object' || Array.isArray(rec)) throw new Error('Invalid game record');
+  return rec;
+}
+
+/** Make renamed entries durable before publishing a related file or answering the caller.
+ * Windows' Node filesystem API cannot open directory handles for fsync. */
+export function syncDirectory(dir: string): void {
+  if (process.platform === 'win32') return;
+  const fd = openSync(dir, 'r');
+  try { fsyncSync(fd); } finally { closeSync(fd); }
+}
+
+export function writeAtomicJson(path: string, data: unknown): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.${randomUUID()}.tmp`;
+  try { writeDurably(tmp, JSON.stringify(data)); renameSync(tmp, path); syncDirectory(dirname(path)); }
+  finally { rmSync(tmp, { force: true }); }
 }
 
 export function writeGameRecord(code: string, rec: GameRecord): void {
-  mkdirSync(dataDir(), { recursive: true });
-  const f = recordFile(code), tmp = `${f}.${randomUUID()}.tmp`;
-  writeFileSync(tmp, JSON.stringify(rec));
-  renameSync(tmp, f);
+  writeAtomicJson(recordFile(code), rec);
 }
 
 /** Whether any save file uses this code (so a new room never takes it), or a deleted game did. */
@@ -169,14 +213,16 @@ export const codeTaken = (code: string): boolean => existsSync(file(code)) || ex
  *  leave the save renamed over its predecessor but never written). */
 export function writeDurably(tmp: string, data: string): void {
   const fd = openSync(tmp, 'w');
-  try { writeSync(fd, data); fsyncSync(fd); } finally { closeSync(fd); }
+  try { writeFileSync(fd, data); fsyncSync(fd); } finally { closeSync(fd); }
 }
 
 /** Puts a written save (`tmp`) in place as `f`, keeping the save it replaces as the last good one
  *  (`.bak`: readSave falls back on it). */
 export function commitSave(f: string, tmp: string): void {
-  if (existsSync(f)) renameSync(f, `${f}.bak`);
+  const stamp = identity(f);
+  if (stamp && (verified.get(f) === stamp || readCandidate(f))) renameSync(f, `${f}.bak`);
   renameSync(tmp, f);
+  verified.set(f, identity(f)!);
 }
 
 export function saveRoom(code: string, save: RoomSave, mark?: (phase: string) => void): void {
@@ -187,10 +233,11 @@ export function saveRoom(code: string, save: RoomSave, mark?: (phase: string) =>
     mkdirSync(dataDir(), { recursive: true });
     writeDurably(tmp, json);
     commitSave(f, tmp);
+    syncDirectory(dirname(f));
     mark?.('Save write');
   } catch (err) {
     rmSync(tmp, { force: true });
-    console.warn(`[persist] could not save ${code}:`, err);
+    throw err;
   }
 }
 

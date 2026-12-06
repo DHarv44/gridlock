@@ -3,25 +3,17 @@
 // over (server/reset.ts settle), their places are refunded, their bought things put in a safe
 // deposit box and their own cars in storage, but with the world gone they're handed over to the
 // character: a file of theirs beside the rooms, taken into the next game they join (Room.join:
-// deliverHandover), with the usual notes. The game's record (persist.ts GameRecord) stays, marked
+// handovers.ts), with the usual notes. The game's record (persist.ts GameRecord) stays, marked
 // deleted, so its code is never opened again and everyone's lists drop it (GET /api/games/about).
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { readFileSync, renameSync, rmSync } from 'node:fs';
-import { RULES, type SavedPlaced, UNIVERSE } from '../shared/packs';
+import { randomUUID } from 'node:crypto';
+import { UNIVERSE } from '../shared/packs';
 import { cleanGameName } from '../shared/roomSettings';
-import type { Player } from './game/entities';
-import type { World } from './game/world';
-import type { Stashes } from './game/items/stashes';
-import { loadGrid } from './game/items/gearSave';
-import type { Registration } from './game/vehicleRegistry';
-import { characterPath, readCharacterFile, readGameRecord, readRoomSave, removeRoomSave, writeCharacterFile, writeGameRecord } from './persist';
+import { type Handover, stageHandover } from './handovers';
+import { readGameRecord, readRoomSave, removeRoomSave, writeGameRecord } from './persist';
 import { settle } from './reset';
 
-const KIND = 'handover';
 const CHARACTER = 'character:';
-
-/** What a deleted game held for a character, till they next join a game. */
-export interface Handover { refund: number; notes: string[]; stashes: [string, SavedPlaced[]][]; vehicles: Registration[] }
 
 /** Records who started a brand-new game. */
 export const recordHost = (code: string, id: string): void => writeGameRecord(code, { host: id });
@@ -59,6 +51,8 @@ export async function aboutGames(id: string, codes: string[]): Promise<{ hosted:
 /** The game's save settled and handed over to its players' characters, then removed; its record marked
  *  deleted. Why not, when there's no save of this universe to delete. */
 export function deleteSaved(code: string, name: string): string | null {
+  const rec = readGameRecord(code);
+  if (rec?.deleted) { removeRoomSave(code); return null; }
   const save = readRoomSave(code);
   if (!save) return 'That game isn\'t saved on this server.';
   const universe = save.universe ?? UNIVERSE.id;
@@ -77,33 +71,11 @@ export function deleteSaved(code: string, name: string): string | null {
   }
   for (const [key, rows] of s.stashes) of(key.split('|')[0])?.stashes.push([key, rows]);
   for (const r of s.vehicles) of(r.owner.slice('player:'.length))?.vehicles.push(r);
-  // Onto the disk before the save goes: a crash between leaves the game, never loses what's owed.
-  for (const [id, h] of per) {
-    const was = readCharacterFile<Handover>(KIND, id, universe);
-    writeCharacterFile(KIND, id, was ? { refund: was.refund + h.refund, notes: [...was.notes, ...h.notes], stashes: [...was.stashes, ...h.stashes], vehicles: [...was.vehicles, ...h.vehicles] } : h, universe);
-  }
-  writeGameRecord(code, { ...readGameRecord(code), deleted: Date.now(), name });
+  const token = randomUUID();
+  for (const [id, h] of per) stageHandover(code, id, token, h);
+  writeGameRecord(code, { ...rec, deleted: Date.now(), name, settlement: token, receivedTransfers: save.receivedTransfers });
   removeRoomSave(code);
   return null;
-}
-
-/** What deleted games hold for this character, taken (claimed by a rename: only one game gets it). */
-export function takeHandover(id: string): Handover | null {
-  const path = characterPath(KIND, id, UNIVERSE.id), claim = `${path}.${process.pid}.${Date.now()}.claim`;
-  try { renameSync(path, claim); } catch { return null; }
-  try { return JSON.parse(readFileSync(claim, 'utf8')) as Handover; } catch { return null; } finally { rmSync(claim, { force: true }); }
-}
-
-/** A joining player's handover, into this game: the refund into the bank, the things into their safe
- *  deposit box (any bank), their cars into storage, and each told what happened. */
-export function deliverHandover(w: World, stashes: Stashes, pl: Player, h: Handover): void {
-  pl.bank += Math.max(0, h.refund);
-  for (const [key, rows] of h.stashes) {
-    const m = /\|(\d+)x(\d+)$/.exec(key);
-    stashes.deposit(pl.ownerKey, loadGrid(rows, m ? [Number(m[1]), Number(m[2])] : RULES.stashGrid).at.map((p) => p.t));
-  }
-  w.registry.adopt(h.vehicles.map((r) => ({ ...r, owner: 'player:' + pl.ownerKey })));
-  for (const note of h.notes) w.notify('money', note, pl);
 }
 
 /** The lobby's side: deleting a game (null: done; or why not). */

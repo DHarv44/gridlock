@@ -34,13 +34,13 @@ process.on('unhandledRejection', (e) => console.error('[server] unhandled reject
 let stopping: 'crash' | 'signal' | null = null;
 let saving: Promise<void> | null = null;
 const saveRooms = (): Promise<void> =>
-  (saving ??= lobby.closeAll().catch((err) => console.warn('[server] saving on the way out:', err)));
+  (saving ??= lobby.closeAll().finally(() => { saving = null; }));
 process.on('uncaughtException', (e) => {
   console.error('[server] uncaught exception; saving the rooms and exiting:', e);
   if (stopping) return;
   stopping = 'crash';
   setTimeout(() => process.exit(1), 8000).unref();
-  void saveRooms().finally(() => process.exit(1));
+  void saveRooms().catch((err) => console.error('[server] final save failed:', err)).finally(() => process.exit(1));
 });
 
 // One bad request (a path that won't decode, a file that vanished) answers 400 and nothing else.
@@ -107,7 +107,10 @@ const stop = (code: number) => {
   if (stopping === 'crash') return;
   stopping = 'signal';
   console.log('Saving the rooms...');
-  void saveRooms().finally(() => process.exit(code));
+  void saveRooms().then(() => process.exit(code), (err) => {
+    console.error('[server] final save failed. Correct the disk problem and retry shutdown:', err);
+    stopping = null;
+  });
 };
 process.on('SIGINT', () => stop(130));
 process.on('SIGTERM', () => stop(143));

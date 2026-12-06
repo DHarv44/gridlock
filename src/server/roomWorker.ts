@@ -26,12 +26,12 @@ setInterval(info, 1000).unref();
 const connOf = (cid: number) => ({ send: (data: string) => post({ t: 'send', cid, data }), close: () => post({ t: 'drop', cid }) });
 
 // One message that throws is logged and the room carries on (a thread that died would drop everyone
-// in it). A join that threw is answered, so the player is told; a close that threw still closes.
+// in it). A join that threw is answered, so the player is told; a failed save keeps the room alive for retry.
 handle = (m) => {
   try { run(m); } catch (e) {
     console.error(`[room ${init.code}] ${m.t}${m.t === 'msg' ? ` ${String(m.msg?.t).slice(0, 24)}` : ''} failed:`, e);
     if (m.t === 'join') post({ t: 'joined', cid: m.cid, error: 'The game could not seat you. Please try joining again.' });
-    if (m.t === 'close') post({ t: 'closed' });
+    if (m.t === 'close') post({ t: 'closeFailed', error: String(e) });
   }
 };
 const run = (m: ToWorker) => {

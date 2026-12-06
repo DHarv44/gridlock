@@ -6,7 +6,7 @@ import { AIM_PITCH } from '../shared/sim/aimRay';
 import { MAP_H, onMap } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
-import { deliverHandover, takeHandover } from './deleteGame';
+import { depositHandover, transfersFor } from './handovers';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
 import { Story } from './game/story/story';
@@ -125,6 +125,8 @@ export class Room {
   private pop: Population;
   private dispatch: Dispatch;
   readonly econ: Economy;
+  private receivedTransfers: Set<string>;
+  private transferSaveDue = false;
   private profiles: Record<string, SavedProfile>;
   /** Bail paid in full, owed back when the sentence would have ended (systems/bail.ts). */
   private bails: Refund[] = [];
@@ -175,6 +177,7 @@ export class Room {
     else { w.daysPerMonth = cleanDays(days); if (month) startInMonth(w, month); }
     // A save that can't be loaded resets the world, never what players bought (server/reset.ts).
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
+    this.receivedTransfers = new Set((save ?? stale)?.receivedTransfers);
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
     this.bails = loadRefunds(save?.bails);
     w.registry.load(save?.vehicles ?? settled?.vehicles ?? []);
@@ -410,6 +413,30 @@ export class Room {
       ...(character ? { character: { id: character.id }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
       close: () => conn.close(),
     };
+    const transferNotes: string[] = [];
+    if (character && pl.character) {
+      const wallet = new Set(character.handoverReceipts);
+      try {
+        for (const { receipt, parcel, deposit, refund } of transfersFor(character.id, this.code, startedOverAt(character.id), wallet, this.receivedTransfers)) {
+          const fresh = deposit && !this.receivedTransfers.has(receipt);
+          if (fresh) {
+            depositHandover(w, this.items.stashes, key, parcel);
+            this.receivedTransfers.add(receipt);
+            this.transferSaveDue = true;
+          }
+          pl.bank += refund;
+          if (fresh || refund) transferNotes.push(...parcel.notes);
+        }
+        if (this.transferSaveDue) {
+          this.saver.now(this.capture());
+          this.transferSaveDue = false;
+        }
+      } catch (err) {
+        console.error(`[room ${this.code}] could not complete a transfer:`, err);
+        return 'Your transfer could not be saved. Please try joining again.';
+      }
+      if (wallet.size) pl.character.handoverReceipts = [...wallet];
+    }
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
     // Jail Time: still inside, back in their cell; out while away, at the gate of the jail they were held at.
     const resume = fate?.release || fate?.jail ? null : resumeSpot(w, character?.last);
@@ -443,9 +470,7 @@ export class Room {
       for (const note of roomProf.notes ?? []) w.notify('money', note, pl);
       delete roomProf.refund; delete roomProf.notes;
     }
-    // What a deleted game held for them (server/deleteGame.ts): into this game, kept from now.
-    const handover = character ? takeHandover(character.id) : null;
-    if (handover) { deliverHandover(w, this.items.stashes, pl, handover); this.saveSoon(); }
+    for (const note of transferNotes) w.notify('money', note, pl);
     this.sendSave(pl);
     // Their rules as the server keeps them (the browser's copy may have lost them), and a served
     // sentence off their card.
@@ -523,7 +548,11 @@ export class Room {
     this.crews.sendAll();
     if (!pl.gone) w.notify('info', `${pl.name} left`);
     // The last one out: saved now, as the room stops ticking (no autosave to come).
-    if (!w.players.size) { this.emptySince = Date.now(); this.persist(); this.stop(); }
+    if (!w.players.size) {
+      this.emptySince = Date.now();
+      try { this.persist(); } catch (err) { console.error(`[room ${this.code}] final save failed:`, err); }
+      this.stop(); // the lobby keeps this room and retries persistence before closing it
+    }
     else this.saveSoon();
   }
 
@@ -936,7 +965,7 @@ export class Room {
   private capture(): RoomSave {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    return { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, ...(this.world.daysPerMonth ? { daysPerMonth: this.world.daysPerMonth } : {}), owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
+    return { ...(this.receivedTransfers.size ? { receivedTransfers: [...this.receivedTransfers] } : {}), vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, ...(this.world.daysPerMonth ? { daysPerMonth: this.world.daysPerMonth } : {}), owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
   }
 
   start(): void {

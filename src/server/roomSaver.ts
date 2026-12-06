@@ -17,7 +17,7 @@ import { type FileHandle, open, rm, unlink } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { Census, Household, Resident } from './game/census';
 import type { Registration } from './game/vehicleRegistry';
-import { commitSave, roomFile, type RoomSave, writeDurably } from './persist';
+import { commitSave, roomFile, type RoomSave, syncDirectory, writeDurably } from './persist';
 
 type Mark = (phase: string) => void;
 
@@ -71,7 +71,7 @@ export class RoomSaver {
   private job: Job | null = null;
   private writes = 0;
   private gen = 0;
-  /** The newest save on disk (or being renamed there). */
+  /** Earlier background writes must never displace a final save, even if its disk flush fails. */
   private written = 0;
 
   constructor(private code: string) {}
@@ -103,6 +103,7 @@ export class RoomSaver {
   now(save: RoomSave, mark?: Mark): void {
     const job = this.capture(save);
     this.job = null;
+    this.written = job.gen;
     while (job.at < job.lists.length) this.encode(job, Infinity);
     mark?.('Save encoding');
     const f = roomFile(this.code), tmp = tempFor(f);
@@ -110,10 +111,10 @@ export class RoomSaver {
       mkdirSync(dirname(f), { recursive: true });
       writeDurably(tmp, [...this.chunks(job)].join(''));
       commitSave(f, tmp);
-      this.written = job.gen;
+      syncDirectory(dirname(f));
     } catch (err) {
       rmSync(tmp, { force: true });
-      console.warn(`[persist] could not save ${this.code}:`, err);
+      throw err;
     }
     mark?.('Save write');
   }
@@ -168,14 +169,21 @@ export class RoomSaver {
     try {
       mkdirSync(dirname(f), { recursive: true });
       fh = await open(tmp, 'w');
-      for (const piece of this.chunks(job)) await fh.write(piece);
+      for (const piece of this.chunks(job)) await fh.writeFile(piece);
       await fh.sync(); // on the disk itself before it's renamed over the save (persist.ts writeDurably)
       await fh.close();
       fh = undefined;
       // A newer save got there first (one made now, as the room closed): this one's stale. (Checked
       // and put in place in one go, so a save made now can't land in between.)
       if (job.gen < this.written) await unlink(tmp);
-      else { this.written = job.gen; commitSave(f, tmp); }
+      else {
+        commitSave(f, tmp);
+        this.written = job.gen;
+        if (process.platform !== 'win32') {
+          const dir = await open(dirname(f), 'r');
+          try { await dir.sync(); } finally { await dir.close(); }
+        }
+      }
     } catch (err) {
       await fh?.close().catch(() => {});
       await rm(tmp, { force: true }).catch(() => {});

@@ -19,6 +19,7 @@ export type FromWorker =
   | { t: 'send'; cid: number; data: string }
   | { t: 'drop'; cid: number }
   | { t: 'info'; size: number; names: string[]; tickMs: number; emptySince: number; cheated: boolean }
+  | { t: 'closeFailed'; error: string }
   | { t: 'closed' };
 
 export interface WorkerRoomInit { code: string; universe: string; mode?: string; month?: number; days?: number }
@@ -26,7 +27,8 @@ export interface WorkerRoomInit { code: string; universe: string; mode?: string;
 export class WorkerRoom implements RoomHost {
   readonly code: string;
   readonly universe: string;
-  size = 0;
+  private occupied = 0;
+  get size(): number { return this.occupied + this.pending.size; }
   tickMs = 0;
   emptySince = Date.now();
   cheated = false;
@@ -45,7 +47,15 @@ export class WorkerRoom implements RoomHost {
     this.worker.on('error', (err) => this.fail(err));
     this.worker.on('exit', (code) => {
       this.exited = true;
-      if (code !== 0 && !this.failed && !this.closing) this.fail(new Error(`room thread exited (${code})`));
+      if (this.saved) {
+        for (const conn of this.conns.values()) conn.close();
+        this.conns.clear();
+        this.closeWaiter?.resolve();
+      } else {
+        const err = new Error(`room thread exited before confirming its save (${code})`);
+        this.closeWaiter?.reject(err);
+        if (!this.failed) this.fail(err);
+      }
     });
   }
 
@@ -69,7 +79,7 @@ export class WorkerRoom implements RoomHost {
     this.pending.clear();
     for (const c of this.conns.values()) c.close();
     this.conns.clear();
-    this.size = 0;
+    this.occupied = 0;
   }
 
   names(): string[] { return this.list; }
@@ -95,18 +105,19 @@ export class WorkerRoom implements RoomHost {
     this.post({ t: 'leave', cid: seat as number });
   }
 
-  /** Shutting down on purpose (its thread's exit then isn't a failure). */
-  private closing = false;
+  private saved = false;
+  private closeResult?: Promise<void>;
+  private closeWaiter?: { resolve(): void; reject(err: Error): void };
 
-  /** Resolves once its thread has gone (saved, or given up on). */
   close(): Promise<void> {
-    this.closing = true;
-    if (this.exited) return Promise.resolve();
-    const gone = new Promise<void>((done) => this.worker.once('exit', () => done()));
-    this.post({ t: 'close' });
-    // It saves and answers 'closed'; if it's stuck, it goes anyway.
-    setTimeout(() => void this.worker.terminate(), 5000).unref();
-    return gone;
+    if (this.exited) return this.saved ? Promise.resolve() : Promise.reject(new Error('Room exited without confirming its save'));
+    if (!this.closeResult) {
+      this.closeResult = new Promise<void>((resolve, reject) => {
+        this.closeWaiter = { resolve, reject };
+        this.post({ t: 'close' });
+      }).finally(() => { this.closeResult = undefined; this.closeWaiter = undefined; });
+    }
+    return this.closeResult;
   }
 
   private post(m: ToWorker): void { this.worker.postMessage(m); }
@@ -117,13 +128,15 @@ export class WorkerRoom implements RoomHost {
         const done = this.pending.get(m.cid);
         this.pending.delete(m.cid);
         if (m.error) this.conns.delete(m.cid);
+        else this.occupied++;
         done?.(m.error ? { error: m.error } : { seat: m.cid });
         break;
       }
       case 'send': this.conns.get(m.cid)?.send(m.data); break;
       case 'drop': this.conns.get(m.cid)?.close(); break;
-      case 'info': this.size = m.size; this.list = m.names; this.tickMs = m.tickMs; this.emptySince = m.emptySince; this.cheated = m.cheated; break;
-      case 'closed': void this.worker.terminate(); break;
+      case 'info': this.occupied = m.size; this.list = m.names; this.tickMs = m.tickMs; this.emptySince = m.emptySince; this.cheated = m.cheated; break;
+      case 'closeFailed': this.closeWaiter?.reject(new Error(m.error)); break;
+      case 'closed': this.saved = true; void this.worker.terminate(); break;
     }
   }
 }

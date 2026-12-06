@@ -106,23 +106,25 @@ let failed = 0;
 const warn = console.warn;
 console.warn = () => { failed++; };
 const failing = new RoomSaver('BROKEN'), save = (room as unknown as { capture(): RoomSave }).capture();
-failing.now(save);
+let threw = false;
+try { failing.now(save); } catch { threw = true; }
 failing.begin(save);
 while (failing.busy) { failing.step(4); await wait(5); }
 console.warn = warn;
-check(failed === 2 && !temps().length, `a failed save leaves no temp file behind (${failed} failed, ${temps().length} left)`);
+check(threw && failed === 1 && !temps().length, `a failed save leaves no temp file behind (${failed} failed, ${temps().length} left)`);
 
 // 7. Shutting down: one room failing to close doesn't stop the others saving.
 const closed: string[] = [];
-const lobby = Object.assign(Object.create(Lobby.prototype), { rooms: new Map<string, { close(): void }>([
+const lobby = Object.assign(new Lobby(), { rooms: new Map<string, { close(): void }>([
   ['AAAA', { close: () => { closed.push('AAAA'); } }],
   ['BAD1', { close: () => { throw new Error('broken'); } }],
   ['CCCC', { close: () => { closed.push('CCCC'); } }],
 ]) }) as InstanceType<typeof Lobby>;
 console.warn = () => {};
-await lobby.closeAll();
+let closeError = false;
+try { await lobby.closeAll(); } catch (err) { closeError = err instanceof AggregateError; }
 console.warn = warn;
-check(closed.join() === 'AAAA,CCCC', `one room failing to close, the rest still close (${closed.join(', ')})`);
+check(closeError && lobby.stats().rooms === 1 && closed.join() === 'AAAA,CCCC', `one room failing to close, the rest still close (${closed.join(', ')})`);
 
 // 8. A damaged save (cut short, garbled) never wipes the room: it opens from the last good save,
 // and the damaged file is kept as it was, never written over.

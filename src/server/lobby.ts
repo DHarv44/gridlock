@@ -65,6 +65,8 @@ export class Lobby {
   private active = new Map<string, () => void>();
   private universes: Map<string, Universe> | null;
   /** Games being deleted right now: nobody joins them. */
+  private shuttingDown = false;
+  private closing = new Map<string, Promise<void>>();
   private deleting = new Set<string>();
 
   constructor(opts: LobbyOptions = {}) {
@@ -91,15 +93,15 @@ export class Lobby {
    *  game is closed (and saved) first. Null when it's done; or why not. */
   async deleteGame(code: string, id: string, name: string): Promise<string | null> {
     if (this.deleting.has(code)) return 'That game is being deleted.';
-    if (gameGone(code)) return null;
+    if (gameGone(code)) return deleteSaved(code, name);
+    if (this.closing.has(code)) return 'That game is saving. Try again shortly.';
     const r = this.rooms.get(code);
     if (r && r.size > 0) return `${r.size === 1 ? 'Someone is' : `${r.size} players are`} in it right now. It can be deleted once everyone has left.`;
     if (!r && !codeTaken(code)) return 'That game isn\'t saved on this server.';
     if (hostOf(code) !== id) return 'Only its host can delete it. You can remove it from your games.';
     this.deleting.add(code);
     try {
-      if (r) { this.rooms.delete(code); await r.close(); }
-      this.games.forget(code);
+      if (r) await this.closeRoom(code, r);
       return deleteSaved(code, name);
     } finally { this.deleting.delete(code); }
   }
@@ -197,6 +199,7 @@ export class Lobby {
     const receive = (msg: C2S) => {
       if (seat === null) {
         if (room || msg.t !== 'hello') return; // still joining, or not a hello
+        if (this.shuttingDown) { reject('The server is saving its rooms. Try again shortly.'); return; }
         if (msg.v !== PROTOCOL_VERSION) { send({ t: 'reject', reason: 'Version mismatch: refresh the page.' }); return; }
         if (msg.watch !== undefined) {
           // A headless monitor: into a running room only (watching doesn't open one), with the key.
@@ -231,6 +234,7 @@ export class Lobby {
         const resume = !!msg.resume && wanted.length === 4;
         const code = resume ? wanted : msg.create ? (wanted.length === 4 && !this.rooms.has(wanted) && !gameGone(wanted) ? wanted : this.newCode()) : wanted;
         // A deleted game is never opened again (server/deleteGame.ts), nor joined while it's going.
+        if (this.closing.has(code)) { reject('That game is saving. Try again shortly.'); return; }
         if (this.deleting.has(code) || gameGone(code)) { reject('That game was deleted by its host.'); return; }
         // A brand-new game's host is whoever started it.
         const fresh = !!msg.create && !resume && !this.rooms.has(code) && !codeTaken(code);
@@ -291,22 +295,34 @@ export class Lobby {
     });
   }
 
-  /** Every room saved and shut down (the server stopping, or a crash: main.ts); one failing doesn't
-   *  stop the rest. Resolves when they all have. */
+  private async closeRoom(code: string, host: RoomHost): Promise<void> {
+    const pending = this.closing.get(code);
+    if (pending) return pending;
+    const closing = host.close();
+    if (closing) {
+      this.closing.set(code, closing);
+      try { await closing; } finally { this.closing.delete(code); }
+    }
+    this.rooms.delete(code);
+    this.games.forget(code);
+  }
+
+  /** Finish every room, keeping any that could not be saved available for retry. */
   async closeAll(): Promise<void> {
-    const rooms = [...this.rooms.entries()];
-    this.rooms.clear();
-    const done = await Promise.allSettled(rooms.map(async ([, r]) => r.close()));
-    done.forEach((d, k) => { if (d.status === 'rejected') console.warn(`[server] closing ${rooms[k][0]}:`, d.reason); });
+    this.shuttingDown = true;
+    const results = await Promise.allSettled([...this.rooms].map(([code, host]) => this.closeRoom(code, host)));
+    const failed = results.filter((r) => r.status === 'rejected');
+    if (failed.length) {
+      this.shuttingDown = false;
+      throw new AggregateError(failed.map((r) => (r as PromiseRejectedResult).reason), 'Could not save every room');
+    }
   }
 
   private reap(): void {
     const now = Date.now();
     for (const [code, r] of this.rooms) {
       if (r.size === 0 && now - r.emptySince > ROOM_IDLE_MS) {
-        r.close();
-        this.rooms.delete(code);
-        this.games.forget(code);
+        void this.closeRoom(code, r).catch((err) => console.warn(`[server] saving idle room ${code}:`, err));
       }
     }
   }
