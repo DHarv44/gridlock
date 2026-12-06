@@ -1,11 +1,13 @@
 // Applies player inputs (movement, weapons, vehicles) and handles death/busted/respawn.
-import { dist } from '../../../shared/math';
-import { PLAYER_ARCHETYPE, RULES, UNARMED, VEHICLES, WEAPONS, weaponIndex } from '../../../shared/packs';
+import { angleDiff, dist } from '../../../shared/math';
+import { armAcross, armsOut } from '../../../shared/sim/leanOut';
+import { PLAYER_ARCHETYPE, RULES, UNARMED, VEHICLES, type VehicleSpec, WEAPONS, weaponIndex } from '../../../shared/packs';
 import { flies, floats, onRails } from '../../../shared/sim/kinds';
 import { busEnter, busLeave } from './buses';
 import { stationEnter, trainLeave } from './trains';
 import { BTN, EDGE_BUTTONS, type InputMsg, Mode, type S2C } from '../../../shared/protocol';
 import { footPace, stepVehicle, wearOf } from '../../../shared/sim/physics';
+import { tunedSpec } from '../../../shared/sim/tuning';
 import { surfaceUnder } from './roadSnow';
 import { damagePed, killPed, wallCrash } from '../combat/damage';
 import { climbStairs } from './lifts';
@@ -17,6 +19,8 @@ import { mounted, reinByTack } from './tack';
 import { onAttacked } from '../ai/reactions';
 import { holdsKey } from '../items/gear';
 import { reload, tickWeapon, tryFire } from '../combat/fire';
+import { swingFacing, swingPace } from '../combat/melee';
+import { canTakeUp } from '../combat/driverGun';
 import type { Ped, Player, Vehicle } from '../entities';
 import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from '../factory';
 import type { World } from '../world';
@@ -116,11 +120,12 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   if (btn & (BTN.next | BTN.prev)) {
     if (v && p.seat === 0 && v.spec.weapons && v.spec.weapons.length > 1) v.vw = (v.vw + 1) % v.spec.weapons.length;
-    else cycleWeapon(p, btn & BTN.next ? 1 : -1);
+    else cycleWeapon(p, btn & BTN.next ? 1 : -1, v?.spec);
   }
-  if (wish >= 0 && wish < p.weapons.length && wish !== p.wi) takeUp(p, wish);
-  // R reloads; the driver's R is the radio.
-  if (btn & BTN.reload && !(v && p.seat === 0)) reload(w, p);
+  // (At the wheel, nothing two-handed: combat/driverGun.ts.)
+  if (wish >= 0 && wish < p.weapons.length && wish !== p.wi && canTakeUp(p, wish, v?.spec, p.seat)) takeUp(p, wish);
+  // Reload, the driver too (a gun made for a car window, one-handed: shared/sim/firingArc.ts).
+  if (btn & BTN.reload) reload(w, p);
   if (v) {
     if (p.seat === 0) {
       v.ctl.throttle = throttle; v.ctl.steer = steer;
@@ -130,14 +135,17 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       reinIn(v); // a rearing horse won't go, a lame one won't go faster than a trot (systems/spook.ts)
       reinByTack(v); // its saddle's pace; a halter won't gallop (systems/tack.ts)
       v.ctl.up = (btn & BTN.up) !== 0; v.ctl.down = (btn & BTN.down) !== 0;
-      if (btn & BTN.horn) { if (v.spec.siren) v.siren = !v.siren; else if (v.spec.customers) v.tune = !v.tune; else v.horn = true; }
+      if (btn & BTN.horn) { if (v.spec.siren) v.siren = !v.siren; else if (v.spec.works) v.work = !v.work; else if (v.spec.customers) v.tune = !v.tune; else v.horn = true; }
       if (btn & BTN.hitch) toggleHitch(w, pl, v);
       const vx = v.body.vx, vy = v.body.vy;
       // The steer assist only when the driver has it on (top-down, or every view by their setting).
       const assist = btn & BTN.assist ? (x: number, y: number) => w.map.onRoad(x, y) : undefined;
-      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
+      wallCrash(w, v, stepVehicle(v.body, tunedSpec(v.spec, v.mods), v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
       if (v.spec.turret) v.turret = turnTurret(v.turret, aim, dt, v.spec.turret);
       p.body.x = v.body.x; p.body.y = v.body.y;
+      // Aiming over to the far side, the gun arm goes across the passenger's seat (kept as it comes
+      // back in; shared/sim/leanOut.ts, sent as PF.across so everyone sees the same side).
+      if (armsOut(v.spec, 0) && (p.trigger || p.aimHeld)) p.armAcross = armAcross(v.spec, angleDiff(v.body.angle, aim), p.armAcross);
     }
   } else {
     // A whistle for your horse where there are horses; elsewhere your car is brought to you.
@@ -152,20 +160,22 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     p.throwAt = Math.max(0, throttle);
     // Jump: a jump, or a climb, vault or hood slide where there's something to go over
     // (systems/parkour.ts); cars pass under you while you're off the ground.
-    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt)) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady));
-    p.body.angle = aim;
+    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt)) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady) * swingPace(p, w.time));
+    // Swinging, you face where the blow's going (combat/melee.ts).
+    p.body.angle = swingFacing(p, aim, w.time);
   }
   tickWeapon(p, dt);
   tryFire(w, p);
 }
 
-function cycleWeapon(p: Ped, dir: number): void {
+/** The next (or last) weapon with rounds left that can be held where you are (`spec`: the vehicle you're in). */
+function cycleWeapon(p: Ped, dir: number, spec?: VehicleSpec): void {
   const n = p.weapons.length;
   if (n < 2) return;
   for (let k = 1; k <= n; k++) {
     const i = (p.wi + dir * k + n * 4) % n;
     const h = p.weapons[i];
-    if (WEAPONS[h.w].clip === 0 || h.ammo + h.clip > 0) { takeUp(p, i); return; }
+    if ((WEAPONS[h.w].clip === 0 || h.ammo + h.clip > 0) && canTakeUp(p, i, spec, p.seat)) { takeUp(p, i); return; }
   }
 }
 

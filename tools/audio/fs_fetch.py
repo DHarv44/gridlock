@@ -82,6 +82,9 @@ CHOSEN = [  # key, sound id (the page's address names the author: freesound.org/
     ("tire_pop", 843249),        # a sharp pop: the bang
     ("tire_hiss", 457443),       # a deflating tire: the air rushing out
     ("rim_grind", 385939),       # metal scraping a rail: bare rims on the road
+    # Hedges (client game/hedgeHits.ts), the user's OK 2026-12-05:
+    ("rustle", 106114),          # moving through a bush: pushing through a hedge on foot
+    ("hedge_break", 106113),     # a hit into a bush: a car breaking through a hedge
 ]
 CC0 = "creativecommons.org/publicdomain/zero"
 

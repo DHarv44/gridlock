@@ -193,7 +193,8 @@ const run = (s: number, each: (t: number) => void = () => {}) => {
     mark.body.x = me.body.x + 1.1; mark.body.y = me.body.y; mark.body.vx = 0; mark.body.vy = 0; mark.down = 0;
     me.aim = 0; me.fireCd = 0;
     pl.queue.push([0, 0, 0, 0, 0, 0, BTN.fire, -1]); room.tick();
-    for (let i = 0; i < 3; i++) { pl.queue.push([0, 0, 0, 0, 0, 0, 0, -1]); room.tick(); }
+    // Each punch wound up, thrown and recovered from (combat/melee.ts) before the next.
+    for (let i = 0; i < 30 && (i < 3 || me.swing); i++) { pl.queue.push([0, 0, 0, 0, 0, 0, 0, -1]); room.tick(); }
   }
   const blows = fx.filter((e) => e[0] === FX.Hit && e[1] === me.id && e[2] === mark.id);
   check(blows.length === 3 && !blows[0][4] && !blows[1][4] && blows[2][4] === 1, 'the third blow in a row is the finisher');

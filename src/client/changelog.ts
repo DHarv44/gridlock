@@ -12,6 +12,46 @@ export const CHANGELOG: ChangeEntry[] = [
     'Plots of open ground out there are kept for what\'s coming: a state prison, a livestock auction, a packing plant and a speedway.',
     'Prospect Hill, Orchard Bend, Kestrel Ridge and Wolf Creek made way for the country. Every game starts its city over again with this update: the places you owned are refunded into your bank, and your own cars wait in storage, free to call for.',
   ] },
+  { id: 423, date: '2026-12-06', title: 'Swings with weight', items: [
+    'Bats, blades and fists now wind up, swing through and recover. Heavier weapons take longer at each step, and you move slower while you swing.',
+    'A blow lands only as the weapon comes through, on whoever its arc actually reaches. It never hits someone behind you or through a wall. Bats, pipes, crowbars and clubs carry on into a second person standing beside the first.',
+    'Tap to swing light. Keep holding as you swing and it winds up into a heavy blow: slower, but it hits harder and knocks people down.',
+    'A light hit with something heavy staggers people back; with fists or a blade they flinch. Hit someone while they wind up and their swing never comes.',
+    'Everyone sees a blow land: both people freeze for a beat and the one hit reels away.',
+    'New weapons: the lead pipe, the crowbar and the club, sold where guns are sold.',
+  ] },
+  { id: 422, date: '2026-12-06', title: 'New song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "Who Took The Glove" by Jaxon Moon.',
+  ] },
+  { id: 421, date: '2026-12-06', title: 'Hang out of the window', items: [
+    'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',
+    'Sitting beside the driver and aiming across them? You sit up on your own window\'s frame and fire over the roof.',
+    'Aim back and you kneel up in the seat, turned to face the back window.',
+    'Driving, aim or fire and you put your arm out of your window with the gun, one hand still on the wheel. Your shots come from that gun, outside the car.',
+    'Aim over past straight ahead to the passenger\'s side and you swap hands: the other one goes on the wheel and you reach across the passenger seat to fire from that side.',
+    'With one hand on the wheel, a driver can only use a one-handed gun. Get in behind the wheel holding a rifle or shotgun and you switch to your best pistol or SMG, or your fists if you have none. Get out, or move over to a passenger seat, and you\'re holding what you had when you got in.',
+    'In the chase view and first person, the crosshair now sits where the camera looks, in any seat, and moves with it as you swing the camera around. Your shots go where it points. Turn it somewhere you can\'t shoot from your seat and it fades instead of jumping away.',
+    'Stop aiming and you slide back into your seat, or bring your arm back in, a moment later. Everyone else sees it too.',
+    'Fixed: in first person in a back seat or on the bus you were looking out of someone else\'s head. You see from your own seat again, the cabin and the people in it around you.',
+    'At the wheel in first person you now see your own arm and gun out of the window when you aim.',
+  ] },
+  { id: 420, date: '2026-12-06', title: 'Winter tires', items: [
+    'The tuning garage now sells tires: all-season, studded, snow chains, off-road and performance. You can always switch back to the factory tires for free.',
+    'Snow chains are the best in deep snow, and studded tires come next (they bite best on packed snow and ice). Both slide more on a dry road, and with chains on you can\'t drive fast.',
+    'Performance tires grip hard on dry pavement but are poor in snow. All-seasons are a little better in snow and no worse anywhere else.',
+  ] },
+  { id: 419, date: '2026-12-06', title: 'Hedges you can hear', items: [
+    'Pushing through a hedge on foot now rustles the leaves, and a car breaking through one crashes through the branches.',
+  ] },
+  { id: 418, date: '2026-12-06', title: 'Reload and the radio on their own buttons', items: [
+    'Reloading in a car no longer changes the radio station. Drivers can reload too, now that they fire one-handed out of the window.',
+    'On the keyboard, the Custom layout\'s radio is now on the same keys as the Default layout\'s. If your saved Custom keys had the radio on the reload key, the radio moves and reload stays where it was. The tank turret\'s nudge keys move with it, to the Default layout\'s.',
+    'On a controller\'s Default layout, the radio is now on the D-pad in a vehicle, and descending in a helicopter has its own button, so neither shares the reload button anymore.',
+    'The controls list in Settings shows the new buttons.',
+  ] },
+  { id: 417, date: '2026-12-06', title: 'Smoother view switch', items: [
+    'The first time you switch from the top-down view down to the street, the camera no longer freezes for up to a second partway down. The game now gets the street view ready while it loads.',
+  ] },
   { id: 416, date: '2026-12-06', title: 'Burnouts no longer blow cars up', items: [
     'Hold a burnout long enough and the rear tires pop with a bang and a hiss. That\'s all now: they don\'t catch fire, and the car takes no damage, however beat up it already is.',
     'The blowout sound plays only at the moment a tire pops.',

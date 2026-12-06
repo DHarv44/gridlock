@@ -5,10 +5,12 @@ import { angleDiff, approach } from '../../../shared/math';
 import { flies, floats, isScripted } from '../../../shared/sim/kinds';
 import { FX } from '../../../shared/protocol';
 import { stepFoot, stepVehicle, wearOf } from '../../../shared/sim/physics';
+import { tunedSpec } from '../../../shared/sim/tuning';
 import { surfaceUnder } from './roadSnow';
 import { holdOnRoof } from '../../../shared/sim/roofWalk';
 import { killPed, wallCrash, wreckVehicle } from '../combat/damage';
 import { tickWeapon, tryFire } from '../combat/fire';
+import { swingFacing, swingPace } from '../combat/melee';
 import type { Ped, Vehicle } from '../entities';
 import { removeVehicle } from '../factory';
 import type { World } from '../world';
@@ -46,9 +48,9 @@ export function updateNpcPeds(w: World, dt: number): void {
     tickWeapon(p, dt);
     if (p.dead) { p.deadT += dt; stepPedBody(w, p, dt, 0); continue; }
     // AI controls are scaled so that magnitude 1 means running.
-    stepPedBody(w, p, dt, p.spec.runSpeed);
+    stepPedBody(w, p, dt, p.spec.runSpeed * swingPace(p, w.time));
     const moving = Math.hypot(p.body.vx, p.body.vy) > 0.3;
-    p.body.angle = p.trigger || p.ai?.task === 'attack' || !moving ? p.aim : Math.atan2(p.body.vy, p.body.vx);
+    p.body.angle = p.swing ? swingFacing(p, p.aim, w.time) : p.trigger || p.ai?.task === 'attack' || !moving ? p.aim : Math.atan2(p.body.vy, p.body.vx);
     tryFire(w, p);
   }
   // NPCs firing from vehicles.
@@ -81,7 +83,7 @@ export function updateVehicles(w: World, dt: number): void {
       if (v.recoveryPose) {
         moveBody(v, v.recoveryPose, dt);
         delete v.recoveryPose;
-      } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, driven)), vx, vy);
+      } else wallCrash(w, v, stepVehicle(v.body, tunedSpec(v.spec, v.mods), v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, driven)), vx, vy);
       if (load && previous) {
         const pose = following(v, load, v.body, load.body);
         if (clearBody(w, load, pose, v, load.body) && !foldedRig(v,v.body,load,pose)) moveBody(load, pose, dt);

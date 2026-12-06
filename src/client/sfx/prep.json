@@ -293,5 +293,15 @@
   "seconds": 2.368,
   "loop": true,
   "src": "rim_grind"
+ },
+ "rustle": {
+  "seconds": 1.2,
+  "loop": false,
+  "src": "rustle"
+ },
+ "hedge_break": {
+  "seconds": 0.96,
+  "loop": false,
+  "src": "hedge_break"
  }
 }

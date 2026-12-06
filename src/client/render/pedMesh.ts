@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash32 } from '../../shared/math';
+import { blowProgress, type SwingTimes } from '../../shared/meleeSwing';
 import { type CharLook, PEDS, WEAPONS } from '../../shared/packs';
 import type { Slot } from '../../shared/packs/wardrobe';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -56,6 +57,8 @@ export interface PedView {
   dispose(): void;
   root: THREE.Group;
   body: THREE.Group;
+  /** The torso (with the head, unless that's its own part): left out from your own eyes in a vehicle. */
+  torso: THREE.Mesh;
   /** The head as its own part, turning at the top of the neck (only when made with `head`). */
   head?: THREE.Group;
   /** Thighs, hung from the hips; each shin (with its foot) hangs from its knee, bending back (z < 0). */
@@ -74,6 +77,9 @@ export interface PedView {
   raiseT?: number;
   /** Just fired: seconds left the gun stays up, pointed, before it goes back to how it's carried. */
   upT?: number;
+  /** A passenger leaning out to shoot (render/leanOut.ts): how far out (0..1) and out of which window. */
+  leanK?: number;
+  leanSide?: 1 | -1 | 0;
   /** Getting someone up (render/revivePose.ts): how far through (0..1; -1 not) and its length (s). */
   reviveK?: number;
   reviveDur?: number;
@@ -89,12 +95,15 @@ export interface PedView {
   lookKey?: string;         // what the look was built from (players rebuild when it changes)
   /** The held weapon's muzzle in the gun's own space (setPedWeapon), where shots leave it. */
   muzzle?: THREE.Vector3 | null;
-  /** Throwing a melee blow: seconds left of it, and which arm (fists alternate). */
+  /** Throwing a melee blow or a throw: seconds into it, its timeline (the server's: shared/meleeSwing.ts)
+   *  and which side it comes from (fists alternate). */
   swingT?: number;
+  swingPh?: SwingTimes;
   swingSide?: number;
-  /** Taking a blow: seconds left of the flinch, and the way it knocks them (in their own frame:
-   *  forward x, sideways z). */
+  /** Taking a blow: seconds left of the flinch (of `flinchDur`: a stagger's longer), and the way it
+   *  knocks them (in their own frame: forward x, sideways z). */
   flinchT?: number;
+  flinchDur?: number;
   flinchX?: number; flinchZ?: number;
   /** How hard the flinch rocks them (1 a punch's; a heavy blow or a finisher more). */
   flinchK?: number;
@@ -157,7 +166,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     body.add(m);
     return m;
   };
-  mesh(bodyGeo);
+  const torso = mesh(bodyGeo);
   const legL = mesh(legGeo), legR = mesh(legGeo);
   legL.position.set(0, 0.86 * S, -0.11 * S); legR.position.set(0, 0.86 * S, 0.11 * S);
   const shin = (leg: THREE.Mesh) => {
@@ -222,7 +231,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     head.add(m);
     body.add(head);
   }
-  return { root, body, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
+  return { root, body, torso, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 
@@ -292,7 +301,7 @@ const CUP_RATE = 14;
 
 /** Puts the weapon at a pose (aim frame: the root's, whatever the body is doing) and bends the
  *  arms onto it: the gun hand on the grip, the other on its support when both hold it. */
-function place(v: PedView, p: Pose): void {
+export function place(v: PedView, p: Pose): void {
   inv.copy(v.body.quaternion).invert();
   at.copy(p.g).applyQuaternion(inv);
   turn.copy(inv).multiply(p.q);
@@ -356,7 +365,7 @@ function punch(v: PedView, u: number): void {
 /** How long a gun stays up after the last shot (s), and the ways of holding that are guns (the rest,
  *  blades, bats and throws, go by the blow or the aim alone). */
 export const FIRE_HOLD = 1;
-const GUN_GRIPS = new Set(['pistol', 'long', 'hip', 'shoulder']);
+export const GUN_GRIPS = new Set(['pistol', 'long', 'hip', 'shoulder']);
 
 /** Poses the ped for this frame. speed in m/s. `aiming`: the weapon's up (aiming or firing);
  *  `sight`: aiming down the sights, the only time a handgun takes both hands (weaponPose.ts). */
@@ -412,9 +421,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
     gunInHand(v, Math.PI / 2);
     return;
   }
-  const blowing = !!v.swingT && v.swingT > 0;
-  if (blowing) v.swingT = Math.max(0, v.swingT! - dt);
-  const u = blowing ? 1 - v.swingT! / SWING_TIME : null;
+  const u = blowNow(v, dt);
   // A gun's carried (hanging at the side, or at the low ready) until it's aimed or fired; fired from
   // the hip it stays up a moment after the last shot (shot(): render/worldView.ts), then goes back down.
   const gun = !!v.hold && GUN_GRIPS.has(v.hold.grip);
@@ -424,7 +431,16 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, up, s, u, TARGET, sight), up || u !== null);
   else if (u !== null) punch(v, u);
   if (v.stompT && v.stompT > 0) { v.stompT = Math.max(0, v.stompT - dt); stomping(v, 1 - v.stompT / STOMP_TIME); }
-  if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / FLINCH_TIME); }
+  if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / (v.flinchDur ?? FLINCH_TIME)); }
+}
+
+/** How far through its blow's pose a ped is (0..1), or null when it isn't throwing one. */
+function blowNow(v: PedView, dt: number): number | null {
+  if (v.swingT === undefined || !v.swingPh) return null;
+  v.swingT += dt;
+  const u = blowProgress(v.swingPh, v.swingT);
+  if (u === null) { v.swingT = undefined; v.swingPh = undefined; }
+  return u;
 }
 
 /** A boot raised and brought down hard: the right leg comes up in front, slams down, the body
