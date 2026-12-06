@@ -202,8 +202,15 @@ back on (a dev URL flag such as `?ruralModels` is fine). Generated is the defaul
 4. **The Bayhaven Children's Home** (the user, 2026-12-06: "have the other machines worker add that to
    it's list of things to build"). This is the city's orphanage, from docs/SANTA.md. Worker A on this
    computer is choosing its lot and footprint as part of kids (queue 24) and draws it as a plain
-   generic building until yours lands. The lot, size and placement hook get added here when A
-   reports them. Build it with the city builder like every other building:
+   generic building until yours lands.
+   - **Where A put it** (feature/kids-in-city): lot 3118, "Bayhaven Children's Home, Delancey".
+     Residential, district 24.
+   - **The door** faces north at (1613, 1745) on street segment 509.
+   - **Sizes:** a 22 x 22 m lot, a 14 x 14 m building 9.2 m tall, angle 0.
+   - **Neighbors:** 65 m from Delancey General Hospital and 417 m from Harbor View Elementary.
+   - **The hook:** it's a late-placed service with verb `childrens_home`, so no existing ids move.
+     Wait for feature/kids-in-city to reach staging before you build on it.
+   Build it with the city builder like every other building:
    - **Outside:** a tired old brick building, two or three floors. The roof leaks: a tarp and buckets
      show from above. A "Swiftbox Futures" banner hangs over the door ("Tomorrow's valued family,
      today!"). A small fenced yard has an old swing set.

@@ -61,6 +61,13 @@ export function tickWeather(w: World, dt: number): void {
   s.until = spell(w, next, into ? 0.5 : 1);
 }
 
+/** Starts a spell picked from this time of year's odds at once (a game started in another month:
+ *  systems/startingMonth.ts). */
+export function startSpell(w: World): void {
+  const i = pick(w, -1);
+  w.weather = { from: i, to: i, t: 1, until: spell(w, i) };
+}
+
 /** Sets the weather at once (the `weather` cheat); false: no such kind. */
 export function setWeather(w: World, kind: string): boolean {
   const i = WEATHER_KINDS.indexOf(kind as WeatherKind);

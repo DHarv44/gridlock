@@ -13,6 +13,7 @@ import { type JoinResult, LocalRoom, type RoomHost, type Seat } from './roomHost
 import { WorkerRoom } from './workerRoom';
 import { GameDirectory, type Member } from './gameDirectory';
 import { cleanGameName } from '../shared/roomSettings';
+import { cleanMonth } from '../shared/calendar';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const ROOM_IDLE_MS = 10 * 60 * 1000;
@@ -97,7 +98,7 @@ export class Lobby {
   }
 
   /** The room under `code` for a page running `universe`: running, reopened from its save, or new. */
-  private getRoom(code: string, create: boolean, universe: string, mode?: string): RoomHost | { error: string; universe?: string } {
+  private getRoom(code: string, create: boolean, universe: string, mode?: string, month?: number): RoomHost | { error: string; universe?: string } {
     let existing = this.rooms.get(code);
     // A room whose thread died isn't kept: this join opens it afresh (from its save, if it has one).
     if (existing && 'failed' in existing && existing.failed) { this.rooms.delete(code); existing = undefined; }
@@ -108,11 +109,11 @@ export class Lobby {
     let room: RoomHost;
     if (this.universes) {
       if (!this.universes.has(universe)) return { error: 'This server has no such universe.' };
-      room = new WorkerRoom({ code, universe, mode });
+      room = new WorkerRoom({ code, universe, mode, month });
     } else {
       if (universe !== UNIVERSE.id) return { error: 'This server has no such universe.' };
       // (A damaged save that can't be moved aside stops the room opening: persist.ts readSave.)
-      try { room = new LocalRoom(code, RULES.citySeed, mode); } catch (err) {
+      try { room = new LocalRoom(code, RULES.citySeed, mode, month); } catch (err) {
         console.error(`[server] could not open ${code}:`, err);
         return { error: `${code} couldn't be opened just now.` };
       }
@@ -211,7 +212,8 @@ export class Lobby {
         const code = resume ? wanted : msg.create ? (wanted.length === 4 && !this.rooms.has(wanted) ? wanted : this.newCode()) : wanted;
         // Only a mode there is (every member keeps it with their list of games): anything else, none.
         const mode = MODES.some((m) => m.id === msg.mode) ? msg.mode as string : undefined;
-        const got = this.getRoom(code, !!msg.create || resume, universe, mode);
+        // A brand-new game can start in a month of its host's choosing (systems/startingMonth.ts).
+        const got = this.getRoom(code, !!msg.create || resume, universe, mode, msg.create && !resume ? cleanMonth(msg.month) : undefined);
         if ('error' in got) { reject(got.error, got.universe); return; }
         const host = got;
         const max = this.maxPlayers(universe);

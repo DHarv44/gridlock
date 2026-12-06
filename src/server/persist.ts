@@ -47,7 +47,7 @@ export interface RoomSave {
   /** A cheat has been used in this game (World.cheated): it stays marked. */
   cheated?: boolean;
   gameDay?: number;
-  /** Days the calendar runs ahead of the game day (World.calendarShift: the `month` cheat). */
+  /** Days the calendar runs ahead of the game day (World.calendarShift: a starting month, the `month` cheat). */
   calendarShift?: number;
   gameMinutes: number;
   /** Owned property: [property id, owner key, what it cost, its name] (the last two for a reset to

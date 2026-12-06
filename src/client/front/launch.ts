@@ -64,7 +64,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
   // was private last time: it's in the character's list.
   const was = typeof who === 'string' ? undefined : gamesOf(who).find((x) => x.code === trip.room);
   const conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume,
-    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name } : { gameName: was?.name, public: !was?.private });
+    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name, month: g.month } : { gameName: was?.name, public: !was?.private });
   let started = false;
   conn.onClose = (reason) => {
     busy = false;

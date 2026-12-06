@@ -8,6 +8,7 @@ import type { Row, Screen } from '../menu';
 import { LiveRooms } from '../rooms';
 import { cleanGameName, cleanSettings, defaultSettings, GAME_NAME_MAX, gameName, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
 import { gamesOf } from '../../lobby/characterStore';
+import { calendarSpec, cleanMonth, seasonOf } from '../../../shared/calendar';
 
 const PREFS = 'gridlock.newGame';
 /** How many of their games the list shows. */
@@ -23,6 +24,7 @@ function loadPrefs(): NewGame & { settings: RoomSettings } {
       public: d.public,
       slots: Math.max(2, Math.min(RULES.maxPlayers, Math.floor(Number(p.slots) || d.slots))),
       settings: cleanSettings(p.settings),
+      month: cleanMonth(p.month),
     };
   } catch { return d; }
 }
@@ -40,6 +42,9 @@ export function gamesScreen(f: Front): Screen {
   const live = new LiveRooms(() => mine.map((x) => x.code));
   live.tick();
   const set = (patch: Partial<NewGame>) => { Object.assign(g, patch); savePrefs(g); };
+  // (None chosen: the month this universe's games usually start in.)
+  const startMonth = () => g.month ?? calendarSpec().start.month;
+  const monthName = () => calendarSpec().months[startMonth() - 1] ?? '';
   // (What's typed, cleaned as the server will store it: shared/roomSettings.ts cleanGameName.)
   const ownName = () => gameName(cleanGameName(g.name), who?.name ?? '');
 
@@ -84,6 +89,12 @@ export function gamesScreen(f: Front): Screen {
       label: 'Players', value: () => `${g.slots}`,
       step: (d) => set({ slots: Math.max(2, Math.min(RULES.maxPlayers, g.slots + d)) }),
       detail: () => card('Players', [`Up to ${g.slots} in the game, you included.`]),
+    },
+    {
+      // The calendar the game starts on (shared/calendar.ts): its season, daylight and weather.
+      label: 'Starting month', value: monthName,
+      step: (d) => set({ month: wrap(startMonth() - 1 + d, 12) + 1 }),
+      detail: () => card(monthName(), [`The game starts in ${seasonOf(startMonth())}: its daylight and weather, and in the depths of winter, snow on the ground.`]),
     },
     // The game's rules (shared/roomSettings.ts): yours to change later from the menu's Online page.
     ...SETTINGS.map((s): Row => ({
