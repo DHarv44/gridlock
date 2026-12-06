@@ -78,7 +78,7 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
 /** Where the master, game and music volumes are saved (0–100) and their defaults; both settings
  *  menus set them (game/settingsRegistry.ts). Master turns the other two down together. */
 export const VOLUME = {
-  master: { key: 'gridlock.volume.master', def: 100 },
+  master: { key: 'gridlock.volume.master', def: 25 },
   game: { key: 'gridlock.volume.game', def: 50 },
   music: { key: 'gridlock.volume.music', def: 70 },
 };
@@ -88,6 +88,8 @@ export type VolumeKind = keyof typeof VOLUME;
 export const savedVolume = (k: VolumeKind): number => percent(safeGet(VOLUME[k].key), VOLUME[k].def);
 /** Saves a volume (0–100) where Sound reads it next time (the front end has no Sound). */
 export const saveVolume = (k: VolumeKind, p: number): void => safeSet(VOLUME[k].key, String(percent(p, VOLUME[k].def)));
+/** Game sounds as saved, 0–1, master included: for sounds played outside Sound (the front end, the bars). */
+export const savedGameLevel = (): number => (savedVolume('game') / 100) * (savedVolume('master') / 100);
 
 const SIREN_GAIN = 0.3;
 /** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`). */

@@ -1,8 +1,8 @@
 // The bars' sounds (ASSETS.md): the cue on the cue ball, balls knocking, the break, a ball dropping
 // into a pocket, a dart going into the board. Real recordings, played at the table (you're at it, so
-// no distance), as loud as the knock was hard, at the game volume (Settings); silent with ?mute, and
+// no distance), as loud as the knock was hard, at the game and master volume (Settings); silent with ?mute, and
 // until the browser lets the page play sound (the first click or key, long done by the time you sit).
-import { VOLUME } from '../audio/sound';
+import { savedGameLevel } from '../audio/sound';
 import breakUrl from '../sfx/pool_break.ogg?url';
 import clackUrl from '../sfx/pool_clack.ogg?url';
 import cueUrl from '../sfx/pool_cue.ogg?url';
@@ -34,11 +34,7 @@ function ready(): AudioContext | null {
   return ctx;
 }
 
-function level(): number {
-  let p = VOLUME.game.def;
-  try { p = Number(localStorage.getItem(VOLUME.game.key)) || p; } catch { /* the default */ }
-  return Math.max(0, Math.min(1, p / 100)) * 0.6;
-}
+const level = (): number => savedGameLevel() * 0.6;
 
 /** Plays one, `loud` 0..1 (how hard: a gentle kiss is quiet). */
 export function barSound(s: BarSound, loud = 1): void {
