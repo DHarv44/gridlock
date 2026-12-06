@@ -10,6 +10,7 @@ import { setTask } from '../ai/tasks';
 import type { Ped, Squad, Vehicle } from '../entities';
 import { BEHAVIOURS } from '../ai/behaviours';
 import { removeVehicle, seatPed, spawnVehicle, unseatPed } from '../factory';
+import { streamFor, withRng } from '../ownRng';
 import type { ServiceRoster, Unit } from '../serviceRoster';
 import type { World } from '../world';
 
@@ -212,8 +213,14 @@ export class StationFleet {
         const work = roads && crewDue(w, roads);
         if (roads && work) {
           u.model = crewVehicle(roads, work);
-          const sq = this.deploy(u, station, 'roads');
-          if (sq) startCrew(u, w.vehicles.get(sq.vehicle)!, roads);
+          // The crew and their truck draw from a stream of their own (game/ownRng.ts): the rest of the
+          // world goes on exactly as it would without them.
+          const own = streamFor(w, 'roads');
+          const sq = withRng(w, own, () => this.deploy(u, station, 'roads'));
+          if (sq) {
+            for (const id of sq.members) { const p = w.peds.get(id); if (p) p.ownRng = own; }
+            startCrew(u, w.vehicles.get(sq.vehicle)!, roads);
+          }
         }
         if (u.kind === 'patrol') {
           // Populate remote beats on room load. Subsequent patrols leave their precinct.

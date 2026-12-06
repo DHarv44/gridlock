@@ -47,8 +47,11 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
   w.traceStep?.('room', 'Pending walking routes');
   advanceFootRoutes(w);
   callCustomers(w);
+  // A ped with a stream of its own (a road crew: game/ownRng.ts) draws from it, not the world's.
+  const shared = w.rng;
   for (const p of w.peds.values()) {
     if (!p.ai || p.dead || p.player) continue;
+    w.rng = p.ownRng ?? shared;
     const ai = p.ai;
     if (p.vehicle && w.vehicles.get(p.vehicle)?.spec.movement === 'rail' && p.seat > 0) {
       p.trigger = false;
@@ -97,6 +100,7 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
     else footTask(w, p, dt);
     if (walkStart !== undefined) traceWalk!(p, walkStart, performance.now());
   }
+  w.rng = shared;
   for (const [p, v] of queue) {
     if (w.peds.get(p.id) !== p || p.dead || p.down > 0 || (p.stagger ?? 0) > 0 || p.player ||
         w.vehicles.get(p.vehicle) !== v || !canWaitAtRest(p, v)) {
