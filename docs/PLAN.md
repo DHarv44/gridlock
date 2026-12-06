@@ -917,6 +917,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Fix: let it turn around, and re-plan its route around a held junction (the route planner only
     counts drivers in a head-on standoff today). New turn-around logic in
     server/game/ai/driving.ts; then remove tow-yards' `skip`.
+- **Vehicle art left from Artist 3's order** (the user moved these to the backlog, 2026-12-06;
+  unassigned art). They fit the lane of Artist 3, who did vehicle interiors and window tint (#479).
+  - The dirt bike's gauges don't turn with its handlebars.
+  - The trawler and the lobster boat have no helm (art/workboat.py).
+  - The tow truck, the heavy wrecker and the yard tractor are still box models: they need Blender
+    models.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
