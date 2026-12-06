@@ -40,34 +40,30 @@ coordinator keeps this board current at every hand-off.
 Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
 update, the user's call 2026-12-05) → main only when the user says (the coordinator pushes).
 
-### Now (one each; updated 2026-12-06, late)
+### Now (FROZEN, 2026-12-06 night): nobody is working; resume only on the user's word
 
-| Builder | Current feature |
+| Who | State; where to resume |
 |---|---|
-| Worker A | feature/east-country (suburbs to farmland; plots reserved for the prison, livestock auction, packing plant and speedway) |
-| Worker B | fixes/stored-animals-after-reset (0038d901; final tests, then READY). Main waits on this |
-| Worker C | feature/truck-bed-riders (queue 26) |
-| Worker D | feature/melee-blunt: slice 1 (swings, light/heavy, reactions, new weapons) finishing its test run; slice 3 animations next (the user: "the animation of mele weapons suck"), then block and dodge, then NPC melee. Pipe stays one-handed; a heavy swing brings the off hand up |
-| Worker E | feature/garage-performance: per-car garage parts bound to the saved car slot. Main waits on this. Then the hedges.ts "a car pushes slowly through" failure (4.2 against < 4 m/s, broken since #414) |
-| Worker F (team 2, second computer) | feature/trailer-physics (queue 31, checked out; three slices on the one branch) |
-| Artist | feature/december-lights (tree kit committed; building lights next) |
-| Artist 2 | art/santa-sleigh: Nicky Claus's sleigh and reindeer (no Rudolph; the nose goes on Blitzen) |
-| Artist 3 (other computer) | rural and east-country models, then the prison, auction, packing plant and speedway (docs/ARTIST-3.md); hands over by pull request |
-| Perf | wide-map server tick (22.9-26.5 ms, 13% of ticks over) and draws-guard objectsK 14.1K (limit 12.5): measuring; notes on perf/wide-map-notes |
-| Integrator | merges; testing after every staging update |
+| Worker A | Idle. east-country done (#436). Next would be queue 39 (street crowds back) |
+| Worker B | Idle. boom-sounds done (#430). Paused worktree gl-plow holds feature/snow-plows (queue 5) |
+| Worker C | Idle. truck-bed riders (#429) and the unpin (#431) done |
+| Worker D | Idle. feature/melee-blunt kept on origin: slices 1-3 done (#423, #426, #434); left: slice 4 (NPC and police melee, police nightstick) and recorded sounds; handoff docs/wip on the branch. Crouch (32) not started |
+| Worker E | Idle. Tuning garage done (#415, #425, #432). Queue 28 (weather grip) not started |
+| Worker F (other computer) | feature/trailer-physics still in flight; overlaps A's driving.ts edits, so rerun medics, semi-recovery, horse-trailers and trailer-* when it lands. fixes/default-volume (queue 29) was claimed from that computer too |
+| Artist | Idle. December lights (#427) and deep snow (#433) done. Next: snowmen (17), igloos (21) |
+| Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
+| Artist 3 (other computer) | Trailer homes, farm buildings, fences, corn and scarecrow pushed directly to staging. Trailer homes not yet hooked in (PLAN) |
+| Perf | Idle. wide-map-tick done (#435) |
+| Integrator | Merges whatever still arrives; "GREEN <sha>" after each green CI (GREEN* for a known flake) |
 
-### Waiting to merge (READY with the integrator)
+### Waiting to merge
 
-| Branch | Sha | What |
-|---|---|---|
-| art/sleighs | b6b12356 | cutter_sleigh (one horse, two seats) and bob_sleigh (a pair, six seats); notes art/sleighs-art.md for queue 19 |
+Nothing from this computer. Next ids: changelog 438, PROTOCOL 77.
 
 ### Branches
 
-main = 1347a1ac (trees) until B's stored-animals fix merges. The user, 2026-12-06: "anything that gets
-pushed now gets pushed to main until further notice". The integrator fast-forwards main along with
-testing after every staging update and tells the coordinator "MAIN <sha>". The one hold: main never
-takes a tip without fixes/stored-animals-after-reset, or players' stored animals are lost.
+Main follows every green staging push until the user says otherwise (the integrator can't push main;
+the coordinator does on GREEN). staging = 7ee978f2 (#437); main = cdf07a89, waiting on 7ee978f2's CI.
 
 Since main: #414 wide map (SAVE_VERSION 16 city restart), #415 tuning garage, #416 burnouts, #417 view
 switch, #418 radio-off-reload, #419 hedge sounds, #420 winter tires, #421 hang out of the window, #422
