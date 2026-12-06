@@ -10,6 +10,7 @@
 // top-down view) there's no sheen to see, as on a real wet road.
 import * as THREE from 'three';
 import { SEASON_GLSL, seasonUniforms } from './seasonLook';
+import { trackUniforms } from './snowTrackLook';
 
 /** Where the detail is full strength, and where it's gone (m from the camera). */
 const NEAR = 12, FAR = 40;
@@ -23,6 +24,7 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
     sh.uniforms.uWet = groundWet;
     sh.uniforms.uSheen = groundSheen;
     seasonUniforms(sh);
+    trackUniforms(sh);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         varying vec3 vGroundW;`)
@@ -32,6 +34,7 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
       .replace('#include <common>', `#include <common>
         varying vec3 vGroundW;
         uniform float uWet; uniform vec3 uSheen;
+        #define SNOW_TRACKS
         ${SEASON_GLSL}
         float gdHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float gdNoise(vec2 p) {
@@ -81,6 +84,6 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
         }
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'ground-detail-wet';
+  mat.customProgramCacheKey = () => 'ground-detail-wet-tracks';
   return mat;
 }

@@ -8,6 +8,8 @@ export interface MovementTraits {
   flies?: boolean;
   /** Lays skid marks and tire smoke when it slides (render/skids.ts). */
   skids?: boolean;
+  /** Rolls tracks into lying snow, from its wheels or treads (render/snowTracks.ts). */
+  marksSnow?: boolean;
   /** Lives on water: floats (sinks only once wrecked), meets only other boats and swimmers, and
    *  you get out only at the shore. */
   floats?: boolean;
@@ -27,9 +29,9 @@ export interface MovementTraits {
 }
 
 export const MOVEMENTS: Record<Movement, MovementTraits> = {
-  wheels: { skids: true, handbrakeTurns: true, trunk: true },
-  bike: { astride: true, handbrakeTurns: true },
-  tracks: {},
+  wheels: { skids: true, marksSnow: true, handbrakeTurns: true, trunk: true },
+  bike: { astride: true, marksSnow: true, handbrakeTurns: true },
+  tracks: { marksSnow: true },
   rotor: { flies: true },
   boat: { floats: true },
   legs: { legs: true, astride: true },
@@ -48,4 +50,5 @@ export const astride = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].
 export const flies = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].flies === true;
 export const floats = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].floats === true;
 export const skids = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].skids === true;
+export const marksSnow = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].marksSnow === true;
 export const handbrakeTurns = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].handbrakeTurns === true && !spec.minTurnRadius;
