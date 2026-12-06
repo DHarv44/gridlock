@@ -5,12 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-05', title: 'Snow plows', items: [
-    'Bayhaven has a Public Works yard in the industrial district. Once the snow is two inches deep on the main roads, its eight orange plows roll out with their amber lights flashing.',
+  { id: 0, date: '2026-12-06', title: 'Snow plows', items: [
+    'Bayhaven Public Works has its yard in the industrial district: a barn of trucks, a salt dome and its own pumps behind a chain-link fence.',
+    'Once the snow is two inches deep on the main roads, eight plows roll out of the yard with their blades down and their amber lights flashing.',
     'They clear the main roads first, then the side streets, but never the alleys. A plowed street is left with a thin packed layer that grips better, until fresh snow buries it again.',
-    'Plows drive slowly, stop at the lights, and the traffic passes them. They head back to the yard once the streets are clear.',
+    'Plows drive slowly, stop at the lights, and the traffic passes them. They raise their blades and head back to the yard once the streets are clear.',
     'The rest of the year, street sweepers go out from the yard by day.',
-    'Blizzards now last six to twelve hours, long enough to bury the roads, and ease off through snow and cloud instead of clearing all at once. Ordinary snow falls for three to eight hours.',
+    'Plows and sweepers show on the map and the radar as they drive around, so you can see which streets are getting cleared.',
   ] },
   { id: 445, date: '2026-12-06', title: 'Quieter to start', items: [
     'The game now starts at 25% master volume. If you already set your own volume, it stays as you left it.',
