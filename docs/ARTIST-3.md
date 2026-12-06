@@ -50,8 +50,27 @@ Teach the builder the shapes the city lacks:
 - a walled compound
 - a two-tier cellblock
 
-Walk-in interiors come from the interior kit, using the layouts in item 7 below (cells, the day-room
-aisle, the upper tier, the intake desk, the visiting room, the serving counter).
+**Interiors work like the rest of the map (the user: "it needs to do interiors like we do the rest
+of the map").** Every generated building gets its inside from the same system as the city's:
+- the floor plan is data in shared/world (interiors.ts, and genericInteriors.ts's home, flats,
+  office and workshop layouts)
+- it's drawn by render/interiors.ts as a ground-floor cutaway that shows while the building shell is
+  hidden
+- floors and lights come from interiorKit.ts
+- wall dressing comes from interiorDressing.ts, with furniture from furniture.ts
+
+Don't make model walk-ins with `_roof`/`_loft` cutaway pieces for the new buildings.
+
+Add new layouts to that system where the city has none:
+- barn: stalls and a center aisle
+- farmhouse: the home layout
+- machine shed and grain bin: the workshop layout
+- the auction's sale ring and stands
+- the packing plant floor
+- the prison's cellblock (cells, the day-room aisle, the upper tier), admin (intake desk, visiting
+  room, guard post) and mess hall (serving counter and kitchen), using the sizes in item 7 below
+
+New prop kinds go in the same lists the city uses, added at the END.
 
 **What stays a model:** props and small unique pieces. That's fences and gates (including the
 sliding prison gate leaf), corn, the scarecrow, junk piles and crushed cars, trailer homes, pens and
