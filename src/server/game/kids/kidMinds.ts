@@ -133,7 +133,8 @@ export function stepKid(w: World, k: Kid, p: Ped, home: () => number): boolean {
       const body = w.peds.get(k.body);
       // Got up again (a medic's work: systems/revive.ts): back to them, still crying a while.
       if (body && !body.dead) { p.grieving = false; k.mode = 'scared'; k.parent = body.id; k.until = w.time + CALM; return true; }
-      const taken = !body || body.onGurney || dist(body.body.x, body.body.y, k.anchor.x, k.anchor.y) > 1.5;
+      // Taken away: gone (the despawn), or on a paramedic's gurney (ai/gurney.ts).
+      const taken = !body || !!body.onGurney;
       if (taken || w.time >= k.until) {
         p.grieving = false;
         k.mode = 'home';
