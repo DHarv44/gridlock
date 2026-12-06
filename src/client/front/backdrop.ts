@@ -196,8 +196,9 @@ export class Backdrop {
     // (render/seasonLook.ts: a new game's cover, off the road), the rinks and December's lights.
     // The sun keeps the film's afternoon.
     const season = setSeason(this.cday, this.clock);
-    updateSeason(dt, season.yearT, season.cold, 0, 0, snowLiesIn(season.month, season.season) ? START_COVER_IN * 3 : 0);
-    cs.holiday.update(season.month, cs.stage.lighting.gloom, performance.now() / 1000);
+    const snowy = snowLiesIn(season.month, season.season);
+    updateSeason(dt, season.yearT, season.cold, 0, 0, snowy ? START_COVER_IN * 3 : 0);
+    cs.holiday.update(season.month, cs.stage.lighting.gloom, performance.now() / 1000, snowy);
     cs.rinks.update(season.month);
   }
 

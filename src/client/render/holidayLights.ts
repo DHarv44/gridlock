@@ -10,24 +10,36 @@
 import { ZONES } from '../../shared/packs';
 import type { ZoneSpec } from '../../shared/packs/types';
 import { Rng } from '../../shared/rng';
+import { storyDecorations } from '../../shared/story/streetRow';
 import { type Building, type City, DIR_VEC, type Lot } from '../../shared/world/cityTypes';
 import { type Mass, massesFor } from '../../shared/world/massing';
 import { parkClear } from '../../shared/world/parkLayout';
 import { WORLD } from '../../shared/world/worldSpec';
+import type { Laser, Patch } from './holidayLaser';
 
 /** A bulb: ground point (x, y), `z` up (m), its color, and its set: 0 steady, 1 and 2 twinkling turn
  *  about. `owner`: the building it hangs on (hidden with it by the walk-in cutaway), -1 none. */
 export interface Bulb { x: number; y: number; z: number; color: number; set: number; owner: number }
-/** A model put up (art/holiday.py): at ground point (x, y), `z` up, its front (+X) turned `angle`
- *  (rad); `owner` as a bulb's. */
-export interface Put { id: 'xmas_tree' | 'yard_tree' | 'wreath'; x: number; y: number; z: number; angle: number; owner: number }
-export interface Decorations { bulbs: Bulb[]; puts: Put[] }
+/** A model put up (art/holiday.py, art/snowmen.py): at ground point (x, y), `z` up, its front (+X)
+ *  turned `angle` (rad); `owner` as a bulb's. */
+export interface Put { id: string; x: number; y: number; z: number; angle: number; owner: number }
+/** December's lights and models; the houses' laser projectors (render/holidayLaser.ts); and the yards'
+ *  snowmen, standing while snow lies. */
+export interface Decorations { bulbs: Bulb[]; puts: Put[]; lasers: Laser[]; snowmen: Put[] }
 
-/** The strings' colors: warm white, the old multicolor, and icy white and blue. */
+const SNOWMEN = ['snowman', 'snowman_small', 'snowman_lopsided', 'snowman_big'];
+/** Of the front yards with room for a lit tree, the share that build a snowman instead. */
+const SNOWMAN_SHARE = 0.8;
+
+/** The strings' colors, most often multicolor (saturated, to read at night): the full set (red,
+ *  green, blue, amber, purple, pink), the old four, red and green, then warm white, and icy white
+ *  and blue. */
 const SCHEMES: { p: number; colors: number[] }[] = [
-  { p: 0.5, colors: [0xffc979] },
-  { p: 0.35, colors: [0xff3326, 0x29d15a, 0x3d74ff, 0xffbf26] },
-  { p: 0.15, colors: [0xd6ebff, 0x5b8dff] },
+  { p: 0.4, colors: [0xff2a1f, 0x1fe05a, 0x2f6bff, 0xffb31a, 0xa64dff, 0xff4fb4] },
+  { p: 0.18, colors: [0xff3326, 0x29d15a, 0x3d74ff, 0xffbf26] },
+  { p: 0.1, colors: [0xff2a1f, 0x1fe05a] },
+  { p: 0.22, colors: [0xffc979] },
+  { p: 0.1, colors: [0xd6ebff, 0x5b8dff] },
 ];
 /** Bulbs this far apart along a string (m); a shopfront's string swags this far between hooks, and dips this much (m). */
 const SPACING = 0.45, SWAG = 2.2, DIP = 0.22;
@@ -46,9 +58,9 @@ function share(z: ZoneSpec | undefined): number {
 }
 
 export function holidayDecorations(city: City): Decorations {
-  const bulbs: Bulb[] = [], puts: Put[] = [];
+  const bulbs: Bulb[] = [], puts: Put[] = [], lasers: Laser[] = [], snowmen: Put[] = [];
   const rng = new Rng(city.seed ^ 0xdec25);
-  const modern = WORLD.modern;
+  const modern = WORLD.modern, decorate = storyDecorations(city);
   let owner = -1;
 
   /** A string from a to b (ground x, y and z up), `dip` the swag between hooks. */
@@ -70,8 +82,11 @@ export function holidayDecorations(city: City): Decorations {
     owner = bi;
     const zone = ZONES[lot.zone];
     const ms = massesFor(b, city.seed, bi), m = ms.find((q) => q.base < 0.5) ?? ms[0];
-    const lit = modern && roll < share(zone);
     const house = b.kind === 'house';
+    // A house the story decorates goes all out: lights too.
+    const laser = modern && house && decorate.get(lot.id) === 'laser';
+    if (laser) lasers.push(laserOf(m, lot, bi, city.seed));
+    const lit = modern && (roll < share(zone) || laser);
     // A wreath on the door: most homes with lights, a few without; some lit shops.
     if (wreath < (lit ? (house ? 0.7 : 0.3) : house ? 0.12 : 0.03)) puts.push({ ...onDoor(m, lot, 1.75, 0.03), owner: bi });
     if (!lit) continue;
@@ -81,9 +96,11 @@ export function holidayDecorations(city: City): Decorations {
     if (house) {
       houseLights(m, string, colors, twinkle, extra > 0.2);
       // Over the porch, along the front at the door's head; and a lit tree in the front yard, when
-      // there's room for one.
+      // there's room for one, or more often a snowman (one of four) looking out at the street.
       if (extra > 0.3) porchLights(m, lot, string, colors, twinkle);
-      if (extra > 0.35) { const t = yardTree(m, lot); if (t) puts.push(t); }
+      const t = extra > 0.35 ? yardTree(m, lot) : null, f = (extra - 0.35) / 0.65 / SNOWMAN_SHARE;
+      if (t && f < 1) snowmen.push({ ...t, id: SNOWMEN[Math.floor(f * SNOWMEN.length)], owner: bi });
+      else if (t) puts.push(t);
     } else {
       frontLights(b, m, lot, ms, zone, string, colors, twinkle, extra > 0.5);
       // Along a shopping street, a string swagged across the street from the shopfronts.
@@ -110,7 +127,7 @@ export function holidayDecorations(city: City): Decorations {
       }
     }
   }
-  return { bulbs, puts };
+  return { bulbs, puts, lasers, snowmen };
 }
 
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
@@ -206,6 +223,41 @@ function yardTree(m: Mass, lot: Lot): Put | null {
   const lo = side ? f.ay : f.ax, hi = side ? f.by : f.bx;
   if (yard < 3.2 || hi - lo < 8) return null;
   const at = hi - 1.4, out = Math.min(1.7, yard / 2);
-  // Out in the yard: it stays when the cutaway takes the house away.
-  return side ? { id: 'yard_tree', x: f.ax + f.ox * out, y: at, z: 0, angle: 0, owner: -1 } : { id: 'yard_tree', x: at, y: f.ay + f.oy * out, z: 0, angle: 0, owner: -1 };
+  // Out in the yard, facing the street: it stays when the cutaway takes the house away.
+  const angle = Math.atan2(f.oy, f.ox);
+  return side ? { id: 'yard_tree', x: f.ax + f.ox * out, y: at, z: 0, angle, owner: -1 } : { id: 'yard_tree', x: at, y: f.ay + f.oy * out, z: 0, angle, owner: -1 };
+}
+
+/** Laser dots to the square meter, and how fast they drift (a share of their surface a second). */
+const LASER_DENSITY = 1.6, LASER_DRIFT = 0.025;
+
+/** A laser projector out in front of house mass `m`, its dots over the front wall, both slopes of the
+ *  roof and the front lawn. */
+function laserOf(m: Mass, lot: Lot, owner: number, seed: number): Laser {
+  const f = frontOf(m, lot), r = m.r, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, lr = lot.rect;
+  const along = r.x1 - r.x0 >= r.y1 - r.y0;
+  const hl = (along ? r.x1 - r.x0 : r.y1 - r.y0) / 2 + OVER, hd = (along ? r.y1 - r.y0 : r.x1 - r.x0) / 2 + OVER;
+  const P = (l: number, d: number, z: number): [number, number, number] => (along ? [cx + l, cy + d, z] : [cx + d, cy + l, z]);
+  const sub = (p: number[], q: number[]): [number, number, number] => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  const patches: Patch[] = [];
+  for (const s of [-1, 1]) {
+    const o = P(-hl, s * hd, m.h + 0.06);
+    patches.push({ o, a: sub(P(hl, s * hd, m.h + 0.06), o), b: sub(P(-hl, 0, m.h + GABLE + 0.08), o) });
+  }
+  const wx = f.bx - f.ax, wy = f.by - f.ay, o = 0.08;
+  patches.push({ o: [f.ax + f.ox * o, f.ay + f.oy * o, 0.3], a: [wx, wy, 0], b: [0, 0, m.h - 0.4] });
+  const yard = f.ox > 0 ? lr.x1 - f.ax : f.ox < 0 ? f.ax - lr.x0 : f.oy > 0 ? lr.y1 - f.ay : f.ay - lr.y0;
+  if (yard > 1.5) patches.push({ o: [f.ax + f.ox * 0.3, f.ay + f.oy * 0.3, 0.05], a: [wx, wy, 0], b: [f.ox * (yard - 0.8), f.oy * (yard - 0.8), 0] });
+  const rng = new Rng(seed ^ (lot.id * 7919) ^ 0x1a5e4);
+  const dots: Laser['dots'] = [];
+  patches.forEach((p, k) => {
+    const n = Math.round(Math.hypot(...p.a) * Math.hypot(...p.b) * LASER_DENSITY);
+    for (let i = 0; i < n; i++) {
+      const red = rng.next() < 0.5;
+      dots.push({ k, u: rng.next(), v: rng.next(), s: (red ? 1 : -1) * LASER_DRIFT * (0.7 + 0.6 * rng.next()), color: red ? 0xff2418 : 0x22ff3a });
+    }
+  });
+  // On its stake out by the curb, aimed back at the house.
+  const out = Math.max(0.6, yard - 0.9), mid = 0.3;
+  return { x: f.ax + wx * mid + f.ox * out, y: f.ay + wy * mid + f.oy * out, angle: Math.atan2(-f.oy, -f.ox), owner, patches, dots };
 }

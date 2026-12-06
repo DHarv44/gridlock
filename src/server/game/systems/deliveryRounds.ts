@@ -3,7 +3,8 @@
 // there a moment and walks back, and the van goes on; after the last it heads back to the depot.
 // StationFleet deploys and recalls the vans; this plans a round and runs a stop.
 import { SERVICES } from '../../../shared/packs';
-import { DIR_VEC, SIDEWALK_W, type City, type Lot } from '../../../shared/world/cityTypes';
+import { homes } from '../../../shared/story/streetRow';
+import { DIR_VEC, SIDEWALK_W, type Lot } from '../../../shared/world/cityTypes';
 import { frontStep } from '../../../shared/world/frontDoor';
 import { laneOf } from '../ai/route';
 import { setTask } from '../ai/tasks';
@@ -13,17 +14,9 @@ import type { Unit } from '../serviceRoster';
 import type { World } from '../world';
 
 type Point = { x: number; y: number };
-const homesOf = new WeakMap<City, Lot[]>();
 
-/** Front doors: houses (and their yards) facing a street. */
-export function homes(city: City): Lot[] {
-  let list = homesOf.get(city);
-  if (!list) {
-    list = city.lots.filter((l) => l.building && l.front >= 0 && l.service === undefined && (l.use === 'yard' || l.building.kind === 'house'));
-    homesOf.set(city, list);
-  }
-  return list;
-}
+/** Front doors: houses (and their yards) facing a street (shared story/streetRow.ts). */
+export { homes };
 
 /** The step outside the house's front door (shared world/frontDoor.ts: the one painted there). */
 export const doorstep = (lot: Lot): Point => frontStep(lot);

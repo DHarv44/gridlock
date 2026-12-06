@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 486, date: '2026-12-06', title: 'Snowmen, and brighter Christmas lights', items: [
+    'Snowmen stand in front yards all over town while snow lies on the ground, and melt away with the thaw. A few yards keep a lit tree instead.',
+    'The Christmas lights are more colorful: most strings are now red, green, blue, amber, purple and pink, with some warm white and icy blue among them.',
+    'Linda from 103.3 has a laser projector on her lawn in December, throwing red and green dots all over her house, just like she sings about.',
+  ] },
   { id: 485, date: '2026-12-06', title: 'The menu city follows the month', items: [
     'The city behind the menus shows the month it is now, the month a new game starts in: the season\'s trees and lawns, snow lying in the snowy months, and in December the holiday lights and trees.',
   ] },
