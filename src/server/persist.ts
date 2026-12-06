@@ -40,6 +40,8 @@ export interface RoomSave {
   mode?: string;
   /** The host's server settings (shared/roomSettings.ts). */
   settings?: Partial<import('../shared/roomSettings').RoomSettings>;
+  /** A cheat has been used in this game (World.cheated): it stays marked. */
+  cheated?: boolean;
   gameDay?: number;
   /** Days the calendar runs ahead of the game day (World.calendarShift: the `month` cheat). */
   calendarShift?: number;

@@ -1,0 +1,11 @@
+/* The booking slip while you're inside (hud/chargeSheet.ts): a paper card under the wanted stars. */
+.jail-slip { margin-top: 6px; min-width: 150px; padding: 6px 10px 7px; text-align: left;
+  background: #fbf8ef; color: #121417; border: 2px solid #121417; border-radius: 6px; box-shadow: 2px 3px 0 rgba(0,0,0,0.4);
+  font: 600 12px/1.3 Bahnschrift, 'Segoe UI', sans-serif; }
+.jail-slip[hidden] { display: none; }
+.jail-slip b { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
+.jail-slip span { display: block; }
+.jail-slip .js-days { color: #4a4f57; }
+.jail-slip .js-left { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(18,20,23,0.25); }
+.jail-slip .js-left i { font-style: normal; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #4a4f57; }
+.jail-slip .js-left em { font-style: normal; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }

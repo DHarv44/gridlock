@@ -11,6 +11,25 @@ export const CHANGELOG: ChangeEntry[] = [
     'A tire that blows, from a burnout or a bullet, goes with a sharp bang, a burst of rubber smoke and a hiss of air instead of a splash of water.',
     'Drive on bare rims and you hear the metal grinding on the road, louder and higher the faster you go.',
   ] },
+  { id: 401, date: '2026-12-05', title: 'Cheats out in the open', items: [
+    'Cheats are now announced to everyone in the game, whether they\'re dialed on the phone or typed at the console: who used one, which one, and on whom.',
+    'The console itself stays private. Nobody else sees what you type there or what it answers.',
+    'Once a cheat has been used, the game shows "Cheats used" in Multiplayer and on the menu\'s Online page, for good: it stays marked when the game is continued.',
+  ] },
+  { id: 400, date: '2026-12-05', title: 'Doing your time', items: [
+    'A Jail Time sentence now survives a server restart or an update: you\'re still in your cell and in uniform, with the same time left, and your clothes and things wait at the desk until you walk out.',
+    'While you\'re inside, a booking slip under your wanted stars shows your sentence and the time left counting down.',
+    'The action button in your cell brings up your charge sheet: each charge and how many, the stars you were caught at, your sentence and the time left.',
+  ] },
+  { id: 399, date: '2026-12-05', title: 'Snow on the roads', items: [
+    'Snow now builds up on the streets while it falls, faster in a blizzard, up to six inches on the road and drifts of up to three feet beside it. It melts away after, slowly in the depths of winter.',
+    'The deeper it lies, the harder the driving: cars take longer to stop, spin their wheels pulling away and slide wide in the corners. A dusting barely matters; six inches of fresh snow is a real fight.',
+    'The lanes traffic has worn into slush hold a little better than the untouched snow by the curb, and rain leaves the roads a touch slippery for a while.',
+    'Pickups, SUVs and heavy trucks cope best, sports cars worse, and bikes worst of all. The city\'s drivers slow down and brake early when it\'s bad.',
+  ] },
+  { id: 398, date: '2026-12-05', title: 'Standing in a doorway', items: [
+    'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
+  ] },
   { id: 397, date: '2026-12-05', title: 'Paramedics', items: [
     'When you go down you now have three minutes for someone to get you up, and an ambulance is called for you straight away. A paramedic who gets to you gets you back on your feet for the hospital fee.',
     'Don\'t want to wait? Hold the action button for three seconds to respawn. A ring fills while you hold it, and a tap does nothing.',

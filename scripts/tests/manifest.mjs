@@ -64,11 +64,12 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 export const CHECKS = [
   { script: 'render-streaming', engine: false, covers: ['src/client/render/**', 'src/client/game/{game,input,mirrorSettings}.ts', 'src/client/hud/performancePanel.ts', 'vite.config.ts'] },
   { script: 'inventory', covers: [...SERVER_TOP, 'src/server/game/items/**', 'src/server/game/sellowDeals.ts'] },
+  { script: 'jail-restart', covers: ['src/server/fate.ts', 'src/server/characters.ts', 'src/server/game/systems/{jail,players}.ts', 'src/shared/hardcore.ts', 'src/server/game/items/gearSave.ts'] },
   { script: 'market', covers: ['src/server/game/systems/market.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/{market,stalls,squareLayout}.ts'] },
   { script: 'invites', engine: false },
   { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad}.ts', 'src/client/arcade/screen.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
-  { script: 'public-games', covers: [...SERVER_TOP, 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
+  { script: 'public-games', covers: [...SERVER_TOP, 'src/server/game/systems/cheats.ts', 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
   { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
   // What a character held in a game, each released its own way (server/startOver.ts clearHoldings).
   { script: 'start-over', covers: [...SERVER_TOP, 'src/server/game/{housing,rentals,firmBook,ownedServices,sellow,sellowDeals,movingOut,vehicleRegistry}.ts',
@@ -84,7 +85,7 @@ export const CHECKS = [
   { script: 'molotov-fire', covers: ['src/server/game/combat/**', 'src/server/game/systems/projectiles.ts'] },
   { script: 'grenades', covers: ['src/server/game/combat/**', 'src/server/game/systems/{projectiles,players}.ts', 'src/shared/sim/lob.ts'] },
   { script: 'calendar', covers: ['src/shared/{calendar,daylight,gameTime}.ts', 'src/shared/world/weather.ts', 'src/server/game/systems/{weather,cheats}.ts'] },
-  { script: 'console-complete', covers: ['src/server/game/systems/{console,cheats}.ts', 'src/client/hud/{consoleComplete,devConsole}.ts'] },
+  { script: 'console-complete', covers: ['src/server/game/systems/{console,cheats}.ts', 'src/server/{room,persist}.ts', 'src/client/hud/{consoleComplete,devConsole}.ts'] },
   { script: 'parkour', covers: ['src/shared/sim/{parkour,roofWalk}.ts', 'src/shared/world/collision.ts', 'src/server/game/systems/{parkour,players}.ts', 'src/client/game/predict.ts'] },
   { script: 'calendar', universe: 'redrock', covers: ['src/shared/{calendar,daylight}.ts', 'src/server/game/systems/weather.ts', 'src/universes/redrock/index.ts'] },
   { script: 'help-swifty', covers: ['src/server/game/systems/{righting,roverChat,roverTalk,unit404,faceTalk,players}.ts'] },
@@ -127,6 +128,7 @@ export const CHECKS = [
   { script: 'tow-yards', weight: 2, covers: TOWING, skip: 'a returning flatbed waits behind a stopped bus' },
   { script: 'burnout', covers: ['src/server/game/systems/{burnout,mechanic,overheat}.ts'] },
   { script: 'stalker', covers: ['src/server/game/systems/stalker.ts', ...CAMPS] },
+  { script: 'snow-driving', weight: 2, covers: ['src/shared/sim/{snow,physics}.ts', 'src/server/game/systems/roadSnow.ts', 'src/server/game/ai/driving.ts', 'src/shared/world/weather.ts'] },
   { script: 'determinism', weight: 2 },
 ];
 

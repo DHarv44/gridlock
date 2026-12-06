@@ -10,7 +10,7 @@ export const HORSE_TRUCKS: VehicleSpec[] = [
   // A heavy-duty crew-cab pickup on dual rear wheels, with a receiver hitch under the back bumper
   // and a gooseneck ball in the bed over the rear axle.
   { movement: 'wheels', horn: 'horn_deep', engine: 'engine_diesel', id: 'dually', name: 'Haymaker 3500 Dually', length: 6.1, width: 2.35, height: 1.95, mass: 3400,
-    maxSpeed: 31, accel: 7.5, brake: 20, reverse: 9, grip: 8.5, turnRate: 2.1, turnIn: 0.2, hp: 650, seats: 4, price: 46000, colors: 'dull', roles: ['traffic', 'parked'],
+    maxSpeed: 31, accel: 7.5, brake: 20, reverse: 9, grip: 8.5, turnRate: 2.1, turnIn: 0.2, traction: 1.35, hp: 650, seats: 4, price: 46000, colors: 'dull', roles: ['traffic', 'parked'],
     shape: boxy, model: M.pickup() },
   // The dually towing a horse trailer (engine systems/hitching.ts, like the semi): a two-horse
   // bumper-pull on the receiver ball 0.15 m behind the bumper, or a gooseneck on the ball over the

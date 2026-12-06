@@ -1,9 +1,9 @@
 // Headless check of the console (server systems/console.ts, client hud/consoleComplete.ts): Tab
 // completes at every depth from the server's word lists, each in alphabetical order (`cheat` → the
 // first cheat, `cheat guns ` → the first gun, then the next, Shift+Tab back; a partly typed word
-// narrows the list); and the console is private: another player hears nothing of it, not even that
-// a cheat was used, while what it does to the world (the weather) is everyone's. A cheat dialed on
-// the phone is still announced.
+// narrows the list); the console itself is private (nobody else sees what's typed or printed), but
+// every cheat, typed or dialed on the phone, is announced to everyone in the game (who, which, on
+// whom), and the game's marked for good: told to whoever joins later, and saved with it.
 // `npx tsx scripts/console-complete.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -56,20 +56,39 @@ check(c.tab('CHEAT Weather ', false) === `CHEAT Weather ${words['cheat weather']
 c.reset();
 check(c.tab('cheat zzz ', false) === null, 'nothing to complete: nothing changes');
 
-// Private: the bystander hears nothing of the console, but sees the weather change with everyone.
-heard.b.length = 0;
+// The console itself is private (nobody else sees what's typed or what it prints), but every cheat is
+// announced to everyone in the game, by whom, which and on whom, and the game's marked for good.
+check(!room.world.cheated, 'no cheats yet: the game isn\'t marked');
+heard.a.length = heard.b.length = 0;
 say('cheat money 5000');
 say('cheat weather snow');
 say('cheat heal Bystander');
-const told = heard.b.filter((m) => m.t === 'console' || (m.t === 'msg' && /cheat|\$5,000|Healed/i.test(m.text ?? '')));
-check(told.length === 0, `another player is told nothing of console cheats (${told.length} messages)`);
-check(WEATHER_KINDS[room.world.weather.to] === 'snow', 'what a console cheat does to the world still happens for everyone (it snows)');
+check(!heard.b.some((m) => m.t === 'console'), 'another player sees nothing of the console itself');
+const lines = heard.b.filter((m) => m.t === 'msg' && /used a cheat/.test(m.text ?? '')).map((m) => m.text as string);
+check(lines.length === 3 && lines.includes('Typist used a cheat: money 5000.') && lines.includes('Typist used a cheat: heal on Bystander.'),
+  `everyone else is told each cheat, which and on whom (${JSON.stringify(lines)})`);
+check(heard.a.some((m) => m.t === 'msg' && m.text === 'Typist used a cheat: weather snow.'), 'whoever used it sees the same line');
+check(WEATHER_KINDS[room.world.weather.to] === 'snow', 'what a console cheat does to the world happens for everyone (it snows)');
 check(heard.a.some((m) => m.t === 'console' && m.lines?.some((l: string) => /Healed/.test(l))), 'whoever typed it is told what came of it');
+check(room.world.cheated && heard.a.filter((m) => m.t === 'cheats').length === 1 && heard.b.filter((m) => m.t === 'cheats').length === 1,
+  'the first cheat marks the game, and everyone in it is told once');
 
-// Dialed on the phone, a cheat is still announced to everyone else.
+// Dialed on the phone, a cheat is announced the same way.
 heard.b.length = 0;
 cheat(room.world, a, 'money 10');
-check(heard.b.some((m) => m.t === 'msg' && /used a cheat/.test(m.text ?? '')), 'a cheat dialed on the phone is still announced');
+check(heard.b.some((m) => m.t === 'msg' && m.text === 'Typist used a cheat: money 10.'), 'a cheat dialed on the phone is announced too');
+
+// The mark is saved with the game: a player joining later, and the game continued, still see it.
+const late: any[] = [];
+const c2 = room.join('Latecomer', { send: (m) => { late.push(JSON.parse(m)); }, close: () => {} });
+check(typeof c2 !== 'string' && late.some((m) => m.t === 'cheats'), 'someone joining later is told cheats were used here');
+room.persist();
+const again = new Room('CONSOLE', RULES.citySeed);
+again.stop();
+check(again.world.cheated, 'the mark is saved with the game: continued, it\'s still marked');
+const fresh = new Room('CLEAN', RULES.citySeed);
+fresh.stop();
+check(!fresh.world.cheated, 'another game isn\'t');
 
 console.log(failures ? `${failures} check(s) failed` : 'all console checks passed');
 process.exit(failures ? 1 : 0);

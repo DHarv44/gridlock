@@ -54,8 +54,10 @@ export class Interact {
   private tables: Place[] = [];
 
   /** Nearest usable place for the current position/mode, or null. */
-  find(x: number, y: number, you: YouState): Spot | null {
+  find(x: number, y: number, you: YouState, cell: Place | null = null): Spot | null {
     if (you.mode === Mode.Dead || you.mode === Mode.Busted || you.mode === Mode.Passenger) return null;
+    // Doing time, in your cell: its charge sheet (hud/chargeSheet.ts).
+    if (cell && you.mode === Mode.Foot) return { place: cell, property: false };
     const driving = you.mode === Mode.Driver;
     let best: Spot | null = null, bd = Infinity;
     const consider = (place: Place, property: boolean) => {
