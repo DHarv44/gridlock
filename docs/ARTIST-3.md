@@ -469,7 +469,7 @@ Bounds are curb to curb, in the current build:
   packing plant, Children's Home and salvage shack, with walk-ins and the old models behind
   ?ruralModels. Reviewed, in order, no bugs. Next:
   - **Skip the speedway buildings.** Worker E built the speedway's stands, pit road, pylon and
-    barriers himself in speedway slice 1 (feature/speedway, merging now). Once it's on staging, look
+    barriers itself in speedway slice 1 (feature/speedway, merging now). Once it's on staging, look
     at those buildings and only polish them if they fall short of the style guide. Then go straight
     on to item 2, the window tint.
   - Delete docs/wip/feature-rural-buildings.md too (six wip files are now left on staging,
