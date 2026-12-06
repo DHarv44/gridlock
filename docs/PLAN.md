@@ -317,6 +317,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - (Worker C's front-labels walk, 2026-12-06) Controls: the "Action: get in/out..." label is cut off
     at 1024x700.
   - (Worker C's front-labels walk, 2026-12-06) The title menu scrolls once an invite row shows.
+  - (fixes/boom-sounds, 2026-12-06) The molotov's glass smash and fire whoosh are made in code. The user
+    dislikes code-made sounds, whooshes most of all, so swap both for recorded CC0 sounds (Freesound,
+    ids in ASSETS.md) if they don't read as real glass and fire.
+  - (Worker B, 2026-12-06) scripts/bums.ts fails in full test runs but passes on its own; find the
+    test-order dependency.
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
