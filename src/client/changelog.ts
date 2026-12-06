@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 400, date: '2026-12-05', title: 'Bail', items: [
+    'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',
+    'Post your own bail from the bank right from your cell, or have a friend bail you out at the Bail bonds office or with the new Bail app on their phone. You\'re told who paid.',
+    'Bail paid in full comes back to whoever paid it when the sentence would have ended. A bondsman posts it for a tenth of the bail, and keeps it.',
+    'Hosts can turn bail off in the game\'s settings, so every sentence is served.',
+  ] },
   { id: 399, date: '2026-12-05', title: 'Doing your time', items: [
     'A Jail Time sentence now survives a server restart or an update: you\'re still in your cell and in uniform, with the same time left, and your clothes and things wait at the desk until you walk out.',
     'While you\'re inside, a booking slip under your wanted stars shows your sentence and the time left counting down.',
