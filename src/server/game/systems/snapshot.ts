@@ -9,6 +9,7 @@ import { lookCode, plain } from '../../../shared/garage';
 import { tackYou } from './tackStore';
 import { levelOf } from '../../../shared/levels';
 import { flies, isJet } from '../../../shared/sim/kinds';
+import { armsOut, leansOut } from '../../../shared/sim/leanOut';
 import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { objectiveKind, objectivePoint } from '../missions/kinds';
@@ -95,6 +96,7 @@ export function pedFlags(p: Ped): number {
   if (p.spec.rover && roverOpen(p)) f |= PF.open; // its lid broken open (systems/rovers.ts)
   if (p.spec.rover && isAwake(p)) f |= PF.awake; // woken up (systems/roverMinds.ts)
   if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
+  if (p.vehicle && p.armAcross) f |= PF.across; // the driver's gun arm across the car (shared/sim/leanOut.ts)
   return f;
 }
 
@@ -127,6 +129,9 @@ function vehFlags(w: World, v: Vehicle): number {
 
 /** How far off (m) an airliner's sent: the camera's far plane. */
 const JET_SIGHT = 900;
+/** How long (s) after a passenger stops aiming they're still sent: the client's hold after a shot
+ *  (render/pedMesh.ts FIRE_HOLD) and their slide back in. */
+const LEAN_SENT = 1.8;
 
 export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Collect pedestrians');
@@ -179,17 +184,21 @@ export function buildSnapshot(w: World, pl: Player): S2C {
       // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
       ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
     // Who's in its seats (systems/occupants.ts). Riders on saddles (bikes, open-top cars, horses) are
-    // sent as peds carrying the vehicle and the seat they're on.
+    // sent as peds carrying the vehicle and the seat they're on. So is a passenger leaning out to shoot,
+    // or a driver with an arm out of the window (shared/sim/leanOut.ts), from any vehicle, facing where
+    // they aim, and for a moment after they stop, so they're seen coming back in (the client draws a
+    // seated rider sent as a ped as that ped, not in the seat as well: render/seated.ts).
     occ.push(occupantRow(w, v));
     const saddles = v.spec.saddles;
-    if (saddles) {
-      v.seats.forEach((pid, seat) => {
-        const p = pid && seat < saddles.length ? w.peds.get(pid) : undefined;
-        if (!p) return;
-        if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
-        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
-      });
-    }
+    v.seats.forEach((pid, seat) => {
+      const p = pid ? w.peds.get(pid) : undefined;
+      if (!p) return;
+      if ((leansOut(v.spec, seat) || armsOut(v.spec, seat)) && (p.trigger || p.aimHeld)) p.leanUntil = w.time + LEAN_SENT;
+      const leaning = p.leanUntil !== undefined && w.time < p.leanUntil;
+      if (!leaning && !(saddles && seat < saddles.length)) return;
+      if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
+      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
+    });
   }
   w.traceStep?.(pl.pid, 'Collect other entities and effects');
   for (const pr of w.projectiles.values()) {

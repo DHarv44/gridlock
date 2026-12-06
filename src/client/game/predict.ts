@@ -1,5 +1,6 @@
 // Client-side prediction of the local avatar (on foot or driving) with server reconciliation.
-import { PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
+import { type CarMods, PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
+import { tunedSpec } from '../../shared/sim/tuning';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
@@ -58,6 +59,8 @@ export class Predictor {
 
   /** How beaten up your vehicle is (from the server), so the prediction drives it as the server does. */
   private wear = wearOf(1, 0);
+  /** What the garage's fitted to your car (you.vmods). */
+  private mods: CarMods | undefined;
   /** Your mount's wind from the server (0..1; -1: not on a mount). */
   private wind = -1;
   /** Your mount's state from the server (VF.rearing | VF.lame). */
@@ -95,7 +98,8 @@ export class Predictor {
     c.down = (btn & BTN.down) !== 0;
     const b = this.body;
     if (this.mode === Mode.Driver && this.vtype >= 0) {
-      const spec = VEHICLES[this.vtype];
+      // Its parts as the server fits them (shared/sim/tuning.ts): tires, engine, suspension.
+      const spec = tunedSpec(VEHICLES[this.vtype], this.mods);
       stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear, this.snow.at(this.map, b.x, b.y));
       // Other vehicles: the same bump the server gives you (shared/sim/dynamic.ts), against a
       // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).
@@ -192,6 +196,7 @@ export class Predictor {
     this.vtype = you.vt;
     this.vid = you.vid;
     this.wear = wearOf(you.vhp, you.vid, you.vparts ? unpackParts(you.vparts) : undefined);
+    this.mods = you.vmods;
     this.wind = you.st;
     this.mount = you.ml;
     this.ctl.pace = you.mp; // its gallop under its saddle (shared/tack.ts), as the server rides it
