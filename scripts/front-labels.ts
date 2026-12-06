@@ -32,6 +32,8 @@ const chrome = spawn(exe, [`--remote-debugging-port=${PORT}`, `--user-data-dir=$
 process.on('exit', () => { chrome.kill(); setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500); });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** A walk that's gone this long (ms) without reaching a new screen is stuck. */
+const STUCK = 30_000;
 let page = '';
 for (let i = 0; i < 50 && !page; i++) {
   await sleep(200);
@@ -58,6 +60,8 @@ await send('Page.enable');
 // Runs in the page: the walk. `__front` is the front end's dev hook (client/lobby.ts).
 const WALK = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // The front end can still be starting (a dev server's slower to serve it).
+  for (let i = 0; i < 200 && !window.__front; i++) await wait(50);
   const { menu, f } = window.__front;
   // Never off into a game (a public one listed, or one of theirs).
   f.join = () => {}; f.create = () => {};
@@ -154,12 +158,26 @@ for (const s of SIZES) {
   events.length = 0;
   await sleep(800);
   let found: string[];
+  // However many screens there are (the roadmap's items each have one), the walk only fails for time
+  // when it stops getting anywhere: no new screen in STUCK.
+  let walking = true;
+  const stuck = async (): Promise<never> => {
+    let at = '', since = Date.now();
+    for (;;) {
+      await sleep(2000);
+      if (!walking) return new Promise<never>(() => {});
+      const now = String(await evaluate('window.__walkAt'));
+      if (now !== at) { at = now; since = Date.now(); } else if (Date.now() - since > STUCK) throw new Error(`stuck for ${STUCK / 1000} s`);
+    }
+  };
   try {
-    found = await Promise.race([evaluate(WALK), sleep(90_000).then(() => { throw new Error('timed out'); })]);
+    found = await Promise.race([evaluate(WALK), stuck()]);
   } catch (e) {
     console.log(`FAIL ${s.name}: the walk broke at ${await evaluate('window.__walkAt')}: ${(e as Error).message}`);
     total++;
     continue;
+  } finally {
+    walking = false;
   }
   const uniq = [...new Set(found)];
   total += uniq.length;

@@ -24,6 +24,12 @@ docs/PLAN.md only.
 its branch on origin, create-only (docs/TEAM.md "Checking out an item"). A branch on origin means
 the item is taken, on any computer.
 
+**FREEZE (the user, 2026-12-06): "no more tasking should go out to any agents. They should wrap up
+their features and then wait for further notice."** Every builder finishes the feature or slice it's
+on, sends READY, and then waits. Nobody takes an item from the queue below until the user lifts the
+freeze. The integrator keeps merging those last READYs, and main follows each green build. Worker F
+and Artist 3 on the other computer: the same.
+
 **Save progress to git (the user, 2026-12-06: usage is running low):** any session can be cut off
 without warning. Every builder commits and pushes work-in-progress to its branch after each meaningful
 step, and keeps a handoff file on that branch at docs/wip/<branch-with-dashes>.md (goal, done, next,

@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 429, date: '2026-12-06', title: 'Ride in the back of a pickup', items: [
+    'When a pickup\'s cab is full, more players can still get in: they ride in the back, sitting in the bed, two to a side. Everyone sees them back there.',
+    'Aim or fire from the bed and you kneel up and lean out over the side you\'re aiming at, the way passengers lean out of a window. A rifle or shotgun works too.',
+    'Out in the open back there, you can be hit by gunfire and knocked around in a crash much more easily than the people in the cab.',
+  ] },
+  { id: 428, date: '2026-12-06', title: 'Another new song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "One World" by Jaxon Moon.',
+  ] },
   { id: 427, date: '2026-12-06', title: 'Holiday lights', items: [
     'In December, about a third of the city puts up holiday lights: strings along the eaves and up the gables of houses, along rooflines, and swagged over shopfronts. Most in the suburbs and on the shopping streets, fewer in the industrial parts and the projects.',
     'Warm white, the old multicolor, or icy white and blue, lit from dusk, and some of them twinkle.',

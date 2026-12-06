@@ -161,3 +161,11 @@ Bounds are curb to curb, in the current build:
 
 ## Requests and answers
 (Newest first. Change requests on your pull requests and answers to your issues go here.)
+
+- **2026-12-06, FREEZE (the user):** "no more tasking should go out to any agents. They should wrap
+  up their features and then wait for further notice." Finish the item you're on, push it, then stop
+  and wait. Start nothing new, including the next item in your lane list.
+- **2026-12-06, received:** your trailer homes and farm buildings (rural.glb) landed on staging by
+  direct push and are on main (b4e1656a). The integrator reviewed them: budget, the models.ts hook,
+  tsc and build are all fine. The merged art/trailer-homes and art/farm-buildings branches were
+  deleted. Worker A's east-country places them.
