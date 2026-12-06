@@ -134,6 +134,8 @@ export class CityMeshes {
     for (let bi = 0; bi < city.buildings.length; bi++) {
       yield;
       const b = city.buildings[bi];
+      // A generated building (a farm's) is drawn by its generator (rural/ruralView.ts), not as masses.
+      if (b.gen) continue;
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       const lot = city.lots[b.lot];
@@ -169,10 +171,9 @@ export class CityMeshes {
     const boxes = modelContainers(scene, city.obstacles.filter((o) => o.kind === 'container'), docksModel('container'));
     // Sheds' roller-door hoods, guard posts and services; compounds' chain-link (industrialKit.ts).
     const fenced = industrialKit(scene, city, masses);
-    // Farm buildings, generated (rural/ruralView.ts; the models with ?ruralModels), aren't boxes.
-    const farmed = ruralView(scene, city.farms ?? []);
+    // Farm buildings, generated (rural/ruralView.ts; the models with ?ruralModels).
+    ruralView(scene, city, open);
     for (const o of city.obstacles) {
-      if (farmed.has(o.rect)) continue;
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
       if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'ranch' || o.kind === 'works' || o.kind === 'harbour' || o.kind === 'portico' || o.kind === 'tank') continue; // parkView.ts, zooView.ts (zoos, ranches, works), harbourView.ts, civicView.ts, airportView.ts

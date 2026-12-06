@@ -139,8 +139,9 @@ function frame(lot: Lot) {
  *  roof (world/storeys.ts). */
 function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout, seed: number): Interior | null {
   const i = buildRoom(place, property, building, lot, layout, seed);
-  // (Not over locked cells: a stairwell up would open one.)
-  if (i && !i.stairs && !i.floors.length && !i.cells && !i.terminal) {
+  // (Not over locked cells: a stairwell up would open one. Not in a generated building, a farm's: its
+  // generator draws no floors above.)
+  if (i && !i.stairs && !i.floors.length && !i.cells && !i.terminal && !lot.building!.gen) {
     const F = frame(lot);
     addStoreys(i, lot.building!, building, seed, F, F.along ? place.x - F.b.x0 : place.y - F.b.y0);
   }
@@ -338,7 +339,9 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
   for (const g of city.grounds ?? []) for (const r of g.rooms ?? []) if (r.layout === 'barn') out.push(barnRoom(city.services[g.place], r));
   const taken = new Set(out.map((i) => i.building));
   city.buildings.forEach((b, bi) => {
-    const lot = city.lots[b.lot];
+    const own = city.lots[b.lot];
+    // A building with its own front (a farm's: several to a lot) is framed as if it were its lot's.
+    const lot = own && b.front !== undefined ? { ...own, building: b, front: b.front } : own;
     if (taken.has(bi) || !lot || lot.front < 0 || b.obb || lot.building !== b) return;
     const layout = plainLayout(city.seed, lot, b);
     if (!layout) return;

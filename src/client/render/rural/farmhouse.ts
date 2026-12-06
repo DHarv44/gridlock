@@ -19,7 +19,9 @@ type Porch = 'full' | 'wrap' | 'half' | 'stoop';
 
 const pick = <T>(rng: Rng, a: readonly T[]): T => a[Math.floor(rng.next() * a.length)];
 
-export function farmhouse(L: number, D: number, rng: Rng): Shapes {
+/** `front`: m of D in front of the walls (the porch's; the house is a city building only to its
+ *  front wall, world/farms.ts). */
+export function farmhouse(L: number, D: number, front: number, rng: Rng): Shapes {
   const s = new Shapes();
   const style = pick<Style>(rng, ['two', 'two', 'half', 'half', 'ranch']);
   const porch = pick<Porch>(rng, ['full', 'full', 'wrap', 'half', 'stoop']);
@@ -27,9 +29,11 @@ export function farmhouse(L: number, D: number, rng: Rng): Shapes {
   const trim = siding === SIDING[0] && rng.chance(0.3) ? '#2f3a33' : C.trim;
   const shutter = rng.chance(0.65) ? pick(rng, SHUTTERS) : undefined, doorColor = pick(rng, DOORS);
   const floor = rng.chance(0.6) ? C.porch : C.wood;
-  const pd = porch === 'stoop' ? 1.0 : 2.4;
-  const hy = L / 2 - 0.2 - (porch === 'wrap' ? pd : 0);
-  const X0 = -D / 2 + 0.2, X1 = D / 2 - pd, cx = (X0 + X1) / 2, half = (X1 - X0) / 2;
+  // The walls stand on the city building's edges (its walk-in walls are there too); a wraparound
+  // porch reaches out past the footprint's end onto the lawn.
+  const pd = Math.max(front, 1.2);
+  const hy = L / 2;
+  const X0 = -D / 2, X1 = D / 2 - pd, cx = (X0 + X1) / 2, half = (X1 - X0) / 2;
   const FOOT = 0.5;
   const EAVE = style === 'two' ? 5.3 : style === 'half' ? 3.5 : 3.2;
   const RIDGE = EAVE + half * (style === 'two' ? 0.55 : style === 'half' ? 0.95 : 0.42);
@@ -45,8 +49,9 @@ export function farmhouse(L: number, D: number, rng: Rng): Shapes {
   }
   gableRoof(s, X0, X1, -hy, hy, EAVE, RIDGE, roof, siding);
 
-  // Windows: rows on the front and back, the ends; the door on the front (off middle on a ranch).
-  const doorU = style === 'ranch' ? (rng.chance(0.5) ? -1 : 1) * hy * 0.35 : 0;
+  // Windows: rows on the front and back, the ends; the door in the middle of the front, where the
+  // walk-in's doorway is (world/interiors.ts).
+  const doorU = 0;
   const rows: [number, number][] = style === 'two' ? [[1.1, 2.55], [3.45, 4.75]] : style === 'ranch' ? [[1.15, 2.4]] : [[1.1, 2.55]];
   rows.forEach(([z0, z1], i) => {
     for (const u of spread(-hy + 0.5, hy - 0.5, style === 'ranch' ? 2.4 : 2.1, i === 0 ? [[doorU - 1.1, doorU + 1.1]] : [])) window(s, '+x', X1, u, z0, z1, 0.92, lit(), shutter);

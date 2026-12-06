@@ -76,9 +76,10 @@ export function generateCity(seed: number): City {
     (railway?.stations ?? []).flatMap((s) => (s.exits[0] ? [s.exits[0]] : [])));
   // No trees in a zoo's grounds, nor against its railing (world/grounds.ts); none on a farm's fields.
   for (const g of places.grounds) lotBuilder.keepClear(g.lot, g.rect);
-  const farms = layoutFarms(lo.lots, lo.obstacles, (lot, r) => lotBuilder.keepClear(lot, r));
+  const farms = layoutFarms(lo.lots, (lot, r) => lotBuilder.keepClear(lot, r));
   lotBuilder.plantTrees();
-  const buildings = lo.lots.filter((l) => l.building).map((l) => l.building!);
+  // The lots' buildings, then the farms' (world/farms.ts), so the lots' keep their indexes.
+  const buildings = [...lo.lots.filter((l) => l.building).map((l) => l.building!), ...farms.flatMap((f) => f.buildings.map((b) => b.building))];
   const serviceLots = new Set(places.services.map((p) => p.lot));
   // Parking stalls on lots turned into services/pads are dropped.
   const removedLots = new Set<number>();

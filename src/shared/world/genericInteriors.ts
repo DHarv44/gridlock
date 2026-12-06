@@ -5,8 +5,8 @@
 // the front wall) and kept clear of the way in and the gaps between rooms.
 import type { PropKind, Spot } from './interiors';
 
-export type GenericLayout = 'home' | 'flats' | 'office' | 'workshop';
-export const GENERIC = new Set<string>(['home', 'flats', 'office', 'workshop']);
+export type GenericLayout = 'home' | 'flats' | 'office' | 'workshop' | 'stalls';
+export const GENERIC = new Set<string>(['home', 'flats', 'office', 'workshop', 'stalls']);
 
 /** What the shell hands the furnisher: the room's inside faces, the door, and how to place things. */
 export interface Kit {
@@ -136,6 +136,23 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
         prop('desk', a, a + 1.4, d, d + 0.7, 0.75);
       }
     }
+    return { counter: inside, clerk: inside };
+  }
+
+  if (layout === 'stalls') {
+    // A barn (a farm's: world/farms.ts): a drive aisle from the door to the back wall, stalls down
+    // both sides of it (board partitions, a rail across each front with the way in at its middle),
+    // the tack racks on the back wall beyond them.
+    const aisle = [k.doorA - 1.8, k.doorA + 1.8], deep = 3.4, every = 3.0;
+    for (const [a0, a1] of [[Math.max(k.ia0, aisle[0] - deep), aisle[0]], [aisle[1], Math.min(k.ia1, aisle[1] + deep)]]) {
+      if (a1 - a0 < 2.4) continue;
+      const front = a0 === aisle[1] ? a0 : a1;
+      for (let d = 1.2; d + every <= k.iD - 0.6; d += every) {
+        k.wall(a0, a1, d - 0.06, d + 0.06);
+        prop('rail', Math.min(front, front + (front === a0 ? 0.1 : -0.1)), Math.max(front, front + (front === a0 ? 0.1 : -0.1)), d + 0.1, d + every / 2 - 0.5, 1.2);
+      }
+    }
+    for (const [a0, a1] of [[k.ia0 + 0.1, aisle[0] - deep - 0.6], [aisle[1] + deep + 0.6, k.ia1 - 0.1]]) if (a1 - a0 > 1.2) prop('rack', a0, a1, k.iD - 0.6, k.iD - 0.1, 1.8);
     return { counter: inside, clerk: inside };
   }
 

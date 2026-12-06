@@ -16,7 +16,9 @@ const hash = (seed: number, n: number) => {
 export const flatsIn = (seed: number, lot: number): boolean => hash(seed, lot) < FLATS;
 
 /** The generated ground floor for a plain building, or undefined for one that has its own place. */
-export function plainLayout(seed: number, lot: Lot, b: Building): 'home' | 'flats' | 'office' | 'workshop' | undefined {
+export function plainLayout(seed: number, lot: Lot, b: Building): 'home' | 'flats' | 'office' | 'workshop' | 'stalls' | undefined {
+  // A generated building (a farm's: world/farms.ts) says what it is inside.
+  if (b.use) return b.use === 'none' ? undefined : b.use;
   if (lot.service !== undefined || lot.property !== undefined) return undefined;
   if (b.kind === 'house') return 'home';
   if (b.kind === 'warehouse' || b.kind === 'hangar') return 'workshop';

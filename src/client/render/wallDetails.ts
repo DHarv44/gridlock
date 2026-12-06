@@ -19,6 +19,7 @@ export type Head = (r: Rect, y: number, h: number) => void;
 type Layout = Interior['layout'];
 
 const HOMES = new Set<Layout>(['home', 'flats']);
+const BARNS = new Set<Layout>(['barn', 'stalls']);
 const TRIM: Partial<Record<Layout, string>> = {
   barroom: '#24160e', saloon: '#2a1a0e', casino: '#3a1a14', bank: '#8a7a5a', tower: '#8f887a', home: '#f3efe6', flats: '#f0ebe0',
   apartments: '#f0ebe0', hospital: '#9aa3a8', warehouse: '#5d6468', workshop: '#5d6468', precinct: '#5d6468', club: '#0c0b0e', diner: '#c8ccd2',
@@ -137,7 +138,7 @@ export function wallDetails(i: Interior, wall: string, faces: Face[], b: WallBui
         }
       }
       // A public room's street door: an exit sign over it, an extinguisher beside it.
-      if (street && modern && !HOMES.has(L)) {
+      if (street && modern && !HOMES.has(L) && !BARNS.has(L)) {
         const m = (d.s0 + d.s1) / 2;
         b.slab(f, m - 0.2, m + 0.2, top + 0.12, top + 0.34, 0.02, 0.1, '#1c1c1c');
         b.slab(f, m - 0.18, m + 0.18, top + 0.14, top + 0.32, 0.1, 0.104, '#c62828', true);

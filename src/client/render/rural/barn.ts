@@ -18,9 +18,10 @@ export function barn(L: number, D: number, rng: Rng, paint?: string): Shapes {
   const wall = paint && rng.chance(0.55) ? paint : pick(rng, PAINT), roof = pick(rng, ROOF);
   const trim = wall === PAINT[3] ? '#8a2f25' : C.trim;
   const gambrel = rng.chance(0.65), lean = rng.chance(0.4) ? (rng.chance(0.5) ? -1 : 1) : 0;
-  const hw = D / 2 - 0.3, FOOT = 0.6, EAVE = gambrel ? 4.6 : 5.2;
+  // The walls on the footprint's edges, where the walk-in's walls are (world/interiors.ts).
+  const hw = D / 2, FOOT = 0.6, EAVE = gambrel ? 4.6 : 5.2;
   // The lean-to takes 4.5 m of one end; the barn the rest.
-  const ya = -L / 2 + 0.3 + (lean < 0 ? 4.5 : 0), yb = L / 2 - 0.3 - (lean > 0 ? 4.5 : 0), ym = (ya + yb) / 2;
+  const ya = -L / 2 + (lean < 0 ? 4.5 : 0), yb = L / 2 - (lean > 0 ? 4.5 : 0), ym = (ya + yb) / 2;
   const ridge = gambrel ? EAVE + hw * 0.66 : EAVE + hw * 0.8;
 
   s.box(-hw - 0.05, hw + 0.05, ya - 0.05, yb + 0.05, 0, FOOT, C.stone);
@@ -54,7 +55,7 @@ export function barn(L: number, D: number, rng: Rng, paint?: string): Shapes {
   }
   // The lean-to: a shed against one end, its roof sloping away, open on the front.
   if (lean) {
-    const y0 = lean < 0 ? -L / 2 + 0.3 : yb, y1 = lean < 0 ? ya : L / 2 - 0.3, out = lean < 0 ? y0 : y1;
+    const y0 = lean < 0 ? -L / 2 : yb, y1 = lean < 0 ? ya : L / 2, out = lean < 0 ? y0 : y1;
     const high = EAVE - 0.6, low = 3.0;
     s.box(-hw + 0.5, hw - 0.5, y0, y1, 0, 0.1, C.concrete);
     s.box(-hw + 0.5, -hw + 0.7, y0, y1, 0, low, wall);

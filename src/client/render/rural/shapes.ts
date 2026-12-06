@@ -8,6 +8,8 @@
 //   lit    windows lit at night: a dark pane by day, glowing with the street lamps after dark
 // place() turns a building into the world; build() makes one mesh per look.
 import * as THREE from 'three';
+import { markBuilding } from '../buildingPicking';
+import { ownInstance } from '../hideable';
 import { lampHeadMaterial } from '../lampLight';
 import { playerFade } from '../playerFade';
 import { withSnow } from '../seasonLook';
@@ -117,11 +119,13 @@ export class Shapes {
   }
 }
 
-/** World buffers for a group of buildings (a farm's), made into meshes. */
+/** World buffers for a group of buildings (a farm's), made into meshes: each a single instance, so
+ *  a building that's `owner` (its index; -1 none) hides with the walk-in cutaway like the city's
+ *  shells (hideable.ts); picked as lot `lot`'s (buildingPicking.ts). */
 export class ShapeBatch {
   readonly b = empty();
-  build(scene: THREE.Object3D, mats: Record<Look, THREE.Material>): THREE.Mesh[] {
-    const out: THREE.Mesh[] = [];
+  build(scene: THREE.Object3D, mats: Record<Look, THREE.Material>, owner = -1, lot?: number): THREE.Mesh[] {
+    const out: THREE.Mesh[] = [], one = new THREE.Matrix4();
     for (const look of LOOKS) {
       const src = this.b[look];
       if (!src.pos.length) continue;
@@ -130,7 +134,11 @@ export class ShapeBatch {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(src.nor, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(src.col, 3));
       g.computeBoundingSphere();
-      const mesh = new THREE.Mesh(g, mats[look]);
+      const mesh = new THREE.InstancedMesh(g, mats[look], 1);
+      mesh.setMatrixAt(0, one);
+      if (owner >= 0) ownInstance(owner, mesh, 0, one);
+      if (lot !== undefined) markBuilding(mesh, lot);
+      mesh.computeBoundingSphere();
       mesh.castShadow = look !== 'lit';
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;

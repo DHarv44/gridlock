@@ -87,6 +87,12 @@ export interface Building {
   windows: number;
   sign?: string;
   lot: number;
+  /** A building drawn by a generator (render/rural/: 'farmhouse', 'barn', ...) instead of as city
+   *  masses; one of several on its lot (a farmyard's), so it has its own `front` (toward the road)
+   *  and walk-in `use` (world/buildingUse.ts; 'none' for no way in). */
+  gen?: string;
+  front?: Dir;
+  use?: 'home' | 'workshop' | 'stalls' | 'none';
   /** Turned to any angle (a hand-made map): the exact box; `rect` then bounds it. */
   obb?: Obb2;
 }

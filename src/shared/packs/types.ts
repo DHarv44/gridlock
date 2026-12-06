@@ -964,7 +964,7 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 
   /** A ranch's barn on its grounds (world/barnLayout.ts): the aisle, stalls, tack room, hay loft. */
   | 'barn'
   /** Plain buildings' generated ground floors (world/genericInteriors.ts), not for packs to name. */
-  | 'home' | 'flats' | 'office' | 'workshop'
+  | 'home' | 'flats' | 'office' | 'workshop' | 'stalls'
   /** A pack's own hand-made plan (its key in `interiorPlans`). */
   | (string & {});
 
@@ -1239,9 +1239,16 @@ export interface WildSpec {
   farms?: { crops: string[]; bare: number; buildings: FarmBuildingSpec[] };
 }
 
-/** A farm building (WildSpec.farms): its model's id, footprint (m, along the road and back from
- *  it), height and color (drawn as a box of that color until the model's in). */
-export interface FarmBuildingSpec { id: string; size: [number, number]; h: number; color: string }
+/** A farm building (WildSpec.farms): its model's id (art/rural.py, drawn with `?ruralModels`),
+ *  footprint (m, along the road and back from it), height and color. It's a city building
+ *  (world/farms.ts): `gen` names the generator that draws it (render/rural/ruralView.ts: 'farmhouse',
+ *  'barn', 'silo', 'bin', 'shed'), `use` its walk-in ground floor ('home', 'workshop', 'stalls', or
+ *  'none'), `kind` what the city takes it for (census: a house is a home); `porch` m of the
+ *  footprint's front left outside it (a farmhouse's porch). */
+export interface FarmBuildingSpec {
+  id: string; size: [number, number]; h: number; color: string;
+  gen: string; use: 'home' | 'workshop' | 'stalls' | 'none'; kind: 'house' | 'warehouse'; porch?: number;
+}
 
 /** A plot of land kept for a place still to come (a prison, a speedway): the whole blocks whose
  *  middles lie inside `size` (m, west-east and north-south) around `at` (map fractions of the
