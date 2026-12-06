@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 387, date: '2026-12-05', title: 'Snow and the seasons', items: [
+    'Snow in winter: in Bayhaven the winter rain comes down as snow, and a winter storm is a blizzard. Out west in Redrock snow is very rare.',
+    'Snow falls softly, drifting and swirling in the wind. In a blizzard it comes thick and driven sideways, and you can\'t see far.',
+    'It settles: the lawns go white first, then the sidewalks, the roofs and the tops of parked cars. The roads only ever get a gray slush. Once it stops it melts, faster in a mild month.',
+    'The trees follow the seasons: fresh light green with some blossom in spring, deep green in summer, orange, red and gold in the fall as the crowns thin out, and bare branches in winter. The pines stay green.',
+    'The grass dries to a winter brown. The wild west hardly changes.',
+  ] },
   { id: 386, date: '2026-12-05', title: 'Healing hands', items: [
     'Getting a downed player up now shows: you kneel beside them, put your weapon away and rub your palms together briskly to warm them up.',
     'Just before they\'re back on their feet, you lay both hands flat on their chest for a moment, and then they sit up and get to their feet instead of popping upright.',

@@ -18,6 +18,7 @@ import { groundSheen, groundWet, withGroundDetail } from './groundDetail';
 import { strataOf, terrainGeo, terrainMaterial } from './terrainMesh';
 import { atEyeLevel, eyeCamera } from './eyeLevel';
 import { FarGround } from './farGround';
+import { withSnow } from './seasonLook';
 
 /** `brush`: its bushes (brush.ts), built and dropped with it. */
 interface Chunk { mesh: THREE.Mesh; tex: THREE.CanvasTexture; used: number; brush: THREE.InstancedMesh[] }
@@ -65,6 +66,7 @@ export class Ground {
     const under = (s: THREE.Shape, color: string) => new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
     this.sea = under(shape, past);
     this.land = under(new THREE.Shape(square(LAND0, LAND1)), WORLD.ground);
+    withSnow(this.land.material as THREE.MeshLambertMaterial); // (seasonLook.ts)
     // Below the lowest wash (world/terrain.ts), or it would show through wherever the land dips.
     const t = map.city.terrain;
     let low = 0;
