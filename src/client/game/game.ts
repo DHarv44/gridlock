@@ -703,6 +703,7 @@ export class Game {
         this.feel.pid = m.you.pid;
         routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.view.muzzle(pid), this.feel);
         this.fpWeapon.events(m.fx, m.you.pid);
+        this.view.shots(m.fx);
         break;
       case 'players':
         this.players = m.list; this.jobs.players = m.list;
@@ -1011,6 +1012,7 @@ export class Game {
     this.campFires.update(this.fx, this.fx.glow, disp ?? { x: this.cam.x, y: this.cam.y }, night, dt);
     this.view.carTags = this.carTags();
     this.view.myAim = this.input.scoped;
+    this.view.myFire = this.input.held('fire');
     this.view.sync(this.store, dt, own, this.tags(), lit, vr);
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
@@ -1074,7 +1076,7 @@ export class Game {
     if (!you || you.mode === Mode.Dead || !ent) return null;
     const me = this.players.find((p) => p.id === this.myId);
     return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, speed: Math.hypot(own.vx, own.vy),
-      yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, optic: this.seatView.optic,
+      yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, fire: this.input.held('fire'), optic: this.seatView.optic,
       who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look } };
   }
 

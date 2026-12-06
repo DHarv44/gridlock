@@ -11,11 +11,11 @@ import { FpRig } from './fpRig';
 import { dressOf } from './pedDress';
 
 /** What the frame knows: the weapon in hand (`wi` its index, -1 none; `parts` fitted), reload time
- *  left (s), walking speed (m/s), where you look (rad), aim held, the optic's zoom (0: none), and
- *  who you are (your figure's look id, archetype, color and chosen look: your sleeves and skin). */
+ *  left (s), walking speed (m/s), where you look (rad), aim held, fire held, the optic's zoom (0:
+ *  none), and who you are (your figure's look id, archetype, color and chosen look: your sleeves and skin). */
 export interface FpState {
   wi: number; parts: readonly number[]; rl: number; speed: number;
-  yaw: number; pitch: number; aim: boolean; optic: number;
+  yaw: number; pitch: number; aim: boolean; fire: boolean; optic: number;
   who: { id: number; arch: number; color: string | null; look?: CharLook };
 }
 
@@ -38,6 +38,9 @@ const LAG = 0.011, LAG_MAX = 0.045, LAG_RATE = 10;
 const AIM_RATE = 12, AIM_IN = 0.7, SIGHT_Y = -0.075;
 /** A throw: how long the arm takes to go through (s). */
 const THROW_S = 0.38;
+/** A gun's carried low until it's aimed or fired: it comes up this fast (1/s: a shot never waits on
+ *  it), stays up this long after the last shot (s), then goes back down at this pace (1/s). */
+const RAISE_RATE = 28, FIRE_HOLD = 1, LOWER_RATE = 5;
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -63,6 +66,9 @@ export class FpWeapon {
   private lagX = 0;
   private lagY = 0;
   private aim = 0;
+  /** Up, pointed (1), or carried low (0); and seconds left it stays up after a shot. */
+  private ready = 0;
+  private upT = 0;
   private last: { yaw: number; pitch: number } | null = null;
   private t = 0;
   private who: FpState['who'] | null = null;
@@ -91,6 +97,7 @@ export class FpWeapon {
     this.kick = Math.min(1.2, this.kick + k);
     this.kickSide = (Math.random() - 0.5) * k;
     this.flash = w.kind === 'hitscan' ? FLASH_S : 0;
+    this.upT = FIRE_HOLD;
   }
 
   private blow(): void {
@@ -140,6 +147,14 @@ export class FpWeapon {
     let z = p.at[2] + 0.04 * a;
     let pitch = p.pitch * (1 - a), yaw = p.yaw * (1 - a) + this.lagX * 2, roll = p.roll;
     if (s?.optic && this.aim > 0) y -= 0.35 * this.aim;
+    // Carried low until it's aimed or fired (and a moment after the last shot): a handgun hangs at
+    // the bottom of the view, muzzle down; a long gun sits at the low ready, across you and down.
+    if (aiming || s?.fire) this.upT = FIRE_HOLD; else this.upT = Math.max(0, this.upT - dt);
+    const gunUp = aiming || this.upT > 0;
+    this.ready += ((gunUp ? 1 : 0) - this.ready) * Math.min(1, dt * (gunUp ? RAISE_RATE : LOWER_RATE));
+    const lowK = ease(1 - this.ready);
+    if (grip === 'pistol') { x += 0.02 * lowK; y -= 0.045 * lowK; z += 0.02 * lowK; pitch -= 0.6 * lowK; }
+    else if (grip === 'long' || grip === 'hip') { x -= 0.02 * lowK; y -= 0.05 * lowK; pitch -= 0.35 * lowK; yaw += 0.45 * lowK; roll += 0.25 * lowK; }
     // A shot kicks it back toward you and its nose up, settling fast.
     this.kick *= Math.exp(-dt * KICK_SETTLE);
     z += this.kick * KICK_BACK; pitch += this.kick * KICK_UP; yaw += this.kickSide * this.kick * 0.15;
