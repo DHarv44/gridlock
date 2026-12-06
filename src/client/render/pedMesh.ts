@@ -56,6 +56,8 @@ export interface PedView {
   dispose(): void;
   root: THREE.Group;
   body: THREE.Group;
+  /** The torso (with the head, unless that's its own part): left out from your own eyes in a vehicle. */
+  torso: THREE.Mesh;
   /** The head as its own part, turning at the top of the neck (only when made with `head`). */
   head?: THREE.Group;
   /** Thighs, hung from the hips; each shin (with its foot) hangs from its knee, bending back (z < 0). */
@@ -160,7 +162,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     body.add(m);
     return m;
   };
-  mesh(bodyGeo);
+  const torso = mesh(bodyGeo);
   const legL = mesh(legGeo), legR = mesh(legGeo);
   legL.position.set(0, 0.86 * S, -0.11 * S); legR.position.set(0, 0.86 * S, 0.11 * S);
   const shin = (leg: THREE.Mesh) => {
@@ -225,7 +227,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     head.add(m);
     body.add(head);
   }
-  return { root, body, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
+  return { root, body, torso, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 

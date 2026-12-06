@@ -4,7 +4,7 @@ import { VEHICLES, WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared
 import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
-import { armMuzzle, armsOut, leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
+import { armAcross, armMuzzle, armsOut, leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
 import { FX, HIT } from '../../../shared/protocol';
 import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
 import { rayCircle } from '../../../shared/world/collision';
@@ -18,6 +18,7 @@ import { crime } from '../systems/wanted';
 import type { World } from '../world';
 import { damagePed, damageVehicle, spawnFire } from './damage';
 import { lobStart, nextToHand, readyThrow } from './throwing';
+import { canTakeUp } from './driverGun';
 import { bullets } from './gunAim';
 import { leanOf } from './lean';
 import { NO_LEAN } from '../../../shared/sim/coverLean';
@@ -54,18 +55,20 @@ export function tickWeapon(p: Ped, dt: number): void {
   }
 }
 
-/** Drops an empty gun for the best weapon that still has ammo (fists as a last resort). */
-function switchFromEmpty(p: Ped): void {
+/** Drops an empty gun for the best weapon that still has ammo (fists as a last resort); at the wheel,
+ *  a one-handed one (combat/driverGun.ts). */
+function switchFromEmpty(w: World, p: Ped): void {
+  const at = p.vehicle ? w.vehicles.get(p.vehicle)?.spec : undefined;
   for (let i = p.weapons.length - 1; i >= 0; i--) {
     const h = p.weapons[i];
-    if (WEAPONS[h.w].clip === 0 || h.clip + h.ammo > 0) { p.wi = i; return; }
+    if ((WEAPONS[h.w].clip === 0 || h.clip + h.ammo > 0) && canTakeUp(p, i, at, p.seat)) { p.wi = i; return; }
   }
 }
 
 /** The magazine's empty: reload from the rounds carried, or with none left change weapon. */
-function emptied(p: Ped, spec: WeaponSpec): void {
+function emptied(w: World, p: Ped, spec: WeaponSpec): void {
   if (p.weapons[p.wi].ammo > 0) p.reloadT = spec.reload;
-  else switchFromEmpty(p);
+  else switchFromEmpty(w, p);
 }
 
 /** Reload on purpose (R): a fresh magazine in a gun that isn't full, from the rounds carried. The
@@ -89,7 +92,7 @@ export function activeWeapon(w: World, p: Ped): { spec: GunStats; index: number;
       return { spec: gunStats(index), index, mounted: v };
     }
     const h = p.weapons[p.wi];
-    if (!h || !firesFromSeat(WEAPONS[h.w], p.seat)) return null;
+    if (!h || !firesFromSeat(WEAPONS[h.w], p.seat, v.spec)) return null;
     return { spec: heldStats(h), index: h.w, mounted: null };
   }
   const h = p.weapons[p.wi];
@@ -119,11 +122,11 @@ export function tryFire(w: World, p: Ped): void {
     // it's in); out of rounds altogether, on to another weapon.
     const h = p.weapons[p.wi];
     if (p.reloadT > 0) return;
-    if (h.clip <= 0) { emptied(p, spec); return; }
+    if (h.clip <= 0) { emptied(w, p, spec); return; }
     h.clip--;
     // Thrown: the next one's straight to hand, no reload (throwing.ts).
-    if (spec.kind === 'thrown') { if (!nextToHand(p)) switchFromEmpty(p); }
-    else if (h.clip === 0) emptied(p, spec);
+    if (spec.kind === 'thrown') { if (!nextToHand(p)) switchFromEmpty(w, p); }
+    else if (h.clip === 0) emptied(w, p, spec);
   }
   p.fireCd = 1 / spec.rate;
 
@@ -166,8 +169,12 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
     // A passenger leans out of the window they aim from (or kneels up to the back one): from the gun
     // out there (shared/sim/leanOut.ts, as every client draws them).
     if (leansOut(v.spec, p.seat)) return { ...leanMuzzle(v.spec, p.seat, b.x, b.y, b.alt, b.angle, p.aim, spec), angle: p.aim };
-    // The driver: an arm out of their window, the gun in that hand, the other on the wheel.
-    if (armsOut(v.spec, p.seat)) return { ...armMuzzle(v.spec, b.x, b.y, b.alt, b.angle, p.aim, spec), angle: p.aim };
+    // The driver: an arm out of their window, the gun in that hand, the other on the wheel; aimed
+    // over to the far side, the arm across the passenger's seat (systems/players.ts keeps which).
+    if (armsOut(v.spec, p.seat)) {
+      const across = p.armAcross ?? armAcross(v.spec, angleDiff(b.angle, p.aim), undefined);
+      return { ...armMuzzle(v.spec, b.x, b.y, b.alt, b.angle, p.aim, spec, across), angle: p.aim };
+    }
     // Astride (a bike, a horse) or flying: out to the side, or twisted around, out of the back.
     const d = angleDiff(b.angle, p.aim);
     if (Math.abs(d) > REAR) {

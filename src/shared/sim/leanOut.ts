@@ -113,18 +113,39 @@ export const armsOut = (spec: VehicleSpec, seat: number): boolean => seat === 0 
 /** The driver's window: the side they sit on (1 right, -1 left). */
 export const driverSide = (spec: VehicleSpec): 1 | -1 => (seatHips(spec, 0).y > 0 ? 1 : -1);
 
+/** Aimed this far (rad) past dead ahead toward the far side, the driver swaps hands: the near one
+ *  on the wheel and the gun arm across the passenger's seat; back past it the other way, they swap
+ *  back (so it doesn't flip to and fro about straight ahead). */
+export const SWAP = 0.12;
+/** Reaching across, the body leans over toward the passenger's seat this far (rad, client
+ *  render/leanOut.ts), and the hand holds the gun this far in from the far window, ahead of the
+ *  hips, under the shoulder's height (m). */
+export const TILT_ACROSS = 0.5;
+const ACROSS_IN = 0.35, ACROSS_FWD = 0.35, ACROSS_DOWN = 0.1;
+
+/** Is the driver's gun arm across the car for an aim `rel` from the heading (rad, + to the right),
+ *  `was` it last time (undefined: just started)? Past SWAP to the far side it goes across; past SWAP
+ *  back toward their own window it comes back. */
+export function armAcross(spec: VehicleSpec, rel: number, was: boolean | undefined): boolean {
+  const toward = Math.atan2(Math.sin(rel), Math.cos(rel)) * driverSide(spec); // + toward their own window
+  if (was === undefined) return toward < 0;
+  return was ? toward < SWAP : toward < -SWAP;
+}
+
 /** Where the driver's hand holds the gun out of their window, `k` of the way out (0 in their lap),
- *  in the vehicle's frame. */
-export function armHand(spec: VehicleSpec, k: number): SeatPoint {
+ *  in the vehicle's frame; `across`: over the passenger's seat at the far window instead. */
+export function armHand(spec: VehicleSpec, k: number, across = false): SeatPoint {
   const seat = seatHips(spec, 0), side = driverSide(spec);
   const shoulder = seat.z + SHOULDER_UP;
   const lap = { x: seat.x + 0.3, y: seat.y - side * 0.12, z: seat.z + 0.25 };
-  const out = { x: seat.x + ARM_FWD, y: side * (spec.width / 2 + ARM_OUT), z: shoulder - 0.02 };
+  const out = across ? { x: seat.x + ACROSS_FWD, y: -side * (spec.width / 2 - ACROSS_IN), z: shoulder - ACROSS_DOWN }
+    : { x: seat.x + ARM_FWD, y: side * (spec.width / 2 + ARM_OUT), z: shoulder - 0.02 };
   return { x: lap.x + (out.x - lap.x) * k, y: lap.y + (out.y - lap.y) * k, z: lap.z + (out.z - lap.z) * k };
 }
 
-/** Where the driver's gun fires from, the arm out of the window and the gun turned to the aim. */
-export function armMuzzle(spec: VehicleSpec, x: number, y: number, alt: number, heading: number, aim: number, gun: WeaponSpec): { x: number; y: number; z: number } {
-  const hand = armHand(spec, 1), a = aim - heading, tip = gunTip(gun) * SEATED_S;
+/** Where the driver's gun fires from, the arm out of the window (or `across` the car at the far
+ *  one) and the gun turned to the aim. */
+export function armMuzzle(spec: VehicleSpec, x: number, y: number, alt: number, heading: number, aim: number, gun: WeaponSpec, across = false): { x: number; y: number; z: number } {
+  const hand = armHand(spec, 1, across), a = aim - heading, tip = gunTip(gun) * SEATED_S;
   return toWorld(x, y, heading, hand.x + Math.cos(a) * tip, hand.y + Math.sin(a) * tip, alt + hand.z);
 }

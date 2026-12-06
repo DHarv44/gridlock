@@ -94,6 +94,12 @@ export interface Ped {
   burning: number;          // seconds left on fire
   weapons: HeldWeapon[];
   wi: number;
+  /** The weapon (WEAPONS index) held getting in at the wheel, swapped for a one-handed one there,
+   *  given back getting out (combat/driverGun.ts). */
+  heldOnEntry?: number;
+  /** At the wheel aiming over to the far side: the gun arm across the passenger's seat (shared/sim/leanOut.ts
+   *  armAcross, kept with its swap's slack; undefined out of the seat or not aiming). */
+  armAcross?: boolean;
   fireCd: number; reloadT: number;
   /** How far their gun's climbed and drifted with recoil, and how hot sustained fire has it
    *  (shared/sim/recoil.ts). */

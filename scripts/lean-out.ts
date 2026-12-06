@@ -14,7 +14,7 @@ const { PEDS, RULES, VEHICLES, WEAPONS } = await import('../src/shared/packs');
 const { giveWeapon, seatPed, spawnPed, spawnVehicle } = await import('../src/server/game/factory');
 const { tryFire } = await import('../src/server/game/combat/fire');
 const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
-const { armsOut, leanMuzzle, leansOut, seatHips } = await import('../src/shared/sim/leanOut');
+const { armAcross, armsOut, leanMuzzle, leansOut, seatHips } = await import('../src/shared/sim/leanOut');
 const { astride, flies } = await import('../src/shared/sim/kinds');
 const { EK, FX } = await import('../src/shared/protocol');
 
@@ -70,13 +70,19 @@ check(!!rear && rear.x < seat.x - 0.3 && Math.abs(rear.y - seat.y) < 0.4, `aimed
 const across = shotFrom(front, -Math.PI / 2), over = leanMuzzle(spec, 1, 0, 0, 0, 0, -Math.PI / 2, WEAPONS[gun]);
 check(!!across && seatHips(spec, 1).y > 0 && across.y > -half && over.z > spec.height,
   `the front passenger aiming across the driver fires over the roof (${across?.y.toFixed(2)} m across, ${over.z.toFixed(2)} m up, the roof ${spec.height} m)`);
-// The driver: an arm out of their own window (the left), the gun in it, whichever way they aim.
+// The driver: an arm out of their own window (the left), the gun in it; aimed over to the right, the
+// arm across the passenger's seat instead, the shot from that side.
 const dSeat = seatHips(spec, 0);
 check(armsOut(spec, 0) && !armsOut(spec, 1) && dSeat.y < 0, 'the driver puts an arm out of the window; a passenger doesn\'t');
-for (const [way, aim] of [['left', -Math.PI / 2], ['ahead', 0], ['right', Math.PI / 2]] as const) {
+for (const [way, aim] of [['left', -Math.PI / 2], ['ahead', 0]] as const) {
   const sh = shotFrom(driver, aim);
   check(!!sh && sh.y < -half + 0.25 && Math.abs(sh.x - dSeat.x) < 1, `the driver aimed ${way}: from their gun out of the left window (${sh?.x.toFixed(2)}, ${sh?.y.toFixed(2)})`);
 }
+const swung = shotFrom(driver, Math.PI / 2);
+check(!!swung && swung.y > 0 && swung.y < half && Math.abs(swung.x - dSeat.x) < 1, `aimed right, from the gun reached across the passenger's seat (${swung?.x.toFixed(2)}, ${swung?.y.toFixed(2)})`);
+// Swapping hands has some slack around dead ahead, so it doesn't flip to and fro.
+check(!armAcross(spec, 0.05, false) && armAcross(spec, 0.2, false), 'just right of ahead the arm stays at its own window; further over it goes across');
+check(armAcross(spec, -0.05, true) && !armAcross(spec, -0.2, true), 'and once across it stays a little left of ahead, coming back further over');
 
 // Sent to players while leaning out (a closed car's people aren't otherwise), facing their aim.
 const rowOf = () => {

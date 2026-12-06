@@ -305,9 +305,14 @@ export class WorldView {
     // above. Set before a rider's early return, so a mounted player's tag follows the view too.
     const label = tag && this.labels.get(e.id);
     if (label) label.visible = !atEyeLevel();
+    const fromInside = this.firstPerson && !!own && own.pid === e.id;
+    v.torso.visible = !fromInside;
     if (this.ride(e, v, tags, dt, !!own && own.pid === e.id)) {
-      // Your own rider isn't drawn from your own eyes (the camera sits in its head), as on foot.
-      if (this.firstPerson && own && own.pid === e.id) v.root.visible = false;
+      // From your own eyes your rider's head and torso aren't drawn (the camera sits in them). At the
+      // wheel with an arm out of the window (leanOut.ts armOutPed), your arms are, the gun in hand;
+      // otherwise (on a saddle, as on foot; a passenger leaning out, the eyes left in the seat) none
+      // of you is.
+      if (fromInside && !(v.leanK && e.data[9] === 0)) v.root.visible = false;
       pedShadowLod(v, false); v.root.matrixWorldAutoUpdate = true; return;
     }
     if (v.root.parent !== this.scene) {
@@ -403,7 +408,7 @@ export class WorldView {
     const out = gun && (v.upT ?? 0) > 0;
     const rel = angleDiff(veh!.angle, e.angle);
     if ((out || (v.leanK ?? 0) > 0) && gun
-      && (arm ? armOutPed(v, spec, rel, out, k, dt) : leansOut(spec, seat) && leanPed(v, spec, seat, rel, out, k, dt))) {
+      && (arm ? armOutPed(v, spec, rel, out, k, dt, (d[6] & PF.across) !== 0) : leansOut(spec, seat) && leanPed(v, spec, seat, rel, out, k, dt))) {
       v.root.visible = bike.root.visible;
       const tag = tags.get(e.id);
       if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, false);

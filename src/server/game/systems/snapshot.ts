@@ -95,6 +95,7 @@ export function pedFlags(p: Ped): number {
   if (p.spec.rover && roverOpen(p)) f |= PF.open; // its lid broken open (systems/rovers.ts)
   if (p.spec.rover && isAwake(p)) f |= PF.awake; // woken up (systems/roverMinds.ts)
   if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
+  if (p.vehicle && p.armAcross) f |= PF.across; // the driver's gun arm across the car (shared/sim/leanOut.ts)
   return f;
 }
 

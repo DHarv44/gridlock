@@ -168,8 +168,9 @@ export const REVIVE_SLOT = 9;
  *  ground (packs PostPose: someone bedded down in a camp, server game/campLife.ts). `sight`: aiming
  *  down the sights (a player holding Aim, anyone else firing): a handgun in both hands.
  *  `revivable`: someone (not a player) lying dead who can still be got up, by a medic or a player
- *  holding the action button over them (server systems/revive.ts). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304 } as const;
+ *  holding the action button over them (server systems/revive.ts). `across`: a driver aiming over
+ *  to the far side, the gun arm reaching across the passenger's seat (shared/sim/leanOut.ts armAcross). */
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304, across: 8388608 } as const;
 /** `wheel`: a paramedic wheeling the gurney (server ai/gurney.ts): the client draws it GURNEY_AHEAD m in
  *  front of him. `stretcher`: lying on it, wheeled: drawn lying on top of it. */
 export const GURNEY_AHEAD = 1.15;
