@@ -238,7 +238,8 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
   if (!v) { stationEnter(w, pl, p); return; }
   const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
   if (driver?.player) {
-    const seat = freeSeat(v, 1);
+    // The cab full, into the back of a pickup (shared/sim/truckBed.ts).
+    const cab = freeSeat(v, 1), seat = cab > 0 ? cab : freeSeat(v, 1, true);
     if (seat > 0) seatPed(w, p, v, seat);
     return;
   }

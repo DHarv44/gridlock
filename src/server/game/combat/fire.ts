@@ -7,6 +7,7 @@ import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { armAcross, armMuzzle, armsOut, leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
 import { FX, HIT } from '../../../shared/protocol';
 import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
+import { exposed } from '../../../shared/sim/truckBed';
 import { rayCircle } from '../../../shared/world/collision';
 import { rayObb } from '../../../shared/sim/dynamic';
 import { EYE, hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../../shared/sim/aimRay';
@@ -259,11 +260,11 @@ function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: num
       driver.ai.panicT = Math.max(driver.ai.panicT, 6);
     }
     if (!v.spec.armored) {
-      // Bullets through glass and open tops can reach occupants.
-      for (const sid of v.seats) {
+      // Bullets through glass, open tops and into a pickup's bed can reach occupants.
+      v.seats.forEach((sid, seat) => {
         const occ = sid ? w.peds.get(sid) : undefined;
-        if (occ && w.rng.chance(v.spec.openTop ? 0.6 : 0.18)) damagePed(w, occ, spec.damage * 0.7, p.id);
-      }
+        if (occ && w.rng.chance(exposed(v.spec, seat) ? 0.6 : 0.18)) damagePed(w, occ, spec.damage * 0.7, p.id);
+      });
     }
   }
   // The shooter goes along so the tracer can leave their gun as it's drawn (the hit line itself
