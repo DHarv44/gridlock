@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'Public games, out in the open', items: [
+    'New games are public: they show up in Multiplayer for anyone to join. Pick private when you start one if you want it invite only. The choice isn\'t remembered, so the next game starts public again.',
+    'Continuing a game brings it back public too, unless it was private when you left it.',
+    'The host can switch the game between public and private from the pause menu\'s Online tab, and everyone in the game is told when it changes.',
+    'Multiplayer lists every public game with someone in it, and keeps itself up to date every few seconds.',
+  ] },
   { id: 389, date: '2026-12-05', title: 'Jump, climb and vault', items: [
     'Jumping is a real jump now: you crouch, push off with your arms swinging up, tuck your knees in the air and land with your knees giving. Jump at a sprint and you go higher and farther.',
     'Jump at a low wall, a fence, a crate or a ledge up to about head height and you climb it: hands on the top, a pull up, a leg swung over, then down the other side or standing up on top. Anything taller is too high to climb.',

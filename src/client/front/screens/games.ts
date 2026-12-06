@@ -19,14 +19,15 @@ function loadPrefs(): NewGame & { settings: RoomSettings } {
     const p = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<NewGame>;
     return {
       mode: MODES.some((m) => m.id === p.mode) ? p.mode! : d.mode,
-      public: typeof p.public === 'boolean' ? p.public : d.public,
+      // (Every new game starts public: a private one is chosen each time, never remembered.)
+      public: d.public,
       slots: Math.max(2, Math.min(RULES.maxPlayers, Math.floor(Number(p.slots) || d.slots))),
       settings: cleanSettings(p.settings),
     };
   } catch { return d; }
 }
-// (Each game gets a name of its own: it isn't kept for the next.)
-const savePrefs = (g: NewGame) => { try { localStorage.setItem(PREFS, JSON.stringify({ ...g, name: undefined })); } catch { /* private window */ } };
+// (Each game gets a name of its own, and starts public: neither is kept for the next.)
+const savePrefs = (g: NewGame) => { try { localStorage.setItem(PREFS, JSON.stringify({ ...g, name: undefined, public: undefined })); } catch { /* private window */ } };
 
 const modeOf = (id: string) => MODES.find((m) => m.id === id);
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
