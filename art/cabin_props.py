@@ -107,7 +107,7 @@ def rows(f):
                 continue
             for k in (0, 1):
                 y = side * (f.inner - 0.04 - w / 2 - k * w)
-                out += cabin_seats.chair(col, s.get("rows", "cabin_cloth"), x, y, w - 0.02, 0.46, ct, h, 0.2, f.floor, headrest=False)
+                out += sum(cabin_seats.chair(col, s.get("rows", "cabin_cloth"), x, y, w - 0.02, 0.46, ct, h, 0.2, f.floor, headrest=False), [])
             x -= pitch
     return out
 

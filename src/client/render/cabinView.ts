@@ -1,7 +1,9 @@
 // The cabin you sit in (art/cabin.py): dash, seats, door cards and mirror, the steering wheel turning
-// as you turn, and the instrument cluster drawing your speed and revs live (dashFace.ts). Drawn only
-// for the vehicle you're driving, seen from its seat; every other car, and yours from outside or
-// above, shows none of it (dark glass covers the cabin anyway).
+// as you turn, and the instrument cluster drawing your speed and revs live (dashFace.ts). The detail
+// is drawn only for the vehicle you're in, seen from its seat. Its coarse cabin (`cabin`: the seats,
+// the dash's shape, the door cards, the floor) is drawn there too, and in cars near you with people
+// seen through their glass (render/seated.ts), so a full car isn't a hollow box; an empty one's dark
+// glass covers its cabin anyway.
 import * as THREE from 'three';
 import type { VehicleSpec } from '../../shared/packs';
 import type { VehicleView } from './vehicleMesh';
@@ -10,11 +12,14 @@ import { mirrors, type MirrorKind } from './mirrorView';
 import { makeWindscreen, stepWindscreen, windscreenParts, type Windscreen } from './windscreen';
 import { eyePoint } from '../game/carEye';
 
-export type CabinTag = 'interior' | 'steer' | 'dash' | 'mirror';
-export const isCabinTag = (t: unknown): t is CabinTag => t === 'interior' || t === 'steer' || t === 'dash' || t === 'mirror';
+export type CabinTag = 'cabin' | 'interior' | 'steer' | 'dash' | 'mirror';
+export const isCabinTag = (t: unknown): t is CabinTag => t === 'cabin' || t === 'interior' || t === 'steer' || t === 'dash' || t === 'mirror';
 
 export interface Cabin {
   parts: THREE.Object3D[];
+  /** The coarse cabin, drawn from outside too (near you, people inside), and whether it is now. */
+  coarse: THREE.Object3D[];
+  coarseShown: boolean;
   /** Rain and wipers on its windshield, once you've sat in it (null: it has none). */
   screen?: Windscreen | null;
   steer?: THREE.Mesh;
@@ -32,7 +37,7 @@ const face = new DashFace();
 
 /** A cabin part from the model, hidden until you're in the seat. */
 export function addCabinPart(view: VehicleView, tag: CabinTag, geo: THREE.BufferGeometry, offset: THREE.Vector3, mat: THREE.Material, axis?: THREE.Vector3): void {
-  const c = (view.cabin ??= { parts: [], mirrors: {}, shown: false, wheel: 0 });
+  const c = (view.cabin ??= { parts: [], coarse: [], coarseShown: false, mirrors: {}, shown: false, wheel: 0 });
   if (tag === 'dash' && !geo.getAttribute('uv')) faceUv(geo);
   // A mirror's picture is the view behind, turned round: its left edge shows the car's left. Which
   // mirror it is goes by where it is: in the middle the rear-view, else the door it's on.
@@ -42,18 +47,21 @@ export function addCabinPart(view: VehicleView, tag: CabinTag, geo: THREE.Buffer
   m.visible = false;
   if (tag === 'steer') { m.position.copy(offset); c.steer = m; c.axis = axis ?? new THREE.Vector3(1, 0, 0); }
   if (kind) c.mirrors[kind] = m;
-  c.parts.push(m);
+  (tag === 'cabin' ? c.coarse : c.parts).push(m);
   view.root.add(m);
 }
 
 /** Steering ratio: the wheel's turn for the road wheels' (a car's is about 15:1), and its lock. */
 const RATIO = 15, LOCK = 2.6 * Math.PI, WHEEL_RATE = 10;
 
-/** Each frame: `inside` while you're in its seat looking out; its heading (rad), speed (m/s),
- *  flags (protocol VF), the radio station on air and the rain (0..1). */
-export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, dt: number, heading: number, speed: number, flags: number, radio: string | null, rain = 0): void {
+/** Each frame: `inside` while you're in its seat looking out; `near`, seen from outside close by
+ *  with people in it; its heading (rad), speed (m/s), flags (protocol VF), the radio station on air
+ *  and the rain (0..1). */
+export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, near: boolean, dt: number, heading: number, speed: number, flags: number, radio: string | null, rain = 0): void {
   const c = v.cabin;
   if (!c) return;
+  const coarse = inside || near;
+  if (c.coarseShown !== coarse) { c.coarseShown = coarse; for (const m of c.coarse) m.visible = coarse; }
   // The windshield's drops and wipers, made the first time you sit in it (render/windscreen.ts).
   if (inside && c.screen === undefined) {
     c.screen = v.cab.glass ? makeWindscreen(v.root, v.cab.glass.geometry, eyePoint(spec).x) : null;

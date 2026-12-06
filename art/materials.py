@@ -32,6 +32,10 @@ PALETTE = {
     "cabin_tan":   ((0.54, 0.38, 0.24), 0.00, 0.60, "fixed"),
     "cabin_vinyl": ((0.21, 0.21, 0.22), 0.00, 0.55, "fixed"),
     "cabin_metal": ((0.36, 0.38, 0.31), 0.30, 0.70, "fixed"),
+    # The floor's carpet, the seat belts' webbing, a head unit's dark glass (cabin_dash.py).
+    "cabin_carpet": ((0.11, 0.11, 0.12), 0.00, 0.98, "fixed"),
+    "cabin_belt":   ((0.09, 0.09, 0.10), 0.00, 0.80, "fixed"),
+    "head_unit":    ((0.03, 0.04, 0.05), 0.20, 0.25, "fixed"),
     # A police laptop's screen, on (fixed: it doesn't change).
     "mdt_screen":  ((0.12, 0.24, 0.40), 0.10, 0.20, "fixed"),
     # The instrument cluster's face: the game draws the live dials on it (render/dashFace.ts).

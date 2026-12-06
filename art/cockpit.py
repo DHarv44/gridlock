@@ -27,10 +27,10 @@ def build(vid, L, col):
     h = ez - ct + 0.02
     out = [kit.box("cp_floor", back - 0.5, ex + p["x"] + 0.2, -0.7, 0.7, fl - 0.03, fl, col, M.get("cabin_dark"))]
     for y in ((ey, -ey) if c.get("pair") else (ey,)):
-        out += cabin_seats.chair(col, s["mat"], back, y, s["w"], s["depth"], ct, h, rec, fl, bolsters=s["kind"] == "bucket")
+        out += sum(cabin_seats.chair(col, s["mat"], back, y, s["w"], s["depth"], ct, h, rec, fl, bolsters=s["kind"] == "bucket"), [])
     if c.get("tandem"):
         t, d = c["tandem"], c.get("drop", 0.5)
-        out += cabin_seats.chair(col, s["mat"], back + t, 0.0, s["w"], s["depth"], ct - d, h, rec, fl - d, bolsters=True)
+        out += sum(cabin_seats.chair(col, s["mat"], back + t, 0.0, s["w"], s["depth"], ct - d, h, rec, fl - d, bolsters=True), [])
     out += _panel(c, ex, ey, fl, col)
     out += _controls(ex, ey, ct, back, fl, col)
     for o in out:

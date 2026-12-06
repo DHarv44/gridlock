@@ -34,7 +34,7 @@ def curve(pts, x):
 
 class Car:
     def __init__(self, vid, st, dims, col):
-        self.id, self.s, self.col = vid, st, col
+        self.id, self.s, self.col, self.dims = vid, st, col, dims
         self.L, self.W, self.H = dims["length"], dims["width"], dims["height"]
         self.hw = self.W / 2 * st.get("body_w", 1.0)  # a dually's body is narrower than its flares
         self.cr = st.get("crown", 0.03) * self.W

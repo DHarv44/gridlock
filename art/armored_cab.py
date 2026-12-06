@@ -7,6 +7,8 @@ wheel (`steer`). Class and props from specs/cabins.json. Blender frame: x forwar
 import types
 
 import cabin
+import cabin_console
+import cabin_dash
 import cabin_props
 import cabin_seats
 import kit
@@ -27,6 +29,7 @@ class BoxFit:
         self.xk = self.xc - self.dx * 0.55
         self.crest, self.base = self.top + d["crest"], self.top
         self.lip_x = self.xc - self.dx
+        self.low = min(self.floor + 0.32, self.base - d["lip"] - 0.1)
         self.ct, self.back = ez - 0.78, ex - 0.22
         self.rec = math.radians(c["seats"]["recline"])
         self.seat_h = ez - self.ct + 0.02
@@ -49,9 +52,9 @@ def build(vid, col, L, H, hw, z0, xb, lean, belt, panes, windows):
     ex = xb - lean * 0.5 - 0.75
     eye = (ex, (py0 + py1) / 2, pz0 + 0.2)
     f = BoxFit(vid, c, col, L, eye, xb, belt, z0, inner)
-    out = cabin._dash(f) + cabin._cluster(f) + cabin_seats.seats(f)
+    out = cabin_dash.body(f) + cabin._cluster(f) + sum(cabin_seats.seats(f), [])
     if c.get("console"):
-        out += cabin_seats.console(f)
+        out += sum(cabin_console.console(f, "military"), [])
     for p in c["props"]:
         out += cabin_props.PROPS[p](f)
     out += _lining(col, L, H, hw, z0, xb, lean, belt, panes, windows)
