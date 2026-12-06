@@ -18,6 +18,13 @@ function targetSpeed(spec: VehicleSpec, throttle: number, sprint: boolean, pace 
   return throttle < 0.4 ? g.walk : throttle < 0.75 ? g.trot : g.canter;
 }
 
+/** How fast it turns at full rein at `speed` (rad/s): tight at a walk (on the spot when standing),
+ *  wide at a gallop; a team is stiffer throughout. */
+export function gaitTurnRate(spec: VehicleSpec, speed: number): number {
+  const g = spec.gaits!, k = clamp(Math.abs(speed) / g.gallop, 0, 1);
+  return g.turnSlow + (g.turnFast - g.turnSlow) * k;
+}
+
 export function stepMount(b: Body, spec: VehicleSpec, c: Controls, dt: number, world: StaticWorld, driven: boolean): number {
   const g = spec.gaits!;
   const fx = Math.cos(b.angle), fy = Math.sin(b.angle);
@@ -32,10 +39,7 @@ export function stepMount(b: Body, spec: VehicleSpec, c: Controls, dt: number, w
     const want = targetSpeed(spec, throttle, driven && c.sprint, c.pace) * slopeFactor(world.gradeAt(b.x, b.y, fx, fy));
     v = approach(v, want, (v < want ? g.accel : want === 0 ? g.slow : g.slow * 0.7) * dt);
   }
-  // Tight at a walk (on the spot when standing), wide at a gallop; a team is stiffer throughout.
-  const k = clamp(Math.abs(v) / g.gallop, 0, 1);
-  const rate = g.turnSlow + (g.turnFast - g.turnSlow) * k;
-  const targetAv = steer * rate * (v < -0.1 ? -1 : 1);
+  const targetAv = steer * gaitTurnRate(spec, v) * (v < -0.1 ? -1 : 1);
   b.av += (targetAv - b.av) * Math.min(1, 10 * dt);
   b.angle += b.av * dt;
   // It goes where it points: all its speed along its heading.

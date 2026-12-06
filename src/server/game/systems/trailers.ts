@@ -1,67 +1,47 @@
-// Articulated trailers: swing behind the tractor, scrape off buildings, shove cars, flatten people.
+// Articulated trailers: swing behind the tractor (shared/sim/trailer.ts, as the client predicts
+// them), stop or drag the rig against walls, shove cars, flatten people.
 import { flies } from '../../../shared/sim/kinds';
-import { PED_RADIUS, stepTrailer, trailerCentre, trailerFold } from '../../../shared/sim/physics';
+import { PED_RADIUS, stepTrailer, trailerBraking, trailerCentre, trailerFold } from '../../../shared/sim/physics';
 import { wrapAngle } from '../../../shared/math';
-import { obbVsAabb, obbVsCircle } from '../../../shared/world/collision';
-import { damagePed } from '../combat/damage';
+import { obbVsCircle } from '../../../shared/world/collision';
+import { damagePed, wallCrash } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
-
-/** Swings tried (radians, smallest first) to free a trailer caught on a wall: at most 8° a tick,
- *  so scraping never visibly snaps it; caught any harder, the rig stops instead. */
-const NUDGES = [0.02, -0.02, 0.05, -0.05, 0.09, -0.09, 0.14, -0.14];
 
 export function updateTrailers(w: World, dt: number): void {
   for (const v of w.vehicles.values()) {
     const t = v.spec.trailer;
     if (!t) continue;
-    const before = v.trailer;
-    v.trailer = v.plannedTrailer ?? stepTrailer(v.body, v.spec, v.trailer, dt);
-    delete v.plannedTrailer;
-    // Walls: the trailer swings off them about the hitch by the smallest amount that frees it and
-    // scrapes along (a little drag). Only when no small swing frees it is the rig blocked.
-    if (blocked(w, v, v.trailer)) {
-      const free = NUDGES.map((d) => v.trailer + d).find((a) => !blocked(w, v, a));
-      if (free !== undefined) {
-        v.trailer = free;
-        v.body.vx *= 0.995; v.body.vy *= 0.995;
-      } else {
-        v.trailer = before;
-        v.body.vx *= 0.8; v.body.vy *= 0.8;
-      }
+    if (v.plannedTrailer !== undefined) {
+      // A yard shunt (ai/freightExit.ts) lays the trailer where it planned it.
+      v.trailer = v.plannedTrailer;
+      delete v.plannedTrailer;
+    } else {
+      const vx = v.body.vx, vy = v.body.vy;
+      // With its mass, braking on the rig's own surface (as the client predicts it).
+      const motion = (v.trailerMotion ??= { rate: 0, vx: 0, vy: 0, at: NaN });
+      const step = stepTrailer(v.body, v.spec, v.trailer, dt, w.statics, { motion, braking: trailerBraking(v.body, v.ctl), surface: v.surface ?? 0 });
+      v.trailer = step.angle;
+      // The trailer's corner into a wall dents the rig like the cab's would.
+      if (step.wall) wallCrash(w, v, step.wall, vx, vy);
+      jackknife(w, v, step.bound, step.folded);
     }
-    jackknife(w, v);
     const ctr = trailerCentre(v.body, v.spec, v.trailer);
     shove(w, v, ctr.x, ctr.y, Math.cos(v.trailer), Math.sin(v.trailer), t.length / 2, t.width / 2);
   }
 }
 
-/** Backing a trailer folded hard against the tractor jams it: the rig stops going back, the
- *  trailer's nose dents the cab, and the driver hears about it once per fold. */
-function jackknife(w: World, v: Vehicle): void {
+/** Folded hard against the tractor (shared/sim/trailer.ts), backed into the stop (the rig binds) or
+ *  slammed into it at speed (a jackknife on a slick road): the trailer's nose dents the cab, and the
+ *  driver hears about it once per fold. */
+function jackknife(w: World, v: Vehicle, bound: boolean, hit: boolean): void {
   const folded = Math.abs(wrapAngle(v.trailer - v.body.angle)) >= trailerFold(v.spec) - 0.02;
-  const back = v.body.vx * Math.cos(v.body.angle) + v.body.vy * Math.sin(v.body.angle) < -0.4;
   if (!folded) { v.jackknifed = false; return; }
-  if (!back) return;
-  v.body.vx *= 0.3; v.body.vy *= 0.3;
-  if (v.jackknifed) return;
+  if (v.jackknifed || !(bound || (hit && Math.hypot(v.body.vx, v.body.vy) > 3))) return;
   v.jackknifed = true;
   v.hp = Math.max(1, v.hp - v.spec.hp * 0.02);
   const pl = v.seats[0] ? w.peds.get(v.seats[0])?.player : undefined;
   if (pl) w.notify('info', 'Jack-knifed. Pull forward to straighten it out.', pl);
-}
-
-/** Does the trailer at this heading overlap a building or solid obstacle? */
-function blocked(w: World, v: Vehicle, angle: number): boolean {
-  const t = v.spec.trailer!;
-  const ctr = trailerCentre(v.body, v.spec, angle);
-  const c = Math.cos(angle), s = Math.sin(angle);
-  const hl = t.length / 2, hw = t.width / 2;
-  let hit = false;
-  w.statics.near(ctr.x - hl - 1, ctr.y - hl - 1, ctr.x + hl + 1, ctr.y + hl + 1, (box) => {
-    if (!hit && box.h > 0.5 && obbVsAabb(ctr.x, ctr.y, c, s, hl, hw, box)) hit = true;
-  });
-  return hit;
 }
 
 /** Pushes cars and people out of the trailer's box; a fast-swinging trailer knocks people down. */

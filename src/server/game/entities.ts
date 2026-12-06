@@ -1,7 +1,7 @@
 // Runtime entity records for the server simulation.
 import type { CharLook, PedArchetype, VehicleSpec } from '../../shared/packs';
 import type { InputMsg, Mode, PlayerNet } from '../../shared/protocol';
-import type { Body, Controls } from '../../shared/sim/physics';
+import type { Body, Controls, TrailerMotion } from '../../shared/sim/physics';
 import type { Parts } from '../../shared/sim/parts';
 
 /** `bought`: a player's own (bought at a counter, or their starting kit): kept when they die. A gun
@@ -227,6 +227,7 @@ export interface Vehicle {
   /** Its radio's station once someone riding in it retunes it (-1 off); until then the station
    *  it came tuned to (picked on the client from its id). */
   radio?: number;
+  trailerMotion?: TrailerMotion; // the trailer's yaw rate and velocity (shared/sim/trailerBody.ts)
   plannedTrailer?: number; // Heading checked with the cab during a yard shunt.
   trailer: number;         // articulated trailer heading (semis), else = body angle
   jackknifed?: boolean;    // trailer folded against the cab and the driver told (systems/trailers.ts)

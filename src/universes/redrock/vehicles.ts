@@ -126,9 +126,13 @@ const rail = { movement: 'rail' as const, length: 14.6, width: 2.9, mass: 30000,
   turnRate: 0, turnIn: 0, hp: 100000, seats: 9, armored: true, crushes: true, price: 0, roles: [] as string[] };
 
 type Wagon = NonNullable<VehicleSpec['trailer']>;
-const BUCKBOARD: Wagon = { length: 3.6, width: 1.7, height: 1.2, hitch: 1.2, model: wagon('#8a6a4a') };
-const COVERED: Wagon = { length: 5, width: 1.9, height: 2.6, hitch: 1.2, model: wagon('#7a5a3a', '#e8e0cc') };
-const COACH: Wagon = { length: 4.2, width: 1.9, height: 2.4, hitch: 1.2, model: [...wagon('#7a2a20', '#7a2a20'), b(0.3, 0.46, -0.42, 0.42, 1.0, 1.08, '#b8902e')] };
+// A wagon's front wheels steer on its pole, so it tracks like one long trailer swinging from the
+// team's collars (axle: the length it swings on, from its pole and wheelbase in
+// art/specs/redrock/vehicles.json); loaded weight (kg), a brake lever on the rear wheels (m/s²),
+// and stiff iron tires that hardly give (sway).
+const BUCKBOARD: Wagon = { length: 3.6, width: 1.7, height: 1.2, hitch: 1.2, axle: 2.4, mass: 600, brakes: 2.5, sway: 0.5, model: wagon('#8a6a4a') };
+const COVERED: Wagon = { length: 5, width: 1.9, height: 2.6, hitch: 1.2, axle: 3.0, mass: 1800, brakes: 2, sway: 0.5, model: wagon('#7a5a3a', '#e8e0cc') };
+const COACH: Wagon = { length: 4.2, width: 1.9, height: 2.4, hitch: 1.2, axle: 2.6, mass: 1600, brakes: 2.5, sway: 0.5, model: [...wagon('#7a2a20', '#7a2a20'), b(0.3, 0.46, -0.42, 0.42, 1.0, 1.08, '#b8902e')] };
 
 /** A wagon standing without its team: seatless (nobody can drive it), it hitches back as `as`. */
 const standing = (id: string, name: string, w: Wagon, hp: number, as: string): VehicleSpec => ({
@@ -158,7 +162,7 @@ export const VEHICLES: VehicleSpec[] = [
   { ...teamBase, id: 'buckboard', name: 'Buckboard', ...G(1.6, 3.5, 5.5, 10, 2.8, 4, 1.0, 0.55, 0.8), hp: 400, seats: 2, openTop: true, price: 160, colors: horses,
     roles: ['traffic', 'parked'], model: team(), saddles: [{ x: -1.9, z: 1.3, lean: 0 }, { x: -1.9, y: 0.5, z: 1.3, lean: 0 }],
     trailer: BUCKBOARD, hitch: { team: 'team', wagon: 'buckboard_standing' } },
-  { ...teamBase, id: 'covered_wagon', name: 'Covered Wagon', ...G(1.4, 3, 4.5, 7.7, 1.8, 3.5, 0.8, 0.45, 0.6), hp: 600, seats: 2, openTop: true, price: 260, colors: [2, 3, 6],
+  { ...teamBase, id: 'covered_wagon', name: 'Covered Wagon', ...G(1.4, 3, 4.5, 7.7, 2.2, 3.5, 0.8, 0.45, 0.6), hp: 600, seats: 2, openTop: true, price: 260, colors: [2, 3, 6],
     roles: ['traffic'], model: team(), saddles: [{ x: -1.9, z: 1.3, lean: 0 }, { x: -1.9, y: 0.5, z: 1.3, lean: 0 }],
     trailer: COVERED, hitch: { team: 'team', wagon: 'covered_standing' } },
   { ...teamBase, id: 'stagecoach', name: 'Stagecoach', ...G(1.6, 3.6, 5.8, 10.5, 2.5, 4, 0.85, 0.5, 0.7), hp: 700, seats: 6, price: 0, colors: [0, 1],
@@ -171,14 +175,14 @@ export const VEHICLES: VehicleSpec[] = [
   standing('buckboard_standing', 'Buckboard (unhitched)', BUCKBOARD, 400, 'buckboard'),
   standing('covered_standing', 'Covered Wagon (unhitched)', COVERED, 600, 'covered_wagon'),
   standing('coach_standing', 'Stagecoach (unhitched)', COACH, 700, 'stagecoach'),
-  { ...teamBase, id: 'doctor_buggy', name: "Doctor's Buggy", length: 2.5, width: 0.8, ...G(1.7, 3.8, 6, 11, 3.5, 4.5, 1.3, 0.7, 0.8), hp: 300, seats: 2, openTop: true, price: 0, colors: [2],
-    roles: ['ambulance'], model: horse('#1a1612'), trailer: { length: 2.6, width: 1.5, height: 1.4, hitch: 1.0, model: wagon('#16171a', '#16171a') } },
+  { ...teamBase, id: 'doctor_buggy', name: "Doctor's Buggy", length: 2.5, width: 0.8, mass: 600, ...G(1.7, 3.8, 6, 11, 3.5, 4.5, 1.3, 0.7, 0.8), hp: 300, seats: 2, openTop: true, price: 0, colors: [2],
+    roles: ['ambulance'], model: horse('#1a1612'), trailer: { length: 2.6, width: 1.5, height: 1.4, hitch: 1.0, axle: 1.9, mass: 350, brakes: 1.5, sway: 0.5, model: wagon('#16171a', '#16171a') } },
   { ...teamBase, id: 'water_wagon', name: 'Water Wagon', ...G(1.5, 3.2, 5, 8.3, 2, 3.5, 0.85, 0.45, 0.6), hp: 500, seats: 2, openTop: true, price: 0, colors: [3],
     roles: ['fire'], model: team(), saddles: [{ x: -1.9, z: 1.3, lean: 0 }, { x: -1.9, y: 0.5, z: 1.3, lean: 0 }],
-    trailer: { length: 3.8, width: 1.7, height: 1.8, hitch: 1.2, model: [...wagon('#7a2a20'), b(-0.45, 0.25, -0.38, 0.38, 0.5, 0.95, '#5a4632')] } },
+    trailer: { length: 3.8, width: 1.7, height: 1.8, hitch: 1.2, axle: 2.4, mass: 1500, brakes: 2, sway: 0.5, model: [...wagon('#7a2a20'), b(-0.45, 0.25, -0.38, 0.38, 0.5, 0.95, '#5a4632')] } },
   { ...teamBase, id: 'gatling_wagon', name: 'Gatling Wagon', ...G(1.5, 3.3, 5.2, 8.8, 2.5, 4, 0.85, 0.45, 0.7), hp: 900, seats: 3, openTop: true, price: 0, colors: [1],
     roles: ['military'], weapons: ['gatling'], turret: 1.4, model: team(), saddles: [{ x: -1.9, z: 1.3, lean: 0 }, { x: -3.2, z: 1.3, lean: 0 }],
-    trailer: { length: 3.6, width: 1.7, height: 1.6, hitch: 1.2, model: [...wagon('#28324a'), b(-0.3, 0.2, -0.12, 0.12, 0.5, 0.75, 'chrome')] } },
+    trailer: { length: 3.6, width: 1.7, height: 1.6, hitch: 1.2, axle: 2.4, mass: 1100, brakes: 2.5, sway: 0.5, model: [...wagon('#28324a'), b(-0.3, 0.2, -0.12, 0.12, 0.5, 0.75, 'chrome')] } },
 
   // More saddle breeds (at the end: saves keep vehicles by their place in this list).
   { ...mount, id: 'morgan', name: 'Morgan', ...size(2.35, 0.78, 1.58), mass: 480, temper: { nerve: 0.7, buck: 0.2, lame: 0.4 }, ...G(1.8, 4.1, 6.8, 14.5, 5.5, 5.5, 3.3, 1.7, 1.3), hp: 210, price: 150, stamina: { gallop: 52, recover: 1.1 }, colors: [0, 1, 2], roles: ['traffic', 'parked'], model: horse('#3a2a1a') },

@@ -62,11 +62,14 @@ const LIST: VehicleSpec[] = [
   { ...heavy, id: 'boxtruck', towAxles: [0.36, 0.28], name: 'Box Truck', price: 30000, colors: [0, 5, 7, 3], roles: ['traffic', 'parked'], model: M.boxTruck() },
   // A tractor turns like a truck: pivots on its rear axle, a 6.5 m turning radius at a crawl and
   // a cap on cornering force, so it takes a street corner up to ~45 km/h but not at speed
-  // (scripts/semi.ts); the fifth wheel sits just ahead of the rear axle so the trailer follows
-  // inside the turn.
-  { ...heavy, id: 'semi', name: 'Hauler Rig', length: 6.6, width: 2.5, height: 3.2, maxSpeed: 26, mass: 9000, turnRate: 1.9, hp: 1000, price: 85000, colors: [5, 7, 1, 0, 12], roles: ['traffic', 'parked'], model: M.semiTractor(),
+  // (scripts/semi.ts); the fifth wheel sits just ahead of the drive tandem (2.1 m back), and the
+  // trailer rolls on its own tandem 9.6 m behind it (where the model draws it), so it cuts inside a
+  // turn and backs the way a real one does (scripts/trailer-backing.ts). The box runs loaded, 12 t
+  // behind a 9 t tractor: it pulls away slowly, stops long, sways a little at speed and can
+  // jack-knife braking hard in a bend on a wet or snowy road (scripts/trailer-weight.ts).
+  { ...heavy, id: 'semi', name: 'Hauler Rig', length: 6.6, width: 2.5, height: 3.2, maxSpeed: 26, mass: 9000, accel: 5.5, turnRate: 1.9, hp: 1000, price: 85000, colors: [5, 7, 1, 0, 12], roles: ['traffic', 'parked'], model: M.semiTractor(),
     rearAxle: 2.1, minTurnRadius: 6.5, maxLateral: 9,
-    hitch: { team: 'semi_cab', wagon: 'semi_trailer' }, trailer: { length: 11, width: 2.55, height: 3.6, model: M.boxTrailer(), hitch: 1.85 } },
+    hitch: { team: 'semi_cab', wagon: 'semi_trailer' }, trailer: { length: 11, width: 2.55, height: 3.6, model: M.boxTrailer(), hitch: 1.85, axle: 9.6, mass: 12000, sway: 2 } },
   { ...heavy, id: 'garbage', towAxles: [0.36, 0.31], name: 'Garbage Truck', length: 8.5, mass: 9000, maxSpeed: 20, price: 35000, colors: [18, 9, 0], roles: ['traffic'], model: M.garbage() },
   { ...car, horn: 'horn_small', engine: 'engine_bike', id: 'streetbike', name: 'Streetbike', movement: 'bike', traction: BIKE, length: 2.1, width: 0.8, height: 1.2, mass: 220, maxSpeed: 46, accel: 15, brake: 22, grip: 10, turnRate: 3.2, hp: 150, seats: 2, openTop: true, price: 14000, colors: 'bright', roles: ['traffic', 'parked'], shape: undefined, model: M.bike(),
     saddles: [{ x: -0.22, z: 0.92, lean: 0.45 }, { x: -0.55, z: 0.98, lean: 0.2 }] },
