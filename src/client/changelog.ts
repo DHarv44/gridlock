@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'What\'s new in date order', items: [
+    'First-person view is no longer pinned to the top of What\'s new and the front page\'s news. The latest update comes first.',
+  ] },
   { id: 429, date: '2026-12-06', title: 'Ride in the back of a pickup', items: [
     'When a pickup\'s cab is full, more players can still get in: they ride in the back, sitting in the bed, two to a side. Everyone sees them back there.',
     'Aim or fire from the bed and you kneel up and lean out over the side you\'re aiming at, the way passengers lean out of a window. A rifle or shotgun works too.',
@@ -1437,7 +1440,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'People are drawn life size, true to the cars, doors and furniture round them, instead of half as big again.',
     'First person gets proper controls: the mouse is your head, W and S walk the way you look, A and D sidestep.',
   ] },
-  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', pinned: true, items: [
+  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', items: [
     'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
     'The mouse is your head: move it to look around. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',
