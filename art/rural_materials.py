@@ -67,6 +67,12 @@ RURAL = {
     "ru_sc_straw":   ((0.78, 0.66, 0.42), 0.00, 1.00, "fixed"),
     "ru_sc_shirt":   ((0.58, 0.22, 0.18), 0.00, 0.90, "fixed"),
     "ru_sc_dark":    ((0.16, 0.17, 0.19), 0.00, 0.90, "fixed"),
+    # the junkyard (junk_cars.py, junk_yard.py): wrecks' bodywork role `paint` in a faded red (the
+    # view gives each pile its colors), rust, the shack's weathered corrugated steel, a white plate
+    "ru_jy_paint":   ((0.55, 0.33, 0.27), 0.10, 0.80, "paint"),
+    "ru_jy_rust":    ((0.47, 0.29, 0.18), 0.20, 0.90, "fixed"),
+    "ru_jy_tin":     ((0.58, 0.55, 0.50), 0.40, 0.70, "fixed"),
+    "ru_jy_sign":    ((0.88, 0.86, 0.80), 0.00, 0.80, "fixed"),
     "ru_glass":      ((0.10, 0.13, 0.16), 0.10, 0.05, "glass"),
     "ru_lamp":       ((1.00, 0.86, 0.62), 0.00, 0.50, "lamp"),
 }
