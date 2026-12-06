@@ -9,6 +9,11 @@ export const CHANGELOG: ChangeEntry[] = [
     'The main menu has a Roadmap beside What\'s new: what\'s being worked on for the game right now, and what\'s planned after that.',
     'Each item has a line saying what it is. Like What\'s new, it works with the mouse, the keyboard and a controller.',
   ] },
+  { id: 392, date: '2026-12-05', title: 'A map you can use', items: [
+    'With the city map open the mouse pointer shows, in every view and in a car too: drag to move around the map, scroll to zoom in and out, and click places and pins to set a waypoint.',
+    'While the map is up you stop moving: you stand still on foot, and a car rolls on with no gas. Nothing you press or click reaches the game, so you can\'t shoot, turn or get in and out by accident.',
+    'Close the map and the controls come back as they were. A key you were holding when you opened it doesn\'t keep you walking.',
+  ] },
   { id: 391, date: '2026-12-05', title: 'A private console', items: [
     'The console is yours alone now: other players are no longer told when you use a cheat from it, and what it prints only shows on your screen. What a cheat does to the world, like the time of day or the weather, still changes for everyone.',
     'Cheats dialed on the phone are still announced to everyone, as before.',

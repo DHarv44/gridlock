@@ -156,6 +156,8 @@ const ORDER_COLOR = '#39e07a';
 const CROW_M = 150;
 /** The keys the open phone takes on foot, game keys or not (hud/phone.ts onKey). */
 const PHONE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Backspace']);
+/** The buttons that still work with the city map open; the rest are the game's, and wait. */
+const OVER_MAP = new Set(['map', 'menu', 'inventory', 'chat', 'lookEnd', 'scoreOn', 'scoreOff', 'songPrev', 'songNext']);
 
 export class Game {
   private map: CityMap;
@@ -360,6 +362,7 @@ export class Game {
     // On foot the open phone takes the arrows, Enter and Backspace (to move, choose and go back) even
     // where they're the game's keys; in a vehicle they stay the game's. The mouse is let go for it.
     this.phone.gameKey = (code) => (this.input.inVehicle || !PHONE_KEYS.has(code)) && this.input.bindings.actionsFor(code).length > 0;
+    // (The city map lets the mouse go too, in a vehicle or not: below, once it's made.)
     this.input.wantsCursor = () => this.phone.isOpen && !this.input.inVehicle;
     // The wheel zooms the chase view and the top view (game/cameraZoom.ts), but while the phone's
     // open it scrolls that.
@@ -430,6 +433,11 @@ export class Game {
       else this.bigMap.nav(c);
     };
     this.bigMap = new BigMap(this.hud.bigmap, this.hud.bigmapCanvas, this.map);
+    // The city map open: the mouse is let go and shows, to drag, zoom and click the map, and the
+    // game's controls stop (you stand, a car rolls on with no gas) until it closes.
+    const phoneCursor = this.input.wantsCursor;
+    this.input.wantsCursor = () => this.bigMap.isOpen || phoneCursor();
+    this.input.paused = () => this.bigMap.isOpen;
     this.waypoint = new Waypoint(city);
     this.jobRoute = new JobRoute(city);
     // Your waypoint goes to the server too: whoever rides with you sees it, in your color.
@@ -588,6 +596,8 @@ export class Game {
   }
 
   private ui(a: string): void {
+    // The city map open: only what works over it (closing it, the menu, the bag, chat, the scores).
+    if (this.bigMap.isOpen && !OVER_MAP.has(a)) return;
     switch (a) {
       case 'action':
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
@@ -624,7 +634,12 @@ export class Game {
       case 'chat': this.openChat(false); break;
       case 'map': {
         const o = this.ownState(1);
-        if (this.bigMap.isOpen) this.bigMap.close(); else this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);
+        if (this.bigMap.isOpen) this.bigMap.close();
+        else {
+          // What's held as it opens is let go, so a key still down when it closes doesn't walk on.
+          this.input.release();
+          this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);
+        }
         break;
       }
       case 'phone':
