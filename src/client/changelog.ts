@@ -5,10 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 451, date: '2026-12-06', title: 'Real car interiors', items: [
+  { id: 452, date: '2026-12-06', title: 'Real car interiors', items: [
     'Everyday cars have new interiors: seats with headrests and belts, door panels with armrests and speakers, a center console with a shifter, a handbrake and cupholders, pedals and sun visors.',
     'Each kind of dash looks different: small radios in cheap cars, a wide screen in family cars, round vents and a starter button in sports cars, a floating tablet in the supercar, a chrome push-button radio in the muscle cars and lowriders.',
     'Cars with people in them no longer look empty from outside: you see their seats through the windows.',
+  ] },
+  { id: 451, date: '2026-12-06', title: 'Ambulances find you', items: [
+    'An ambulance no longer turns off a riverside street into a block and gets stuck there.',
+    'Someone down on a sidewalk behind a hedge gets an ambulance stopping right beside them, not one racing past.',
+    'People out on the street no longer appear in yards behind hedges.',
   ] },
   { id: 450, date: '2026-12-06', title: 'Jackknifed', items: [
     'Folding a trailer up against its truck now says "Jackknifed." in American spelling.',
