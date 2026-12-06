@@ -28,18 +28,17 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 | Builder | Current feature |
 |---|---|
 | Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
-| Worker B | fixes/monthly-weather (weather odds by month, longer tapering blizzards) |
+| Worker B | fixes/burnout-no-explode (monthly-weather READY aa03bdae) |
 | Worker C | feature/lean-out (passengers lean out, driver's arm out, one-handed while driving, reticle follows the camera; PROTOCOL 66). roadmap-details READY d8052437 |
 | Worker D | fixes/trees-all-seasons (check-out-early READY 552abbeb) |
-| Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
+| Worker E | feature/garage-base, then fixes/hedge-sounds (hedges READY 59f48f1f) |
 | Artist | feature/snow-plow-art (plow, sweeper, utilities depot) |
-| Artist 2 | the snowmobile model |
+| Artist 2 | garage parts for Worker E: armor, lift kits, chains and studs, nitrous (snowmobile READY f09b7a88) |
 | Perf | feature/topdown-switch-perf (no stutter while the world fills in when switching to and from the top view) |
 | Integrator | merges; roadmap content once feature/roadmap-details lands |
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
-1. fixes/burnout-no-explode (TOP: live on main since #404): the user: "burnouts should not make a car expload. when the tires pop is when it should play the blowout sound". A long burnout pops the tires (with the blowout sound at that moment), and never sets the car on fire or blows it up; the sound must not play at any other time (#404, 4bc00bac; Worker B wrote it; whoever frees first)
 3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
 5. feature/snow-plows: utilities depot, 8 plows, main roads first. The user: "utility vehicles should be placed on the map as they drive around": plows (and any other city utility vehicle from the depot) show as moving icons on the map and the minimap (Worker B)
