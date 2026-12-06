@@ -62,6 +62,7 @@ update, the user's call 2026-12-05) → main only when the user says (the coordi
 23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 2)
 24. Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
 25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus; the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md)
+26. Truck-bed riders: when a pickup's cab seats are full, more players who hop in ride in the bed, sitting down (seats from fixes/seen-in-cars #406; can they shoot from the bed? use the lean-out rules for passengers) (Worker C after lean-out, or whoever frees first)
 
 ## Sprint 3 (started 2026-12-04)
 
