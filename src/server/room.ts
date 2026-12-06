@@ -28,6 +28,7 @@ import { Doorways } from './game/systems/doorways';
 import { Rounds } from './rounds';
 import { resolveContacts } from './game/systems/contacts';
 import { StreetFurniture } from './game/systems/breakables';
+import { HedgeGrowth } from './game/systems/hedges';
 import { Dispatch } from './game/systems/dispatch';
 import { Economy } from './game/systems/economy';
 import { updateNpcPeds, updateVehicles } from './game/systems/movement';
@@ -229,6 +230,7 @@ export class Room {
     this.dancerChats = new DancerChats(w, this.lapDances);
     this.travellers = new AirportTravellers(w);
     this.furniture = new StreetFurniture(w);
+    this.hedges = new HedgeGrowth(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
     this.barGames = new BarGames(w, (pl) => this.sendSave(pl));
     // The bar's owner's share of the jukebox goes in the bar's safe, collected like its takings.
@@ -329,6 +331,8 @@ export class Room {
   /** Travelers sitting airside at an airport's gates and bar (game/systems/airportTravellers.ts). */
   readonly travellers: AirportTravellers;
   readonly furniture: StreetFurniture;
+  /** Yard hedges flattened and growing back (game/systems/hedges.ts). */
+  readonly hedges: HedgeGrowth;
   readonly rounds: Rounds;
   /** Card and casino tables (systems/cardTables.ts); pool and darts (systems/barGames.ts). */
   readonly tables: CardTables;
@@ -374,7 +378,7 @@ export class Room {
     const roomProf = this.profiles[key];
     const c = character;
     const prof: SavedProfile = c
-      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, crimes: c.crimes, deaths: c.deaths, xp: c.xp, skills: c.skills, respect: c.respect, met: c.met, gear: c.gear ?? roomProf?.gear, cover: c.cover, tack: c.tack ?? roomProf?.tack, groom: c.groom ?? roomProf?.groom, robots: c.robots ?? roomProf?.robots }
+      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, crimes: c.crimes, deaths: c.deaths, xp: c.xp, skills: c.skills, respect: c.respect, met: c.met, gear: c.gear ?? roomProf?.gear, cover: c.cover, tack: c.tack ?? roomProf?.tack, groom: c.groom ?? roomProf?.groom, robots: c.robots ?? roomProf?.robots, mods: c.mods ?? roomProf?.mods }
       : roomProf ?? { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 };
     const used = new Set([...w.players.values()].map((p) => p.color));
     const color = PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[0];
@@ -385,7 +389,7 @@ export class Room {
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
-      tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}),
+      tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}), ...(prof.mods ? { mods: { ...prof.mods } } : {}),
       ...(character ? { character: { id: character.id }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
       close: () => conn.close(),
     };
@@ -432,6 +436,7 @@ export class Room {
     pl.send({ t: 'inside', list: JSON.parse(this.insideSig) } satisfies S2C); // who's doing time (systems/bail.ts)
     pl.send({ t: 'doors', open: this.doorways.open() } satisfies S2C);
     this.furniture.sendTo(pl);
+    this.hedges.sendTo(pl);
     this.placements.sendTo(pl);
     this.zoos.sendTo(pl);
     this.owned.sendTo(pl);
@@ -814,7 +819,7 @@ export class Room {
   private storeProfile(pl: Player): void {
     const reset = this.profiles[pl.ownerKey]?.reset;
     this.profiles[pl.ownerKey] = { ...(reset ? { reset } : {}), name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover,
-      tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}) };
+      tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}), ...(pl.mods ? { mods: { ...pl.mods } } : {}) };
     this.sendSave(pl);
   }
 
@@ -1013,6 +1018,7 @@ export class Room {
     g.run('Collisions', () => resolveContacts(w));
     w.traceStep?.('room', 'Furniture');
     g.run('Furniture', () => this.furniture.update(DT));
+    g.run('Hedges', () => this.hedges.update(DT));
     w.traceStep?.('room', 'Trailer movement');
     g.run('Trailers', () => updateTrailers(w, DT));
     mark?.('Contacts and trailers');

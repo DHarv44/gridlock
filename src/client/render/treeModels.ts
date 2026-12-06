@@ -49,8 +49,7 @@ export function modelTrees(scene: THREE.Scene, city: City, rng: Rng): boolean {
     const crown = m.parts.find((p) => p.role === 'leaf');
     return m.parts.map((p) => {
       const leaf = p.role === 'leaf', twigs = !leaf && !evergreen && !!crown;
-      if (twigs) crown!.geometry.computeBoundingBox();
-      const geo = leaf ? liftUnder(p.geometry.clone()) : twigs ? withTwigs(p.geometry, crown!.geometry.boundingBox!) : p.geometry;
+      const geo = leaf ? liftUnder(p.geometry.clone()) : twigs ? withTwigs(p.geometry, crown!.geometry) : p.geometry;
       const mat = leaf ? playerFade.wrap(evergreen ? withSnow(lambert()) : withLeaves(lambert()))
         : twigs ? twigWood(withSnow(lambert(), 0, 0.15)) : withSnow(lambert());
       if (leaf && !evergreen) deciduousLeaves.push(mat);

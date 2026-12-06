@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { BTN, type BuyKind, EK, type GearView, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { BTN, type BuyKind, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameDayTime } from '../../shared/gameTime';
 import { setSeason } from './season';
@@ -143,6 +143,8 @@ import { type Blip, Jobs } from './jobs';
 import { BLIP_KIND, FIRM_GLYPH } from '../hud/placePins';
 import { Predictor } from './predict';
 import { hookPropHits } from './propHits';
+import { hookHedges } from './hedgeHits';
+import type { HedgeView } from '../render/hedgeView';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
 import { CoverView } from './coverView';
@@ -348,6 +350,11 @@ export class Game {
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
     hookPropHits(meshes.furniture, this.predict, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
+    // Yard hedges (render/hedgeView.ts): your car breaks through at once, and everyone hears it.
+    this.hedges = meshes.hedges;
+    this.hedges.attach(this.fx.alpha, statics.hedges);
+    this.predict.hedges = this.hedges;
+    hookHedges(this.hedges, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
     this.radar = new Minimap(this.map);
     this.jobs = new Jobs(this.stage.scene, this.hud.root, city);
     this.jobs.myId = myId;
@@ -594,6 +601,7 @@ export class Game {
   private tableSeated = false;
   private props: StreetProps;
   private furniture: StreetPropsView;
+  private hedges: HedgeView;
   private fixtures: FixturesView;
   private water: Water;
   private jetBridges: JetBridges;
@@ -673,7 +681,7 @@ export class Game {
         break;
       case 'menu':
         if (this.inventory.isOpen) { this.inventory.close(); return; }
-        if (this.garage.isOpen) { this.garage.leave(); return; }
+        if (this.garage.isOpen) { this.garage.nav('back'); return; } // up a level; out from the top
         if (this.shop.isOpen) { this.shop.leave(); return; }
         if (this.smith.isOpen) { this.smith.leave(); return; }
         if (this.tables.isOpen) { this.tables.back(); return; }
@@ -751,6 +759,7 @@ export class Game {
         this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
         break;
       case 'props': this.furniture.setDown(m.down); break;
+      case 'hedges': this.hedges.setFlat(m.flat, HEDGE_STEPS); break;
       case 'fate': {
         // Out (time served, bail): the charge sheet, if it's up, goes with the sentence.
         const was = !!this.jailCard.sentence;
@@ -1112,6 +1121,7 @@ export class Game {
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
+    this.hedges.update(dt, this.store, vr);
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
     this.water.update(dt);
@@ -1416,9 +1426,10 @@ export class Game {
     this.view.hiddenVehicle = vid;
     this.input.enabled = false;
     this.input.release();
-    this.garage.open({ shop: place.name, type: you.vt, color: this.store.all.get(vid)?.data[6] ?? 0, price: SERVICES[place.spec].price ?? 500,
-      cash: you.cash + you.bank, wanted: you.wl > 0, buy: (id) => this.conn.send({ t: 'buy', kind: 'respray', id, place: place.id }),
-      paintNow: () => this.store.all.get(vid)?.data[6] ?? -1, close: () => { this.view.hiddenVehicle = 0; this.input.enabled = true; } });
+    this.garage.open({ shop: place.name, type: you.vt, price: SERVICES[place.spec].price ?? 500, wanted: you.wl > 0,
+      color: () => this.store.all.get(vid)?.data[6] ?? 0, cash: () => (this.you?.cash ?? 0) + (this.you?.bank ?? 0), mods: () => this.you?.vmods,
+      buy: (kind, id) => this.conn.send({ t: 'buy', kind, id, place: place.id }),
+      close: () => { this.view.hiddenVehicle = 0; this.input.enabled = true; } });
   }
 
   private leave(): void {

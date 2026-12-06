@@ -4,8 +4,8 @@
 //   sky (ground, roofs, car tops, props, branches), patchily at first, and melts back once it stops,
 //   faster the warmer the month. On the ground the lawns go white first and the roads last, and the
 //   roads clear first. One blend in each material's shader, by its world normal; no new geometry.
-//   The seasons: deciduous crowns come out fresh and light in spring (a little blossom), deep green
-//   in summer, turn orange, red and brown in autumn as they thin, and are bare in winter; the pines
+//   The seasons: deciduous crowns bud in early spring, come out fresh and light (a little blossom),
+//   deep green in summer, turn orange, red and brown in the fall as they thin, and are bare in winter; the pines
 //   stay as they are. Lawns go from fresh green to deep to yellowing to a dry winter brown.
 // How much the seasons show is the universe's (SkySpec.seasons): the desert hardly changes.
 import * as THREE from 'three';
@@ -19,9 +19,11 @@ export const grassTint = { value: new THREE.Vector4(1, 1, 1, 0) };
 /** Flower beds and planters: x how much is in bloom (0 none .. 1), y how far the blooms have faded
  *  (in the fall), z how much green is up in the beds (0 bare soil in winter). */
 export const flowerSeason = { value: new THREE.Vector3(1, 0, 1) };
-/** Deciduous leaves: x how full the crown is (0 bare .. 1), y autumn's turn (0..1), z spring's
+/** Deciduous leaves: x how full the crown is (0 bare .. 1), y the fall's turn (0..1), z spring's
  *  freshness (0..1), w blossom (0..1). */
 export const leafSeason = { value: new THREE.Vector4(1, 0, 0, 0) };
+/** Buds breaking on the bare twigs (0..1): late March into the leaves coming out (twigCards.ts). */
+export const budSeason = { value: 0 };
 
 /** The deciduous trees' leaf materials (treeModels.ts): not drawn at all while the trees are bare. */
 export const deciduousLeaves: THREE.Material[] = [];
@@ -48,6 +50,7 @@ export function updateSeason(dt: number, yearT: number, cold: number, snow: numb
   const fresh = ss(y, 0.27, 0.33) * (1 - ss(y, 0.42, 0.52));
   const blossom = ss(y, 0.27, 0.31) * (1 - ss(y, 0.36, 0.41));
   leafSeason.value.set(1 - k * (1 - full), k * autumn, k * fresh, k * blossom);
+  budSeason.value = k * ss(y, 0.19, 0.25) * (1 - ss(y, 0.34, 0.4));
   const leaves = leafSeason.value.x > 0.04;
   for (const m of deciduousLeaves) m.visible = leaves;
   // Lawns: dry and brown in the cold, fresh in spring, yellowing as summer ends.
@@ -197,12 +200,15 @@ export function withSnow<M extends THREE.Material>(mat: M, start = 0, edge = 0.4
   return mat;
 }
 
-/** GLSL: the crown thinning (needs snHash, vSnowW, vTree, uLeafSeason): a cell of it is there
- *  while the crown's fuller than the cell's own number. Leaves `seed` (the tree's) and `cell`. */
+/** GLSL: the crown thinning (needs snNoise, snHash, vSnowW, vTree, uLeafSeason): leafy clumps of it
+ *  (two sizes of noise, sheared by height so the crown's sides vary too; not squares) are there
+ *  while the crown's fuller than the clump's own number. Leaves `seed` (the tree's) and `lp` (where
+ *  on the crown, for the turning and the blossom). */
 const LEAF_HOLES = /* glsl */ `
   float seed = snHash(vTree * 0.73);
-  vec3 cell = floor(vSnowW * 2.6);
-  if (snHash(cell.xz + cell.y * 17.3 + seed * 9.0) > uLeafSeason.x * 1.15 - 0.15 * seed) discard;`;
+  vec2 lp = vSnowW.xz + vec2(0.83, -0.57) * vSnowW.y + seed * 7.0;
+  float clump = clamp((snNoise(lp * 1.9) * 0.62 + snNoise(lp * 5.3 + 3.7) * 0.38 - 0.2) / 0.6, 0.0, 1.0);
+  if (clump > uLeafSeason.x * 1.15 - 0.15 * seed) discard;`;
 
 /** GLSL vertex: the world position and the tree (instanced, one tree an instance). */
 const LEAF_VERTEX = /* glsl */ `
@@ -235,7 +241,7 @@ export function leafDepth(): THREE.MeshDepthMaterial {
 }
 
 /** A deciduous tree's leaves (instanced, one tree an instance): snow on top (withSnow), and the
- *  time of year (leafSeason): each tree turns in autumn a little before or after the next, to an
+ *  time of year (leafSeason): each tree turns in the fall a little before or after the next, to an
  *  orange, a red, a gold or a brown of its own, and the crown thins (holes in it, by world
  *  position) as the leaves come out and fall; in spring some trees blossom. */
 export function withLeaves<M extends THREE.Material>(mat: M): M {
@@ -262,11 +268,12 @@ export function withLeaves<M extends THREE.Material>(mat: M): M {
           // (Linear colors: an orange, a red, a gold, a brown.)
           vec3 fall = seed < 0.3 ? vec3(0.7, 0.13, 0.01) : seed < 0.5 ? vec3(0.45, 0.025, 0.008) : seed < 0.8 ? vec3(0.7, 0.36, 0.02) : vec3(0.17, 0.07, 0.02);
           float turn = smoothstep(seed * 0.45, seed * 0.45 + 0.55, uLeafSeason.y);
-          // A few leaves on each tree turn ahead of the rest.
-          turn = max(turn, step(0.85, snHash(cell.xy + 3.1)) * smoothstep(0.0, 0.3, uLeafSeason.y));
+          // A few clumps on each tree turn ahead of the rest.
+          turn = max(turn, smoothstep(0.7, 0.74, snNoise(lp * 2.7 + 11.0)) * smoothstep(0.0, 0.3, uLeafSeason.y));
           c = mix(c, fall * (0.55 + 3.0 * l), turn);
           c = mix(c, c * vec3(1.12, 1.3, 0.8), uLeafSeason.z);
-          float bloom = uLeafSeason.w * step(0.6, seed) * step(0.72, snHash(cell.xz * 1.7 + cell.y));
+          // Blossom in sprays over the crown.
+          float bloom = uLeafSeason.w * step(0.6, seed) * smoothstep(0.64, 0.7, snNoise(lp * 4.4 + 5.0) * 0.7 + snNoise(lp * 9.0) * 0.3);
           c = mix(c, seed > 0.8 ? vec3(0.95, 0.86, 0.9) : vec3(0.92, 0.45, 0.58), bloom);
           diffuseColor.rgb = c;
         }`);

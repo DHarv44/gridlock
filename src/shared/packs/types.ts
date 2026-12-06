@@ -121,6 +121,10 @@ export interface VehicleSpec {
    *  smokes, burns and blows up), `wood` (dust, goes down), `flesh` (bleeds, falls and lies down). */
   material?: 'metal' | 'wood' | 'flesh';
   armored?: boolean;    // occupants immune to small arms
+  /** A garage can fit it with armor plating (packs/garageTypes.ts PartNeeds). */
+  armorable?: boolean;
+  /** A garage can fit it with a lift kit (trucks and SUVs). */
+  liftable?: boolean;
   openTop?: boolean;    // occupants can be shot
   crushes?: boolean;    // drives over cars
   weapons?: string[];   // vehicle weapon ids fired by the driver
@@ -233,6 +237,28 @@ export interface StreetPropSpec {
   /** A traffic light's heads (along 'signal'), drawn live by the client: one over each approaching
    *  lane hung under the `span: 'arm'` part, and one on a bracket on the side of the post. */
   head?: SignalHeadSpec;
+}
+
+/** Garden hedges round a modern town's yards (world/hedges.ts): too dense to walk through freely, too
+ *  soft to stop a car dead. */
+export interface HedgeSpec {
+  /** On foot in a standing hedge: this share of your pace (a flattened one lets you by quicker). */
+  footPace: number;
+  /** A vehicle in a standing hedge loses speed at this rate (per s), more at speed: × (1 + speed /
+   *  `dragSpeed`). */
+  drag: number; dragSpeed: number;
+  /** At or above this speed (m/s) a vehicle breaks straight through, flattening what it hits, and
+   *  keeps `keep` of its speed. */
+  breakSpeed: number; keep: number;
+  /** A vehicle `refMass` heavy (kg) is slowed as given; a lighter one more (bikes), a heavier one
+   *  less: × refMass / mass, held between `heavy` and `light`. */
+  refMass: number; light: number; heavy: number;
+  /** Pushing through slowly flattens it by this share per meter driven in it. */
+  wearPerMeter: number;
+  /** Damage a car takes breaking through a meter-and-a-quarter hedge (more for a taller one). */
+  carDamage: number;
+  /** Game days a flattened hedge takes to grow back in full. */
+  regrowDays: number;
 }
 
 /** What a traffic light's heads look like: housing, backplate and its reflective border colors,
@@ -1087,14 +1113,22 @@ export interface WorldSpec {
 }
 
 /** A place's weather: how often each kind of spell comes round (relative odds), and the color of
- *  its fog (a desert's is dust). Fog comes mostly in the early morning. `seasons`: the odds in a
- *  season, in place of `odds` (snow only where a cold season lists it). `freezes`: the seasons cold
- *  enough that rain falls as snow and a storm comes as a blizzard. */
+ *  its fog (a desert's is dust). Fog comes mostly in the early morning. `months`: the odds in a
+ *  month (1 January..12), in place of its season's; `seasons`: the odds in a season, in place of
+ *  `odds` (snow only where a cold month or season lists it). `freezes`: the seasons cold enough that
+ *  rain falls as snow and a storm comes as a blizzard (for a climate that doesn't name its snow). */
 export interface ClimateSpec {
   odds: Partial<Record<import('../world/weather').WeatherKind, number>>;
+  months?: Partial<Record<number, Partial<Record<import('../world/weather').WeatherKind, number>>>>;
   seasons?: Partial<Record<import('../calendar').Season, Partial<Record<import('../world/weather').WeatherKind, number>>>>;
   freezes?: import('../calendar').Season[];
   fog?: string;
+  /** How long a spell of each kind lasts, [shortest, longest] in game hours, by the kind as it falls
+   *  (a freezing season's storm counts as a blizzard). Default: 4 to 10 hours. */
+  spells?: Partial<Record<import('../world/weather').WeatherKind, [number, number]>>;
+  /** What a spell of each kind eases into, rather than a fresh pick (a blizzard into snow, snow into
+   *  cloud): a short spell, half its kind's length. */
+  tapers?: Partial<Record<import('../world/weather').WeatherKind, import('../world/weather').WeatherKind>>;
 }
 
 /** A railway along one road line. 'elevated': on a viaduct over the street (a city's L), on its own
@@ -1339,6 +1373,8 @@ export interface Universe {
   armorModel: WeaponPart[];
   /** Street furniture vehicles can knock over (none: bare streets). */
   streetProps: StreetPropSpec[];
+  /** Its yards' hedges (a modern town's): none, and they're only drawn, with nothing to push through. */
+  hedge?: HedgeSpec;
   /** Built and growing things the world places (churches, windmills, corrals, cacti...); none: [] or left out. */
   fixtures?: FixtureSpec[];
   /** Card and casino games: the kinds of table, where they are, and friends with a game at home. */
@@ -1367,6 +1403,8 @@ export interface Universe {
   /** How a horse rides with no saddle, or nothing on its head (packs/tackTypes.ts BareRides): absent,
    *  no different. */
   bareRides?: import('./tackTypes').BareRides;
+  /** The tuning garage's parts and menu (packs/garageTypes.ts): none, and the body shop only paints. */
+  garage?: import('./garageTypes').GarageCatalog;
   /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
   story?: import('../story/types').StoryMission[];
 }

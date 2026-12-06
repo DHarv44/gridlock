@@ -9,15 +9,17 @@ import { installLooks } from './characters';
 import { installWorld } from '../world/worldSpec';
 import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defaults';
 import type { BareRides, HorseGoodSpec, TackSpec } from './tackTypes';
+import type { CarPart, GarageHeading } from './garageTypes';
 import type {
   AmbienceSpec, Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, ReserveSpec, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, ReserveSpec, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, HedgeSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
 export { CHARACTER_LOOKS, type CharacterLast, type CharacterProgress, type CharacterSave, type CharLook, cleanLook, cleanName, COLOUR_KEYS, DEFAULT_LOOK, LOOK_KEYS, type LookKey, type LookPart, MAX_CHARACTERS, NAME_PARTS, type PlayedGame, type SavedGear, type SavedPlaced, type SavedThing } from './characters';
 export type { Respect, Rules } from './defaults';
 export type * from './types';
+export type * from './garageTypes';
 export { PART_SLOTS } from './partTypes';
 export { CHATTER, type Chatter, type Mood } from './chatter';
 
@@ -69,6 +71,8 @@ export const SHOES: string[] = [];
 export const ARMOR_MODEL: WeaponPart[] = [];
 /** Street furniture vehicles can knock over (world/breakables.ts places it). */
 export const STREET_PROPS: StreetPropSpec[] = [];
+/** Its yards' hedges (world/hedges.ts): `on` false, and they're only drawn. */
+export const HEDGE: HedgeSpec & { on: boolean } = { on: false, footPace: 1, drag: 0, dragSpeed: 1, breakSpeed: 0, keep: 1, refMass: 1, light: 1, heavy: 1, wearPerMeter: 0, carDamage: 0, regrowDays: 1 };
 /** Built and growing things the world places (world/fixtures.ts). */
 export const FIXTURES: FixtureSpec[] = [];
 /** Card and casino games (shared/games, world/tables.ts). */
@@ -88,6 +92,10 @@ export const HORSE_GOODS: HorseGoodSpec[] = [];
 /** How a horse rides with no saddle, or nothing on its head (none in the universe: no different). */
 const AS_IS: BareRides = { bareback: { speed: 1, wind: 1, buck: 1 }, mane: { speed: 1, wind: 1, buck: 1, rein: 'gallop' } };
 export const BARE_RIDES: BareRides = { ...AS_IS };
+/** The tuning garage's parts (packs/garageTypes.ts; shared/garage.ts fits them) and its menu. Part
+ *  order within a slot is the wire format of a car's look (shared/garage.ts lookCode). */
+export const CAR_PARTS: CarPart[] = [];
+export const GARAGE_MENU: GarageHeading[] = [];
 /** Factions with respect, phones and missions. */
 export const GANGS: string[] = [];
 /** Archetype used for player avatars (the one whose behaviour is 'player'). */
@@ -142,11 +150,13 @@ export function installUniverse(u: Universe): void {
   refill(HAIR, u.pedColors.hair); refill(SHOES, u.pedColors.shoes);
   refill(ARMOR_MODEL, u.armorModel);
   refill(STREET_PROPS, u.streetProps);
+  if (u.hedge) Object.assign(HEDGE, u.hedge, { on: true }); else HEDGE.on = false;
   refill(FIXTURES, u.fixtures ?? []);
   refill(TABLES, u.tables ?? []); refill(VENUES, u.venues ?? []); refill(FRIENDS, u.friends ?? []);
   refill(PROFESSIONS, u.professions ?? []); refill(CARS_BY_MEANS, u.carsByMeans ?? []); refill(FIRMS, u.firms ?? []);
   refill(ITEMS, u.items ?? []);
   refill(TACK, u.tack ?? []); refill(HORSE_GOODS, u.horseGoods ?? []); refillObj(BARE_RIDES, u.bareRides ?? AS_IS);
+  refill(CAR_PARTS, u.garage?.parts ?? []); refill(GARAGE_MENU, u.garage?.menu ?? []);
   refill(STORY, u.story ?? []);
   reindex(INDEX.item, ITEMS, 'item');
   reindex(INDEX.weapon, WEAPONS, 'weapon'); reindex(INDEX.vehicle, VEHICLES, 'vehicle'); reindex(INDEX.ped, PEDS, 'ped');

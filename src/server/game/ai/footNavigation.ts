@@ -10,7 +10,8 @@ import { aiNow } from '../determinism';
 
 type Point = { x: number; y: number };
 type Step = Point & { parent?: Step; cost: number; rank: number };
-type Detour = { goal: Point; sidewalk: boolean; steps: Point[]; retry: number };
+/** `hedges`: the way goes round hedges (false once there's no way round, and it goes through). */
+type Detour = { goal: Point; sidewalk: boolean; steps: Point[]; retry: number; hedges: boolean };
 type Search = { start: Point; plan: Detour; moves: Generator<void, Point[]>; cell: number };
 /** The rooms a walk may pass through: the one it starts in and the one it's making for. Any other
  *  building's room is as good as solid, so someone cutting past an open front door doesn't wander in
@@ -62,7 +63,12 @@ export function openFootWaypoint(w: World, goal: Point, from: Point): Point {
   return result;
 }
 
-function clear(w: World, a: Point, b: Point, sidewalk: boolean, rooms: Rooms, limit = Infinity): boolean {
+/** A hedge this thick (world/hedges.ts) is as good as a wall to someone choosing a way: they go
+ *  round one if they can, and push through only when there's no way round. */
+const HEDGE_THICK = 0.5;
+
+/** `hedges`: standing hedges count as in the way. */
+function clear(w: World, a: Point, b: Point, sidewalk: boolean, rooms: Rooms, limit = Infinity, hedges = false): boolean {
   const dx = b.x - a.x, dy = b.y - a.y, distance = Math.hypot(dx, dy);
   if (!distance) return true;
   const length = Math.min(limit, distance);
@@ -78,6 +84,7 @@ function clear(w: World, a: Point, b: Point, sidewalk: boolean, rooms: Rooms, li
     for (const v of cars) if (touchesCar(point, v)) return false;
     if (w.map.isWater(point.x, point.y) || (sidewalk && !w.map.blockAt(point.x, point.y)) ||
         w.statics.resolveCircle(point, PED_RADIUS)) return false;
+    if (hedges && w.statics.hedges.densityAt(point.x, point.y, PED_RADIUS) > HEDGE_THICK) return false;
     const room = roomAt(w, point.x, point.y);
     if (room && !rooms.includes(room)) return false;
   }
@@ -89,7 +96,7 @@ const MAX_EXPANSIONS = 400;
  *  end of a diner's counter, against the wall) can fall between every point on the coarse one. */
 const CELL = 1, FINE = 0.5;
 const neighbours = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-function* detour(w: World, start: Point, goal: Point, sidewalk: boolean, cell = CELL): Generator<void, Point[]> {
+function* detour(w: World, start: Point, goal: Point, sidewalk: boolean, cell = CELL, hedges = false): Generator<void, Point[]> {
   const initial = Math.hypot(start.x - goal.x, start.y - goal.y);
   const rooms = roomsFor(w, start, goal);
   const open: Step[] = [{ x: start.x, y: start.y, cost: 0, rank: initial }];
@@ -103,7 +110,7 @@ function* detour(w: World, start: Point, goal: Point, sidewalk: boolean, cell = 
     for (let i = 1; i < open.length; i++) if (open[i].rank < open[best].rank) best = i;
     const current = open.splice(best, 1)[0];
     const distance = Math.hypot(current.x - goal.x, current.y - goal.y);
-    if (current.parent && distance < initial + 3 && clear(w, current, goal, sidewalk, rooms, 8)) {
+    if (current.parent && distance < initial + 3 && clear(w, current, goal, sidewalk, rooms, 8, hedges)) {
       const steps: Point[] = [];
       for (let s: Step | undefined = current; s?.parent; s = s.parent) steps.push(s);
       return steps.reverse();
@@ -116,7 +123,7 @@ function* detour(w: World, start: Point, goal: Point, sidewalk: boolean, cell = 
       const key = Math.round((y - start.y) / cell) * stride + Math.round((x - start.x) / cell);
       if (seen.has(key)) continue;
       if (probes++ % 2 === 0) yield;
-      if (!clear(w, current, { x, y }, sidewalk, rooms)) continue;
+      if (!clear(w, current, { x, y }, sidewalk, rooms, Infinity, hedges)) continue;
       seen.add(key);
       const cost = current.cost + Math.hypot(dx, dy) * cell;
       open.push({ x, y, cost, rank: cost + 1.4 * Math.hypot(x - goal.x, y - goal.y), parent: current });
@@ -126,16 +133,16 @@ function* detour(w: World, start: Point, goal: Point, sidewalk: boolean, cell = 
   return [];
 }
 
-function requestDetour(w: World, p: Ped, goal: Point, sidewalk: boolean): void {
+function requestDetour(w: World, p: Ped, goal: Point, sidewalk: boolean, hedges: boolean): void {
   let queue = queues.get(w);
   if (!queue) {
     queue = { tick: -Infinity, waiting: new Map() };
     queues.set(w, queue);
   }
   const start = { x: p.body.x, y: p.body.y };
-  const plan: Detour = { goal: { ...goal }, sidewalk, steps: [], retry: Infinity };
+  const plan: Detour = { goal: { ...goal }, sidewalk, steps: [], retry: Infinity, hedges };
   detours.set(p, plan);
-  queue.waiting.set(p, { start, plan, moves: detour(w, start, plan.goal, sidewalk), cell: CELL });
+  queue.waiting.set(p, { start, plan, moves: detour(w, start, plan.goal, sidewalk, CELL, hedges), cell: CELL });
 }
 
 // Spend one shared slice on blocked walkers each tick. Put an unfinished
@@ -155,7 +162,12 @@ export function advanceFootRoutes(w: World): void {
       continue;
     }
     const next = search.moves.next();
-    if (next.done && !next.value.length && search.cell !== FINE) {
+    if (next.done && !next.value.length && search.plan.hedges) {
+      // No way round the hedges: through them, then.
+      search.plan.hedges = false;
+      search.moves = detour(w, search.start, search.plan.goal, search.plan.sidewalk, CELL);
+      queue.waiting.set(walker, search);
+    } else if (next.done && !next.value.length && search.cell !== FINE) {
       search.cell = FINE;
       search.moves = detour(w, search.start, search.plan.goal, search.plan.sidewalk, FINE);
       queue.waiting.set(walker, search);
@@ -188,12 +200,14 @@ export function footDirection(w: World, p: Ped, goal: Point, speed: number): Poi
   const reuse = target === goal && recent && w.time < recent.until &&
     Math.hypot(goal.x - recent.goal.x, goal.y - recent.goal.y) < 0.15 &&
     Math.hypot(b.x - recent.x, b.y - recent.y) < 0.8;
-  if (!reuse && !clear(w, b, target, sidewalk, rooms, 2)) {
-    if (!plan || w.time >= plan.retry) requestDetour(w, p, goal, sidewalk);
+  // Round the hedges if there's a way (not once you're in one, or there's no way round).
+  const hedges = (plan?.hedges ?? true) && w.statics.hedges.densityAt(b.x, b.y, PED_RADIUS) <= HEDGE_THICK;
+  if (!reuse && !clear(w, b, target, sidewalk, rooms, 2, hedges)) {
+    if (!plan || w.time >= plan.retry) requestDetour(w, p, goal, sidewalk, hedges);
     advanceFootRoutes(w);
-    const next = detours.get(p)?.steps[0];
+    const now = detours.get(p), next = now?.steps[0];
     // A car or gate may have moved since this edge was first explored.
-    target = next && next !== target && clear(w, b, next, sidewalk, rooms, 2) ? next : b;
+    target = next && next !== target && clear(w, b, next, sidewalk, rooms, 2, now!.hedges && hedges) ? next : b;
     checked.delete(p);
   } else if (!reuse && target === goal) {
     if (plan?.retry === Infinity) detours.delete(p);

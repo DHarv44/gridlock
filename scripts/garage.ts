@@ -1,0 +1,114 @@
+// Headless checks of the tuning garage's base (packs CAR_PARTS / GARAGE_MENU, shared/garage.ts, server
+// systems/carMods.ts): the catalog and which vehicles take what; a part bought at the body shop is
+// fitted, paid for once and free to swap back to; it shows on the car's snapshot row (its look) for
+// everyone; a player's own car keeps its parts and paint in the character's save, and they're on
+// the car again in another game; a save's junk is dropped; a horse takes only paint.
+// `npx tsx scripts/garage.ts`
+import { rmSync } from 'node:fs';
+process.env.GRIDLOCK_DATA = 'data-smoke/garage';
+rmSync('data-smoke/garage', { recursive: true, force: true });
+const { Room } = await import('../src/server/room');
+const { CAR_PARTS, GARAGE_MENU, RULES, SERVICES, UNIVERSE, VEHICLES, vehicleIndex } = await import('../src/shared/packs');
+const { cleanMods, fitted, lookCode, lookOf, menuFor, partsFor } = await import('../src/shared/garage');
+const { progressOf, sanitizeCharacter } = await import('../src/server/characters');
+const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
+const { seatPed, spawnVehicle } = await import('../src/server/game/factory');
+
+let failures = 0;
+const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
+
+// The catalog.
+const finishes = CAR_PARTS.filter((p) => p.slot === 'finish');
+check(finishes.length >= 6 && finishes.filter((p) => p.stock).length === 1, `paint finishes: ${finishes.map((p) => p.name).join(', ')}`);
+check(GARAGE_MENU.map((h) => h.name).join() === 'Paint,Tires,Engine,Suspension,Nitrous,Decals,Armor', 'the menu: Paint, Tires, Engine, Suspension, Nitrous, Decals, Armor');
+const sedan = VEHICLES[vehicleIndex('sedan')], horse = VEHICLES.find((v) => v.material === 'flesh' && v.comesWhenCalled)!;
+check(menuFor(sedan).some((h) => h.paint) && partsFor(sedan, 'finish').length === finishes.length, 'a sedan takes every finish');
+check(partsFor(horse, 'finish').length === 0 && menuFor(horse).every((h) => h.paint), `a ${horse.name} takes paint only`);
+check(VEHICLES.some((v) => v.armorable) && VEHICLES.some((v) => !v.armorable && v.material !== 'flesh'), `armor marked on some vehicles (${VEHICLES.filter((v) => v.armorable).map((v) => v.id).join(', ')})`);
+check(VEHICLES.some((v) => v.liftable), `lift kits on trucks and SUVs (${VEHICLES.filter((v) => v.liftable).map((v) => v.id).join(', ')})`);
+
+// A character buys a sedan and drives it into the body shop.
+const told: string[] = [];
+const conn = { send: (m: string) => { const o = JSON.parse(m); if (o.t === 'msg') told.push(o.text); }, close: () => {} };
+const char = sanitizeCharacter({ id: 'garage01', universe: UNIVERSE.id, name: 'Tuner', look: {}, created: 1, lastPlayed: 1, cash: 0, bank: 100000, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} })!;
+const room = new Room('GARAGE1', RULES.citySeed);
+room.stop();
+const pl = room.join('Tuner', conn, char);
+if (typeof pl === 'string') throw new Error(pl);
+room.stop();
+const w = room.world;
+w.gameMinutes = 12 * 60;
+const me = w.peds.get(pl.pid)!;
+const dealer = w.city.services.find((s) => SERVICES[s.spec].verb === 'dealer' && SERVICES[s.spec].stock?.includes('sedan'))!;
+const shop = w.city.services.find((s) => SERVICES[s.spec].verb === 'respray')!;
+Object.assign(me.body, { x: dealer.x, y: dealer.y });
+check(room.econ.buy(pl, 'vehicle', 'sedan', dealer.id) === null, 'bought a sedan');
+const car = w.vehicles.get(pl.garageCar)!;
+const at = shop.pad ?? shop;
+Object.assign(car.body, { x: at.x, y: at.y, vx: 0, vy: 0 });
+seatPed(w, me, car, 0);
+const buy = (id: string) => room.econ.buy(pl, 'mod', id, shop.id);
+const money = () => pl.cash + pl.bank;
+
+// Fitting parts.
+const metallic = finishes.find((p) => p.id === 'finish_metallic')!, matte = finishes.find((p) => p.id === 'finish_matte')!, gloss = finishes.find((p) => p.stock)!;
+check(fitted(car.spec, car.mods, 'finish') === gloss && lookCode(car.spec, car.mods) === 0, 'it comes in gloss: its look is plain (0)');
+let cash = money();
+let err = buy(metallic.id);
+check(err === null && fitted(car.spec, car.mods, 'finish') === metallic && money() === cash - metallic.price, `metallic fitted for $${metallic.price} (${err ?? 'ok'})`);
+const look = lookCode(car.spec, car.mods);
+check(look > 0 && lookOf(look).finish === metallic, `its look says metallic (${look})`);
+const snap = buildSnapshot(w, pl) as { e?: number[][] };
+const row = snap.e?.find((r) => r[0] === car.id);
+check(row?.[13] === look, `everyone's snapshot shows it (row[13] = ${row?.[13]})`);
+cash = money();
+check(buy(matte.id) === null && fitted(car.spec, car.mods, 'finish') === matte && money() === cash - matte.price, 'matte bought next');
+cash = money();
+check(buy(metallic.id) === null && fitted(car.spec, car.mods, 'finish') === metallic && money() === cash, 'back to metallic for nothing: the car has it');
+check(buy(gloss.id) === null && fitted(car.spec, car.mods, 'finish') === gloss && money() === cash, 'and back to gloss, the stock finish, for nothing');
+check(buy(metallic.id) === null && money() === cash, 'metallic on again, still free');
+check(buy('no_such_part') !== null, 'no such part: refused');
+pl.cash = 0; pl.bank = 0;
+const chrome = finishes.find((p) => p.id === 'finish_chrome')!;
+check(buy(chrome.id) === 'Not enough money.' && fitted(car.spec, car.mods, 'finish') === metallic, 'chrome with no money: refused, metallic stays');
+pl.bank = 100000;
+
+// A new coat on your own car goes with it.
+const coat = room.econ.buy(pl, 'respray', '3', shop.id);
+check(coat === null && car.color === 3 && pl.mods?.sedan?.color === 3, `a new coat (color 3) is kept with the car (${coat ?? 'ok'})`);
+const saved = progressOf(pl);
+check(saved.mods?.sedan?.fit.finish === metallic.id && saved.mods.sedan.own.includes(matte.id), 'the character\'s save has its finish and the parts it owns');
+
+// Not in the body shop: nothing done.
+Object.assign(car.body, { x: at.x + 200, y: at.y });
+Object.assign(me.body, { x: at.x + 200, y: at.y });
+check(buy(matte.id) !== null, 'away from the body shop: refused');
+
+// Someone else's car: fitted, but it isn't yours to keep.
+const stolen = spawnVehicle(w, vehicleIndex('coupe'), at.x, at.y + 6, 0, 1);
+Object.assign(car.body, { x: at.x, y: at.y - 30 });
+Object.assign(me.body, { x: at.x, y: at.y });
+seatPed(w, me, stolen, 0);
+check(buy(matte.id) === null && fitted(stolen.spec, stolen.mods, 'finish') === matte && !pl.mods?.coupe, 'a stolen coupe can be done up, but the character doesn\'t keep it');
+
+// Another game: the character's sedan comes back with its paint and finish.
+const back = sanitizeCharacter({ ...char, ...JSON.parse(JSON.stringify(progressOf(pl))) })!;
+check(back.mods?.sedan?.fit.finish === metallic.id && !back.mods.coupe, 'the save comes back clean (only cars they own)');
+const room2 = new Room('GARAGE2', RULES.citySeed);
+room2.stop();
+const pl2 = room2.join('Tuner', conn, back);
+if (typeof pl2 === 'string') throw new Error(pl2);
+room2.stop();
+const rec = [...room2.world.registry.owned('player:' + pl2.ownerKey) ?? []].find((r) => r.model === 'sedan');
+check(!!rec && rec.color === 3 && rec.mods?.fit.finish === metallic.id, 'its registration in the new game has them');
+const again = room2.world.registry.show(rec!);
+check(again.color === 3 && fitted(again.spec, again.mods, 'finish') === metallic && lookCode(again.spec, again.mods) === look, 'called up, it\'s metallic in color 3');
+
+// Junk in a save is dropped.
+const junk = cleanMods({ fit: { finish: 'finish_chrome', tires: 'finish_matte', engine: 'nope' }, own: ['finish_matte', 'nope', 'finish_gloss'], color: 999 });
+check(junk?.fit.finish === 'finish_chrome' && !junk.fit.tires && !junk.fit.engine && junk.own.join() === 'finish_matte,finish_chrome' && junk.color === undefined,
+  'a save\'s unknown parts, parts in the wrong slot and bad colors are dropped');
+check(cleanMods({ fit: {}, own: [] }) === undefined, 'nothing done: nothing saved');
+
+console.log(failures ? `${failures} FAILED` : 'all garage checks passed');
+process.exit(failures ? 1 : 0);

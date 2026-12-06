@@ -62,14 +62,14 @@ try {
   car.forkReach = 2;
   car.forkHeight = 0;
   const deployed = snapshot();
-  assert.ok(deployed.e.some(row => row[0] === car.id && row.length === 15));
+  assert.ok(deployed.e.some(row => row[0] === car.id && row.length === 16));
   assert.ok(!deployed.names?.some(([id]) => id === car.id), 'changing the fork keeps the driver label');
   assert.ok(snapshot().k.includes(car.id), 'an unchanged extended fork sends only the id');
   unseatPed(w, driver, true);
   assert.deepEqual(snapshot().names?.find(([id]) => id === car.id), [car.id, ''], 'a departing driver clears the label even with the fork down');
   delete car.forkReach;
   delete car.forkHeight;
-  assert.ok(snapshot().e.some(row => row[0] === car.id && row.length === 13), 'removing optional fields sends the new row');
+  assert.ok(snapshot().e.some(row => row[0] === car.id && row.length === 14), 'removing optional fields sends the new row');
   const me = w.peds.get(p.pid)!;
   const originalX = me.body.x;
   me.body.x += 2 * RULES.interestRadius + 10;

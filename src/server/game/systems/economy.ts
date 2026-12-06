@@ -13,6 +13,7 @@ import { bankMove } from './banking';
 import { canDeliver } from './carDelivery';
 import { textTo } from '../missions/cell';
 import { repairAt } from './mechanic';
+import { fitPart, keepPaint } from './carMods';
 import type { Business } from './business';
 import type { OwnedServices } from '../ownedServices';
 import { sellAnimal } from './knacker';
@@ -258,6 +259,7 @@ export class Economy {
         const pal = paletteFor(v.spec.colors);
         v.color = chosen >= 0 ? chosen : pal[(pal.indexOf(v.color) + 1 + Math.floor(w.rng.next() * (pal.length - 1))) % pal.length];
         w.registry.respray(v);
+        keepPaint(w, pl, v);
         v.dents = [0, 0, 0, 0]; // the bodywork's knocked out too (the engine and parts: a mechanic)
         const wanted = pl.wanted > 0;
         clearHeat(pl);
@@ -265,6 +267,7 @@ export class Economy {
         return null;
       }
       case 'repair': return repairAt(w, pl, p, place, id, pay);
+      case 'mod': return fitPart(w, pl, p, place, id, pay);
       case 'chop': {
         const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
         if (SERVICES[place.spec].verb !== 'chopshop' || !v || p.seat !== 0) return 'Drive in first.';
