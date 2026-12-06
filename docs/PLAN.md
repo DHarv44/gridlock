@@ -322,6 +322,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
     ids in ASSETS.md) if they don't read as real glass and fire.
   - (Worker B, 2026-12-06) scripts/bums.ts fails in full test runs but passes on its own; find the
     test-order dependency.
+  - (the user, 2026-12-06) The driver's arm out of the window: "driver should only have his arm out the
+    window if he is shooting. and it goes back in after the final shot .75 seconds to 1.5 random
+    number". The driver's arm (and gun) only leans out while shooting, and pulls back in a random
+    0.75-1.5 s after the last shot, seen by everyone (#421 lean-out, #418 drivers' one-handed guns).
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
