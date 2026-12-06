@@ -8,6 +8,7 @@ import { DEFAULT_RULES } from '../shared/packs/defaults';
 import { cleanName, MODES, RULES, UNIVERSE, type Universe } from '../shared/packs';
 import { type C2S, PROTOCOL_VERSION, type RoomListing, type S2C } from '../shared/protocol';
 import { codeTaken, savedUniverse } from './persist';
+import { deleteSaved, gameGone, hostOf, recordHost } from './deleteGame';
 import type { Conn } from './room';
 import { type JoinResult, LocalRoom, type RoomHost, type Seat } from './roomHost';
 import { WorkerRoom } from './workerRoom';
@@ -63,6 +64,8 @@ export class Lobby {
    *  connection: joining again takes the character over (the old line went dead, or another tab). */
   private active = new Map<string, () => void>();
   private universes: Map<string, Universe> | null;
+  /** Games being deleted right now: nobody joins them. */
+  private deleting = new Set<string>();
 
   constructor(opts: LobbyOptions = {}) {
     this.universes = opts.universes ?? null;
@@ -82,6 +85,23 @@ export class Lobby {
   /** Public games (the Multiplayer screen); with `codes`, those games, public or not. */
   list(codes?: string[]): RoomListing[] {
     return this.games.listing(this.rooms.values(), codes ? new Set(codes.map((c) => c.toUpperCase())) : undefined);
+  }
+
+  /** Deletes a saved game for its host (server/deleteGame.ts), once everyone's left: a running empty
+   *  game is closed (and saved) first. Null when it's done; or why not. */
+  async deleteGame(code: string, id: string, name: string): Promise<string | null> {
+    if (this.deleting.has(code)) return 'That game is being deleted.';
+    if (gameGone(code)) return null;
+    const r = this.rooms.get(code);
+    if (r && r.size > 0) return `${r.size === 1 ? 'Someone is' : `${r.size} players are`} in it right now. It can be deleted once everyone has left.`;
+    if (!r && !codeTaken(code)) return 'That game isn\'t saved on this server.';
+    if (hostOf(code) !== id) return 'Only its host can delete it. You can remove it from your games.';
+    this.deleting.add(code);
+    try {
+      if (r) { this.rooms.delete(code); await r.close(); }
+      this.games.forget(code);
+      return deleteSaved(code, name);
+    } finally { this.deleting.delete(code); }
   }
 
   stats(): { rooms: number; players: number; tickMs: number[] } {
@@ -209,13 +229,18 @@ export class Lobby {
         const wanted = String(msg.room ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
         // Continue: back into that room if it's running, or open it again under the same code.
         const resume = !!msg.resume && wanted.length === 4;
-        const code = resume ? wanted : msg.create ? (wanted.length === 4 && !this.rooms.has(wanted) ? wanted : this.newCode()) : wanted;
+        const code = resume ? wanted : msg.create ? (wanted.length === 4 && !this.rooms.has(wanted) && !gameGone(wanted) ? wanted : this.newCode()) : wanted;
+        // A deleted game is never opened again (server/deleteGame.ts), nor joined while it's going.
+        if (this.deleting.has(code) || gameGone(code)) { reject('That game was deleted by its host.'); return; }
+        // A brand-new game's host is whoever started it.
+        const fresh = !!msg.create && !resume && !this.rooms.has(code) && !codeTaken(code);
         // Only a mode there is (every member keeps it with their list of games): anything else, none.
         const mode = MODES.some((m) => m.id === msg.mode) ? msg.mode as string : undefined;
         // A brand-new game starts on the 1st of a month of its host's choosing (systems/startingMonth.ts):
         // the real month unless they picked another (a browser sends the host's; none sent, the server's).
         const got = this.getRoom(code, !!msg.create || resume, universe, mode, msg.create && !resume ? cleanMonth(msg.month) ?? realMonth() : undefined);
         if ('error' in got) { reject(got.error, got.universe); return; }
+        if (fresh && charId) recordHost(code, charId);
         const host = got;
         const max = this.maxPlayers(universe);
         this.games.open(code, {

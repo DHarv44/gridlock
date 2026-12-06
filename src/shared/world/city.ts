@@ -17,6 +17,7 @@ import { layoutFarms } from './farms';
 import { layoutReserveSites } from './reserveSite';
 import { generatedPlaces } from './placeLooks';
 import { fountainObstacles } from './parkLayout';
+import { rinkObstacles } from './rinks';
 import { interiorsOf } from './interiors';
 import { floorOf, LEVEL_BAND } from './levels';
 import { PlaceBuilder } from './placegen';
@@ -122,6 +123,8 @@ export function generateCity(seed: number): City {
   }
   // Parks' and plazas' fountains are solid (world/parkLayout.ts), but not under a zoo.
   fountainObstacles(lo.lots, places.grounds.map((g) => g.rect), lo.obstacles);
+  // And their skating rinks' boards and huts (world/rinks.ts).
+  rinkObstacles(lo.lots, places.grounds.map((g) => g.rect), lo.obstacles);
   const city: City = {
     seed, xs: layout.xs, ys: layout.ys, riverRow: layout.riverRow, ponds: lo.ponds, edge: WORLD.edge,
     cellZone: layout.cellZone, cellDistrict: layout.cellDistrict, cellBlock,

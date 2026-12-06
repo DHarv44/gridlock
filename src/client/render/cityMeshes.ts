@@ -189,7 +189,7 @@ export class CityMeshes {
       if (o.kind === 'walled' && walled) continue;
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
-      if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'ranch' || o.kind === 'works' || o.kind === 'harbour' || o.kind === 'portico' || o.kind === 'tank') continue; // parkView.ts, zooView.ts (zoos, ranches, works), harbourView.ts, civicView.ts, airportView.ts
+      if (o.kind === 'fountain' || o.kind === 'rink' || o.kind === 'zoo' || o.kind === 'ranch' || o.kind === 'works' || o.kind === 'harbour' || o.kind === 'portico' || o.kind === 'tank') continue; // parkView.ts, zooView.ts (zoos, ranches, works), harbourView.ts, civicView.ts, airportView.ts
       if (o.kind === 'depot' && depots) continue; // worksView.ts
       if (o.kind === 'container' && boxes) continue;
       const r = o.rect;

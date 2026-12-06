@@ -185,6 +185,14 @@ the same game. Staging matches with only docs commits on top.
     - What survives: characters and everything bought. Players who had things in that world get them settled into their profiles the way a world reset does (server/reset.ts: places refunded, bought items to a safe deposit box, own cars to storage), with the usual join note.
     - A player who only joined someone else's game can remove it from their own list ("forget"), without deleting it for the host.
     - Owner: Perf (feature/delete-games; the user: "give the delete game to the next idle agent").
+51. Kids check flake on GitHub, parked 2026-12-06 (credits). "the children's home's kids out front of it, in its clothes" fails now and then on CI only. Locally it passes every time after A's two fixes (#kids-flake: grief side-picking; kids-home-out: the Home's kids losing the 8-kid street cap to neighbors). Main is pushed past it as GREEN*. Find what differs on CI (timing, the job's check mix, the seed). Owner: Worker A when work restarts.
+52. Skating rink leftovers (from C's #473 READY):
+    - tune the skate pose;
+    - check the rink music by ear;
+    - skaters spawn only as you approach, so nobody comes out if you're already at the rink at 7:00;
+    - the hut menu doesn't close when you teleport away;
+    - art for the skates item and for skates on the feet (an artist).
+    Owner: Worker C when work restarts.
 
 ## Sprint 3 (started 2026-12-04)
 

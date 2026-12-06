@@ -8,6 +8,7 @@ import type { Row, Screen } from '../menu';
 import { LiveRooms } from '../rooms';
 import { cleanGameName, cleanSettings, defaultSettings, GAME_NAME_MAX, gameName, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
 import { gamesOf } from '../../lobby/characterStore';
+import { checkGames, gameListScreen } from './gameList';
 import { calendarSpec, realMonth, seasonOf } from '../../../shared/calendar';
 
 const PREFS = 'gridlock.newGame';
@@ -38,9 +39,12 @@ const day = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'sho
 export function gamesScreen(f: Front): Screen {
   const g = loadPrefs();
   const who = f.character();
-  const mine: PlayedGame[] = who ? gamesOf(who).slice(0, LISTED) : [];
-  const live = new LiveRooms(() => mine.map((x) => x.code));
+  // (Read each time: a game removed or deleted comes off it.)
+  const mine = (): PlayedGame[] => { const c = f.character(); return c ? gamesOf(c).slice(0, LISTED) : []; };
+  const live = new LiveRooms(() => mine().map((x) => x.code));
   live.tick();
+  // Games their hosts deleted come off the list (server/deleteGame.ts).
+  if (who) void checkGames(who).then(() => f.menu.refresh());
   const set = (patch: Partial<NewGame>) => { Object.assign(g, patch); savePrefs(g); };
   // (None chosen: the real month, on the host's clock. The game starts on its 1st either way.)
   const startMonth = () => g.month ?? realMonth();
@@ -64,6 +68,12 @@ export function gamesScreen(f: Front): Screen {
         r && r.players ? `Going ${age(r.since)} · hosted by ${r.host}` : 'Everyone has left. Going back opens it again, private, with you in it.',
       ], r && r.players ? list(r.names) : null),
     };
+  };
+
+  const manage: Row = {
+    label: 'Delete or remove games',
+    act: () => f.menu.push(gameListScreen(f)),
+    detail: () => card('Delete or remove games', ['Delete a game you host, for everyone, once nobody is in it.', 'Or take someone else\'s game off your list.']),
   };
 
   const newGame = (): Row[] => [
@@ -111,7 +121,10 @@ export function gamesScreen(f: Front): Screen {
 
   return {
     title: 'Games',
-    rows: () => [...mine.map((x, i) => yours(x, i === 0)), ...newGame()],
+    rows: () => {
+      const games = mine();
+      return [...games.map((x, i) => yours(x, i === 0)), ...(games.length ? [manage] : []), ...newGame()];
+    },
     tick: () => live.tick(),
   };
 }

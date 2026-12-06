@@ -6,6 +6,7 @@
 // zoo's own benches and lamps come with its grounds (world/grounds.ts `pieces`). Modern eras only.
 import type { Rect } from '../math';
 import type { City, Lot, Obstacle, Tree } from './cityTypes';
+import { rinkClear } from './rinks';
 import { squarePlan } from './squareLayout';
 import type { Stall } from './stalls';
 import { WORLD } from './worldSpec';
@@ -111,6 +112,7 @@ const inside = (r: Rect, x: number, y: number, m: number) => x > r.x0 - m && x <
 export function parkClear(lot: Lot, x: number, y: number): boolean {
   const p = parkPlan(lot);
   if (!p) return true;
+  if (!rinkClear(lot, x, y)) return false; // its skating rink (world/rinks.ts)
   if (p.pieces.some((q) => Math.hypot(q.x - x, q.y - y) < (q.r ?? 1) + 2)) return false;
   if (!p.plaza) return true;
   const { x: cx, y: cy, r } = p.plaza;

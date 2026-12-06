@@ -5,13 +5,24 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 473, date: '2026-12-06', title: 'Farms, the prison and the country\'s other buildings', items: [
+  { id: 475, date: '2026-12-06', title: 'Farms, the prison and the country\'s other buildings', items: [
     'Every farm out in the country now looks like its own place: two-story houses, story-and-a-half houses with dormers and ranch houses, with different porches, colors, roofs and chimneys. Barns, silos, grain bins and machine sheds vary too.',
     'You can walk into farmhouses, barns and machine sheds. Farmhouses have a bedroom, kitchen and living room; barns have stalls down a center aisle; sheds are workshops.',
     'The state prison\'s two cellblocks have two tiers of cells you can walk along, with a gallery, stairs and the day room\'s tables. The mess hall has its kitchen and long tables. The gate booth and the guard towers are rebuilt.',
     'The livestock auction has a sale barn you can walk into: a lobby, tiered stands and the sale ring. Its pens and shed roofs are out back. The packing plant has an office, the processing floor and a cold room, with a cold store and a boiler house beside it.',
     'The Children\'s Home is a tired brick building now, with a yard and a swing set, and a box tree out back in December. The salvage yard has a proper office shack.',
     'Their windows light up at night, and their roofs take snow.',
+  ] },
+  { id: 474, date: '2026-12-06', title: 'Delete your games', items: [
+    'The host of a game can now delete it from the Games screen, under Delete or remove games, once nobody is in it. Its world goes for good, for everyone.',
+    'Nothing anyone bought there is lost. Places are refunded into the bank, bought things go in a safe deposit box at any bank, and your own cars wait in storage. It all turns up in the next game you join, with a note.',
+    'A game someone else hosts can be taken off your own list. It stays for them.',
+  ] },
+  { id: 473, date: '2026-12-06', title: 'Skating rinks', items: [
+    'Some of the city\'s parks now have a skating rink, marked on the map. It\'s ice in December, January and February, and a roller rink the rest of the year.',
+    'Rent skates at the hut by the gate for $8, or buy your own pair for $90 to keep for good and use at any rink.',
+    'On the rink you glide: push off, carve around the corners and coast. Stop too hard at full speed, or hit the boards too fast, and you\'ll fall.',
+    'People skate around the rink from morning until late in the evening, and during the day kids come out with their parents. Kids never fall. Music plays from the hut while the rink is open.',
   ] },
   { id: 472, date: '2026-12-06', title: 'Carolers from the Children\'s Home', items: [
     'In December, the Bayhaven Children\'s Home Choir sometimes goes caroling in the afternoon. A few kids from the Home and one of the staff walk a quiet neighborhood and sing at the doors.',

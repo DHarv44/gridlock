@@ -13,12 +13,12 @@ brief. Written by the coordinator on 2026-12-06. The user, the product owner, ch
    If the user has set up the workbench MCP on your computer, `blender_run` does the same live.
 4. Run the game with `npm run dev` and look at your models in it, muted.
 
-## UPDATE: credits are running low (the user, 2026-12-06, later)
+## UPDATE: the pause is lifted (the user, 2026-12-06, later)
 
-Finish the piece you're on now, push it to staging as described below, and then STOP. Don't start
-the next item (window tint, leftovers) until this page says so again.
+The user told you directly to finish all of your tasks, so the credits pause no longer applies to
+you. Work through the whole order below, pushing each piece to staging as you go.
 
-## YOUR ORDER NOW (the user, 2026-12-06, overnight; paused after the current piece, see above)
+## YOUR ORDER NOW (the user, 2026-12-06, overnight)
 
 The vehicle interiors (slices 1-5) are done and on main (#467-#471). The user set your order from
 here, and wants each piece on main as soon as it's done:

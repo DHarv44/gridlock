@@ -281,6 +281,15 @@ export class VehicleRegistry {
     this.records.delete(r.vin);
     this.byOwner.get(r.owner)?.delete(r);
   }
+  /** Cars brought in from another game, put away in storage here (a deleted game's: server/deleteGame.ts). */
+  adopt(records: Registration[]): void {
+    for (const r of records) {
+      if (this.records.has(r.vin)) continue;
+      r.stored = true;
+      delete r.slot; delete r.parkingSpaces;
+      this.index(r);
+    }
+  }
   save(): Registration[] {
     for (const [vin, v] of this.live) this.capture(v, this.records.get(vin)!);
     return [...this.records.values()].filter(r => r.hp > 0);

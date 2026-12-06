@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 82;
+export const PROTOCOL_VERSION = 83;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -110,6 +110,7 @@ export type C2S =
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialed on the phone's keypad (cheat codes)
   | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)
+  | { t: 'rink'; op: 'rent' | 'buy' | 'return'; rink: number } // at a rink's skate hut (server systems/rinks.ts)
   | { t: 'radio'; station: number; unlessTuned?: boolean } // retune the radio of the car you're in (-1 off); unlessTuned: your station for getting in, kept only if nobody's tuned it yet
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
   /** The phone's property app (server game/sellow.ts): `list` asks for the listings; buy a listing
@@ -177,7 +178,9 @@ export const REVIVE_SLOT = 9;
  *  `revivable`: someone (not a player) lying dead who can still be got up, by a medic or a player
  *  holding the action button over them (server systems/revive.ts). `across`: a driver aiming over
  *  to the far side, the gun arm reaching across the passenger's seat (shared/sim/leanOut.ts armAcross). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304, across: 8388608, cry: 16777216, grief: 33554432, candle: 67108864 } as const;
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304, across: 8388608, cry: 16777216, grief: 33554432, candle: 67108864, skate: 134217728 } as const;
+/** `skate`: skating on a rink (server systems/rinks.ts): drawn striding and gliding (client
+ *  render/skatePose.ts), on ice or a roller court by the month. */
 /** `cry`: a kid crying (server kids/kidMinds.ts): heard, quietly. `grief`: a kid down beside (or on)
  *  a parent's body, kicking and screaming (client render/griefPose.ts). `candle`: a kid out caroling
  *  with the choir (server kids/choir.ts), holding a lit candle in both hands (render/candles.ts). */
@@ -281,7 +284,13 @@ export interface YouState {
   /** A jump, climb, vault, slide or drop under way (FX.Move's numbers after the ped): your client
    *  predicts it from there (game/predict.ts). */
   mv?: number[];
-  rs: number[];            // respect per gang (GANGS order)
+  /** Skates on (server systems/rinks.ts: rented or your own): 1 this month's rinks are ice, 2 roller
+   *  courts; absent, none. On a rink's surface you skate (shared/sim/skate.ts; game/predict.ts). */
+  sk?: number;
+  /** The skates on are rented (given back at the hut's window, or once you leave the rink); absent,
+   *  they're your own (hud/rinkHut.ts). */
+  skr?: 1;
+  rs: number[];           // respect per gang (GANGS order)
   mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
   mk?: number;             // what it is (shared/marks.ts MarkKind); absent: Go
   mb?: number[];           // its footprint [width, depth, angle] (a parking bay)

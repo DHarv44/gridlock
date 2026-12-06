@@ -253,6 +253,33 @@ export interface StreetPropSpec {
   head?: SignalHeadSpec;
 }
 
+/** A park's skating rink (world/rinks.ts places one in each park with room for it): boards round a
+ *  surface that's ice in some months and a roller court the rest, a hut renting and selling skates,
+ *  and skaters going round while anyone's near. Sizes are the models' (the universe's art). */
+export interface RinkSpec {
+  /** What the map calls it. */
+  name: string;
+  /** Its pin on the map (at the hut) and legend row. */
+  icon: MapIcon;
+  /** The surface: its length and width and its corners' radius (m), as the models are built. */
+  length: number; width: number; corner: number;
+  /** The months (1-12) it's ice; the rest of the year it's a roller court. */
+  ice: number[];
+  /** The models: a 2 m board, the gate, a corner, the two surfaces, the hut, the lace-up bench. */
+  models: { board: string; gate: string; corner: string; ice: string; court: string; hut: string; bench: string };
+  /** The hut: a pair rented for the visit (given back when you leave the rink behind) or bought to
+   *  keep, the item `skates` (ItemSpec id); dollars. */
+  rent: number; buy: number; skates: string;
+  /** The rink's speakers: the first of these stations on the dial (a holiday's only in its month). */
+  music?: string[];
+  /** On skates (sim/skate.ts): top speed and push (m/s, m/s²), the glide's slowing (per s) and
+   *  the hard stop's (m/s²), how fast you carve round (rad/s), and the speed into the boards or a
+   *  turn past which you go down (m/s). On roller skates the glide slows by `roll` times as much. */
+  skate: { top: number; push: number; glide: number; stop: number; carve: number; fall: number; roll: number };
+  /** Skaters going round while someone's near: how many, and the share of them that are kids. */
+  skaters: number; kids: number;
+}
+
 /** Garden hedges round a modern town's yards (world/hedges.ts): too dense to walk through freely, too
  *  soft to stop a car dead. */
 export interface HedgeSpec {
@@ -1532,6 +1559,8 @@ export interface Universe {
   streetProps: StreetPropSpec[];
   /** Its yards' hedges (a modern town's): none, and they're only drawn, with nothing to push through. */
   hedge?: HedgeSpec;
+  /** Its parks' skating rinks: none, and the parks have none. */
+  rink?: RinkSpec;
   /** Built and growing things the world places (churches, windmills, corrals, cacti...); none: [] or left out. */
   fixtures?: FixtureSpec[];
   /** Card and casino games: the kinds of table, where they are, and friends with a game at home. */

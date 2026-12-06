@@ -13,6 +13,7 @@ import { Menu } from './front/menu';
 import { Portrait } from './front/portrait';
 import { charactersScreen } from './front/screens/characters';
 import { mainScreen } from './front/screens/main';
+import { checkGames } from './front/screens/gameList';
 import { whatsNewScreen } from './front/screens/whatsNew';
 import { uiSound } from './front/uiSound';
 import { builderScreen } from './front/builder/builder';
@@ -67,7 +68,7 @@ const f: Front = {
     const all = characters().filter((c) => !lockedBy(c.fate));
     return all.find((c) => c.id === pref.get(SEL_KEY)) ?? all[0] ?? null;
   },
-  select(id) { pref.set(SEL_KEY, id); drawWho(); menu.refresh(); portrait.update(); },
+  select(id) { pref.set(SEL_KEY, id); drawWho(); menu.refresh(); portrait.update(); pruneGames(); },
   preview: (c) => portrait.preview(c),
   join(code, resume = false) { go({ room: code, resume }); },
   create(g) { go({ create: g }); },
@@ -109,6 +110,12 @@ function go(trip: Trip): void {
 const drawWho = () => drawWhoCard(who, f.character());
 const drawNews = () => drawNewsCard(news);
 
+/** Games the chosen character's hosts deleted come off their list and Continue (front/screens/gameList.ts). */
+function pruneGames(): void {
+  const c = f.character();
+  if (c) void checkGames(c).then(() => menu.refresh());
+}
+
 /** The character builder (front/builder). */
 function newCharacter(): void {
   menu.push(builderScreen(f));
@@ -123,6 +130,7 @@ if (guest) {
   who.addEventListener('click', () => { if (menu.screen?.title !== 'Characters') menu.push(charactersScreen(f)); });
   news.addEventListener('click', () => { menu.push(whatsNewScreen(menu)); drawNews(); });
   menu.push(mainScreen(f));
+  pruneGames();
   // Load-time marks (scripts/front-load.ts, docs/PLAN.md "Performance pass"): the menus are up,
   // the city's scenery models are in, the city's first frame (front/backdrop.ts).
   performance.mark('front:menu');

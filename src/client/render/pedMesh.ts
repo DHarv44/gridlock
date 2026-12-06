@@ -17,6 +17,7 @@ import { holdCandle, holdingCandle } from './candles';
 import { reviving, RISE_S, rising } from './revivePose';
 import { grieving } from './griefPose';
 import { SHADOW_ONLY } from './shadowLayer';
+import { skating } from './skatePose';
 import { weaponModel } from './weaponMesh';
 import { blowBody, blowPose, fistGuard, punchPose } from './meleePose';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
@@ -103,6 +104,8 @@ export interface PedView {
   child?: boolean;
   /** Seconds a kid's been down grieving (render/griefPose.ts). */
   griefT?: number;
+  /** Skating: the stride's phase (render/skatePose.ts). */
+  skateT?: number;
   /** What's worn on the back or chest against the body (pedGear.ts): bigger on a small figure, as a
    *  child's schoolbag is. */
   bag?: number;
@@ -379,7 +382,7 @@ export const GUN_GRIPS = new Set(['pistol', 'long', 'hip', 'shoulder']);
 /** Poses the ped for this frame. speed in m/s. `aiming`: the weapon's up (aiming or firing);
  *  `sight`: aiming down the sights, the only time a handgun takes both hands (weaponPose.ts). */
 export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false,
-  pose: 'dance' | 'pole' | 'sit' | 'lap' | 'lie' | 'carry' | 'pee' | 'grief' | 'candle' | null = null, sight = aiming): void {
+  pose: 'dance' | 'pole' | 'sit' | 'lap' | 'lie' | 'carry' | 'pee' | 'grief' | 'candle' | 'skate' | null = null, sight = aiming): void {
   const b = v.body;
   // A hit pause: the blow and the one it landed on hang a beat before going on.
   if (v.holdT) { v.holdT = Math.max(0, v.holdT - dt); dt = 0; }
@@ -418,6 +421,8 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   // Arms swing with the stride, each elbow bending more as it comes forward.
   v.armL.rotation.z = -s; v.armR.rotation.z = s;
   v.foreL.rotation.z = 0.12 + Math.max(0, -s) * 0.6; v.foreR.rotation.z = 0.12 + Math.max(0, s) * 0.6;
+  // Skating (render/skatePose.ts): its stride over the walk's; what's held still poses the arms after.
+  if (pose === 'skate') { skating(v, dt, speed, S); pose = null; }
   // A kid down by a parent's body (render/griefPose.ts).
   if (pose === 'grief') { gunInHand(v, 0); v.griefT = (v.griefT ?? 0) + dt; grieving(v, v.griefT); return; }
   if (v.griefT) { v.griefT = 0; v.head?.rotation.set(0, 0, 0); }

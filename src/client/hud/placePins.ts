@@ -3,7 +3,8 @@
 // taken (the fish market: ZoneSpec.premises' icon), and the railway's stations. The names come
 // from the packs (ServiceSpec.mapLabel, MapIcon, RailSpec); the engine owns only the generic icon
 // per verb.
-import { SERVICES, STUDIOS, ZONES } from '../../shared/packs';
+import { RINK, SERVICES, STUDIOS, ZONES } from '../../shared/packs';
+import { rinks } from '../../shared/world/rinks';
 import type { MapGroup, MapIcon, ServiceVerb } from '../../shared/packs/types';
 import type { Atm } from '../../shared/world/atms';
 import type { City, Lot } from '../../shared/world/cityTypes';
@@ -110,6 +111,8 @@ export function placePins(city: City, atms: Atm[], rooms: CardVenue[]): PlacePin
     const at = lot.door ?? { x: (lot.rect.x0 + lot.rect.x1) / 2, y: (lot.rect.y0 + lot.rect.y1) / 2 };
     out.push({ key: iconKey(icon.label), x: at.x, y: at.y, color: icon.color, glyph: icon.glyph, label: lot.name ?? icon.label, r: 8.5 });
   }
+  // The parks' skating rinks, at the skate hut (world/rinks.ts).
+  for (const r of rinks(city)) out.push({ key: iconKey(RINK.icon.label), x: r.hut.x, y: r.hut.y, color: RINK.icon.color, glyph: RINK.icon.glyph, label: RINK.name, r: 8.5 });
   for (const a of city.airports ?? []) {
     const t = city.lots.find((l) => l.airport === 'terminal' && l.block === a.block);
     const at = t ? t.door ?? { x: (t.rect.x0 + t.rect.x1) / 2, y: (t.rect.y0 + t.rect.y1) / 2 } : { x: (a.site.x0 + a.site.x1) / 2, y: (a.site.y0 + a.site.y1) / 2 };

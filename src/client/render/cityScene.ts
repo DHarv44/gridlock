@@ -23,6 +23,7 @@ import { Gulls } from './gulls';
 import { HolidayView } from './holidayView';
 import { Interiors } from './interiors';
 import { RailwayView } from './railway';
+import { RinkView } from './rinkView';
 import { Stage } from './scene';
 import { Storefronts } from './storefronts';
 import { Tumbleweeds } from './tumbleweeds';
@@ -44,6 +45,8 @@ export interface CityScene {
   gas: GasStations;
   /** December's lights, wreaths and trees (render/holidayView.ts). */
   holiday: HolidayView;
+  /** The parks' skating rinks, ice or court by the month (render/rinkView.ts). */
+  rinks: RinkView;
   interiors: Interiors;
   jetBridges: JetBridges;
 }
@@ -99,6 +102,7 @@ function* onStage(seed: number, city: City, map: CityMap, stage: Stage): Generat
     storefronts: frozen(scene, () => new Storefronts(scene, city)),
     gas: frozen(scene, () => new GasStations(scene, city)),
     holiday: frozen(scene, () => new HolidayView(scene, city, meshes.monuments)),
+    rinks: frozen(scene, () => new RinkView(scene, city)),
     jetBridges: new JetBridges(scene, city),
   };
   frozen(scene, () => {

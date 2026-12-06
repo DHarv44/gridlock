@@ -177,7 +177,8 @@ export interface Obstacle {
   // (world/worksGrounds.ts), drawn by render/worksView.ts
   // walled: a walled site's fences, gate, towers and yard pieces (world/walledSite.ts), drawn from
   // models by render/walledView.ts
-  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'ranch' | 'works' | 'harbour' | 'portico' | 'tank' | 'country' | 'depot' | 'walled';
+  // rink: a park skating rink's boards and skate hut (world/rinks.ts), drawn by render/rinkView.ts
+  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'ranch' | 'works' | 'harbour' | 'portico' | 'tank' | 'country' | 'depot' | 'walled' | 'rink';
   /** Turned to any angle: the exact box; `rect` bounds it. */
   obb?: Obb2;
 }
