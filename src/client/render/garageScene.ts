@@ -2,6 +2,7 @@
 // keys / controller; it turns slowly on its own until you touch it), and a paint mist when it
 // sprays. Its own renderer, made and disposed with the modal.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { VEHICLES } from '../../shared/packs';
 import { makeVehicle, type VehicleView } from './vehicleMesh';
 
@@ -26,6 +27,11 @@ export class GarageScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // A studio to reflect: metallic, pearl and chrome finishes show what they are.
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 1;
+    pm.dispose();
     this.build();
     // Drag to spin.
     let drag: number | null = null;
@@ -65,13 +71,14 @@ export class GarageScene {
 
   private auto = true;
 
-  /** Shows a vehicle in a color (palette index); rebuilt only when either changes. */
-  setCar(type: number, color: number): void {
-    const key = `${type}:${color}`;
+  /** Shows a vehicle in a color (palette index) and look (shared/garage.ts lookCode: its finish...);
+   *  rebuilt only when one changes. */
+  setCar(type: number, color: number, look = 0): void {
+    const key = `${type}:${color}:${look}`;
     if (key === this.carKey) return;
     this.carKey = key;
     if (this.car) this.turntable.remove(this.car.root);
-    const v = makeVehicle(type, color, false);
+    const v = makeVehicle(type, color, false, look);
     if (v.trailer) v.trailer.visible = false; // rigs come in without their trailer
     v.root.position.y = 0;
     v.root.traverse((o) => { o.castShadow = true; });
@@ -124,6 +131,7 @@ export class GarageScene {
       const mat = m.material as THREE.Material | THREE.Material[] | undefined;
       if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose();
     });
+    this.scene.environment?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

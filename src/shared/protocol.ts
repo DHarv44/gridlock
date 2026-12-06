@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 65;
+export const PROTOCOL_VERSION = 66;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -44,6 +44,7 @@ export type InputMsg = [number, number, number, number, number, number, number, 
  *  slot to sell, at a service that fences goods (server game/items). */
 export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'repair' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor'  // floor: id is the floor to ride to, place the interior index
+  | 'mod'                                     // the tuning garage (server systems/carMods.ts): id a part (packs CAR_PARTS)
   | 'tack' | 'fit' | 'unfit' | 'goods'        // horse tack (server systems/tackStore.ts): "id:color", a tack room index, a slot, a goods id
   | 'lapdance'                                 // a private dance at a club's bar (place: the property)
   | 'item' | 'goods' | 'fence'
@@ -238,7 +239,9 @@ export interface YouState {
   fellowPassengers?: number; // other passengers on this transit service
   vhp: number;             // vehicle health fraction
   vparts?: number[];       // its parts (sim/parts.ts packParts); absent: all as new
-  vheat?: number;          // how hot its engine runs, 0..1 (hundredths); absent: cool
+  /** What the garage's done to it (shared/garage.ts), while you drive it: absent, as it came. */
+  vmods?: import('./packs/garageTypes').CarMods;
+  vheat?: number;         // how hot its engine runs, 0..1 (hundredths); absent: cool
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot) | VF.reined (a halter: no gallop)
   mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred

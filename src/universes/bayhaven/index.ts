@@ -23,6 +23,7 @@ import { PROPERTIES, SERVICES } from './places';
 import { RANCHES } from './ranches';
 import { GLUE_WORKS } from './glueWorks';
 import { BARE_RIDES, HORSE_GOODS, SADDLERY, TACK } from './tack';
+import { GARAGE } from './garage';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { FIRMS } from './firms';
 import { HARBOUR_FIRMS, HARBOUR_PEDS, HARBOUR_PROFESSIONS } from './harbourWork';
@@ -72,6 +73,7 @@ export const BAYHAVEN: Universe = {
   tack: TACK,
   horseGoods: HORSE_GOODS,
   bareRides: BARE_RIDES,
+  garage: GARAGE,
   interiorPlans: INTERIOR_PLANS,
   missions: MISSIONS,
   story: STORY,
