@@ -3,6 +3,7 @@
 // fence climbed over, a crate climbed up onto (and dropped off again), anything taller than about
 // head height not at all (a jump, staying this side); a parked car's hood slid across; a plain
 // jump goes up and comes down where it started, a running one farther. Everyone's told (FX.Move).
+// Your own client predicts the same moves (game/predict.ts), and takes one over halfway (YouState.mv).
 // `npx tsx scripts/parkour.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,9 +13,13 @@ process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
 const { RULES, VEHICLES } = await import('../src/shared/packs');
-const { BTN, FX } = await import('../src/shared/protocol');
-const { CLIMB, MOVE, VAULT, moveHeight } = await import('../src/shared/sim/parkour');
+const { BTN, FX, Mode } = await import('../src/shared/protocol');
+const { CLIMB, MOVE, VAULT, moveHeight, moveWire } = await import('../src/shared/sim/parkour');
 const { spawnVehicle } = await import('../src/server/game/factory');
+const { Predictor } = await import('../src/client/game/predict');
+type InputMsg = import('../src/shared/protocol').InputMsg;
+type YouState = import('../src/shared/protocol').YouState;
+type Obb = import('../src/shared/sim/dynamic').Obb;
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -137,7 +142,47 @@ if (open && car >= 0 && openRun()) {
   const v = spawnVehicle(w, car, cx, me.body.y, Math.PI / 2);
   const r = go(1, 0, 1.5, 2, true);
   check(KIND[r.kind] === 'slide' && r.x > cx + spec.width / 2 && r.top > spec.height - 0.1, `a ${spec.name}'s hood: slid across it (over ${r.top.toFixed(2)} m), out the far side`);
+  // Your own client predicts the same slide (the car as it's drawn there).
+  openRun();
+  Object.assign(v.body, { x: me.body.x + 0.35 + 0.4 + spec.width / 2, y: me.body.y, vx: 0, vy: 0 });
+  const drawn = { x: v.body.x, y: v.body.y, angle: v.body.angle, hl: spec.length / 2, hw: spec.width / 2, vx: 0, vy: 0, h: spec.height };
+  const p = lockstep(1, 0, 45, 2, [drawn]);
+  check(p.kinds.includes(MOVE.slide) && p.worst < 0.05, `your client predicts the slide where the server has it (${p.worst.toFixed(3)} m apart at worst)`);
   w.vehicles.delete(v.id);
+}
+
+// Your own client predicts a climb onto a crate and the drop off it as the server runs them, and
+// takes over a move halfway through from the server's word of it (YouState.mv).
+if (crate) {
+  before(crate.rect, 0.2);
+  const up = lockstep(1, 0, 90, 2), down = lockstep(1, 0, 60, 2);
+  check(up.kinds.includes(MOVE.climb) && down.kinds.includes(MOVE.drop) && Math.max(up.worst, down.worst) < 0.05,
+    `your client predicts the climb and the drop where the server has them (${Math.max(up.worst, down.worst).toFixed(3)} m apart at worst)`);
+}
+
+/** The server and a client Predictor fed the same input each tick ((mx, my) held, Sprint if `run`,
+ *  Jump on tick `at`), the client told the server's state every 7th tick: the moves made, and how
+ *  far apart (m, height counted) they were at the end of each move and at the end. */
+function lockstep(mx: number, my: number, ticks: number, at: number, cars: Obb[] = [], run = false) {
+  const pred = new Predictor(w.statics, w.map);
+  const b = me.body, you = () => ({ mode: Mode.Foot, vt: -1, vid: 0, vhp: 0, st: -1, ml: 0, body: [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt],
+    ...(me.move ? { mv: moveWire(me.move, true) } : {}) }) as unknown as YouState;
+  pred.reconcile(you(), -1);
+  const kinds: number[] = [];
+  let worst = 0, was = false;
+  const apart = () => Math.max(Math.hypot(pred.body.x - b.x, pred.body.y - b.y), Math.abs(pred.body.alt - b.alt));
+  for (let k = 0; k < ticks; k++) {
+    const inp: InputMsg = [1000 + k, mx, my, 0, 0, Math.atan2(my, mx), (run ? BTN.sprint : 0) | (k === at ? BTN.jump : 0), -1];
+    pred.obstacles = cars;
+    pred.apply(inp);
+    pl.queue.push(inp);
+    room.tick();
+    if (me.move && !was) kinds.push(me.move.k);
+    if (was && !me.move) worst = Math.max(worst, apart());
+    was = !!me.move;
+    if (k % 7 === 3) pred.reconcile(you(), 1000 + k);
+  }
+  return { kinds, worst: Math.max(worst, apart()) };
 }
 
 console.log(failures ? `${failures} check(s) failed` : 'all parkour checks passed');

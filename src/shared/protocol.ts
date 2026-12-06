@@ -181,7 +181,7 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
 export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12 } as const;
-/** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy]: a jump, climb,
+/** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy, edge]: a jump, climb,
  *  vault, hood slide or drop off something setting out (shared/sim/parkour.ts; server
  *  systems/parkour.ts; client game/moves.ts). [12, ped, 0]: it ended early (a knock). */
 /** Rain: [10, x, y, bills, landing height (cm), from x, from y]: a bundle of bills thrown from

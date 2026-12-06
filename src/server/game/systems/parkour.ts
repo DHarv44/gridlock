@@ -3,7 +3,8 @@
 // with no steering; a knock or a blow ends it where you are. Everyone sees it from FX.Move (who, what,
 // the path: client game/moves.ts); your own client predicts it the same way and follows YouState.mv.
 import { FX } from '../../../shared/protocol';
-import { type Car, MOVE, moveWire, planMove, stepMove } from '../../../shared/sim/parkour';
+import type { Obb } from '../../../shared/sim/dynamic';
+import { MOVE, moveWire, planPress, stepMove } from '../../../shared/sim/parkour';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import type { Ped } from '../entities';
 import type { World } from '../world';
@@ -34,15 +35,12 @@ export function footMove(w: World, p: Ped, jump: boolean, mx: number, my: number
 
 /** Plans the move the press makes and tells everyone. */
 function start(w: World, p: Ped, mx: number, my: number, aim: number): void {
-  const n = Math.hypot(mx, my), dx = n > 0.2 ? mx / n : Math.cos(aim), dy = n > 0.2 ? my / n : Math.sin(aim);
-  const cars: Car[] = [];
+  const cars: Obb[] = [];
   for (const v of w.vehicles.values()) {
     if (Math.abs(v.body.x - p.body.x) > CARS_NEAR || Math.abs(v.body.y - p.body.y) > CARS_NEAR || v.body.alt > 1) continue;
     cars.push({ x: v.body.x, y: v.body.y, angle: v.body.angle, hl: v.spec.length / 2, hw: v.spec.width / 2, vx: v.body.vx, vy: v.body.vy, h: v.spec.height });
   }
-  // Heading somewhere: at the speed you're going, a walk's at least (held up at an edge or a wall).
-  const speed = n > 0.2 ? Math.max(Math.hypot(p.body.vx, p.body.vy), 1.5) : 0;
-  const next = planMove(w.statics, p.body, dx, dy, speed, (x, y) => w.map.isWater(x, y), cars);
+  const next = planPress(w.statics, p.body, mx, my, aim, (x, y) => w.map.isWater(x, y), cars);
   p.move = next;
   w.emit(FX.Move, p.id, ...moveWire(next));
 }

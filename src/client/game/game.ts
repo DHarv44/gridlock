@@ -85,6 +85,7 @@ import { RadarHeading } from './radarSettings';
 import { routeFx } from './fxRouter';
 import { ThrowAim } from './throwAim';
 import { righting } from './righting';
+import { eyeDip, moves } from './moves';
 import { FreeAim } from './freeAim';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
@@ -899,6 +900,14 @@ export class Game {
       if (e) { e.x += k.dx; e.y += k.dy; }
     }
     const own = this.ownState(this.acc / STEP);
+    // A jump, climb, vault, slide or drop of yours (game/moves.ts), from your prediction: you're at its
+    // height meanwhile (the camera too).
+    const mine = this.predict.moveNow(this.acc / STEP);
+    moves.myPid = this.you?.pid ?? 0;
+    moves.delay = this.store.delay;
+    moves.own(mine.m, mine.t);
+    const myMove = own && !own.vid ? moves.at(own.pid, true) : null;
+    if (own && myMove) own.alt = myMove.z;
     // Where you are over the map (upstairs, world/levels.ts: over your building, at your floor's
     // height; on a train's viaduct, over its corridor at the track's height: world/ways.ts).
     const up = own ? groundOf(own.x, own.y) : null;
@@ -934,7 +943,8 @@ export class Game {
     // A chase camera stops under the ceiling or the floor above (game/headroom.ts).
     const ceil = own && up ? headroom(this.map.city, up, upH, own.vid ? undefined : walkIn) : undefined;
     // On stairs your eyes climb with the treads under you, eased (game/stairEye.ts).
-    const stood = !own ? 0 : own.vid ? upH + own.alt : this.stairEye.step(dt, upH + own.alt + this.statics.stairs.liftAt(own.x, own.y));
+    // (Mid-move your eyes go with you at once, not eased as up stairs.)
+    const stood = !own ? 0 : own.vid ? upH + own.alt : this.stairEye.step(myMove ? 60 : dt, upH + own.alt + this.statics.stairs.liftAt(own.x, own.y));
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
       ? viewSpot(this.viewMode, own, up, stood, this.input, walkIn, riding, seat, ceil) : null;
     if (eyes && up && up.f !== 0) eyes.clear = false; // upstairs the street's things aren't round you
@@ -965,6 +975,12 @@ export class Game {
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
     // Helping a robot up, your eyes go down with you (game/righting.ts).
     if (this.view.firstPerson && !sat && this.you) righting.eye(this.stage.camera, this.you.pid);
+    // Taking off, landing, coming over the top: your knees bend, your eyes dip (game/moves.ts).
+    if (this.view.firstPerson && !sat && myMove) {
+      const dip = eyeDip(myMove);
+      this.stage.camera.position.y -= dip.drop;
+      this.stage.camera.rotateX(-dip.pitch);
+    }
     this.throwAim.frame(shot || sat ? null : this.you, own, this.viewMode, this.input, this.cam, this.aimAngle, !!up && up.f !== 0);
     // On foot in your eyes, what you hold is in view (render/fpWeapon.ts), the arm drawn back while a
     // throw's held ready.
@@ -1087,7 +1103,7 @@ export class Game {
     const me = this.players.find((p) => p.id === this.myId);
     return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, speed: Math.hypot(own.vx, own.vy),
       yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, fire: this.input.held('fire'), optic: this.seatView.optic,
-      who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look } };
+      who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look }, move: moves.at(own.pid, true) };
   }
 
   /** Tag: where whoever's it is now (their smooth on-screen position when known). */

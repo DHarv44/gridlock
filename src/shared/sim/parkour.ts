@@ -14,21 +14,22 @@ export const MOVE = { jump: 1, climb: 2, vault: 3, slide: 4, drop: 5 } as const;
 export type MoveKind = typeof MOVE[keyof typeof MOVE];
 
 /** A move under way: its kind, how far in (s) and how long (s); from and to (x, y, height), `top`
- *  what it goes over (or, a jump, how high), the speed it set out at (a jump carries it). */
-export interface Move { k: MoveKind; t: number; dur: number; x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; top: number; vx: number; vy: number }
+ *  what it goes over (or, a jump, how high), the speed it set out at (a jump carries it), and how far
+ *  along the way (m) what it goes over begins (where the hands go; 0 for a jump). */
+export interface Move { k: MoveKind; t: number; dur: number; x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; top: number; vx: number; vy: number; edge: number }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /** A move's wire form (FX.Move, YouState.mv): [kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top,
- *  vx, vy], to the centimeter, or `exact` for your own prediction. */
+ *  vx, vy, edge], to the centimeter, or `exact` for your own prediction. */
 export const moveWire = (m: Move, exact = false): number[] => {
   const k = exact ? (v: number) => v : r2, ms = (s: number) => exact ? s * 1000 : Math.round(s * 1000);
-  return [m.k, ms(m.t), ms(m.dur), k(m.x0), k(m.y0), k(m.z0), k(m.x1), k(m.y1), k(m.z1), k(m.top), k(m.vx), k(m.vy)];
+  return [m.k, ms(m.t), ms(m.dur), k(m.x0), k(m.y0), k(m.z0), k(m.x1), k(m.y1), k(m.z1), k(m.top), k(m.vx), k(m.vy), k(m.edge)];
 };
 
 /** A move from its wire form (moveWire). */
 export const moveFromWire = (a: readonly number[]): Move =>
-  ({ k: a[0] as MoveKind, t: a[1] / 1000, dur: a[2] / 1000, x0: a[3], y0: a[4], z0: a[5], x1: a[6], y1: a[7], z1: a[8], top: a[9], vx: a[10], vy: a[11] });
+  ({ k: a[0] as MoveKind, t: a[1] / 1000, dur: a[2] / 1000, x0: a[3], y0: a[4], z0: a[5], x1: a[6], y1: a[7], z1: a[8], top: a[9], vx: a[10], vy: a[11], edge: a[12] ?? 0 });
 
 /** Heights (m over where you stand): below STEP it's not in the way of a move; up to VAULT a rail or
  *  wall vaulted at a run; up to CLIMB climbed (hands on the top, pulled up); higher, not at all. */
@@ -98,16 +99,22 @@ export function stepMove(b: Body, m: Move, dt: number, world: StaticWorld, key =
 /** How high you are now, mid-move (for drawing, and anything that asks). */
 export const moveHeight = (m: Move): number => movePoint(m, m.t, pt).z;
 
-/** A car near you, for sliding across its hood (h: its height). */
-export type Car = Obb & { h?: number };
+/** A press of the jump button from where `b` is: the way the stick or keys point (mx, my), else the
+ *  way you face (`aim`); heading somewhere, at the speed you're going, a walk's at least (held up at
+ *  an edge or a wall). Server and your own client's prediction both start moves this way. */
+export function planPress(world: StaticWorld, b: Body, mx: number, my: number, aim: number, wet: (x: number, y: number) => boolean, cars: readonly Obb[]): Move {
+  const n = Math.hypot(mx, my), go = n > 0.2;
+  const speed = go ? Math.max(Math.hypot(b.vx, b.vy), 1.5) : 0;
+  return planMove(world, b, go ? mx / n : Math.cos(aim), go ? my / n : Math.sin(aim), speed, wet, cars);
+}
 
 /** What the jump button does from where `b` is, going (dx, dy) (a unit vector: where you're
  *  heading, else where you face) at `speed`: a move, always (a plain jump when there's nothing to
- *  go over). `wet`: water at a point (no landing in it). `cars`: vehicles near. */
-export function planMove(world: StaticWorld, b: Body, dx: number, dy: number, speed: number, wet: (x: number, y: number) => boolean, cars: readonly Car[] = []): Move {
+ *  go over). `wet`: water at a point (no landing in it). `cars`: vehicles near (`h` their height). */
+export function planMove(world: StaticWorld, b: Body, dx: number, dy: number, speed: number, wet: (x: number, y: number) => boolean, cars: readonly Obb[] = []): Move {
   const z0 = b.alt > ROOF_MIN ? b.alt : 0, run = speed > RUN;
-  const make = (k: MoveKind, dur: number, x1: number, y1: number, z1: number, top: number, keep: number): Move =>
-    ({ k, t: 0, dur, x0: b.x, y0: b.y, z0, x1, y1, z1, top, vx: dx * keep, vy: dy * keep });
+  const make = (k: MoveKind, dur: number, x1: number, y1: number, z1: number, top: number, keep: number, edge = 0): Move =>
+    ({ k, t: 0, dur, x0: b.x, y0: b.y, z0, x1, y1, z1, top, vx: dx * keep, vy: dy * keep, edge });
   const jump = (): Move => make(MOVE.jump, run ? 0.62 : 0.5, b.x, b.y, z0, run ? 0.75 : 0.55, run ? speed * 1.1 : speed);
   // A clear spot to land at (x, y), standing at height z: nothing taller there, not water.
   const lands = (x: number, y: number, z: number): boolean => {
@@ -124,7 +131,7 @@ export function planMove(world: StaticWorld, b: Body, dx: number, dy: number, sp
     if (z0 <= DROP && speed > 0.5 && world.floorAt(ex, ey) < z0 - 0.3) {
       const lx = b.x + dx * (R + 1.1), ly = b.y + dy * (R + 1.1), f = world.floorAt(lx, ly, R);
       const z1 = f > ROOF_MIN ? f : 0;
-      if (z1 < z0 - 0.3 && lands(lx, ly, z1)) return make(MOVE.drop, 0.45 + 0.08 * (z0 - z1), lx, ly, z1, z0, Math.min(speed, 4));
+      if (z1 < z0 - 0.3 && lands(lx, ly, z1)) return make(MOVE.drop, 0.45 + 0.08 * (z0 - z1), lx, ly, z1, z0, Math.min(speed, 4), R + 0.3);
     }
     return jump();
   }
@@ -141,7 +148,7 @@ export function planMove(world: StaticWorld, b: Body, dx: number, dy: number, sp
     const across = (1 - back.t) * span - into.t * span;
     if (across > 2.6) continue; // along a car's length is too far: across its hood or trunk only
     const d = (1 - back.t) * span + R + 0.25, lx = b.x + dx * d, ly = b.y + dy * d;
-    if (lands(lx, ly, 0)) return make(MOVE.slide, 0.42 + 0.12 * across, lx, ly, 0, c.h ?? 1.2, Math.max(speed, 3.5));
+    if (lands(lx, ly, 0)) return make(MOVE.slide, 0.42 + 0.12 * across, lx, ly, 0, c.h ?? 1.2, Math.max(speed, 3.5), into.t * span);
   }
   // A wall, fence, rail or crate across your way.
   const hit = firstBox(world, b.x, b.y, dx, dy, far, z0);
@@ -151,11 +158,11 @@ export function planMove(world: StaticWorld, b: Body, dx: number, dy: number, sp
   const deep = hit.exit - hit.enter;
   const ox = b.x + dx * (hit.exit + R + 0.15), oy = b.y + dy * (hit.exit + R + 0.15);
   const overOk = deep <= VAULT_DEEP && lands(ox, oy, 0);
-  if (rise <= VAULT && overOk) return make(MOVE.vault, speed > WALK ? 0.5 : 0.75, ox, oy, 0, hit.box.h, Math.max(speed, 2.5));
-  if (deep <= OVER_DEEP && overOk) return make(MOVE.climb, 0.9 + 0.35 * rise, ox, oy, 0, hit.box.h, 0);
+  if (rise <= VAULT && overOk) return make(MOVE.vault, speed > WALK ? 0.5 : 0.75, ox, oy, 0, hit.box.h, Math.max(speed, 2.5), hit.enter);
+  if (deep <= OVER_DEEP && overOk) return make(MOVE.climb, 0.9 + 0.35 * rise, ox, oy, 0, hit.box.h, 0, hit.enter);
   // Something to stand on (world/collision.ts perches): up onto its top.
   const tx = b.x + dx * (hit.enter + R + 0.2), ty = b.y + dy * (hit.enter + R + 0.2);
-  if (Math.abs(world.floorAt(tx, ty, R) - hit.box.h) < 0.05 && lands(tx, ty, hit.box.h)) return make(MOVE.climb, 0.8 + 0.35 * rise, tx, ty, hit.box.h, hit.box.h, 0);
+  if (Math.abs(world.floorAt(tx, ty, R) - hit.box.h) < 0.05 && lands(tx, ty, hit.box.h)) return make(MOVE.climb, 0.8 + 0.35 * rise, tx, ty, hit.box.h, hit.box.h, 0, hit.enter);
   return jump();
 }
 
