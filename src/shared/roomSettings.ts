@@ -13,6 +13,8 @@ export interface RoomSettings {
   /** Hardcore rules for everyone in the game, on top of each character's own (shared/hardcore.ts). */
   oneLife: boolean;
   jailTime: boolean;
+  /** A Jail Time sentence can be bailed (server systems/bail.ts); off, every sentence is served. */
+  bail: boolean;
   /** Other players show on the compass bar (off for hide-and-seek; client hud/compassMarks.ts). */
   compassPlayers: boolean;
 }
@@ -32,6 +34,8 @@ export const SETTINGS: SettingSpec[] = [
     about: 'Everyone: a death in this game is the end of that character, whatever rules they were made with. Their choice: only characters made with One Life.' },
   { key: 'jailTime', label: 'Jail Time', on: 'Everyone', off: 'Their choice', default: false,
     about: 'Everyone: a bust in this game is a sentence in game days for any character. Their choice: only characters made with Jail Time.' },
+  { key: 'bail', label: 'Bail', on: 'Allowed', off: 'Serve the time', default: true,
+    about: 'Allowed: a Jail Time sentence can be bailed, by the prisoner from the bank or by another player at a bail bonds office or by phone. Serve the time: no bail; every sentence is served.' },
   { key: 'compassPlayers', label: 'Players on the compass', on: 'Shown', off: 'Hidden', default: true,
     about: 'Shown: everyone sees the other players on their compass. Hidden: nobody does, for hide-and-seek.' },
 ];

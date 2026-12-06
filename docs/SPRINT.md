@@ -20,8 +20,8 @@ backlog." So nobody parks or reorders a feature in flight. New asks wait in the 
 builder sends READY, the coordinator hands them the next item and updates this list. "Backlog" means
 docs/PLAN.md only.
 
-Branches: feature → staging (the integrator) → `testing` (the coordinator, on "TESTING OK") → main only
-when the user says.
+Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
+update, the user's call 2026-12-05) → main only when the user says (the coordinator pushes).
 
 ### Now (one each)
 
@@ -29,23 +29,22 @@ when the user says.
 |---|---|
 | Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
 | Worker B | fixes/monthly-weather (weather odds by month, longer tapering blizzards) |
-| Worker C | fixes/seen-in-cars (everyone, players and NPC traffic, drawn in their seats) |
-| Worker D | feature/bail (bail yourself or another player; charge sheet in game time) |
+| Worker C | feature/lean-out (passengers lean out, driver's arm out, one-handed while driving, reticle follows the camera; PROTOCOL 66). roadmap-details READY d8052437 |
+| Worker D | fixes/trees-all-seasons (check-out-early READY 552abbeb) |
 | Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
-| Artist | fixes/winter-trees (bare branching trees, snow on boughs; buildingFinish smoothstep) |
+| Artist | feature/snow-plow-art (plow, sweeper, utilities depot) |
 | Artist 2 | the snowmobile model |
+| Perf | feature/topdown-switch-perf (no stutter while the world fills in when switching to and from the top view) |
 | Integrator | merges; roadmap content once feature/roadmap-details lands |
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
-1. feature/roadmap-details: list plus details pane with shipped progress (Worker C)
-2. feature/lean-out: passengers lean out, driver's arm out and swap arms aiming right, drivers one-handed only, chase reticle follows the camera in cars (Worker C)
+1. fixes/burnout-no-explode (TOP: live on main since #404): the user: "burnouts should not make a car expload. when the tires pop is when it should play the blowout sound". A long burnout pops the tires (with the blowout sound at that moment), and never sets the car on fire or blows it up; the sound must not play at any other time (#404, 4bc00bac; Worker B wrote it; whoever frees first)
 3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
 4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
-5. feature/snow-plows: utilities depot, 8 plows, main roads first (Worker B)
-6. feature/check-out-early: end a jailed character, fade and card (Worker D)
+5. feature/snow-plows: utilities depot, 8 plows, main roads first. The user: "utility vehicles should be placed on the map as they drive around": plows (and any other city utility vehicle from the depot) show as moving icons on the map and the minimap (Worker B)
 7. feature/garage-base, then -tires, -performance, -looks-armor (Worker E)
-8. Plow, sweeper and depot art, then December lights, then the deep-snow look (Artist)
+8. December lights, then the deep-snow look (Artist)
 9. Garage parts, east-country models, rink pieces (Artist 2)
 10. feature/prison, after east-country (Worker D)
 11. feature/snowmobiles (Worker C)
@@ -53,6 +52,21 @@ when the user says.
 13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
 14. feature/ice-rink (Worker C)
 15. Redrock's doctor too slow (Worker D)
+16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
+17. Snowmen in yards in the snowy months, like the December lights (Artist)
+18. feature/snowballs: players make and throw snowballs (whoever frees first)
+19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models from Artist 2)
+20. feature/santa: in December, Nicky Claus (Santa; Swiftbox's lawyers took the name) and his reindeer fly over the city now and then, dropping gifts players can pick up. Each flight is a chase that escalates: one police helicopter, then more police, then Swiftbox's Halyard, then everything. Players can protect him by shooting the chasers, and he can be shot down: the sleigh crashes, the gifts spill, and he's back next December (whoever frees first; models from an artist). Lore, the chase steps and lines: docs/SANTA.md
+21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
+22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
+23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 2)
+24. Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
+25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus; the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md)
+26. Truck-bed riders: when a pickup's cab seats are full, more players who hop in ride in the bed, sitting down (seats from fixes/seen-in-cars #406; can they shoot from the bed? use the lean-out rules for passengers) (Worker C after lean-out, or whoever frees first)
+27. fixes/radio-off-reload (small bug, take it next if free): the user: "reload and radio are the same button" and "keep r as reload". The Custom keyboard layout (src/client/game/controls.ts:60) puts Next radio station on R, the same as Reload, which now matters because drivers fire one-handed. Move the radio off R (Default already has it on Q and the period key); saved custom bindings that still have radio on R lose it. Also on the controller, DEFAULT_PAD has reload and radio both on button 1 (layouts.ts:39-40): fix that too
+28. Snow a bit more slippery, and rain too: the user: "make roads in snow a bit more slippery" and "rain should be a little slippery too". Rain already leaves a touch of slip (#399) that the user didn't notice: make wet roads noticeably (but only a little) slippery while it rains and for a while after. Lower grip on snowy streets a notch, keeping slush lanes grippier than fresh snow and vehicle traction differences (shared/sim/snow.ts, VehicleSpec.traction in universes/*/vehicles.ts) (whoever frees first; small) Also the handbrake: the user: "overall, dial E break back a bit. E break in the snow and rain should also be adjusted accordingly". Soften the handbrake everywhere a bit, and scale it with the same wet and snow grip so it slides more in rain and snow (handbrake in sim/physics.ts stepVehicle). And by traffic: the user: "in weather, roads that are traveled more have less of the weather driving effects, but things like back alleys and residential roads should be effected more". Busy roads (main roads, avenues) lose less grip in rain and snow; alleys and residential streets lose more. Use the street's class and how much traffic actually drives it, for snow depth, wet slip and the handbrake alike.
+29. Default volume 25%: the user: "make default audio volume 25%". Master volume default 100 -> 25 (src/client/audio/sound.ts VOLUME.master.def); saved settings keep theirs. Check that front-end and bar sounds (front/uiSound.ts, hud/barSound.ts read the game volume directly) and the radio honor master too, so a fresh player really hears 25% everywhere (whoever frees first; small)
+30. Bridges like other roads: the user: "Why are bridges so different than other roads? No snow on brigdes... make bridges like other roads. Bridges should be slipperier in bad weather". Bridge decks are drawn on their own (render/water.ts), apart from the street ground (streetGround.ts) and the per-street snow (shared/sim/snow.ts, server roadSnow.ts), so they get no snow, tracks or slush. Give bridge decks the same road look and snow, tracks and plowing as streets, plus extra slip in rain, snow and freezing weather, since bridges ice first (whoever frees first; Worker B knows the snow code)
 
 ## Sprint 3 (started 2026-12-04)
 
