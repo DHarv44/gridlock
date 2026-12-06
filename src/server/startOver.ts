@@ -39,14 +39,20 @@ export const startedOverAt = (id: string): number => readCharacterFile<{ at?: nu
 export function startOver(id: string, universe: string, now = Date.now()): string | null {
   const fate = fateOf(id, universe);
   if (lockedBy(fate) === 'dead') return 'They\'re dead, and One Life is for good.';
+  if (lockedBy(fate) === 'gone') return 'They checked out. They\'re done for good.';
   if (inside(fate, now)) return 'They\'re serving time. They can start over once they\'re out.';
-  // On the disk itself before the browser's told (and clears its copy): a crash right after can't
-  // lose the reset (persist.ts writeDurably).
+  markStartedOver(id, universe, now);
+  return null;
+}
+
+/** Records that everything the character held, in every game, goes from `now` (a start over, or
+ *  checking out: server/checkOut.ts). On the disk itself before the browser's told (and clears its
+ *  copy): a crash right after can't lose it (persist.ts writeDurably). */
+export function markStartedOver(id: string, universe: string, now: number): void {
   const path = characterPath(KIND, id, universe), tmp = `${path}.${process.pid}.${now}.tmp`;
   mkdirSync(dirname(path), { recursive: true });
   writeDurably(tmp, JSON.stringify({ at: now }));
   renameSync(tmp, path);
-  return null;
 }
 
 /** What a game holds for its players (the room's books). */

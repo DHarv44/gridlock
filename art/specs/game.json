@@ -314,28 +314,6 @@
    "openTop": false,
    "armored": false
   },
-  "plow": {
-   "name": "Snow Plow",
-   "length": 9.4,
-   "width": 2.55,
-   "height": 3.4,
-   "movement": "wheels",
-   "paint": "#d9661b",
-   "siren": false,
-   "openTop": false,
-   "armored": false
-  },
-  "sweeper": {
-   "name": "Street Sweeper",
-   "length": 6.3,
-   "width": 2.45,
-   "height": 3,
-   "movement": "wheels",
-   "paint": "#f2f2ee",
-   "siren": false,
-   "openTop": false,
-   "armored": false
-  },
   "swiftbox_van": {
    "name": "Swiftbox Van",
    "length": 5.2,
@@ -949,6 +927,39 @@
    "height": 3.2,
    "movement": "wheels",
    "paint": "#2f6fb3",
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
+  "snowmobile": {
+   "name": "Northfang Trail 600",
+   "length": 3.1,
+   "width": 1.2,
+   "height": 1.35,
+   "movement": "wheels",
+   "paint": null,
+   "siren": false,
+   "openTop": true,
+   "armored": false
+  },
+  "plow": {
+   "name": "Snow Plow",
+   "length": 9.4,
+   "width": 2.55,
+   "height": 3.4,
+   "movement": "wheels",
+   "paint": "#d9661b",
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
+  "sweeper": {
+   "name": "Street Sweeper",
+   "length": 6.3,
+   "width": 2.45,
+   "height": 3,
+   "movement": "wheels",
+   "paint": "#f2f2ee",
    "siren": false,
    "openTop": false,
    "armored": false

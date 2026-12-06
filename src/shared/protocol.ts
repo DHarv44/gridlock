@@ -15,7 +15,9 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 65;
+export const PROTOCOL_VERSION = 67;
+/** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
+export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -100,6 +102,8 @@ export type C2S =
   // Posts bail for player `who` (yourself from the charge sheet; another at a bail bonds counter,
   // `place`, or by phone): in full, or through a bondsman (`bond`). Server systems/bail.ts.
   | { t: 'bail'; who: number; bond: boolean; place?: number }
+  /** From the charge sheet: end this character for good (server/checkOut.ts). */
+  | { t: 'checkOut' }
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialed on the phone's keypad (cheat codes)
   | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)
@@ -180,8 +184,8 @@ export const GURNEY_AHEAD = 1.15;
 export const PEE_OFF = 0.8;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
-export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536, doors: 131072, tack: 262144, reined: 524288, work: 1048576 } as const;
 /** `work`: a work vehicle at work (VehicleSpec.works): blade down, spinners turning, beacons flashing. */
+export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536, doors: 131072, tack: 262144, reined: 524288, work: 1048576 } as const;
 /** `tack`: a horse that's someone's own wears its saddle and bridle (the model's `tack` part), in a
  *  universe without tack of its own (packs TACK: then the vehicle row carries its tack code).
  *  `reined`: (YouState.ml only) your mount's in a halter, no faster than a canter. */
@@ -433,6 +437,9 @@ export type S2C =
   /** Street props knocked flat (world/breakables.ts index, and the way it fell in centiradians);
    *  the whole list, sent when it changes and on joining. */
   | { t: 'props'; down: [number, number][] }
+  /** Yard hedges flattened (world/hedges.ts index, and how far in twentieths: 20 flat); the whole
+   *  list, sent when it changes and on joining. */
+  | { t: 'hedges'; flat: [number, number][] }
   /** The character's progress, for the browser to save (sent every few seconds and after buys). */
   | { t: 'save'; id: string; p: CharacterProgress }
   /** A character's hardcore rules and fate as the server keeps them (server/fate.ts), to save with

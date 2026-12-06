@@ -17,6 +17,7 @@ import { whatsNewScreen } from './front/screens/whatsNew';
 import { uiSound } from './front/uiSound';
 import { builderScreen } from './front/builder/builder';
 import { deleteCharacter, loadCharacters, startOverCharacter } from './lobby/characterStore';
+import { createNext } from './lobby/checkOutExit';
 import { loadModels } from './render/models';
 
 // The Blender-built models load while you're in the menus: the city's scenery first (the backdrop
@@ -130,5 +131,6 @@ if (guest) {
   // the game's own code fetched in the background once everything's in.
   void models.scenery.then(() => { performance.mark('front:models'); return backdrop!.start(RULES.citySeed, modelsReady); });
   void modelsReady.then(() => setTimeout(preloadGame, 1500));
-  if (!characters().length) newCharacter();
+  // No characters yet, or one just checked out (lobby/checkOutExit.ts): straight to the creator.
+  if (createNext() || !characters().length) newCharacter();
 }
