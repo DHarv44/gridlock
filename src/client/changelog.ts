@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 369, date: '2026-12-05', title: 'A softer night sky', items: [
+    'The stars over the city are much dimmer: a scattering of faint points, with only the odd brighter one, as you\'d see above a lit city.',
+    'They come out slowly once the dusk has gone and fade before dawn shows, and any cloud, fog or haze hides them.',
+  ] },
   { id: 368, date: '2026-12-05', title: 'Tougher fights on foot', items: [
     'Gang members and the police fight smarter. They take a moment to bring their guns up when they first see you, fire in short bursts with pauses, step to the side between bursts, and duck behind a parked car or around a corner when one is close, coming out to shoot. Only two fire at you at once; the rest move up.',
     'Police at two stars and up come in shooting instead of walking up to cuff you, and so does an officer you point a gun at.',
