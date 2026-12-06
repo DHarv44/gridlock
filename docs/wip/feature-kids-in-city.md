@@ -15,4 +15,18 @@ Branch `feature/kids-in-city`, from origin/staging. Spec: docs/SPRINT.md item 24
 - Kids are in no zone pool.
 
 ## Status
-- Mapping the damage, targeting, fear and places code.
+- **Paused, 2026-12-06:** the user stopped all builders after their current feature. Nothing is built yet; this branch holds only this handoff. Resume only when told.
+
+## Found so far (for whoever picks it up)
+- Census children exist: under 18, role 'child', profession 'child' ("At school", `arch: 'civilian'` in bayhaven professions.ts; switch it to a kid archetype).
+- `outAlone()` (census.ts) keeps them off the street; `ResidentPool.nearby()` uses it.
+- Orphans: lifeEvents.ts `takeIn()` gives children with no grown-up to kin or a family nearby. The Children's Home would be the fallback there.
+- Families: families.ts (ADULT = 18).
+
+## Next
+- Map the damage entry points (bullets, melee, vehicles, explosions, fire, falls), targeting (player aim assist, NPC target choice), fear and flee from violence, and how authored places (hospital, prison, zoo) get a lot.
+- Build in this order:
+  1. Invulnerability: one guard on `spec.child` at every damage path. Vehicles brush past, aim skips them.
+  2. Run inside on nearby violence.
+  3. Spawning: with family (follow a parent), in yards, in parks, at school.
+  4. The Children's Home lot and its kids (`child_home`). Then tell Worker B (item 25).
