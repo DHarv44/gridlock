@@ -11,6 +11,16 @@ export const CHANGELOG: ChangeEntry[] = [
     'Every game starts its city over with this update. The places you owned are refunded into your bank, and the things you kept there wait in a safe deposit box at any bank.',
     'Your own cars come through just as you left them, the same paint and the same dents, waiting in storage: call for them from the Cars app on your phone, free.',
   ] },
+  { id: 410, date: '2026-12-05', title: 'Checking out early', items: [
+    'Doing time under Jail Time, your charge sheet now has a way to check out early. It ends that character for good, after one last "are you sure".',
+    'Everything they owned stays behind: their places go back on the market and their card is gone. Everyone in the game sees that they checked out.',
+    'You go straight to making a new character.',
+  ] },
+  { id: 409, date: '2026-12-05', title: 'More on the roadmap', items: [
+    'The Roadmap is now grouped by part of the game, from getting around and the seasons to work and game modes, with each item marked In progress or Planned.',
+    'There\'s a lot more on it too: everything that\'s planned so far, from snowballs and fireworks to new ways to play.',
+    'Pick an item to read more about it: what it is and what it adds. Once a piece of it has come out, its progress shows too, with the update it came in, and you can open that update to read it.',
+  ] },
   { id: 408, date: '2026-12-05', title: 'Bail', items: [
     'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',
     'Post your own bail from the bank right from your cell, or have a friend bail you out at the Bail bonds office or with the new Bail app on their phone. You\'re told who paid.',

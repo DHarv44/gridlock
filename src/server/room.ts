@@ -56,6 +56,7 @@ import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
 import { giveUp, wasted } from './game/systems/revive';
 import { admit, endLife, sendDown, strikeOff } from './fate';
 import { clearHoldings, startedOverAt } from './startOver';
+import { checkOut } from './checkOut';
 import { gateOf, jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
 import { bailFor, outLine } from '../shared/hardcore';
 import { bailLines, dueRefunds, inmates, loadRefunds, postBail, type Refund } from './game/systems/bail';
@@ -488,8 +489,10 @@ export class Room {
     const car = pl.garageCar ? w.vehicles.get(pl.garageCar) : undefined;
     if (car && !car.seats.some((s) => s)) removeVehicle(w, car, true);
     w.players.delete(pl.id);
+    // Checked out: everything they held here goes now (server/checkOut.ts), the profile just saved too.
+    if (pl.gone) this.clearStartedOver([pl.ownerKey]);
     this.crews.sendAll();
-    w.notify('info', `${pl.name} left`);
+    if (!pl.gone) w.notify('info', `${pl.name} left`);
     // The last one out: saved now, as the room stops ticking (no autosave to come).
     if (!w.players.size) { this.emptySince = Date.now(); this.persist(); this.stop(); }
     else this.saveSoon();
@@ -660,6 +663,15 @@ export class Room {
       }
       case 'giveUp': giveUp(this.world, pl); break; // down: WASTED now (systems/revive.ts)
       case 'bail': this.bail(pl, Number(msg.who), msg.bond === true, typeof msg.place === 'number' ? msg.place : undefined); break;
+      case 'checkOut': {
+        // Done for good (server/checkOut.ts): their browser deletes the card, and they're out.
+        const err = checkOut(pl);
+        if (err) { this.world.notify('warn', err, pl); break; }
+        pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { gone: { at: pl.gone! } } } satisfies S2C);
+        this.world.notify('info', `${pl.name} checked out.`);
+        pl.close?.();
+        break;
+      }
       case 'sit': {
         const err = toggleSit(this.world, pl);
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
