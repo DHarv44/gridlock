@@ -9,6 +9,7 @@ import { InviteHost, lanAddresses } from './invites';
 import { radioRoutes } from './radio';
 import { soundtrackRoutes } from './soundtrack';
 import { startOverRoute } from './startOver';
+import { gamesRoute } from './deleteGame';
 
 const PORT = Number(process.env.GRIDLOCK_PORT ?? process.env.PORT ?? 5228);
 const DIST = resolve(process.cwd(), 'dist');
@@ -66,6 +67,7 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     return;
   }
   if (startOverRoute(req, res, url, (id) => lobby.playing(id), new Set(UNIVERSES.keys()))) return;
+  if (gamesRoute(req, res, url, lobby)) return;
   if (radioRoutes(req, res, url, UNIVERSES)) return;
   if (soundtrackRoutes(req, res, url, UNIVERSES)) return;
   if (url.pathname === '/api/health') {

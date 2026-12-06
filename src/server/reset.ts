@@ -51,7 +51,8 @@ function storedCars(old: Partial<RoomSave>): Registration[] {
   }));
 }
 
-export function settle(old: Partial<RoomSave>): Settled {
+/** `why` opens each note: the city changed, or the game was deleted (server/deleteGame.ts). */
+export function settle(old: Partial<RoomSave>, why = 'The city changed'): Settled {
   const profiles: Record<string, SavedProfile> = {};
   for (const [key, p] of Object.entries(old.profiles ?? {})) if (p && typeof p === 'object') profiles[key] = { ...p, owned: [] };
   const profile = (key: string) => (profiles[key] ??= { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 });
@@ -63,24 +64,24 @@ export function settle(old: Partial<RoomSave>): Settled {
 
   // The new city has no old listings. Return outstanding bids and unpaid proceeds, including rent.
   for (const offer of old.deals?.offers ?? []) {
-    refund(offer.from, offer.amount, `The city changed: your outstanding offer of ${$(offer.amount)} was returned to your bank.`);
+    refund(offer.from, offer.amount, `${why}: your outstanding offer of ${$(offer.amount)} was returned to your bank.`);
   }
   for (const [key, amount] of old.deals?.due ?? []) {
-    refund(key, amount, `The city changed: the ${$(amount)} owed to you through ${RULES.listings.name} was paid into your bank.`);
+    refund(key, amount, `${why}: the ${$(amount)} owed to you through ${RULES.listings.name} was paid into your bank.`);
   }
 
   // Property, and the cash in its safe.
   const safes = new Map(old.safes ?? []);
   for (const [id, key, price, name] of old.owners ?? []) {
     const paid = price ?? DEAREST_PROPERTY, safe = safes.get(id) ?? 0;
-    refund(key, paid + safe, `The city changed: ${name ?? 'your property'} was refunded ${$(paid)}${safe ? `, and its safe's ${$(safe)}` : ''}, into your bank.`);
+    refund(key, paid + safe, `${why}: ${name ?? 'your property'} was refunded ${$(paid)}${safe ? `, and its safe's ${$(safe)}` : ''}, into your bank.`);
   }
   // Homes off the housing market: what was paid (the dearest listed then, if the save didn't keep it).
   const census = old.census;
   const listed = Math.max(0, ...(census?.households ?? []).map((h) => h.sale?.price ?? 0)) || DEAREST_PROPERTY;
   for (const h of census?.households ?? []) {
     if (!h.owner || h.gone) continue;
-    refund(h.owner, h.paid ?? listed, `The city changed: your home (unit ${h.unit}) was refunded ${$(h.paid ?? listed)} into your bank.`);
+    refund(h.owner, h.paid ?? listed, `${why}: your home (unit ${h.unit}) was refunded ${$(h.paid ?? listed)} into your bank.`);
   }
   // Firms bought from their owners: what they'd fetch at the old payroll.
   if (census?.firms) {
@@ -88,7 +89,7 @@ export function settle(old: Partial<RoomSave>): Settled {
     for (const f of census.firms) {
       if (!f.player) continue;
       const paid = firmPrice(f, staff.get(f.id) ?? []);
-      refund(f.player, paid, `The city changed: ${f.name} was refunded ${$(paid)} into your bank.`);
+      refund(f.player, paid, `${why}: ${f.name} was refunded ${$(paid)} into your bank.`);
     }
   }
   // A zoo, the animals bought into it, the stands put up and its till.
@@ -96,7 +97,7 @@ export function settle(old: Partial<RoomSave>): Settled {
     if (!z.owner) continue;
     const animals = (z.pens ?? []).reduce((s, [animal, count]) => s + animalPrice(animal) * count, 0);
     const stands = (z.stands ?? []).reduce((s, id) => s + standPrice(id), 0);
-    refund(z.owner, DEAREST_ZOO + animals + stands + z.till, `The city changed: your zoo was refunded ${$(DEAREST_ZOO)}${animals ? `, its animals ${$(animals)}` : ''}${stands ? `, its stands ${$(stands)}` : ''}${z.till ? `, its till ${$(z.till)}` : ''}, into your bank.`);
+    refund(z.owner, DEAREST_ZOO + animals + stands + z.till, `${why}: your zoo was refunded ${$(DEAREST_ZOO)}${animals ? `, its animals ${$(animals)}` : ''}${stands ? `, its stands ${$(stands)}` : ''}${z.till ? `, its till ${$(z.till)}` : ''}, into your bank.`);
   }
 
   // Other services bought at their counters (a ranch: game/ownedServices.ts), and their tills. The
@@ -104,7 +105,7 @@ export function settle(old: Partial<RoomSave>): Settled {
   for (const o of old.owned ?? []) {
     if (!o?.owner) continue;
     const till = Math.max(0, o.till ?? 0);
-    refund(o.owner, DEAREST_OWNED + till, `The city changed: your business was refunded ${$(DEAREST_OWNED)}${till ? `, its till ${$(till)}` : ''}, into your bank.`);
+    refund(o.owner, DEAREST_OWNED + till, `${why}: your business was refunded ${$(DEAREST_OWNED)}${till ? `, its till ${$(till)}` : ''}, into your bank.`);
   }
 
   // Bought things kept at their places, in their cars' trunks, set down in their rooms; and what was
@@ -130,7 +131,7 @@ export function settle(old: Partial<RoomSave>): Settled {
     if (!g.at.length) continue;
     stashes.push([depositKey(owner, g), saveGrid(g)]);
     profile(owner);
-    (profiles[owner].notes ??= []).push(`The city changed: ${g.at.length} thing${g.at.length === 1 ? '' : 's'} you'd bought ${g.at.length === 1 ? 'is' : 'are'} in a safe deposit box at any bank.`);
+    (profiles[owner].notes ??= []).push(`${why}: ${g.at.length} thing${g.at.length === 1 ? '' : 's'} you'd bought ${g.at.length === 1 ? 'is' : 'are'} in a safe deposit box at any bank.`);
   }
   const vehicles = storedCars(old);
   // Told by kind: what's driven or towed is brought when called for, a trailer too
@@ -145,8 +146,8 @@ export function settle(old: Partial<RoomSave>): Settled {
   for (const [key, [called, horses]] of names) {
     profile(key);
     const one = (list: string[], a: string, many: string) => list.length === 1 ? a : many;
-    if (called.length) (profiles[key].notes ??= []).push(`The city changed: ${yours(called)} in storage, just as you left ${one(called, 'it', 'them')}. Call for ${one(called, 'it', 'them')} from the Cars app on your phone, free.`);
-    if (horses.length) (profiles[key].notes ??= []).push(`The city changed: ${yours(horses)} in the stables, just as you left ${one(horses, 'it', 'them')}. Whistle and ${one(horses, 'it comes', 'they come, one at a time,')} to you, or call for ${one(horses, 'it', 'each')} from the Cars app on your phone, free.`);
+    if (called.length) (profiles[key].notes ??= []).push(`${why}: ${yours(called)} in storage, just as you left ${one(called, 'it', 'them')}. Call for ${one(called, 'it', 'them')} from the Cars app on your phone, free.`);
+    if (horses.length) (profiles[key].notes ??= []).push(`${why}: ${yours(horses)} in the stables, just as you left ${one(horses, 'it', 'them')}. Whistle and ${one(horses, 'it comes', 'they come, one at a time,')} to you, or call for ${one(horses, 'it', 'each')} from the Cars app on your phone, free.`);
   }
   return { profiles, stashes, vehicles };
 }

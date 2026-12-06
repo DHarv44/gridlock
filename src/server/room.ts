@@ -6,6 +6,7 @@ import { AIM_PITCH } from '../shared/sim/aimRay';
 import { MAP_H, onMap } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
+import { deliverHandover, takeHandover } from './deleteGame';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
 import { Story } from './game/story/story';
@@ -430,6 +431,9 @@ export class Room {
       for (const note of roomProf.notes ?? []) w.notify('money', note, pl);
       delete roomProf.refund; delete roomProf.notes;
     }
+    // What a deleted game held for them (server/deleteGame.ts): into this game, kept from now.
+    const handover = character ? takeHandover(character.id) : null;
+    if (handover) { deliverHandover(w, this.items.stashes, pl, handover); this.saveSoon(); }
     this.sendSave(pl);
     // Their rules as the server keeps them (the browser's copy may have lost them), and a served
     // sentence off their card.

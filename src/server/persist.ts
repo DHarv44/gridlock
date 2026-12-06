@@ -132,8 +132,33 @@ export function savedUniverse(code: string): string | null {
   }
 }
 
-/** Whether any save file uses this code (so a new room never takes it). */
-export const codeTaken = (code: string): boolean => existsSync(file(code)) || existsSync(`${file(code)}.bak`);
+/** A room's save as it is on disk, whatever its version or universe (server/deleteGame.ts). */
+export const readRoomSave = (code: string): Partial<RoomSave> | null => readSave(code);
+
+/** A room's save gone, and the last good one kept beside it (the game was deleted). */
+export function removeRoomSave(code: string): void {
+  rmSync(file(code), { force: true });
+  rmSync(`${file(code)}.bak`, { force: true });
+}
+
+/** A game's own small record beside its save (server/deleteGame.ts): its host, the character who
+ *  started it; once deleted, when and what it was called (its code is never opened again). */
+export interface GameRecord { host?: string; deleted?: number; name?: string }
+const recordFile = (code: string) => join(dataDir(), `game-${code.replace(/[^A-Z0-9]/gi, '')}.json`);
+
+export function readGameRecord(code: string): GameRecord | null {
+  try { return existsSync(recordFile(code)) ? JSON.parse(readFileSync(recordFile(code), 'utf8')) as GameRecord : null; } catch { return null; }
+}
+
+export function writeGameRecord(code: string, rec: GameRecord): void {
+  mkdirSync(dataDir(), { recursive: true });
+  const f = recordFile(code), tmp = `${f}.${randomUUID()}.tmp`;
+  writeFileSync(tmp, JSON.stringify(rec));
+  renameSync(tmp, f);
+}
+
+/** Whether any save file uses this code (so a new room never takes it), or a deleted game did. */
+export const codeTaken = (code: string): boolean => existsSync(file(code)) || existsSync(`${file(code)}.bak`) || existsSync(recordFile(code));
 
 /** Writes `data` to `tmp` and onto the disk itself (fsync: a crash or power cut right after can't
  *  leave the save renamed over its predecessor but never written). */
