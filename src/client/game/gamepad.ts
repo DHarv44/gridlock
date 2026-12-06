@@ -44,11 +44,11 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
   { id: 'reload', label: 'Reload', context: 'foot', group: 'Weapons', button: 2 },
   { id: 'prevWeapon', label: 'Previous weapon (Snotify playing: previous song)', context: 'any', group: 'Weapons', button: 14 },
   { id: 'nextWeapon', label: 'Next weapon (Snotify playing: next song)', context: 'any', group: 'Weapons', button: 15 },
-  { id: 'action', label: 'Action: get in/out, shops, property', context: 'any', group: 'General', button: 3 },
+  { id: 'action', label: 'Action: get in/out, talk, shops, property (on foot, hold: info card)', context: 'any', group: 'General', button: 3 },
   { id: 'radio', label: 'Next radio station', context: 'car', group: 'Car', button: 12 },
   { id: 'map', label: 'City map', context: 'any', group: 'General', button: 8 },
   { id: 'scores', label: 'Scores (hold)', context: 'any', group: 'General', button: 13 },
-  { id: 'menu', label: 'Pause menu', context: 'any', group: 'General', button: 9 },
+  { id: 'menu', label: 'Menu', context: 'any', group: 'General', button: 9 },
   { id: 'phone', label: 'Phone', context: 'any', group: 'General', button: 4 },
   // A PlayStation pad's touchpad, the big button in the middle (an Xbox-style pad has none: rebind it).
   { id: 'inventory', label: 'Inventory', context: 'any', group: 'General', button: 17 },

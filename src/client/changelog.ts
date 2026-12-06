@@ -12,10 +12,92 @@ export const CHANGELOG: ChangeEntry[] = [
     'Driving, aim or fire and you put your arm out of your window with the gun, one hand still on the wheel. Your shots come from that gun, outside the car.',
     'Stop aiming and you slide back into your seat, or bring your arm back in, a moment later. Everyone else sees it too.',
   ] },
-  { id: 0, date: '2026-12-05', title: 'Shots leave the barrel', items: [
+  { id: 408, date: '2026-12-05', title: 'Bail', items: [
+    'Jail Time sentences now have bail, set by your charges and the length of your sentence. It\'s on your charge sheet.',
+    'Post your own bail from the bank right from your cell, or have a friend bail you out at the Bail bonds office or with the new Bail app on their phone. You\'re told who paid.',
+    'Bail paid in full comes back to whoever paid it when the sentence would have ended. A bondsman posts it for a tenth of the bail, and keeps it.',
+    'Hosts can turn bail off in the game\'s settings, so every sentence is served.',
+  ] },
+  { id: 407, date: '2026-12-05', title: 'Trees in winter', items: [
+    'The city\'s bare trees in winter now look like trees: a trunk that forks into limbs, then branches, then a fine haze of twigs at the crown\'s edge, from the street and from above. Their shadows on the ground are branching tree shadows too.',
+    'When it snows, it settles along the tops of the limbs and twigs, and the pines keep their needles with snow on their boughs.',
+    'There are two kinds of maple and two kinds of plane tree now, so a row of street trees no longer repeats the same tree.',
+    'In spring you see the branches through the thin new leaves, and in the fall through the turning ones as they drop.',
+  ] },
+  { id: 406, date: '2026-12-05', title: 'People in cars', items: [
+    'You can now see who\'s in a car: the driver and every passenger sit in their seats, seen through the windows, in every view.',
+    'Riding with friends, you see them beside you or in the back, and they see you. In first person you see everyone in there with you, hands on the wheel or in their laps.',
+    'Traffic, buses, cabs, police and ambulances have people in them too, each in their own clothes up close.',
+  ] },
+  { id: 405, date: '2026-12-05', title: 'Controls lists that match the game', items: [
+    'The controls lists now say what the mouse does in each view: from above it points and inspects what you click, firing only while you aim; in first person and the chase view it looks around and fires.',
+    'The action button\'s line now says it also talks to people, and that holding it on foot brings up the info card. The map zooms with the mouse wheel, and the list says so too.',
+  ] },
+  { id: 404, date: '2026-12-05', title: 'Burnouts that build', items: [
+    'Burnout smoke now builds. It starts as a thin wisp off the back tires and pours thicker and darker the longer you spin them.',
+    'The puffs grow, rise, spread and drift off on the breeze, lit by the sun and sky like real smoke. Hold a burnout long enough and it piles into a cloud that hangs around the car and clears slowly after you stop.',
+    'A tire that blows, from a burnout or a bullet, goes with a sharp bang, a burst of rubber smoke and a hiss of air instead of a splash of water.',
+    'Drive on bare rims and you hear the metal grinding on the road, louder and higher the faster you go.',
+  ] },
+  { id: 403, date: '2026-12-05', title: 'Ride bareback', items: [
+    'You can get on and ride any horse now, even one with no saddle or bridle. With nothing on its head you hang on by the mane: no faster than a canter, slow to answer a turn, and much easier to be thrown off.',
+    'With no saddle either, it\'s the roughest ride of all. A saddle and a bridle are still by far the best way to ride, so tack is worth buying.',
+    'To lead a horse on foot instead, whistle with your horse right beside you and it follows at your shoulder. Whistle again to let it go.',
+    'A horse you\'ve just gotten off or let go stands where you left it for a while before it wanders off to graze, so you can get straight back on.',
+  ] },
+  { id: 402, date: '2026-12-05', title: 'Tire tracks in the snow', items: [
+    'Once snow is lying, every car, truck and bike leaves tire tracks in it, yours and the traffic\'s: a darker, pressed-down rut along each wheel\'s own path. Two lines going straight, four through a turn.',
+    'Busy streets wear down to gray-brown slush along the wheel paths, while the curbs, the lots and the quiet streets nobody drives on stay white.',
+    'While it keeps snowing the tracks fill back in, faster in a blizzard. Once the snow stops they stay where they are until it melts.',
+  ] },
+  { id: 401, date: '2026-12-05', title: 'Cheats out in the open', items: [
+    'Cheats are now announced to everyone in the game, whether they\'re dialed on the phone or typed at the console: who used one, which one, and on whom.',
+    'The console itself stays private. Nobody else sees what you type there or what it answers.',
+    'Once a cheat has been used, the game shows "Cheats used" in Multiplayer and on the menu\'s Online page, for good: it stays marked when the game is continued.',
+  ] },
+  { id: 400, date: '2026-12-05', title: 'Doing your time', items: [
+    'A Jail Time sentence now survives a server restart or an update: you\'re still in your cell and in uniform, with the same time left, and your clothes and things wait at the desk until you walk out.',
+    'While you\'re inside, a booking slip under your wanted stars shows your sentence and the time left counting down.',
+    'The action button in your cell brings up your charge sheet: each charge and how many, the stars you were caught at, your sentence and the time left.',
+  ] },
+  { id: 399, date: '2026-12-05', title: 'Snow on the roads', items: [
+    'Snow now builds up on the streets while it falls, faster in a blizzard, up to six inches on the road and drifts of up to three feet beside it. It melts away after, slowly in the depths of winter.',
+    'The deeper it lies, the harder the driving: cars take longer to stop, spin their wheels pulling away and slide wide in the corners. A dusting barely matters; six inches of fresh snow is a real fight.',
+    'The lanes traffic has worn into slush hold a little better than the untouched snow by the curb, and rain leaves the roads a touch slippery for a while.',
+    'Pickups, SUVs and heavy trucks cope best, sports cars worse, and bikes worst of all. The city\'s drivers slow down and brake early when it\'s bad.',
+  ] },
+  { id: 398, date: '2026-12-05', title: 'Standing in a doorway', items: [
+    'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
+  ] },
+  { id: 397, date: '2026-12-05', title: 'Paramedics', items: [
+    'When you go down you now have three minutes for someone to get you up, and an ambulance is called for you straight away. A paramedic who gets to you gets you back on your feet for the hospital fee.',
+    'Don\'t want to wait? Hold the action button for three seconds to respawn. A ring fills while you hold it, and a tap does nothing.',
+    'Paramedics come with their gear: a red bag they set down beside you and a defibrillator, its paddles rubbed together before they go on your chest. In the wild west the doctor brings a black bag.',
+    'Someone hurt too badly to get up where they lie goes to the hospital: a paramedic wheels the gurney out of the back of the ambulance, lifts them onto it and loads them in. They\'re kept in for a few hours, then let out.',
+    'Ambulances no longer get stuck nose-first against a wall on the way to a call.',
+  ] },
+  { id: 396, date: '2026-12-05', title: 'Shots leave the barrel', items: [
     'Every shot now starts at the tip of the gun\'s barrel, in every view, whether you\'re aiming or firing from the hip, with a pistol, a rifle or a heavy gun.',
     'Other players\' and the city\'s shots leave their guns too, even when they\'re running: no more tracers starting a step ahead of them or down at their side.',
     'The bullet really comes from the gun now, not your eyes. Shots still land where the crosshair is, but if something low is between your gun and the target, like the roof of a car you\'re peeking over, it takes the bullet.',
+  ] },
+  { id: 395, date: '2026-12-05', title: 'Public games, out in the open', items: [
+    'New games are public: they show up in Multiplayer for anyone to join. Pick private when you start one if you want it invite only. The choice isn\'t remembered, so the next game starts public again.',
+    'Continuing a game brings it back public too, unless it was private when you left it.',
+    'The host can switch the game between public and private on the menu\'s Online page, and everyone in the game is told when it changes.',
+    'Multiplayer lists every public game with someone in it, and keeps itself up to date every few seconds.',
+  ] },
+  { id: 394, date: '2026-12-05', title: 'A roadmap', items: [
+    'The main menu has a Roadmap beside What\'s new: what\'s being worked on for the game right now, and what\'s planned after that.',
+    'Each item has a line saying what it is. Like What\'s new, it works with the mouse, the keyboard and a controller.',
+  ] },
+  { id: 393, date: '2026-12-05', title: 'A new game menu', items: [
+    'The menu in a game is rebuilt: Resume, Map, Character, Online, Settings and Leave game. Leaving asks first.',
+    'Settings has a tab for each part: Gameplay, Camera, Controls, Graphics, Audio, HUD and Accessibility, the same as the title screen\'s Settings. Every setting has its value on the right, and left and right change it, on the keyboard and the controller alike. Each tab can restore its defaults.',
+    'Volumes go all the way down to 0%, and there\'s a new Master volume. Graphics quality has an Auto choice that steps down by itself when frames run slow.',
+    'Controls shows your sensitivities and then your keys or buttons, with a Clear button while one waits for a new key. A key taken from another action says so.',
+    'Online has the room code (choose it to copy it), invite links, who can join and the game\'s rules. The compass markers have a list of their own under HUD.',
+    'New in Accessibility: turn down camera shake, and soften lightning flashes in a storm.',
   ] },
   { id: 392, date: '2026-12-05', title: 'A map you can use', items: [
     'With the city map open the mouse pointer shows, in every view and in a car too: drag to move around the map, scroll to zoom in and out, and click places and pins to set a waypoint.',

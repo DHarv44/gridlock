@@ -2,9 +2,8 @@
 // word and its arguments; the registry below says what each does, so more can be added beside them.
 // `cheat` runs the phone's cheats (systems/cheats.ts) on you, or on another player named at the end:
 // "cheat money 100000", "cheat money 100000 Bailey Morales". Who may use it is `consoleAccess`:
-// anyone for now, the one place to lock it to the host or an admin password later. It's private:
-// what it prints goes only to whoever typed it, and nobody else is told a cheat was used (only what
-// the cheat does to the world, the time or the weather, shows to everyone).
+// anyone for now, the one place to lock it to the host or an admin password later. What you type and
+// what it prints go only to you; a cheat, though, everyone in the game is told of (systems/cheats.ts).
 import type { Player } from '../entities';
 import type { World } from '../world';
 import { cheat, cheatList, cheatNames, cheatWords } from './cheats';
@@ -34,9 +33,9 @@ const COMMANDS: Record<string, Command> = {
     for (let k = Math.min(4, a.length - 1); k >= 1; k--) {
       const name = a.slice(-k).join(' ').toLowerCase();
       const who = players.find((p) => p.name.toLowerCase() === name);
-      if (who) return [cheat(w, who, a.slice(0, -k).join(' '), pl, true)];
+      if (who) return [cheat(w, who, a.slice(0, -k).join(' '), pl)];
     }
-    return [cheat(w, pl, a.join(' '), pl, true)];
+    return [cheat(w, pl, a.join(' '), pl)];
   } },
 };
 /** A command by its word; only the registry's own (a typed `constructor` is no command). */

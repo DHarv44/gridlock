@@ -47,11 +47,22 @@ export const DEFAULT_RULES = {
   healthRegen: { delay: 8, perSec: 1 },
   hospitalFee: 300,
   /** Down, not out (server systems/revive.ts): a player killed (not drowned) lies down `window`
-   *  seconds before WASTED, untouchable; another player within `reach` m holding the action key
-   *  `hold` seconds gets them up with `hp` of their health (a medic at the scene too, for the fee,
-   *  `medic` seconds at them: ai/tasks.ts). */
-  revive: { window: 30, hold: 4, hp: 0.5, reach: 1.8, medic: 3 },
+   *  seconds before WASTED, untouchable, and an ambulance is called for them; another player within
+   *  `reach` m holding the action key `hold` seconds gets them up with `hp` of their health (a
+   *  paramedic too, for the fee, `medic` seconds at them: ai/tasks.ts). The downed player holding
+   *  the action key `giveUp` seconds is WASTED at once (a tap does nothing). */
+  revive: { window: 180, hold: 4, hp: 0.5, reach: 1.8, medic: 3, giveUp: 3 },
+  /** Paramedics (server ai/gurney.ts): a resident down is too badly hurt to get up where they lie
+   *  (hit by a vehicle, burning, or by this chance otherwise), so goes on the gurney to the hospital,
+   *  kept in for `ward` game hours (from, to) before they're let out. Players are always got up where
+   *  they lie. */
+  medics: { gurney: 0.3, ward: [4, 12] as [number, number] },
   bustedFine: 0.2,          // fraction of cash paid when arrested
+  /** Bail on a Jail Time sentence (shared/hardcore.ts bailFor, server systems/bail.ts): `base`, plus
+   *  `perDay` a day of the sentence, plus each charge's (CrimeSpec.bail, else its heat times
+   *  `perHeat`). Paid in full, it comes back to whoever paid it when the sentence would have ended;
+   *  a bondsman takes `bond` of it instead, kept. Null: no bail here. */
+  bail: { base: 250, perDay: 250, perHeat: 50, bond: 0.1 } as { base: number; perDay: number; perHeat: number; bond: number } | null,
   loseWeaponsOnDeath: true,  // a dead player leaves the guns they picked up (what they bought, they keep)
   heatDecayPerSec: 2.2,      // when no lawful unit can see you
   heatSightRange: 70,

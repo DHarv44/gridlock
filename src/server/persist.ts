@@ -40,6 +40,8 @@ export interface RoomSave {
   mode?: string;
   /** The host's server settings (shared/roomSettings.ts). */
   settings?: Partial<import('../shared/roomSettings').RoomSettings>;
+  /** A cheat has been used in this game (World.cheated): it stays marked. */
+  cheated?: boolean;
   gameDay?: number;
   /** Days the calendar runs ahead of the game day (World.calendarShift: the `month` cheat). */
   calendarShift?: number;
@@ -63,6 +65,8 @@ export interface RoomSave {
   owned?: import('./game/ownedServices').SavedOwned[];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
   crews?: [string, string, string][];
+  /** Bail paid in full, owed back (game/systems/bail.ts): [payer's key, dollars, when, prisoner]. */
+  bails?: [string, number, number, string][];
   /** The bars' jukeboxes (game/systems/jukeboxQueue.ts): what's on, what's waiting, what played lately. */
   jukeboxes?: import('./game/systems/jukeboxQueue').SavedBox[];
   /** The arcade cabinets' high-score tables (game/systems/arcade.ts). */

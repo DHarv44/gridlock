@@ -6,13 +6,14 @@ import { busEnter, busLeave } from './buses';
 import { stationEnter, trainLeave } from './trains';
 import { BTN, EDGE_BUTTONS, type InputMsg, Mode, type S2C } from '../../../shared/protocol';
 import { footPace, stepVehicle, wearOf } from '../../../shared/sim/physics';
+import { surfaceUnder } from './roadSnow';
 import { damagePed, killPed, wallCrash } from '../combat/damage';
 import { climbStairs } from './lifts';
 import { callMount, canGallop } from './mounts';
 import { callCar } from './carDelivery';
 import { toggleHitch } from './hitching';
 import { reinIn } from './spook';
-import { leadInstead, reinByTack } from './tack';
+import { mounted, reinByTack } from './tack';
 import { onAttacked } from '../ai/reactions';
 import { holdsKey } from '../items/gear';
 import { reload, tickWeapon, tryFire } from '../combat/fire';
@@ -40,8 +41,11 @@ export function processPlayers(w: World, dt: number): void {
       if (station !== undefined) pl.send({ t: 'radio', vid: p.vehicle, station } satisfies S2C);
     }
     if (pl.mode === Mode.Dead || pl.mode === Mode.Busted) {
+      // Nothing moves them, but the action key still counts: held while down, it's giving up
+      // (systems/revive.ts). With no input this tick it stays as it was.
+      const last = pl.queue.at(-1);
+      pl.actHeld = pl.down ? (last ? (last[6] & BTN.act) !== 0 : pl.actHeld) : false;
       pl.queue.length = 0;
-      pl.actHeld = false;
       pl.reviving = undefined;
       if (p.dead) { p.deadT += dt; stepPedBody(w, p, dt, 0); } // how long they've lain (a medic waits a moment)
       // Down: someone may get them up yet (systems/revive.ts); WASTED's countdown starts when it's over.
@@ -131,7 +135,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       const vx = v.body.vx, vy = v.body.vy;
       // The steer assist only when the driver has it on (top-down, or every view by their setting).
       const assist = btn & BTN.assist ? (x: number, y: number) => w.map.onRoad(x, y) : undefined;
-      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts)), vx, vy);
+      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
       if (v.spec.turret) v.turret = turnTurret(v.turret, aim, dt, v.spec.turret);
       p.body.x = v.body.x; p.body.y = v.body.y;
     }
@@ -240,15 +244,16 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
   }
   if (v.owner !== pl.id) v.stolenBy = pl.id;
   v.spot = -1;
-  if (leadInstead(w, pl, v)) return; // nothing on its head to ride it by: led on foot (systems/tack.ts)
   seatPed(w, p, v, 0);
   v.ctl.throttle = 0; v.ctl.steer = 0;
+  mounted(w, pl, v); // nothing on its head: ridden by the mane, said once (systems/tack.ts)
 }
 
 export function bust(w: World, pl: Player, p: Ped): void {
   pl.bustT = 0;
-  // The stars they were caught at: a Jail Time sentence's length (server/fate.ts).
-  if (pl.hard) pl.hard.caught = pl.wanted;
+  // The stars they were caught at (a Jail Time sentence's length) and this bust's charges (its
+  // charge sheet): server/fate.ts.
+  if (pl.hard) { pl.hard.caught = pl.wanted; pl.hard.charged = { ...pl.pending }; }
   pl.mode = Mode.Busted;
   pl.respawnT = 4;
   const fine = Math.floor(pl.cash * RULES.bustedFine);

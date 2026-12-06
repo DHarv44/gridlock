@@ -9,11 +9,13 @@ export type StoryBubble = [name: string, text: string, ped: number, color: strin
 /** Someone you've walked up and talked to (server systems/meet.ts): their name, what they do
  *  ('' nothing to say), how they feel about you, and what they're up to (on shift, off work...). */
 export type MeetCard = [name: string, title: string, feeling: string, state: string];
+/** A player doing time with bail on it: their player id, name, the bail, when they're out (epoch ms). */
+export type Inmate = [id: number, name: string, bail: number, until: number];
 
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 61;
+export const PROTOCOL_VERSION = 66;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -95,6 +97,9 @@ export type C2S =
   | { t: 'giveUp' }                       // down (server systems/revive.ts): WASTED now
   | { t: 'cover'; op: 'buy' | 'claim'; n: number } // Insurance app: cover a car type (n), or claim open claim n
   | { t: 'order'; item: string }          // delivery app: a sidewalk robot brings you this item (server systems/roverOrders.ts)
+  // Posts bail for player `who` (yourself from the charge sheet; another at a bail bonds counter,
+  // `place`, or by phone): in full, or through a bondsman (`bond`). Server systems/bail.ts.
+  | { t: 'bail'; who: number; bond: boolean; place?: number }
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialed on the phone's keypad (cheat codes)
   | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)
@@ -164,7 +169,10 @@ export const REVIVE_SLOT = 9;
  *  down the sights (a player holding Aim, anyone else firing): a handgun in both hands.
  *  `revivable`: someone (not a player) lying dead who can still be got up, by a medic or a player
  *  holding the action button over them (server systems/revive.ts). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576 } as const;
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304 } as const;
+/** `wheel`: a paramedic wheeling the gurney (server ai/gurney.ts): the client draws it GURNEY_AHEAD m in
+ *  front of him. `stretcher`: lying on it, wheeled: drawn lying on top of it. */
+export const GURNEY_AHEAD = 1.15;
 /** `open`: a sidewalk robot's lid broken open (server systems/rovers.ts): the client draws it hanging open.
  *  `awake`: a robot that's woken up (server systems/roverMinds.ts): its light flashes green twice. */
 /** `pee`: stood at a wall peeing on it (server ai/relief.ts): the client draws the stream and puddle.
@@ -186,7 +194,9 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  where it ended and where it left the gun, when given (a gun's shot always: level, both the same).
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them)]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12 } as const;
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13 } as const;
+/** Blowout: [13, x, y, vehicle, cooked (1: a burnout's, which catches fire)]: a tire going with a
+ *  bang and a rush of air (server combat/parts.ts blowout). */
 /** Move: [12, ped, kind, t (ms), dur (ms), x0, y0, z0, x1, y1, z1, top, vx, vy, edge]: a jump, climb,
  *  vault, hood slide or drop off something setting out (shared/sim/parkour.ts; server
  *  systems/parkour.ts; client game/moves.ts). [12, ped, 0]: it ended early (a knock). */
@@ -232,10 +242,12 @@ export interface YouState {
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot) | VF.reined (a halter: no gallop)
   mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred
+  ms?: number;             // how sharply your mount answers a turn (× its breed's; by the mane, less), absent: as bred
   hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted
   down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up
   rv?: [number, number];   // getting someone up: their ped id, how far along 0..1 (hundredths)
+  gu?: number;             // down, the action button held to give up: how far along 0..1 (hundredths)
   /** A jump, climb, vault, slide or drop under way (FX.Move's numbers after the ped): your client
    *  predicts it from there (game/predict.ts). */
   mv?: number[];
@@ -348,9 +360,15 @@ export type S2C =
   | { t: 'privacy'; public: boolean; host: boolean; name: string; mode: string }
   /** The game's server settings: on joining, and whenever the host changes them. */
   | { t: 'settings'; settings: RoomSettings }
+  /** Cheats have been used in this game (server systems/cheats.ts): on joining one, and at the first. */
+  | { t: 'cheats' }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. gd: the
-   *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). */
-  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
+   *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). sn:
+   *  the snow on the streets when it's changed (shared/sim/snow.ts RoadSnow.wire). */
+  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; sn?: number[]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][];
+      /** Who sits in a vehicle, when it changes (server systems/occupants.ts): [vehicle, then per seat
+       *  ped (0: empty), archetype, resident]. */
+      oc?: number[][] }
   | { t: 'players'; list: PlayerInfo[] }
   | { t: 'owners'; list: [number, string | null][] }
   | { t: 'profile'; p: Profile }
@@ -419,6 +437,9 @@ export type S2C =
   /** A character's hardcore rules and fate as the server keeps them (server/fate.ts), to save with
    *  it: on joining, and when One Life ends them (the connection's cut after) or they're sent down. */
   | { t: 'fate'; id: string; rules?: import('./hardcore').HardRules; fate?: import('./hardcore').Fate }
+  /** Who in the game is doing Jail Time with bail on it (server systems/bail.ts): sent to everyone
+   *  when it changes, for the bail bonds counter, the phone's Bail app and the charge sheet. */
+  | { t: 'inside'; list: Inmate[] }
   /** A table you're playing at, as you see it (null: you've left table `id`; a seat can be held at a
    *  bar game while you play at another table, so there can be two). */
   | { t: 'table'; v: TableView | null; id?: number }
@@ -608,6 +629,8 @@ export interface RoomListing {
   mode: string; host: string; since: number; public: boolean;
   /** The name its host gave it ('' for none: roomSettings.ts gameName names it for the host). */
   name: string;
+  /** Cheats have been used in it (for the rest of its life). */
+  cheats?: boolean;
 }
 
 export const PLAYER_COLORS = ['#ff5a4f', '#4fa3ff', '#ffd34f', '#5fe07a', '#c77dff', '#ff9a3c', '#3ce0e0', '#ff6ec7'];

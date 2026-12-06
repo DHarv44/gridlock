@@ -5,7 +5,7 @@ import { xpFor } from '../shared/levels';
 import { BAR_SKILLS, SKILL_MAX, skillXpFor } from '../shared/games/barSkill';
 import { MAP_SIZE } from '../shared/world/cityTypes';
 import { recoverCrapsWallet } from './persist';
-import { cleanRules, hasRules } from '../shared/hardcore';
+import { cleanRules, cleanSentence, hasRules } from '../shared/hardcore';
 import type { Player } from './game/entities';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { loadCover } from './game/systems/insurance';
@@ -13,6 +13,7 @@ import type { CarCover, RobotRecord } from '../shared/packs/characters';
 import { tackSpec } from '../shared/tack';
 
 const MAX_CASH = 1_000_000_000;
+const sentenceOf = (fate: unknown) => cleanSentence((fate as { jail?: unknown } | undefined)?.jail);
 const MAX_CARS = 60;
 
 const int = (v: unknown, lo: number, hi: number, dflt = 0): number => {
@@ -61,6 +62,8 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     ...(c.robots && typeof c.robots === 'object' ? { robots: cleanRobots(c.robots as Record<string, unknown>) } : {}),
     ...(cleanLast(c.last) ? { last: cleanLast(c.last)! } : {}),
     ...(hasRules(cleanRules(c.rules)) ? { rules: cleanRules(c.rules) } : {}),
+    // A Jail Time sentence the browser kept: used only by a server that has lost its own (server/fate.ts).
+    ...(sentenceOf(c.fate) ? { fate: { jail: sentenceOf(c.fate)! } } : {}),
     // Time played (seconds): how many days a One Life character lived (server/fate.ts).
     ...(c.played !== undefined ? { played: int(c.played, 0, 1e10) } : {}),
   };

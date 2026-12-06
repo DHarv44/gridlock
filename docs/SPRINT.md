@@ -13,12 +13,55 @@ when it's small or already started.
 
 ## Queues (the source of truth for who does what next)
 
-Each agent's next items, top first. Read it with `git fetch -q && git show origin/staging:docs/SPRINT.md`
-before you report idle, and work the top item that isn't done. If a message and this list
-disagree, the list wins; ask the coordinator. Rules in docs/TEAM.md "Agent queues".
+**One feature at a time (the user, 2026-12-05):** "have our workers on one feature at a time, they
+should not switch tasks in the middle of it. If I ask you to do something but we don't have a worker
+available, put it in a queue. If I say add something to the backlog, it can wait, just add it to the
+backlog." So nobody parks or reorders a feature in flight. New asks wait in the queue below; when a
+builder sends READY, the coordinator hands them the next item and updates this list. "Backlog" means
+docs/PLAN.md only.
 
-- **Sprint 3 is closed (2026-12-05); everything is on main.** Workers A, B, C and D, the artist and the
-  integrator stand by until the user and the coordinator plan sprint 4. Tester, QA and performance stand by.
+Branches: feature → staging (the integrator) → `testing` (the integrator pushes it after every staging
+update, the user's call 2026-12-05) → main only when the user says (the coordinator pushes).
+
+### Now (one each)
+
+| Builder | Current feature |
+|---|---|
+| Worker A | feature/wide-map (Bayhaven 3072×2048, east only) |
+| Worker B | fixes/monthly-weather (weather odds by month, longer tapering blizzards) |
+| Worker C | feature/roadmap-details (list plus details pane with shipped progress) |
+| Worker D | feature/check-out-early (end a jailed character: fade and card) |
+| Worker E | feature/hedges (push through on foot, crash through in a car, regrow) |
+| Artist | feature/snow-plow-art (plow, sweeper, utilities depot) |
+| Artist 2 | the snowmobile model |
+| Perf | feature/topdown-switch-perf (no stutter while the world fills in when switching to and from the top view) |
+| Integrator | merges; roadmap content once feature/roadmap-details lands |
+
+### Queue (handed out as builders finish; the suggested owner has the context)
+
+2. feature/lean-out: passengers lean out, driver's arm out and swap arms aiming right, drivers one-handed only, chase reticle follows the camera in cars (Worker C)
+3. feature/east-country: suburb to rural east, trailers, junkyard, farms; ranches and glue works moved; plots for prison, auction, packing plant, speedway (Worker A)
+4. fixes/boom-sounds: grenade and molotov stop playing water (Worker B)
+5. feature/snow-plows: utilities depot, 8 plows, main roads first (Worker B)
+7. feature/garage-base, then -tires, -performance, -looks-armor (Worker E)
+8. December lights, then the deep-snow look (Artist)
+9. Garage parts, east-country models, rink pieces (Artist 2)
+10. feature/prison, after east-country (Worker D)
+11. feature/snowmobiles (Worker C)
+12. feature/jail-timeskip, then feature/jailbreak (design to the user first) (Worker D)
+13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
+14. feature/ice-rink (Worker C)
+15. Redrock's doctor too slow (Worker D)
+16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
+17. Snowmen in yards in the snowy months, like the December lights (Artist)
+18. feature/snowballs: players make and throw snowballs (whoever frees first)
+19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models from Artist 2)
+20. feature/santa: in December, Nicky Claus (Santa; Swiftbox's lawyers took the name) and his reindeer fly over the city now and then, dropping gifts players can pick up. Each flight is a chase that escalates: one police helicopter, then more police, then Swiftbox's Halyard, then everything. Players can protect him by shooting the chasers, and he can be shot down: the sleigh crashes, the gifts spill, and he's back next December (whoever frees first; models from an artist). Lore, the chase steps and lines: docs/SANTA.md
+21. Igloos in the homeless camps: when snow lies in winter, a few camp shelters become igloos, melting back to tents when it thaws (Artist; camp code in server/game/campLife.ts, render/campView.ts)
+22. Fireworks on New Year's and the Fourth of July: shows over the city at midnight on New Year's Eve and after dark on July 4 (anyone; real recorded firework sounds need the user's OK before download)
+23. Corn fields and the scarecrow: corn fields on the farms; a scarecrow in the middle of one follows the player, moving only while the player isn't facing it (after east-country lands, since the farms move there; scarecrow and corn models by Artist 2)
+24. Kids in the city: census children out in the world (blocky, about half height), walking with their families, at school and playing in yards and parks, and the Bayhaven Children's Home (an orphanage). FIXED RULE: kids can never be hurt or targeted by anything (shots, cars, explosions, melee, falls); vehicles brush past them, aim skips them, and they run inside when violence starts near them (anyone; kid models by Artist)
+25. El Gordo de Navidad: a December mission. Kids from the Children's Home ask the player to protect Nicky Claus; the player or party spawns in festive attack helicopters beside the sleigh and escorts it through the chase; success = his last drop over the Home (after items 20 and 24; helicopter model by Artist 2; details in docs/SANTA.md)
 
 ## Sprint 3 (started 2026-12-04)
 

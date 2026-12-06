@@ -1,106 +1,122 @@
-// Esc → Controls: tabs for Keyboard / Mouse (two key slots per action) and Controller (one button
-// per action, plus the fixed stick and trigger layout), both grouped by where the action applies.
-// Each tab picks its layout (game/layouts.ts): Default, fixed, or Custom, your own (click a slot,
-// then press the new key or button). Switching keeps Custom as it was.
-import { type Action, ACTIONS, CONTROL_GROUPS as GROUPS, FIXED_KEYS, keyName, MAX_KEYS } from '../game/controls';
+// Menu › Settings › Controls, under the look settings: the bindings for keyboard and mouse (two keys
+// an action) or a controller (a button each), grouped by where the action applies, each list with
+// its layout (game/layouts.ts): Default, fixed, or Custom, your own. Choosing a slot waits for the
+// new key or button; Clear beside it empties it instead. A key or button taken from another action
+// says so for a moment. Switching layouts keeps Custom as it was.
+import { type Action, ACTIONS, CONTROL_GROUPS as GROUPS, FIXED_KEYS, keyName, MAX_KEYS, overlaps } from '../game/controls';
 import { PAD_ACTIONS, padAxes, padButtonName, type PadAction } from '../game/gamepad';
 import type { Input } from '../game/input';
 import type { Layout } from '../game/layouts';
-import type { MenuModal, MenuRow } from './menuModal';
+import type { MenuModal, MenuRow, MenuSlot } from './menuModal';
 
-type Tab = 'keys' | 'pad';
-const CLEAR = new Set(['Backspace', 'Delete']);
+type Device = 'keys' | 'pad';
 
-export function openControls(menu: MenuModal, input: Input, back: () => void, tab: Tab = input.pad.active ? 'pad' : 'keys'): void {
+/** Names whose part before the note doesn't say what they do. */
+const RENAME: Record<string, string> = { 'Chase view': 'Swap shoulder', 'Phone open, on foot': 'Work the phone', View: 'Change view' };
+
+/** An action's name without its note: "Previous weapon (Snotify playing: …)" is "Previous weapon",
+ *  "Action: get in/out, talk, shops, property (…)" is "Action". */
+export function shortName(label: string): string {
+  const s = label.replace(/ \(.*\)$/, '').split(/[:;]/)[0];
+  return RENAME[s] ?? s;
+}
+
+export interface ControlsPart {
+  rows(): MenuRow[];
+  /** What the subtitle says for a moment after a binding moved from another action. */
+  notice(): string;
+  /** Stops waiting for a key or button (leaving the page, closing the menu). */
+  stop(): void;
+}
+
+export function controlsPart(menu: MenuModal, input: Input): ControlsPart {
+  let device: Device = input.pad.active ? 'pad' : 'keys';
   let waitKey: { a: Action; slot: number } | null = null;
   let waitPad: PadAction | null = null;
+  let note = '', noteUntil = 0;
+  const say = (s: string) => { note = s; noteUntil = Date.now() + 5000; };
   const stop = () => { waitKey = null; waitPad = null; input.capture = null; input.pad.capture = null; };
-  const goBack = () => { stop(); back(); };
-  const show = (t: Tab) => { stop(); tab = t; menu.refresh(); };
-  const layout = (): Layout => (tab === 'keys' ? input.bindings.layout : input.pad.layout);
-  const choose = (l: Layout) => { stop(); if (tab === 'keys') input.bindings.setLayout(l); else input.pad.setLayout(l); menu.refresh(); };
+  const layout = (): Layout => (device === 'keys' ? input.bindings.layout : input.pad.layout);
+  const setLayout = (l: Layout) => { stop(); if (device === 'keys') input.bindings.setLayout(l); else input.pad.setLayout(l); };
+  const custom = () => layout() === 'custom';
+
+  const bindKey = (a: Action, slot: number, code: string) => {
+    if (code) {
+      const ctx = ACTIONS.find((d) => d.id === a)!.context;
+      const from = ACTIONS.filter((d) => d.id !== a && overlaps(d.context, ctx) && input.bindings.slots(d.id).includes(code));
+      if (from.length) say(`${keyName(code)} moved here from ${from.map((d) => shortName(d.label)).join(', ')}`);
+    }
+    input.bindings.setSlot(a, slot, code);
+  };
+  const bindPad = (a: PadAction, b: number) => {
+    if (b >= 0) {
+      const ctx = PAD_ACTIONS.find((d) => d.id === a)!.context;
+      const from = PAD_ACTIONS.filter((d) => d.id !== a && overlaps(d.context, ctx) && input.pad.buttonFor(d.id) === b);
+      if (from.length) say(`${padButtonName(b)} moved here from ${from.map((d) => shortName(d.label)).join(', ')}`);
+    }
+    input.pad.bind(a, b);
+  };
 
   const listenKey = (a: Action, slot: number) => {
     stop();
     waitKey = { a, slot };
     input.capture = (code) => {
-      if (code !== 'Escape') input.bindings.setSlot(a, slot, CLEAR.has(code) ? '' : code);
+      if (code !== 'Escape') bindKey(a, slot, code);
       stop();
       menu.refresh();
     };
-    menu.refresh();
   };
-
   const listenPad = (a: PadAction) => {
     stop();
     waitPad = a;
-    input.pad.capture = (b) => { input.pad.bind(a, b); stop(); menu.refresh(); };
-    // The keyboard can still cancel (Esc) or unbind (Delete) while waiting.
-    const keyCancel = (code: string) => {
-      if (CLEAR.has(code)) input.pad.bind(a, -1);
-      else if (code !== 'Escape') { input.capture = keyCancel; return; }
-      stop();
-      menu.refresh();
-    };
+    input.pad.capture = (b) => { bindPad(a, b); stop(); menu.refresh(); };
+    // The keyboard can still cancel while waiting.
+    const keyCancel = (code: string) => { if (code !== 'Escape') { input.capture = keyCancel; return; } stop(); menu.refresh(); };
     input.capture = keyCancel;
-    menu.refresh();
   };
+  const clear = (s: Omit<MenuSlot, 'text'>, onClear: () => void): MenuSlot => ({ ...s, text: 'Clear', onClick: () => { onClear(); stop(); } });
 
-  // Default can't be changed: its rows show, but only Custom's take a click.
-  const custom = () => layout() === 'custom';
-
-  // Each group: its rebindable keys, then the inputs every layout has.
   const keyRows = (): MenuRow[] => GROUPS.flatMap((group) => [
-    ...ACTIONS.filter((d) => d.group === group).map((def): MenuRow => ({
-      name: def.label,
-      group,
-      slots: input.bindings.slots(def.id).slice(0, MAX_KEYS).map((code, i) => {
-        const on = waitKey?.a === def.id && waitKey.slot === i;
-        return { text: on ? 'press a key…' : code ? keyName(code) : '—', active: on, empty: !code && !on, onClick: custom() ? () => listenKey(def.id, i) : undefined };
-      }),
-    })),
-    ...FIXED_KEYS.filter((k) => k.group === group).map((k): MenuRow => ({ name: k.use, group, price: k.input, affordable: true })),
+    ...ACTIONS.filter((d) => d.group === group).map((def): MenuRow => {
+      const slots = input.bindings.slots(def.id).slice(0, MAX_KEYS);
+      const waiting = waitKey?.a === def.id ? waitKey.slot : -1;
+      return {
+        name: shortName(def.label), group,
+        slots: slots.map((code, i): MenuSlot => {
+          // While one slot waits, the other offers to clear it.
+          if (waiting >= 0 && i !== waiting) return clear({}, () => input.bindings.setSlot(def.id, waiting, ''));
+          const on = i === waiting;
+          return { text: on ? 'Press a key…' : code ? keyName(code) : '—', active: on, empty: !code && !on, onClick: custom() ? () => listenKey(def.id, i) : undefined };
+        }),
+      };
+    }),
+    ...FIXED_KEYS.filter((k) => k.group === group).map((k): MenuRow => ({ name: shortName(k.use), group, fixed: k.input })),
   ]);
 
-  // Each group: its rebindable buttons, then its fixed sticks and triggers, in the keyboard's order.
   const padRows = (): MenuRow[] => GROUPS.flatMap((group) => [
     ...PAD_ACTIONS.filter((d) => d.group === group).map((def): MenuRow => {
-      const b = input.pad.buttonFor(def.id);
-      const on = waitPad === def.id;
-      return { name: def.label, group, slots: [{ text: on ? 'press a button…' : padButtonName(b), active: on, empty: b < 0 && !on, onClick: custom() ? () => listenPad(def.id) : undefined }] };
+      const b = input.pad.buttonFor(def.id), on = waitPad === def.id;
+      const slot: MenuSlot = { text: on ? 'Press a button…' : padButtonName(b), active: on, empty: b < 0 && !on, onClick: custom() ? () => listenPad(def.id) : undefined };
+      return { name: shortName(def.label), group, slots: on ? [slot, clear({}, () => input.pad.bind(def.id, -1))] : [slot] };
     }),
-    ...padAxes().filter((a) => a.group === group).map((a): MenuRow => ({ name: a.use, group, price: a.input, affordable: true })),
+    ...padAxes().filter((a) => a.group === group).map((a): MenuRow => ({ name: shortName(a.use), group, fixed: a.input })),
   ]);
 
-  menu.onClose = stop;
-  menu.open(() => {
-    const keys = tab === 'keys', l = layout();
-    const what = keys ? 'keys' : 'buttons';
-    const lead: MenuRow = {
-      name: 'Layout', group: 'Layout',
-      slots: (['default', 'custom'] as const).map((x) => ({ text: x === 'default' ? 'Default' : 'Custom', active: l === x, onClick: () => choose(x) })),
-    };
-    const rows = keys ? keyRows() : padRows();
-    if (l === 'custom') rows.push(
-      { name: `Copy the Default ${what} into Custom`, sub: `Replaces your custom ${what}`, group: 'Done', onClick: () => { stop(); if (keys) input.bindings.copyDefault(); else input.pad.copyDefault(); menu.refresh(); } },
-      { name: `Reset Custom to the classic ${what}`, sub: `Replaces your custom ${what}`, group: 'Done', onClick: () => { stop(); if (keys) input.bindings.reset(); else input.pad.reset(); menu.refresh(); } },
-    );
-    rows.push({ name: 'Back', group: 'Done', onClick: goBack });
-    const device = keys ? '' : input.pad.connected ? ' Controller connected.' : ' No controller found: plug one in and press any button.';
-    const subtitle = l === 'default'
-      ? `Default layout, as the big open-world games have it. Choose Custom to change ${what}: yours are kept.${device}`
-      : `${keys ? 'Your keys, two per action. Delete clears a slot, Esc cancels.' : 'Your buttons.'}${device}`;
-    return {
-      title: 'Controls',
-      subtitle,
-      closeText: 'Back',
-      tabs: [
-        { label: 'Keyboard / Mouse', active: keys, onClick: () => show('keys') },
-        { label: 'Controller', active: !keys, onClick: () => show('pad') },
-      ],
-      leadingRows: [lead],
-      rows,
-      back: goBack,
-    };
-  });
+  return {
+    stop,
+    notice: () => (Date.now() < noteUntil ? note : ''),
+    rows: () => {
+      const keys = device === 'keys', what = keys ? 'keys' : 'buttons';
+      const rows: MenuRow[] = [
+        { name: 'Device', group: 'Bindings', value: { kind: 'select', text: keys ? 'Keyboard and mouse' : 'Controller', step: () => { stop(); device = keys ? 'pad' : 'keys'; } } },
+        { name: 'Layout', group: 'Bindings', value: { kind: 'select', text: custom() ? 'Custom' : 'Default', step: () => setLayout(custom() ? 'default' : 'custom') } },
+      ];
+      if (custom()) rows.push({ name: `Restore default ${what}`, group: 'Bindings', onClick: () => menu.ask(`Restore the default ${what}? Your custom ${what} are replaced.`, 'Restore', () => {
+        stop();
+        if (keys) input.bindings.copyDefault(); else input.pad.copyDefault();
+      }) });
+      rows.push({ name: '', head: keys ? ['Primary', 'Secondary'] : ['Button'] }, ...(keys ? keyRows() : padRows()));
+      return rows;
+    },
+  };
 }

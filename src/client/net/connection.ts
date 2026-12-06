@@ -16,7 +16,7 @@ export class Connection {
   report?: () => NetReport;
   /** The game's code, once the server's let us in, and its name and mode as the lobby gave them. */
   private room = '';
-  private about: { name?: string; mode?: string } = {};
+  private about: { name?: string; mode?: string; private?: boolean } = {};
 
   /** `who` is the player's character (from this browser's storage) or a guest name. */
   constructor(who: CharacterSave | string, room: string, create: boolean, mode?: string, resume = false, game: { public?: boolean; slots?: number; settings?: Partial<import('../../shared/roomSettings').RoomSettings>; gameName?: string } = {}) {
@@ -46,10 +46,10 @@ export class Connection {
     this.ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data as string) as S2C;
       if (m.t === 'save') saveProgress(m.id, m.p);
-      // Onto the character's list of games, with the name its host gave it (the lobby may say it
-      // before the room's welcome arrives).
+      // Onto the character's list of games, with the name its host gave it and whether it's private
+      // (the lobby may say it before the room's welcome arrives).
       if (typeof who !== 'string' && (m.t === 'welcome' || m.t === 'privacy')) {
-        if (m.t === 'welcome') this.room = m.room; else this.about = { name: m.name, mode: m.mode };
+        if (m.t === 'welcome') this.room = m.room; else this.about = { name: m.name, mode: m.mode, private: !m.public };
         if (this.room) noteGame(who.id, this.room, this.about);
       }
       // Their story's over (One Life) or they're sent down: the connection closes without a fuss.

@@ -31,6 +31,8 @@ export interface CrimeSpec {
   felony?: string;
   /** Seconds before the same felony is recorded again for one player. */
   cooldown?: number;
+  /** Bail a count of it adds (RULES.bail; default its heat times `perHeat`). */
+  bail?: number;
 }
 
 /** Fractions of the body width lost toward the ends and the top. */
@@ -59,6 +61,10 @@ export interface VehicleSpec {
   reverse: number;      // max reverse speed m/s
   grip: number;         // lateral grip (1/s)
   turnIn?: number;      // oversteer when steering at speed, 0..0.5 (GTA2 turn_in); default 0.15
+  /** How it copes with snow on the road (sim/snow.ts): 1 an ordinary car (the default); more, better
+   *  (a 4x4, a heavy truck on duals, a tank's tracks); less, worse (a bike, wide tires on a
+   *  rear-drive sports car). */
+  traction?: number;
   turnRate: number;     // rad/s at full lock
   hp: number;
   seats: number;
@@ -415,6 +421,9 @@ export interface PedArchetype {
   /** Serves the place they work at: face them and press E to do its business (a car salesman opens
    *  the dealership's showroom). */
   serves?: true;
+  /** The kit a medic sets down beside someone they're getting up (client render/medGear.ts): a
+   *  bag, in these colors (body, its band), and `defib`: a defibrillator too, its paddles in hand. */
+  medKit?: { bag: [string, string]; defib?: boolean };
   /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
    *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks.
    *  Its lid gives after `lidHits` blows or shots and what it's carrying falls out; robbed, it
@@ -1323,6 +1332,9 @@ export interface Universe {
    *  ridden as they are. */
   tack?: import('./tackTypes').TackSpec[];
   horseGoods?: import('./tackTypes').HorseGoodSpec[];
+  /** How a horse rides with no saddle, or nothing on its head (packs/tackTypes.ts BareRides): absent,
+   *  no different. */
+  bareRides?: import('./tackTypes').BareRides;
   /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
   story?: import('../story/types').StoryMission[];
 }

@@ -34,6 +34,9 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   throw: { file: 'swing', gain: 0.3, vary: 0.12 },
   slash: { file: 'slash', gain: 0.35, vary: 0.08 },
   boom: { file: 'boom', gain: 1, vary: 0.06 },
+  /** A tire blowing (FX.Blowout): its bang, then the air rushing out (`blowout`). */
+  tire_pop: { file: 'tire_pop', gain: 0.4, vary: 0.06, gap: 0.05 },
+  tire_hiss: { file: 'tire_hiss', gain: 0.32, vary: 0.1, gap: 0.2 },
   crash: { file: 'crash', gain: 0.4, vary: 0.1, gap: 0.08 },
   /** Street furniture knocked over (game/propHits.ts): the same clank, lighter and a touch higher. */
   knock: { file: 'crash', gain: 0.3, vary: 0.12, gap: 0.1, rate: 1.12 },
@@ -59,15 +62,27 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   door_shut: { file: 'door_shut', gain: 0.3, vary: 0.06, gap: 0.08 },
   door_rattle: { file: 'door_rattle', gain: 0.35, vary: 0.05, gap: 0.6 },
 };
-/** Where the game and music volumes are saved (1–100) and their defaults; the front end's
- *  Settings (front/screens/settings.ts) sets them too. */
-export const VOLUME = { game: { key: 'gridlock.volume.game', def: 50 }, music: { key: 'gridlock.volume.music', def: 70 } };
+/** Where the master, game and music volumes are saved (0–100) and their defaults; both settings
+ *  menus set them (game/settingsRegistry.ts). Master turns the other two down together. */
+export const VOLUME = {
+  master: { key: 'gridlock.volume.master', def: 100 },
+  game: { key: 'gridlock.volume.game', def: 50 },
+  music: { key: 'gridlock.volume.music', def: 70 },
+};
+export type VolumeKind = keyof typeof VOLUME;
+
+/** A saved volume (0–100), or its default. */
+export const savedVolume = (k: VolumeKind): number => percent(safeGet(VOLUME[k].key), VOLUME[k].def);
+/** Saves a volume (0–100) where Sound reads it next time (the front end has no Sound). */
+export const saveVolume = (k: VolumeKind, p: number): void => safeSet(VOLUME[k].key, String(percent(p, VOLUME[k].def)));
 
 const SIREN_GAIN = 0.3;
 /** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`). */
 const GUSH_GAIN = 0.3;
 /** Tires squealing in a slide: one loop that follows the hardest slide nearby (ASSETS.md `skid`). */
 const SKID_GAIN = 0.32;
+/** A car running on its rims: metal grinding on the road (ASSETS.md `rim_grind`). */
+const RIM_GAIN = 0.3;
 /** Most sounds playing at once; past this, new ones are dropped. */
 const MAX_VOICES = 28;
 
@@ -93,12 +108,15 @@ export class Sound {
   /** How high you are: an upper floor, a train's viaduct (0 = the street). */
   listenerZ = 0;
 
-  /** Music (radio) volume, 1–100, separate from the game's sounds. */
+  /** Music (radio) volume, 0–100, separate from the game's sounds. */
   private music: number;
+  /** Master volume, 0–100, over both. */
+  private all: number;
 
   constructor() {
-    this.volume = percent(safeGet(VOLUME.game.key), VOLUME.game.def) / 100;
-    this.music = percent(safeGet(VOLUME.music.key), VOLUME.music.def);
+    this.volume = savedVolume('game') / 100;
+    this.music = savedVolume('music');
+    this.all = savedVolume('master');
     this.muted = new URLSearchParams(location.search).has('mute');
     const unlock = () => { this.ensure(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
     window.addEventListener('pointerdown', unlock);
@@ -108,18 +126,30 @@ export class Sound {
   /** The audio graph for voices made elsewhere (audio/vendorMusic.ts); null until there's been a click or key. */
   get out(): { ctx: AudioContext; master: GainNode } | null { return this.ctx && this.master ? { ctx: this.ctx, master: this.master } : null; }
 
-  /** Game sounds, 0–1. */
-  get level(): number { return this.volume; }
-  /** Game and music volume as the sliders show them (1–100). */
+  /** Game sounds, 0–1 (master included). */
+  get level(): number { return this.gain; }
+  private get gain(): number { return this.volume * (this.all / 100); }
+  /** Master, game and music volume as the sliders show them (0–100). */
+  get masterPercent(): number { return this.all; }
   get gamePercent(): number { return Math.round(this.volume * 100); }
   get musicPercent(): number { return this.music; }
-  /** Music volume, 0–1. */
-  get musicLevel(): number { return this.music / 100; }
+  /** Music volume, 0–1 (master included). */
+  get musicLevel(): number { return (this.music / 100) * (this.all / 100); }
+
+  setMaster(p: number): void {
+    this.all = percent(p, VOLUME.master.def);
+    safeSet(VOLUME.master.key, String(this.all));
+    this.applyGain();
+  }
 
   setGame(p: number): void {
-    this.volume = percent(p, 50) / 100;
+    this.volume = percent(p, VOLUME.game.def) / 100;
     safeSet(VOLUME.game.key, String(this.gamePercent));
-    if (this.master) this.master.gain.value = this.muted ? 0 : this.volume * 0.6;
+    this.applyGain();
+  }
+
+  private applyGain(): void {
+    if (this.master) this.master.gain.value = this.muted ? 0 : this.gain * 0.6;
   }
 
   /** A blast right by you: just after its bang, every sound goes dull, coming back over about `s` s. */
@@ -134,7 +164,7 @@ export class Sound {
   }
 
   setMusic(p: number): void {
-    this.music = percent(p, 70);
+    this.music = percent(p, VOLUME.music.def);
     safeSet(VOLUME.music.key, String(this.music));
   }
 
@@ -144,13 +174,13 @@ export class Sound {
       const ctx = new AudioContext();
       this.ctx = ctx;
       this.master = ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : this.volume * 0.6;
+      this.master.gain.value = this.muted ? 0 : this.gain * 0.6;
       const comp = ctx.createDynamicsCompressor();
       this.dull = ctx.createBiquadFilter();
       this.dull.type = 'lowpass';
       this.dull.frequency.value = 20000;
       this.master.connect(this.dull).connect(comp).connect(ctx.destination);
-      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'hydrant', ...Object.keys(ENGINES)]);
+      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'rim_grind', 'hydrant', ...Object.keys(ENGINES)]);
       for (const name of names) this.load(name);
     } catch { this.ctx = null; }
     return this.ctx;
@@ -183,7 +213,7 @@ export class Sound {
   play(voice: string, x: number | null = null, y: number | null = null): void {
     const ctx = this.ensure();
     const v = VOICES[voice];
-    if (!ctx || !this.master || !v || this.muted || this.volume <= 0) return;
+    if (!ctx || !this.master || !v || this.muted || this.gain <= 0) return;
     const g = this.falloff(x, y);
     const buf = this.buffers.get(v.file);
     if (g < 0.02 || !buf || this.playing >= MAX_VOICES) return;
@@ -217,7 +247,7 @@ export class Sound {
     }
     const buf = await p;
     if (!buf) return 0;
-    if (this.muted || this.volume <= 0) {
+    if (this.muted || this.gain <= 0) {
       await new Promise<void>((r) => { const t = setTimeout(r, buf.duration * 1000); this.cutLine = () => { clearTimeout(t); r(); }; });
       return buf.duration;
     }
@@ -233,7 +263,7 @@ export class Sound {
   /** Plays one of the cell phone's synthesized tunes (audio/handset.ts): 'ringtone' or 'text'. */
   tune(name: string): void {
     const ctx = this.ensure();
-    if (!ctx || !this.master || this.muted || this.volume <= 0) return;
+    if (!ctx || !this.master || this.muted || this.gain <= 0) return;
     playTune(ctx, this.master, name);
   }
 
@@ -280,6 +310,22 @@ export class Sound {
     this.skidLoop.set(this.ctx, this.master, buf, want, 0.92 + 0.16 * k, 0.04, 0.12);
   }
 
+  /** A tire blowing at a world position: the bang, then the air rushing out. */
+  blowout(x: number, y: number): void {
+    this.play('tire_pop', x, y);
+    this.play('tire_hiss', x, y);
+  }
+
+  private rimLoop = new LoopVoice();
+  /** Call every frame with the loudest car rolling on its rims nearby (k 0..1 by speed,
+   *  render/skids.ts): bare metal grinding on the road, higher the faster it goes. */
+  rims(k: number, x: number, y: number): void {
+    const buf = this.buffers.get('rim_grind');
+    if (!this.ctx || !this.master || !buf) return;
+    const want = k > 0 && !this.muted ? RIM_GAIN * (0.35 + 0.65 * k) * this.falloff(x, y) : 0;
+    this.rimLoop.set(this.ctx, this.master, buf, want, 0.85 + 0.3 * k, 0.05, 0.2);
+  }
+
   /** Call every frame with the nearest siren (or null): one looping wail that follows it. */
   siren(at: { x: number; y: number } | null): void {
     const buf = this.buffers.get('siren');
@@ -320,8 +366,8 @@ function safeGet(k: string): string | null {
 function safeSet(k: string, v: string): void {
   try { localStorage.setItem(k, v); } catch { /* storage unavailable */ }
 }
-/** A volume setting as a whole number 1–100 (anything unreadable gets the default). */
+/** A volume setting as a whole number 0–100 (anything unreadable gets the default). */
 function percent(v: unknown, dflt: number): number {
   const n = Math.round(Number(v ?? dflt));
-  return Number.isFinite(n) ? Math.max(1, Math.min(100, n)) : dflt;
+  return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : dflt;
 }

@@ -11,6 +11,7 @@ import { angleDiff, clamp } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 import { flies } from '../../../shared/sim/kinds';
 import { forwardSpeed, rollingYawRate, stepVehicle } from '../../../shared/sim/physics';
+import { snowCaution } from '../../../shared/sim/snow';
 import { LANE_W, type RoadNode, type Segment } from '../../../shared/world/cityTypes';
 import { groundOf } from '../../../shared/world/levels';
 import { rayAabb } from '../../../shared/world/shapes';
@@ -455,18 +456,25 @@ function unstick(w: World, v: Vehicle, d: DriveState, wanted: number, dt: number
     v.ctl.handbrake = false;
     return true;
   }
-  if (wanted > 2 && Math.abs(forwardSpeed(v.body)) < 0.6) d.stuckT += dt; else d.stuckT = 0;
+  // How fast it's really going: pressed into a wall, a body can keep its speed while the wall puts
+  // it back where it was every tick, so the ground it covered counts too.
+  const last = lastAt.get(v), b = v.body;
+  const covered = last && Math.abs(w.time - dt - last.t) < dt / 2 ? Math.hypot(b.x - last.x, b.y - last.y) / dt : Infinity;
+  lastAt.set(v, { x: b.x, y: b.y, t: w.time });
+  if (wanted > 2 && Math.min(Math.abs(forwardSpeed(b)), covered) < 0.6) d.stuckT += dt; else d.stuckT = 0;
   if (d.stuckT > 2.5) { d.stuckT = 0; d.reverseT = 1.3; }
   return false;
 }
+/** Where each driven vehicle was when last checked for being wedged, and when (unstick). */
+const lastAt = new WeakMap<Vehicle, { x: number; y: number; t: number }>();
 
-/** Red: stop. Yellow: stop if you comfortably can (≤ 4 m/s² to the line), otherwise go on through.
- *  Green (or an unsignaled junction): go. */
-function mustStop(node: RoadNode, axis: 'h' | 'v', t: number, dist: number, vf: number): boolean {
+/** Red: stop. Yellow: stop if you comfortably can (≤ `decel` m/s² to the line: 4, less in the
+ *  snow), otherwise go on through. Green (or an unsignaled junction): go. */
+function mustStop(node: RoadNode, axis: 'h' | 'v', t: number, dist: number, vf: number, decel = 4): boolean {
   const st = lightState(node, axis, t);
   if (st === 2) return false;
   if (st === 0) return true;
-  return dist - 1 > (vf * vf) / (2 * 4);
+  return dist - 1 > (vf * vf) / (2 * decel);
 }
 
 const signStops = new WeakMap<Vehicle, {node: RoadNode; since?: number; released: boolean}>();
@@ -541,12 +549,14 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const P = groundOf(b.x, b.y);
   while (d.pts.length < 5) extend(w, d, goal);
   const vf = forwardSpeed(b);
+  // Snow or a wet road (sim/snow.ts): slower, and braking gentler and so sooner.
+  const care = snowCaution(v.spec, v.surface ?? 0), amber = 4 * care.brake;
   const stop = d.pts[0];
   const stopDistance = Math.hypot(stop.x - P.x, stop.y - P.y);
   const lineDistance = stop.axis === 'h' ? Math.abs(stop.x - P.x) : Math.abs(stop.y - P.y);
   const atSign = !panic && stop.stop !== undefined && signHold(w, v, w.city.nodes[stop.stop], stop.axis!, lineDistance);
   const signalHold = stop.stop !== undefined && (stopDistance > 12 ||
-    (!panic && mustStop(w.city.nodes[stop.stop], stop.axis!, w.time, stopDistance, vf)));
+    (!panic && mustStop(w.city.nodes[stop.stop], stop.axis!, w.time, stopDistance, vf, amber)));
   w.traceStep?.(p.id, 'Plan junction passage');
   const junctionPass = planJunctionPass(w, v, d, signalHold);
   const junction = nextJunction(w, d);
@@ -609,14 +619,14 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     // at the line in a neighboring lane has the point beside it, not behind it.
     const passed = pt.stop !== undefined ? ahead < -2 && dd < 10 : ahead < 0 && dd < 10;
     if (pt === stop && atSign || pt === junction?.at && blockedEntry) break;
-    if (!passed && pt.stop !== undefined && !panic && mustStop(w.city.nodes[pt.stop], pt.axis!, w.time, Math.max(0, ahead), vf)) break;
+    if (!passed && pt.stop !== undefined && !panic && mustStop(w.city.nodes[pt.stop], pt.axis!, w.time, Math.max(0, ahead), vf, amber)) break;
     if (dd >= 2 + Math.abs(vf) * 0.12 && !passed) break;
     if (pt.stop !== undefined) { commitJunction(w, v, w.city.nodes[pt.stop]); signStops.delete(v); }
     d.pts.shift();
   }
   if (d.pts.length < 5) extend(w, d, goal);
   const laneCount = d.pts.find(pt => pt.stop !== undefined)?.lanes ?? 1;
-  let target = panic ? 18 : laneCount > 1 ? 16 : 11.5;
+  let target = (panic ? 18 : laneCount > 1 ? 16 : 11.5) * care.speed;
   target = Math.min(target, v.spec.maxSpeed * 0.8, junctionPass ? 3.5 : Infinity);
   // Slow for turns ahead.
   let pathDistance = 0, lastX = P.x, lastY = P.y;
@@ -624,8 +634,8 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     pathDistance += Math.hypot(pt.x - lastX, pt.y - lastY);
     if (pathDistance > 45) break;
     if (!pt.axis) {
-      const bendSpeed = panic ? 9 : v.spec.minTurnRadius ? 4 : 6;
-      target = Math.min(target, Math.sqrt(bendSpeed ** 2 + 6 * Math.max(0, pathDistance - 6)));
+      const bendSpeed = (panic ? 9 : v.spec.minTurnRadius ? 4 : 6) * care.speed;
+      target = Math.min(target, Math.sqrt(bendSpeed ** 2 + 6 * care.brake * Math.max(0, pathDistance - 6)));
       break;
     }
     lastX = pt.x; lastY = pt.y;
@@ -640,9 +650,9 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
       if (pt.stop === undefined) continue;
       const node = w.city.nodes[pt.stop];
       // Measure around the turn: a red signal on the next block is still far away.
-      if ((atSign && pt.stop === stop.stop) || mustStop(node, pt.axis!, w.time, dist, vf)) {
-        // Brake to stop on the line (5 m/s² comfortable), then hold.
-        target = Math.min(target, Math.sqrt(2 * 5 * Math.max(0, dist - Math.max(1, v.spec.length / 2))));
+      if ((atSign && pt.stop === stop.stop) || mustStop(node, pt.axis!, w.time, dist, vf, amber)) {
+        // Brake to stop on the line (5 m/s² comfortable, less in the snow), then hold.
+        target = Math.min(target, Math.sqrt(2 * 5 * care.brake * Math.max(0, dist - Math.max(1, v.spec.length / 2))));
         red = target < 2;
       }
       break;
@@ -652,7 +662,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   let yielding = false;
   if (junction && blockedEntry) {
     const distance = Math.hypot(junction.at.x - P.x, junction.at.y - P.y);
-    target = Math.min(target, Math.sqrt(8 * Math.max(0, distance - Math.max(2, v.spec.length / 2 + 0.5))));
+    target = Math.min(target, Math.sqrt(8 * care.brake * Math.max(0, distance - Math.max(2, v.spec.length / 2 + 0.5))));
     yielding = true;
   }
   // Spooked drivers ignore people in the road but still keep a gap to the car ahead.

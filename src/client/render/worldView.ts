@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { type CharLook, PEDS, RULES, VEHICLES, WEAPONS } from '../../shared/packs';
 import { EK, FX, PF, PK, REVIVE_SLOT, VF } from '../../shared/protocol';
 import { reviveK, reviveTime } from './revivePose';
+import { medGear, ON_GURNEY } from './medGear';
 import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
 import { poseThrown, thrownModel } from './thrownView';
@@ -29,6 +30,7 @@ import { newRide, type Ride, rideOver } from './vehicleRide';
 import { decodeDamage } from './vehicleDamage';
 import { NpcPicker } from './npcPicker';
 import { Skids } from './skids';
+import { SnowTracks } from './snowTracks';
 import type { BridgeFade } from './water';
 import type { RailFade } from './railFade';
 import { LampLight } from './lampLight';
@@ -43,7 +45,7 @@ import { moveDone, movePose } from './movePose';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
-import { OCCUPANT_NEAR, showOccupant } from './occupant';
+import { Seated } from './seated';
 import { showCabin } from './cabinView';
 
 /** At eye level, lamp pools are drawn this far round you (m). */
@@ -163,6 +165,8 @@ export class WorldView {
 
   /** Tire marks and smoke; `skids.squeal` is the hardest slide this frame, for the tire sound. */
   readonly skids = new Skids();
+  /** Tire tracks in lying snow (snowTracks.ts): drawn once a frame by the game, after sync. */
+  readonly snowTracks = new SnowTracks();
 
   /** The roof's height under a point on the street map (collision.ts floorAt), for people up there. */
   roofUnder: (x: number, y: number) => number = () => 0;
@@ -173,7 +177,12 @@ export class WorldView {
     this.lampLight = new LampLight(scene, lamps);
     this.headlights = new HeadlightLights(scene);
     this.streaks = new WetStreaks(fx.glow);
+    this.seated = new Seated(scene);
   }
+
+  /** The people in vehicles' seats (seated.ts), and this frame's player tags for their looks. */
+  private seated: Seated;
+  private tagsNow = new Map<number, PlayerTag>();
 
   /** Lamps and car lights reflected in a wet road at eye level (wetStreaks.ts). */
   private streaks: WetStreaks;
@@ -194,7 +203,10 @@ export class WorldView {
     this.headlights.begin(own?.x ?? (view.x0 + view.x1) / 2, own?.y ?? (view.y0 + view.y1) / 2);
     this.streaks.begin();
     // Vehicles first, so riders (peds sent with a vehicle and a seat) find the bike they sit on.
+    this.tagsNow = tags;
+    this.seated.begin();
     for (const e of store.all.values()) if (e.kind === EK.Veh) this.vehicle(e, dt, own, night);
+    this.seated.end();
     this.headlights.end(night);
     for (const e of store.all.values()) {
       switch (e.kind) {
@@ -248,6 +260,7 @@ export class WorldView {
     forgetJet(id);
     this.dropCarLabel(id);
     this.skids.forget(id);
+    this.snowTracks.forget(id);
   }
 
   private prune(seen: ReadonlyMap<number, ViewEntity>): void {
@@ -257,7 +270,7 @@ export class WorldView {
     this.rovers.prune(seen);
   }
 
-  dispose(): void { this.prune(new Map()); }
+  dispose(): void { this.prune(new Map()); this.seated.dispose(); this.snowTracks.dispose(); }
 
   /** Is something on strip f drawn? The street and the railway's viaduct always; a building's upper floor
    *  only when it's yours. */
@@ -315,6 +328,7 @@ export class WorldView {
     const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
     const floor = heightAt(x, y) + this.stairUnder(x, y);
     v.root.position.set(g.x, mv ? floor + mv.z : roof > 0.5 ? roof : floor, g.y);
+    if (flags & PF.stretcher) v.root.position.y += ON_GURNEY; // lying on the gurney (render/medGear.ts)
     // Only your floor is drawn: people on another upper floor would float in mid-air. From above,
     // nobody off the screen's edge (and its margin, for shadows cast onto it) is drawn or posed into
     // the world at all: most of the people in town are.
@@ -339,6 +353,8 @@ export class WorldView {
     const helping = righting.pose(e.id);
     if (helping) lifting(v, helping); else liftDone(v);
     if (mv && !(flags & (PF.down | PF.dead))) movePose(v, mv, PED_S, speed); else moveDone(v);
+    // A medic's bag, defibrillator and gurney (render/medGear.ts).
+    medGear(v, PEDS[d[2]], flags, (v.reviveK ?? -1) >= 0);
     pedShadowLod(v, !!own && (x - own.x) ** 2 + (y - own.y) ** 2 > SHADOW_NEAR ** 2);
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
@@ -569,11 +585,11 @@ export class WorldView {
     }
     // Sat in it, at the wheel or not, looking out of your own eyes: its cabin and glass from inside.
     const inside = !!own && own.vid === e.id && this.firstPerson;
-    // Someone at the wheel of a car near you at eye level, made out through its tinted glass.
-    const near = !inside && !wreck && !!(flags & VF.driven) && atEyeLevel() && !!own && own.vid !== e.id
-      && (rx - own.x) ** 2 + (ry - own.y) ** 2 < OCCUPANT_NEAR ** 2 && !spec.saddles?.length && spec.movement !== 'bike';
-    showOccupant(v, spec, near && !!v.cab.glass);
-    cabinGlass(v, inside, near);
+    // Whoever's in its seats (seated.ts), made out through its tinted glass, in every view.
+    const fromX = own?.x ?? (sr.x0 + sr.x1) / 2, fromY = own?.y ?? (sr.y0 + sr.y1) / 2;
+    const sitting = this.seated.place(e.id, v, spec, wreck ? undefined : e.occ, (rx - fromX) ** 2 + (ry - fromY) ** 2, this.store!, this.tagsNow,
+      own?.pid ?? 0, own?.vid === e.id, this.firstPerson);
+    cabinGlass(v, inside, !inside && sitting);
     showCabin(v, spec, inside, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null, this.rain);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
@@ -629,12 +645,15 @@ export class WorldView {
       if (speed > 1.5) {
         const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.2), oy = c * (spec.width / 2 - 0.2);
         const k = Math.min(1, speed / 15);
+        this.skids.grind(x, y, k);
         if (Math.random() < 0.4 + k * 0.6) { this.fx.rimSparks(bx + ox, by + oy, vx, vy, k); this.fx.rimSparks(bx - ox, by - oy, vx, vy, k); }
         if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 3, 1, 0, 1, 0.7, 0.35, 0.15 * k * night);
       }
     }
     // Tire marks and smoke when sliding.
     this.skids.update(this.fx, e.id, spec, x, y, a, mine ? own!.vx : e.vx, mine ? own!.vy : e.vy, above, dt, !!(flags & VF.burnout));
+    // Its tracks in the snow, on the street (not up on a deck or a viaduct).
+    this.snowTracks.vehicle(e.id, type, spec, v, x, y, a, trailerAngle, g.f === 0 && above < 0.3 && !wreck);
   }
 
   private projectile(e: ViewEntity): void {

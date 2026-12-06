@@ -120,6 +120,8 @@ import { worksSteam } from '../render/worksSteam';
 import { CampFires } from '../render/campView';
 import { FaceTalk } from './faceTalk';
 import { MeetCard } from '../hud/meetCard';
+import { JailCard } from '../hud/chargeSheet';
+import { setBailSend, setInside } from '../hud/bailRows';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { FpWeapon, type FpState } from '../render/fpWeapon';
@@ -186,6 +188,8 @@ export class Game {
   private heading: { waypoint: number | null; job: number | null } = { waypoint: null, job: null };
   /** Whether this game is public, and whether you're its host (server gameDirectory.ts). */
   private privacy: { public: boolean; host: boolean } | null = null;
+  /** Cheats have been used in this game (server systems/cheats.ts: the Online page says so). */
+  private cheatsUsed = false;
   /** The game's server settings (shared/roomSettings.ts), as the room last said. */
   private settings: import('../../shared/roomSettings').RoomSettings | null = null;
   /** The pause, controls and place menus (hud/menuModal.ts), in the bar games' box: the game's
@@ -211,6 +215,10 @@ export class Game {
   private faceTalk: FaceTalk;
   /** Who you're talking to: their card beside them (hud/meetCard.ts). */
   private meetCard: MeetCard;
+  /** Doing time: the booking slip, and the charge sheet at your cell (hud/chargeSheet.ts). */
+  private jailCard: JailCard;
+  /** The second an open menu was last refreshed (its countdowns). */
+  private menuSec = 0;
   private seats: SeatPrompt;
   private seatView: SeatView;
   /** What you hold, in view in first person on foot (render/fpWeapon.ts). */
@@ -350,6 +358,8 @@ export class Game {
     this.faceTalk = new FaceTalk(this.store, this.talk);
     this.inspect = new Inspect(this.store, (m) => this.conn.send(m));
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
+    this.jailCard = new JailCard(this.hud.root.querySelector('.hud-tr')!, city);
+    setBailSend((who, bond, place) => conn.send({ t: 'bail', who, bond, ...(place !== undefined ? { place } : {}) }), () => this.myId);
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
       return e ? { x: e.x, y: e.y } : null;
@@ -484,7 +494,7 @@ export class Game {
     });
     this.view.stairUnder = (x, y) => this.statics.stairs.liftAt(x, y);
     this.quality = new QualityGovernor(this.stage);
-    this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (${this.touch?.active ? 'change it in the pause menu' : 'Esc to change'})`, 'info');
+    this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (Menu, Settings, Graphics to choose)`, 'info');
     requestAnimationFrame(() => this.frame());
   }
 
@@ -606,9 +616,8 @@ export class Game {
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
         // otherwise get into the nearest car or out of this one.
         if (this.pane.isOpen) { this.pane.close(); break; }
-        // Down: giving up (WASTED now), once the first moments are past so a key still being mashed
-        // from the fight doesn't throw the wait away (systems/revive.ts).
-        if (this.you?.down) { if (this.you.down < RULES.revive.window - 2) this.conn.send({ t: 'giveUp' }); break; }
+        // Down: a tap does nothing; held, it's giving up (input.ts sends it held; systems/revive.ts).
+        if (this.you?.down) break;
         if (this.downNear) break; // held, it's getting them up (input.ts sends it held)
         if (this.builder.active) { this.builder.place(); break; }
         if (this.builder.pickUp && !this.interact.current) { this.conn.send({ t: 'place', op: 'take', id: this.builder.pickUp.id }); break; }
@@ -629,6 +638,7 @@ export class Game {
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
         if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
+        if (this.interact.current.place.verb === 'cell') { this.pane.open(() => this.jailCard.sheet(this.you?.bank ?? 0)); break; } // your charge sheet (hud/chargeSheet.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
       // The action held on foot, and let go (game/actionHold.ts): its card, which then goes a little later.
@@ -671,7 +681,7 @@ export class Game {
         openMenu({ menu: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, stats: () => this.profile.crimes ?? {}, leave: () => this.leave(),
           map: () => this.ui('map'),
           character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
-          privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }),
+          privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }), cheats: () => this.cheatsUsed,
           settings: () => this.settings, setSetting: (patch) => this.conn.send({ t: 'settings', settings: patch }) });
         break;
       case 'radio': case 'radioPrev': {
@@ -715,13 +725,14 @@ export class Game {
       case 's':
         this.performancePanel.snapshot();
         if (!this.you) document.getElementById('loading')!.hidden = true;
-        this.store.ingest(m.st, m.e, m.k, m.names);
+        this.store.ingest(m.st, m.e, m.k, m.names, m.oc);
         this.inspect.refresh();
         this.gameMinutes = m.gt;
         this.gameDay = m.gd ?? this.gameDay;
         this.calendarDay = m.cd ?? this.gameDay;
         syncMarket(this.map.city, this.statics, m.gd, m.gt);
         this.weather.set(m.wx);
+        if (m.sn) this.predict.snow.read(m.sn);
         // In the game, or back from the hospital: the camera comes down onto you.
         if (this.you?.pid !== m.you.pid) this.cam.arrive();
         this.you = m.you;
@@ -737,6 +748,14 @@ export class Game {
         this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
         break;
       case 'props': this.furniture.setDown(m.down); break;
+      case 'fate': {
+        // Out (time served, bail): the charge sheet, if it's up, goes with the sentence.
+        const was = !!this.jailCard.sentence;
+        this.jailCard.set(m.fate?.jail ?? null);
+        if (was && !this.jailCard.sentence && this.pane.isOpen) this.pane.close();
+        break;
+      }
+      case 'inside': setInside(m.list); this.pane.refresh(); this.phone.refresh(); break; // who's doing time (hud/bailRows.ts)
       case 'gates':
         this.statics.openGates.clear();
         for (const k of m.open) this.statics.openGates.add(k);
@@ -793,6 +812,7 @@ export class Game {
         break;
       case 'radio': this.radio.set(m.vid, m.station); break;
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
+      case 'cheats': this.cheatsUsed = true; this.pane.refresh(); break;
       case 'settings': {
         this.settings = m.settings; this.pane.refresh();
         // The host can take a view away: out of it into one still allowed.
@@ -1075,10 +1095,15 @@ export class Game {
     this.view.myAim = this.input.scoped;
     this.view.myFire = this.input.held('fire');
     this.view.sync(this.store, dt, own, this.tags(), lit, vr);
+    // Tire tracks in the snow, around you (render/snowTracks.ts).
+    const tracksAt = disp ?? { x: this.cam.x, y: this.cam.y };
+    this.view.snowTracks.draw(this.stage.renderer, tracksAt.x, tracksAt.y, dt, this.weather.sky.snow, this.weather.sky.storm);
     const me = this.you?.pid ?? 0;
     this.shotLag.due(this.store.renderTime, (e) => drawShot(e, this.fx, (pid) => this.muzzle(pid, me)));
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
+    const rim = this.view.skids.rim;
+    this.sound.rims(rim.k, rim.x, rim.y);
     this.fx.update(dt);
     this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
@@ -1221,8 +1246,12 @@ export class Game {
     this.onFire.set(you.mode !== Mode.Dead && !!((this.store.all.get(you.pid)?.data[6] ?? 0) & PF.burning));
     // Radar, place lookup and menu refresh don't need full frame rate.
     if ((this.hudFrame = (this.hudFrame + 1) % 2) !== 0) return;
-    const spot = this.interact.find(own.x, own.y, you);
+    const spot = this.interact.find(own.x, own.y, you, this.jailCard.cellAt(own.x, own.y));
     this.interact.current = spot;
+    this.jailCard.update();
+    // Once a second, countdowns in an open menu (the charge sheet's, the bail counter's: MenuRow.ticking).
+    const sec = Math.floor(performance.now() / 1000);
+    if (sec !== this.menuSec) { this.menuSec = sec; if (this.pane.isOpen) this.pane.refresh(); }
     const ring = this.jobs.touch(you, own);
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).
@@ -1245,9 +1274,9 @@ export class Game {
     this.hud.setPrompt(prompt);
     // Touch: one chip for whatever the action would do now (the E prompt's place without its
     // district, someone to talk to, or getting in/out). Hidden while the phone has the screen. Down,
-    // giving up, once it works (the action case).
+    // held to respawn (systems/revive.ts).
     const riding = you.mode === Mode.Driver || you.mode === Mode.Passenger;
-    this.touchLabel = you.down ? (you.down < RULES.revive.window - 2 ? 'Give up' : null)
+    this.touchLabel = you.down ? 'Hold to respawn'
       : this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
       : you.mode !== Mode.Foot ? null : prompt?.split(', ')[0] ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
     this.touch.update();

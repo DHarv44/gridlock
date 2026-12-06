@@ -10,6 +10,7 @@
 // How much the seasons show is the universe's (SkySpec.seasons): the desert hardly changes.
 import * as THREE from 'three';
 import { UNIVERSE } from '../../shared/packs';
+import { TRACK_GLSL } from './snowTrackLook';
 
 /** How much snow is lying (0..1). */
 export const snowCover = { value: 0 };
@@ -88,16 +89,28 @@ export const SEASON_GLSL = /* glsl */ `
     float l = dot(g, vec3(0.3, 0.59, 0.11));
     return mix(g, vec3(l * 1.18, l * 1.02, l * 0.66), uGrassTint.w);
   }
+  #ifdef SNOW_TRACKS
+  ${TRACK_GLSL}
+  #endif
   // The ground at p: lawns (grass 0..1) whiten first, paving next, the dark of the road last
-  // (traffic keeps it clear: at most a gray slush).
+  // (traffic keeps it clear: at most a gray slush). With SNOW_TRACKS (snowTrackLook.ts), the
+  // wheels' ruts and worn slush lanes on it.
   vec3 snowGround(vec3 c, vec2 p, float grass) {
     if (uSnowCover <= 0.0) return c;
     // (Any green at all is lawn: the painted lawns' paler tufts would otherwise come out in squares.)
     float lawn = smoothstep(0.0, 0.3, grass);
     float l = dot(c, vec3(0.3, 0.59, 0.11));
     float road = (1.0 - lawn) * (1.0 - smoothstep(0.26, 0.4, l));
-    float s = snowAt(p, (1.0 - lawn) * 0.08 + road * 0.5) * (1.0 - 0.6 * road);
-    return mix(c, SNOW, s);
+    #ifdef SNOW_TRACKS
+      // Near you the road holds its snow and the traffic wears its own lanes in it.
+      float k = trackWeight(p);
+      road *= 1.0 - 0.85 * k;
+      float s = snowAt(p, (1.0 - lawn) * 0.08 + road * 0.5) * (1.0 - 0.6 * road);
+      return snowTracked(mix(c, SNOW, s), c, p, s, k);
+    #else
+      float s = snowAt(p, (1.0 - lawn) * 0.08 + road * 0.5) * (1.0 - 0.6 * road);
+      return mix(c, SNOW, s);
+    #endif
   }
   uniform vec3 uFlowers;
   // A flower's color as it fades: dull, browning.
@@ -153,8 +166,9 @@ export function withFlowers<M extends THREE.Material>(mat: M): M {
 }
 
 /** Snow on whatever of `mat` faces the sky: its own onBeforeCompile (if any) runs first. `start`:
- *  how far the cover's got before it settles here (0 at once; a car's warm hood, later). */
-export function withSnow<M extends THREE.Material>(mat: M, start = 0): M {
+ *  how far the cover's got before it settles here (0 at once; a car's warm hood, later). `edge`: how
+ *  far up a face must turn before snow lies on it (lower, it wraps further around: a thin limb). */
+export function withSnow<M extends THREE.Material>(mat: M, start = 0, edge = 0.45): M {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (sh, renderer) => {
     prev(sh, renderer);
@@ -174,12 +188,12 @@ export function withSnow<M extends THREE.Material>(mat: M, start = 0): M {
       .replace('#include <emissivemap_fragment>', `
         if (uSnowCover > 0.0) {
           float up = (vec4(normal, 0.0) * viewMatrix).y;
-          float s = snowAt(vSnowW.xz + vSnowW.y * 0.37, ${start.toFixed(2)}) * smoothstep(0.45, 0.8, up);
+          float s = snowAt(vSnowW.xz + vSnowW.y * 0.37, ${start.toFixed(2)}) * smoothstep(${edge.toFixed(2)}, ${(edge + 0.35).toFixed(2)}, up);
           diffuseColor.rgb = mix(diffuseColor.rgb, SNOW, s);
         }
         #include <emissivemap_fragment>`);
   };
-  mat.customProgramCacheKey = () => `${prevKey()}|snow${start}`;
+  mat.customProgramCacheKey = () => `${prevKey()}|snow${start}|${edge}`;
   return mat;
 }
 

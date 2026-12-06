@@ -18,7 +18,7 @@ async function links(origin: string, addresses: InviteAddresses) {
   const rows = inviteRows('TFNK', 'redrock');
   rows();
   await setImmediate();
-  return rows().filter(row => row.onClick).map(row => row.sub);
+  return rows().filter(row => row.onClick).map(row => row.url);
 }
 const lan = [{ adapter: 'Wi-Fi', host: '192.168.1.8' }];
 const internet = 'https://play.example.com:444';

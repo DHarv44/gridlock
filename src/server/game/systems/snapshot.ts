@@ -23,12 +23,14 @@ import { STEAM_FROM } from './overheat';
 import { shownName } from '../professions';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 import { weatherWire } from './weather';
+import { snowWire } from './roadSnow';
 import { carComing } from './carDelivery';
 import { orderComing } from './roverOrders';
 import { roverOpen } from './rovers';
 import { isAwake } from './roverMinds';
 import { SIGHT } from './sightLines';
 import { revivable } from './revive';
+import { occupantDelta, occupantRow } from './occupants';
 import { moveWire } from './parkour';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -87,6 +89,8 @@ export function pedFlags(p: Ped): number {
   }
   if (p.sitAt) f |= PF.sit;
   if (p.carrying) f |= PF.carry;
+  if (p.wheeling) f |= PF.wheel; // the gurney in front of him (ai/gurney.ts)
+  if (p.onGurney) f |= PF.stretcher;
   if (p.ai?.task === 'pee' && p.ai.workT > 0) f |= PF.pee; // at the wall (ai/relief.ts)
   if (p.spec.rover && roverOpen(p)) f |= PF.open; // its lid broken open (systems/rovers.ts)
   if (p.spec.rover && isAwake(p)) f |= PF.awake; // woken up (systems/roverMinds.ts)
@@ -159,6 +163,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Collect vehicles and riders');
   // Vehicles further out than people: traffic down a long street is kept while you can see it
   // (systems/population.ts, sightLines.ts), and sent that far too.
+  const occ: number[][] = [];
   for (const v of w.vehicles.values()) {
     const air = flies(v.spec) && v.body.alt > 3;
     // An airliner's seen from as far as anything's drawn (it comes and goes past that, over the
@@ -175,10 +180,12 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId,
       // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
       ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
-    // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat
-    // they're on. A passenger leaning out to shoot, or a driver with an arm out of the window
-    // (shared/sim/leanOut.ts), is sent from any vehicle, facing where they aim, and for a moment after
-    // they stop, so they're seen coming back in.
+    // Who's in its seats (systems/occupants.ts). Riders on saddles (bikes, open-top cars, horses) are
+    // sent as peds carrying the vehicle and the seat they're on. So is a passenger leaning out to shoot,
+    // or a driver with an arm out of the window (shared/sim/leanOut.ts), from any vehicle, facing where
+    // they aim, and for a moment after they stop, so they're seen coming back in (the client draws a
+    // seated rider sent as a ped as that ped, not in the seat as well: render/seated.ts).
+    occ.push(occupantRow(w, v));
     const saddles = v.spec.saddles;
     v.seats.forEach((pid, seat) => {
       const p = pid ? w.peds.get(pid) : undefined;
@@ -202,9 +209,11 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   }
   const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || near(ev[1], ev[2], R2 * 1.3));
   w.traceStep?.(pl.pid, 'Compare entity changes');
+  const oc = occupantDelta(pl, occ, full);
   const { changed, kept } = delta(pl, e);
   w.traceStep?.(pl.pid, 'Build player state');
-  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), you: youState(w, pl, me), e: changed, k: kept, fx, names };
+  const sn = snowWire(w, pl);
+  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}) };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */
@@ -257,6 +266,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     // Down, and getting someone up (systems/revive.ts).
     ...(pl.down ? { down: Math.ceil(pl.down) } : {}),
     ...(pl.reviving ? { rv: [pl.reviving.pid, Math.min(1, Math.round(pl.reviving.t / RULES.revive.hold * 100) / 100)] as [number, number] } : {}),
+    ...(pl.givingUp ? { gu: Math.min(1, Math.round(pl.givingUp / RULES.revive.giveUp * 100) / 100) } : {}),
     // A jump, climb, vault or slide under way (systems/parkour.ts), exact for your prediction.
     ...(p?.move && !v ? { mv: moveWire(p.move, true) } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
@@ -276,12 +286,13 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   };
 }
 
-/** Your mount: rearing, lame, or held to a canter by a halter (VF bits), its gallop's pace under
- *  its saddle, and the tack on the horse you've got with you (systems/tackStore.ts). */
-function youTack(w: World, pl: Player, p: Ped | undefined, v: Vehicle | undefined): Pick<YouState, 'ml' | 'mp' | 'hk'> {
+/** Your mount: rearing, lame, or held to a canter by a halter or the mane (VF bits), its gallop's
+ *  pace under its saddle, how sharply it turns, and the tack on the horse you've got with you
+ *  (systems/tackStore.ts). */
+function youTack(w: World, pl: Player, p: Ped | undefined, v: Vehicle | undefined): Pick<YouState, 'ml' | 'mp' | 'ms' | 'hk'> {
   const t = tackYou(w, pl, p);
   const ml = v ? (v.rearT > 0 ? VF.rearing : 0) | (isLame(v) ? VF.lame : 0) | (t.reined ? VF.reined : 0) : 0;
-  return { ml, ...(t.mp ? { mp: t.mp } : {}), ...(t.hk !== undefined ? { hk: t.hk } : {}) };
+  return { ml, ...(t.mp ? { mp: t.mp } : {}), ...(t.ms ? { ms: t.ms } : {}), ...(t.hk !== undefined ? { hk: t.hk } : {}) };
 }
 
 /** Your car on its way, and your order's robot, for the map. */

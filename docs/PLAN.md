@@ -654,6 +654,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Top camera at Normal sees past the no-spawn ring at speed** (Worker A, 2026-12-05): above about 30 m/s on 16:9,
   and sooner on ultrawide, the top view's leading edge passes the 85 m spawn ring, so cars can appear on screen.
   High and Highest are capped (#363); Normal isn't, because that would change the GTA2 camera.
+- **Redrock's doctor is too slow** (integrator, 2026-12-05, after #397 medics): in Redrock the doctor reaches a
+  downed player at only 1 of 8 spots within the 3-minute window, and the stretcher run never happens (it
+  couldn't make the old 30 s window either). Needs a faster way out for the western's doctor (a buggy or
+  horse, posted nearer town, or more doctors) and the medics check run for Redrock too.
 - **Parkour in Redrock** (integrator, 2026-12-05, after #389): `parkour` for Redrock fails its vault, fence, crate
   and too-high checks because it finds no matching wall, fence or crate in the western's town. Either the
   script needs Redrock targets (hitching rails, corral fences, barrels, porches), or Redrock has too
@@ -724,6 +728,12 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Minimap turns with the player** (the user's ask, 2026-12-04): by default the minimap rotates as the
   player changes direction (heading up). Add a setting to switch it back to a fixed north-up map. The full
   map stays as it is unless the user says otherwise.
+- **A speedway, after the east expansion** (the user's ask, 2026-12-05: "add a speed way once we finish the map
+  expansion"). A motorsport complex out in the new rural east: a stock-car oval (banked turns, pit road,
+  grandstands) combined with infield and outer road courses for open-wheel and GT-style racing, sharing
+  the oval's straights the way real combined circuits do. Our own name and look, no real series or
+  brands. Races players start and join, with lap timing and NPC fields; ties in with the tuning garage and
+  street races. Start after Worker A's feature/east-country lands; needs a plot agreed with them.
 - **Street races across the city** (the user's ask, 2026-12-04; backlog, not sprint 3): race routes laid
   through the city's streets, with start points scattered all over town, in the open-world style of big
   crime sandboxes. A player starts a race and invites the others; whoever accepts is brought to the start

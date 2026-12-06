@@ -72,6 +72,8 @@ export interface Ai {
   face?: number;
   /** In a gun fight (ai/combat.ts): bursts, cover, the wind-up. */
   fight?: import('./ai/combat').Fight;
+  /** A paramedic's gurney run for a patient too badly hurt to get up where they lie (ai/gurney.ts). */
+  gurney?: import('./ai/gurney').GurneyRun;
 }
 
 export interface Ped {
@@ -137,6 +139,12 @@ export interface Ped {
   lastHitBy: number; lastHitT: number;
   persistent: boolean;
   revived: boolean;
+  /** Down too badly for a paramedic to get up where they lie: the gurney and the hospital
+   *  (ai/gurney.ts; set as they fall, combat/damage.ts). */
+  badlyHurt?: boolean;
+  /** A paramedic wheeling the gurney (ai/gurney.ts); on the patient, the paramedic wheeling them on it. */
+  wheeling?: boolean;
+  onGurney?: number;
   swimT: number;
   jumpT: number;            // seconds left in a move off the ground (cars pass under: contacts.ts)
   /** A jump, climb, vault, hood slide or drop under way (shared/sim/parkour.ts; systems/parkour.ts). */
@@ -177,6 +185,8 @@ export interface Vehicle {
   /** Its mechanical parts besides the engine (its hp): shared/sim/parts.ts. Hits wear them
    *  (combat/parts.ts), a mechanic fixes them (systems/mechanic.ts). */
   parts: Parts;
+  /** The snow and wet under it last tick (shared/sim/snow.ts surface code; systems/roadSnow.ts). */
+  surface?: number;
   /** How hot its engine runs (0..1) with a leaking radiator, and whether its driver's been told
    *  (systems/overheat.ts). */
   heat?: number; heatTold?: boolean;
@@ -321,6 +331,8 @@ export interface Player {
    *  ped: a player down, or anyone lying revivable), how long so far (s). */
   actHeld?: boolean;
   reviving?: { pid: number; t: number };
+  /** Down, the action button held to give up: for how long so far (s; RULES.revive.giveUp ends it). */
+  givingUp?: number;
   garage: number[];
   /** Car insurance (systems/insurance.ts). */
   cover: import('../../shared/packs/characters').CarCover;
@@ -337,6 +349,10 @@ export interface Player {
   /** Quantized entity rows from this player's last snapshot, keyed by entity id. */
   sent: Map<number, number[]>;
   snapCount: number;
+  /** Who was in each vehicle as last sent to this player (systems/occupants.ts), by vehicle id. */
+  sentOcc?: Map<number, string>;
+  /** The road snow's version this player has (systems/roadSnow.ts snowWire). */
+  snowSeen?: number;
   /** XP at the bar games, by game (shared/games/barSkill.ts; saved with the character). */
   skills: Record<string, number>;
   respect: Record<string, number>;
@@ -372,6 +388,8 @@ export interface Player {
    *  whistle again (systems/mounts.ts). */
   mount?: number;
   callT?: number;
+  /** Told once, this session, how a horse with nothing on its head rides (systems/tack.ts mounted). */
+  maneTold?: boolean;
   /** Their spare tack, owned for good (fitted to a horse it's on the horse instead), and whether
    *  they've a grooming kit (systems/tack.ts; saved with the character). */
   tackRoom?: import('../../shared/tack').Fitted[];
@@ -386,12 +404,14 @@ export interface Player {
   look?: CharLook;
   /** A character's hardcore rules (their own; the room's settings add to them), the seconds they'd
    *  played before this game and when (epoch ms) they joined it, and how they died (server/fate.ts). */
-  hard?: { rules: import('../../shared/hardcore').HardRules; played: number; joined: number; diedOf?: { cause: string; cash: number }; caught?: number };
+  hard?: { rules: import('../../shared/hardcore').HardRules; played: number; joined: number; diedOf?: { cause: string; cash: number }; caught?: number; charged?: Record<string, number> };
   /** Cuts this player's connection (their story over: server/fate.ts). */
   close?: () => void;
   /** Serving a Jail Time sentence (systems/jail.ts): where (the city's interior index, its cell),
    *  till when (epoch ms), the look they came in with, and what they carried (held till they're out). */
-  jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear };
+  jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear;
+    /** The bail on this sentence (systems/bail.ts), none where there's no bail. */
+    bail?: number };
 }
 
 export interface MissionState {

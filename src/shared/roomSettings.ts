@@ -1,5 +1,5 @@
-// A game's server settings: chosen by whoever starts it (front/screens/games.ts) and changed by its
-// host from the pause menu (hud/menu.ts, Online); the lobby lets only the host's through (server
+// A game's rules: chosen by whoever starts it (front/screens/games.ts) and changed by its host from
+// the menu's Online page (hud/menuOnline.ts); the lobby lets only the host's through (server
 // lobby.ts) and the room keeps them with its save. One entry per setting: add one here and the
 // menus list it; the rule it governs reads `world.settings`.
 
@@ -13,6 +13,8 @@ export interface RoomSettings {
   /** Hardcore rules for everyone in the game, on top of each character's own (shared/hardcore.ts). */
   oneLife: boolean;
   jailTime: boolean;
+  /** A Jail Time sentence can be bailed (server systems/bail.ts); off, every sentence is served. */
+  bail: boolean;
   /** Other players show on the compass bar (off for hide-and-seek; client hud/compassMarks.ts). */
   compassPlayers: boolean;
 }
@@ -22,16 +24,18 @@ export interface SettingSpec { key: keyof RoomSettings; label: string; on: strin
 export const SETTINGS: SettingSpec[] = [
   { key: 'friendlyFire', label: 'Friendly fire', on: 'On', off: 'Off', default: true,
     about: 'On: players can hurt and kill each other. Off: nothing a player does harms another player.' },
-  { key: 'viewTop', label: 'Top-down view', on: '☑ Allowed', off: '☐ Off', default: true,
+  { key: 'viewTop', label: 'Top-down view', on: 'On', off: 'Off', default: true,
     about: 'Players may use the top-down camera.' },
-  { key: 'viewFirst', label: 'First-person view', on: '☑ Allowed', off: '☐ Off', default: true,
+  { key: 'viewFirst', label: 'First-person view', on: 'On', off: 'Off', default: true,
     about: 'Players may look out of their own eyes.' },
-  { key: 'viewChase', label: 'Third-person view', on: '☑ Allowed', off: '☐ Off', default: true,
+  { key: 'viewChase', label: 'Third-person view', on: 'On', off: 'Off', default: true,
     about: 'Players may use the camera behind them (the default view). At least one view stays allowed.' },
   { key: 'oneLife', label: 'One Life', on: 'Everyone', off: 'Their choice', default: false,
     about: 'Everyone: a death in this game is the end of that character, whatever rules they were made with. Their choice: only characters made with One Life.' },
   { key: 'jailTime', label: 'Jail Time', on: 'Everyone', off: 'Their choice', default: false,
     about: 'Everyone: a bust in this game is a sentence in game days for any character. Their choice: only characters made with Jail Time.' },
+  { key: 'bail', label: 'Bail', on: 'Allowed', off: 'Serve the time', default: true,
+    about: 'Allowed: a Jail Time sentence can be bailed, by the prisoner from the bank or by another player at a bail bonds office or by phone. Serve the time: no bail; every sentence is served.' },
   { key: 'compassPlayers', label: 'Players on the compass', on: 'Shown', off: 'Hidden', default: true,
     about: 'Shown: everyone sees the other players on their compass. Hidden: nobody does, for hide-and-seek.' },
 ];

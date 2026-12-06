@@ -8,7 +8,7 @@ import { installChatter } from './chatter';
 import { installLooks } from './characters';
 import { installWorld } from '../world/worldSpec';
 import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defaults';
-import type { HorseGoodSpec, TackSpec } from './tackTypes';
+import type { BareRides, HorseGoodSpec, TackSpec } from './tackTypes';
 import type {
   AmbienceSpec, Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
   FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
@@ -83,6 +83,9 @@ export const ITEMS: ItemSpec[] = [];
  *  format of a horse's fitted tack (shared/tack.ts). */
 export const TACK: TackSpec[] = [];
 export const HORSE_GOODS: HorseGoodSpec[] = [];
+/** How a horse rides with no saddle, or nothing on its head (none in the universe: no different). */
+const AS_IS: BareRides = { bareback: { speed: 1, wind: 1, buck: 1 }, mane: { speed: 1, wind: 1, buck: 1, rein: 'gallop' } };
+export const BARE_RIDES: BareRides = { ...AS_IS };
 /** Factions with respect, phones and missions. */
 export const GANGS: string[] = [];
 /** Archetype used for player avatars (the one whose behaviour is 'player'). */
@@ -141,7 +144,7 @@ export function installUniverse(u: Universe): void {
   refill(TABLES, u.tables ?? []); refill(VENUES, u.venues ?? []); refill(FRIENDS, u.friends ?? []);
   refill(PROFESSIONS, u.professions ?? []); refill(CARS_BY_MEANS, u.carsByMeans ?? []); refill(FIRMS, u.firms ?? []);
   refill(ITEMS, u.items ?? []);
-  refill(TACK, u.tack ?? []); refill(HORSE_GOODS, u.horseGoods ?? []);
+  refill(TACK, u.tack ?? []); refill(HORSE_GOODS, u.horseGoods ?? []); refillObj(BARE_RIDES, u.bareRides ?? AS_IS);
   refill(STORY, u.story ?? []);
   reindex(INDEX.item, ITEMS, 'item');
   reindex(INDEX.weapon, WEAPONS, 'weapon'); reindex(INDEX.vehicle, VEHICLES, 'vehicle'); reindex(INDEX.ped, PEDS, 'ped');

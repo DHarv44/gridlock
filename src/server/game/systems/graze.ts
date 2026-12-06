@@ -20,6 +20,10 @@ const TO_VISITORS = 0.25;
 /** `pen`: the zoo pen it was found in: it turns back at the edge of the ground it roams. */
 interface Graze { hx: number; hy: number; t: number; walk: boolean; heading: number; pen?: Pen }
 const state = new WeakMap<Vehicle, Graze>();
+/** Ridden or led since it last grazed: left standing, it stays put this long (s) before it wanders,
+ *  so whoever just got off (or let it go) can get back on. (Others start at a random point.) */
+const LEFT_STANDING = [8, 14] as const;
+const handled = new WeakSet<Vehicle>();
 /** The pen each animal was first found in, kept after it's ridden out (a works won't buy its own). */
 const first = new WeakMap<Vehicle, Pen>();
 export const firstPen = (v: Vehicle): Pen | undefined => first.get(v);
@@ -53,7 +57,10 @@ export const grazing = (v: Vehicle): boolean => !!v.spec.grazes && !v.wrecked &&
 
 export function graze(w: World, v: Vehicle, dt: number): void {
   let g = state.get(v);
-  if (!g) state.set(v, (g = { hx: v.body.x, hy: v.body.y, t: w.rng.range(0, 6), walk: false, heading: v.body.angle, pen: found(w, v) }));
+  if (!g) {
+    const t = handled.delete(v) ? w.rng.range(LEFT_STANDING[0], LEFT_STANDING[1]) : w.rng.range(0, 6);
+    state.set(v, (g = { hx: v.body.x, hy: v.body.y, t, walk: false, heading: v.body.angle, pen: found(w, v) }));
+  }
   g.t -= dt;
   // Walking out of its ground: stop there (at the barrier, it stands facing the visitors), and set
   // off the other way next time.
@@ -84,7 +91,7 @@ export function keepPenned(w: World, v: Vehicle): void {
   if (!v.spec.grazes) return;
   // Ridden or led (a ranch's horse taken out of its paddock): it forgets its pen, and its home
   // ground is wherever it's next left standing.
-  if (v.seats[0] || v.calledBy || v.ledBy) { state.delete(v); return; }
+  if (v.seats[0] || v.calledBy || v.ledBy) { state.delete(v); handled.add(v); return; }
   let g = state.get(v);
   if (!g) state.set(v, (g = { hx: v.body.x, hy: v.body.y, t: 0, walk: false, heading: v.body.angle, pen: found(w, v) }));
   const r = g.pen?.rect;

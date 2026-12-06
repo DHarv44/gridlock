@@ -73,6 +73,14 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         if (r > 3 && near < r * 1.5) sound.stun(1 + 2 * (1 - near / (r * 1.5)));
         break;
       }
+      case FX.Blowout: {
+        // A tire going: a burst of rubber smoke and the bang, felt if you're right there.
+        const [, x, y, , cooked] = e;
+        fx.puffs.burst(x, y, !!cooked);
+        cam.addShake(0.25 * Math.max(0, 1 - Math.hypot(x - cam.x, y - cam.y) / 30));
+        sound.blowout(x, y);
+        break;
+      }
       case FX.Blood: fx.blood(e[1], e[2]); break;
       case FX.Splash: fx.splash(e[1], e[2]); sound.play('splash', e[1], e[2]); break;
       case FX.Spark: fx.spark(e[1], e[2]); sound.play('crash', e[1], e[2]); break;
