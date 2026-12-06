@@ -17,7 +17,9 @@ import { careLot, daytime, inCare, inClass, isKid, kidArch, newHome, placesOf, r
 import { callIn, FELT, grieve, type Kid, scare, stepKid } from './kidMinds';
 import { Choir, type KidsOut } from './choir';
 
-/** Around a player (m): where kids are brought out, and at most how many are out there. */
+/** Around a player (m): where kids are brought out, and at most how many are out there in the
+ *  street, in yards and in parks (a school's and the children's home's own kids out front of them
+ *  aren't counted: those have their own most). */
 const RANGE = 150, MOST = 8;
 /** Kids out front of a school at recess, of the children's home, in a park; a family's kids out
  *  playing in front of home (a share of families, changing through the day). */
@@ -150,23 +152,27 @@ export class KidLife implements KidsOut {
     if (!daytime(w) || kidArch(w, false) < 0) return;
     this.index();
     this.choir.keep(x, y);
-    let near = 0;
-    for (const id of this.kids.keys()) { const p = w.peds.get(id); if (p && dist(p.body.x, p.body.y, x, y) < RANGE) near++; }
-    if (near >= MOST || !roomToWalk(w)) return;
+    if (!roomToWalk(w)) return;
     const slot = Math.floor(w.gameMinutes / 90);
     // At recess, out front of the school: its kids.
+    const schools = placesOf(w, 'school'), care = placesOf(w, 'childrens_home')[0];
     if (recess(w)) {
-      placesOf(w, 'school').forEach((s, i) => {
+      schools.forEach((s, i) => {
         if (dist(s.x, s.y, x, y) < RANGE) this.fill(s, AT_SCHOOL, this.homes.filter((h) => h.school === i).flatMap((h) => h.kids), 6);
       });
       return;
     }
     if (inClass(w)) return;
     // The children's home's kids, out front of it.
-    const care = placesOf(w, 'childrens_home')[0];
     if (care && dist(care.x, care.y, x, y) < RANGE) {
       this.fill(care, AT_HOME, this.inCare, 5);
     }
+    let near = 0;
+    for (const [id, k] of this.kids) {
+      const p = w.peds.get(id);
+      if (p && dist(p.body.x, p.body.y, x, y) < RANGE && !(care && k.anchor.x === care.x && k.anchor.y === care.y)) near++;
+    }
+    if (near >= MOST) return;
     // Playing in front of home, a share of families at a time.
     for (const h of this.homes) {
       if (dist(h.x, h.y, x, y) > RANGE || hash(h.id * 31 + slot + w.gameDay * 17) % 1000 >= OUT_FRONT * 1000) continue;
@@ -197,12 +203,16 @@ export class KidLife implements KidsOut {
     return n;
   }
 
-  /** Kids out front of a place (a school, the children's home): up to `most`, playing about its door. */
+  /** Kids out front of a place (a school, the children's home): up to `most`, playing about its door
+   *  (a few tries: half the ground about a door is the building). */
   private fill(place: Place, most: number, from: Resident[], r: number): void {
     if (this.countAt(place.x, place.y, r + 6) >= most) return;
     const kid = from.find((o) => !this.out.has(o));
-    const p = kid && this.spawnAt(kid, { x: place.x, y: place.y, r }, place.lot);
-    if (p) this.kids.get(p.id)!.recess = place.verb === 'school';
+    if (!kid) return;
+    for (let t = 0; t < 4; t++) {
+      const p = this.spawnAt(kid, { x: place.x, y: place.y, r }, place.lot);
+      if (p) { this.kids.get(p.id)!.recess = place.verb === 'school'; return; }
+    }
   }
 
   /** A kid out playing around `at`, where nobody sees them appear; `safe`: where they run when scared. */
