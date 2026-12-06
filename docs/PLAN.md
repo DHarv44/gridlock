@@ -317,9 +317,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - (Worker C's front-labels walk, 2026-12-06) Controls: the "Action: get in/out..." label is cut off
     at 1024x700.
   - (Worker C's front-labels walk, 2026-12-06) The title menu scrolls once an invite row shows.
-  - (fixes/boom-sounds, 2026-12-06) The molotov's glass smash and fire whoosh are made in code. The user
-    dislikes code-made sounds, whooshes most of all, so swap both for recorded CC0 sounds (Freesound,
-    ids in ASSETS.md) if they don't read as real glass and fire.
+  - (fixes/boom-sounds, 2026-12-06) The molotov's glass smash is made in code (src/client/audio/glass.ts).
+    The fire whoosh is the recorded CC0 `flame` (Freesound 260554). The user dislikes code-made sounds,
+    so swap the smash for one recorded CC0 glass-break (Freesound, id in ASSETS.md): make the `glass`
+    voice load the file and delete glass.ts.
   - (Worker B, 2026-12-06) scripts/bums.ts fails in full test runs but passes on its own; find the
     test-order dependency.
   - (the user, 2026-12-06) The driver's arm out of the window: "driver should only have his arm out the
