@@ -546,6 +546,17 @@ export interface ZoneSpec {
   ambience?: ZoneAmbience;
   /** Its stretch of sea coast may have a sand beach (WorldSpec.beaches). */
   beach?: boolean;
+  /** The faintest stars seen from here at night (magnitude): its lights wash out the rest, 3 or so
+   *  downtown, 4.5 at the dark edge of town. Default: the universe's (SkySpec.stars). */
+  stars?: number;
+}
+
+/** The night sky over a universe (client render/starMap.ts): the real stars, turning with the game
+ *  clock as they would at `latitude` (degrees north), down to magnitude `stars` where a zone doesn't
+ *  say (ZoneSpec.stars; the catalog goes to 4.5). */
+export interface SkySpec {
+  latitude: number;
+  stars: number;
 }
 
 /** One of a harbor's premises (a fish market, a cannery, a net loft...): the lot laid out for it
@@ -1234,6 +1245,8 @@ export interface Universe {
   radio: RadioStation[];
   /** Background sound that follows what's round you (zones carry their own: ZoneSpec.ambience). */
   ambience?: AmbienceSpec;
+  /** Its night sky (default 40 degrees north, stars to magnitude 4.5). */
+  sky?: SkySpec;
   /** Where the stations broadcast from: buildings on the map (StudioSpec). */
   studios?: StudioSpec[];
   /** Its town squares (SquareSpec), whole blocks of green. */

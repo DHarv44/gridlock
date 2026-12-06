@@ -36,7 +36,7 @@ export const ZONES: ZoneSpec[] = [
     peds: [{ id: 'business', weight: 8 }, { id: 'civilian', weight: 6 }, { id: 'tourist', weight: 2 }, { id: 'guard', weight: 0.4 }, { id: 'cop', weight: 1.2 }],
     drifters: [{ id: 'bum', count: 3 }, { id: 'bum_woman', count: 1 }], camps: 0.2,
     trafficDensity: 1.4, traffic: [...civTraffic, { id: 'limo', weight: 1.5 }, { id: 'bus', weight: 1.2 }, { id: 'taxi', weight: 6 }],
-    parked: civParked, parkedDensity: 0.4, roadDrop: 0.02, windows: 1, busy: true, homePrice: 1500, ambience: AMB.city,
+    parked: civParked, parkedDensity: 0.4, roadDrop: 0.02, windows: 1, busy: true, homePrice: 1500, ambience: AMB.city, stars: 3,
   },
   {
     id: 'midtown', name: 'Midtown', mapColor: '#5b5560', ground: '#8f8c88', sidewalk: '#a8a6a2',
@@ -46,7 +46,7 @@ export const ZONES: ZoneSpec[] = [
     peds: [...civPeds, { id: 'streetwalker', weight: 0.4 }, { id: 'cop', weight: 0.9 }],
     drifters: [{ id: 'bum', count: 3 }, { id: 'bum_woman', count: 1 }], camps: 0.3,
     trafficDensity: 1.2, traffic: [...civTraffic, { id: 'bus', weight: 1 }, { id: 'boxtruck', weight: 1 }],
-    parked: civParked, parkedDensity: 0.6, roadDrop: 0.04, windows: 0.8, busy: true, homePrice: 900, ambience: AMB.city, alleys: true,
+    parked: civParked, parkedDensity: 0.6, roadDrop: 0.04, windows: 0.8, busy: true, homePrice: 900, ambience: AMB.city, alleys: true, stars: 3.3,
   },
   {
     id: 'commercial', name: 'Commercial', mapColor: '#6a5d4a', ground: '#8e8a82', sidewalk: '#aaa69c',
@@ -56,7 +56,7 @@ export const ZONES: ZoneSpec[] = [
     peds: [...civPeds, { id: 'worker', weight: 1 }, { id: 'streetwalker', weight: 0.5 }, { id: 'dealer', weight: 0.15 }, { id: 'cop', weight: 0.7 }],
     drifters: [{ id: 'bum', count: 2 }], camps: 0.25,
     trafficDensity: 1.0, traffic: [...civTraffic, { id: 'icecream', weight: 0.4 }, { id: 'boxtruck', weight: 1.5 }, { id: 'garbage', weight: 0.5 }],
-    parked: civParked, parkedDensity: 0.8, roadDrop: 0.06, windows: 0.5, busy: true, homePrice: 500, ambience: AMB.commercial, beach: true, alleys: true,
+    parked: civParked, parkedDensity: 0.8, roadDrop: 0.06, windows: 0.5, busy: true, homePrice: 500, ambience: AMB.commercial, beach: true, alleys: true, stars: 3.7,
   },
   {
     id: 'residential', name: 'Residential', mapColor: '#6e5048', ground: '#7d8b6a', sidewalk: '#a8a69e',
@@ -65,7 +65,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0.6, parkingChance: 0.1, plazaChance: 0.03, pedDensity: 4,
     peds: [...civPeds, { id: 'dealer', weight: 0.1 }, { id: 'cop', weight: 0.35 }], camps: 0.1,
     trafficDensity: 0.7, traffic: [...civTraffic, { id: 'garbage', weight: 0.4 }, { id: 'icecream', weight: 0.3 }],
-    parked: civParked, parkedDensity: 1.0, roadDrop: 0.08, windows: 0.4, homePrice: 450, ambience: AMB.streets, beach: true, alleys: true,
+    parked: civParked, parkedDensity: 1.0, roadDrop: 0.08, windows: 0.4, homePrice: 450, ambience: AMB.streets, beach: true, alleys: true, stars: 4,
   },
   {
     id: 'suburbs', name: 'Suburbs', mapColor: '#4e6a45', ground: '#6f8f4e', sidewalk: '#b4b2a8',
@@ -83,7 +83,7 @@ export const ZONES: ZoneSpec[] = [
     peds: [{ id: 'civilian', weight: 5 }, { id: 'dealer', weight: 1.2 }, { id: 'streetwalker', weight: 1 }, { id: 'cop', weight: 0.4 }],
     drifters: [{ id: 'bum', count: 4 }, { id: 'bum_woman', count: 1 }], camps: 0.85,
     trafficDensity: 0.6, traffic: [...civTraffic, { id: 'lowrider', weight: 3 }, { id: 'muscle', weight: 2 }],
-    parked: [...civParked, { id: 'lowrider', weight: 3 }], parkedDensity: 1.0, roadDrop: 0.08, windows: 0.3, homePrice: 130, ambience: AMB.streets, alleys: true,
+    parked: [...civParked, { id: 'lowrider', weight: 3 }], parkedDensity: 1.0, roadDrop: 0.08, windows: 0.3, homePrice: 130, ambience: AMB.streets, alleys: true, stars: 3.8,
   },
   {
     id: 'barrio', name: 'Barrio', mapColor: '#6a5a3a', ground: '#9a8a62', sidewalk: '#b0a68a',
@@ -93,7 +93,7 @@ export const ZONES: ZoneSpec[] = [
     peds: [{ id: 'civilian', weight: 5 }, { id: 'dealer', weight: 0.8 }, { id: 'elder', weight: 1 }, { id: 'cop', weight: 0.35 }],
     drifters: [{ id: 'bum', count: 3 }, { id: 'bum_woman', count: 1 }], camps: 0.5,
     trafficDensity: 0.6, traffic: [...civTraffic, { id: 'lowrider', weight: 4 }],
-    parked: [...civParked, { id: 'lowrider', weight: 4 }], parkedDensity: 1.0, roadDrop: 0.1, windows: 0.3, homePrice: 200, ambience: AMB.streets, beach: true, alleys: true,
+    parked: [...civParked, { id: 'lowrider', weight: 4 }], parkedDensity: 1.0, roadDrop: 0.1, windows: 0.3, homePrice: 200, ambience: AMB.streets, beach: true, alleys: true, stars: 3.9,
   },
   {
     id: 'industrial', name: 'Industrial', mapColor: '#5a5a4a', ground: '#7d7a72', sidewalk: '#96938a',
@@ -104,7 +104,7 @@ export const ZONES: ZoneSpec[] = [
     drifters: [{ id: 'bum', count: 3 }, { id: 'bum_woman', count: 1 }], camps: 0.6,
     trafficDensity: 0.6, traffic: [{ id: 'boxtruck', weight: 5 }, { id: 'semi', weight: 4 }, { id: 'pickup', weight: 4 }, { id: 'van', weight: 4 }, { id: 'sedan', weight: 3 }, { id: 'garbage', weight: 1 }, { id: 'swiftbox_truck', weight: 2 }],
     parked: [{ id: 'boxtruck', weight: 3 }, { id: 'semi', weight: 2 }, { id: 'pickup', weight: 4 }, { id: 'van', weight: 4 }, { id: 'sedan', weight: 2 }, { id: 'dirtbike', weight: 0.5 }, { id: 'monster', weight: 0.15 }],
-    parkedDensity: 0.8, roadDrop: 0.15, windows: 0.1, warehouses: true, homePrice: 300, ambience: AMB.industrial, alleys: true,
+    parkedDensity: 0.8, roadDrop: 0.15, windows: 0.1, warehouses: true, homePrice: 300, ambience: AMB.industrial, alleys: true, stars: 3.5,
   },
   {
     id: 'docks', name: 'Docks', mapColor: '#4a5560', ground: '#77746e', sidewalk: '#8f8c86',
@@ -114,7 +114,7 @@ export const ZONES: ZoneSpec[] = [
     peds: [{ id: 'worker', weight: 8 }, { id: 'dealer', weight: 0.5 }],
     drifters: [{ id: 'bum', count: 3 }, { id: 'bum_woman', count: 1 }], camps: 0.4,
     trafficDensity: 0.5, traffic: [{ id: 'semi', weight: 6 }, { id: 'boxtruck', weight: 3 }, { id: 'pickup', weight: 3 }, { id: 'van', weight: 2 }, { id: 'swiftbox_truck', weight: 1 }],
-    parked: [{ id: 'semi', weight: 3 }, { id: 'pickup', weight: 3 }, { id: 'boxtruck', weight: 2 }], parkedDensity: 0.5, roadDrop: 0.2, windows: 0, homePrice: 250, ambience: AMB.docks,
+    parked: [{ id: 'semi', weight: 3 }, { id: 'pickup', weight: 3 }, { id: 'boxtruck', weight: 2 }], parkedDensity: 0.5, roadDrop: 0.2, windows: 0, homePrice: 250, ambience: AMB.docks, stars: 3.8,
   },
   {
     // The fishing harbor (world/harbour.ts, harbourLots.ts): its wharf, piers and breakwater off the
@@ -150,7 +150,7 @@ export const ZONES: ZoneSpec[] = [
     drifters: [{ id: 'bum', count: 2 }],
     trafficDensity: 0.5, traffic: [{ id: 'van', weight: 5 }, { id: 'pickup', weight: 5 }, { id: 'boxtruck', weight: 3 }, { id: 'sedan', weight: 3 }, { id: 'wagon', weight: 2 }, { id: 'hatchback', weight: 2 }],
     parked: [{ id: 'pickup', weight: 5 }, { id: 'van', weight: 4 }, { id: 'boxtruck', weight: 1.5 }, { id: 'wagon', weight: 2 }, { id: 'sedan', weight: 2 }],
-    parkedDensity: 0.8, roadDrop: 0.05, windows: 0.3, homePrice: 300, ambience: AMB.docks,
+    parkedDensity: 0.8, roadDrop: 0.05, windows: 0.3, homePrice: 300, ambience: AMB.docks, stars: 3.6,
   },
   {
     id: 'park', name: 'Park', mapColor: '#3f6a3a', ground: '#5f8a45', sidewalk: '#b4b2a8',
@@ -160,7 +160,7 @@ export const ZONES: ZoneSpec[] = [
     peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 2 }, { id: 'tourist', weight: 1 }, { id: 'dealer', weight: 0.4 }, { id: 'cop', weight: 0.4 }],
     drifters: [{ id: 'bum', count: 3 }, { id: 'bum_woman', count: 1 }], camps: 0.3,
     // Horse country (the ranches are on park lots): duallies on the lanes and shoulders.
-    trafficDensity: 0.4, traffic: [...civTraffic, { id: 'dually', weight: 3 }, { id: 'horse_rig', weight: 1 }], parked: [...civParked, { id: 'dually', weight: 2.5 }], parkedDensity: 0.3, roadDrop: 0.5, windows: 0, ambience: AMB.park, beach: true,
+    trafficDensity: 0.4, traffic: [...civTraffic, { id: 'dually', weight: 3 }, { id: 'horse_rig', weight: 1 }], parked: [...civParked, { id: 'dually', weight: 2.5 }], parkedDensity: 0.3, roadDrop: 0.5, windows: 0, ambience: AMB.park, beach: true, stars: 4.2,
   },
   {
     id: 'base', name: 'Fort Calder', mapColor: '#4a5238', ground: '#7d7a62', sidewalk: '#8f8c7a',
@@ -169,7 +169,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0.1, parkingChance: 0.3, plazaChance: 0, pedDensity: 2,
     peds: [{ id: 'soldier', weight: 10 }],
     trafficDensity: 0.3, traffic: [{ id: 'jeep', weight: 3 }, { id: 'humvee', weight: 4 }, { id: 'army_truck', weight: 3 }, { id: 'mrap', weight: 1 }],
-    parked: [{ id: 'jeep', weight: 2 }, { id: 'humvee', weight: 3 }, { id: 'army_truck', weight: 3 }, { id: 'mrap', weight: 2 }], parkedDensity: 0.6, roadDrop: 0, fenced: true, windows: 0.1, ambience: AMB.base,
+    parked: [{ id: 'jeep', weight: 2 }, { id: 'humvee', weight: 3 }, { id: 'army_truck', weight: 3 }, { id: 'mrap', weight: 2 }], parkedDensity: 0.6, roadDrop: 0, fenced: true, windows: 0.1, ambience: AMB.base, stars: 4,
   },
   AIRPORT_ZONE,
 ];

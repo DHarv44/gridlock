@@ -9,10 +9,16 @@ export const CHANGELOG: ChangeEntry[] = [
     'In first person and the chase view, one press of Esc now opens the pause menu (it used to take two).',
     'Resume gives the mouse back. If the browser won\'t hand it over straight away, a "Click to look around" note says one click will.',
   ] },
+  { id: 379, date: '2026-12-05', title: 'Real stars over the city', items: [
+    'The night sky is now the real one: the actual stars, in their constellations, each its own brightness and a faint tint of its color. Look south on a winter night for Orion, with Sirius below it.',
+    'The sky turns with the clock. Stars rise in the east and set in the west through the night, and the season moves on a little each day.',
+    'The city\'s lights wash out the faint stars. Downtown you\'ll see only the brightest few; out in the suburbs and the park, many more. The wild west sky shows them all.',
+    'As before, they only come out once it\'s fully dark, and cloud, fog or haze hides them.',
+  ] },
   { id: 378, date: '2026-12-05', title: 'Help a Swifty back up', items: [
     'Walk up to a Swifty robot that\'s been knocked over and press the action button to help it up, even with a weapon out or a car parked next to it.',
     'You step up to it, crouch, get hold of it and heave it back onto its wheels, and everyone nearby sees it. You can\'t move until it\'s done, and getting hit stops you.',
-    'Once it\'s up it thanks you in its own way and carries on with its delivery. Unit 404 remembers you as before.',
+    'Once it\'s up it thanks you in its own way and carries on with its delivery. Unit 404 remembers you as before, and once you\'ve found it, it no longer turns up stuck on its side for you.',
   ] },
   { id: 377, date: '2026-12-05', title: 'Aiming on hills', items: [
     'Out on the hills of the western, a shot now flies in a straight line up or down the slope instead of rising and falling with the ground under it.',
