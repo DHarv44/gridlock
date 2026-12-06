@@ -24,11 +24,13 @@ docs/PLAN.md only.
 its branch on origin, create-only (docs/TEAM.md "Checking out an item"). A branch on origin means
 the item is taken, on any computer.
 
-**FREEZE (the user, 2026-12-06): "no more tasking should go out to any agents. They should wrap up
-their features and then wait for further notice."** Every builder finishes the feature or slice it's
-on, sends READY, and then waits. Nobody takes an item from the queue below until the user lifts the
-freeze. The integrator keeps merging those last READYs, and main follows each green build. Worker F
-and Artist 3 on the other computer: the same.
+**Freeze lifted (the user, 2026-12-06 late):** five builders each own a group, worked in order
+(below). The artists, Perf, the tester and QA/QC stay idle until the user says otherwise.
+
+**Bayhaven only (the user, 2026-12-06): "From here on, we don't care about redrock or the other
+universes, just Bayhaven."** New work and tests target Bayhaven; other universes only need to
+compile. A failing check that only covers another universe goes to the coordinator, not fixed, and
+doesn't block a merge. Queue 15 (Redrock's doctor) is dropped.
 
 **Save progress to git (the user, 2026-12-06: usage is running low):** any session can be cut off
 without warning. Every builder commits and pushes work-in-progress to its branch after each meaningful
@@ -41,17 +43,17 @@ Branches: feature → staging (the integrator) → `testing` (the integrator pus
 update, the user's call 2026-12-05) → main after every green staging push until the user says otherwise
 (the coordinator pushes it on the integrator's "GREEN <sha>").
 
-### Now (FROZEN, 2026-12-06 night): nobody is working; resume only on the user's word
+### Now (2026-12-06 late): five groups, one builder each, items in order
 
-| Who | State; where to resume |
+| Who | Group: items in order |
 |---|---|
-| Worker A | Idle. east-country done (#436). Next would be queue 39 (street crowds back) |
-| Worker B | Idle. boom-sounds done (#430). Paused worktree gl-plow holds feature/snow-plows (queue 5) |
-| Worker C | Idle. truck-bed riders (#429) and the unpin (#431) done |
-| Worker D | Idle. feature/melee-blunt kept on origin: slices 1-3 done (#423, #426, #434); left: slice 4 (NPC and police melee, police nightstick) and recorded sounds; handoff docs/wip on the branch. Crouch (32) not started |
-| Worker E | Idle. Tuning garage done (#415, #425, #432). Queue 28 (weather grip) not started |
-| Worker F (other computer) | Idle. trailer-physics done (#438-#440; medics, semi-recovery, horse-trailers and trailer-* rerun on the merge). fixes/default-volume (queue 29) was claimed from that computer too |
-| Artist | Idle. December lights (#427) and deep snow (#433) done. Next: snowmen (17), igloos (21) |
+| Worker A | World and people: street crowds (39), kids + Children's Home (24), corn and scarecrow (23), bay doors (33), fireworks (22; sound download needs the user's OK) |
+| Worker B | Winter, then Christmas: snow plows (5, gl-plow), snow that stays (16), snowmen (17), igloos (21), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14); then Nicky Claus (20), El Gordo (25, needs A's Children's Home) |
+| Worker C | Player + backlog: driver's arm and 95° arc, north-up minimap, Snotify shuffle dedupe, trailer-home hook, Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
+| Worker D | Crime: prison (10), jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
+| Worker E | Driving and weather: weather grip, wet roads, handbrake, busy vs back roads (28); bridges like other roads (30) |
+| Worker F (other computer) | Idle. trailer-physics (#438-#440) and default volume (#445) done |
+| Artist | For Worker B's winter (the user, 2026-12-06): art/snowmen, then art/igloos (tent footprints, swap in place); then wait |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
 | Artist 3 (other computer) | Trailer homes, farm buildings, fences, corn and scarecrow pushed directly to staging. Trailer homes not yet hooked in (PLAN) |
 | Perf | Idle. wide-map-tick done (#435) |
@@ -59,15 +61,13 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 
 ### Waiting to merge
 
-Nothing from this computer. Next ids: changelog 441, PROTOCOL 78.
+Nothing. Next ids: changelog 446, PROTOCOL 78.
 
 ### Branches
 
 Main follows every green staging push until the user says otherwise (the integrator can't push main;
-the coordinator does on GREEN). staging = testing = 92ec3492 (#440); main = c9b4e751 (#437).
-
-Since main: #438-#440 trailer physics (backing up for real, trailers with weight, wagons with weight;
-PROTOCOL 77).
+the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volume 25%); main =
+6119a2ef (#444, House Call).
 
 ### Queue (handed out as builders finish; the suggested owner has the context)
 
