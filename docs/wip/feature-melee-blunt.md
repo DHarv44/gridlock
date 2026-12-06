@@ -3,9 +3,8 @@
 Handoff for whoever continues this branch. Delete this file in the same commit as the next READY
 merge, so it never reaches staging.
 
-**Paused.** The user froze new tasking on 2026-12-06. Slice 2 went READY at 9615dbc5, and the
-integrator was asked to merge that exact sha (this file comes after it). Don't start slice 4 until
-the coordinator says to resume.
+**Paused.** The user froze new tasking on 2026-12-06. Slice 2 is merged (9615dbc5, changelog 434).
+Don't start slice 4 until the coordinator says to resume. When you do, merge origin/staging first.
 
 ## Goal
 
@@ -30,7 +29,7 @@ System docs: `docs/MELEE.md`. My findings and the plan: notes folder,
   - light and heavy swings, and the reactions;
   - the pipe, crowbar, club and nightstick.
 - **Slice 3** (merged, changelog 426): the animations (meleePose, fpSwing, keyframes).
-- **Slice 2** (READY at 9615dbc5, changelog 433, PROTOCOL 75): guard, block and break; the dodge;
+- **Slice 2** (merged at 9615dbc5, changelog 434, PROTOCOL 75): guard, block and break; the dodge;
   the soft lock; guard poses; the client's blocked-hit reaction; the `scripts/melee-guard.ts` check.
 
 ## Remaining
