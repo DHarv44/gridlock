@@ -22,6 +22,7 @@ import { modelContainers } from './containerModels';
 import { docksModel } from './models';
 import { industrialKit } from './industrialKit';
 import { farmView } from './farmView';
+import { HouseModels } from './houseModels';
 import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
@@ -131,12 +132,14 @@ export class CityMeshes {
     const open = new Set(city.interiors.map((i) => i.building));
     // Roof doors over real stairwells (world/roofDoors.ts): their housings go where the server's are.
     const doors = new Map(roofDoors(city).map((d) => [d.bi, d]));
+    const homes = new HouseModels();
     for (let bi = 0; bi < city.buildings.length; bi++) {
       yield;
       const b = city.buildings[bi];
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       const lot = city.lots[b.lot];
+      if (homes.draw(b, lot, bi, ms[0].base, owner)) continue; // a trailer home (houseModels.ts)
       masses.push(...ms.map((m) => ({ ...m, lot: b.lot, owner, front: lot?.front ?? -1, wallBases: wallBases(m, ms), door: doorAlong(m, lot) })));
       // A turned building (a hand-made map): a house gets its pitched roof (and often a stovepipe),
       // turned with it; no other rooftop detail or graffiti spots yet.
@@ -162,6 +165,7 @@ export class CityMeshes {
     yield* this.buildMasses(scene, masses, rng);
     yield;
     for (const batch of Object.values(out)) batch.build(scene);
+    homes.build(scene);
     yield;
 
     // Containers (the Blender model, containerModels.ts; boxes if it didn't load), fences.

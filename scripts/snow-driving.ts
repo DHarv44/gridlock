@@ -1,8 +1,10 @@
 // Headless check of driving in the snow (shared/sim/snow.ts, server systems/roadSnow.ts): on open
 // ground through the shared physics, a car stops later and slides at a lower speed the deeper the
-// snow (a dusting barely matters, packed snow holds better than fresh, a wet road a little worse
-// than dry), a 4x4 copes better and a bike worse, and a slide in deep snow still comes back. The
-// streets fill while it snows (a blizzard fastest) up to 6 inches, 3 feet off them, and melt after;
+// snow (a dusting barely matters, packed snow holds better than fresh, a soaked road a little but
+// noticeably worse than dry), a busy road better than a quiet one or an alley, the handbrake softer
+// and sliding further wet and in snow, a 4x4 copes better and a bike worse, and a slide in deep
+// snow still comes back. The streets fill while it snows (a blizzard fastest, a busy road least)
+// up to 6 inches, 3 feet off them, and melt after; wet roads take hours to dry;
 // the client's copy from the snapshots matches the server's to the number; and traffic in deep snow
 // drives slower without piling up. `npx tsx scripts/snow-driving.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -13,7 +15,7 @@ process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { VEHICLES, vehicleIndex } = await import('../src/shared/packs');
 const { stepVehicle } = await import('../src/shared/sim/physics');
-const { PACKED, RoadSnow, snowCaution } = await import('../src/shared/sim/snow');
+const { PACKED, RoadSnow, snowCaution, USE_ALLEY, USE_BUSY, USE_ORDINARY, USE_QUIET, USE_SHIFT } = await import('../src/shared/sim/snow');
 const { stepSnow, newSnow, setSnow, snowWire } = await import('../src/server/game/systems/roadSnow');
 import type { StaticWorld } from '../src/shared/world/collision';
 import type { Body, Controls } from '../src/shared/sim/physics';
@@ -78,8 +80,31 @@ check(order.every((r, i) => i === 0 || (r.stop > order[i - 1].stop && r.corner <
   'deeper snow: longer to stop, and it slides at a lower speed');
 check(by('dusting').stop < by('dry').stop * 1.1 && by('dusting').corner >= by('dry').corner - 1, 'a dusting barely matters');
 check(by('6 in').stop > by('dry').stop * 2.2, `six inches: more than twice as far to stop (${(by('6 in').stop / by('dry').stop).toFixed(1)}x)`);
-check(by('6 in packed').stop < by('6 in').stop && by('wet').stop > by('dry').stop && by('wet').stop < by('1 in').stop,
-  'packed snow holds better than fresh; a wet road a little worse than dry');
+check(by('6 in packed').stop < by('6 in').stop, 'packed snow holds better than fresh');
+// Rain: noticeably (a tenth further to stop at least), but only a little (better than 3 inches).
+check(by('wet').stop > by('dry').stop * 1.1 && by('wet').stop < by('3 in').stop,
+  `a soaked road a little worse than dry, and you notice (${(by('wet').stop / by('dry').stop).toFixed(2)}x as far to stop)`);
+// By street: a busy road feels the weather less than an ordinary one, a quiet one or an alley more.
+const onUse = (code: number, use: number) => code | (use << USE_SHIFT);
+const wetBy = [USE_BUSY, USE_ORDINARY, USE_QUIET, USE_ALLEY].map((u) => stopping(sedan, onUse(surface(0, false, 3), u)));
+const snowBy = [USE_BUSY, USE_ORDINARY, USE_QUIET, USE_ALLEY].map((u) => stopping(sedan, onUse(surface(3), u)));
+console.log(`     stopping from 20 m/s, soaked / 3 in: busy ${wetBy[0].toFixed(1)} / ${snowBy[0].toFixed(1)} m, ordinary ${wetBy[1].toFixed(1)} / ${snowBy[1].toFixed(1)}, quiet ${wetBy[2].toFixed(1)} / ${snowBy[2].toFixed(1)}, alley ${wetBy[3].toFixed(1)} / ${snowBy[3].toFixed(1)}`);
+check([wetBy, snowBy].every((a) => a[0] < a[1] && a[1] < a[2] && a[2] < a[3]), 'a busy road holds better in the rain and snow than a quiet street, an alley worst');
+// The handbrake turn: swings round less violently than it did (the spin was 1.7× the turn rate),
+// and slides further on a wet road and further still in snow.
+const handbrakeTurn = (code: number) => {
+  const b = moving(15);
+  let path = 0, spin = 0;
+  for (let i = 0; i < 30 * 6 && Math.hypot(b.vx, b.vy) > 0.3; i++) {
+    const x = b.x, y = b.y;
+    stepVehicle(b, sedan, ctl({ handbrake: true, steer: 1 }), DT, open, true, undefined, undefined, code);
+    path += Math.hypot(b.x - x, b.y - y); spin = Math.max(spin, Math.abs(b.av));
+  }
+  return { path, spin };
+};
+const [hDry, hWet, hSnow] = [0, surface(0, false, 3), surface(3)].map(handbrakeTurn);
+console.log(`     handbrake turn from 15 m/s: slides ${hDry.path.toFixed(1)} m dry, ${hWet.path.toFixed(1)} wet, ${hSnow.path.toFixed(1)} in 3 in of snow; spins at most ${(hDry.spin / sedan.turnRate).toFixed(2)}x its turn rate`);
+check(hDry.spin < sedan.turnRate * 1.6 && hWet.path > hDry.path * 1.1 && hSnow.path > hWet.path, 'a handbrake turn is gentler, and slides further wet and further still in snow');
 const rec = recovery(sedan, surface(6));
 check(rec < 3, `a slide in six inches still comes back in line (${rec.toFixed(1)} s once the wheel's straight)`);
 
@@ -100,7 +125,8 @@ const hoursTo = (snow: number, storm: number, inches: number) => {
 };
 const steady = hoursTo(0.55, 0, 6), blizzard = hoursTo(1, 1, 6);
 console.log(`     every street at six inches: a steady snow ${steady.toFixed(1)} game hours, a blizzard ${blizzard.toFixed(1)}`);
-check(blizzard < steady && blizzard > 1 && steady < 8, 'a blizzard fills the streets faster than a steady snow');
+// (Every street: the busy ones, which traffic packs down, take longest.)
+check(blizzard < steady && blizzard > 1 && steady < 9, 'a blizzard fills the streets faster than a steady snow');
 const s = newSnow(40);
 for (let h = 0; h < 24 * 60; h++) stepSnow(s, fake, sky(1, 1), 1, 1 / 60);
 check(s.field.seg.every((v) => v === 12) && s.field.ground === 72, `a long blizzard: 6 inches on every street, 3 feet off them (${s.field.ground / 2} in)`);
@@ -114,6 +140,13 @@ check(winterMelt > 6 && melted / 60 < winterMelt, 'it melts after, slowly at mid
 const wet = newSnow(40);
 for (let h = 0; h < 60; h++) stepSnow(wet, fake, sky(0, 0, 1), 0, 1 / 60);
 check(wet.field.wet === 3 && wet.field.seg.every((v) => v === 0), 'rain leaves the roads wet, no snow');
+let dried = 0;
+for (; dried < 12 * 60 && wet.field.wet > 0; dried++) stepSnow(wet, fake, sky(0), 0, 1 / 60);
+check(dried / 60 > 2.5 && dried / 60 < 6, `and they stay slippery a while after it stops (${(dried / 60).toFixed(1)} game hours to dry)`);
+const busySnow = newSnow(40);
+for (let h = 0; h < 3 * 60; h++) stepSnow(busySnow, fake, sky(0.55), 1, 1 / 60);
+const depthOf = (busy: boolean) => { const d = busySnow.depth.filter((_, i) => (i % 4 === 0) === busy); return d.reduce((a, b) => a + b, 0) / d.length / 2; };
+check(depthOf(true) < depthOf(false) * 0.85, `traffic keeps a busy road clearer (${depthOf(true).toFixed(1)} in against ${depthOf(false).toFixed(1)} after three hours)`);
 
 // 4. The client's copy from the snapshots is the server's, number for number, and small.
 const { World } = await import('../src/server/game/world');
@@ -126,9 +159,10 @@ for (let m = 0; m < 6 * 60; m++) {
   const sn = snowWire(w, pl);
   if (sn) { client.read(sn); const n = JSON.stringify(sn).length; bytes += n; sends++; if (m > 0) worst = Math.max(worst, n); }
 }
-const same = client.ground === w.snow.field.ground && client.wet === w.snow.field.wet && client.seg.every((v, i) => v === w.snow.field.seg[i]);
+const same = client.ground === w.snow.field.ground && client.wet === w.snow.field.wet && client.seg.every((v, i) => v === w.snow.field.seg[i]) && client.use.every((v, i) => v === w.snow.field.use[i]);
 console.log(`     ${w.city.segs.length} streets: ${sends} updates in 6 game hours, ${(bytes / 1024).toFixed(1)} KB in all, the biggest after the first ${worst} bytes`);
-check(same, "the client's snow matches the server's after 6 game hours of updates");
+check(same, "the client's snow and street uses match the server's after 6 game hours of updates");
+check(w.city.segs.some((g, i) => g.lanes > 1 && client.use[i] === USE_BUSY) && w.city.segs.every((g, i) => !g.alley || client.use[i] === USE_ALLEY), 'main roads start busy, alleys are alleys');
 // (About 2.7 bytes a street: 2,500 for the 920 of a 2 km city.)
 check(worst < w.city.segs.length * 2.7, 'each update sends only the streets that changed');
 // Traffic's slush tracks: the driving lanes hold better than the parking lane beside them.
