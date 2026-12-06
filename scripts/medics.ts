@@ -73,7 +73,9 @@ devTeleport(w, pl, s3.x, s3.y);
 run(3);
 const victim = [...w.peds.values()].find((p) => p.resident && !p.dead && !p.player && !p.vehicle && !p.duty && !p.persistent)!;
 check(!!victim, 'a resident about to be run down');
-victim.body.x = s3.x + 4; victim.body.y = s3.y; victim.body.vx = victim.body.vy = 0;
+// Laid 4 m along the sidewalk, on a side with nothing in the way (not through a wall into a building).
+const [ox, oy] = [[4, 0], [-4, 0], [0, 4], [0, -4]].find(([dx, dy]) => !w.statics.raycast(s3.x, s3.y, s3.x + dx, s3.y + dy)) ?? [4, 0];
+victim.body.x = s3.x + ox; victim.body.y = s3.y + oy; victim.body.vx = victim.body.vy = 0;
 const r = victim.resident!;
 killPed(w, victim, me(), true);
 let wheeled = false, carried = false;
