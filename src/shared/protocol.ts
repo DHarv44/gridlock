@@ -275,7 +275,7 @@ export interface YouState {
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot) | VF.reined (a halter: no gallop)
   mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred
-  sk?: [number, number];   // your snowmobile: [speed up in the air off a berm, the depth it last rode on] (sim/sled.ts), absent: not on one
+  sl?: [number, number];   // your snowmobile: [speed up in the air off a berm, the depth it last rode on] (sim/sled.ts), absent: not on one
   ms?: number;             // how sharply your mount answers a turn (× its breed's; by the mane, less), absent: as bred
   hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted
