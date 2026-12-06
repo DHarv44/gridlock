@@ -17,7 +17,7 @@ export const HORSE_TRUCKS: VehicleSpec[] = [
   // rear axle, its nose over the bed. The truck is the dually (its weight, pull and brakes); the
   // trailer carries its own weight with its horses (engine shared/sim/trailerBody.ts), so the rig
   // pulls away slower and stops longer. The bumper-pull sways at speed, the gooseneck hardly; either
-  // can jack-knife backing up. The Hitch key, stopped, leaves the trailer standing (the `_trailer` ids below).
+  // can jackknife backing up. The Hitch key, stopped, leaves the trailer standing (the `_trailer` ids below).
   { ...rig(), id: 'horse_rig', name: 'Dually & Two-Horse Trailer', price: 55000, roles: ['traffic'],
     hitch: { team: 'dually', wagon: 'horse_rig_trailer' }, trailer: { length: 5.4, width: 2.4, height: 2.3, model: M.boxTrailer(), hitch: 3.2, axle: 4.35, fold: 1.25, mass: 2300, sway: 2.5, stalls: 2 } },
   { ...rig(), id: 'goose_rig', name: 'Dually & Gooseneck Trailer', price: 62000, roles: [], maxSpeed: 27,

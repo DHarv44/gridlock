@@ -6,6 +6,7 @@
 // a camp's people are there when you come near it, and by day each player's rough streets get
 // their count of those out, drawn from the camps nearby. The usual despawn takes them away once
 // nobody can see them, and they're wherever their hours say when next someone comes.
+import { rectContains } from '../../shared/math';
 import { CAMPS, RULES, ZONES, pedIndex } from '../../shared/packs';
 import type { Camp } from '../../shared/world/camps';
 import { campBed } from '../../shared/world/campProps';
@@ -135,6 +136,16 @@ export class CampLife {
           // Late and out of everyone's sight: they make the rest of the way home unseen, and are at
           // their spot when someone next comes by (keep).
           if (this.inCamp(r, minutes) && !inSight(w, p.body.x, p.body.y)) this.release(p);
+        } else if (rectContains(camp.rect, p.body.x, p.body.y, 1)) {
+          // Time to go back, still in the alley (or against its wall): along its way to their spot,
+          // not out past it to the lot's street side and round.
+          const way = wayIn(camp, spot);
+          let from = 0;
+          way.forEach((q, k) => { if (Math.hypot(q.x - p.body.x, q.y - p.body.y) < Math.hypot(way[from].x - p.body.x, way[from].y - p.body.y)) from = k; });
+          delete p.commute;
+          p.ai!.post = { x: spot.x, y: spot.y, angle: spot.angle, doing: CAMPS[camp.kind].says.returning, via: way.slice(from) };
+          setTask(p, 'stand');
+          this.state.set(p, 'returning');
         } else {
           // Time to go back: down the streets to the camp's alley, and along its way to their spot.
           p.ai!.post = null;

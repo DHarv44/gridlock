@@ -13,6 +13,199 @@ brief. Written by the coordinator on 2026-12-06. The user, the product owner, ch
    If the user has set up the workbench MCP on your computer, `blender_run` does the same live.
 4. Run the game with `npm run dev` and look at your models in it, muted.
 
+## NEW, FIRST: overhaul the vehicle interiors (the user, 2026-12-06 late)
+
+The user: "have the artist on the other machine do the interior work", and then, on seeing a
+plain restore: "It needs to be more than this. it needs to overhaul the vehicles interiors".
+The vehicle interiors are yours, ahead of the building conversion below. Restoring what #406 lost
+is only the floor. The goal is interiors that hold up in first person, where the player spends
+whole drives looking at them.
+
+**Read first: docs/CAR-INTERIORS-PLAN.md.** It's an existing 222-line plan from 2026-12-04, based on a
+first-person drive-round. It covers the eye position, art/car.py, the parts and dash kinds, and how
+to give every vehicle a real cabin and a working dash. Build on it rather than starting over; where
+it and this brief differ, this brief wins.
+
+**What's there today.** Worker C checked staging in the browser on 2026-12-06:
+- **First person, from the driver's seat:**
+  - The sedan and pickup show a dash pod with live gauges, the wheel, A-pillars and mirrors.
+  - The streetbike shows bars, gauges and the tank.
+  - The box truck shows only a dash pod and one pillar: no wheel, hood or windshield frame.
+  - The bus shows nothing of its cabin.
+  - Boats and helicopters weren't checked.
+- **From outside, no cabin ever shows, in any view.** render/cabinView.ts `showCabin` (about line
+  59) shows the parts only when `inside` (you in it, first person). They're hidden at creation
+  (`addCabinPart`, line 34 on). The parts come from art/cabin.py, tagged interior, steer, dash
+  and mirror.
+- **What #406 changed (merge 74cbd810):**
+  - cabinGlass.ts streetGlass went from opacity 0.8 to 0.55. Cars with people in them now have
+    see-through tinted glass, where they used to have a dark mirror. You see the people (seated.ts)
+    but nothing behind them, so the cabin reads as empty.
+  - It deleted render/occupant.ts, the old driver bust.
+  - No interior geometry was removed. The near-opaque glass had been hiding the fact that cabins
+    were never drawn from outside.
+- **A starting hook from C:**
+  - Show the 'interior' and 'steer' parts when the car has people drawn in it near you, and keep
+    them hidden in empty cars.
+  - Keep 'dash' (the local player's live gauge texture) and 'mirror' (render targets) first
+    person only.
+  - It's about 15 lines in cabinView.ts, plus a `seen` flag from worldView.ts.
+
+**The overhaul covers every Bayhaven vehicle class:** cars, pickups and the dually, SUVs, vans,
+the bus, trucks and the semi cab, police and service vehicles, bikes, boats with cabins and
+helicopters. Start by diffing render/ before and after #406, to see what dropped out.
+
+1. **A real cabin per class, built from parts, not one generic box:**
+   - Seats for every seat position, shaped for the class: bucket seats, a bench in pickups,
+     headrests, belts, and rear rows.
+   - Door cards with handles and armrests, pillars, a headliner, the floor and pedals.
+   - A center console with a shifter. The handbrake lever pulls up when the handbrake is on.
+   - A rear-view mirror, sun visors, and the glass seen from inside.
+   - The cargo area where there is one: a van's load bay, a pickup's bed seen through the back
+     window, the bus aisle and poles.
+2. **A dash per dash kind** (VehicleSpec.dash in universes/bayhaven/dashes.ts: economy, standard,
+   sport, hyper, luxury, classic, utility and the working kinds). Each one looks different: gauge
+   clusters, vents, a head unit, a glovebox. Your phone rides on it (hud/phone.ts).
+3. **Live parts that follow the game** (the code in render/, by PR):
+   - The steering wheel turns with the steering. On bikes, the handlebars do.
+   - The speedometer and tach needles move.
+   - The turn signals and high-beam lights show.
+   - The radio display shows the station that's playing, and is dark when the radio is off.
+   - The dash and gauges glow at night.
+   - The wipers run in rain and snow.
+4. **Signature interiors** for the vehicles players notice:
+   - police: the cage partition, a laptop and the radio
+   - cab: a meter and partition
+   - ambulance: a stretcher and cabinets
+   - limo: facing seats and a bar
+   - ice cream truck: freezers and a serving window
+   - Swiftbox van: package shelves
+   - semi: a sleeper cab
+   - bus: rows and the driver's area
+   - garbage truck and plow: work controls
+   - boats: a helm
+   - helicopters: a cockpit panel and a collective
+5. **Realistic window tint on every vehicle, by pane.** The user: "windshields cannot be
+   completely tinted", then: "vehicles with drivers in them don't have their glass tinted, but
+   without have fully tented. We should have realistic window tinting on all vehicles".
+   - Today the glass depends on whether anyone is inside. Empty vehicles get the dark,
+     fully-tinted mirror glass. Occupied ones get see-through glass (#406, cabinGlass.ts
+     streetGlass).
+   - Tint must never depend on occupancy. A parked car and the same car with a driver have the
+     same glass. The only difference is the people you see through it.
+   - Each vehicle model has its own fixed glass, pane by pane:
+   - **Windshield:** clear, with at most a light factory tint and a darker sun strip across the top.
+     From outside you clearly see the driver, the wheel and the dash. In first person the road
+     ahead is untinted.
+   - **Front side windows:** light tint.
+   - **Rear side and back windows:** may be darker privacy glass on SUVs, vans, limos and the
+     like, and light on everyday cars.
+   - Police, cabs, the bus and service vehicles follow the same rules.
+6. **It reads in every view.** It holds up in first person, through the windows in the chase view,
+   and as a hint from above.
+7. **It stays cheap.**
+   - Full detail only in the vehicle you're in and the ones near you. Everything else gets a cheap
+     cabin (LOD).
+   - Instanced, with three or fewer materials per instanced part.
+   - The perf guard and the draw-call budget pass.
+   - Follow docs/ART.md: built by script, no textures, flat colors and geometry, and lettering in
+     American English with no real brands.
+
+**Not yours:** Worker C on this computer is fixing the first-person vehicle camera (it will match
+first person on foot), showing passengers fully, and hiding only your own head, for you. C is on
+`fixes/fp-driver-camera`, touching the camera and the local player's hiding only. You own the
+interior geometry. Merge origin/staging often, since you share seated.ts.
+
+**Handing over.** It's code, so open pull requests into staging, one per slice:
+1. The cabin parts and dashes for everyday cars.
+2. The live parts.
+3. Trucks, vans and the bus.
+4. The signature vehicles.
+5. Bikes, boats and helicopters.
+
+Check out `feature/vehicle-interiors` with the create-only push. Each PR needs before and after
+shots in first person and from outside, with passengers aboard, by day and by night. Bayhaven only.
+Push WIP often with a docs/wip handoff. When it's all in, go on to the building conversion below.
+
+## NEW, next: generate the buildings, like the city's (the user, 2026-12-06 late)
+
+The user decided that buildings should be made the way the city's buildings are, not as models.
+You're the one doing the conversion. Their words: "have that same artist make that conversion.
+don't trash the models though we might use that later". Also from the user: Bayhaven only. Don't
+make or fix anything for Redrock or the other universes. They only need to keep compiling.
+
+**Why.** City buildings are generated from the lot they stand on (render/cityMeshes.ts masses,
+buildingDetail.ts) and painted by the shared shader (buildingMaterial.ts, buildingFinish.ts). That
+gives each building these for free:
+- snow on roofs (seasonLook withSnow)
+- lit windows at night
+- fading when the player is behind them (playerFade)
+- picking and entering (buildingPicking.ts)
+- generated interiors (interiors.ts, interiorKit.ts, interiorDressing.ts, world/genericInteriors.ts)
+- graffiti spots
+- a fit to any footprint
+- no download size
+
+The rural set's buildings are glb models placed at the middle of their footprints (render/farmView.ts
+through the industrialKit Kit), so they get none of that.
+
+**What becomes generated (anything with walls and a roof):**
+- the farmhouse, barn (with loft and roof cutaways), silo, grain bin and machine shed
+- the livestock auction's sale barn
+- the prison's cellblock, admin, mess hall, gatehouse booth and guard towers (tall, narrow buildings
+  with a cab)
+- the packing plant: don't model it; generate it from the start. Stop modeling on
+  `art/packing-plant`, and keep the branch.
+- later, the speedway's buildings (grandstands, pits, control tower)
+
+Teach the builder the shapes the city lacks:
+- gable and gambrel roofs
+- round masses (silo, grain bin)
+- a walled compound
+- a two-tier cellblock
+
+**Interiors work like the rest of the map (the user: "it needs to do interiors like we do the rest
+of the map").** Every generated building gets its inside from the same system as the city's:
+- the floor plan is data in shared/world (interiors.ts, and genericInteriors.ts's home, flats,
+  office and workshop layouts)
+- it's drawn by render/interiors.ts as a ground-floor cutaway that shows while the building shell is
+  hidden
+- floors and lights come from interiorKit.ts
+- wall dressing comes from interiorDressing.ts, with furniture from furniture.ts
+
+Don't make model walk-ins with `_roof`/`_loft` cutaway pieces for the new buildings.
+
+Add new layouts to that system where the city has none:
+- barn: stalls and a center aisle
+- farmhouse: the home layout
+- machine shed and grain bin: the workshop layout
+- the auction's sale ring and stands
+- the packing plant floor
+- the prison's cellblock (cells, the day-room aisle, the upper tier), admin (intake desk, visiting
+  room, guard post) and mess hall (serving counter and kitchen), using the sizes in item 7 below
+
+New prop kinds go in the same lists the city uses, added at the END.
+
+**What stays a model:** props and small unique pieces. That's fences and gates (including the
+sliding prison gate leaf), corn, the scarecrow, junk piles and crushed cars, trailer homes, pens and
+loading chutes, and the yard props (bleachers, hoop, weight bench).
+
+**Don't trash anything.** Keep every art/*.py script, every model in rural.glb, and the code that
+draws them (farmView.ts and the rest). Put one switch in front of them so the models can be turned
+back on (a dev URL flag such as `?ruralModels` is fine). Generated is the default.
+
+**Order:**
+1. The builder's new shapes plus the farms, since those are on staging now.
+2. The livestock auction and the packing plant.
+3. The prison, after Worker D's `feature/prison` reaches staging. D is finishing it with your models
+   now, so don't touch that branch.
+
+**Handing over.** This is code outside `art/`, so each step goes by pull request into `staging`,
+titled `READY TO MERGE: <branch> <sha>`. Check out the branch first with the create-only push, e.g.
+`feature/rural-buildings`. Include top-down and eye-level shots, generated next to the model, plus
+the perf guard and `npm run typecheck`. Keep work in progress pushed, with a docs/wip/<branch>.md
+handoff. Logs go outside the repo.
+
 ## Your lane
 The countryside east of the city: Worker A (`feature/east-country`) is building the land right now
 with colored placeholder boxes. Your models replace those boxes, then the prison, ranching and
@@ -176,6 +369,10 @@ Bounds are curb to curb, in the current build:
 - **2026-12-06, FREEZE (the user):** "no more tasking should go out to any agents. They should wrap
   up their features and then wait for further notice." Finish the item you're on, push it, then stop
   and wait. Start nothing new, including the next item in your lane list.
+- **2026-12-06 late:** the freeze is lifted for five builders on this computer only (groups in
+  docs/SPRINT.md "Now"). Artist 3 and Worker F: still wait for the user's word. New rule from the
+  user for everyone: "From here on, we don't care about redrock or the other universes, just
+  Bayhaven." Art and code target Bayhaven only.
 - **2026-12-06, received:** your trailer homes and farm buildings (rural.glb) landed on staging by
   direct push and are on main (b4e1656a). The integrator reviewed them: budget, the models.ts hook,
   tsc and build are all fine. The merged art/trailer-homes and art/farm-buildings branches were

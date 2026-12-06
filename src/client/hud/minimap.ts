@@ -3,7 +3,8 @@ import { drawWorks } from './worksMarks';
 // Radar: the baked city map around you, place pins, players, hostiles, job blips, and waypoint
 // routes as dashed lines in their owners' colors (markers cling to the edge when out of range).
 // It turns with you, the way you're facing at the top (an N on the rim marks north), unless the
-// setting holds it north-up (game/radarSettings.ts); the pins and labels stay upright either way.
+// setting holds it north-up (game/radarSettings.ts), and in the top-down view it's always north-up;
+// the pins and labels stay upright either way.
 import { PROPERTIES } from '../../shared/packs';
 import { drawTransit } from './transitMap';
 import type { YouState, PlayerInfo } from '../../shared/protocol';
@@ -49,6 +50,8 @@ export class Minimap {
   heading?: number;
   /** The road crews' trucks out on the streets (hud/worksMarks.ts). */
   works?: YouState['works'];
+  /** Held north-up whatever the setting (the top-down view, which never turns). */
+  northUp = false;
 
   /** `baked`: another radar's city image to share. */
   constructor(private map: CityMap, baked?: HTMLCanvasElement) {
@@ -74,7 +77,7 @@ export class Minimap {
     ctx.imageSmoothingEnabled = true;
     // Turned so the way you're heading points up; eased, so a quick turn doesn't jerk it (the same
     // ease at any frame rate, and from where it was after a pause).
-    const north = radarNorthUp();
+    const north = this.northUp || radarNorthUp();
     const want = north ? 0 : -(this.heading ?? angle) - Math.PI / 2;
     const swing = Math.atan2(Math.sin(want - this.turn), Math.cos(want - this.turn));
     const now = performance.now(), dt = Math.min(0.25, Math.max(0, (now - this.turnedAt) / 1000));

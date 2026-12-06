@@ -119,6 +119,9 @@ export interface Ped {
   /** A passenger leaning out to shoot (shared/sim/leanOut.ts): sent to clients till then (world time),
    *  so they're seen sliding back in (systems/snapshot.ts). */
   leanUntil?: number;
+  /** At the wheel: their arm's out of the window, the gun in it, till then (world time), a moment
+   *  after their last shot (shared/sim/leanOut.ts ARM_HOLD). */
+  armUntil?: number;
   /** Players with a thrown weapon out: how far they're aiming to throw, a share of its range (0..1;
    *  0 none asked), and while
    *  the trigger's held, the weapon (`wi`) being readied and since when (world time), its fuse

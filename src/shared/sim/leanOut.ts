@@ -115,6 +115,10 @@ export const armsOut = (spec: VehicleSpec, seat: number): boolean => seat === 0 
 /** The driver's window: the side they sit on (1 right, -1 left). */
 export const driverSide = (spec: VehicleSpec): 1 | -1 => (seatHips(spec, 0).y > 0 ? 1 : -1);
 
+/** The driver's arm is out of the window only while they shoot: it goes back in this long (s, the
+ *  least and the most, picked at random each shot) after the last one. */
+export const ARM_HOLD = [0.75, 1.5] as const;
+
 /** Aimed this far (rad) past dead ahead toward the far side, the driver swaps hands: the near one
  *  on the wheel and the gun arm across the passenger's seat; back past it the other way, they swap
  *  back (so it doesn't flip to and fro about straight ahead). */
