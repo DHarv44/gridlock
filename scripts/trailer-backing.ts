@@ -1,8 +1,8 @@
 // Headless checks of honest trailer kinematics (shared/sim/trailer.ts, server systems/trailers.ts):
 // backing a semi straight needs constant correction and folds without it; a driver who corrects
 // (backingSteer, the AI's way) backs it straight; the trailer swings the opposite way to the
-// steering; pulling round a curve it cuts inside by the geometry's amount (off-tracking); backed
-// into a wall the whole rig stops, the trailer isn't swung free; held over, it jack-knifes and binds.
+// steering; pulling around a curve it cuts inside by the geometry's amount (off-tracking); backed
+// into a wall the whole rig stops, the trailer isn't swung free; held over, it jackknifes and binds.
 // `npx tsx scripts/trailer-backing.ts`
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/trailer-backing';
@@ -79,7 +79,7 @@ const driver = (v: Rig) => backingSteer(v.body, v.spec, v.trailer, rollingYawRat
 }
 
 // 3. Opposite to the steering: backing with the wheel over, the cab yaws one way and the trailer
-//    swings round the other way relative to it.
+//    swings around the other way relative to it.
 {
   const v = rig(0);
   for (let t = 0; t < 30; t++) tick(v, -0.7, 0);
@@ -89,7 +89,7 @@ const driver = (v: Rig) => backingSteer(v.body, v.spec, v.trailer, rollingYawRat
   check(Math.abs(yaw) > 0.05 && Math.sign(swing) === -Math.sign(yaw), `the trailer swings opposite to the cab (cab ${deg(yaw)}, trailer ${deg(swing)} against it)`);
 }
 
-// 4. Off-tracking: round a steady curve the trailer's axle runs inside the hitch by the geometry
+// 4. Off-tracking: around a steady curve the trailer's axle runs inside the hitch by the geometry
 //    (radius √(R² − axle²)), well inside the tractor's own rear wheels.
 {
   const v = rig(0);
@@ -107,7 +107,7 @@ const driver = (v: Rig) => backingSteer(v.body, v.spec, v.trailer, rollingYawRat
   const mean = (f: (p: typeof pts[number]) => number) => pts.reduce((a, p) => a + f(p), 0) / pts.length;
   const rRear = mean((p) => Math.hypot(p.rx - cx, p.ry - cy)), rHitch = mean((p) => Math.hypot(p.hx - cx, p.hy - cy));
   const rAxle = mean((p) => Math.hypot(p.ax - cx, p.ay - cy)), want = Math.sqrt(rHitch * rHitch - axle * axle);
-  check(Math.abs(rAxle - want) < 0.4, `round a ${rRear.toFixed(1)} m curve the trailer's axle runs at ${rAxle.toFixed(1)} m (geometry: ${want.toFixed(1)} m)`);
+  check(Math.abs(rAxle - want) < 0.4, `around a ${rRear.toFixed(1)} m curve the trailer's axle runs at ${rAxle.toFixed(1)} m (geometry: ${want.toFixed(1)} m)`);
   check(rRear - rAxle > 2, `cutting ${(rRear - rAxle).toFixed(1)} m inside the tractor's rear wheels`);
 }
 
@@ -138,7 +138,7 @@ const driver = (v: Rig) => backingSteer(v.body, v.spec, v.trailer, rollingYawRat
   const v = rig(0, open.x + 30, open.y + 30);
   back(v, 30, () => 1, 12 * 30);
   const fold = Math.abs(relOf(v));
-  check(fold >= trailerFold(v.spec) - 0.03 && !!v.jackknifed, `held over, it jack-knifes (${deg(fold)})`);
+  check(fold >= trailerFold(v.spec) - 0.03 && !!v.jackknifed, `held over, it jackknifes (${deg(fold)})`);
   const x0 = v.body.x, y0 = v.body.y;
   for (let t = 0; t < 60; t++) tick(v, -1, 1);
   check(Math.hypot(v.body.x - x0, v.body.y - y0) < 1, 'and binds: it won\'t back any further');

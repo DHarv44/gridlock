@@ -958,7 +958,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
       on their own. None stand parked at the ranches, because the yard pad is where bought horses
       are delivered (shared/world/ranch.ts).
     - Only your own registered horse can be loaded, so a stolen horse can't be trailered to the glue works.
-    - A trailer only jack-knifes while reversing (server/game/systems/trailers.ts). A crash at speed
+    - A trailer only jackknifes while reversing (server/game/systems/trailers.ts). A crash at speed
       doesn't fold it. (Part of trailer physics, SPRINT queue 31.)
     - If a trailer is destroyed with horses in it, they reappear where they were loaded, unhurt.
     - In-game, only seen spawned by cheat: horse_rig AI traffic, the gooseneck's turning, and
@@ -1196,14 +1196,14 @@ item reports before-and-after numbers measured the same way. The tester checks n
     through the Blender pipeline, in traffic around the ranches and for sale. It has a gooseneck or
     hitch for towing.
   - **Horse trailers.** A towed trailer (two-horse bumper-pull and a big gooseneck). This brings
-    trailer towing into the engine: hitch to a truck, it follows and swings on turns, can jack-knife
+    trailer towing into the engine: hitch to a truck, it follows and swings on turns, can jackknife
     in a crash, and is unhitched where you leave it. Walk a horse in and out at the back ramp; the
     horses ride inside, and trailers can be stolen with the horses in them.
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
   Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
   Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (306); horse trailers that hitch, swing,
-  jack-knife backing up and carry your horses (311); the walk-in barn (317); riding bareback and
+  jackknife backing up and carry your horses (311); the walk-in barn (317); riding bareback and
   leading on foot (403); stored horses and trailers called to you from anywhere (424). Still to do (see the wind-down list above):
   - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
     Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
