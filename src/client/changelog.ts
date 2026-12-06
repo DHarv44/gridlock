@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 491, date: '2026-12-06', title: 'Lighter snowmen on winter drives', items: [
+    'Distant yard snowmen now use simpler models on Low, Medium and High. Drive closer to see their coal faces, hat bands and forked twigs in full detail.',
+  ] },
   { id: 490, date: '2026-12-06', title: 'Safer transfers when a game is deleted', items: [
     'Your property refund, stored cars and bought items can now be recovered if the server stops while moving them to your next game. Retrying a deletion pays each refund once.',
     'If the latest room save is damaged, the server checks the backup. If a final save fails, the room stays available for another save attempt.',

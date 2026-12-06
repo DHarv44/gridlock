@@ -15,6 +15,7 @@ import { type Bulb, holidayDecorations, type Put } from './holidayLights';
 import { byTile, TILE } from './instancing';
 import { holidayModel, type Model, snowmanModel } from './models';
 import { softTexture } from './particles';
+import { snowmanLevels } from './snowmanLevels';
 
 /** A bulb's halo (m across). */
 const HALO = 0.6;
@@ -89,7 +90,7 @@ export class HolidayView {
     const deco = holidayDecorations(city);
     const halos: Bulb[] = [...deco.bulbs];
     this.models(deco.puts, holidayModel, this.group, halos);
-    this.models(deco.snowmen, snowmanModel, this.snowmen, halos);
+    this.models(deco.snowmen, snowmanModel, this.snowmen, halos, (id) => snowmanModel(id + '_far'));
     this.tree = deco.puts.some((p) => p.id === 'xmas_tree');
     this.lights(halos);
     if (deco.lasers.length) this.laser = new LaserView(this.group, deco.lasers);
@@ -99,13 +100,15 @@ export class HolidayView {
   }
 
   /** `puts` instanced a patch of map at a time into `into`, each model's bulbs' halos added to `halos`. */
-  private models(all: Put[], modelOf: (id: string) => Model | undefined, into: THREE.Group, halos: Bulb[]): void {
+  private models(all: Put[], modelOf: (id: string) => Model | undefined, into: THREE.Group, halos: Bulb[], farModelOf?: (id: string) => Model | undefined): void {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
     const byId = new Map<string, Put[]>();
     for (const p of all) { const list = byId.get(p.id) ?? []; list.push(p); byId.set(p.id, list); }
     for (const [id, puts] of byId) {
       const model = modelOf(id), built = model && merged(model);
       if (!built) continue;
+      const distant = farModelOf?.(id);
+      const far = distant && merged(distant);
       for (const group of byTile(puts, (p) => [p.x, p.y], PATCH).values()) {
         const mesh = new THREE.InstancedMesh(built.geo, modelMat, group.length);
         group.forEach((p, i) => {
@@ -120,7 +123,7 @@ export class HolidayView {
         mesh.castShadow = id !== 'wreath';
         mesh.receiveShadow = true;
         mesh.computeBoundingSphere();
-        into.add(mesh);
+        into.add(far ? snowmanLevels(mesh, far.geo) : mesh);
       }
     }
   }

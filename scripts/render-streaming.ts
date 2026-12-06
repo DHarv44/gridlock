@@ -248,3 +248,38 @@ checkTrim(150, 35, true);
 checkTrim(800, 40, true, true);
 checkTrim(800, 1, false); assert.equal(trimAt(0), 701);
 console.log('Roof and canopy levels preserve nearby detail, aerial views, lot picking and walk-in cutaways.');
+
+const { snowmanLevels } = await import('../src/client/render/snowmanLevels');
+const { ownInstance } = await import('../src/client/render/hideable');
+const snowNear = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), 2);
+for (const [i, x] of [300, 380].entries()) {
+  matrix.makeTranslation(x, 2, 50);
+  snowNear.setMatrixAt(i, matrix);
+  ownInstance(810 + i, snowNear, i, matrix);
+}
+snowNear.castShadow = snowNear.receiveShadow = true;
+snowNear.computeBoundingSphere();
+const snowLod = snowmanLevels(snowNear, new THREE.IcosahedronGeometry(0.5));
+snowLod.updateMatrixWorld(true);
+const snowFar = snowLod.levels[1].object as THREE.InstancedMesh;
+assert.ok(snowFar.castShadow && snowFar.receiveShadow);
+assert.equal(snowFar.count, 2);
+assert.equal(snowFar.instanceMatrix, snowNear.instanceMatrix);
+const switchAt = snowLod.levels[1].distance;
+for (const [distance, fine] of [[0, true], [switchAt + 1, false], [switchAt - 2, false], [switchAt - 10, true]] as const) {
+  driver.position.copy(snowLod.position);
+  driver.position.z += distance;
+  driver.updateMatrixWorld();
+  snowLod.update(driver);
+  assert.equal(snowNear.visible, fine);
+  assert.equal(snowFar.visible, !fine);
+}
+setHidden(811, true);
+snowFar.getMatrixAt(1, matrix);
+assert.equal(matrix.determinant(), 0);
+setHidden(811, false);
+for (const mesh of [snowNear, snowFar]) {
+  mesh.getMatrixAt(1, matrix);
+  assert.deepEqual(matrix.premultiply(mesh.matrixWorld).elements, new THREE.Matrix4().makeTranslation(380, 2, 50).elements);
+}
+console.log('Snowman batches share placement, cutaways and shadows and switch detail with hysteresis.');

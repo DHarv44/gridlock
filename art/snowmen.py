@@ -10,6 +10,8 @@ instanced in many front yards.
   snowman_big       2.1 m: three big balls, a cream knit cap, a long orange scarf, arms out wide"""
 import math
 
+import bpy
+
 import kit
 import materials as M
 
@@ -148,8 +150,24 @@ def snowman_big(col):
     return out
 
 
-MODELS = {"snowman": snowman, "snowman_small": snowman_small, "snowman_lopsided": snowman_lopsided, "snowman_big": snowman_big}
+BUILDERS = {"snowman": snowman, "snowman_small": snowman_small, "snowman_lopsided": snowman_lopsided, "snowman_big": snowman_big}
+MODELS = [*BUILDERS, *(mid + "_far" for mid in BUILDERS)]
 
 
 def build(mid, col):
-    return MODELS[mid](col)
+    parts = BUILDERS[mid.removesuffix("_far")](col)
+    if not mid.endswith("_far"):
+        return parts
+    # Build the distant outline from the same pose, clothing and materials as the full model.
+    # Coal, hat bands, pail handles and forked twig tips are subpixel across the street.
+    kept = []
+    for ob in parts:
+        name = ob.name.split(".")[0]
+        if name in {"coal", "hat_band", "handle", "twig"}:
+            bpy.data.objects.remove(ob, do_unlink=True)
+            continue
+        if name in {"base", "body", "head", "pom", "cap", "scarf", "hat", "pail"}:
+            decimate = ob.modifiers.new("Distant silhouette", 'DECIMATE')
+            decimate.ratio = 0.25
+        kept.append(ob)
+    return kept
