@@ -47,8 +47,12 @@ function build(sections: ReturnType<typeof jukeboxCatalogue>): Catalog {
       albumOf.set(t.code, al);
     }
     const list = [...byKey.values()].sort((a, b) => a.artist.localeCompare(b.artist));
-    // A–Z lists an album on two stations once: its first station's.
-    for (const al of list) if (!albums.some((o) => o.artist === al.artist && o.title === al.title)) albums.push(al);
+    // A–Z lists an album on two stations once (its first station's) when they carry the same songs;
+    // one with a song the other doesn't (an album split across stations) is listed too.
+    for (const al of list) {
+      const same = albums.find((o) => o.artist === al.artist && o.title === al.title);
+      if (!same || al.songs.some((t) => !same.songs.some((s) => s.title === t.title))) albums.push(al);
+    }
     return { st: s.station, name, freq, color: spec?.color ?? '#d9a441', albums: list };
   });
   albums.sort((a, b) => a.artist.localeCompare(b.artist));
