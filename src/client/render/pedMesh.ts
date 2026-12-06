@@ -13,6 +13,7 @@ import { gunWithParts } from './gunBuild';
 import { weaponGlb } from './models';
 import { box, dressOf, KNEE, piecesOf } from './pedDress';
 import { carrying, dancing, holdBox, lapDancing, lying, peeing, poleDancing, sitting } from './pedPoses';
+import { holdCandle, holdingCandle } from './candles';
 import { reviving, RISE_S, rising } from './revivePose';
 import { grieving } from './griefPose';
 import { SHADOW_ONLY } from './shadowLayer';
@@ -89,6 +90,8 @@ export interface PedView {
   pack: THREE.Group;
   /** A box held in both arms (pose 'carry', render/pedPoses.ts), once one has been. */
   crate?: THREE.Mesh;
+  /** A lit candle held in both hands (pose 'candle': a caroling kid, render/candles.ts), once one has been. */
+  candle?: THREE.Group;
   weapon: number;
   /** The held gun's fitted parts (item indices, comma-joined; render/gunBuild.ts). */
   weaponParts?: string;
@@ -376,7 +379,7 @@ export const GUN_GRIPS = new Set(['pistol', 'long', 'hip', 'shoulder']);
 /** Poses the ped for this frame. speed in m/s. `aiming`: the weapon's up (aiming or firing);
  *  `sight`: aiming down the sights, the only time a handgun takes both hands (weaponPose.ts). */
 export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false,
-  pose: 'dance' | 'pole' | 'sit' | 'lap' | 'lie' | 'carry' | 'pee' | 'grief' | null = null, sight = aiming): void {
+  pose: 'dance' | 'pole' | 'sit' | 'lap' | 'lie' | 'carry' | 'pee' | 'grief' | 'candle' | null = null, sight = aiming): void {
   const b = v.body;
   // A hit pause: the blow and the one it landed on hang a beat before going on.
   if (v.holdT) { v.holdT = Math.max(0, v.holdT - dt); dt = 0; }
@@ -384,6 +387,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   // Kids are never hurt: never down, dead or flinching.
   if (v.child) { dead = down = false; v.flinchT = v.stompT = 0; }
   holdBox(v, pose === 'carry' && !dead && !down, S);
+  holdCandle(v, pose === 'candle' && !dead && !down, S, performance.now() / 1000);
   if (dead || down) {
     v.deadT = Math.min(1, v.deadT + dt * 5);
     b.rotation.set(0, 0, -Math.PI / 2 * v.deadT);
@@ -418,6 +422,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   if (pose === 'grief') { gunInHand(v, 0); v.griefT = (v.griefT ?? 0) + dt; grieving(v, v.griefT); return; }
   if (v.griefT) { v.griefT = 0; v.head?.rotation.set(0, 0, 0); }
   if (pose === 'carry') { gunInHand(v, 0); carrying(v); return; }
+  if (pose === 'candle') { gunInHand(v, 0); holdingCandle(v); return; }
   if (pose === 'pee') { gunInHand(v, 0); peeing(v); return; }
   if (pose === 'lie') { gunInHand(v, 0); lying(v, S); return; }
   if (pose) {

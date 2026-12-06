@@ -18,6 +18,7 @@ import { setSnow } from './roadSnow';
 import { calendarSpec, dateOf, formatDate, shiftToMonth } from '../../../shared/calendar';
 import { WEATHER_KINDS } from '../../../shared/world/weather';
 import { forceStalk } from './stalker';
+import { floats } from '../../../shared/sim/kinds';
 
 /** A cheat: its arguments and what it does (the console's help), what its first argument can be
  *  (`words`: what the console's Tab steps through after it), and what it does. */
@@ -70,21 +71,24 @@ const COMMANDS: Record<string, Cheat> = {
     if (level > 0) addHeat(pl, WANTED[level - 1].heat);
     return level ? `Wanted level ${pl.wanted}.` : 'Wanted level cleared.';
   } },
-  car: { args: '<name>', about: 'A vehicle beside you (by id or name).', words: () => VEHICLES.map((v) => v.id), run: (w, _pl, me, a) => {
+  car: { args: '<name>', about: 'A vehicle beside you (by id or name); a boat on the water nearest you.', words: () => VEHICLES.map((v) => v.id), run: (w, _pl, me, a) => {
     const name = a.join(' ');
     const i = name ? find(VEHICLES, name) : vehicleIndex(VEHICLES.find((v) => v.roles.includes('traffic'))!.id);
     if (i < 0) return `No vehicle called "${name}". Try: ${VEHICLES.map((v) => v.id).join(', ')}`;
     const at = w.pedPos(me), heading = me.vehicle ? w.vehicles.get(me.vehicle)!.body.angle : me.aim;
     // Beside you (either side), else ahead or behind, where the whole of it fits; else the street.
-    const s = VEHICLES[i], c = Math.cos(heading), n = Math.sin(heading);
+    // A boat goes on the water: beside you if its whole hull fits there, else the nearest open water.
+    const s = VEHICLES[i], c = Math.cos(heading), n = Math.sin(heading), afloat = floats(s);
     const hl = s.length / 2, hw = s.width / 2;
+    const ok = afloat ? (x: number, y: number) => w.map.isWater(x, y) : (x: number, y: number) => clear(w, x, y);
     const fits = (x: number, y: number) => [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [0, 0]]
-      .every(([f, r]) => clear(w, x + c * f - n * r, y + n * f + c * r));
+      .every(([f, r]) => ok(x + c * f - n * r, y + n * f + c * r));
     const tries = [[0, hw + 2], [0, -hw - 2], [hl + 2.5, 0], [-hl - 2.5, 0], [0, hw + 5], [0, -hw - 5]]
       .map(([f, r]) => ({ x: at.x + c * f - n * r, y: at.y + n * f + c * r }));
-    const spot = tries.find((p) => fits(p.x, p.y)) ?? roadNear(w, at.x, at.y);
+    const spot = tries.find((p) => fits(p.x, p.y)) ?? (afloat ? waterNear(at.x, at.y, fits) : roadNear(w, at.x, at.y));
+    if (!spot) return `No water near you for the ${s.name}. Go to the river or the coast.`;
     spawnVehicle(w, i, spot.x, spot.y, heading);
-    return VEHICLES[i].name;
+    return s.name;
   } },
   fix: { args: '', about: 'Repair the vehicle you\'re in.', run: (w, _pl, me) => {
     const v = me.vehicle ? w.vehicles.get(me.vehicle) : undefined;
@@ -108,6 +112,13 @@ const COMMANDS: Record<string, Cheat> = {
     w.calendarShift += shiftToMonth(w.calendarDay, month, spec);
     const d = dateOf(w.calendarDay, w.gameMinutes, spec);
     return `It's ${formatDate(d, spec)} ${d.year}: ${d.season}.`;
+  } },
+  choir: { args: '', about: 'The children\'s home choir comes caroling in the streets around you (in their season: their songs\' month).', run: (w, _pl, me) => {
+    if (!w.choir?.spec) return 'No choir in this town.';
+    if (w.choir.now) return 'The choir\'s already out.';
+    if (!w.choir.songs().length) return 'Not the season for caroling.';
+    const at = w.pedPos(me);
+    return w.choir.goOut(at.x, at.y) ? 'Here comes the choir.' : 'Nowhere near here for them to sing (try a quiet neighborhood).';
   } },
   weather: { args: `<${WEATHER_KINDS.join(' | ')}>`, about: 'Change the weather.', words: () => [...WEATHER_KINDS], run: (w, _pl, _me, [k]) =>
     setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : `Usage: weather <${WEATHER_KINDS.join(' | ')}>` },
@@ -205,6 +216,20 @@ function target(w: World, pl: Player, a: string[]): { x: number; y: number; name
 /** Open ground: not in the water, not inside a building. */
 function clear(w: World, x: number, y: number): boolean {
   return !w.map.isWater(x, y) && !w.city.buildings.some((b) => x > b.rect.x0 && x < b.rect.x1 && y > b.rect.y0 && y < b.rect.y1);
+}
+
+/** The nearest point within WATER_REACH (m) where a boat's hull fits (`fits`), ring by ring out. */
+const WATER_REACH = 400;
+function waterNear(x: number, y: number, fits: (x: number, y: number) => boolean): { x: number; y: number } | null {
+  // A meter at a time close in (to come alongside the bank, where you can step aboard), then 3.
+  for (let d = 1; d <= WATER_REACH; d += d < 30 ? 1 : 3) {
+    const steps = Math.max(12, Math.ceil((2 * Math.PI * d) / (d < 30 ? 1 : 3)));
+    for (let k = 0; k < steps; k++) {
+      const a = (2 * Math.PI * k) / steps, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+      if (fits(px, py)) return { x: px, y: py };
+    }
+  }
+  return null;
 }
 
 /** The nearest point on a street. */

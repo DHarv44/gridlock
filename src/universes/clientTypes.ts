@@ -21,4 +21,7 @@ export interface DashFaceSpec {
   face: string; ink: string; dim: string; needle: string; accent: string;
   font?: string;
   screen?: 'radio' | string;
+  /** The head unit (render/radioFace.ts): a screen with the station's name (the default), or an old
+   *  radio's lit `dial` with the needle on the station. */
+  radio?: 'screen' | 'dial';
 }

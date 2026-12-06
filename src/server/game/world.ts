@@ -20,6 +20,8 @@ export class World {
   services?: import('./serviceRoster').ServiceRoster;
   /** What places are worth (sellestimate.ts): crimes count against their districts. */
   estimates?: import('./sellestimate').Sellestimate;
+  /** The children's home's choir out caroling (kids/choir.ts): what each player hears of them. */
+  choir?: import('./kids/choir').Choir;
   readonly registry: VehicleRegistry;
   readonly city: City;
   readonly map: CityMap;

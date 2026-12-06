@@ -9,14 +9,15 @@ import type { VehicleSpec } from '../../shared/packs';
 import { VF } from '../../shared/protocol';
 import type { DashFaceSpec } from '../../universes/clientTypes';
 import { ASSETS } from '../assets';
-import { dial, telltales } from './dashDials';
+import { dial, signalArrow, telltales } from './dashDials';
 
 const W = 512, H = 184, HZ = 15;
 const FALLBACK: DashFaceSpec = { dials: ['speed', 'revs'], revMax: 8, redline: 6.5, readout: true, face: '#0b0f13', ink: '#e9eef2', dim: '#7d8790',
   needle: '#ff5a1f', accent: '#d8352a', screen: 'radio' };
 
-/** What the cluster shows: speed (m/s), the car, its flags (protocol VF), the station on air. */
-export interface DashInput { speed: number; spec: VehicleSpec; flags: number; radio: string | null }
+/** What the cluster shows: speed (m/s), the car, its flags (protocol VF), the station on air, the
+ *  turn signal (-1 left, 1 right, 0 off) and the high beams. */
+export interface DashInput { speed: number; spec: VehicleSpec; flags: number; radio: string | null; signal?: number; high?: boolean }
 
 export class DashFace {
   private canvas = document.createElement('canvas');
@@ -24,6 +25,8 @@ export class DashFace {
   private texture: THREE.CanvasTexture;
   readonly material: THREE.MeshBasicMaterial;
   private since = 1;
+  /** Time (s), for the signal's blink. */
+  private clock = 0;
   private revs = 0.1;
   private air = 0.6;
 
@@ -39,6 +42,7 @@ export class DashFace {
   draw(d: DashInput, dt: number): void {
     const { speed, spec, flags } = d;
     this.since += dt;
+    this.clock += dt;
     // Revs through five gears up to the top speed, dropping at each change; air topping back up.
     const top = Math.max(10, spec.maxSpeed), gear = Math.min(4, Math.floor((speed / top) * 5));
     const inGear = speed < 0.5 ? 0 : (speed / top) * 5 - gear;
@@ -88,7 +92,9 @@ export class DashFace {
     }
     // Tell-tales in the gap at the foot of each dial (or under the readout, when it's digital).
     const slots = (xs.length ? xs : [W / 2]).flatMap((x) => [[x - 13, H / 2 + 44], [x + 13, H / 2 + 44]] as [number, number][]);
-    telltales(c, flags, xs.length ? slots : [[W / 2 - 60, H / 2 + 50], [W / 2 + 60, H / 2 + 50]]);
+    telltales(c, flags, xs.length ? slots : [[W / 2 - 60, H / 2 + 50], [W / 2 + 60, H / 2 + 50]], d.high);
+    // The turn signal's arrow, blinking about 85 times a minute.
+    if (d.signal && this.clock % 0.7 < 0.38) signalArrow(c, d.signal, W, H);
     this.texture.needsUpdate = true;
   }
 }

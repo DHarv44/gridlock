@@ -63,11 +63,11 @@ update, the user's call 2026-12-05) → main after every green staging push unti
 
 | Who | Now, and what waits for the user's word |
 |---|---|
-| Worker A | Next: the caroling choir (49) on feature/kids-choir, once the integrator's batch lands (it needs kids). Done: kids + Children's Home (24, in the batch), street crowds (#449), medics fix (#451). Waiting: corn and scarecrow (23), bay doors (33), fireworks (22; the sound download needs the user's OK), rural traffic (40) |
-| Worker B | Stopped. Done: snow plows (5, in the batch). Waiting: snow that stays (16), snowmen in yards (17) and igloos in camps (21) (models on staging, not placed yet), snowballs (18), sleighs (19), snowmobiles (11), ice rink (14), ambulances and fire engines on the map (48); then Nicky Claus (20), El Gordo (25) |
-| Worker C | Holiday songs only in the game's December, Holiday FM hidden in other months (45, feature/holiday-months), then stop. Done: driver's arm and 95° arc (#446), north-up minimap (#447), Snotify shuffle dedupe (#448), first person at the wheel (#454). Waiting: Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
-| Worker D | Stopped. Done: Coldwater State Prison (#458). Waiting: jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
-| Worker E | Stopped. Done: weather grip, wet roads, handbrake, busy vs back roads (28, #452); new games start in the real month, day 1 (46, in the batch). Waiting: bridges like other roads (30) |
+| Worker A | NOW: the caroling choir (49) on feature/kids-choir. Done: kids + Children's Home (24, #460), street crowds (#449), medics fix (#451). Waiting: corn and scarecrow (23), bay doors (33), fireworks (22; the sound download needs the user's OK), rural traffic (40) |
+| Worker B | NOW (the user: "finish any snow plow work"): close the gaps in snow plows on fixes/snow-plows-finish, then stop. Must have (the user): orange flashing beacons while plowing, and the snow cleared in the blade's width where it passed (the lane beside stays snowy; grip matches the look). Done: snow plows (5, #461). Waiting: snow that stays (16), snowmen in yards (17) and igloos in camps (21) (models on staging, not placed yet), snowballs (18), sleighs (19), ambulances and fire engines on the map (48); then Nicky Claus (20), El Gordo (25) |
+| Worker C | NOW (the user: "finish skating rinks"): skating rinks (14) on feature/ice-rink, using the art/rink kit, then stop. Done: holiday songs only in their month (45, #466), driver's arm and 95° arc (#446), north-up minimap (#447), Snotify shuffle dedupe (#448), first person at the wheel (#454). Waiting: Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
+| Worker D | NOW (the user: "finish snowmobiles"): snowmobiles (11) on feature/snowmobiles, using the Northfang model, then stop. Done: Coldwater State Prison (#458). Waiting: jail time-skip then jailbreak (12; designs to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
+| Worker E | NOW: the speedway on feature/speedway, in slices, design in docs/SPEEDWAY.md (the user, 2026-12-06: "Go with E, I won't check it's design", so E makes the design calls). Done: weather grip, wet roads, handbrake, busy vs back roads (28, #452); new games start in the real month, day 1 (46, #463); parallel checks (fixes/parallel-checks, merging). Waiting: bridges like other roads (30) |
 | Worker F (other computer) | Active (team 2). Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450), rejoin starter kit (#456), starting month (#457) |
 | Artist | Idle. Snowmen and igloo models on staging (art/snowmen, art/igloos) |
 | Artist 2 | Idle. Melee weapons, sleighs, Nicky's sleigh, the festive heli, the Swift watch, gift box, wrecked sleigh and kids models all on staging |
@@ -177,7 +177,14 @@ the same game. Staging matches with only docs commits on top.
     - What they sing: only their own songs from the radio files: "We're Not Leaving", "El Gordo", "Merry Christmas, Mister Devil" (artist Bayhaven Children's Home Choir in holliday/tracks.json; read the list from there, so new choir songs join by themselves). Sung live from the group as positional sound, heard by everyone nearby.
     - Candles: only the caroling choir kids hold candles (the user: "only the kids in the choir that are singing should have candles in their hands"). Other kids in the city never carry one. Each choir kid holds a lit candle while out caroling: a small warm light with a flicker, and only a few real lights for the whole group, for cost. Prop model by an artist.
     - El Gordo hook: when a player comes near on foot and the choir isn't already singing El Gordo, El Gordo is their next song. After it, they ask the player in speech bubbles to help Nicky Claus; the player can say yes or no. Yes starts the El Gordo de Navidad mission (25) for the player or party. Until 20 and 25 exist, they sing El Gordo and the ask is skipped.
-    - Everyone sees the same choir (protocol). Owner: Worker A (feature/kids-choir), starting once the integrator's batch with kids (24) lands.
+    - Everyone sees the same choir (protocol). Owner: Worker A (feature/kids-choir). Done, #472.
+50. Players can delete their games (the user, 2026-12-06: "allow players to delete their games"). Today nothing in the Games screen or the lobby deletes a saved game.
+    - Who: the game's host (whoever created it) deletes it from the Games screen, behind a clear confirm that names the game and says it can't be undone.
+    - Not while anyone is in it: the game must be empty, or deleting it ends it for everyone with a plain message.
+    - What it removes: the world save on the server, and the game from every list (yours, recent, public).
+    - What survives: characters and everything bought. Players who had things in that world get them settled into their profiles the way a world reset does (server/reset.ts: places refunded, bought items to a safe deposit box, own cars to storage), with the usual join note.
+    - A player who only joined someone else's game can remove it from their own list ("forget"), without deleting it for the host.
+    - Owner: Perf (feature/delete-games; the user: "give the delete game to the next idle agent").
 
 ## Sprint 3 (started 2026-12-04)
 

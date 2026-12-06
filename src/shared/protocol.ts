@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 81;
+export const PROTOCOL_VERSION = 82;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -177,9 +177,14 @@ export const REVIVE_SLOT = 9;
  *  `revivable`: someone (not a player) lying dead who can still be got up, by a medic or a player
  *  holding the action button over them (server systems/revive.ts). `across`: a driver aiming over
  *  to the far side, the gun arm reaching across the passenger's seat (shared/sim/leanOut.ts armAcross). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304, across: 8388608, cry: 16777216, grief: 33554432 } as const;
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304, across: 8388608, cry: 16777216, grief: 33554432, candle: 67108864 } as const;
 /** `cry`: a kid crying (server kids/kidMinds.ts): heard, quietly. `grief`: a kid down beside (or on)
- *  a parent's body, kicking and screaming (client render/griefPose.ts). */
+ *  a parent's body, kicking and screaming (client render/griefPose.ts). `candle`: a kid out caroling
+ *  with the choir (server kids/choir.ts), holding a lit candle in both hands (render/candles.ts). */
+/** The song carolers are singing (server kids/choir.ts): heard from `lead` (a ped id: the grown-up
+ *  walking with them), the radio's file (`st` its station folder), started at `start` (Unix ms, the
+ *  radio clock: client audio/radioClock.ts) and `dur` long (s). */
+export interface ChoirSong { lead: number; st: string; file: string; start: number; dur: number }
 /** `wheel`: a paramedic wheeling the gurney (server ai/gurney.ts): the client draws it GURNEY_AHEAD m in
  *  front of him. `stretcher`: lying on it, wheeled: drawn lying on top of it. */
 export const GURNEY_AHEAD = 1.15;
@@ -393,7 +398,9 @@ export type S2C =
   | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; sn?: number[]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][];
       /** Who sits in a vehicle, when it changes (server systems/occupants.ts): [vehicle, then per seat
        *  ped (0: empty), archetype, resident]. */
-      oc?: number[][] }
+      oc?: number[][];
+      /** Carolers singing within earshot (server kids/choir.ts): heard from their grown-up. */
+      ch?: ChoirSong }
   | { t: 'players'; list: PlayerInfo[] }
   | { t: 'owners'; list: [number, string | null][] }
   | { t: 'profile'; p: Profile }
