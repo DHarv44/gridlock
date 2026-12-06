@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 473, date: '2026-12-06', title: 'Delete your games', items: [
+    'The host of a game can now delete it from the Games screen, under Delete or remove games, once nobody is in it. Its world goes for good, for everyone.',
+    'Nothing anyone bought there is lost. Places are refunded into the bank, bought things go in a safe deposit box at any bank, and your own cars wait in storage. It all turns up in the next game you join, with a note.',
+    'A game someone else hosts can be taken off your own list. It stays for them.',
+  ] },
   { id: 472, date: '2026-12-06', title: 'Carolers from the Children\'s Home', items: [
     'In December, the Bayhaven Children\'s Home Choir sometimes goes caroling in the afternoon. A few kids from the Home and one of the staff walk a quiet neighborhood and sing at the doors.',
     'They sing only their own songs, the same recordings Holiday FM plays. Everyone nearby hears the same song from them, louder as you get closer.',
