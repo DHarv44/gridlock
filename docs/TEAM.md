@@ -18,11 +18,32 @@ dropped them. Workers do the work:
 4. The integrator merges, numbers the changelog, deletes the branch and reports the sha.
 5. CI green on staging is the gate. Branches: staging → `testing` → main (the user's call, 2026-12-05).
    The integrator fast-forwards `testing` to staging's tip after every staging update (the user's call,
-   2026-12-05). `main` (what Railway deploys) changes only when the user says so: then `testing` goes
-   to main as a release. Older notes below that say "to main" now mean "to testing".
+   2026-12-05). `main` (what Railway deploys) follows every green staging push until the user says
+   otherwise (the user, 2026-12-06). The integrator can't push main: it watches each staging push's CI
+   and sends the coordinator "GREEN <sha>", and the coordinator pushes that sha to main. Older notes
+   below that say "to main" mean this.
+
+**GREEN and GREEN*.** "GREEN <sha>" means CI passed on that staging commit. Two checks are known CI
+flakes: scripts/bums.ts and indoors fail now and then in CI but pass on their own. A run whose only
+failure is one of these, and which passes locally on that sha, counts as green: the integrator sends
+"GREEN* <sha>" and names the flake. heavy-tow, npc-tow and tow-yards are skipped in the test manifest
+(since 2026-12-04), so CI doesn't run them.
 
 The tester, QA/QC and performance sessions stand by and take no part unless the user asks for
 them. The "Change sizes" and "The life of a feature" sections below are history.
+
+## Freeze (the user, 2026-12-06)
+No more tasking goes out to any agent. Every builder wraps up the feature or slice it's on, sends
+READY and then waits for further notice; nobody takes a new item, on either computer. The integrator
+keeps merging those last READYs, and main keeps following each green build. Who stopped where, and
+where each resumes, is on docs/SPRINT.md "Now".
+
+## Save progress to git (the user, 2026-12-06)
+Any session can be cut off without warning. Builders commit and push work-in-progress to their
+branch after each meaningful step, with a handoff file on the branch at
+docs/wip/<branch-with-dashes>.md (goal, done, next, gotchas, commands and tests to run). The handoff
+is deleted in the READY commit, so it never reaches staging. A fresh session told "continue <branch>"
+picks up from that file and git log.
 
 ## Checking out an item (the user, 2026-12-06)
 "agents should checkout backlog items so that no other agents or computers don't pick up that
@@ -48,18 +69,18 @@ two agents, or two computers, starting the same thing.
 
 | Role | Does | Never does |
 |---|---|---|
-| **Coordinator** | Scrum master. Talks with the user (the product owner), runs the sprint board (docs/SPRINT.md), assigns work, routes hand-offs, turns every reported issue into a sprint or backlog item for the right agent, and keeps PLAN.md current | Builds features |
+| **Coordinator** | Scrum master. Talks with the user (the product owner), runs the sprint board (docs/SPRINT.md), assigns work, routes hand-offs, turns every reported issue into a sprint or backlog item for the right agent, and keeps PLAN.md current. Pushes `main` on the integrator's "GREEN <sha>" | Builds features |
 | **Worker A, Worker B** | Build one roadmap item at a time on a feature branch, with the tests the change touches | Merge to staging or main |
 | **Artist** | Owns the look: Blender models, materials, textures, lighting, the style guide (docs/ART.md); builds a feature's art and reviews art the workers add | Gameplay code beyond what its art needs |
 | **Artist 2** | Vehicles, garage parts and the props later features need (sleighs, the festive helicopter, the watch, rink pieces), to the style guide | Gameplay code beyond what its art needs |
-| **Artist 3** (another computer, 2026-12-06) | The rural and east-country models: trailer homes, barns, silos, junkyard, farmhouses, fences, corn, the prison, livestock auction, packing plant, speedway. Brief: docs/ARTIST-3.md. Can't receive messages: hands work over as pull requests into staging titled READY TO MERGE, asks questions as GitHub issues titled "Artist 3: ..."; the coordinator relays | Gameplay code beyond what its art needs; other artists' lanes |
+| **Artist 3** (another computer, 2026-12-06) | The rural and east-country models: trailer homes, barns, silos, junkyard, farmhouses, fences, corn, the prison, livestock auction, packing plant, speedway. Brief: docs/ARTIST-3.md. Can't receive messages. Pushes its art directly to staging (trailer homes, farm buildings, fences, corn and the scarecrow came that way); the integrator reviews each push after the fact. Asks questions as GitHub issues titled "Artist 3: ..."; the coordinator relays answers through docs/ARTIST-3.md | Gameplay code beyond what its art needs; other artists' lanes |
 | **Tester** | Plays a finished feature as a studio tester: the happy path, then tries to break it; files bugs with repro steps and, if it has one, a possible fix | Writes code of any kind |
 | **QA/QC** | Reviews a feature for UX, UI, gameplay design, performance, art fit and code quality; reports each issue with where it is and, if it has one, a possible fix | Writes code of any kind, even a typo fix |
 | **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), diagnoses, sets budgets and guards them with cheap checks, builds dev-only perf tools, verifies fixes before and after, and reviews the performance side of other work. Findings go to the coordinator, who decides who fixes them and when | Fixes game code or art itself |
-| **Integrator** | The only one who merges into staging (and clears items for `testing` as they go green on staging); numbers the changelog; cleans up branches. Also merges Artist 3's pull requests (another computer): same checks, merged locally into staging like any branch, then the PR closed with the changelog number and its branch deleted; asks for changes as a PR comment. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
+| **Integrator** | Merges this computer's branches into staging, fast-forwards `testing`, and sends the coordinator "GREEN <sha>" (or GREEN*) when a staging push's CI passes; numbers the changelog; cleans up branches. Reviews each of Artist 3's direct pushes to staging after the fact (budgets, the models.ts hook, tsc, the build) and puts any change request in docs/ARTIST-3.md. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work; pushes `main` |
 | **Coordinator 2** (team 2, second computer, 2026-12-06) | Project manager for team 2: talks with the user, checks out items (docs/TEAM.md "Checking out an item") and assigns them to Worker F, routes team 2's hand-offs | Writes code |
 | **Integrator 2** (team 2, second computer, 2026-12-06) | Merges team 2's branches into staging, then fast-forwards `testing`; numbers the changelog; keeps team 2's rows on docs/SPRINT.md current; answers research questions about the code, lore and past decisions. Both integrators merge to staging, so each fetches right before merging and takes staging's latest changelog id + 1 (and PROTOCOL_VERSION / SAVE_VERSION + 1 if the branch bumps them) at merge time | Builds features; touches `main` |
-| **Worker F** (team 2, second computer, 2026-12-06) | Builds one checked-out item at a time on its branch, with the checks the change touches; sends READY TO MERGE to Integrator 2. Ports 5256-5257 | Merges to staging or main |
+| **Worker F** (team 2, the other computer, 2026-12-06) | Builds one checked-out item at a time on its branch, with the checks the change touches; sends READY TO MERGE to Integrator 2. Ports 5256-5257. Finished feature/trailer-physics after the freeze (#438-#440) | Merges to staging or main |
 
 ## Change sizes
 
@@ -148,9 +169,9 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
 
 ## Branches and merging
 
-- `staging` is where finished work lands. `main` gets each item once the tester and QA/QC have
-  cleared it on staging (steps 8 and 9 above). Only the integrator merges into main. Nobody else pushes
-  to main. A milestone doesn't have to wait for the end of a sprint: once bug fixes or
+- `staging` is where finished work lands. For now `main` follows every green staging push (see "The
+  flow now" at the top): only the coordinator pushes main, on the integrator's "GREEN <sha>". Nobody
+  else pushes to main. A milestone doesn't have to wait for the end of a sprint: once bug fixes or
   quality-of-life fixes are on staging, the coordinator can call one.
 - **The first release (milestone 1) goes through a full release-candidate pass,** because staging
   is far ahead of main. After it, items go to main one by one through the staging check.
@@ -181,7 +202,7 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
   "production build" in the steps above). After each merge to staging, the integrator watches that
   commit's CI run; if it goes red, it tells the coordinator at once, and the item that broke it is
   fixed before anything else merges. Nothing merges to main unless CI is green on that staging
-  commit.
+  commit (or GREEN*: only a known flake failed, and it passes locally).
 - Branch names: `feature/<item>` for workers, `art/<item>` for the artist.
 - The shared checkout T:\Dev\gridlock is on staging and serves the dev game on :5229 (API :5228).
   Nobody edits files in it. The only git command anyone runs there is
