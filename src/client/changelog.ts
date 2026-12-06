@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 437, date: '2026-12-06', title: 'A new act on The Mullet', items: [
+    'New on The Mullet: "5 AM" by The Moon Five, featuring Jaxon Moon.',
+  ] },
   { id: 436, date: '2026-12-06', title: 'The country out east', items: [
     'Past the east suburbs the island turns to country: houses set well back on big plots, two trailer parks, Pine Acres and Shady Rest, and then farmland out to the coast.',
     'Farms line the country roads: a farmhouse, a barn and silos by the road, and strips of crops running back behind them. Paved roads run out through the farmland from the city\'s main roads.',
