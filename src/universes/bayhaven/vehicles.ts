@@ -152,11 +152,19 @@ const LIST: VehicleSpec[] = [
     mass: 6400, seats: 1, hp: 700, price: 0, colors: [11], roles: [], model: M.yardTractor() },
 ];
 
+/** Bayhaven Public Works: the plows and the sweeper (art/plow.py, art/sweeper.py). */
+const PUBLIC_WORKS: VehicleSpec[] = [
+  { ...heavy, id: 'plow', name: 'Snow Plow', length: 9.4, width: 2.55, height: 3.4, mass: 14000, maxSpeed: 22, accel: 4, hp: 1400, seats: 2, traction: 1.5, price: 0, colors: [12], roles: [], works: true, model: M.plow() },
+  { ...heavy, id: 'sweeper', name: 'Street Sweeper', length: 6.3, width: 2.45, height: 3.0, mass: 9000, maxSpeed: 18, accel: 4, hp: 900, seats: 1, price: 0, colors: [0], roles: [], works: true, model: M.sweeper() },
+];
+
 /** Each with its dash screen's bezel (dashes.ts). */
 export const VEHICLES: VehicleSpec[] = LIST.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v))
   // The zoo's animals, after everything else so no vehicle's index moves (zooAnimals.ts); then
   // animals in people's yards (pets.ts); then the ranches' horses (horses.ts); then the fishing
   // harbor's working boats (workboats.ts); then horse country's dually and trailers (horseTrailers.ts);
   // then the airport's airliners and ground crew (airportVehicles.ts); then snowmobiles
-  // (snowmobiles.ts). New vehicles go on the end, so saved garages' type indices keep their meaning.
-  .concat(ZOO_ANIMALS, PETS, HORSES, [...WORKBOATS, ...HORSE_TRUCKS].map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)), AIRPORT_VEHICLES, SNOWMOBILES);
+  // (snowmobiles.ts); then Public Works' plows and sweeper. New vehicles go on the end, so saved
+  // garages' type indices keep their meaning.
+  .concat(ZOO_ANIMALS, PETS, HORSES, [...WORKBOATS, ...HORSE_TRUCKS].map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)), AIRPORT_VEHICLES, SNOWMOBILES,
+    PUBLIC_WORKS.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)));

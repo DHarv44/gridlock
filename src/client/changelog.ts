@@ -5,11 +5,22 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 422, date: '2026-12-06', title: 'Backing up a trailer for real', items: [
+  { id: 0, date: '2026-12-06', title: 'Backing up a trailer for real', items: [
     'Trailers no longer straighten themselves out when you reverse. Like a real rig, the trailer swings the opposite way to your steering and keeps folding unless you keep correcting, so backing a semi or a horse trailer into a spot takes small, steady steering.',
     'Fold it all the way against the cab and the rig binds up and won\'t back any further. Pull forward to straighten it out.',
     'Going around a corner, the trailer cuts inside the turn like a real one, so swing wide with a semi.',
     'A trailer that hits a wall now stops or drags the whole rig instead of slipping free along it.',
+  ] },
+  { id: 423, date: '2026-12-06', title: 'Swings with weight', items: [
+    'Bats, blades and fists now wind up, swing through and recover. Heavier weapons take longer at each step, and you move slower while you swing.',
+    'A blow lands only as the weapon comes through, on whoever its arc actually reaches. It never hits someone behind you or through a wall. Bats, pipes, crowbars and clubs carry on into a second person standing beside the first.',
+    'Tap to swing light. Keep holding as you swing and it winds up into a heavy blow: slower, but it hits harder and knocks people down.',
+    'A light hit with something heavy staggers people back; with fists or a blade they flinch. Hit someone while they wind up and their swing never comes.',
+    'Everyone sees a blow land: both people freeze for a beat and the one hit reels away.',
+    'New weapons: the lead pipe, the crowbar and the club, sold where guns are sold.',
+  ] },
+  { id: 422, date: '2026-12-06', title: 'New song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "Who Took The Glove" by Jaxon Moon.',
   ] },
   { id: 421, date: '2026-12-06', title: 'Hang out of the window', items: [
     'Aim or fire a gun as a passenger and you kneel up on the seat and lean out of the window on the side you\'re aiming at, upper body and gun outside the car: a pistol at arm\'s length, a rifle or shotgun at your shoulder. Your shots now come from the gun out there.',

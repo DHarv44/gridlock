@@ -72,6 +72,10 @@ export interface VehicleSpec {
   colors: number[] | 'civil' | 'bright' | 'dull';
   roles: string[];      // spawn roles: traffic, parked, police, ambulance, fire, military, ...
   siren?: boolean;
+  /** A work vehicle (a snow plow, a street sweeper): the horn button switches its work on and off
+   *  (VF.work): its blade down, its spinners turning, its amber beacons flashing (client
+   *  render/workParts.ts). Traffic doesn't pull over for it, as it does for a siren. */
+  works?: boolean;
   /** Sound voices (src/client/audio/sound.ts): the horn it honks and the engine heard while you
    *  drive it. Without them it has no horn / no engine sound. */
   horn?: string;
@@ -315,6 +319,8 @@ export interface WeaponSpec {
   /** Melee: someone already down in front of you gets stomped on instead (this much damage), and
    *  stays down a moment longer (fists). */
   stomp?: number;
+  /** Melee: how the blow's swung (shared/meleeSwing.ts; left out, worked out from `hold` and `size`). */
+  swing?: MeleeSwing;
   hold: 'fist' | 'one' | 'two' | 'heavy' | 'throw';
   /** Where the other hand holds it, meters along the model from the grip (+ toward the muzzle);
    *  left out, it's worked out from the hold and the model's length. */
@@ -335,6 +341,13 @@ export interface WeaponSpec {
   /** The slots it takes parts in, and what fits each (packs/partTypes.ts). */
   parts?: Partial<Record<PartSlot, GunSlot>>;
 }
+
+/** A melee weapon's swing (seconds, radians, meters). It winds up, sweeps from `arc[0]` to `arc[1]`
+ *  (relative to the aim, + to the left) through the active part, then recovers. `reach`: from the
+ *  body's middle to the weapon's tip at full stretch. `heft` (0..1): how heavy it is, which says how
+ *  hard a blow rocks who it lands on (a flinch, a stagger, a knockdown). `cleave`: it carries on
+ *  through someone into whoever's next in the arc (a bat, a pipe; not a fist or a blade's tip). */
+export interface MeleeSwing { windUp: number; active: number; recovery: number; arc: [number, number]; reach: number; heft: number; cleave?: boolean }
 
 export type { GunSlot, PartMods, PartSlot, PartSpec } from './partTypes';
 

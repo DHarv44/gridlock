@@ -3,7 +3,8 @@
 
 Vehicle roles: paint (tinted by the car's color), fixed (keeps its color, baked to vertex colors),
 shiny (glass and chrome: the mirror-like material), head / tail (lamp lenses that light up at
-night), siren_red / siren_blue (light bar halves that flash).
+night), siren_red / siren_blue (light bar halves that flash), beacon (a work vehicle's amber lamps,
+flashing while it works).
 """
 import bpy
 
@@ -56,6 +57,8 @@ PALETTE = {
     "tail":       ((0.70, 0.05, 0.05), 0.20, 0.20, "tail"),
     "siren_red":  ((0.90, 0.10, 0.10), 0.10, 0.20, "siren_red"),
     "siren_blue": ((0.15, 0.30, 0.95), 0.10, 0.20, "siren_blue"),
+    "beacon":     ((1.00, 0.55, 0.05), 0.10, 0.20, "beacon"),
+    "works_orange": ((0.85, 0.40, 0.11), 0.30, 0.40, "fixed"),  # Bayhaven Public Works' orange
     # horses, tack and wagons (Redrock); the coat is `paint`
     "hair":         ((0.055, 0.045, 0.04), 0.00, 0.85, "fixed"),
     "hoof":         ((0.15, 0.13, 0.11), 0.00, 0.70, "fixed"),
@@ -247,6 +250,9 @@ PALETTE = {
     "rk_siding":   ((0.55, 0.16, 0.13), 0.00, 0.85, "fixed"),
     "rk_roof":     ((0.20, 0.22, 0.24), 0.20, 0.70, "fixed"),
     "rk_mat":      ((0.07, 0.07, 0.08), 0.00, 0.95, "fixed"),
+    # Horse-drawn sleighs (sleigh.py): the bobsled's painted planks, the seats' velvet.
+    "sl_green":    ((0.10, 0.27, 0.17), 0.05, 0.50, "fixed"),
+    "sl_velvet":   ((0.40, 0.05, 0.07), 0.00, 0.90, "fixed"),
     # horse ranches (ranch_buildings.py, ranch_pieces.py)
     "rn_white":    ((0.92, 0.91, 0.87), 0.00, 0.70, "fixed"),
     "rn_rail":     ((0.50, 0.44, 0.36), 0.00, 0.95, "fixed"),
@@ -311,6 +317,13 @@ PALETTE = {
     "in_red":      ((0.72, 0.12, 0.10), 0.00, 0.40, "fixed"),
     "in_wire":     ((0.42, 0.43, 0.43), 0.60, 0.50, "fixed"),
     "in_chain":    ((0.60, 0.62, 0.62), 0.60, 0.50, "chain"),
+    # the public works depot (works.py)
+    "wk_siding":   ((0.60, 0.65, 0.69), 0.40, 0.55, "fixed"),
+    "wk_roof":     ((0.30, 0.32, 0.34), 0.50, 0.50, "fixed"),
+    "wk_door":     ((0.86, 0.86, 0.84), 0.20, 0.50, "fixed"),
+    "wk_shingle":  ((0.27, 0.24, 0.22), 0.00, 0.85, "fixed"),
+    "wk_salt":     ((0.84, 0.83, 0.80), 0.00, 0.95, "fixed"),
+    "wk_brick":    ((0.50, 0.25, 0.19), 0.00, 0.85, "fixed"),
     # the fishing harbor (harbour.py): weathered deck planks, tarred piles, weed at the waterline,
     # rough concrete and rubble, the light's white and red; armor stone (colored per stone)
     "hb_deck":     ((0.47, 0.41, 0.34), 0.00, 0.85, "fixed"),
