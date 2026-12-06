@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-06', title: 'Busier sidewalks', items: [
+    'More people are out walking around you, especially when you play alone. Downtown and the shopping streets feel crowded again.',
+    'Traffic, cops on patrol and staff at their counters no longer leave the sidewalks empty.',
+  ] },
   { id: 445, date: '2026-12-06', title: 'Quieter to start', items: [
     'The game now starts at 25% master volume. If you already set your own volume, it stays as you left it.',
     'The menu clicks, the pool and darts sounds and the voice samples in the character builder now follow the master volume too.',
