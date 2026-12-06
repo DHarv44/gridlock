@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 442, date: '2026-12-06', title: 'The Other Brothers', items: [
+    'New on The Mullet and Funk in the Trunk: "The Other Brothers" by The Moon Five.',
+  ] },
   { id: 441, date: '2026-12-06', title: 'More from The Moon Five', items: [
     'New on The Mullet: "Where\'d the Money Go" by The Moon Five, featuring Jaxon Moon.',
   ] },
