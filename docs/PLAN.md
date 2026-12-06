@@ -471,8 +471,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   brands. Races players start and join, with lap timing and NPC fields; ties in with the tuning garage and
   street races. Start after Worker A's feature/east-country lands; needs a plot agreed with them.
   (East country, #436, reserves a plot for it.)
-  - Done: slice 1, the site (#478), and slice 2, races (Worker E, 2026-12-06; feature/speedway c0488dbb,
-    merging).
+  - Done: slice 1, the site (#478), and slice 2, races (#481) (Worker E, 2026-12-06).
   - What's left on races (the user, 2026-12-06: to the backlog, not now):
     - **Slice 3, the pit tuning stop and race classes.** Stopping in front of the pit garages opens the
       tuning garage (parts only, no paint). Races get classes (Stock, Sport, Open) from the tuned car's

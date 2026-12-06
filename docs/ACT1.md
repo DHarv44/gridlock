@@ -5,6 +5,11 @@ the crews are in docs/STORY.md; each mission, step by step, is in docs/ACT1-MISS
 engine runs missions and scenes is docs/PLAN.md Q. Rex Swift and the Swifty robots are kept for
 later acts (STORY.md, "Kept for later") and are not in Act 1.
 
+> **Status (2026-12-06):** this is the design. Missions 1.1 to 1.6 are built (content/story/act1/
+> 1.1.json to 1.6.json); 1.7 onward, the side jobs and the finale are not. Read "What Act 1 needs
+> from the engine" as a wish list, not as what exists: check the code before assuming a piece is
+> there. Nothing on Act 1 is in progress; it's in docs/PLAN.md section Q.
+
 ## The act in one paragraph
 You start the game as a Swiftbox delivery driver, hired by app in four minutes, riding along with
 Benny, a driver Swiftbox has fired six times and rehired under six names. You drop boxes off for a

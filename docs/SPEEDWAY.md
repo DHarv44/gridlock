@@ -4,6 +4,10 @@ The speedway on the east-country plot kept for it (country.ts RESERVES `speedway
 y 1317-1949). The user handed the design to Worker E ("Go with E, I won't check its design"), so these
 are E's calls. PLAN.md "A speedway, after the east expansion" has the ask.
 
+**Status (2026-12-06):** slices 1 (#478) and 2 (#481) shipped. Slice 3 is designed below but not
+started: the user put it in the backlog (PLAN.md speedway entry), with an art pass on the buildings.
+Code for it was started and thrown away, so start from this plan.
+
 ## The place
 - **Name and look:** Saltmarsh Motor Speedway, after the coastal flats it stands on. Our own name, with
   no real series, track or brand.
@@ -56,13 +60,13 @@ are E's calls. PLAN.md "A speedway, after the east expansion" has the ask.
   - Race state is not saved, except a short best-laps table (slice 2), so the save stays flat.
 
 ## Slices
-1. **The site, drivable** (feature/speedway):
+1. **The site, drivable** (done, #478):
    - The courses, banking, walls, fences, tire barriers, pylon, pit road and buildings.
    - The race office interior.
    - The pin and legend.
    - Ground and big-map painting.
    - Check: `scripts/speedway.ts`.
-2. **Races** (server systems/races.ts, raceGrid.ts, raceDriver.ts; shared/race.ts; client hud/raceRows.ts, raceHud.ts):
+2. **Races** (done, #481; server systems/races.ts, raceGrid.ts, raceDriver.ts; shared/race.ts; client hud/raceRows.ts, raceHud.ts):
    - Start one at the race office counter: pick a course, laps (3, 5 or 10) and how many cars (up to 8). It's announced to the room. Others enter at the counter within a minute. (Classes come with slice 3, when the car you bring matters.)
    - The grid: two by two behind the start/finish line. Players race the car they drove in, or the speedway lends one (a Brute on the oval, a Spyder on the Infield Course, an Arrow GT on the Grand Prix Course). Computer drivers fill the field. The cars are held through a six-second countdown, then the green.
      - Call: a standing start, not a rolling one. A pace lap needs every player to hold station behind a pace car, which the open world can't enforce. Each car's first lap is timed from when it crosses the line, so it's a flying lap either way.
@@ -75,7 +79,7 @@ are E's calls. PLAN.md "A speedway, after the east expansion" has the ask.
    - The flag falls when every car is home or out, 45 s after the winner, or as soon as every player is home or out (the computer drivers don't race on alone). Whoever's still running then is placed by how far they got, behind the finishers. "Out" is only wrecked, off the course for 20 s, or gone.
    - Results: the first three are paid a purse ($400 a lap for the winner, half for second, a quarter for third), and the room is told the podium. Each course's five best laps (players' only) are the board, kept with the room's save. Nothing else of a race is saved.
    - Check: `scripts/races.ts`.
-3. **The tuning garage and classes:**
+3. **The tuning garage and classes** (backlog, not started):
    - The pit garages are a tuning stop. Pull into pit road in front of them and stop, and the tuning garage opens (the body shop's parts, fitted at the track: shared/garage.ts, server systems/carMods.ts).
      - Call: parts only, no paint. A new coat at the body shop also loses the cops, and the speedway shouldn't be a second place to do that.
      - Engine: a verb's `tunes` trait says where parts are fitted (the body shop and the raceway). The pit stop is `pit.boxes`, the stretch of pit road along the garages (shared/world/circuit.ts `inPitBox`). At a circuit the server fits parts only in the pit stop.

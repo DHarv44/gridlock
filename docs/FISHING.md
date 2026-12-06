@@ -3,6 +3,11 @@
 Moved verbatim out of docs/PLAN.md section O on 2026-12-06; PLAN.md keeps a short summary in its place.
 The fishing district it builds on (Herring Quay) is done: see docs/PLAN-DONE.md.
 
+> **Status (2026-12-06):** not started. None of the six slices exists: there is no fish pack, no
+> `shared/world/waters.ts` and no angling code. It is in the backlog (docs/PLAN.md and
+> docs/BACKLOG-LEFTOVERS.md), and nobody is working on it. The "Redrock" slice (6) no longer applies,
+> since only Bayhaven is developed.
+
 - **Fishing boats and a fishing game** (asked 2026-12-04; after the district). Fishing as a hobby and
   a trade, in the genre of the realistic angling sims (Call of the Wild: The Angler and the like) but
   our own design and look:

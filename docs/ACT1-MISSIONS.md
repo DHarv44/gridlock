@@ -6,6 +6,10 @@ what it teaches and what it opens. Lines are drafts to rewrite when they're voic
 assume whether you're a man or a woman. "Scene" means an in-engine cutscene; "panels" the comic
 panels (docs/PLAN.md Q4).
 
+> **Status (2026-12-06):** only 1.1 to 1.6 are built (content/story/act1/). Where a mission has an
+> "As built" note, it records how the shipped version differs from the draft here, and the shipped
+> version wins. 1.7 onward is design only. Nothing here is in progress.
+
 ## Part one: the Swiftbox days
 
 ### 1.1 Four Minutes

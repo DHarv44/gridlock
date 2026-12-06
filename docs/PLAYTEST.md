@@ -1,8 +1,10 @@
 # Playtest playbook
 
-How to play GRIDLOCK and check it quickly. For the Tester, QA/QC and workers. Roles, ports and
-branch rules are in `docs/TEAM.md`; what's built is in `docs/STATUS.md`; known gaps are in
-`docs/PLAN.md` section O and `docs/BACKLOG-LEFTOVERS.md`; who's on what is in `docs/SPRINT.md`.
+How to play GRIDLOCK and check it quickly. For anyone testing a change. Ports and branch rules are in
+`docs/TEAM.md`; what's built is in `docs/STATUS.md`; known gaps are in `docs/PLAN.md` (the backlog) and
+`docs/BACKLOG-LEFTOVERS.md`; the queue and open branches are in `docs/SPRINT.md`. Locally, run tsc,
+the build and only the checks your change touches (`npm run test:changed`, or `scripts/test-all.mjs
+--changed` / `--jobs N`); GitHub's matrix CI is the gate for `main`.
 
 ## What the game is
 
@@ -162,8 +164,9 @@ characters don't carry between them. Close servers and tabs when you're done.
 - **Hidden pane.** See stepping, above. With two tabs, step each one.
 - **No vehicle models from a worktree.** A Vite server started from a worktree whose `node_modules`
   is a junction loads every Blender glb with no parts, and merging them crashes (probably three.js
-  loaded twice). Workers are fixing this. Until then, don't trust model or visual checks from such a
-  server, and don't file the crash as a feature's bug.
+  loaded twice). This was never confirmed fixed. Don't trust model or visual checks from such a
+  server (or install `node_modules` in the worktree instead of linking it), and don't file the crash
+  as a feature's bug.
 - **The shared server restarts on merge.** `npm run dev` watches files, so a fast-forward of the
   shared checkout restarts the game and drops connections. Reload and rejoin.
 - **One game per character.** Joining again with the same character takes over the old connection.
@@ -209,11 +212,12 @@ runs only those its changes need, and `node scripts/test-all.mjs <name>` runs on
 
 ### Already failing or flaky
 
-According to `docs/BACKLOG-LEFTOVERS.md`, `docs/STATUS.md` and the `skip` entries in
-`scripts/tests/manifest.mjs` (not re-verified here): `service-shifts`,
-`shop-staff`, `npc-driving`, `npc-commute`, `heavy-tow`, `tow-yards`, `placing`,
-`citystats` (buildings with no street front). `indoors` fails about one
-run in three. If one fails, run it on `origin/staging` before blaming the branch.
+Parked (the `skip` entries in `scripts/tests/manifest.mjs`; no run picks them): `service-shifts`,
+`shop-staff`, `heavy-tow`, `tow-yards`. Known flaky on GitHub's CI (docs/SPRINT.md "HANDOVER
+STATE" has the current list): the kids "out front of it" check, medics (an ambulance stuck in
+traffic, SPRINT queue 44), the rinks kid draw, and revive kneel. Others in the old lists
+(`npc-driving`, `npc-commute`, `placing`, `citystats`, `indoors`) have failed on busy runs before.
+If one fails, run it again, then on `origin/staging`, before blaming the branch.
 
 ### Never, and not tests
 
@@ -224,7 +228,7 @@ run in three. If one fails, run it on `origin/staging` before blaming the branch
 
 ## How to test a feature smart
 
-1. **Read the READY FOR TEST report**: what changed, how to reach it, what was already checked.
+1. **Read what changed** (the changelog entry, the commit or PR text): how to reach it and what was already checked.
 2. **Happy path first**, muted, as a player would. Use cheats to get there, not to skip the part
    under test (money for a purchase is fine; teleporting past a walk-in door you're testing is not).
 3. **Then try to break it**, picking only what applies:
@@ -235,8 +239,9 @@ run in three. If one fails, run it on `origin/staging` before blaming the branch
    - Death: `cheat wanted 5` and stand in the open, mid-use. Arrest: `cheat wanted 1` and let an
      officer reach you. Bought things must survive both; found things may be lost.
    - Hardcore: use a throwaway character. One Life ends it for good, and nothing carries over.
-   - Reset (a `SAVE_VERSION` bump in `src/server/persist.ts`): bought places are refunded and bought
-     items go to the safe deposit box (`src/server/reset.ts`).
+   - Reset (a `SAVE_VERSION` bump in `src/server/persist.ts`; there are no save migrations, the world
+     wipes): bought places are refunded and bought items go to the safe deposit box
+     (`src/server/reset.ts`). Characters, cash, cars and bought gear carry over.
    - Edges: not enough cash, full bag, walking away mid-action, night and closing time, in a vehicle.
    - UI: each allowed view; a controller or phone-sized screen if the change touches input or HUD.
    - Engine changes: one quick check in `redrock`.

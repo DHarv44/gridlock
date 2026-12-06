@@ -1,10 +1,11 @@
 # Front end: title, menus, characters, games, multiplayer
 
-The redesign of everything before you're in the city. Today it's a single centered web card (a
-universe picker, a character list, a mode dropdown, Create, a code box) and an inline creator of
-color swatches. The target is the front end of a AAA open-world game: the city alive behind the
-menus, one clean menu column, a character screen you're proud of, and multiplayer you can find
-games in.
+The design of everything before you're in the city. It is built (see "Build order" below): the city
+alive behind the menus, one clean menu column, a character screen and builder, and multiplayer you
+can find games in. The code is in `src/client/front/`. This page is the design the screens follow,
+so read it before changing them. (It was written when the front end was a single centered web card
+with a universe picker; that card is gone.) Games you host can be deleted from the Games screen
+since #474.
 
 ## Principles
 

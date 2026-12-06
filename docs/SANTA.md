@@ -1,9 +1,12 @@
 # Nicky Claus (lore, second pass)
 
-Status (2026-12-05): a draft for the user's review, written for queue item 20 (feature/santa).
-Updated 2026-12-06: the kids and the Children's Home are built (queue 24, in the integrator's
-batch), and the Home's choir is on the radio and queued to go caroling (queue 49, below). Nicky
-Claus (20) and the El Gordo mission (25) come later, by the user's word.
+Status (2026-12-06): a lore and design draft. Nothing of Nicky Claus is built: no sleigh flights, no
+chase, no gifts, no El Gordo mission. SPRINT queue 20 (Nicky Claus) and 25 (El Gordo de Navidad) are
+not started, and the user will do El Gordo later. What shipped from this doc: the kids and the
+Children's Home (#460), the choir's songs on the radio (#455, #459, #462), and the caroling choir
+(#472), which sings "El Gordo" for a player nearby and skips the ask to help (no mission to start).
+The sleigh and festive helicopter models exist in the art folders (see docs/SPRINT.md, Artist 2).
+`feature/santa` was never merged and no branch for it is open.
 
 **The user's canon:**
 - He flies over the city in December dropping gifts.
@@ -124,13 +127,13 @@ The kids of the Children's Home sing as the **Bayhaven Children's Home Choir**, 
 on the radio:
 - **"We're Not Leaving"** (#455), on 89.3 Holiday FM, Snotify and jukeboxes.
 - **"El Gordo"** (#459), the same. It's their song about Nicky, the Fat Man.
-- **"Merry Christmas, Mister Devil"**, in the integrator's batch, not on staging yet.
+- **"Merry Christmas, Mister Devil"** (#462), the same.
 
 The files are in content/radio/holliday/Christmas/, listed with the choir as artist in
 holliday/tracks.json. The choir's songs are whatever that list credits to it, so a new choir song
 joins by itself.
 
-**Caroling (queue 49, Worker A, after the batch):**
+**Caroling (queue 49, shipped as #472):**
 - In the game's December only, now and then, the choir goes out in a residential neighborhood: kids
   who live at the Home, with a grown-up from the Home's staff. They walk the sidewalks from house to
   house, stop at doors and sing, move on, and go home to the Home at the end.

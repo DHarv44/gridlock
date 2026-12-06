@@ -4,6 +4,9 @@ PLAN.md "Own the zoo". Bayhaven Zoo (`places.ts` SERVICES `zoo`, laid out by `wo
 bought, and its owner runs it as a light zoo-management game from the office in the keepers' yard.
 It's in the genre of the zoo tycoon games, but the design, names, art and numbers are our own.
 
+Status (2026-12-06): all four slices are built and shipped (1 and 2a/2b through #242, 3a-3d from #250,
+4a and 4b after). Nothing here is open or assigned; known zoo bugs are in docs/PLAN.md.
+
 ## Pieces
 
 - **Nouns in the pack.** `ServiceSpec.zoo` (`ZooSpec`) holds:

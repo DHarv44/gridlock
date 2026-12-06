@@ -5,7 +5,10 @@ cutscene and scripted mission can come from it. The engine never names these peo
 content (content/characters/ holds the cast, their conversations, recordings and reference clips;
 content/README.md has the format and content/SCRIPTS.md every line, readable).
 
-Status (2026-12-02): the city, the crews and the first nine cast members are as built. Swiftbox's
+Status (2026-12-06): Act 1's first six missions (1.1-1.6) and the Swiftbox shift are playable
+(`content/story/act1/`; the engine is in docs/MISSIONS.md), and Swiftbox's Swifty robots are in the
+game. Acts 2-3 and the mission maps are not built. The rest of this status is from 2026-12-02: the
+city, the crews and the first nine cast members are as built. Swiftbox's
 brand, Swifty, Rex Swift and Linda are the user's (canon). Act 1's opening (below) is decided with
 the user and is being fleshed out one act at a time; Project Tidewater, the cast marked draft and
 Acts 2-3 are an earlier draft, likely to change. Nothing below is a real company or person.

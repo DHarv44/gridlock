@@ -1,5 +1,15 @@
 # Car interiors and live dashboards: plan
 
+> **Status (2026-12-06): shipped.** The interiors, live dashes, glass and cabin classes this plan
+> describes are in the game: car interiors (#467), live dashboards (#468), truck, van and bus cabs
+> (#469), signature interiors such as ambulance, ice cream truck and limo (#470), helms for bikes,
+> boats and helicopters (#471), and window tint by pane (#479). The builders are `art/cabin*.py`;
+> the client side is `src/client/render/dashFace.ts` and `dashDials.ts`. Sections 1 and 2 describe
+> the state before this work, not today's. Left over: the dirt bike's gauges, real wheelhouses for
+> the trawler and lobster boat, and a real tow truck model, tracked in docs/ARTIST-3.md and
+> docs/PLAN.md. Check the code before assuming any phase 7 polish item (rain on glass, head lean,
+> driver silhouettes in nearby cars) exists.
+
 What the driver's-eye view looks like now, why, and how to give every vehicle a real cabin and a
 working dash. Written 2026-12-04 from a first-person drive-round (screenshots `docs/audit/car-*.jpg`)
 and a read of `art/car.py`, `art/kit.py`, `art/parts.py`, `art/materials.py`,

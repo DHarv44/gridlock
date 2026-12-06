@@ -18,7 +18,10 @@ Moved verbatim out of docs/PLAN.md section O on 2026-12-06; PLAN.md keeps a shor
   - **Ties.** A bust can bring a court date: plead, pay bail or skip it. This links to Jail Time
     and the county jail.
   Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
-  Slices (planned 2026-12-04, hardcore worktree):
+  **Status (2026-12-06): slices 1-3 shipped (#292, #302, #304, #314). Slice 4 (court dates, fines,
+  release on good behavior, parole) is not started and unassigned; it is in the backlog (docs/PLAN.md,
+  section O).**
+  Slices (planned 2026-12-04):
   1. **The square.** (Done 2026-12-04, #292: world/squares.ts picks the block in its district,
      world/squareLayout.ts lays it out, art/square_pieces.py the memorial, statue, bandstand and
      clock; Founders Square, Old Quarter, and Lantern Square; `scripts/square.ts`.) A whole block claimed for it, the way campuses are (world/campus.ts
@@ -59,8 +62,7 @@ Moved verbatim out of docs/PLAN.md section O on 2026-12-06; PLAN.md keeps a shor
      Townsfolk spend time on the square (benches, the fountain, lunch) through census
      outings/haunts, more in fine weather; a market of stalls on market days (a game-day
      schedule), stalls and their holders from the census.
-  4. **Court dates** (engine verbs; needs 2. Not started: returned to the backlog by the
-     wind-down, see O. Bail for Jail Time sentences shipped separately as #408, not tied to a court date). A bust books a court date: a game day and hour at the
+  4. **Court dates** (engine verbs; needs 2. Not started: it is in the backlog, PLAN.md section O. Bail for Jail Time sentences shipped separately as #408, not tied to a court date). A bust books a court date: a game day and hour at the
      nearest courthouse, the charge, and a bail figure from the charge and record. At the precinct
      desk: pay bail and walk out until the date, or stay remanded until it. On the day, in the
      courtroom: plead guilty (the lighter sentence) or not guilty (a trial: the weight of the

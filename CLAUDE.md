@@ -2,8 +2,10 @@
 
 Top-down multiplayer crime sandbox (original city "Bayhaven"), up to 6 players per room.
 Server-authoritative Node simulation + three.js browser client. Read `docs/STATUS.md` first.
-Who is on what and the queue: `docs/SPRINT.md`; the backlog: `docs/PLAN.md`; how the team works:
-`docs/TEAM.md`.
+The queue: `docs/SPRINT.md`; the backlog: `docs/PLAN.md`; how the team worked: `docs/TEAM.md`.
+Branches go feature → `staging` → `testing` → `main`; GitHub's CI matrix is the gate for `main`.
+Locally run `npx tsc --noEmit`, `npm run build` and only the checks you touched
+(`node scripts/test-all.mjs --changed origin/staging`).
 
 ## Run
 - `npm run dev` — game server (tsx watch, port 5228) + Vite client (port 5229, proxies `/ws` and `/api`).

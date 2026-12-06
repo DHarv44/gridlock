@@ -2,6 +2,10 @@
 
 Moved verbatim out of docs/PLAN.md section O on 2026-12-06; PLAN.md keeps a short summary in its place.
 
+> **Status (2026-12-06):** idea and partial design only; no code exists and nothing is scheduled.
+> The product owner has to finish the design with whoever picks this up before any work starts.
+> "The coordinator session" below means that design conversation, not an active worker.
+
 - **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
   game mode: a player builds their own city and attracts a population. In multiplayer, every
   player can start building their own city. It needs a fuller design first and is not to be

@@ -120,7 +120,10 @@ both ends, ahead at contact, across the view, heavy coils further).
 - the dodge, and blows passing through its first moments;
 - the soft lock.
 
-## Still to come (SPRINT 37)
+## Still to come (SPRINT queue 37)
 
-- Recorded swing and impact sounds.
+Slices 1-3 shipped (#423, #426, #434). Slice 4 is parked on the unmerged branch `feature/melee-blunt`;
+no one is working on it. It holds:
+
+- Recorded swing and impact sounds (approved by the user, CC0 from Freesound).
 - NPCs and police fighting properly with these weapons.

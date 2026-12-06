@@ -1,5 +1,11 @@
 # Full code review of the codebase
 
+> **Status (2026-12-06):** the review finished on 2026-12-04 and is a snapshot of the staging commits
+> named in each heading. Line numbers have moved since and some findings were fixed (several are
+> marked "Fixed on ..."), so check the code before acting on a row. The open findings are
+> backlog material for docs/PLAN.md; the "integrator" and "coordinator" here are roles, and no
+> worker session is running now.
+
 The integrator's review (PLAN O, "Full code review of the codebase"). It reports findings only and changes no code. The coordinator
 turns the findings into backlog items for builders.
 

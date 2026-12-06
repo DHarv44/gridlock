@@ -10,8 +10,10 @@ about what's at the height of your face. Signs lie flat. Doorways are painted on
 Curbs are paint. Lamps give no light. The fades made for the top-down camera are still on, and
 traffic pops in at 85 m ahead of you.
 
-Interior problems (inside buildings) are left to the interiors session. They're listed apart at
-the end.
+Status (2026-12-06): every item below was fixed or settled by changelog 234 (see "Done since"); the
+problem write-ups after the ranking are the original findings, kept for the record, so read them as
+history, not as open work. Interior problems (inside buildings) were handled by the interiors work
+(docs/INTERIORS.md, docs/INTERIOR-ART.md) and are listed apart at the end.
 
 ## Ranking
 
@@ -71,13 +73,13 @@ below listen to it.
 - **F2** Street furniture from Blender: lamp, hydrant, trash can, newsbox, mailbox (190).
 - **T1** Trees from Blender: maple, plane, columnar, pine (192).
 - **Walls** Outside walls: brick, render, precast, siding and ribbed steel by building, sills,
-  lintels, reveals, streaks, cornice, downpipes (197). Inside walls were the interiors session's (191).
+  lintels, reveals, streaks, cornice, downpipes (197). Inside walls came with the interiors work (191).
 - The first cheap pass above was 156. The car interiors (`CAR-INTERIORS-PLAN.md`, phases 1-7): 160,
   162, 164, 167, 171, 173-178.
 
 - **T2** Docks: shipping containers from Blender, corrugation as shading (199); the quay railing,
   mooring piles and bollards (208). The water is flush with the ground, so there's no quay wall face.
-- Shop name awnings, slanted with the name on the front and top, came from their own session (201).
+- Shop name awnings, slanted with the name on the front and top, came separately (201).
 - Chase camera: stops under ceilings and the floor above; in a vehicle the right stick or the mouse
   orbit it (202). Perf: static city objects frozen out of the matrix walk, off-screen vehicles culled
   top-down (206).
@@ -281,7 +283,7 @@ containers can put your eye inside them. You get a black screen (backfaces culle
 parking or pushing into you will do the same. Cheap: a near-plane push-out (pull the eye back out of
 any vehicle/prop AABB it's inside), and draw your own vehicle's interior shell (see the car plan).
 
-## Notes for the interiors session (not fixed here)
+## Notes for the interiors work (not fixed here; handled in docs/INTERIOR-ART.md)
 
 - From the street, a walk-in doorway shows the solid facade through the frame; the room behind isn't
   visible until you're inside. The door gap should open to the room or to darkness
@@ -291,7 +293,6 @@ any vehicle/prop AABB it's inside), and draw your own vehicle's interior shell (
 
 ## Suggested order
 
-1-4 are done (see "Done since" above). What's left, in order:
-5. Blender pack: industrial kit (B2). Containers and quay (T2) are done.
-6. W1 sky glow and headlights on facades, W2 reflections.
-7. Peds as models (later).
+All of it is done (see "Done since" above, ending at changelog 234), so there is no order left to
+follow. This section is kept as the record of how the audit was ranked. Peds stay boxes by the user's
+choice.

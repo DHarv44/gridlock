@@ -5,6 +5,11 @@ against the series (GTA 1 and 2, III, Vice City, San Andreas, IV, V and Online, 
 the other top-down one), for a game that keeps GTA2's top-down play and runs multiplayer. Borrow
 the mechanic, never the names, places, characters or look (docs/ENGINE.md).
 
+> **Status (2026-12-06):** this is the 2026-12-02 snapshot, kept as an idea list; the live backlog is
+> docs/PLAN.md. Some of it has shipped since: scripted story missions with cutscenes and checkpoints
+> (Act 1, 1.1 to 1.6), vehicle mods in the tuning garage (performance, tires, looks), and checkpoint races at Saltmarsh Motor Speedway (#481). Check the code
+> and src/client/changelog.ts before treating any item below as missing.
+
 What we already have, so it isn't listed below: three gangs with respect and hostility, payphone and
 phone jobs, kill frenzies, five-star wanted up to the army, respray, mechanics, insurance and called
 cars, property and businesses with income, homes as respawns, banks, the casino and poker, robbing

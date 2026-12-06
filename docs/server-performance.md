@@ -2,6 +2,12 @@
 
 The room runs 30 ticks per second, so each tick has a 33.3 ms budget. The largest repeatable startup cost was finding parking destinations for residents. During play, NPC driving consumed the most time on average. A blocked flatbed could spend several ticks' worth of time searching for a single maneuver.
 
+Status (2026-12-06): this is a record of a finished audit. The fixes it describes (sliced and capped
+searches for parking, towing, walkers and population work) are merged; "previous" and "updated"
+branch columns and the commit hashes refer to the audit's own runs, not to open branches. Numbers are
+from the audit's date. To measure again, use "Repeating the audit" at the end (`npm run perf`,
+`scripts/performance.ts`). The save-size overrun is tracked separately (docs/SPRINT.md queue 43).
+
 ## Measurements
 
 These headless runs used Node 24 on Linux, city seed 1337 and a new temporary save for each room. The baseline was commit `25ba55d` with phase timers added. Each before/after pair used the same observer locations, initial game clock, random seed and vehicle ID sequence. The simulation uses wall-clock limits for some searches, so traffic and tow assignments can diverge between runs. Each tick included production snapshot serialization and periodic saves to local disk.

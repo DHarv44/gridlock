@@ -5,6 +5,11 @@ dry, bag, sell to regulars who text you, hire people, scale up, fight off rivals
 and real-world grow gear; Bayhaven's names, look, people and places are its own (none of that game's
 items, mixes, map or characters).
 
+> **Status (2026-12-06):** only slice 1 (placement: build mode, a plastic pot and a clamp lamp at the
+> corner store, #220; see the Slices list) is built. Growing, selling, mixing, staff and the
+> rest are design only, and nothing on them is in progress. The backlog entry is in docs/PLAN.md
+> section R.
+
 ## Decided with the user (2026-12-04)
 
 1. **Weed first.** Other products come later as content.

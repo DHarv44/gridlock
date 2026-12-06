@@ -26,14 +26,24 @@ dropped them. Workers do the work:
    and sends the coordinator "GREEN <sha>", and the coordinator pushes that sha to main. Older notes
    below that say "to main" mean this.
 
-**GREEN and GREEN*.** "GREEN <sha>" means CI passed on that staging commit. Two checks are known CI
-flakes: scripts/bums.ts and indoors fail now and then in CI but pass on their own. A run whose only
+**GREEN and GREEN*.** "GREEN <sha>" means CI passed on that staging commit. Known CI flakes:
+scripts/bums.ts and indoors, and since 2026-12-06 kids ("out front of it"), medics (an ambulance
+stuck in traffic), rinks (no kid drawn) and revive (the medic kneel) fail now and then in CI but pass
+on their own. A run whose only
 failure is one of these, and which passes locally on that sha, counts as green: the integrator sends
 "GREEN* <sha>" and names the flake. heavy-tow and tow-yards are skipped in the test manifest
 (since 2026-12-04), so CI doesn't run them; npc-tow is back in every run since fixes/towing-checks.
 
 The tester, QA/QC and performance sessions stand by and take no part unless the user asks for
 them. The "Change sizes" and "The life of a feature" sections below are history.
+
+## Handover (2026-12-06, end of day)
+Every session has stopped; nothing is in flight. A new developer or session starts at docs/STATUS.md
+"Start here", then docs/SPRINT.md "HANDOVER STATE" (open branches, flaky checks, the queue). The roles
+below describe how the team ran; one developer can do the whole flow alone: check out the item's branch,
+build it, run typecheck, the build and `npm run test:changed`, merge staging once, add the changelog
+entry (next id; bump PROTOCOL_VERSION or SAVE_VERSION if needed), merge to staging, fast-forward
+`testing`, and push main once GitHub's CI is green.
 
 ## One feature, then stop (the user, 2026-12-06)
 The day's freeze was lifted late on 2026-12-06 for five builders on this computer (Workers A-E),
@@ -81,7 +91,7 @@ two agents, or two computers, starting the same thing.
 | **Workers A-E** | Build one roadmap item at a time on a feature branch, with the tests the change touches; each owns a group of items on docs/SPRINT.md | Merge to staging or main |
 | **Artist** | Owns the look: Blender models, materials, textures, lighting, the style guide (docs/ART.md); builds a feature's art and reviews art the workers add | Gameplay code beyond what its art needs |
 | **Artist 2** | Vehicles, garage parts and the props later features need (sleighs, the festive helicopter, the watch, rink pieces), to the style guide | Gameplay code beyond what its art needs |
-| **Artist 3** (another computer, 2026-12-06) | Now: the vehicle interiors overhaul (feature/vehicle-interiors, PRs by slice), then generating the rural buildings with the city builder (feature/rural-buildings), then the Bayhaven Children's Home. Before that, the rural and east-country models: trailer homes, barns, silos, junkyard, farmhouses, fences, corn, the prison buildings, the livestock auction. Brief: docs/ARTIST-3.md. Can't receive messages. Pushes its art directly to staging (trailer homes, farm buildings, fences, corn and the scarecrow came that way); the integrator reviews each push after the fact. Asks questions as GitHub issues titled "Artist 3: ..."; the coordinator relays answers through docs/ARTIST-3.md | Gameplay code beyond what its art needs; other artists' lanes |
+| **Artist 3** (another computer, 2026-12-06) | Stopped; order done: the vehicle interiors overhaul (#467-#471), the rural buildings generated with the city builder (#475), window tint (#479). Before that, the rural and east-country models: trailer homes, barns, silos, junkyard, farmhouses, fences, corn, the prison buildings, the livestock auction. Brief: docs/ARTIST-3.md. Can't receive messages. Pushes its art directly to staging (trailer homes, farm buildings, fences, corn and the scarecrow came that way); the integrator reviews each push after the fact. Asks questions as GitHub issues titled "Artist 3: ..."; the coordinator relays answers through docs/ARTIST-3.md | Gameplay code beyond what its art needs; other artists' lanes |
 | **Tester** | Plays a finished feature as a studio tester: the happy path, then tries to break it; files bugs with repro steps and, if it has one, a possible fix | Writes code of any kind |
 | **QA/QC** | Reviews a feature for UX, UI, gameplay design, performance, art fit and code quality; reports each issue with where it is and, if it has one, a possible fix | Writes code of any kind, even a typo fix |
 | **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), diagnoses, sets budgets and guards them with cheap checks, builds dev-only perf tools, verifies fixes before and after, and reviews the performance side of other work. Findings go to the coordinator, who decides who fixes them and when | Fixes game code or art itself |

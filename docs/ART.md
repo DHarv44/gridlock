@@ -14,7 +14,10 @@ is today (facts checked against the code); the rest says what new art must do.
   render/buildingMaterial.ts, whose shader paints the window grid, frames, floor bands, storefronts
   and roofs, and lights the windows at night (`uNight`). Wall and roof colors come from each
   district in the universe's zones (Bayhaven: src/universes/bayhaven/zones.ts). Kits add the
-  details: facadeExtras, fireEscapes, industrialKit, storefronts, canopies.
+  details: facadeExtras, fireEscapes, industrialKit, storefronts, canopies. Anything with walls and
+  a roof is generated this way, including the country's farms, prison, auction, packing plant,
+  Children's Home and salvage shack (#475, render/rural/); Blender models are for props. The older
+  rural building models stay behind the `?ruralModels` flag and are not deleted.
 - **Everything else that has a real shape is built in Blender by script**: vehicles, weapons,
   animals and horses, trees, street furniture, park and zoo pieces, the ranch and glue works,
   furniture (section 6). People are plain boxes drawn by the client (render/pedDress.ts), by the
@@ -90,7 +93,7 @@ the client (weapons and props are matched by name); the role says how it is draw
 |---|---|
 | `paint` | a vehicle's body color, tinted per car from the palette |
 | `fixed` | its own color, baked to vertex colors |
-| `shiny` | glass and chrome: metal 0.9, roughness 0.08, environment reflections |
+| `shiny` | chrome, and glass (metal 0.9, roughness 0.08, environment reflections). Vehicle glass is drawn as its own see-through, tinted mesh by pane (windshield clear with a sun strip, front sides light, rear and privacy glass darker on SUVs, vans and limos; render/glassTint.ts, #479), the same whoever is inside |
 | `head`, `tail`, `siren_*`, `lamp`, `neon`, `sign` | lit at night or when on |
 | `leaf`, `bark`, `water`, `glass`, `felt`, `screen`, ... | special handling in a named render file |
 

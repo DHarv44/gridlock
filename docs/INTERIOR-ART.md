@@ -5,7 +5,12 @@ room flow, furniture with a purpose, light that sets the mood, floor and materia
 with a story, and venues you can tell apart at a glance. Builds on milestone F (docs/INTERIORS.md)
 and P8's interiors kit (render/interiorKit.ts, render/interiorDressing.ts).
 
-## Where it stands (looked at in the game, day and night)
+Status (2026-12-06): items 1-5, the re-planned rooms and the eye-level pass are shipped (marked
+"done" below). Items 6-8, wall decor and the "Still open" list are not started and not assigned;
+they are backlog ideas, not in the SPRINT queue. (Vehicle interiors, #467-#471, are a separate
+piece of work: docs/ARTIST-3.md.)
+
+## Where it stands (looked at in game, day and night; this was the starting point, before the work below)
 - **Rooms read as empty pale boxes.** Shop walls, floors and shelves are all off-white; at the play
   camera the plan barely separates from the floor. Wall caps help a little.
 - **Fixtures are bare slabs.** A shelf, a warehouse rack, a counter, a bar and a desk are one flat

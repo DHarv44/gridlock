@@ -1,7 +1,10 @@
 # Going into buildings (milestone F): design note
 
-Status: proposal for the user to review before any code. Decisions marked **Decide** need an answer;
-each has a recommendation.
+Status (2026-12-06): this was the design note written before the code (2026-11-23). Milestone F is
+built: walk-in shops and businesses, the bank and precinct, upper floors with stairwells and elevators
+(F3, "as built" below), and the art pass in docs/INTERIOR-ART.md. The "Decide" items below were
+settled long ago; read the sections as background, and the code (`world/interiors.ts`,
+`world/*Layout.ts`, `shared/world/levels.ts`) as the truth. Open follow-ups are in docs/PLAN.md.
 
 ## What it should feel like
 Walk through a shop's door and keep walking: the roof fades away and you're inside, seen from the same

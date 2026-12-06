@@ -1,9 +1,16 @@
 # Performance baseline
 
 The measured baseline of GRIDLOCK, 2026-12-04, on `origin/staging` (first pass at 5e803a7; the
-findings re-measured at 4dd4987). Every number has a method below that you can repeat. The
-Performance role measures and recommends; the coordinator assigns every fix. Each fix is verified
-afterwards with the same method, before and after.
+findings re-measured at 4dd4987). Every number has a method below that you can repeat. Verify each
+fix with the same method, before and after.
+
+Status (2026-12-06): this is a snapshot from 2026-12-04. Some fixes have landed since (saves off the
+tick, #333; lighter street props; the front-screen splash), so the numbers and the verdict are old:
+re-measure before trusting them. The open performance work is in docs/PLAN.md ("Performance pass" and
+"Speed") and docs/SPRINT.md (queue 43: the save is about 4.3 MB, over the perf guard's 4300 KiB). No
+one is working on it now. References below to "the Performance role", "Worker A" or other sessions are
+the people and sessions that did the measuring then; they are stopped. The guard scripts are
+`scripts/perf-guard.ts` and `perf-guard-draws.ts`.
 
 ## Verdict
 

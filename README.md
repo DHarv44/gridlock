@@ -1,6 +1,6 @@
 # GRIDLOCK
 
-A top-down multiplayer sandbox for up to six friends in the browser. Choose Bayhaven for city crime and crew jobs, or Redrock Territory for frontier towns, horses and outlaws.
+A top-down multiplayer sandbox for up to six friends in the browser. Bayhaven is the city of crime, crew jobs and everyday life, and it is the game. The engine also has a Redrock Territory frontier universe (and a Dallas 1930 proof of concept) from earlier work; they are kept compiling but are no longer developed.
 
 The source code is on GitHub at https://github.com/DHarv44/gridlock, under the MIT License.
 
@@ -58,7 +58,7 @@ spot and the vehicle it was driving. "Continue in CODE" in the lobby goes back i
 (reopened if nobody is in it). Whoever joins a room, by code or by its link, comes back at their
 own character's last spot, in that vehicle.
 
-Run `npm test` to typecheck and exercise the core multiplayer, persistence, combat and universe checks.
+Run `npm test` to typecheck and run every check (slow). While working, run `npm run test:changed`, which runs only the checks that cover files you changed. GitHub's matrix CI runs them all before anything reaches `main`.
 
 ### Checking performance
 

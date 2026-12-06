@@ -1,5 +1,10 @@
 # Engine: one engine, many universes
 
+> **Status (2026-12-06):** phases 1 to 6 are done and the engine/universe split below is how the
+> code works. Since 2026-12-06 only Bayhaven is developed: Redrock Territory and any other universe
+> must keep compiling, and nothing more. The Redrock detail below (and its "Not yet" list at the end)
+> is a record of what was built, not a to-do list. Dates in this page are build dates.
+
 Decided with the user on 2026-11-26. GRIDLOCK's engine becomes shared: a player picks a
 "universe" at startup (Bayhaven or Redrock Territory), and the
 map, models, vehicles, weapons, people, factions, missions, voices, radio and sounds all come from

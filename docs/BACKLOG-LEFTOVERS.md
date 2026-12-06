@@ -1,5 +1,12 @@
 # Returned to the backlog by the wind-down
 
+> **Status (2026-12-06):** nothing here is being worked on. It is a snapshot from 2026-12-04 and
+> is still the list of open leftovers; docs/PLAN.md section O points here and docs/SPRINT.md holds
+> the queue. Several items may have been fixed since (the street audit list in particular: check the
+> code and src/client/changelog.ts, #466-#481, before starting one). Checks parked with `skip` in
+> scripts/tests/manifest.mjs are the "Failing checks" below. All worker sessions are stopped, so
+> references to branches such as fixes/towing-checks or perf/saves-off-tick are history.
+
 Moved verbatim out of docs/PLAN.md section O on 2026-12-06; PLAN.md keeps a one-line pointer in its
 place. Its done sub-items are in docs/PLAN-DONE.md. "Further down" and "below" mean PLAN.md section O.
 
