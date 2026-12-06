@@ -26,6 +26,9 @@ the item is taken, on any computer.
 
 **Freeze lifted (the user, 2026-12-06 late):** five builders each own a group, worked in order
 (below). The artists, Perf, the tester and QA/QC stay idle until the user says otherwise.
+**Then, the same night, from the user: "when agents finish thier feature have them stop".** Each
+builder finishes only the feature in hand, sends READY, and stops. The rest of each group waits in
+the table below for the user's word. Worker F on the other computer is working again.
 
 **Bayhaven only (the user, 2026-12-06): "From here on, we don't care about redrock or the other
 universes, just Bayhaven."** New work and tests target Bayhaven; other universes only need to
