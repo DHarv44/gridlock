@@ -68,6 +68,9 @@ export interface Resident {
   commuteVin?: string;
   pickupVin?: string;
   occupiedLot?: number;
+  /** In the hospital (`occupiedLot` its lot) till this game minute (day × 1440 + minute): taken
+   *  there on a gurney (ai/gurney.ts), let out after (residentPool.ts updateOccupant). */
+  ward?: number;
   walk?: { lot: number; minute: number; speed: number; points: { x: number; y: number; cross?: boolean }[] };
   archetype?: string;
   /** Gone from the city: died, or (`moved`) moved away with their household (housing.ts). */

@@ -59,10 +59,11 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
   if (busy) return;
   busy = true;
   const g = trip.create;
-  // A game reopened (Continue, Your games) keeps the name it had: it's in the character's list.
-  const named = typeof who === 'string' ? undefined : gamesOf(who).find((x) => x.code === trip.room)?.name;
+  // A game reopened (Continue, Your games) keeps the name it had, and comes back public unless it
+  // was private last time: it's in the character's list.
+  const was = typeof who === 'string' ? undefined : gamesOf(who).find((x) => x.code === trip.room);
   const conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume,
-    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name } : { gameName: named });
+    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name } : { gameName: was?.name, public: !was?.private });
   let started = false;
   conn.onClose = (reason) => {
     busy = false;

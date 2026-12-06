@@ -19,14 +19,15 @@ function loadPrefs(): NewGame & { settings: RoomSettings } {
     const p = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<NewGame>;
     return {
       mode: MODES.some((m) => m.id === p.mode) ? p.mode! : d.mode,
-      public: typeof p.public === 'boolean' ? p.public : d.public,
+      // (Every new game starts public: a private one is chosen each time, never remembered.)
+      public: d.public,
       slots: Math.max(2, Math.min(RULES.maxPlayers, Math.floor(Number(p.slots) || d.slots))),
       settings: cleanSettings(p.settings),
     };
   } catch { return d; }
 }
-// (Each game gets a name of its own: it isn't kept for the next.)
-const savePrefs = (g: NewGame) => { try { localStorage.setItem(PREFS, JSON.stringify({ ...g, name: undefined })); } catch { /* private window */ } };
+// (Each game gets a name of its own, and starts public: neither is kept for the next.)
+const savePrefs = (g: NewGame) => { try { localStorage.setItem(PREFS, JSON.stringify({ ...g, name: undefined, public: undefined })); } catch { /* private window */ } };
 
 const modeOf = (id: string) => MODES.find((m) => m.id === id);
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
@@ -76,19 +77,19 @@ export function gamesScreen(f: Front): Screen {
       label: 'Who can join', value: () => (g.public ? 'Anyone' : 'Invite only'),
       step: () => set({ public: !g.public }),
       detail: () => card(g.public ? 'Public game' : 'Private game', g.public
-        ? ['Listed in Multiplayer: anyone can join while there\'s room.', 'You can make it private from the pause menu.']
-        : ['Not listed. Players need the code or an invite link.', 'You can make it public from the pause menu.']),
+        ? ['Listed in Multiplayer: anyone can join while there\'s room.', 'You can make it private in the game, from the menu\'s Online page.']
+        : ['Not listed. Players need the code or an invite link.', 'You can make it public in the game, from the menu\'s Online page.']),
     },
     {
       label: 'Players', value: () => `${g.slots}`,
       step: (d) => set({ slots: Math.max(2, Math.min(RULES.maxPlayers, g.slots + d)) }),
       detail: () => card('Players', [`Up to ${g.slots} in the game, you included.`]),
     },
-    // Server settings (shared/roomSettings.ts): yours to change later from the pause menu, Online.
+    // The game's rules (shared/roomSettings.ts): yours to change later from the menu's Online page.
     ...SETTINGS.map((s): Row => ({
       label: s.label, value: () => (g.settings[s.key] ? s.on : s.off),
       step: () => set({ settings: { ...g.settings, [s.key]: !g.settings[s.key] } }),
-      detail: () => card(s.label, [s.about, 'As host you can change it from the pause menu, Online.']),
+      detail: () => card(s.label, [s.about, 'As host you can change it in the game, from the menu\'s Online page.']),
     })),
     {
       label: 'Start game', sub: () => `${ownName()} · ${modeOf(g.mode)?.name ?? ''} · ${g.public ? 'public' : 'private'} · ${g.slots} players`,

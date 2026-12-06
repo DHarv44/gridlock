@@ -34,6 +34,12 @@ export const compassShows = (kind: CompassKind): boolean => !compassPrefs().hide
 
 export function setCompassOn(on: boolean): void { save({ ...compassPrefs(), on }); }
 
+/** The bar on, with the markers it starts with. */
+export function resetCompass(): void {
+  prefs = null;
+  try { localStorage.removeItem(KEY); } catch { /* private window */ }
+}
+
 export function toggleCompassKind(kind: CompassKind): void {
   const p = compassPrefs();
   save({ ...p, hide: p.hide.includes(kind) ? p.hide.filter((k) => k !== kind) : [...p.hide, kind] });

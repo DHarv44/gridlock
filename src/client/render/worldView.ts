@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { type CharLook, PEDS, RULES, VEHICLES, WEAPONS } from '../../shared/packs';
 import { EK, FX, PF, PK, REVIVE_SLOT, VF } from '../../shared/protocol';
 import { reviveK, reviveTime } from './revivePose';
+import { medGear, ON_GURNEY } from './medGear';
 import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
 import { poseThrown, thrownModel } from './thrownView';
@@ -316,6 +317,7 @@ export class WorldView {
     const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
     const floor = heightAt(x, y) + this.stairUnder(x, y);
     v.root.position.set(g.x, mv ? floor + mv.z : roof > 0.5 ? roof : floor, g.y);
+    if (flags & PF.stretcher) v.root.position.y += ON_GURNEY; // lying on the gurney (render/medGear.ts)
     // Only your floor is drawn: people on another upper floor would float in mid-air. From above,
     // nobody off the screen's edge (and its margin, for shadows cast onto it) is drawn or posed into
     // the world at all: most of the people in town are.
@@ -340,6 +342,8 @@ export class WorldView {
     const helping = righting.pose(e.id);
     if (helping) lifting(v, helping); else liftDone(v);
     if (mv && !(flags & (PF.down | PF.dead))) movePose(v, mv, PED_S, speed); else moveDone(v);
+    // A medic's bag, defibrillator and gurney (render/medGear.ts).
+    medGear(v, PEDS[d[2]], flags, (v.reviveK ?? -1) >= 0);
     pedShadowLod(v, !!own && (x - own.x) ** 2 + (y - own.y) ** 2 > SHADOW_NEAR ** 2);
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);

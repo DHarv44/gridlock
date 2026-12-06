@@ -10,6 +10,39 @@ export const CHANGELOG: ChangeEntry[] = [
     'Busy streets wear down to gray-brown slush along the wheel paths, while the curbs, the lots and the quiet streets nobody drives on stay white.',
     'While it keeps snowing the tracks fill back in, faster in a blizzard. Once the snow stops they stay where they are until it melts.',
   ] },
+  { id: 398, date: '2026-12-05', title: 'Standing in a doorway', items: [
+    'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
+  ] },
+  { id: 397, date: '2026-12-05', title: 'Paramedics', items: [
+    'When you go down you now have three minutes for someone to get you up, and an ambulance is called for you straight away. A paramedic who gets to you gets you back on your feet for the hospital fee.',
+    'Don\'t want to wait? Hold the action button for three seconds to respawn. A ring fills while you hold it, and a tap does nothing.',
+    'Paramedics come with their gear: a red bag they set down beside you and a defibrillator, its paddles rubbed together before they go on your chest. In the wild west the doctor brings a black bag.',
+    'Someone hurt too badly to get up where they lie goes to the hospital: a paramedic wheels the gurney out of the back of the ambulance, lifts them onto it and loads them in. They\'re kept in for a few hours, then let out.',
+    'Ambulances no longer get stuck nose-first against a wall on the way to a call.',
+  ] },
+  { id: 396, date: '2026-12-05', title: 'Shots leave the barrel', items: [
+    'Every shot now starts at the tip of the gun\'s barrel, in every view, whether you\'re aiming or firing from the hip, with a pistol, a rifle or a heavy gun.',
+    'Other players\' and the city\'s shots leave their guns too, even when they\'re running: no more tracers starting a step ahead of them or down at their side.',
+    'The bullet really comes from the gun now, not your eyes. Shots still land where the crosshair is, but if something low is between your gun and the target, like the roof of a car you\'re peeking over, it takes the bullet.',
+  ] },
+  { id: 395, date: '2026-12-05', title: 'Public games, out in the open', items: [
+    'New games are public: they show up in Multiplayer for anyone to join. Pick private when you start one if you want it invite only. The choice isn\'t remembered, so the next game starts public again.',
+    'Continuing a game brings it back public too, unless it was private when you left it.',
+    'The host can switch the game between public and private on the menu\'s Online page, and everyone in the game is told when it changes.',
+    'Multiplayer lists every public game with someone in it, and keeps itself up to date every few seconds.',
+  ] },
+  { id: 394, date: '2026-12-05', title: 'A roadmap', items: [
+    'The main menu has a Roadmap beside What\'s new: what\'s being worked on for the game right now, and what\'s planned after that.',
+    'Each item has a line saying what it is. Like What\'s new, it works with the mouse, the keyboard and a controller.',
+  ] },
+  { id: 393, date: '2026-12-05', title: 'A new game menu', items: [
+    'The menu in a game is rebuilt: Resume, Map, Character, Online, Settings and Leave game. Leaving asks first.',
+    'Settings has a tab for each part: Gameplay, Camera, Controls, Graphics, Audio, HUD and Accessibility, the same as the title screen\'s Settings. Every setting has its value on the right, and left and right change it, on the keyboard and the controller alike. Each tab can restore its defaults.',
+    'Volumes go all the way down to 0%, and there\'s a new Master volume. Graphics quality has an Auto choice that steps down by itself when frames run slow.',
+    'Controls shows your sensitivities and then your keys or buttons, with a Clear button while one waits for a new key. A key taken from another action says so.',
+    'Online has the room code (choose it to copy it), invite links, who can join and the game\'s rules. The compass markers have a list of their own under HUD.',
+    'New in Accessibility: turn down camera shake, and soften lightning flashes in a storm.',
+  ] },
   { id: 392, date: '2026-12-05', title: 'A map you can use', items: [
     'With the city map open the mouse pointer shows, in every view and in a car too: drag to move around the map, scroll to zoom in and out, and click places and pins to set a waypoint.',
     'While the map is up you stop moving: you stand still on foot, and a car rolls on with no gas. Nothing you press or click reaches the game, so you can\'t shoot, turn or get in and out by accident.',

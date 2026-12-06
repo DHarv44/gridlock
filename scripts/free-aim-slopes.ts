@@ -18,7 +18,8 @@ const { Room } = await import('../src/server/room');
 const { PEDS, RULES, WEAPONS } = await import('../src/shared/packs');
 const { giveWeapon, spawnPed } = await import('../src/server/game/factory');
 const { tryFire } = await import('../src/server/game/combat/fire');
-const { EYE, pedTop } = await import('../src/shared/sim/aimRay');
+const { pedTop } = await import('../src/shared/sim/aimRay');
+const { muzzleAt } = await import('../src/shared/sim/gunHold');
 const { EK, FX, HIT, PF } = await import('../src/shared/protocol');
 const { MAP_SIZE } = await import('../src/shared/world/worldSpec');
 const { FreeAim } = await import('../src/client/game/freeAim');
@@ -40,8 +41,9 @@ const g = (x: number, y: number) => s.groundAt(x, y);
 const gun = WEAPONS.findIndex((x) => x.kind === 'hitscan' && !x.pellets && x.range >= 40);
 Object.assign(WEAPONS[gun], { spread: 0, recoil: undefined });
 me.wi = giveWeapon(me, gun, 900);
-// Aimed at eye level the shot leaves your eyes (shared/sim/aimRay.ts EYE: server combat/fire.ts).
-const reach = EYE.fwd;
+// The shot leaves the gun's muzzle, held up to fire (shared/sim/gunHold.ts: server combat/fire.ts):
+// this far ahead of you and up.
+const held = muzzleAt(WEAPONS[gun], false, 0, 0, 0, 0), reach = held.x;
 // Nobody else about, nothing parked: only the two of us on the hill.
 for (const id of [...w.peds.keys()]) if (id !== me.id) w.peds.delete(id);
 w.vehicles.clear();
@@ -77,8 +79,8 @@ const put = (at: { x: number; y: number }): Ped => {
   return target;
 };
 const standAt = (at: { x: number; y: number }) => { me.body.x = at.x; me.body.y = at.y; me.body.alt = 0; me.body.vx = 0; me.body.vy = 0; };
-/** Your eyes' true height, standing where you are. */
-const gunZ = () => g(me.body.x, me.body.y) + EYE.h;
+/** The muzzle's true height, standing where you are. */
+const gunZ = () => g(me.body.x, me.body.y) + held.z;
 /** Fires once along `yaw`, tipped `pitch`; the shot. */
 function fire(yaw: number, pitch: number): number[] {
   me.aim = yaw; me.aimPitch = pitch; me.steady = false;
@@ -122,7 +124,7 @@ const ped = (id: number, x: number, y: number, flags: number) => ({ id, kind: EK
 const cam = new THREE.PerspectiveCamera(50, 4 / 3, 0.05, 1000);
 for (const [way, from, to, yaw] of [['uphill', A, B, yawUp], ['downhill', B, A, yawDown]] as const) {
   standAt(from);
-  const at = { x: from.x, y: from.y, alt: 0, pid: me.id, ox: 0, oy: 0, oh: 0, weapon: gun, steady: false, cars: [] };
+  const at = { x: from.x, y: from.y, alt: 0, pid: me.id, ox: 0, oy: 0, oh: 0, weapon: gun, steady: false, sight: false, cars: [] };
   const c = Math.cos(yaw), sn = Math.sin(yaw), base = g(from.x, from.y);
   for (const [view, eye] of [['first person', { x: from.x + c * 0.12, h: base + 1.65, y: from.y + sn * 0.12 }],
     ['chase view', { x: from.x - c * 3 + sn * 0.6, h: base + 1.9, y: from.y - sn * 3 - c * 0.6 }]] as const) {

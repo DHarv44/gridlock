@@ -1,6 +1,7 @@
-/* The in-game menus (hud/menuModal.ts) in the bar games' box (tables.css, tables2.css): its top strip
-   and way out, tabs under it as the jukebox's are, then a list: a row's name on the left, its price
-   or setting on the right, rows lit from the left on hover and when the controller is on them. */
+/* The in-game menus (hud/menuModal.ts, hud/menuRows.ts) in the bar games' box (tables.css,
+   tables2.css): its top strip and way out, tabs under it as the jukebox's are, then a list: a row's
+   name on the left, its price, slots or setting in one column on the right, every row that does
+   something lit from the left the same way on hover and when the controller is on it. */
 .menu-modal { animation: mm-in 0.14s ease-out; }
 @keyframes mm-in { from { opacity: 0; } }
 .garage.menu-modal .garage-box.tr-box { width: min(75vw, 980px); }
@@ -27,10 +28,44 @@
 .mm-row::before { content: ''; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
   transform: scaleY(0); transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .mm-row.act { cursor: pointer; }
-.mm-row.act:hover, .mm-row.focus { background: #1b1f26; border-color: rgba(255,204,51,0.45); }
-.mm-row.act:hover::before, .mm-row.focus::before { transform: scaleY(1); }
+.mm-row.act:hover, .mm-row.live:hover, .mm-row.focus { background: #1b1f26; border-color: rgba(255,204,51,0.45); }
+.mm-row.act:hover::before, .mm-row.live:hover::before, .mm-row.focus::before { transform: scaleY(1); }
 .mm-nm { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; color: rgba(236,240,245,0.86); }
-.mm-row.act:hover .mm-nm, .mm-row.focus .mm-nm { color: #fff; }
+.mm-row.valued .mm-nm, .mm-row.slotted .mm-nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-row.act:hover .mm-nm, .mm-row.live:hover .mm-nm, .mm-row.focus .mm-nm { color: #fff; }
+
+/* A setting's value: one column, as wide as two key slots, on every kind of row. */
+.mm-row.valued { padding-right: 8px; }
+.mm-val { flex: none; width: 288px; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mm-val span { flex: 1; text-align: center; color: rgba(236,240,245,0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-val span.on { color: var(--accent); }
+.mm-val.fixed { justify-content: center; color: rgba(236,240,245,0.86); font-weight: 500; }
+.mm-val.more { justify-content: flex-end; padding-right: 11px; font-size: 20px; color: rgba(236,240,245,0.45); }
+.mm-row:hover .mm-val.more, .mm-row.focus .mm-val.more { color: var(--accent); }
+.mm-step { flex: none; width: 32px; height: 32px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 4px; font-size: 20px; line-height: 1;
+  color: rgba(236,240,245,0.45); transition: color 0.12s, border-color 0.12s; }
+.mm-row:hover .mm-step, .mm-row.focus .mm-step { color: var(--accent); }
+.mm-step:hover { border-color: rgba(255,204,51,0.45); background: transparent; }
+.mm-row.disabled .mm-step { visibility: hidden; }
+.mm-val.slider { gap: 12px; padding-left: 8px; }
+.mm-val.slider input { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+.mm-val.slider b { width: 52px; text-align: right; font-weight: 600; color: rgba(236,240,245,0.92); }
+.mm-row.live { cursor: default; }
+.mm-row.gap { margin-top: 22px; }
+
+/* Column headings over key slots. */
+.mm-row.mm-head { min-height: 0; padding-top: 2px; padding-bottom: 2px; background: none; border-color: transparent; padding-right: 8px; }
+.mm-head .mm-nm { font-size: 0; }
+.mm-slot.wide, .mm-colhead.wide { width: 288px; }
+.mm-colhead { width: 140px; flex: none; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+
+/* A question before something that can't be undone (leaving, restoring defaults). */
+.mm-ask { margin: 40px auto 20px; max-width: 520px; padding: 26px 28px; text-align: center; background: #14171c; border: 1px solid var(--line); border-radius: 8px; }
+.mm-ask p { margin: 0 0 22px; font-size: 18px; font-weight: 600; color: #fff; }
+.mm-ask div { display: flex; justify-content: center; gap: 12px; }
+.mm-ask .mm-slot { width: 160px; padding: 10px 8px; font-size: 15px; font-weight: 600; }
+.mm-ask .mm-slot.yes { color: var(--accent); }
+.menu-modal .tr-leave.mm-x { width: 40px; padding: 0; font-size: 18px; }
 .mm-nm small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--dim); }
 .mm-pr { flex: none; min-width: 80px; text-align: right; font-size: 15px; font-weight: 600; color: var(--cash); font-variant-numeric: tabular-nums; }
 .mm-pr.no { color: var(--warn); }
@@ -38,13 +73,13 @@
 .mm-row.slotted { padding-right: 8px; }
 .mm-slot { width: 140px; flex: none; padding: 7px 8px; background: #0e1014; border: 1px solid var(--line); border-radius: 4px; font-size: 14px; letter-spacing: 0;
   text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mm-slot:hover { background: #1b1f26; border-color: var(--dim); }
+.mm-slot:hover { background: #1b1f26; border-color: rgba(255,204,51,0.45); }
 .mm-slot.empty { color: var(--dim); }
 .mm-slot.on { border-color: var(--accent); color: var(--accent); }
 .mm-slot.fixed { background: transparent; border-color: transparent; cursor: default; opacity: 1; }
 .mm-slot.focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* Free-form parts: who you are, key lists, sliders. */
+/* Free-form parts: who you are, tallies. */
 .mm-who { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; padding: 14px 18px; margin-top: 8px; background: #14171c; border: 1px solid var(--line); border-radius: 6px; }
 .mm-who h3 { margin: 0; flex: 1 1 180px; font-size: 22px; font-weight: 700; letter-spacing: 0.03em; }
 .mm-stats { display: flex; gap: 28px; flex-wrap: wrap; }
@@ -54,10 +89,6 @@
 .mm-body .keys { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; padding: 10px 18px; font-size: 14px; background: #14171c; border: 1px solid var(--line); border-radius: 6px; }
 .mm-body .keys kbd { font-family: inherit; font-weight: 600; color: var(--accent); }
 .mm-body .field { padding: 10px 18px; font-size: 14px; color: var(--dim); background: #14171c; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 4px; }
-.mm-body .field.volume { display: flex; align-items: center; gap: 14px; color: var(--ink); min-height: 48px; padding: 7px 18px; }
-.mm-body .field.volume span { width: 60px; font-size: 16px; font-weight: 600; color: rgba(236,240,245,0.86); }
-.mm-body .field.volume input { flex: 1; accent-color: var(--accent); cursor: pointer; }
-.mm-body .field.volume b { width: 34px; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
 
 /* Touch play: the whole screen, thumb-sized rows. */
 body.touch .garage.menu-modal .garage-box.tr-box { width: 100vw; height: 100%; }
@@ -65,3 +96,5 @@ body.touch .mm-body { padding: 4px max(10px, env(safe-area-inset-right)) 14px ma
 body.touch .mm-row { min-height: 48px; }
 body.touch .mm-nm { font-size: 15px; }
 body.touch .mm-tab { height: 44px; padding: 0 10px; font-size: 13px; }
+body.touch .mm-val { width: 48%; }
+@media (max-width: 700px) { .mm-val { width: 50%; } .mm-slot, .mm-colhead { width: 100px; } .mm-slot.wide, .mm-colhead.wide { width: 208px; } }

@@ -63,9 +63,10 @@ export class Effects {
   }
 
   /** `z0`: how high (in the scene) it leaves the gun; the tracer runs from there to the hit, `end` m
-   *  over the ground there (aimed up or down), else at body height. Without `z0`, body height over
-   *  the shooter's ground. */
-  shot(x0: number, y0: number, x1: number, y1: number, wi: number, hit: number, z0 = groundAt(x0, y0) + 1.2, end?: number): void {
+   *  over the ground there, else at body height. Without `z0`, `start` m (else body height) over the
+   *  ground it left from. */
+  shot(x0: number, y0: number, x1: number, y1: number, wi: number, hit: number, z0?: number, end?: number, start?: number): void {
+    z0 ??= groundAt(x0, y0) + (start ?? 1.2);
     const spec = WEAPONS[wi];
     const z1 = groundAt(x1, y1) + (end ?? 1.2);
     const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);

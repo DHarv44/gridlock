@@ -8,7 +8,7 @@ const A = 'A'.charCodeAt(0);
 export function codePickerScreen(f: Front, start = ''): Screen {
   const letters = [0, 1, 2, 3].map((i) => { const c = (start[i] ?? 'A').toUpperCase().charCodeAt(0) - A; return c >= 0 && c < 26 ? c : 0; });
   const code = () => letters.map((c) => String.fromCharCode(A + c)).join('');
-  const help = () => card(`Game ${code()}`, ['Left and right change the letter, up and down move between them.', 'The host can find the code in the pause menu.']);
+  const help = () => card(`Game ${code()}`, ['Left and right change the letter, up and down move between them.', 'The host can find the code on the menu\'s Online page.']);
   return {
     title: 'Join with a code',
     rows(): Row[] {

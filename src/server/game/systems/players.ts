@@ -40,8 +40,11 @@ export function processPlayers(w: World, dt: number): void {
       if (station !== undefined) pl.send({ t: 'radio', vid: p.vehicle, station } satisfies S2C);
     }
     if (pl.mode === Mode.Dead || pl.mode === Mode.Busted) {
+      // Nothing moves them, but the action key still counts: held while down, it's giving up
+      // (systems/revive.ts). With no input this tick it stays as it was.
+      const last = pl.queue.at(-1);
+      pl.actHeld = pl.down ? (last ? (last[6] & BTN.act) !== 0 : pl.actHeld) : false;
       pl.queue.length = 0;
-      pl.actHeld = false;
       pl.reviving = undefined;
       if (p.dead) { p.deadT += dt; stepPedBody(w, p, dt, 0); } // how long they've lain (a medic waits a moment)
       // Down: someone may get them up yet (systems/revive.ts); WASTED's countdown starts when it's over.

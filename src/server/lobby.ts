@@ -216,7 +216,9 @@ export class Lobby {
         const host = got;
         const max = this.maxPlayers(universe);
         this.games.open(code, {
-          public: !!msg.create && !resume && msg.public !== false,
+          // Started or continued, a game's listed unless its host said private (a Continue says what
+          // it was last time); opened by someone joining with its code, it's theirs to share.
+          public: (!!msg.create || resume) && msg.public !== false,
           mode: mode ?? 'free',
           slots: Math.max(2, Math.min(max, Math.floor(Number(msg.slots) || max))),
           // (No name: it goes by whoever hosts it, roomSettings.ts gameName.)

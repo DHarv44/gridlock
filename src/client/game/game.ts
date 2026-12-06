@@ -83,7 +83,8 @@ import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { downedInReach, type Patient, revivePrompt } from '../hud/revivePrompt';
 import { RadarHeading } from './radarSettings';
-import { routeFx } from './fxRouter';
+import { drawShot, routeFx } from './fxRouter';
+import { ShotLag } from './shotLag';
 import { ThrowAim } from './throwAim';
 import { righting } from './righting';
 import { eyeDip, moves } from './moves';
@@ -225,6 +226,8 @@ export class Game {
   private crosshair: Crosshair;
   /** Hits landing and taken, the spread and the reload ring (game/combatFeel.ts); what you hold. */
   private feel: CombatFeel;
+  /** Others' shots, drawn when the world's drawn at the moment they fired (game/shotLag.ts). */
+  private shotLag = new ShotLag();
   private armed = { weapon: false, gun: false };
   private gas: GasStations;
   private interiors: Interiors;
@@ -481,7 +484,7 @@ export class Game {
     });
     this.view.stairUnder = (x, y) => this.statics.stairs.liftAt(x, y);
     this.quality = new QualityGovernor(this.stage);
-    this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (${this.touch?.active ? 'change it in the pause menu' : 'Esc to change'})`, 'info');
+    this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (Menu, Settings, Graphics to choose)`, 'info');
     requestAnimationFrame(() => this.frame());
   }
 
@@ -603,9 +606,8 @@ export class Game {
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
         // otherwise get into the nearest car or out of this one.
         if (this.pane.isOpen) { this.pane.close(); break; }
-        // Down: giving up (WASTED now), once the first moments are past so a key still being mashed
-        // from the fight doesn't throw the wait away (systems/revive.ts).
-        if (this.you?.down) { if (this.you.down < RULES.revive.window - 2) this.conn.send({ t: 'giveUp' }); break; }
+        // Down: a tap does nothing; held, it's giving up (input.ts sends it held; systems/revive.ts).
+        if (this.you?.down) break;
         if (this.downNear) break; // held, it's getting them up (input.ts sends it held)
         if (this.builder.active) { this.builder.place(); break; }
         if (this.builder.pickUp && !this.interact.current) { this.conn.send({ t: 'place', op: 'take', id: this.builder.pickUp.id }); break; }
@@ -725,7 +727,7 @@ export class Game {
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
         this.feel.pid = m.you.pid;
-        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.muzzle(pid, m.you.pid), this.feel);
+        routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.muzzle(pid, m.you.pid), this.feel, (e) => this.shotLag.hold(m.st, e));
         this.fpWeapon.events(m.fx, m.you.pid);
         this.view.shots(m.fx);
         break;
@@ -993,7 +995,7 @@ export class Game {
     // At eye level on foot, the gun points where the view's middle is (game/freeAim.ts), before a kick moves it.
     this.freeAim.frame(this.stage.camera, eyes && own && up && !own.vid && !sat && this.seatView.inside
       ? { x: own.x, y: own.y, alt: own.alt, pid: own.pid, ox: up.x - own.x, oy: up.y - own.y, oh: upH - this.statics.groundAt(own.x, own.y), weapon: held?.[0] ?? -1,
-        steady: this.input.fp && this.input.scoped, cars: this.predict.obstacles } : null);
+        steady: this.input.fp && this.input.scoped, sight: this.input.aimingNow, cars: this.predict.obstacles } : null);
     // At eye level, a shot's kick, a blast's shake, a hit's flinch (render/eyeKick.ts); and how the
     // fight's going (game/combatFeel.ts): the crosshair up whenever a gun's out.
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);
@@ -1075,6 +1077,8 @@ export class Game {
     // Tire tracks in the snow, around you (render/snowTracks.ts).
     const tracksAt = disp ?? { x: this.cam.x, y: this.cam.y };
     this.view.snowTracks.draw(this.stage.renderer, tracksAt.x, tracksAt.y, dt, this.weather.sky.snow, this.weather.sky.storm);
+    const me = this.you?.pid ?? 0;
+    this.shotLag.due(this.store.renderTime, (e) => drawShot(e, this.fx, (pid) => this.muzzle(pid, me)));
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
     this.fx.update(dt);
@@ -1243,9 +1247,9 @@ export class Game {
     this.hud.setPrompt(prompt);
     // Touch: one chip for whatever the action would do now (the E prompt's place without its
     // district, someone to talk to, or getting in/out). Hidden while the phone has the screen. Down,
-    // giving up, once it works (the action case).
+    // held to respawn (systems/revive.ts).
     const riding = you.mode === Mode.Driver || you.mode === Mode.Passenger;
-    this.touchLabel = you.down ? (you.down < RULES.revive.window - 2 ? 'Give up' : null)
+    this.touchLabel = you.down ? 'Hold to respawn'
       : this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
       : you.mode !== Mode.Foot ? null : prompt?.split(', ')[0] ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
     this.touch.update();

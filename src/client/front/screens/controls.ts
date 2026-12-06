@@ -43,7 +43,7 @@ function listen(f: Front, take: (code: string | null) => void, pad?: Pad): void 
   f.menu.refresh();
 }
 
-/** The Layout row, and (in Custom) copying Default in or going back to the classic set. */
+/** The Layout row (and in Custom, customRows: restoring the Default layout's). */
 function layoutRow(f: Front, what: string, get: () => Layout, set: (l: Layout) => void): Row {
   const flip = () => { set(get() === 'default' ? 'custom' : 'default'); f.menu.refresh(); };
   return {
@@ -55,12 +55,10 @@ function layoutRow(f: Front, what: string, get: () => Layout, set: (l: Layout) =
   };
 }
 
-function customRows(f: Front, what: string, copy: () => void, reset: () => void): Row[] {
+function customRows(f: Front, what: string, copy: () => void): Row[] {
   return [
-    { group: ' ', label: `Copy the Default ${what} into Custom`, sub: 'Hold', hold: true, act: () => { copy(); f.menu.refresh(); },
-      detail: () => card('Copy Default', [`Replaces your custom ${what} with the Default ones, to change from there.`]) },
-    { label: `Reset Custom to the classic ${what}`, sub: 'Hold', hold: true, act: () => { reset(); f.menu.refresh(); },
-      detail: () => card('Reset Custom', [`Replaces your custom ${what} with the ones the game has always had.`]) },
+    { group: ' ', label: `Restore default ${what}`, hold: true, act: () => { copy(); f.menu.refresh(); },
+      detail: () => card(`Restore default ${what}`, [`Hold to put your custom ${what} back to the Default layout's, to change from there.`]) },
   ];
 }
 
@@ -91,7 +89,7 @@ export function keyboardScreen(f: Front): Screen {
           step: custom ? (d) => { slot.set(a.id, (at + d + MAX_KEYS) % MAX_KEYS); } : undefined,
           act: custom ? () => { waiting = a.id; listen(f, (code) => { waiting = null; if (code !== null) b.setSlot(a.id, at, code); }); } : undefined,
           detail: () => (custom
-            ? card(a.label, ['Choose it, then press the new key or mouse button. Esc cancels; Backspace clears it.', '‹ › pick which of its two keys to change.'])
+            ? card(a.label, ['Choose it, then press the new key or mouse button.', '‹ › pick which of its two keys to change.'])
             : fixedCard(a.label)),
         });
       });
@@ -99,7 +97,7 @@ export function keyboardScreen(f: Front): Screen {
         group: ' ', label: 'Keys every layout has', sub: 'Fixed',
         detail: () => card('Keys every layout has', [], list(FIXED_KEYS.map((k) => `${k.input}: ${k.use}`))),
       });
-      if (custom) rows.push(...customRows(f, 'keys', () => b.copyDefault(), () => b.reset()));
+      if (custom) rows.push(...customRows(f, 'keys', () => b.copyDefault()));
       return rows;
     },
   };
@@ -123,9 +121,9 @@ export function controllerScreen(f: Front): Screen {
           waiting = a.id;
           listen(f, (code) => { waiting = null; if (code === '') pad.bind(a.id, -1); else if (code !== null) pad.bind(a.id, Number(code)); }, pad);
         } : undefined,
-        detail: () => (custom ? card(a.label, ['Choose it, then press the new button. Esc cancels; Delete unbinds it.']) : fixedCard(a.label)),
+        detail: () => (custom ? card(a.label, ['Choose it, then press the new button.']) : fixedCard(a.label)),
       }));
-      if (custom) rows.push(...customRows(f, 'buttons', () => pad.copyDefault(), () => pad.reset()));
+      if (custom) rows.push(...customRows(f, 'buttons', () => pad.copyDefault()));
       return rows;
     },
   };

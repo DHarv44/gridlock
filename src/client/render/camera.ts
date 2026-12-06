@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { RULES } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
+import { shakeScale } from '../game/accessSettings';
 
 // GTA2 frames ~25 x 19 m on foot at 4:3; widescreen and longer gun ranges get a bit more room.
 // Driving starts at DRIVE_HEIGHT. On foot comes in as people are drawn nearer life size
@@ -63,7 +64,7 @@ export class ChaseCamera {
   }
 
   addShake(trauma: number): void {
-    this.trauma = Math.min(1, this.trauma + trauma);
+    this.trauma = Math.min(1, this.trauma + trauma * shakeScale());
   }
 
   /** `scoped`: Aim held, the camera closes in (quickly, and back out quickly on letting go), but

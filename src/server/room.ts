@@ -38,6 +38,7 @@ import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
 import { coverOp, devWreck, loadCover, tickInsurance } from './game/systems/insurance';
+import { devDown } from './game/ai/gurney';
 import { cancelOrder, orderRover } from './game/systems/roverOrders';
 import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelivery';
 import { updateBuses } from './game/systems/buses';
@@ -570,6 +571,9 @@ export class Room {
         if (story) { const err = this.story.devStart(pl, story[1], Number(story[2] ?? 0)); if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C); break; }
         // Dev only: "/wreck" destroys the vehicle nearest you (trying insurance claims).
         if (process.env.GRIDLOCK_DEV && text === '/wreck') { devWreck(this.world, pl); break; }
+        // Dev only: "/down" puts you down, "/down npc" the nearest resident beside you, badly hurt
+        // (watching the paramedics and their gurney: game/ai/gurney.ts).
+        if (process.env.GRIDLOCK_DEV && (text === '/down' || text === '/down npc')) { devDown(this.world, pl, text !== '/down'); break; }
         // Dev only: "/evict lot" turns out who lives there (to a camp, or out of town); "/layoff lot"
         // lays off who works there (game/homelessness.ts), so losing a home can be seen in play.
         const evict = process.env.GRIDLOCK_DEV ? /^\/(evict|layoff)\s+(\d+)$/.exec(text) : null;

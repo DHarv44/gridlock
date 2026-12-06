@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { skyOf, type Sky } from '../../shared/world/weather';
 import { Snowfall } from './snowfall';
+import { flashScale } from '../game/accessSettings';
 
 /** Raindrops at the heaviest (a storm); lighter rain draws fewer of them. */
 const DROPS = 24000;
@@ -138,7 +139,7 @@ export class WeatherView {
     if (this.strike >= 0) {
       this.strike += dt;
       const s = this.strike;
-      this.flash = s < 0.07 ? 1 : s < 0.14 ? 0.15 : s < 0.22 ? 0.75 : s < 0.6 ? 0.75 * (1 - (s - 0.22) / 0.38) : 0;
+      this.flash = (s < 0.07 ? 1 : s < 0.14 ? 0.15 : s < 0.22 ? 0.75 : s < 0.6 ? 0.75 * (1 - (s - 0.22) / 0.38) : 0) * flashScale();
       if (s >= 0.6) { this.strike = -1; this.flash = 0; }
       return;
     }
