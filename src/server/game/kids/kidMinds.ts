@@ -11,7 +11,7 @@ import { footDestination } from '../ai/commute';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 
-export type Mode = 'play' | 'follow' | 'scared' | 'grief' | 'home';
+export type Mode = 'play' | 'follow' | 'scared' | 'grief' | 'home' | 'choir';
 
 export interface Kid {
   r: Resident;
@@ -29,6 +29,9 @@ export interface Kid {
   side: number;
   /** Out at recess (back in when it's over). */
   recess?: boolean;
+  /** Out caroling (kids/choir.ts; `parent` the grown-up with them): their place in the line behind
+   *  them, and where they stand to sing at a door. */
+  choir?: { slot: number; at?: { x: number; y: number; angle: number } };
 }
 
 /** Playtime's over (recess, or the day): in they go, no fuss. */
@@ -128,7 +131,12 @@ export function stepKid(w: World, k: Kid, p: Ped, home: () => number): boolean {
     }
     case 'follow': case 'scared': {
       const mum = k.parent ? w.peds.get(k.parent) : undefined;
-      if (mum?.dead) { grieve(w, k, p, mum); return true; }
+      // Their parent: down beside them. Someone else they were out with (the choir's grown-up): away.
+      if (mum?.dead) {
+        if (mum.resident?.household === k.r.household) grieve(w, k, p, mum);
+        else { k.parent = 0; k.mode = 'follow'; scare(w, k, p); }
+        return true;
+      }
       // Gone in with them, or off in a car or on the bus: with them.
       if (!mum || mum.vehicle) return false;
       if (k.mode === 'scared' && w.time >= k.until) { p.crying = false; k.mode = 'follow'; }
@@ -168,5 +176,17 @@ export function stepKid(w: World, k: Kid, p: Ped, home: () => number): boolean {
     case 'home':
       if (w.time >= k.until) p.crying = false;
       return true;
+    case 'choir': {
+      const lead = w.peds.get(k.parent);
+      if (!lead || lead.vehicle) return false;
+      if (lead.dead) { k.parent = 0; k.mode = 'follow'; scare(w, k, p); return true; }
+      // At a door, their place in the group singing; on the way, two by two behind the grown-up.
+      const at = k.choir?.at;
+      if (at) { goTo(p, at.x, at.y, at.angle, dist(p.body.x, p.body.y, at.x, at.y) > 3, true); return true; }
+      const a = lead.body.angle, slot = k.choir?.slot ?? 0, row = 1 + (slot >> 1), side = slot & 1 ? 1 : -1;
+      const x = lead.body.x - Math.cos(a) * 1.1 * row - Math.sin(a) * 0.45 * side, y = lead.body.y - Math.sin(a) * 1.1 * row + Math.cos(a) * 0.45 * side;
+      goTo(p, x, y, a, dist(p.body.x, p.body.y, x, y) > 2.2);
+      return true;
+    }
   }
 }

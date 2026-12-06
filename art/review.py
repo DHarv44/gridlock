@@ -23,6 +23,7 @@ VIEWS = {
     "side": (0.0, -1.5, 0.12),
     "top": (0.0, -0.02, 1.7),
     "front": (1.5, 0.0, 0.25),
+    "rear": (-1.5, 0.0, 0.3),    # straight at the back (an ambulance's door windows)
     "low34": (0.75, -0.9, 0.12),
     "wside": (0.0, -1.0, 0.0),   # weapons: flat side view
     "w34": (0.45, -0.8, 0.45),
@@ -35,6 +36,9 @@ COCKPIT = {
     "cockpit_back": (-109, -8),   # over the right shoulder, as far as the game lets you turn
     "cockpit_low": (0, -30),      # down at the wheel and the cluster
     "cockpit_aisle": (-109, -34),  # down the cabin behind you (a bus's rows)
+    "cockpit_rear": (180, -12),    # straight back (a van's load bay, a bus's aisle)
+    "cockpit_up": (0, 28),         # up at the windshield's head (a truck's overhead console)
+    "cockpit_pass": (-45, -24),    # across at the passenger's side of the dash and the seat
 }
 
 

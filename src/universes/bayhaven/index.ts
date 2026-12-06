@@ -29,6 +29,7 @@ import { FIRMS } from './firms';
 import { HARBOUR_FIRMS, HARBOUR_PEDS, HARBOUR_PROFESSIONS } from './harbourWork';
 import { ITEMS } from './items';
 import { RADIO, RADIO_MONTHS, STUDIOS } from './radio';
+import { CHOIR } from './choir';
 import { SQUARES } from './squares';
 import { CAMPS } from './camps';
 import { CHEATS } from './cheats';
@@ -94,6 +95,7 @@ export const BAYHAVEN: Universe = {
   respect: RESPECT,
   radio: RADIO,
   radioMonths: RADIO_MONTHS,
+  choir: CHOIR,
   ambience: AMBIENCE,
   // A Northeast harbor city's latitude; its suburbs, the darkest edge of town, see the whole catalog.
   sky: { latitude: 40.5, stars: 4.5 },

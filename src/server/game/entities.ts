@@ -170,6 +170,8 @@ export interface Ped {
    *  screaming (kids/kidMinds.ts; PF.cry, PF.grief). */
   crying?: boolean;
   grieving?: boolean;
+  /** A kid out caroling, holding a lit candle (kids/choir.ts; PF.candle). */
+  candle?: boolean;
   swimT: number;
   /** On a rink in skates (systems/rinks.ts): 1 on ice, 2 on a roller court; moves by sim/skate.ts. */
   skating?: 0 | 1 | 2;

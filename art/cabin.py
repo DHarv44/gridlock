@@ -4,15 +4,19 @@ a center console and the rear-view mirror, plus each class's props (a taxi's par
 rows, a police car's laptop...). One layout per class (specs/cabins.json), fitted to each body from
 its cabin stations, belt line and the driver's eye (car.py).
 
-Everything here is tagged `anim: interior` (the game shows it only for the car you're in) except the
-wheel, `anim: steer`, pivoting on its hub; a `steer_axis` marker tells the game the column's line.
-The cluster's face is the `dash_screen` material, where the game draws live dials.
+The coarse cabin is tagged `anim: cabin` (drawn in cars near you with people in them too), the
+detail `anim: interior` (only the car you're in). The wheel is `anim: steer`, pivoting on its hub (a
+`steer_axis` marker tells the game the column's line); the handbrake lever `anim: hbrake`, on its
+foot. Live faces go by material: the cluster's `dash_screen` (the dials), the head unit's
+`radio_screen` (the station on air), `backlit` legends and pointers (lit at night).
 Blender frame: x forward, y to the left (the driver's side: left-hand drive), z up.
 """
 import json
 import math
 import os
 
+import cabin_console
+import cabin_dash
 import cabin_props
 import cabin_seats
 import kit
@@ -24,7 +28,8 @@ _data = None
 
 def layout(vid):
     """The cabin class for a vehicle id (a truck's cab is `<id>_cab`, a monster truck's body
-    `<id>_shell`), with that vehicle's own props added to the class's; or None."""
+    `<id>_shell`), with that vehicle's own props added to the class's (a `-name` drops one of the
+    class's: the ice cream truck's shop has no load bay); or None."""
     global _data
     if _data is None:
         _data = json.load(open(SPECS)) if os.path.exists(SPECS) else {"classes": {}, "vehicles": {}}
@@ -37,7 +42,10 @@ def layout(vid):
     c = _data["classes"].get(v["class"]) if v else None
     if not c:
         return None
-    return dict(c, props=list(c.get("props", [])) + list(v.get("props", [])))
+    own = list(v.get("props", []))
+    drop = {p[1:] for p in own if p.startswith("-")}
+    props = [p for p in list(c.get("props", [])) + own if not p.startswith("-") and p not in drop]
+    return dict(c, props=props)
 
 
 class Fit:
@@ -62,6 +70,7 @@ class Fit:
         self.crest = max(self.top + d["crest"], min(ez - d.get("below", 0.27), self.glass_z(self.xk) - 0.03))
         self.base = self.crest - d["crest"]
         self.lip_x = self.xc - self.dx
+        self.low = min(self.floor + 0.32, self.base - d["lip"] - 0.1)
         # The seats: the cushion top about 0.78 m under your eyes; the backrest's face behind you.
         s = c["seats"]
         self.ct = max(self.floor + 0.18, ez - 0.78)
@@ -112,6 +121,7 @@ class OpenFit(Fit):
         self.crest = self.top + d["crest"]
         self.base = self.top
         self.lip_x = self.xc - self.dx
+        self.low = min(self.floor + 0.32, self.base - d["lip"] - 0.1)
         self.ct = ez - 0.78
         self.back = ex - 0.22
         self.arches = []
@@ -122,49 +132,49 @@ class OpenFit(Fit):
 
 def _tag(obs, tag="interior"):
     for o in obs:
-        o["anim"] = tag
+        if "anim" not in o:  # a moving part keeps its own (the handbrake lever: 'hbrake')
+            o["anim"] = tag
     return obs
 
 
 def build(car, eye):
-    """`car`: the car.Car being built; `eye`: its driver's eye (x, y, z). Returns the objects."""
+    """`car`: the car.Car being built; `eye`: its driver's eye (x, y, z). Returns the objects: the
+    coarse cabin tagged `cabin` (drawn in cars near you, people seen through their glass), the
+    detail `interior` (drawn only in the car you're in), the wheel `steer`."""
     c = layout(car.id)
     if not c:
         return []
+    kind = car.dims.get("dash") or "standard"
+    coarse, detail = [], []
+
+    def add(cd):
+        coarse.extend(cd[0])
+        detail.extend(cd[1])
+
     if not car.s.get("cabin"):
         if not car.s.get("cuts"):
             return []
         f = OpenFit(car, c, eye)
-        out = _dash(f) + _cluster(f) + (cabin_seats.console(f) if c.get("console") else [])
-        for p in c["props"]:
-            out += cabin_props.PROPS[p](f)
-        _tag(out)
-        return out + _wheel(f)
-    f = Fit(car, c, eye)
-    out = _dash(f) + _cluster(f)
-    out += cabin_seats.seats(f) + cabin_seats.doors(f) + _wheelhouses(f)
-    if c.get("console"):
-        out += cabin_seats.console(f)
-    if c.get("mirror", True):
-        out += _mirror(f)
+    else:
+        f = Fit(car, c, eye)
+        add(cabin_seats.seats(f))
+        add(cabin_seats.doors(f))
+        add(cabin_console.floor(f))
+        add(cabin_console.visors(f))
+        coarse.extend(_wheelhouses(f))
+        if c.get("mirror", True):
+            detail.extend(_mirror(f))
+    coarse.extend(cabin_dash.body(f))
+    detail.extend(_cluster(f) + cabin_dash.detail(f, kind))
+    add(cabin_console.console(f, kind) if c.get("console") else cabin_console.column_shift(f))
+    add(cabin_console.pedals(f, kind))
     for p in c["props"]:
-        out += cabin_props.PROPS[p](f)
-    _tag(out)
-    return out + _wheel(f)
-
-
-def _dash(f):
-    """Across the cabin: a crest under the windshield, a rounded lip toward you, the lower face
-    receding to the footwells."""
-    col, d = f.car.col, f.c["dash"]
-    xc, dx, xk, base, lip = f.xc, f.dx, f.xk, f.base, d["lip"]
-    low = min(f.floor + 0.32, base - lip - 0.1)
-    poly = [(xc + 0.02, f.top), (xk, f.crest), (xc - dx * 0.92, base - 0.02), (xc - dx, base - lip * 0.6),
-            (xc - dx * 0.9, base - lip), (xk, low), (xc + 0.02, low - 0.04)]
-    out = [kit.prism("dash", poly, -f.inner, f.inner, col, M.get(d["mat"]), bev=0.015)]
-    out.append(kit.prism("dash_top", [(xc + 0.02, f.top + 0.002), (xk, f.crest + 0.004), (xc - dx * 0.8, base + d["crest"] * 0.4),
-                                      (xc + 0.02, f.top - 0.004)], -f.inner, f.inner, col, M.get(d.get("top", d["mat"]))))
-    return out
+        got = cabin_props.PROPS[p](f)
+        if isinstance(got, tuple):  # (coarse, detail): some of it shows from outside (a bus's rows)
+            add(got)
+        else:
+            detail.extend(got)
+    return _tag(coarse, "cabin") + _tag(detail) + _wheel(f)
 
 
 def _cluster(f):
@@ -227,8 +237,8 @@ def _wheel(f):
     r, t, rake = wd["r"], wd["grip"], math.radians(wd["rake"])
     hub = (min(ex + wd["reach"], f.lip_x - 0.06), ey, ez - wd["drop"])
     # Built round the x axis at the origin, then tipped by the rake and moved to the hub.
-    ring = [(t * math.cos(a), r + t * math.sin(a)) for a in [2 * math.pi * i / 10 for i in range(11)]]
-    obs = [kit.lathe("rim", ring, col, M.get(wd["mat"]), n=28, axis='X', caps=False)]
+    ring = [(t * math.cos(a), r + t * math.sin(a)) for a in [2 * math.pi * i / 8 for i in range(9)]]
+    obs = [kit.lathe("rim", ring, col, M.get(wd["mat"]), n=20, axis='X', caps=False)]
     obs.append(kit.lathe("boss", [(-0.03, 0.0), (-0.03, 0.06), (0.02, 0.055), (0.03, 0.0)], col, M.get("interior"), n=16, axis='X'))
     for a in SPOKES.get(wd["spokes"], SPOKES[3]):
         obs.append(kit.tube("spoke", [(0.0, 0.05 * math.cos(a), 0.05 * math.sin(a)), (0.0, (r - t) * math.cos(a), (r - t) * math.sin(a))],

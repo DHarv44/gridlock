@@ -9,7 +9,7 @@ import { PALETTE, UNIVERSE, VEHICLES, WEAPONS } from '../src/shared/packs';
 const vehicles = Object.fromEntries(VEHICLES.map((v) => [v.id, {
   name: v.name, length: v.length, width: v.width, height: v.height, movement: v.movement,
   paint: Array.isArray(v.colors) ? PALETTE[v.colors[0]] : null,
-  siren: !!v.siren, openTop: !!v.openTop, armored: !!v.armored,
+  siren: !!v.siren, openTop: !!v.openTop, armored: !!v.armored, ...(v.dash ? { dash: v.dash } : {}),
   ...(v.trailer ? { trailer: { length: v.trailer.length, width: v.trailer.width, height: v.trailer.height, hitch: v.trailer.hitch } } : {}),
 }]));
 const weapons = Object.fromEntries(WEAPONS.filter((w) => w.size > 0).map((w) => [w.id, { name: w.name, size: w.size, hold: w.hold }]));

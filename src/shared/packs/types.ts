@@ -1433,6 +1433,28 @@ export interface PlayerFile {
   lines: Record<string, { say: string[]; tone?: string }>;
 }
 
+/** Carolers (server kids/choir.ts): kids from the children's home out singing door to door in a
+ *  neighborhood, a grown-up from its staff walking with them, while their songs are in season
+ *  (Universe.radioMonths): only their own songs, a station's songs by `artist`, so a new one joins
+ *  by itself once it's in the station's tracks.json. */
+export interface ChoirSpec {
+  /** The station whose folder holds their songs, and the artist they're filed under. */
+  station: string;
+  artist: string;
+  /** The song (its title) they sing next when a player on foot comes up to them. */
+  feature: string;
+  /** Who walks with them (a PEDS id). */
+  leader: string;
+  /** How many kids go out; how many doors they sing at before going home. */
+  kids: [number, number];
+  doors: [number, number];
+  /** Minutes of the day they may set out between; at most how many outings a day. */
+  hours: [number, number];
+  perDay: number;
+  /** The zones (ZoneSpec ids) they go caroling in. */
+  zones: string[];
+}
+
 /**
  * A universe: one whole setting the engine can run (Bayhaven, a western, ...). Every noun the game
  * uses comes from here; the engine installs one per process (packs/index.ts installUniverse) before
@@ -1472,6 +1494,8 @@ export interface Universe {
    *  folder (holliday/Christmas/) → the months (1-12) its songs play in. A station left with
    *  nothing to play that month is off the dial. Folders not named play all year. */
   radioMonths?: Record<string, number[]>;
+  /** Its carolers (ChoirSpec): none, and nobody comes caroling. */
+  choir?: ChoirSpec;
   /** Background sound that follows what's round you (zones carry their own: ZoneSpec.ambience). */
   ambience?: AmbienceSpec;
   /** Its night sky (default 40 degrees north, stars to magnitude 4.5). */

@@ -420,3 +420,16 @@ Bounds are curb to curb, in the current build:
   direct push and are on main (b4e1656a). The integrator reviewed them: budget, the models.ts hook,
   tsc and build are all fine. The merged art/trailer-homes and art/farm-buildings branches were
   deleted. Worker A's east-country places them.
+- **2026-12-06, received: vehicle interiors, slices 1-5** (merged straight to staging at 1ce38453,
+  changelog #467-#471, on main). The integrator reviewed it and found no bugs. Good work. Three
+  small follow-ups, on your next branch (don't block the building conversion for them):
+  1. Delete the five handoff files in docs/wip (feature-vehicle-interiors.md, -live, -trucks,
+     -signature, -bikes-boats), or say here if any is still in use. The READY commit should drop them.
+  2. American English in comments: "round" → "around" in art/boat.py:10, art/boat_cruiser.py:2,
+     art/boat_helm.py:103, art/parts.py:162 and worldView.ts ("Its coarse cabin round the people in
+     it"). Fix the older art files' habit as you touch them.
+  3. vehicles.glb grew from 2.6 to 3.7 MB, so every player downloads about 1.1 MB more. Fine for
+     now; keep an eye on it, and if a pass can trim unseen interior detail (LOD, shared parts),
+     take it.
+  Also, next time hand over by PR (or READY to the integrator) rather than merging straight into
+  staging, so it's reviewed before it lands.
