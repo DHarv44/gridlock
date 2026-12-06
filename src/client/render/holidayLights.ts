@@ -229,7 +229,7 @@ function yardTree(m: Mass, lot: Lot): Put | null {
 }
 
 /** Laser dots to the square meter, and how fast they drift (a share of their surface a second). */
-const LASER_DENSITY = 2.4, LASER_DRIFT = 0.025;
+const LASER_DENSITY = 1.6, LASER_DRIFT = 0.025;
 
 /** A laser projector out in front of house mass `m`, its dots over the front wall, both slopes of the
  *  roof and the front lawn. */

@@ -19,11 +19,12 @@ export interface Laser {
 }
 
 /** A dot's size (m across). */
-const DOT = 0.32;
+const DOT = 0.6;
 
 export class LaserView {
   private pts: THREE.Points;
   private mat: THREE.PointsMaterial;
+  private glow: THREE.PointsMaterial;
   /** Per dot: patch o, a, b (9), then u, v, s. */
   private at: Float32Array;
   private owners: Int32Array;
@@ -41,13 +42,21 @@ export class LaserView {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    // Each dot laid over the snow (added to it, red on the blue night reads pink), in a soft glow of
+    // its own color.
     this.mat = new THREE.PointsMaterial({
       map: softTexture(), vertexColors: true, size: DOT, sizeAttenuation: true, transparent: true,
-      depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0,
+      depthWrite: false, opacity: 0, fog: false, toneMapped: false,
+    });
+    this.glow = new THREE.PointsMaterial({
+      map: softTexture(), vertexColors: true, size: DOT * 2.2, sizeAttenuation: true, transparent: true,
+      depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false, toneMapped: false,
     });
     this.pts = new THREE.Points(geo, this.mat);
-    this.pts.renderOrder = 2;
-    this.pts.frustumCulled = false;
+    const halo = new THREE.Points(geo, this.glow);
+    this.pts.renderOrder = halo.renderOrder = 2;
+    this.pts.frustumCulled = halo.frustumCulled = false;
+    this.pts.add(halo);
     group.add(this.pts);
     // The projectors: a dark box on a stake, its lens lit green.
     const box = new THREE.BoxGeometry(0.3, 0.2, 0.22).translate(0, 0.5, 0), stake = new THREE.CylinderGeometry(0.025, 0.025, 0.42).translate(0, 0.21, 0);
@@ -66,7 +75,8 @@ export class LaserView {
   update(lit: number, t: number): void {
     this.pts.visible = lit > 0.03;
     if (!this.pts.visible) return;
-    this.mat.opacity = lit * (0.85 + 0.15 * Math.sin(t * 5.3));
+    this.mat.opacity = lit;
+    this.glow.opacity = lit * (0.45 + 0.15 * Math.sin(t * 5.3));
     const attr = this.pts.geometry.attributes.position as THREE.BufferAttribute, pos = attr.array as Float32Array, a = this.at;
     const hid = hiddenOwners();
     for (let i = 0, n = this.owners.length; i < n; i++) {
