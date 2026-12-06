@@ -82,6 +82,15 @@ RURAL = {
     "ru_pr_white":   ((0.88, 0.88, 0.85), 0.00, 0.70, "fixed"),
     "ru_pr_orange":  ((0.86, 0.40, 0.12), 0.30, 0.60, "fixed"),
     "ru_pr_pad":     ((0.17, 0.20, 0.26), 0.00, 0.60, "fixed"),
+    # inside the walk-ins (prison_parts.py): cream paint over a green-gray wainscot, sealed concrete
+    # floors, kitchen tile, stainless, the flat roofs' membrane, window panes (fixed: no see-through)
+    "ru_pr_cream":   ((0.83, 0.80, 0.71), 0.00, 0.85, "fixed"),
+    "ru_pr_green":   ((0.43, 0.51, 0.45), 0.00, 0.70, "fixed"),
+    "ru_pr_floor":   ((0.52, 0.52, 0.50), 0.00, 0.60, "fixed"),
+    "ru_pr_tile":    ((0.66, 0.60, 0.50), 0.00, 0.50, "fixed"),
+    "ru_pr_stain":   ((0.72, 0.73, 0.74), 0.70, 0.35, "fixed"),
+    "ru_pr_roof":    ((0.46, 0.46, 0.45), 0.00, 0.95, "fixed"),
+    "ru_pr_pane":    ((0.22, 0.27, 0.31), 0.10, 0.20, "fixed"),
     "ru_glass":      ((0.10, 0.13, 0.16), 0.10, 0.05, "glass"),
     "ru_lamp":       ((1.00, 0.86, 0.62), 0.00, 0.50, "lamp"),
 }
