@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-05', title: 'A roadmap', items: [
+    'The main menu has a Roadmap beside What\'s new: what\'s being worked on for the game right now, and what\'s planned after that.',
+    'Each item has a line saying what it is. Like What\'s new, it works with the mouse, the keyboard and a controller.',
+  ] },
   { id: 391, date: '2026-12-05', title: 'A private console', items: [
     'The console is yours alone now: other players are no longer told when you use a cheat from it, and what it prints only shows on your screen. What a cheat does to the world, like the time of day or the weather, still changes for everyone.',
     'Cheats dialed on the phone are still announced to everyone, as before.',
