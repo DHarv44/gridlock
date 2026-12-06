@@ -1,6 +1,7 @@
 // Headless checks of horse tack and the feed & tack store (packs TACK / HORSE_GOODS, server
 // systems/tack.ts + tackStore.ts): a ranch horse comes in a bridle; a bare horse is ridden by the
-// mane (a canter at most, slow to turn, easily thrown: worse than any tack), said once; the whistle
+// mane (a canter at most, slow to turn, easily thrown: worse than any tack), said once; got off, it
+// stands where you left it (systems/graze.ts) so you can get back on; the whistle
 // with your horse at your side leads it on foot and lets it go again; a halter holds it to a canter;
 // saddles set its pace and wind; the store fits what you buy onto the
 // horse you've brought and swaps it with your tack room; tack stays with a horse in storage and on
@@ -81,8 +82,13 @@ if (loose) {
   check(said === 1 && !told.some((t) => /Nothing on its head/.test(t)), `one short line the first time ("${told.find((t) => /by the mane/.test(t)) ?? 'none'}")`);
   for (let k = 0; k < 30; k++) hold(BTN.sprint, 1, 1);
   check(!loose.ctl.sprint && Math.abs(loose.ctl.steer - r.steer) < 1e-9, `no gallop, and the reins answer slowly (steer ${loose.ctl.steer.toFixed(2)})`);
+  // Rein in first (off a moving horse, it carries on a few steps without you), then get off.
+  for (let k = 0; k < 90 && Math.hypot(loose.body.vx, loose.body.vy) > 0.05; k++) hold(0);
   hold(BTN.enter); for (let k = 0; k < 30; k++) hold(0);
-  check(!me.vehicle, 'and you get off again');
+  check(!me.vehicle, 'reined in, you get off again');
+  const left = { x: loose.body.x, y: loose.body.y };
+  check(Math.hypot(loose.body.vx, loose.body.vy) < 0.05 && Math.hypot(left.x - me.body.x, left.y - me.body.y) < 3,
+    'got off, it stands where you left it (no wandering off before you can get back on)');
   told.length = 0;
   hold(BTN.enter); hold(0);
   check(me.vehicle === loose.id && !told.some((t) => /by the mane/.test(t)), 'getting back on: nothing said the second time');

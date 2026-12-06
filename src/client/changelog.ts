@@ -9,6 +9,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'You can get on and ride any horse now, even one with no saddle or bridle. With nothing on its head you hang on by the mane: no faster than a canter, slow to answer a turn, and much easier to be thrown off.',
     'With no saddle either, it\'s the roughest ride of all. A saddle and a bridle are still by far the best way to ride, so tack is worth buying.',
     'To lead a horse on foot instead, whistle with your horse right beside you and it follows at your shoulder. Whistle again to let it go.',
+    'A horse you\'ve just got off or let go stands where you left it for a while before it wanders off to graze, so you can get straight back on.',
   ] },
   { id: 398, date: '2026-12-05', title: 'Standing in a doorway', items: [
     'In first person and the chase view, standing in a doorway no longer makes the building\'s roof and walls disappear. They only open up once you\'re through the door and inside, and come back as soon as you step into the doorway on the way out.',
