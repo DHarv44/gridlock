@@ -115,6 +115,12 @@ the coordinator does on GREEN). staging = testing = 4c78de8a (#445, default volu
     - Density lower than the city, but the roads never feel empty near players.
     - Keep the server tick cost flat (Perf's budgets).
     Owner: Worker A, who knows the east country and traffic. Bayhaven only.
+41. Starting month (the user, 2026-12-06: "when creating a new game, player can choose starting month").
+    - Today every game starts in the calendar's fixed month (shared/calendar.ts DEFAULT_CALENDAR start, month 10, 2026).
+    - Creating a new game (front/screens/games.ts) gets a month picker, a clean list in the menu style, defaulting to today's start month.
+    - The choice is saved with the game. Season, weather, snow, December lights and holidays all follow it from the first minute (e.g. pick January and the snow is already lying).
+    - Existing saves keep their dates.
+    - Owner: whoever frees first. Small. Bayhaven only.
 
 ## Sprint 3 (started 2026-12-04)
 
