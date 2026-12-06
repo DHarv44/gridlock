@@ -321,8 +321,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
     The fire whoosh is the recorded CC0 `flame` (Freesound 260554). The user dislikes code-made sounds,
     so swap the smash for one recorded CC0 glass-break (Freesound, id in ASSETS.md): make the `glass`
     voice load the file and delete glass.ts.
-  - (Worker B, 2026-12-06) scripts/bums.ts fails in full test runs but passes on its own; find the
-    test-order dependency.
+  - (Worker B and the integrator, 2026-12-06) CI-only flakes: scripts/bums.ts ("out of every camp's
+    reach bums still turn up") and indoors ("the car stopped outside the door", 21.7 m) each fail now
+    and then in CI and full runs but pass every time locally. Find the order or timing dependency.
+    Until then, the coordinator counts a run whose only failure is one of these (passing locally on
+    that sha) as green.
   - (the user, 2026-12-06) The driver's arm out of the window: "driver should only have his arm out the
     window if he is shooting. and it goes back in after the final shot .75 seconds to 1.5 random
     number". The driver's arm (and gun) only leans out while shooting, and pulls back in a random
