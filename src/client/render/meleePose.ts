@@ -164,7 +164,7 @@ export function punchPose(v: PedView, u: number, heavy: number, side: number, sc
 
 /** Bare fists up guarding (Aim held: server combat/meleeGuard.ts): higher and tighter than the
  *  stance between punches, covering the chin. */
-const HIGH_GUARD = [0.24, 1.42, 0.12, 0.2, 1.4, -0.14];
+const HIGH_GUARD = [0.24, 1.52, 0.11, 0.21, 1.5, -0.12];
 export function fistGuard(v: PedView, scale: number): void {
   v.body.rotation.y = -0.15;
   inv.copy(v.body.quaternion).invert();

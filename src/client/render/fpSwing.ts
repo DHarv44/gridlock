@@ -115,7 +115,7 @@ export function fpBlow(grip: Grip, u: number, heavy: number, out: FpBlow): boole
  *  up level across the view, a blade raised slanting across, a knife held out low, fists up close
  *  covering the face; the free fist up too. */
 const GUARD: Partial<Record<Grip, readonly number[]>> = {
-  bat: [-0.06, 0.12, 0.02, -0.6, 0.9, -0.5, 0, 0, 0],
+  bat: [-0.05, 0.07, -0.03, -0.75, 0.8, -0.5, 0, 0, 0],
   blade: [-0.06, 0.08, 0.02, -0.2, 0.3, -0.4, 0.02, 0.07, 0.05],
   stab: [-0.03, 0.06, 0, -0.1, 0.1, 0, 0.02, 0.07, 0.05],
   fists: [-0.03, 0.08, 0.06, 0.25, 0, 0, 0.03, 0.08, 0.06],

@@ -26,25 +26,26 @@ System docs: `docs/MELEE.md`. My findings and the plan: notes folder,
   - light (tap) and heavy (hold) swings; flinch, stagger and knockdown reactions;
   - the Swing and Hit events with their timelines;
   - the pipe, crowbar, club and nightstick, appended to the WEAPONS list.
-- **Slice 3**, the animations: READY at 0d1c859d. The integrator was asked to merge that exact sha,
-  not the tip, which carries this file. The integrator picks the changelog id at merge. It covers:
+- **Slice 3**, the animations (merged to staging, changelog 424). It covers:
   - `render/meleePose.ts` (third-person body and weapon keys);
   - `render/fpSwing.ts` (first person);
   - `render/keyframes.ts` (the smooth key sampler);
   - `grownProgress` in meleeSwing;
   - the `scripts/melee-pose.ts` check.
+- **Slice 2**, block, dodge and the soft lock: done and checked. The READY merge is next. See the
+  "Guard, dodge and soft lock" section in docs/MELEE.md. It covers:
+  - the server: `combat/meleeGuard.ts`, used in melee.ts landBlow and the sweep;
+  - the dodge: `MOVE.dodge` in parkour, planned by server and prediction alike;
+  - the guard poses: weaponPose (3p), `fistGuard` in meleePose, `fpGuard` in fpSwing;
+  - the client's blocked hit: meleeHit `blocked()`;
+  - PROTOCOL 73 (staging was 72);
+  - the `scripts/melee-guard.ts` check.
+  - Screenshots in the notes folder: `workerD-melee-guard-*`.
 
 ## Next
 
-1. **Slice 2: block, dodge, soft lock.**
-   - Aim held with a melee weapon is a guard. It cuts damage and turns a light hit into a flinch;
-     a heavy hit breaks it (stagger).
-   - Jump while guarding is a dodge: a short sidestep or backstep with a few frames where you can't
-     be hit.
-   - On foot with a melee weapon, aim eases toward the nearest target ahead, inside the reach and
-     the arc.
-   - This needs a PROTOCOL bump: a guard flag on the ped, and FX for a block and a dodge. Add a
-     guard pose to meleePose, and checks in a new `scripts/melee-guard.ts`.
+1. **Slice 2 READY.** Merge origin/staging and add a changelog entry (the integrator picks the
+   id). Run tsc and `test:changed`. Delete this file in that commit, then send READY.
 2. **Recorded sounds.** CC0, from Freesound only. List the exact files and sizes to the user and
    get their OK before downloading. Put ids and licenses in ASSETS.md. Keep them quiet in the mix.
    No synthesized sounds. Today every hitSound is 'punch' and the whoosh is 'swing'/'slash'.
@@ -73,6 +74,11 @@ System docs: `docs/MELEE.md`. My findings and the plan: notes folder,
   - `cheat gun <id>` fails when the gear is full, so use a fresh `?play=Name`.
   - To freeze a pose: in the watcher's tab, call `__game.view.swing(pid, {windUp:140,active:160,
     recovery:200}, 1, heavy)`, then set `view.peds.get(pid).swingT`.
+  - Background tabs don't send input, so another tab's Aim never reaches the server. To see a
+    guard, override that ped's `store.all.get(id).data` in the watcher's tab with a getter that
+    ORs in `PF.sight|PF.aim` (524292).
+  - Use `g.ui('view')` to cycle to 'first' for a close look without your own body in the way.
+  - Editing client code reloads both tabs: redo the tp and the overrides afterward.
 
 ## Commands
 
@@ -80,5 +86,7 @@ System docs: `docs/MELEE.md`. My findings and the plan: notes folder,
     npx tsx scripts/melee-swing.ts
     npx tsx scripts/melee.ts
     npx tsx scripts/melee-pose.ts
+    npx tsx scripts/melee-guard.ts
     npx tsx scripts/combat-ai.ts
+    npx tsx scripts/parkour.ts
     node scripts/test-all.mjs --changed origin/staging   (long: run it in the background)
