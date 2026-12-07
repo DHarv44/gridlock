@@ -15,6 +15,8 @@ import { type Bulb, holidayDecorations, type Put } from './holidayLights';
 import { byTile, TILE } from './instancing';
 import { holidayModel, type Model, snowmanModel } from './models';
 import { lightHalo } from './lightHalo';
+import { HolidayLightGeometry } from './holidayLightGeometry';
+import type { Eave } from './houseModels';
 import { instancedLevels } from './instancedLevels';
 
 /** A bulb's halo (m across). */
@@ -67,9 +69,6 @@ function merged(model: Model): { geo: THREE.BufferGeometry; bulbs: { p: THREE.Ve
  *  box tree), shown and hidden with the decorations. */
 export const decemberOnly: THREE.Object3D[] = [];
 
-/** Where a building's bulbs are in a set's cloud: the set, and the first and past-the-last point. */
-type Run = [number, number, number];
-
 export class HolidayView {
   private group = new THREE.Group();
   /** The yards' snowmen, up while snow lies (December or not). */
@@ -79,20 +78,20 @@ export class HolidayView {
   private points: THREE.Points[] = [];
   private tree = false;
   private shown = false;
-  /** Each building's bulbs (they're put up a building at a time), and the clouds' positions as built. */
-  private runs = new Map<number, Run[]>();
-  private built: Float32Array[] = [];
-  /** The buildings the walk-in cutaway has hidden, whose bulbs are hidden with them. */
-  private hid = new Set<number>();
-
   /** `monuments`: the squares' monuments (render/parkView.ts), hidden while the tree's up. */
-  constructor(scene: THREE.Scene, city: City, private monuments: THREE.Object3D) {
-    const deco = holidayDecorations(city);
+  constructor(scene: THREE.Scene, city: City, private monuments: THREE.Object3D, eaves: ReadonlyMap<number, Eave[]>) {
+    const deco = holidayDecorations(city, eaves);
     const halos: Bulb[] = [...deco.bulbs];
     this.models(deco.puts, holidayModel, this.group, halos);
     this.models(deco.snowmen, snowmanModel, this.snowmen, halos, (id) => snowmanModel(id + '_far'));
     this.tree = deco.puts.some((p) => p.id === 'xmas_tree');
     this.lights(scene, halos);
+    if (deco.wire.length) {
+      const geo = new HolidayLightGeometry(deco.wire, 2);
+      const wire = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x383832 }));
+      wire.onBeforeRender = (_renderer, _scene, camera) => geo.select(camera, wire.matrixWorld, hiddenOwners());
+      this.group.add(wire);
+    }
     if (deco.lasers.length) this.laser = new LaserView(this.group, deco.lasers);
     this.group.visible = false;
     this.snowmen.visible = false;
@@ -130,27 +129,13 @@ export class HolidayView {
 
   /** The bulbs' halos, a cloud of points for each set. */
   private lights(scene: THREE.Scene, bulbs: Bulb[]): void {
-    const c = new THREE.Color();
     for (let s = 0; s < 3; s++) {
-      const mine = bulbs.filter((b) => b.set === s);
+      const mine = bulbs.filter(b => b.set === s);
       if (!mine.length) continue;
-      const pos = new Float32Array(mine.length * 3), col = new Float32Array(mine.length * 3);
-      mine.forEach((b, i) => {
-        pos.set([b.x, b.z, b.y], i * 3);
-        c.setHex(b.color);
-        col.set([c.r, c.g, c.b], i * 3);
-        if (b.owner < 0) return;
-        const runs = this.runs.get(b.owner) ?? [], last = runs[runs.length - 1];
-        if (last && last[0] === s && last[2] === i) last[2] = i + 1;
-        else { runs.push([s, i, i + 1]); this.runs.set(b.owner, runs); }
-      });
-      this.built[s] = pos.slice();
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      geo.computeBoundingSphere();
+      const geo = new HolidayLightGeometry(mine);
       const mat = lightHalo(scene, { size: HALO, vertexColors: true });
       const pts = new THREE.Points(geo, mat);
+      pts.onBeforeRender = (_renderer, _scene, camera) => geo.select(camera, pts.matrixWorld, hiddenOwners());
       pts.renderOrder = 2;
       this.sets[s] = mat;
       this.points[s] = pts;
@@ -176,23 +161,5 @@ export class HolidayView {
     this.points.forEach((p) => { p.visible = lit > 0.03; });
     this.sets.forEach((mat, i) => { mat.opacity = lit * (i === 0 ? 1 : i === 1 ? 0.3 + 0.7 * tw : 1 - 0.7 * tw); });
     this.laser?.update(lit, t);
-    this.cutaway();
-  }
-
-  /** A building the cutaway hides takes its bulbs with it (out of sight below the ground), and puts
-   *  them back when it's shown again. */
-  private cutaway(): void {
-    const now = hiddenOwners();
-    for (const o of this.hid) if (!now.has(o)) this.move(o, false);
-    for (const o of now) if (!this.hid.has(o)) this.move(o, true);
-  }
-
-  private move(owner: number, hide: boolean): void {
-    if (hide) this.hid.add(owner); else this.hid.delete(owner);
-    for (const [s, from, to] of this.runs.get(owner) ?? []) {
-      const attr = this.points[s].geometry.attributes.position as THREE.BufferAttribute, pos = attr.array as Float32Array;
-      for (let i = from; i < to; i++) pos[i * 3 + 1] = hide ? -500 : this.built[s][i * 3 + 1];
-      attr.needsUpdate = true;
-    }
   }
 }

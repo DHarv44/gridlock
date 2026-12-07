@@ -25,7 +25,7 @@ import { industrialKit } from './industrialKit';
 import { ruralView } from './rural/ruralView';
 import { walledView } from './walledView';
 import { speedwayView } from './speedwayView';
-import { HouseModels } from './houseModels';
+import { HouseModels, type Eave } from './houseModels';
 import { worksView } from './worksView';
 import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
@@ -98,6 +98,7 @@ function doorAlong(m: Mass, lot: Lot | undefined): number {
 }
 
 export class CityMeshes {
+  readonly homeEaves = new Map<number, Eave[]>();
   readonly trim = new BuildingTrim();
   readonly shells: THREE.InstancedMesh[] = [];
   // Set as they're built (steps), all of them by the end.
@@ -137,7 +138,7 @@ export class CityMeshes {
     const open = new Set(city.interiors.map((i) => i.building));
     // Roof doors over real stairwells (world/roofDoors.ts): their housings go where the server's are.
     const doors = new Map(roofDoors(city).map((d) => [d.bi, d]));
-    const homes = new HouseModels();
+    const homes = new HouseModels(this.homeEaves);
     for (let bi = 0; bi < city.buildings.length; bi++) {
       yield;
       const b = city.buildings[bi];

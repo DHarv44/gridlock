@@ -10,7 +10,7 @@ import { ZONES } from '../../shared/packs';
 import type { Building, Lot } from '../../shared/world/cityTypes';
 import { Batch, lambert } from './instancing';
 import { lampHeadMaterial } from './lampLight';
-import { ruralModel } from './models';
+import { ruralModel, type Model } from './models';
 import { playerFade } from './playerFade';
 import { withSnow } from './seasonLook';
 
@@ -24,11 +24,37 @@ const LIT = 0.6;
 
 /** A model's parts, as colors and batches (glass twice: dark, and lit at night), and its footprint:
  *  its length along +X (the lane end out) and its width. */
-interface Kind { id: string; long: number; wide: number; parts: { color: string; batch: Batch; lit?: Batch }[] }
+export interface Eave { a: THREE.Vector3; b: THREE.Vector3 }
+
+/** The two long drip edges of the actual trailer roof (art/trailers.py), in model space.
+ * Other parts using its paint, such as a porch or AC cover, have much shorter edges. */
+function roofEdges(model: Model, length: number): Eave[] {
+  const sides: (Eave | undefined)[] = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (const part of model.parts) {
+    if (!/^ru_tr_(roof|rust|shingle|brown)$/.test(part.material)) continue;
+    const g = part.geometry, pos = g.attributes.position, count = g.index?.count ?? pos.count;
+    for (let i = 0; i < count; i++) {
+      const j = i % 3 === 2 ? i - 2 : i + 1;
+      a.fromBufferAttribute(pos, g.index ? g.index.getX(i) : i);
+      b.fromBufferAttribute(pos, g.index ? g.index.getX(j) : j);
+      if (Math.abs(a.x - b.x) < length / 2 || Math.abs(a.y - b.y) > 0.01 || Math.abs(a.z - b.z) > 0.01) continue;
+      const side = a.z > 0 ? 1 : 0, old = sides[side];
+      const width = Math.abs(a.z), prev = old ? Math.abs(old.a.z) : 0;
+      if (!old || width > prev + 0.01 || (Math.abs(width - prev) < 0.01 && a.y > old.a.y)) {
+        sides[side] = { a: a.clone(), b: b.clone() };
+      }
+    }
+  }
+  return sides.filter((edge): edge is Eave => !!edge);
+}
+
+interface Kind { id: string; eaves: Eave[]; long: number; wide: number; parts: { color: string; batch: Batch; lit?: Batch }[] }
 
 const hash = (n: number) => ((n * 2654435761) >>> 0) / 2 ** 32;
 
 export class HouseModels {
+  constructor(private eaves: Map<number, Eave[]>) {}
   private kinds = new Map<string, Kind | null>();
   private shell = playerFade.wrap(withSnow(lambert()));
   private glass = playerFade.wrap(lambert());
@@ -46,6 +72,8 @@ export class HouseModels {
     const k = pick[Math.floor(hash(bi) * pick.length)];
     const lit = hash(bi + 7919) < LIT, x = (r.x0 + r.x1) / 2, y = (r.y0 + r.y1) / 2, rot = -FACING[lot.front];
     const along = Math.min(1, width / k.wide), out = depth / k.long;
+    const transform = new THREE.Matrix4().makeRotationY(rot).scale(new THREE.Vector3(out, 1, along)).setPosition(x, base, y);
+    this.eaves.set(bi, k.eaves.map(({ a, b }) => ({ a: a.clone().applyMatrix4(transform), b: b.clone().applyMatrix4(transform) })));
     for (const p of k.parts) {
       const batch = lit && p.lit ? p.lit : p.batch;
       batch.owner = owner;
@@ -70,7 +98,8 @@ export class HouseModels {
         box.union(part.copy(p.geometry.boundingBox!));
       }
       // Blender's X is three's X; its Y (across) is three's Z.
-      k = { id, long: box.max.x - box.min.x, wide: box.max.z - box.min.z, parts: m.parts.map((p) => {
+      const long = box.max.x - box.min.x;
+      k = { id, long, eaves: roofEdges(m, long), wide: box.max.z - box.min.z, parts: m.parts.map((p) => {
         const glass = /glass/.test(p.material);
         return {
           color: `#${p.color.getHexString(THREE.SRGBColorSpace)}`,

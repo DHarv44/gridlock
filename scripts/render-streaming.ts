@@ -419,3 +419,44 @@ console.log('Distant traffic shares body buffers, reduces wheel triangles and ke
   detail.far = false; at(220); assert.equal(skin.visible, false);
 }
 console.log('Distant pedestrians preserve articulated poses, held props and detail through zooms and camera changes.');
+
+{
+  const { holidayDecorations } = await import('../src/client/render/holidayLights');
+  const { HolidayLightGeometry } = await import('../src/client/render/holidayLightGeometry');
+  const { massesFor } = await import('../src/shared/world/massing');
+  const city = generateCity(1337), { wire } = holidayDecorations(city, new Map());
+  assert.ok(wire.length > 0 && wire.length % 2 === 0);
+  const attached = (bulb: typeof wire[number], bi: number) => massesFor(city.buildings[bi], city.seed, bi).some(({ r, base, h }) =>
+    bulb.z >= base && bulb.z <= h && (
+      (bulb.y >= r.y0 && bulb.y <= r.y1 && Math.min(Math.abs(bulb.x - r.x0), Math.abs(bulb.x - r.x1)) < 0.001)
+      || (bulb.x >= r.x0 && bulb.x <= r.x1 && Math.min(Math.abs(bulb.y - r.y0), Math.abs(bulb.y - r.y1)) < 0.001)));
+  for (let i = 0; i < wire.length;) {
+    const start = wire[i];
+    assert.ok(attached(start, start.owner));
+    const first = i;
+    do { i += 2; } while (i < wire.length && wire[i - 1] === wire[i]);
+    const end = wire[i - 1];
+    assert.ok(end.other !== undefined && end.other !== start.owner && attached(end, end.other));
+    assert.ok(wire.slice(first + 1, i - 1).every(b => b.z < Math.min(start.z, end.z)), 'wire sags between its two hooks');
+  }
+
+  const bulb = { ...wire[0], x: 0, y: -12, z: 0, owner: 5, other: 8 };
+  const points = new HolidayLightGeometry([bulb, { ...bulb, x: 1000, owner: -1, other: undefined }]);
+  const cable = new HolidayLightGeometry([bulb, { ...bulb, x: 3 }], 2);
+  const eye = new THREE.PerspectiveCamera(55, 1, 0.1, 100), world = new THREE.Matrix4();
+  function check(x: number, hidden: number[], bulbs: number, ends: number): void {
+    eye.position.x = x;
+    eye.updateMatrixWorld();
+    points.select(eye, world, new Set(hidden));
+    cable.select(eye, world, new Set(hidden));
+    assert.equal(points.drawRange.count, bulbs);
+    assert.equal(cable.drawRange.count, ends);
+    if (bulbs) assert.equal(points.getAttribute('position').getX(points.index!.getX(0)), x);
+  }
+  check(0, [], 1, 2);
+  const version = points.index!.version;
+  check(0, [], 1, 2); assert.equal(points.index!.version, version);
+  check(0, [5, 8], 0, 0); check(0, [8], 0, 0); check(0, [5], 0, 0);
+  check(1000, [], 1, 0); check(0, [], 1, 2);
+  console.log('Holiday wires attach to two real walls; either cutaway hides the span and each camera selects its visible light tiles.');
+}

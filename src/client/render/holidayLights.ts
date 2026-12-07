@@ -15,17 +15,19 @@ import { type Building, type City, DIR_VEC, type Lot } from '../../shared/world/
 import { type Mass, massesFor } from '../../shared/world/massing';
 import { parkClear } from '../../shared/world/parkLayout';
 import { WORLD } from '../../shared/world/worldSpec';
+import type { Eave } from './houseModels';
+import type { Rect } from '../../shared/math';
 import type { Laser, Patch } from './holidayLaser';
 
 /** A bulb: ground point (x, y), `z` up (m), its color, and its set: 0 steady, 1 and 2 twinkling turn
  *  about. `owner`: the building it hangs on (hidden with it by the walk-in cutaway), -1 none. */
-export interface Bulb { x: number; y: number; z: number; color: number; set: number; owner: number }
+export interface Bulb { x: number; y: number; z: number; color: number; set: number; owner: number; other?: number }
 /** A model put up (art/holiday.py, art/snowmen.py): at ground point (x, y), `z` up, its front (+X)
  *  turned `angle` (rad); `owner` as a bulb's. */
 export interface Put { id: string; x: number; y: number; z: number; angle: number; owner: number }
 /** December's lights and models; the houses' laser projectors (render/holidayLaser.ts); and the yards'
  *  snowmen, standing while snow lies. */
-export interface Decorations { bulbs: Bulb[]; puts: Put[]; lasers: Laser[]; snowmen: Put[] }
+export interface Decorations { bulbs: Bulb[]; wire: Bulb[]; puts: Put[]; lasers: Laser[]; snowmen: Put[] }
 
 const SNOWMEN = ['snowman', 'snowman_small', 'snowman_lopsided', 'snowman_big'];
 /** Of the front yards with room for a lit tree, the share that build a snowman instead. */
@@ -57,20 +59,21 @@ function share(z: ZoneSpec | undefined): number {
   return z.busy ? 0.36 : 0.3;
 }
 
-export function holidayDecorations(city: City): Decorations {
-  const bulbs: Bulb[] = [], puts: Put[] = [], lasers: Laser[] = [], snowmen: Put[] = [];
+export function holidayDecorations(city: City, eaves: ReadonlyMap<number, Eave[]> = new Map()): Decorations {
+  const bulbs: Bulb[] = [], wire: Bulb[] = [], puts: Put[] = [], lasers: Laser[] = [], snowmen: Put[] = [];
   const rng = new Rng(city.seed ^ 0xdec25);
   const modern = WORLD.modern, decorate = storyDecorations(city);
   let owner = -1;
 
   /** A string from a to b (ground x, y and z up), `dip` the swag between hooks. */
-  const string = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, colors: number[], twinkle: boolean, dip = 0) => {
+  const string = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, colors: number[], twinkle: boolean, dip = 0, other?: number) => {
     const len = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.round(len / SPACING));
-    const hooks = Math.max(1, Math.round(len / SWAG));
+    const hooks = other === undefined ? Math.max(1, Math.round(len / SWAG)) : 1;
     for (let i = 0; i <= n; i++) {
       const t = i / n, s = (t * hooks) % 1;
       const sag = dip * 4 * s * (1 - s);
-      bulbs.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, z: az + (bz - az) * t - sag, color: colors[bulbs.length % colors.length], set: twinkle ? 1 + (i % 2) : 0, owner });
+      bulbs.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, z: az + (bz - az) * t - sag, color: colors[bulbs.length % colors.length], set: twinkle ? 1 + (i % 2) : 0, owner, other });
+      if (other !== undefined && i > 0) wire.push(bulbs[bulbs.length - 2], bulbs[bulbs.length - 1]);
     }
   };
 
@@ -78,33 +81,40 @@ export function holidayDecorations(city: City): Decorations {
     const b = city.buildings[bi], lot = city.lots[b.lot];
     // One draw each, whatever's skipped, so a building's luck doesn't hang on another's.
     const roll = rng.next(), look = rng.next(), extra = rng.next(), wreath = rng.next();
-    if (!lot || b.obb || lot.airport || lot.front < 0) continue;
+    if (!lot || b.obb || b.gen || lot.airport || lot.front < 0) continue;
     owner = bi;
     const zone = ZONES[lot.zone];
     const ms = massesFor(b, city.seed, bi), m = ms.find((q) => q.base < 0.5) ?? ms[0];
-    const house = b.kind === 'house';
+    const house = b.kind === 'house', modelRoof = eaves.get(bi);
     // A house the story decorates goes all out: lights too.
-    const laser = modern && house && decorate.get(lot.id) === 'laser';
+    const laser = modern && house && !modelRoof && decorate.get(lot.id) === 'laser';
     if (laser) lasers.push(laserOf(m, lot, bi, city.seed));
     const lit = modern && (roll < share(zone) || laser);
     // A wreath on the door: most homes with lights, a few without; some lit shops.
-    if (wreath < (lit ? (house ? 0.7 : 0.3) : house ? 0.12 : 0.03)) puts.push({ ...onDoor(m, lot, 1.75, 0.03), owner: bi });
+    if (!modelRoof && wreath < (lit ? (house ? 0.7 : 0.3) : house ? 0.12 : 0.03)) puts.push({ ...onDoor(m, lot, 1.75, 0.03), owner: bi });
     if (!lit) continue;
     let k = 0, acc = SCHEMES[0].p;
     while (look * 0.999 > acc && k < SCHEMES.length - 1) acc += SCHEMES[++k].p;
     const colors = SCHEMES[k].colors, twinkle = extra < 0.3;
     if (house) {
-      houseLights(m, string, colors, twinkle, extra > 0.2);
-      // Over the porch, along the front at the door's head; and a lit tree in the front yard, when
-      // there's room for one, or more often a snowman (one of four) looking out at the street.
-      if (extra > 0.3) porchLights(m, lot, string, colors, twinkle);
+      if (modelRoof) {
+        for (const { a, b } of modelRoof) string(a.x, a.z, a.y, b.x, b.z, b.y, colors, twinkle);
+      } else {
+        houseLights(m, string, colors, twinkle, extra > 0.2);
+        if (extra > 0.3) porchLights(m, lot, string, colors, twinkle);
+      }
+      // A lit tree or snowman in a front yard with room for one.
       const t = extra > 0.35 ? yardTree(m, lot) : null, f = (extra - 0.35) / 0.65 / SNOWMAN_SHARE;
       if (t && f < 1) snowmen.push({ ...t, id: SNOWMEN[Math.floor(f * SNOWMEN.length)], owner: bi });
       else if (t) puts.push(t);
     } else {
-      frontLights(b, m, lot, ms, zone, string, colors, twinkle, extra > 0.5);
-      // Along a shopping street, a string swagged across the street from the shopfronts.
-      if (zone?.busy && extra < 0.45) { owner = -1; acrossStreet(city, m, lot, string, colors); }
+      const frontage = frontOf({ r: b.rect }, lot);
+      const faces = ms.filter(q => {
+        const f = frontOf(q, lot);
+        return Math.abs(f.ox ? f.ax - frontage.ax : f.ay - frontage.ay) < 0.01;
+      });
+      for (const face of faces) frontLights(b, face, lot, zone, string, colors, twinkle, extra > 0.5);
+      if (zone?.busy && extra < 0.45 && faces.length) acrossStreet(city, faces[0], lot, bi, string, colors);
     }
   }
   if (modern) {
@@ -127,7 +137,7 @@ export function holidayDecorations(city: City): Decorations {
       }
     }
   }
-  return { bulbs, puts, lasers, snowmen };
+  return { bulbs, wire, puts, lasers, snowmen };
 }
 
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
@@ -136,28 +146,47 @@ const OVER_Z = 6.2, OVER_DIP = 0.9;
 
 /** Along the front wall at the porch's head, the length of the house's front less its corners. */
 function porchLights(m: Mass, lot: Lot, string: Str, colors: number[], twinkle: boolean): void {
-  const f = frontOf(m, lot), o = 0.12, z = 2.5, inset = 0.25;
+  const f = frontOf(m, lot), o = 0.04, z = 2.5, inset = 0.25;
   const dx = f.bx - f.ax, dy = f.by - f.ay;
   string(f.ax + dx * inset + f.ox * o, f.ay + dy * inset + f.oy * o, z, f.bx - dx * inset + f.ox * o, f.by - dy * inset + f.oy * o, z, colors, twinkle, DIP);
 }
 
-/** From mass `m`'s shopfront straight across its street to the far side's line, as far out again
- *  past the street's middle (a building on the north or west side only, so a pair isn't strung twice). */
-function acrossStreet(city: City, m: Mass, lot: Lot, string: Str, colors: number[]): void {
+/** Hang a span between two walls at hook height. Either building can hide it during a cutaway.
+ * Only north- and west-facing fronts start a span, so a street is decorated once. */
+function acrossStreet(city: City, m: Mass, lot: Lot, source: number, string: Str, colors: number[]): void {
   const f = frontOf(m, lot);
-  if (f.ox > 0 || f.oy > 0) return;
-  const mx = (f.ax + f.bx) / 2, my = (f.ay + f.by) / 2;
-  // The street in front: the nearest middle line out that way.
-  let d = Infinity;
+  if (f.ox > 0 || f.oy > 0 || m.h < OVER_Z + 0.1) return;
+  const x = (f.ax + f.bx) / 2, y = (f.ay + f.by) / 2;
+  const sideways = f.ox !== 0, at = sideways ? y : x, start = sideways ? x : y;
+  let middle = Infinity, curb = 0;
   for (const s of city.segs) {
-    if (s.axis === 'h' && f.oy !== 0 && mx >= Math.min(s.x0, s.x1) && mx <= Math.max(s.x0, s.x1)) { const t = (s.y0 - my) * f.oy; if (t > 0 && t < d) d = t; }
-    if (s.axis === 'v' && f.ox !== 0 && my >= Math.min(s.y0, s.y1) && my <= Math.max(s.y0, s.y1)) { const t = (s.x0 - mx) * f.ox; if (t > 0 && t < d) d = t; }
+    if (sideways ? s.axis !== 'v' || s.x0 !== s.x1 : s.axis !== 'h' || s.y0 !== s.y1) continue;
+    const a = sideways ? s.y0 : s.x0, b = sideways ? s.y1 : s.x1;
+    if (at < Math.min(a, b) || at > Math.max(a, b)) continue;
+    const d = start - (sideways ? s.x0 : s.y0);
+    if (d > 0 && d < middle) { middle = d; curb = s.width / 2; }
   }
-  if (!(d > 4 && d < 16)) return;
-  string(mx, my, OVER_Z, mx + f.ox * 2 * d, my + f.oy * 2 * d, OVER_Z, colors, false, OVER_DIP);
+  if (!(middle > 4 && middle < 16)) return;
+  // The first building under the span blocks any farther one. Its street-facing wall may be set
+  // back from the lot boundary, split in height, or absent at the anchor elevation.
+  const range = (r: Rect) => sideways ? start - r.x1 : start - r.y1;
+  const crosses = (r: Rect) => sideways ? at >= r.y0 && at <= r.y1 : at >= r.x0 && at <= r.x1;
+  let gap = middle + curb + 16, receiver = -1;
+  city.buildings.forEach((b, i) => {
+    const d = range(b.rect);
+    if (i === source || !crosses(b.rect) || d <= 0 || d >= gap) return;
+    if (b.obb || b.gen || b.kind === 'house') { gap = d; receiver = -1; return; }
+    for (const mass of massesFor(b, city.seed, i)) {
+      const edge = range(mass.r);
+      if (!crosses(mass.r) || edge >= gap) continue;
+      gap = edge;
+      receiver = edge >= middle + curb && mass.base <= OVER_Z && mass.h >= OVER_Z + 0.1 ? i : -1;
+    }
+  });
+  if (receiver >= 0) string(x, y, OVER_Z, x + f.ox * gap, y + f.oy * gap, OVER_Z, colors, false, OVER_DIP, receiver);
 }
 
-type Str = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, colors: number[], twinkle: boolean, dip?: number) => void;
+type Str = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, colors: number[], twinkle: boolean, dip?: number, other?: number) => void;
 
 /** Along both eaves, just under the gable's edge, and (`rakes`) up its two ends to the ridge. */
 function houseLights(m: Mass, string: Str, colors: number[], twinkle: boolean, rakes: boolean): void {
@@ -182,7 +211,7 @@ function houseLights(m: Mass, string: Str, colors: number[], twinkle: boolean, r
 }
 
 /** The front wall of mass `m` on its lot's street side: its two ends and the way out. */
-function frontOf(m: Mass, lot: Lot): { ax: number; ay: number; bx: number; by: number; ox: number; oy: number } {
+function frontOf(m: Pick<Mass, 'r'>, lot: Lot): { ax: number; ay: number; bx: number; by: number; ox: number; oy: number } {
   const [ox, oy] = DIR_VEC[lot.front as number], r = m.r;
   const x = ox > 0 ? r.x1 : r.x0, y = oy > 0 ? r.y1 : r.y0;
   return ox !== 0 ? { ax: x, ay: r.y0, bx: x, by: r.y1, ox, oy } : { ax: r.x0, ay: y, bx: r.x1, by: y, ox, oy };
@@ -190,17 +219,13 @@ function frontOf(m: Mass, lot: Lot): { ax: number; ay: number; bx: number; by: n
 
 /** A block's front roofline and its shopfronts; a tower's shopfronts, and (`crown`) its roofline
  *  over the street; a shed's roofline. */
-function frontLights(b: Building, m: Mass, lot: Lot, ms: Mass[], zone: ZoneSpec | undefined, string: Str, colors: number[], twinkle: boolean, crown: boolean): void {
-  const f = frontOf(m, lot), o = 0.14;
+function frontLights(b: Building, m: Mass, lot: Lot, zone: ZoneSpec | undefined, string: Str, colors: number[], twinkle: boolean, crown: boolean): void {
+  const f = frontOf(m, lot), o = 0.04;
   const ax = f.ax + f.ox * o, ay = f.ay + f.oy * o, bx = f.bx + f.ox * o, by = f.by + f.oy * o;
-  // The front's top: the tallest mass standing on the front wall's line.
-  const wall = (q: Mass) => { const g = frontOf(q, lot); return g.ox !== 0 ? g.ax : g.ay; };
-  const top = Math.max(...ms.filter((q) => Math.abs(wall(q) - wall(m)) < 0.3).map((q) => q.base + q.h));
-  if ((b.kind !== 'tower' && top <= 18) || crown) string(ax, ay, top + 0.06, bx, by, top + 0.06, colors, twinkle);
+  if ((b.kind !== 'tower' && m.h <= 18) || crown) string(ax, ay, m.h - 0.03, bx, by, m.h - 0.03, colors, twinkle);
   const shop = !!b.sign || !!zone?.busy || b.kind === 'tower';
   if (shop && b.kind !== 'warehouse' && b.kind !== 'hangar' && m.h > SHOP_Z + 1) {
-    const s = 0.25;
-    string(ax + (bx - ax) * 0.02 + f.ox * s, ay + (by - ay) * 0.02 + f.oy * s, SHOP_Z, bx - (bx - ax) * 0.02 + f.ox * s, by - (by - ay) * 0.02 + f.oy * s, SHOP_Z, colors, twinkle, DIP);
+    string(ax + (bx - ax) * 0.02, ay + (by - ay) * 0.02, SHOP_Z, bx - (bx - ax) * 0.02, by - (by - ay) * 0.02, SHOP_Z, colors, twinkle, DIP);
   }
 }
 

@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 497, date: '2026-12-06', title: 'Christmas lights that hang from the buildings', items: [
+    'Holiday strings follow trailer eaves and stepped storefront roofs. Across shopping streets, the bulbs sag along a wire attached to a wall at each end.',
+    'Night drives draw fewer offscreen holiday bulbs in every camera view while keeping distant lights visible.',
+  ] },
   { id: 496, date: '2026-12-06', title: 'Lighter park benches', items: [
     'Park and plaza benches keep their wooden slats and iron arms as you drive past. Farther down the street, simpler benches and shadows take less work to draw on every graphics setting.',
   ] },
