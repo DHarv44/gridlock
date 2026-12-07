@@ -469,7 +469,7 @@ export class Room {
       else { strikeOff(character!.id); fate.fate = {}; } // nowhere in this town to keep them
     }
     ensureOwned(w, pl);
-    pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers, dpm: w.calendar.daysPerMonth } satisfies S2C);
+    pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers, dpm: w.calendar.daysPerMonth, cd: w.calendarDay } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
     if (w.cheated) pl.send({ t: 'cheats' } satisfies S2C); // a game where cheats were used (systems/cheats.ts)
     // Owed from a reset (server/reset.ts): into the bank, and told why (saved to their browser below);

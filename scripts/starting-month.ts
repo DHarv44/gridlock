@@ -197,6 +197,9 @@ try {
     const savedMinutes = world.gameMinutes, beforeDay = world.gameDay;
     lobby.attach(guest as never);
     guest.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Guest', room: 'MCAL' }));
+    const welcome = guest.got.find(m => m.t === 'welcome') as { cd?: number; dpm?: number } | undefined;
+    check(welcome?.cd === world.calendarDay && welcome?.dpm === world.calendar.daysPerMonth,
+      'a joining player gets the current room date and calendar with the welcome, before loading the city');
     guest.emit('message', JSON.stringify({ t: 'settings', settings: { daysPerMonth: 7 } }));
     check(dateOf(world.calendarDay, 0, world.calendar).day === 31, 'a guest cannot shorten January');
     host.emit('message', JSON.stringify({ t: 'settings', settings: { daysPerMonth: 14 } }));
