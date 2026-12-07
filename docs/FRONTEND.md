@@ -13,8 +13,9 @@ since #474.
   by the game's own renderer: a slow attract-mode camera drifting down streets and over rooftops,
   in seasonal weather and late-afternoon light, under a dark gradient on the left. The camera
   uses the graphics preset’s normal resolution and detailed street surfaces. On startup the city
-  and menu warm up behind an illustrated Bayhaven waterfront, then fade into view together.
-  The same shot carries the room status until the first playable city frame.
+  and menu warm up behind a waterfront illustration for the current season, then fade into view together.
+  A new game previews its chosen starting month. On joining or reopening, the room supplies its calendar
+  day and month length so the loading screen shows its season until the first playable frame.
 - **One menu column, left.** Industry-standard vertical list, big condensed type, the focused row
   marked by a bar and brightness. Sub-screens slide in from the left, like the in-game Esc pane,
   and list in smaller type. Nothing is cut short: a long label wraps onto a second line

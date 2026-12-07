@@ -4,7 +4,7 @@
 import type { CharacterSave } from '../../shared/packs';
 import type { Game } from '../game/game';
 import { Connection } from '../net/connection';
-import { setDaysPerMonth } from '../../shared/calendar';
+import { dateOf, realMonth, seasonOf, setDaysPerMonth } from '../../shared/calendar';
 import type { Backdrop } from './backdrop';
 import type { NewGame } from './context';
 import { gamesOf } from '../lobby/characterStore';
@@ -68,6 +68,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     d.loading.textContent = stage;
     d.loading.hidden = false;
   };
+  document.documentElement.dataset.splashSeason = seasonOf(g?.month ?? realMonth());
   show(g ? 'Starting a new room…' : 'Connecting to the room…');
   d.pause(true);
   // A game reopened (Continue, Your games) keeps the name it had, and comes back public unless it
@@ -89,6 +90,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
       d.loading.classList.add('load-error');
       return;
     }
+    document.documentElement.dataset.splashSeason = seasonOf(realMonth());
     d.front.hidden = false;
     d.loading.hidden = true;
     d.error(reason);
@@ -110,6 +112,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     started = true;
     setDaysPerMonth(m.dpm); // this game's months (shared/calendar.ts): the date, seasons and weather shown
 
+    if (m.cd !== undefined) document.documentElement.dataset.splashSeason = dateOf(m.cd).season;
     off();
     d.leaving();
     history.replaceState(null, '', `#${m.room}`);
