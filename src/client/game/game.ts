@@ -732,7 +732,7 @@ export class Game {
           map: () => this.ui('map'),
           character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
           privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }), cheats: () => this.cheatsUsed,
-          settings: () => this.settings, setSetting: (patch) => this.conn.send({ t: 'settings', settings: patch }) });
+          calendarDay: () => this.calendarDay, settings: () => this.settings, setSetting: (patch) => this.conn.send({ t: 'settings', settings: patch }) });
         break;
       case 'radio': case 'radioPrev': {
         // The car's radio: everybody riding in it hears the change.

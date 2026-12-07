@@ -12,7 +12,7 @@ process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
-const { calendarDayOf, calendarFor, calendarSpec, dateOf, formatDate, seasonOf } = await import('../src/shared/calendar');
+const { actualMonthLabel, calendarDayOf, calendarFor, calendarSpec, cleanDays, dateOf, formatDate, monthLengthLabel, nextMonthLength, seasonOf } = await import('../src/shared/calendar');
 const { daylight, sunHour } = await import('../src/shared/daylight');
 const { formatGameDayTime, formatHudDateTime } = await import('../src/shared/gameTime');
 const { WEATHER_KINDS, freezes, skyOf } = await import('../src/shared/world/weather');
@@ -36,8 +36,13 @@ check(jan.yearT === 0 && dateOf(toJan, 720).yearT === 0.5 / yearDays && dateOf(t
 check(formatGameDayTime(0, 19 * 60, toJan) === 'Mon 1 Jan, 7:00 PM', 'phone clock keeps the game weekday');
 check(formatHudDateTime(0, toJan) === `Jan 1, ${year} · 12:00 AM` && formatHudDateTime(12 * 60, toJan) === `Jan 1, ${year} · 12:00 PM`, 'HUD shows the room date, year and 12-hour game time');
 const real = calendarFor(0);
+check(Array.from({ length: 32 }, (_, n) => n).every(n => cleanDays(n) === n && nextMonthLength(n, 1) === (n + 1) % 32 && nextMonthLength(n, -1) === (n + 31) % 32),
+  'the selector offers Actual calendar and every fixed length from 1 through 31 in either direction');
+check([-1, 32, 2.5, '14', null, NaN].every(n => cleanDays(n) === undefined), 'only supported integer choices are accepted');
+check(monthLengthLabel(0) === 'Actual calendar' && monthLengthLabel(1) === '1 day' && monthLengthLabel(31) === '31 days', 'the calendar option and fixed lengths have distinct labels');
 for (const [y, m, days] of [[2024, 2, 29], [2027, 2, 28], [2028, 2, 29], [2100, 2, 28], [2027, 4, 30], [2027, 12, 31]]) {
   const first = calendarDayOf(y, m, 1, real), end = dateOf(first + days - 1, 0, real), next = dateOf(first + days, 0, real);
+  check(actualMonthLabel(end) === `${real.months[m - 1]} ${y} · ${days} days`, `the Actual calendar control shows the day count for ${m}/${y}`);
   check(end.day === days && end.month === m && end.year === y && next.day === 1 && next.month === m % 12 + 1, `Gregorian month length for ${m}/${y}`);
 }
 

@@ -1,6 +1,6 @@
 // Menu › Online: this game's room code (choosing it copies it), who can join, invite links, and the
 // game rules (shared/roomSettings.ts) the host switches and everyone else sees.
-import { monthLengthLabel, nextMonthLength } from '../../shared/calendar';
+import { actualMonthLabel, calendarFor, dateOf, DAYS_PER_MONTH, monthLengthLabel, REAL_MONTHS } from '../../shared/calendar';
 import { UNIVERSE } from '../../shared/packs';
 import { type RoomSettings, SETTINGS } from '../../shared/roomSettings';
 import { copyText, inviteRows } from './inviteLinks';
@@ -11,13 +11,35 @@ export interface OnlineDeps {
   /** Public or private, and whether you're the host (who can switch it). */
   privacy: () => { public: boolean; host: boolean } | null; setPublic: (pub: boolean) => void;
   /** The game's rules: the host switches them. */
+  calendarDay: () => number;
   settings: () => RoomSettings | null; setSetting: (patch: Partial<RoomSettings>) => void;
   /** Cheats have been used in this game (for the rest of its life). */
   cheats?: () => boolean;
 }
 
+function actualMonth(d: OnlineDeps, days: number): string {
+  return actualMonthLabel(dateOf(d.calendarDay(), 0, calendarFor(days)));
+}
+
+/** Browsing lengths leaves the room date alone until the host chooses one. */
+export function monthLengthRows(d: OnlineDeps, done: () => void): MenuRow[] {
+  const s = d.settings();
+  if (!s) return [];
+  const month = actualMonth(d, s.daysPerMonth);
+  const host = !!d.privacy()?.host;
+  return DAYS_PER_MONTH.map(days => ({
+    name: monthLengthLabel(days), sub: days === REAL_MONTHS ? month : undefined,
+    fixed: days === s.daysPerMonth ? 'Selected' : undefined,
+    disabled: !host,
+    onClick: () => {
+      if (d.privacy()?.host && days !== d.settings()?.daysPerMonth) d.setSetting({ daysPerMonth: days });
+      done();
+    },
+  }));
+}
+
 /** The page's rows; made once per menu, so the invite links and "Copied" keep between redraws. */
-export function onlineRows(d: OnlineDeps): () => MenuRow[] {
+export function onlineRows(d: OnlineDeps, chooseLength: () => void): () => MenuRow[] {
   const invites = inviteRows(d.code, UNIVERSE.id);
   let copiedUntil = 0;
   const copyCode = async () => { if (await copyText(d.code)) copiedUntil = Date.now() + 3000; };
@@ -32,8 +54,8 @@ export function onlineRows(d: OnlineDeps): () => MenuRow[] {
     rows.push(...invites());
     const s = d.settings();
     if (s) rows.push({ group: 'Game rules', name: 'Days per month', disabled: !host,
-      value: { kind: 'select', text: monthLengthLabel(s.daysPerMonth),
-        step: (dir) => d.setSetting({ daysPerMonth: nextMonthLength(s.daysPerMonth, dir) }) } });
+      fixed: monthLengthLabel(s.daysPerMonth), onClick: chooseLength,
+      sub: s.daysPerMonth === REAL_MONTHS ? actualMonth(d, s.daysPerMonth) : 'Fixed length for every month' });
     if (s) for (const spec of SETTINGS) {
       const on = s[spec.key], flip = () => d.setSetting({ [spec.key]: !on });
       // On / Off is a toggle; any other pair of choices (Everyone / Their choice) a selector.

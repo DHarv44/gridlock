@@ -4,31 +4,24 @@
 // a tab per page of settings (hud/menuSettings.ts), the bumpers or a click changing tab. Back goes
 // up a level; Leave game asks first. The game keeps running behind it.
 import { FELONIES } from '../../shared/packs';
-import type { RoomSettings } from '../../shared/roomSettings';
 import type { Sound } from '../audio/sound';
 import type { Input } from '../game/input';
 import type { QualityGovernor } from '../game/quality';
 import { PAGES, type SettingsHost, type SettingsPage } from '../game/settingsRegistry';
 import { controlsPart } from './controlsScreen';
 import type { MenuContent, MenuModal, MenuRow } from './menuModal';
-import { onlineRows } from './menuOnline';
+import { monthLengthRows, onlineRows, type OnlineDeps } from './menuOnline';
 import { markerRows, settingsRows } from './menuSettings';
 import type { PerformancePanel } from './performancePanel';
 
-export interface MenuDeps {
-  menu: MenuModal; sound: Sound; quality: QualityGovernor; performance: PerformancePanel; input: Input; code: string; leave: () => void;
+export interface MenuDeps extends OnlineDeps {
+  menu: MenuModal; sound: Sound; quality: QualityGovernor; performance: PerformancePanel; input: Input; leave: () => void;
   /** What you've been busted for (the record), and everything you've done (stats). */
   record: () => Record<string, number>; stats: () => Record<string, number>;
   /** Opens the city map (the menu closes first). */
   map: () => void;
   /** What the Character page shows. */
   character: () => { name: string; cash: number; bank: number; cars: number; places: number };
-  /** Public or private, and whether you're the host (who can switch it). */
-  privacy: () => { public: boolean; host: boolean } | null; setPublic: (pub: boolean) => void;
-  /** Cheats have been used in this game (menuOnline.ts). */
-  cheats?: () => boolean;
-  /** The game's rules (shared/roomSettings.ts): the host switches them. */
-  settings: () => RoomSettings | null; setSetting: (patch: Partial<RoomSettings>) => void;
 }
 
 /** Counts by crime, in CRIMES pack order, leaving out the ones at none (`none`: what an empty list says). */
@@ -48,7 +41,7 @@ function characterHtml(d: MenuDeps): string {
     <div class="mm-group">Stats</div>${tallyHtml(d.stats(), 'Nothing yet')}`;
 }
 
-type Page = 'home' | 'character' | 'online' | 'settings' | 'markers';
+type Page = 'home' | 'character' | 'online' | 'monthLength' | 'settings' | 'markers';
 /** The home list's rows, in order (where back lands). */
 const HOME: Page[] = ['home', 'home', 'character', 'online', 'settings'];
 
@@ -56,11 +49,12 @@ export function openMenu(d: MenuDeps): void {
   const { menu, input } = d;
   const host: SettingsHost = { sound: d.sound, quality: d.quality, performance: d.performance };
   const controls = controlsPart(menu, input);
-  const online = onlineRows(d);
   let page: Page = 'home';
   let tab: SettingsPage = 'gameplay';
   const go = (p: Page, at = 0) => { controls.stop(); page = p; menu.open(render, at); };
   const home = (from: Page) => go('home', Math.max(0, HOME.indexOf(from)));
+  const online = onlineRows(d, () => go('monthLength', d.settings()?.daysPerMonth ?? 0));
+  const backToLength = () => go('online', Math.max(0, online().filter(r => !r.disabled && (r.value || r.onClick)).findIndex(r => r.name === 'Days per month')));
   const markersAt = () => settingsRows('hud', { menu, host, controls, markers: () => {} }).findIndex((r) => r.name === 'Compass markers') + 1;
 
   const homeRows = (): MenuRow[] => [
@@ -77,6 +71,7 @@ export function openMenu(d: MenuDeps): void {
       case 'home': return { title: 'Menu', closeText: '✕', rows: homeRows() };
       case 'character': return { title: 'Character', closeText: 'Back', back: () => home('character'), html: characterHtml(d), rows: [] };
       case 'online': return { title: 'Online', closeText: 'Back', back: () => home('online'), rows: online() };
+      case 'monthLength': return { title: 'Days per month', closeText: 'Back', back: backToLength, rows: monthLengthRows(d, backToLength) };
       case 'markers': return { title: 'Compass markers', closeText: 'Back', back: () => go('settings', markersAt()), rows: markerRows(menu) };
       case 'settings': return {
         title: 'Settings', subtitle: tab === 'controls' ? controls.notice() : '', closeText: 'Back', back: () => home('settings'),

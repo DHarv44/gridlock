@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 509, date: '2026-12-07', title: 'Choose how many days a month lasts', items: [
+    'Days per month now shows how long the starting or current month lasts on Actual calendar, including February 29 in leap years.',
+    'Hosts can also choose any fixed length from 1 to 31 days when creating a game or from the Online menu.',
+  ] },
   { id: 507, date: '2026-12-06', title: 'Room calendars, driving displays and nearby pedestrians', items: [
     'New games follow actual month lengths, including leap years. Hosts can choose shorter months when creating a game or in the Online menu. The HUD shows the full in-game date and time.',
     'Choose U.S. customary or metric measurements in HUD settings. Vehicle mirrors start with reflections off. You can enable them in Graphics.',
