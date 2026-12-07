@@ -6,7 +6,7 @@
 // (snapshot.ts sends vehicles out to SIGHT), so nothing appears in plain view (systems/sightLines.ts).
 import { RULES } from '../../../shared/packs';
 import { dist2 } from '../../../shared/math';
-import { groundOf } from '../../../shared/world/levels';
+import { groundOf, LEVEL_BAND } from '../../../shared/world/levels';
 import type { World } from '../world';
 import { inSight, SIGHT, seenFrom } from './sightLines';
 
@@ -20,6 +20,13 @@ export const LOAD_IN = SIGHT + 25, LET_GO = SIGHT + 55;
 /** Seconds a parked car is kept once it's past the despawn ring and out of view (unless it's been
  *  left behind): round a block, the far side's streets come into view and go again every time. */
 export const HOLD_S = 20;
+
+/** Protect an NPC at its actual position, regardless of which player or camera is nearby.
+ *  Beyond the ordinary ring, a street remains observed down a clear sight line. */
+export function npcObserved(w: World, x: number, y: number, near = w.nearestPlayerDist2(x, y)): boolean {
+  return near <= Math.max(RULES.despawnRadius, SIGHT) ** 2 ||
+    (near <= LET_GO ** 2 && x < LEVEL_BAND && inSight(w, x, y, LET_GO));
+}
 
 /** A fast driver leaves things behind, and has the parked cars round the point ahead made, only
  *  once they're getting somewhere: STRAIGHT (m) or more from where they were TRAIL seconds ago.

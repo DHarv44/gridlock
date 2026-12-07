@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 88;
+export const PROTOCOL_VERSION = 89;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -403,7 +403,7 @@ export type S2C =
    *  noteGame). Told again when the host changes. */
   | { t: 'privacy'; public: boolean; host: boolean; name: string; mode: string }
   /** The game's server settings: on joining, and whenever the host changes them. */
-  | { t: 'settings'; settings: RoomSettings }
+  | { t: 'settings'; settings: RoomSettings; cd?: number }
   /** Cheats have been used in this game (server systems/cheats.ts): on joining one, and at the first. */
   | { t: 'cheats' }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. gd: the

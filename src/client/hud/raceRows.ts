@@ -1,6 +1,7 @@
 // The race office counter (a circuit's service: server systems/races.ts): start a race (a course,
 // laps and how many cars), enter the one taking entries, and the best laps on each course. The race
 // as the server last sent it (S2C 'race') is kept here for the counter, the race HUD and the pylon.
+import { distanceText } from '../game/units';
 import { SERVICES } from '../../shared/packs';
 import { type BestLaps, lapClock, type RaceView } from '../../shared/race';
 import type { City, Place } from '../../shared/world/cityTypes';
@@ -48,7 +49,7 @@ export function raceCounter(place: Place): MenuContent {
       { name: 'Course', group: 'Start a race', value: { kind: 'select', text: c.name, step: (d) => { pick.course = (pick.course + d + courses.length) % courses.length; } } },
       { name: 'Laps', group: 'Start a race', value: { kind: 'select', text: String(racing.laps[pick.laps]), step: (d) => { pick.laps = (pick.laps + d + nLaps) % nLaps; } } },
       { name: 'Cars', sub: 'Computer drivers make up the field', group: 'Start a race', value: { kind: 'select', text: String(pick.field), step: (d) => { pick.field = ((pick.field - 1 + d + maxField) % maxField) + 1; } } },
-      { name: 'Start the race', sub: `About ${Math.round((c.length * racing.laps[pick.laps]) / 1000)} km · winner's purse $${Math.round(racing.prize * racing.laps[pick.laps] * racing.purse[0]).toLocaleString('en-US')}`,
+      { name: 'Start the race', sub: `About ${distanceText(c.length * racing.laps[pick.laps])} · winner's purse $${Math.round(racing.prize * racing.laps[pick.laps] * racing.purse[0]).toLocaleString('en-US')}`,
         group: 'Start a race', onClick: () => send(`start:${pick.course}:${racing.laps[pick.laps]}:${pick.field}`, place.id) },
     );
   }

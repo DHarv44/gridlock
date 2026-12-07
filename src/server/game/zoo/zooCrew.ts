@@ -9,6 +9,8 @@
 // - the guards either side of the gate;
 // - a stand's vendor behind its counter.
 // Off shift, the place is the quieter for it. Inspecting one shows "Name · Zookeeper".
+import { npcObserved } from '../systems/streamIn';
+import { vacatePost } from '../systems/vacatePost';
 import { PROFESSIONS } from '../../../shared/packs';
 import type { ZooJob, ZooSpec } from '../../../shared/packs/zooTypes';
 import type { ZooStaff } from '../../../shared/zoo/staff';
@@ -95,9 +97,9 @@ export class ZooCrew {
       if (!s) this.spots.set(lot + '/' + h.key, (s = { ...h.at(), ped: 0 }));
       const near = w.nearestPlayerDist2(s.x, s.y), p = s.ped ? w.peds.get(s.ped) : undefined;
       if (p && !p.dead && roster.current(post) !== p.resident && p.ai?.task === 'stand') { roster.release(p); s.ped = 0; continue; }
-      if (p?.dead) { if (p.deadT < 120 && near <= 300 * 300) continue; removePed(w, p); s.ped = 0; }
+      if (p?.dead) { if (p.deadT < 120 && near <= 300 * 300) continue; vacatePost(w, p); s.ped = 0; }
       if (!p || !w.peds.has(s.ped)) s.ped = 0;
-      if (p && !p.dead && near > 300 * 300) { removePed(w, p); s.ped = 0; continue; }
+      if (p && !p.dead && near > 300 * 300 && !npcObserved(w, p.body.x, p.body.y)) { removePed(w, p); s.ped = 0; continue; }
       if (s.ped || near > 220 * 220) continue;
       const np = roster.take(post, s.x, s.y);
       if (!np) continue;

@@ -132,6 +132,7 @@ try {
   const replacement = counter.staff[1];
   assert(replacement && replacement !== relief && replacement.job?.start === relief.job?.start);
   assert.equal(serving()[0]?.resident, replacement);
+  assert(w.peds.has(onDuty.id), 'the replacement can work without removing the old clerk in front of a player');
   console.log('Counter hours, three rosters, save/reopen, streaming, shift handoff and walk home passed');
 } finally {
   rmSync(dir, { recursive: true, force: true });

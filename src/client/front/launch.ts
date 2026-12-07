@@ -78,7 +78,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
   let conn: Connection;
   try {
     conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume,
-    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name, month: g.month, days: g.days } : { gameName: was?.name, public: !was?.private });
+    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name, month: g.month } : { gameName: was?.name, public: !was?.private });
   } catch { recover('Could not connect to the server.'); return; }
   function recover(reason: string): void {
     busy = false;

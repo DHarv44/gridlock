@@ -1,5 +1,5 @@
 // The instrument cluster in the car you're driving (render/cabinView.ts), drawn from its dash kind's
-// face (the universe's dashFaces, ASSETS.dashFaces): dials (km/h scaled to the car's top speed,
+// face (the universe's dashFaces, ASSETS.dashFaces): dials (speed scaled to the car's top speed,
 // revs climbing through the gears, engine heat, a truck's brake air), a digital readout, the
 // tell-tales (lights, brake, reverse, siren, engine), and a line along the bottom (the radio station
 // on air, or a fixed legend). Backlit, so it reads by day and glows at night. One canvas, redrawn a
@@ -9,6 +9,7 @@ import type { VehicleSpec } from '../../shared/packs';
 import { VF } from '../../shared/protocol';
 import type { DashFaceSpec } from '../../universes/clientTypes';
 import { ASSETS } from '../assets';
+import { displaySpeed, speedUnit } from '../game/units';
 import { dial, signalArrow, telltales } from './dashDials';
 
 const W = 512, H = 184, HZ = 15;
@@ -51,13 +52,13 @@ export class DashFace {
     if (this.since < 1 / HZ) return;
     this.since = 0;
     const f = ASSETS.dashFaces[spec.dash ?? ''] ?? ASSETS.dashFaces.standard ?? FALLBACK;
-    const c = this.ctx, kmh = speed * 3.6, max = Math.ceil((top * 3.6 + 20) / 20) * 20;
+    const c = this.ctx, reading = displaySpeed(speed), max = Math.ceil((displaySpeed(top) + 20) / 20) * 20;
     const bg = c.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, shade(f.face, 1.25)); bg.addColorStop(1, f.face);
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
     const font = f.font ?? 'sans-serif';
     const values = {
-      speed: { frac: kmh / max, max, major: max > 200 ? 40 : 20, minor: max > 200 ? 20 : 10, red: null },
+      speed: { frac: reading / max, max, major: max > 200 ? 40 : 20, minor: max > 200 ? 20 : 10, red: null },
       revs: { frac: this.revs, max: f.revMax ?? 8, major: 1, minor: 0.5, red: (f.redline ?? 6.5) / (f.revMax ?? 8) },
       temp: { frac: flags & VF.steam ? 0.95 : flags & VF.smoke ? 0.75 : 0.48, max: 1, major: 0.5, minor: 0.25, red: 0.8, label: ['C', 'H'] },
       air: { frac: this.air, max: 150, major: 50, minor: 25, red: null },
@@ -72,8 +73,8 @@ export class DashFace {
       // The hood's visor shades the top of the face and the wheel's rim hides its bottom from the
       // seat, so everything that must read sits in the middle band.
       c.fillStyle = f.ink; c.font = `bold ${f.digital ? 60 : 36}px ${font}`;
-      c.fillText(`${Math.round(kmh)}`, W / 2, f.digital ? H / 2 - 8 : 58);
-      c.fillStyle = f.dim; c.font = `14px ${font}`; c.fillText('km/h', W / 2, f.digital ? H / 2 + 28 : 82);
+      c.fillText(`${Math.round(reading)}`, W / 2, f.digital ? H / 2 - 8 : 58);
+      c.fillStyle = f.dim; c.font = `14px ${font}`; c.fillText(speedUnit(), W / 2, f.digital ? H / 2 + 28 : 82);
       const g = flags & VF.reverse ? 'R' : speed < 0.5 ? 'P' : `D${gear + 1}`;
       c.fillStyle = f.ink; c.font = `bold 20px ${font}`; c.fillText(g, f.digital ? W - 60 : W / 2, f.digital ? H / 2 : 106);
       if (f.digital) {

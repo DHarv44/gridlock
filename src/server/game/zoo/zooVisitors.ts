@@ -4,6 +4,7 @@
 // at the gate and go round (zooTour.ts): along the promenade, a while at a pen's front looking in, a
 // stop at a stand's counter. When their day out's over, the gates shut or the book has fewer in,
 // they make for the gate and go. Anyone who runs off (a gunshot) is no longer the zoo's to walk.
+import { npcObserved } from '../systems/streamIn';
 import { pedIndex, PEDS, RULES, VEHICLES } from '../../../shared/packs';
 import type { ZooSpec } from '../../../shared/packs/zooTypes';
 import type { Grounds } from '../../../shared/world/grounds';
@@ -147,6 +148,11 @@ export class ZooVisitors {
   private gone(v: Visitor, seen: boolean): void {
     const w = this.w, p = w.peds.get(v.ped), pool = w.services?.pool;
     if (!p) return;
+    if (npcObserved(w, p.body.x, p.body.y)) {
+      p.persistent = false;
+      if (p.ai?.task === 'stand') { p.ai.post = null; setTask(p, 'wander'); }
+      return;
+    }
     if (v.resident && pool && p.resident === v.resident) { pool.checkpoint(p); pool.unload(p); return; }
     if (seen) { p.ai!.post = null; p.persistent = false; setTask(p, 'wander'); return; } // out into town, the street's
     removePed(w, p);

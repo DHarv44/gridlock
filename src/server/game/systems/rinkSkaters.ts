@@ -12,6 +12,7 @@ import { removePed, spawnPed } from '../factory';
 import { daytime, kidArch } from '../kids/kidPlaces';
 import { roomToWalk } from '../walkers';
 import type { World } from '../world';
+import { npcObserved } from './streamIn';
 import { inSight } from './sightLines';
 
 /** A player this near a rink (m) brings its skaters out; with nobody within GONE they go. They
@@ -42,8 +43,13 @@ export class RinkSkaters {
     const w = this.w, all = rinks(w.city);
     for (const [id, s] of this.skaters) {
       const p = w.peds.get(id), r = all[s.rink];
-      if (!p || p.dead || p.vehicle || !r || w.nearestPlayerDist2(r.x, r.y) > GONE * GONE) {
-        if (p) removePed(w, p);
+      if (!p || p.dead || p.vehicle || !r) {
+        if (p) p.skating = 0;
+        this.skaters.delete(id);
+        continue;
+      }
+      if (w.nearestPlayerDist2(r.x, r.y) > GONE * GONE && !npcObserved(w, p.body.x, p.body.y)) {
+        removePed(w, p);
         this.skaters.delete(id);
         continue;
       }

@@ -1,6 +1,7 @@
 // The gunsmith screen's lists and numbers (hud/gunsmith.ts): your guns that take parts (on you and in
 // the stash you're at), what you have that fits a slot, and the gun's stat bars with a choice made
 // against how it is now.
+import { lengthText } from '../game/units';
 import type { GearItem, GearView } from '../../shared/gearView';
 import { ITEMS, itemIndex, PART_SLOTS, type PartSlot, WEAPONS, weaponIndex } from '../../shared/packs';
 import { gunStats, partIn, slotFor } from '../../shared/weaponParts';
@@ -59,7 +60,7 @@ export function smithStats(w: number, now: readonly number[], next: readonly num
   const dmg = (s: { damage: number; pellets?: number }) => s.damage * (s.pellets ?? 1);
   const rows: [string, number, number, string, number?][] = [
     ['Damage', dmg(b), dmg(base) * 1.6, `${Math.round(b.damage)}${b.pellets ? ` ×${b.pellets}` : ''}`, dmg(a)],
-    ['Range', b.range, base.range * 1.8, `${Math.round(b.range)} m`, a.range],
+    ['Range', b.range, base.range * 1.8, lengthText(b.range), a.range],
   ];
   if (base.spread > 0) rows.push(['Accuracy', base.spread / b.spread, 2.2, `${Math.round((100 * base.spread) / b.spread)}%`, base.spread / a.spread]);
   rows.push(['Fire rate', b.rate, base.rate * 1.4, `${b.rate.toFixed(1)}/s`, a.rate]);

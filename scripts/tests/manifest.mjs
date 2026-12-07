@@ -68,6 +68,7 @@ export const CHECKS = [
   { script: 'vehicle-cabins', engine: false, covers: ['art/{car,cabin,cabin_seats,parts,build}.py', 'art/specs/{cabins,vehicles}.json', 'src/client/{models/vehicles.glb,game/carEye.ts,render/seated.ts}'] },
   { script: 'wardrobe-fit', engine: false, covers: ['src/client/render/{pedDress,pedMesh,pedGear}.ts', 'src/shared/packs/{wardrobe,hairstyles}.ts'] },
   { script: 'driving-visuals', engine: false, covers: ['src/client/render/{glassTint,roadMarkings,coastalWater,beaches,water,parkBenches,instancedLevels}.ts', 'art/park.py', 'src/client/models/park.glb'] },
+  { script: 'display-units', engine: false, covers: ['src/client/game/{units,settingsRegistry,mirrorSettings}.ts', 'src/client/hud/**', 'src/client/render/dashFace.ts'] },
   { script: 'render-streaming', engine: false, covers: ['src/client/render/**', 'src/client/game/{game,input,mirrorSettings}.ts', 'src/client/hud/performancePanel.ts', 'vite.config.ts'] },
   { script: 'starter-kit', covers: ['src/server/room.ts', 'src/server/characters.ts', 'src/server/game/systems/players.ts', 'src/server/game/items/{gearGuns,gearSave,gear}.ts'] },
   { script: 'inventory', covers: [...SERVER_TOP, 'src/server/game/items/**', 'src/server/game/sellowDeals.ts'] },

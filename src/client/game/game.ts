@@ -1,7 +1,8 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
 import { BTN, type BuyKind, type ChoirSong, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
-import { formatGameDayTime, formatGameMonthTime } from '../../shared/gameTime';
+import { setDaysPerMonth } from '../../shared/calendar';
+import { formatGameDayTime, formatHudDateTime } from '../../shared/gameTime';
 import { setSeason } from './season';
 import { freezes } from '../../shared/world/weather';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -875,7 +876,10 @@ export class Game {
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
       case 'cheats': this.cheatsUsed = true; this.pane.refresh(); break;
       case 'settings': {
-        this.settings = m.settings; this.pane.refresh();
+        this.settings = m.settings;
+        setDaysPerMonth(m.settings.daysPerMonth);
+        if (m.cd !== undefined) this.calendarDay = m.cd;
+        this.pane.refresh();
         // The host can take a view away: out of it into one still allowed.
         const v = pickView(m.settings, this.viewMode);
         if (v !== this.viewMode) { this.viewMode = v; this.input.setFirstPerson(v !== 'top'); }
@@ -1239,8 +1243,7 @@ export class Game {
     const facing = own && disp && this.seatView.inside && this.you?.mode !== Mode.Dead ? (own.vid ? own.angle : cameraFacing(this.stage.camera)) : null;
     this.compass.update(facing, disp ?? { x: 0, y: 0 }, this.compassMarks);
     this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
-    // (The HUD shows the month, never the day of it; the phone keeps the full date.)
-    this.updateHud(own, disp, formatGameMonthTime(this.gameMinutes, this.calendarDay));
+    this.updateHud(own, disp, formatHudDateTime(this.gameMinutes, this.calendarDay));
     this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
   }
 

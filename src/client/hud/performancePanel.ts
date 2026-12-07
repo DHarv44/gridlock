@@ -1,3 +1,4 @@
+import { lengthText } from '../game/units';
 import type { WebGLInfo } from 'three';
 import { type PlayerNet, SNAP_EVERY, TICK_HZ, type RoomPerformance } from '../../shared/protocol';
 
@@ -9,7 +10,7 @@ const KEY = PERFORMANCE_KEY;
  *  them back (and how often), the longest their browser went quiet on inputs, the longest wait for a
  *  snapshot, and the ticks the server held them for a late input or ran them on a stale one. */
 function netLine(n: PlayerNet): string {
-  return `  ${n.name.padEnd(14).slice(0, 14)} ping ${n.rtt} · behind ${n.delay} ms · pulled ${n.snap.toFixed(1)} m`
+  return `  ${n.name.padEnd(14).slice(0, 14)} ping ${n.rtt} · behind ${n.delay} ms · pulled ${lengthText(n.snap, 1)}`
     + `${n.snaps ? ` (${n.snaps}×)` : ''} · input gap ${n.stall} ms · snapshot gap ${n.gap} ms`
     + `${n.held || n.stale ? ` · held ${n.held} · stale ${n.stale} ticks` : ''}`;
 }

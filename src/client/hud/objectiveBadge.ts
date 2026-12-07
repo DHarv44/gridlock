@@ -8,7 +8,7 @@ import { Vector3 } from 'three';
 import { MarkKind } from '../../shared/marks';
 import type { YouState } from '../../shared/protocol';
 import { FLOOR_H } from '../../shared/world/levels';
-import { distanceText } from './distanceText';
+import { distanceText } from '../game/units';
 import { MARK_ICON, markColor } from './markIcons';
 
 /** Over the spot on screen (px); fully faded by NEAR m, starting at FADE m. */

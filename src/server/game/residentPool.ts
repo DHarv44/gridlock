@@ -1,3 +1,5 @@
+import { npcObserved } from './systems/streamIn';
+import { vacatePost } from './systems/vacatePost';
 import { collectionTractor } from './ai/freightPickup';
 import { heavyImpound } from '../../shared/world/impound';
 import type { Registration } from './vehicleRegistry';
@@ -339,7 +341,7 @@ export class ResidentPool {
         if (r?.deceased || (!r && w.time >= counter.nextHiring)) {
           // A medic may still revive this resident. Replace only after that window closes.
           if (ped?.dead && ped.deadT < 120 && w.nearestPlayerDist2(ped.body.x, ped.body.y) <= 300 ** 2) continue;
-          if (ped?.dead) removePed(w, ped);
+          if (ped?.dead) vacatePost(w, ped);
           r = counter.staff[slot] = hireClerk(w, this.census, counter, start);
           if (r) { this.index(r, lot); this.occupants.add(r); }
           else counter.nextHiring = w.time + 30;
@@ -361,7 +363,7 @@ export class ResidentPool {
             ped.ai.post = null;
             ped.persistent = false;
             if (ped.ai.task === 'stand') setTask(ped, 'wander');
-          } else if (distance > 300 ** 2 && !ped.dead) {
+          } else if (distance > 300 ** 2 && !ped.dead && !npcObserved(w, ped.body.x, ped.body.y)) {
             this.checkpoint(ped);
             removePed(w, ped);
           }
@@ -527,7 +529,8 @@ export class ResidentPool {
       }
       this.assign(ped, ped.resident);
       if (!ped.dead && !ped.vehicle && ped.ai?.task === 'wander' && ped.commute && !ped.commute.indoors &&
-          ped.arrivedAt === ped.commute.lot && ped.resident.occupiedLot === ped.arrivedAt) {
+          ped.arrivedAt === ped.commute.lot && ped.resident.occupiedLot === ped.arrivedAt &&
+          !npcObserved(this.w, ped.body.x, ped.body.y)) {
         this.checkpoint(ped);
         removePed(this.w, ped);
         this.active.delete(id);

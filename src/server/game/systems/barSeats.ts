@@ -5,7 +5,7 @@ import type { BarSeat, TableView } from '../../../shared/protocol';
 import { SKILL_MAX, skillLevel } from '../../../shared/games/barSkill';
 import { POOL_RULES } from '../../../shared/games/poolGames';
 import type { Player } from '../entities';
-import { removePed, spawnPed } from '../factory';
+import { tablePerson, releaseTablePerson } from './tablePeople';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 import { type BarGame, type BarMatch, type BarSide, poolView, saidOf, turnOf } from './barPlay';
@@ -28,7 +28,7 @@ export function callRegular(w: World, m: BarMatch): void {
   const a = pedWith('civilian');
   let ped: number | undefined;
   if (a >= 0 && PEDS[a]) {
-    const d = spawnPed(w, a, at.x, at.y, at.angle);
+    const d = tablePerson(w, a, at);
     d.persistent = true;
     setTask(d, 'stand');
     d.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: DOING[m.game] };
@@ -38,12 +38,12 @@ export function callRegular(w: World, m: BarMatch): void {
   m.sides.push({ ped, name, skill });
 }
 
-/** The regulars playing go back to the bar (their peds gone). */
+/** Regulars finish the match and can be called over again. */
 export function regularsGo(w: World, m: BarMatch): void {
   for (const s of m.sides) {
     if (s.ped === undefined) continue;
     const d = w.peds.get(s.ped);
-    if (d && !d.dead) removePed(w, d);
+    if (d) releaseTablePerson(w, d);
     s.ped = undefined;
   }
 }

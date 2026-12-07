@@ -1,6 +1,7 @@
 // Drawing the inventory screen from the view: the equip slots, the grids you carry, and the side
 // (the stash you're at, or who's beside you, an offer to you, a trunk you could open). Things carry
 // data-u, grids data-box / data-g, slots data-slot: the screen finds what's under the pointer by them.
+import { weightText } from '../../game/units';
 import { type EquipSlot, turned } from '../../../shared/gearGrid';
 import type { GearGrid, GearItem, GearView } from '../../../shared/gearView';
 import { esc } from '../tableFelt';
@@ -67,7 +68,7 @@ export function drawEquip(col: HTMLElement, v: GearView, icon: Icon): void {
 /** The grids you carry: pockets, then the rig's and backpack's (if you wear them). */
 export function drawCarry(col: HTMLElement, v: GearView, icon: Icon): void {
   const grids = (list: GearGrid[], box: string) => row(list.map((g, k) => gridEl(g, box, k, icon)));
-  col.replaceChildren(head('Pockets', `${v.kg} kg`), grids(v.pockets, 'pockets'));
+  col.replaceChildren(head('Pockets', weightText(v.kg)), grids(v.pockets, 'pockets'));
   col.append(head('Rig'), v.rig.length ? grids(v.rig, 'rig') : empty('No rig on'));
   col.append(head('Backpack'), v.backpack.length ? grids(v.backpack, 'backpack') : empty('No backpack on'));
 }

@@ -1,4 +1,5 @@
 // What each place's menu offers (hud/menuModal.ts). Content comes from the packs; this only maps verbs to rows.
+import { speedText } from '../game/units';
 import { counterClosed } from '../../shared/shopHours';
 import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, TACK, VEHICLES, WEAPONS, vehicleIndex, weaponIndex } from '../../shared/packs';
 import { type BuyKind, type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
@@ -68,14 +69,14 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
     case 'dealer':
       for (const id of spec.stock ?? []) {
         const v = VEHICLES[vehicleIndex(id)];
-        rows.push({ name: v.name, sub: `${Math.round(v.maxSpeed * 3.6)} km/h · ${v.seats} seats`, price: $(v.price), affordable: cash >= v.price, onClick: () => buy('vehicle', id, place.id) });
+        rows.push({ name: v.name, sub: `${speedText(v.maxSpeed)} · ${v.seats} seats`, price: $(v.price), affordable: cash >= v.price, onClick: () => buy('vehicle', id, place.id) });
       }
       return { title: place.name, subtitle: 'Bought vehicles go to your garage and are delivered here.', rows };
     case 'ranch':
       // Horses: their gallop and how long they keep it up (stamina.gallop, seconds).
       for (const id of spec.stock ?? []) {
         const v = VEHICLES[vehicleIndex(id)];
-        rows.push({ name: v.name, sub: `Gallops ${Math.round(v.maxSpeed * 3.6)} km/h for ${Math.round(v.stamina?.gallop ?? 0)} s`, price: $(v.price), affordable: cash >= v.price, group: 'Horses', onClick: () => buy('vehicle', id, place.id) });
+        rows.push({ name: v.name, sub: `Gallops ${speedText(v.maxSpeed)} for ${Math.round(v.stamina?.gallop ?? 0)} s`, price: $(v.price), affordable: cash >= v.price, group: 'Horses', onClick: () => buy('vehicle', id, place.id) });
       }
       rows.push(...ownedRows(place, cash, buy));
       // The barn's tack room: swap what's on the horse you've brought (hud/tackRows.ts).

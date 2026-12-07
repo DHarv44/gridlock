@@ -1302,7 +1302,7 @@ export interface WorldSpec {
   /** What the weather does (shared/world/weather.ts); without it, always fair. */
   climate?: ClimateSpec;
   /** Months and seasons (shared/calendar.ts): how many game days a month, the months' names, the
-   *  seasons' months, the date game day 0 falls on. Default: a week a month, northern seasons. */
+   *  seasons' months, the date game day 0 falls on. Default: Gregorian months and northern seasons. */
   calendar?: import('../calendar').CalendarSpec;
 }
 

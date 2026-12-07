@@ -3,6 +3,8 @@
 // (serviceRoster.ts addPost) held by a resident from the census, a market trader for the day, who
 // walks in and stands behind their table; when it closes the stalls come down and the posts go
 // (dropPost: back to what they did before). Inspecting one shows "Name · Market trader".
+import { npcObserved } from './streamIn';
+import { vacatePost } from './vacatePost';
 import { SQUARES } from '../../../shared/packs';
 import { marketBoxes, marketOn, marketSquares, marketState, type MarketSquare } from '../../../shared/world/market';
 import { stallKeeper } from '../../../shared/world/stalls';
@@ -87,9 +89,9 @@ export class Market {
         let id = this.peds.get(key) ?? 0;
         const p = id ? w.peds.get(id) : undefined;
         if (p && !p.dead && roster.current(post) !== p.resident && p.ai?.task === 'stand') { roster.release(p); this.peds.delete(key); return; }
-        if (p?.dead) { if (p.deadT < 120 && near <= 300 * 300) return; removePed(w, p); id = 0; }
+        if (p?.dead) { if (p.deadT < 120 && near <= 300 * 300) return; vacatePost(w, p); id = 0; }
         if (!p || !w.peds.has(id)) id = 0;
-        if (p && !p.dead && near > 300 * 300) { removePed(w, p); this.peds.delete(key); return; }
+        if (p && !p.dead && near > 300 * 300 && !npcObserved(w, p.body.x, p.body.y)) { removePed(w, p); this.peds.delete(key); return; }
         if (id || near > 220 * 220) { if (!id) this.peds.delete(key); return; }
         const np = roster.take(post, at.x, at.y);
         if (!np) return;

@@ -6,6 +6,7 @@
 // a camp's people are there when you come near it, and by day each player's rough streets get
 // their count of those out, drawn from the camps nearby. The usual despawn takes them away once
 // nobody can see them, and they're wherever their hours say when next someone comes.
+import { npcObserved } from './systems/streamIn';
 import { rectContains } from '../../shared/math';
 import { CAMPS, RULES, ZONES, pedIndex } from '../../shared/packs';
 import type { Camp } from '../../shared/world/camps';
@@ -135,7 +136,7 @@ export class CampLife {
         else if (state === 'returning') {
           // Late and out of everyone's sight: they make the rest of the way home unseen, and are at
           // their spot when someone next comes by (keep).
-          if (this.inCamp(r, minutes) && !inSight(w, p.body.x, p.body.y)) this.release(p);
+          if (this.inCamp(r, minutes) && !npcObserved(w, p.body.x, p.body.y)) this.release(p);
         } else if (rectContains(camp.rect, p.body.x, p.body.y, 1)) {
           // Time to go back, still in the alley (or against its wall): along its way to their spot,
           // not out past it to the lot's street side and round.

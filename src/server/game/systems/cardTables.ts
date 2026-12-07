@@ -18,7 +18,7 @@ import { gameSeat } from '../../../shared/world/seats';
 import type { TableSpot } from '../../../shared/world/tables';
 import { holdSeat, standUp } from './seating';
 import type { Player } from '../entities';
-import { removePed, spawnPed } from '../factory';
+import { tablePerson, releaseTablePerson } from './tablePeople';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 import { callOut, cheat, cheatsOpen, endPoker, type PokerGame, pokerMove, shoot, startPoker, tickPoker } from './cardPoker';
@@ -114,7 +114,7 @@ export class CardTables {
     if (s.checkpoint && !this.checkpoint(pl)) {
       this.sessions.delete(pl.id);
       const dealer = s.dealer ? w.peds.get(s.dealer) : undefined;
-      if (dealer) removePed(w, dealer);
+      if (dealer) releaseTablePerson(w, dealer);
       return 'The table could not save your balance. Please try again.';
     }
     p.body.vx = 0; p.body.vy = 0;
@@ -174,7 +174,7 @@ export class CardTables {
       const back = s.crapsPayout ?? 0;
       if (back) this.w.earn(pl, back);
     }
-    if (s.dealer) { const d = this.w.peds.get(s.dealer); if (d && !d.dead) removePed(this.w, d); }
+    if (s.dealer) { const d = this.w.peds.get(s.dealer); if (d) releaseTablePerson(this.w, d); }
     if (why) this.w.notify('info', why, pl);
     this.save(pl);
     pl.send({ t: 'table', v: null, id: s.spot.id } satisfies S2C);
@@ -454,7 +454,7 @@ function dealerFor(w: World, spot: TableSpot): number | undefined {
   const clerk = w.city.interiors[spot.interior ?? -1]?.clerkArch;
   const a = clerk ? PEDS.findIndex((p) => p.id === clerk) : pedWith('civilian');
   if (a < 0) return undefined;
-  const d = spawnPed(w, a, at.x, at.y, at.angle);
+  const d = tablePerson(w, a, at);
   d.persistent = true;
   setTask(d, 'stand');
   d.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: 'Dealing cards' };

@@ -1,5 +1,6 @@
 // Items over a counter (packs ITEMS `sold`, RULES.fenceAt): what a place sells for your bag, and the
 // goods a fence will take off you. The server checks everything again (game/items/shop.ts).
+import { weightText } from '../game/units';
 import { ITEMS, RULES } from '../../shared/packs';
 import type { ItemSpec } from '../../shared/packs/types';
 import type { BuyKind, GearView, YouState } from '../../shared/protocol';
@@ -20,7 +21,7 @@ export function itemNote(it: ItemSpec): string {
   const what = holds || (!u ? (it.value ? `Fences for ${$(it.value)}` : '') : 'heal' in u ? `+${u.heal} health` : 'repair' in u
     ? `Patches a vehicle up to ${Math.round(u.upTo * 100)}%` : u.open === 'pick' ? 'Picks car trunks' : 'Forces car trunks');
   const [w, h] = it.cells ?? [1, 1];
-  return [what, `${w}×${h}`, `${it.weight} kg`].filter(Boolean).join(' · ');
+  return [what, `${w}×${h}`, weightText(it.weight)].filter(Boolean).join(' · ');
 }
 
 /** The counter's stock: `kind` 'item' at a service, 'goods' at a property. */

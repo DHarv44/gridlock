@@ -13,7 +13,8 @@ import { gangMember } from '../../../shared/world/gangTurf';
 import type { TableSpot } from '../../../shared/world/tables';
 import { killPed } from '../combat/damage';
 import type { Ped, Player } from '../entities';
-import { giveWeapon, removePed, spawnPed } from '../factory';
+import { tablePerson, releaseTablePerson } from './tablePeople';
+import { giveWeapon } from '../factory';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 
@@ -47,7 +48,7 @@ function archFor(w: World, spot: TableSpot, seat: number, friendArch?: string): 
 
 function seatPerson(w: World, spot: TableSpot, k: number, friendArch?: string): number {
   const s = spot.seats[k - 1];
-  const p = spawnPed(w, archFor(w, spot, k, friendArch), s.x, s.y, s.angle);
+  const p = tablePerson(w, archFor(w, spot, k, friendArch), s);
   p.persistent = true;
   setTask(p, 'stand');
   p.ai!.post = { x: s.x, y: s.y, angle: s.angle, pose: 'sit', doing: 'Playing cards' };
@@ -80,9 +81,9 @@ export function startPoker(w: World, pl: Player, spot: TableSpot, spec: TableSpe
   return { t, spec, peds, wait: 1.5, waitTotal: 1.5, peeked: new Set(), cheated: new Set(), stacked: false, lastCheat: new Set() };
 }
 
-/** Everyone sat at the table goes home (you stay where you are). */
+/** The game releases its seats. Nearby regulars can sit in on the next hand. */
 export function endPoker(w: World, g: PokerGame): void {
-  for (const id of g.peds.slice(1)) { const p = w.peds.get(id); if (p && !p.dead) removePed(w, p); }
+  for (const id of g.peds.slice(1)) { const p = w.peds.get(id); if (p) releaseTablePerson(w, p); }
 }
 
 /** One tick: seats emptied by a death, the AI's moves, the next deal. Returns true when the view changed. */

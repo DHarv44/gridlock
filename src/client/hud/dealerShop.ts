@@ -1,6 +1,7 @@
 // The dealership's showroom (hud/showroom.ts runs it): every vehicle in stock on a card with its
 // picture, the picked one turning on the paint shop's turntable, its numbers as bars. Bought cars go
 // to your garage and are delivered outside.
+import { speedText } from '../game/units';
 import { paletteFor, VEHICLES, vehicleIndex } from '../../shared/packs';
 import { onLegs, onSkis } from '../../shared/sim/kinds';
 import type { YouState } from '../../shared/protocol';
@@ -62,7 +63,7 @@ export function dealerShop(v: DealerVisit): ShopSpec<CarItem> {
       // Marked against what you drove in on, when it's another model.
       const you = v.you(), m = you && you.vid && you.vt >= 0 && you.vt !== it.type ? VEHICLES[you.vt] : undefined;
       return statBars([
-        ['Top speed', s.maxSpeed, max((x) => x.maxSpeed), `${Math.round(s.maxSpeed * 3.6)} km/h`, m?.maxSpeed],
+        ['Top speed', s.maxSpeed, max((x) => x.maxSpeed), speedText(s.maxSpeed), m?.maxSpeed],
         ['Acceleration', s.accel, max((x) => x.accel), `${s.accel}`, m?.accel],
         ['Handling', s.grip * s.turnRate, max((x) => x.grip * x.turnRate), '', m && m.grip * m.turnRate],
         ['Toughness', s.hp, max((x) => x.hp), `${s.hp}`, m?.hp],

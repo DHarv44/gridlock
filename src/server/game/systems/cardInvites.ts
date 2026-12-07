@@ -6,7 +6,8 @@
 import { FACTIONS, FRIENDS, GANGS, pedIndex, RULES, TABLES } from '../../../shared/packs';
 import type { S2C } from '../../../shared/protocol';
 import type { Player } from '../entities';
-import { removePed, spawnPed } from '../factory';
+import { npcObserved } from './streamIn';
+import { tablePerson, releaseTablePerson } from './tablePeople';
 import { setTask } from '../ai/tasks';
 import { textTo } from '../missions/cell';
 import { dancerContacts } from './dancerNumbers';
@@ -98,13 +99,14 @@ export function updateInvites(w: World, dt: number, playing: (table: number) => 
     const p = id ? w.peds.get(id) : undefined;
     if (want && (!p || p.dead)) {
       const at = t.seats[0] ?? t.at;
-      const np = spawnPed(w, pedIndex(f.arch), at.x, at.y, at.angle);
+      const np = tablePerson(w, pedIndex(f.arch), at);
       np.persistent = true;
       setTask(np, 'stand');
       np.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: 'Waiting for a card game' };
       s.standing.set(f.id, np.id);
-    } else if (!want && p) {
-      if (!p.dead) removePed(w, p);
+    } else if (!want && p && (playing(t.id) || !npcObserved(w, p.body.x, p.body.y))) {
+      // Poker takes over the same first seat and its actor while a game is on.
+      if (!playing(t.id)) releaseTablePerson(w, p);
       s.standing.delete(f.id);
     }
   }

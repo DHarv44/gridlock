@@ -37,10 +37,8 @@ export class World {
    *  is `calendarDay`. */
   calendarShift = 0;
   get calendarDay(): number { return this.gameDay + this.calendarShift; }
-  /** How many game days a month is in this game (its host's pick; none: the universe's). */
-  daysPerMonth: number | undefined = undefined;
   /** This game's calendar (shared/calendar.ts): pass it to every date. */
-  get calendar(): CalendarSpec { return calendarFor(this.daysPerMonth); }
+  get calendar(): CalendarSpec { return calendarFor(this.settings.daysPerMonth); }
   /** The game's server settings, the host's to change (shared/roomSettings.ts). */
   settings: RoomSettings = defaultSettings();
   /** A cheat has been used in this game (systems/cheats.ts): for the rest of its life, saved with it,

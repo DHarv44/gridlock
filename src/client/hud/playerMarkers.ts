@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import type { PlayerInfo } from '../../shared/protocol';
 import { atEyeLevel } from '../render/eyeLevel';
-import { distanceText } from './distanceText';
+import { distanceText } from '../game/units';
 
 /** How far in from the screen edge the markers sit (px). */
 const INSET = 34;

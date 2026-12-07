@@ -4,6 +4,7 @@
 // them: population.ts), and the children's home's kids out front of it. Each is someone: their name,
 // their family. What they do out there is kidMinds.ts. They can never be hurt (shared/kids.ts); the
 // usual despawn takes them once nobody's near, and they're wherever their day says next time.
+import { npcObserved } from '../systems/streamIn';
 import { dist } from '../../../shared/math';
 import { RULES } from '../../../shared/packs';
 import { DIR_VEC, type Dir, type Lot, type Place } from '../../../shared/world/cityTypes';
@@ -101,6 +102,10 @@ export class KidLife implements KidsOut {
       const p = w.peds.get(id);
       const arrived = p?.commute && p.arrivedAt === p.commute.lot;
       if (!p || arrived || !stepKid(w, k, p, () => this.homeFor(k))) {
+        if (p && !arrived && npcObserved(w, p.body.x, p.body.y)) {
+          callIn(w, k, p);
+          continue;
+        }
         if (p) removePed(w, p);
         this.kids.delete(id);
         this.out.delete(k.r);

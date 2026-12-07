@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 507, date: '2026-12-06', title: 'Room calendars, driving displays and nearby pedestrians', items: [
+    'New games follow actual month lengths, including leap years. Hosts can choose shorter months when creating a game or in the Online menu. The HUD shows the full in-game date and time.',
+    'Choose U.S. customary or metric measurements in HUD settings. Vehicle mirrors start with reflections off. You can enable them in Graphics.',
+    'Nearby pedestrians stay in the city while someone is around, including when another player drives away.',
+  ] },
   { id: 506, date: '2026-12-06', title: 'New names and a clearer way into the city', items: [
     'Use Characters → Edit character to change your name and keep your money, cars and progress. Your character remembers the change across games.',
     'Creating, joining or reopening a game now shows its status until your first view of the city is ready.',
