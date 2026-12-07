@@ -78,7 +78,13 @@ def lobster(dims, col):
     deck = h.D
     # The cabin forward, its front raked back, the hard top carried on aft over the helm on posts.
     white, glass = M.get("white"), M.get("glass")
-    out.append(kit.prism("cabin", [(0.4, deck), (3.2, deck), (3.2, deck + 0.9), (2.7, deck + 1.55), (0.4, deck + 1.55)], -1.15, 1.15, col, white))
+    # Leave an open view from the aft helm through the wheelhouse windows.
+    out.append(kit.box("coaming", 0.4, 3.2, -1.15, 1.15, deck, deck + 0.9, col, white))
+    for side in (-1, 1):
+        ya, yb = sorted((side * 1.08, side * 1.15))
+        out.append(kit.prism("pillar", [(3.2, deck + 0.9), (3.11, deck + 0.9),
+                                        (2.61, deck + 1.55), (2.7, deck + 1.55)], ya, yb, col, white))
+        out.append(kit.box("aft_pillar", 0.4, 0.47, ya, yb, deck + 0.9, deck + 1.55, col, white))
     out.append(kit.prism("windscreen", [(3.22, deck + 0.95), (3.25, deck + 0.95), (2.76, deck + 1.5), (2.73, deck + 1.5)], -1.0, 1.0, col, glass))
     for s in (-1, 1):
         y0, y1 = sorted((s * 1.13, s * 1.18))

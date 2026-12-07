@@ -8,6 +8,7 @@ import type { OwnState } from '../render/worldView';
 import type { SeatSpot } from '../render/seatView';
 import type { Input } from './input';
 import { eyePoint, HeadLook, HeadSway, restPitch } from './carEye';
+import { SEAT_BACK } from './seatLayout';
 import { ChaseOrbit } from './chaseOrbit';
 import { CHASE_ZOOM } from './cameraZoom';
 import { afloat } from '../render/boats';
@@ -24,12 +25,6 @@ const CHASE_FOOT = 3.2, CHASE_FOOT_H = 1.75;
 const CHASE_CAR = 7, CHASE_CAR_H = 1.6, CHASE_CAR_TILT = 0.24;
 /** A chase camera stops this far (m) under the ceiling or the floor above you. */
 const CEIL_GAP = 0.3;
-/** In a vehicle's seat the eye is this far back from where the cabin puts it (m: sat back against
- *  the headrest, not leaning into the dash; a cab-over's own point is up against its windshield).
- *  As on foot, none of you is drawn there (render/seated.ts, worldView.ts ride), so nothing of you
- *  is in the way; the lens is the one on foot (the field of view setting). */
-const SEAT_BACK = 0.22;
-
 const head = new HeadLook(), sway = new HeadSway(), orbit = new ChaseOrbit();
 
 /** Looking out of a vehicle's seat, or swinging its chase view round: the turn from its heading

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { passengerEye, sizeBasedEye } from '../src/client/game/seatLayout';
+import { passengerEye, SEAT_BACK, sizeBasedEye } from '../src/client/game/seatLayout';
 import { Ray, Triangle, Vector3 } from 'three';
 import { DEFAULT_LOOK, PLAYER_ARCHETYPE, VEHICLES } from '../src/shared/packs';
 import { HAIRSTYLES } from '../src/shared/packs/hairstyles';
@@ -55,11 +55,21 @@ for (const hat of HATS.keys()) for (const hairStyle of HAIRSTYLES.keys()) for (c
   headroom = Math.max(headroom, 0.9 * (top * d.height - Math.max(1.72, PED_EYE_Y * d.height)));
 }
 const down = new Ray(new Vector3(), new Vector3(0, -1, 0)), hit = new Vector3();
-let seats = 0, pairs = 0;
+const ray = new Ray(), point = new Vector3();
+function blocks(t: Triangle, limit: number): boolean {
+  if (!ray.intersectTriangle(t.a, t.b, t.c, true, point)) return false;
+  const distance = ray.origin.distanceTo(point);
+  return distance >= 0.05 && distance < limit;
+}
+
+let seats = 0, pairs = 0, dashboards = 0;
 for (const spec of VEHICLES) {
   const id = spec.bodyModelId ?? spec.id, root = roots.get(id);
   if (!root || !spec.seats) continue;
-  const roof: Triangle[] = [], mirror: Vector3[] = [];
+  const roof: Triangle[] = [], mirror: Vector3[] = [], solid: Triangle[] = [], gauges: Vector3[] = [];
+  const meta = root.extras!;
+  const driver = spec.eye ?? (meta.eye ? { x: meta.eye[0], y: meta.eye[1], z: meta.eye[2] } : sizeBasedEye(spec));
+  const roadCab = spec.movement === 'wheels' && root.children?.some(i => kit.nodes[i].extras?.anim === 'steer');
   for (const i of root.children ?? []) {
     const child = kit.nodes[i];
     if (child.mesh === undefined) continue;
@@ -67,10 +77,12 @@ for (const spec of VEHICLES) {
       const mat = kit.materials[p.material].name, body = !child.extras?.anim;
       const lining = mat === 'headliner' || (body && (mat === 'glass' || (id === 'army_truck' && mat === 'canvas') ||
         (id === 'metro' && mat === 'stainless') || (['trawler', 'lobster_boat', 'cruiser'].includes(id) && mat === 'white')));
-      if (!lining && mat !== 'door_mirror') continue;
+      if (!roadCab && !lining && mat !== 'door_mirror') continue;
       const tris = triangles(p, child.translation ?? [0, 0, 0]);
       if (lining) roof.push(...tris);
-      else for (const t of tris) mirror.push(t.a, t.b, t.c);
+      if (mat === 'door_mirror') for (const t of tris) mirror.push(t.a, t.b, t.c);
+      if (roadCab && mat === 'dash_screen') for (const t of tris) gauges.push(t.a, t.b, t.c);
+      else if (roadCab && mat !== 'glass') solid.push(...tris);
     }
   }
   if (mirror.length) {
@@ -81,9 +93,24 @@ for (const spec of VEHICLES) {
       Math.abs(Math.max(...left) - Math.max(...right)) < 0.004, spec.id + ' mismatched mirror panes');
     pairs++;
   }
+  if (roadCab) {
+    assert.ok(gauges.length, spec.id + ' missing instrument face');
+    ray.origin.set(driver.x - SEAT_BACK, driver.z, driver.y);
+    for (const yaw of [-8, 0, 8]) for (const pitch of [0, 5]) {
+      ray.direction.set(1, Math.tan(pitch * Math.PI / 180), Math.tan(yaw * Math.PI / 180)).normalize();
+      assert.ok(!solid.some(t => blocks(t, Infinity)), spec.id + ' obstructs the forward view');
+    }
+    // The speedometer, center readout and tachometer must each be visible from the seat.
+    const lo = gauges.reduce((a, v) => a.min(v), gauges[0].clone());
+    const hi = gauges.reduce((a, v) => a.max(v), gauges[0].clone());
+    for (const across of [0.23, 0.5, 0.77]) {
+      const dial = new Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z + across * (hi.z - lo.z));
+      ray.direction.subVectors(dial, ray.origin).normalize();
+      assert.ok(!solid.some(t => blocks(t, ray.origin.distanceTo(dial) - 0.003)), spec.id + ' hides the instruments');
+    }
+    dashboards++;
+  }
   if (!roof.length || spec.openTop || spec.saddles?.length) continue;
-  const meta = root.extras!;
-  const driver = spec.eye ?? (meta.eye ? { x: meta.eye[0], y: meta.eye[1], z: meta.eye[2] } : sizeBasedEye(spec));
   for (let seat = 0; seat < spec.seats; seat++) {
     const { x, y, z } = seat ? passengerEye(spec, driver, seat, meta.seat_eyes?.[seat]) : driver;
     for (const dx of [-0.22, -0.1, 0.04]) for (const dy of [-0.11, 0.11]) {
@@ -95,5 +122,5 @@ for (const spec of VEHICLES) {
     seats++;
   }
 }
-assert.ok(pairs >= 44 && seats >= 184, 'expected the complete vehicle pack');
-console.log(`Checked ${pairs} door-mirror pairs and ${seats} covered seats against ${HATS.length} hat choices, ${HAIRSTYLES.length} hairstyles and ${HEIGHTS.length} heights.`);
+assert.ok(pairs >= 44 && seats >= 184 && dashboards >= 42, 'expected the complete vehicle pack');
+console.log(`Checked ${dashboards} driver sightlines and instrument clusters, ${pairs} door-mirror pairs and ${seats} covered seats against ${HATS.length} hat choices, ${HAIRSTYLES.length} hairstyles and ${HEIGHTS.length} heights.`);

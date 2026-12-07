@@ -1,6 +1,12 @@
 import type { VehicleSpec } from '../../shared/packs';
 import type { EyePoint } from './carEye';
 
+/** In a vehicle's seat the eye is this far back from where the cabin puts it (m: sat back against
+ *  the headrest, not leaning into the dash; a cab-over's own point is up against its windshield).
+ *  As on foot, none of you is drawn there (render/seated.ts, worldView.ts ride), so nothing of you
+ *  is in the way; the lens is the one on foot (the field of view setting). */
+export const SEAT_BACK = 0.22;
+
 /** Over this tall (m) it's a cab-over: a bus, a truck, a fire engine. The driver sits at the front. */
 const CAB_OVER = 2.6;
 

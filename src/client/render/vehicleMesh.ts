@@ -215,6 +215,7 @@ function build(type: number, colorIdx: number, wrecked: boolean): Built {
 function buildParts(spec: VehicleSpec, model: Part[], body: string, wrecked: boolean, axles?: number[]): Built {
   const staticParts: THREE.BufferGeometry[] = [];
   const shinyParts: THREE.BufferGeometry[] = [];
+  const panes: THREE.BufferGeometry[] = [];
   const lightParts: THREE.BufferGeometry[] = [];
   const animated: Built['animated'] = [];
   for (const part of model) {
@@ -235,12 +236,14 @@ function buildParts(spec: VehicleSpec, model: Part[], body: string, wrecked: boo
       if (part.tag === 'rotor' || part.tag === 'tailrotor') g.translate(-offset.x, -offset.y, -offset.z);
       animated.push({ tag: part.tag, geo: g, offset });
     } else if ((part.tag === 'headlight' || part.tag === 'taillight') && !wrecked) lightParts.push(g);
+    else if (part.paint === 'glass' && !wrecked && !axles && spec.seats > 0) panes.push(g);
     else if (SHINY.has(part.paint) && !wrecked) shinyParts.push(g);
     else staticParts.push(g);
   }
   return {
     body: mergeGeometries(staticParts)!,
     shiny: shinyParts.length ? mergeGeometries(shinyParts) : null,
+    glass: panes.length ? mergeGeometries(panes) : null,
     lights: lightParts.length ? mergeGeometries(lightParts) : null,
     animated,
     wheels: boxWheels(spec, axles),

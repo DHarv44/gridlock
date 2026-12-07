@@ -70,6 +70,7 @@ class Fit:
         self.crest = max(self.top + d["crest"], min(ez - d.get("below", 0.27), self.glass_z(self.xk) - 0.03))
         self.base = self.crest - d["crest"]
         self.lip_x = self.xc - self.dx
+        self._fit_instruments()
         self.low = min(self.floor + 0.32, self.base - d["lip"] - 0.1)
         # The seats: the cushion top about 0.78 m under your eyes; the backrest's face behind you.
         s = c["seats"]
@@ -88,6 +89,17 @@ class Fit:
             self.seat_h -= 0.015
         self.seat_top_x = self.back - self.seat_h * math.tan(self.rec) - 0.13   # the backrest's rear at its top
         self.arches = self._arches()
+
+    def _fit_instruments(self):
+        # Shape the entire fascia so the dials are within a downward glance, including on
+        # cab-overs whose windshield is very close. Keep the crest under the glass and eyes.
+        ex, _, ez = self.eye
+        d = self.c["dash"]
+        reach = self.lip_x - ex
+        desired = ez - max(0.135, reach * 0.32) + d["crest"]
+        ceiling = min(ez - 0.12, self.glass_z(self.xk) - 0.035)
+        self.crest = max(self.crest, min(desired, ceiling))
+        self.base = self.crest - d["crest"]
 
     def _arches(self):
         """Wheelhouses: where a wheel stands up into the cabin well (a bus's, a cab-over truck's),
@@ -130,6 +142,7 @@ class OpenFit(Fit):
         self.crest = self.top + d["crest"]
         self.base = self.top
         self.lip_x = self.xc - self.dx
+        self._fit_instruments()
         self.low = min(self.floor + 0.32, self.base - d["lip"] - 0.1)
         self.ct = ez - 0.78
         self.back = ex - 0.22
@@ -187,23 +200,23 @@ def build(car, eye):
 
 
 def _cluster(f):
-    """The instrument cluster in front of the driver, under its hood: the face stands on the dash
-    top, leaning back a little, with a visor over it and cheeks either side. Back from the
-    windshield far enough that the visor stays under the glass."""
-    col, d, k = f.car.col, f.c["dash"], f.c["cluster"]
-    hx, z0, kh, kw = f.xk, f.crest + 0.006, k["h"], k["w"]
-    while z0 + kh + 0.03 > f.glass_z(hx + 0.07) - 0.02 and hx > f.lip_x:
-        hx -= 0.02
-    ey = f.eye[1]
-    y0, y1 = ey - kw / 2, ey + kw / 2
-    dark = M.get(d.get("top", d["mat"]))
-    out = [kit.prism("cluster", [(hx - 0.01, z0), (hx + 0.02, z0 + kh), (hx + 0.024, z0 + kh), (hx - 0.006, z0)], y0, y1, col, M.get("dash_screen"))]
-    out.append(kit.prism("hood", [(hx + 0.07, z0), (hx + 0.07, z0 + kh + 0.03), (hx - 0.08, z0 + kh + 0.026), (hx - 0.08, z0 + kh + 0.006),
-                                  (hx + 0.03, z0 + kh + 0.004), (hx + 0.03, z0)], y0 - 0.02, y1 + 0.02, col, dark, bev=0.006))
-    for yc in (y0 - 0.02, y1 + 0.005):
-        out.append(kit.prism("cheek", [(hx + 0.07, z0), (hx + 0.07, z0 + kh + 0.03), (hx - 0.08, z0 + kh + 0.026), (hx - 0.03, z0)],
-                             yc, yc + 0.015, col, dark))
-    return out
+    """Set the instruments into the driver-facing lip, under the top of the dash."""
+    col, k = f.car.col, f.c["cluster"]
+    top = f.base - 0.024
+    bottom = top - k["h"]
+    ey, half = f.eye[1], k["w"] / 2
+    # The lip bulges toward the driver. Put the bezel against its foremost point and
+    # carry its back into the lip. The small rake lets the driver look down at the dials.
+    x = f.lip_x - 0.008
+    back = f.lip_x + f.dx * 0.12
+    bezel = kit.prism("instrument_bezel",
+                      [(x - 0.017, bottom - 0.01), (x, top + 0.01),
+                       (back, top + 0.01), (back, bottom - 0.01)],
+                      ey - half - 0.012, ey + half + 0.012, col, M.get("trim"), bev=0.003)
+    face = kit.prism("cluster", [(x - 0.020, bottom), (x - 0.004, top),
+                                 (x - 0.001, top), (x - 0.017, bottom)],
+                     ey - half, ey + half, col, M.get("dash_screen"))
+    return [bezel, face]
 
 
 def _wheelhouses(f):
@@ -244,7 +257,13 @@ def _wheel(f):
     col, wd = f.car.col, f.c["wheel"]
     ex, ey, ez = f.eye
     r, t, rake = wd["r"], wd["grip"], math.radians(wd["rake"])
-    hub = (min(ex + wd["reach"], f.lip_x - 0.06), ey, ez - wd["drop"])
+    hx = min(ex + wd["reach"], f.lip_x - 0.06)
+    # Keep the rim below the ray to the bottom of the dials, seen from the seated
+    # camera (22 cm behind the eye marker, game/viewMode.ts).
+    eye_x = ex - 0.22
+    low = f.base - 0.024 - f.c["cluster"]["h"]
+    ray_z = ez + (low - ez) * (hx - eye_x) / max(0.1, f.lip_x - 0.028 - eye_x)
+    hub = (hx, ey, min(ez - wd["drop"], ray_z - (r + t) * math.cos(rake) - 0.040))
     # Built round the x axis at the origin, then tipped by the rake and moved to the hub.
     ring = [(t * math.cos(a), r + t * math.sin(a)) for a in [2 * math.pi * i / 8 for i in range(9)]]
     obs = [kit.lathe("rim", ring, col, M.get(wd["mat"]), n=20, axis='X', caps=False)]

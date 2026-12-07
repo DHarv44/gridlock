@@ -44,8 +44,8 @@ const LIST: VehicleSpec[] = [
   { ...car, horn: 'horn_small', id: 'hatchback', name: 'Kestrel Hatch', length: 4.1, maxSpeed: 33, accel: 9.5, price: 9000, colors: 'civil', roles: ['traffic', 'parked'], model: M.hatch() },
   { ...car, id: 'wagon', name: 'Homestead Wagon', length: 4.9, maxSpeed: 31, price: 10000, colors: 'dull', roles: ['traffic', 'parked'], model: M.wagon() },
   { ...car, engine: 'engine_sport', id: 'coupe', name: 'Vesper Coupe', turnIn: 0.3, length: 4.4, height: 1.3, maxSpeed: 40, accel: 11.5, grip: 8.5, turnRate: 2.7, price: 24000, colors: 'bright', roles: ['traffic', 'parked'], shape: S.coupe, model: M.coupe() },
-  { ...car, engine: 'engine_sport', id: 'sports', name: 'Arrow GT', turnIn: 0.4, traction: RWD_SPORT, length: 4.5, height: 1.2, mass: 1300, maxSpeed: 47, accel: 14, brake: 28, grip: 9.5, turnRate: 2.8, hp: 300, seats: 2, price: 65000, colors: 'bright', roles: ['traffic', 'parked'], shape: S.gt, model: M.gt() },
-  { ...car, engine: 'engine_sport', id: 'supercar', name: 'Zephyr X', turnIn: 0.4, traction: RWD_SPORT, length: 4.6, width: 2.0, height: 1.1, mass: 1350, maxSpeed: 55, accel: 17, brake: 32, grip: 10, turnRate: 2.9, hp: 280, seats: 2, price: 180000, colors: 'bright', roles: ['parked'], shape: S.wedge, model: M.supercar() },
+  { ...car, engine: 'engine_sport', id: 'sports', name: 'Arrow GT', turnIn: 0.4, traction: RWD_SPORT, length: 4.5, height: 1.30, mass: 1300, maxSpeed: 47, accel: 14, brake: 28, grip: 9.5, turnRate: 2.8, hp: 300, seats: 2, price: 65000, colors: 'bright', roles: ['traffic', 'parked'], shape: S.gt, model: M.gt() },
+  { ...car, engine: 'engine_sport', id: 'supercar', name: 'Zephyr X', turnIn: 0.4, traction: RWD_SPORT, length: 4.6, width: 2.0, height: 1.28, mass: 1350, maxSpeed: 55, accel: 17, brake: 32, grip: 10, turnRate: 2.9, hp: 280, seats: 2, price: 180000, colors: 'bright', roles: ['parked'], shape: S.wedge, model: M.supercar() },
   { ...car, horn: 'horn_deep', engine: 'engine_muscle', id: 'muscle', name: 'Brute', turnIn: 0.42, traction: RWD_SPORT, length: 4.9, maxSpeed: 44, accel: 13, grip: 6.5, turnRate: 2.5, price: 32000, colors: 'bright', roles: ['traffic', 'parked', 'gang'], shape: S.muscle, model: M.muscle() },
   { ...car, engine: 'engine_muscle', id: 'lowrider', name: 'Lowrider', length: 5.2, height: 1.3, maxSpeed: 32, accel: 8, grip: 7, price: 18000, colors: [15, 17, 16, 23, 10, 0], roles: ['gang', 'parked'], model: [...M.sedan(), ...M.stripe('chrome', 0.18, 0.22)] },
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'pickup', name: 'Haymaker Pickup', armorable: true, liftable: true, traction: AWD, length: 5.2, width: 2.0, height: 1.7, mass: 2000, maxSpeed: 32, accel: 8.5, hp: 450, price: 16000, colors: 'dull', roles: ['traffic', 'parked'], shape: S.boxy, model: M.pickup(),
@@ -111,7 +111,7 @@ const LIST: VehicleSpec[] = [
 
   // Added later: appended so existing type indices (saved garages) keep their meaning.
   { ...car, engine: 'engine_sport', id: 'roadster', name: 'Spyder', turnIn: 0.4, traction: RWD_SPORT, length: 4.2, width: 1.85, height: 1.15, mass: 1150, maxSpeed: 44, accel: 13.5, brake: 28, grip: 9.5, turnRate: 2.8, hp: 260, seats: 2, openTop: true, price: 48000, colors: 'bright', roles: ['traffic', 'parked'], shape: S.roadster, model: M.roadster(),
-    saddles: [{ x: -0.45, y: -0.39, z: 0.41, lean: -0.15 }, { x: -0.45, y: 0.39, z: 0.41, lean: -0.15 }] },
+    saddles: [{ x: -0.45, y: -0.39, z: 0.594, lean: -0.15 }, { x: -0.45, y: 0.39, z: 0.594, lean: -0.15 }] },
 
   // Military utility vehicles: the Humvee and the MRAP, each also as a gun truck whose driver
   // aims a roof machine gun.

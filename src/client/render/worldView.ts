@@ -19,7 +19,7 @@ import { putCarLights } from './carLights';
 import { HeadlightLights } from './headlightLight';
 import { WetStreaks } from './wetStreaks';
 import type { Effects } from './effects';
-import { animatePed, FIRE_HOLD, FLINCH_TIME, GUN_GRIPS, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
+import { animatePed, FIRE_HOLD, FLINCH_TIME, GUN_GRIPS, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
 import { armOutPed, leanPed } from './leanOut';
 import { armsOut, leansOut } from '../../shared/sim/leanOut';
 import { angleDiff } from '../../shared/math';
@@ -435,10 +435,8 @@ export class WorldView {
     // Back in a closed car's seat: not drawn, as no one in one is.
     if (!saddle) { v.root.visible = false; return true; }
     v.root.quaternion.identity();
-    // The model's left side is local -z (Blender +y), so + y (the driver's right) is + z.
-    v.root.position.set(saddle.x - k * HIP_H * Math.sin(saddle.lean), saddle.z - k * HIP_H * Math.cos(saddle.lean), saddle.y ?? 0);
     v.root.visible = bike.root.visible;
-    ridePed(v, saddle.lean, !!(d[6] & PF.aim));
+    ridePed(v, saddle, !!(d[6] & PF.aim), spec.movement === 'wheels' && !!spec.openTop);
     const tag = tags.get(e.id);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, false);
     return true;

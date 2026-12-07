@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash32 } from '../../shared/math';
 import { grownProgress, type SwingTimes } from '../../shared/meleeSwing';
-import { type CharLook, PEDS, WEAPONS } from '../../shared/packs';
+import { type CharLook, type VehicleSpec, PEDS, WEAPONS } from '../../shared/packs';
 import type { Slot } from '../../shared/packs/wardrobe';
 import { WORLD } from '../../shared/world/worldSpec';
 import { handOf, POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R, UPPER } from './armIk';
@@ -291,16 +291,19 @@ export function muzzleOf(v: PedView): THREE.Vector3 | null {
 /** Hip height in the ped's own space (legs hang from here). */
 export const HIP_H = 0.86 * S;
 
-/** Seated astride a bike: leaning forward by `lean`, knees up to the pegs, hands on the bars (or the
- *  right arm out when shooting). The caller places the root so the hips land on the saddle. */
-export function ridePed(v: PedView, lean: number, aiming: boolean): void {
-  const b = v.body;
+/** Place the rider on the saddle. In an open car, keep their hips on the cushion across
+ *  character heights and stretch their legs forward into the footwell. */
+export function ridePed(v: PedView, saddle: NonNullable<VehicleSpec['saddles']>[number], aiming: boolean, footwell: boolean): void {
+  const b = v.body, lean = saddle.lean;
+  const hip = v.root.scale.y * HIP_H * (footwell ? b.scale.y : 1);
+  v.root.position.set(saddle.x - hip * Math.sin(lean), saddle.z - hip * Math.cos(lean), saddle.y ?? 0);
   v.deadT = 0;
   b.position.y = 0;
   b.rotation.set(0, 0, -lean);
-  v.legL.rotation.z = v.legR.rotation.z = 1.3 + lean * 0.6;
+  v.legL.rotation.z = v.legR.rotation.z = (footwell ? 1.65 : 1.3) + lean * 0.6;
   v.legL.rotation.x = -0.12; v.legR.rotation.x = 0.12;
-  v.shinL.rotation.set(0, 0, -1.25); v.shinR.rotation.set(0, 0, -1.25); // shins down to the pegs
+  const knee = footwell ? -0.48 : -1.25; // feet forward to the pedals, or down to the pegs
+  v.shinL.rotation.set(0, 0, knee); v.shinR.rotation.set(0, 0, knee);
   relax(v.armL, v.foreL); relax(v.armR, v.foreR);
   v.armL.rotation.set(0.25, 0, 1.0 + lean * 0.8);
   v.armR.rotation.set(-0.25, 0, 1.0 + lean * 0.8);

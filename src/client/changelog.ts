@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 514, date: '2026-12-07', title: 'A clearer view from the driver’s seat', items: [
+    'The speedometer and rev counter sit in the dashboard. Low coupes have more room to see the road.',
+    'The Spyder has more legroom for both occupants and a taller windshield that clears the driver’s eye line.',
+  ] },
   { id: 513, date: '2026-12-07', title: 'Lightning on the roadmap', items: [
     'Find lightning bolts, and something at the salvage yard, under The city on the Roadmap.',
   ] },

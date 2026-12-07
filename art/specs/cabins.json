@@ -102,7 +102,7 @@
   },
   "heli": {
    "kind": "aircraft", "eye": [0.145, -0.42, 1.74], "floor": 0.62, "pair": true,
-   "panel": {"x": 0.85, "z0": 0.98, "z1": 1.24, "w": 0.62, "mat": "cabin_dark"},
+   "panel": {"x": 0.85, "z0": 0.98, "z1": 1.44, "w": 0.62, "mat": "cabin_dark"},
    "cluster": {"w": 0.42, "h": 0.15},
    "seats": {"kind": "bucket", "w": 0.5, "depth": 0.48, "recline": 14, "mat": "cabin_seat"}
   },

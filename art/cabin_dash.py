@@ -6,7 +6,7 @@ glovebox, and each kind's own touches.
   economy   a small head unit with two knobs, round vents, a plain glovebox
   standard  a wide screen in the stack, slatted vents, a glovebox with a handle
   sport     three round vents, the stack turned toward the driver, a small screen
-  hyper     a slim dash, a tablet screen standing on it, slot vents
+  hyper     a slim dash, a wide flush head unit, slot vents
   luxury    a wide screen and an analog clock over it, chrome-framed vents (its wood strip is a prop)
   classic   a radio with push buttons and chrome knobs, slot vents (its chrome strip is a prop)
   utility, fleet, trucker, transit: the working dashes of pickups, vans, trucks and the bus
@@ -64,8 +64,8 @@ def _vents(f, kind):
     h = min(0.075, d["lip"] * 0.55)
     ey = f.eye[1]
     ys = [0.17, -0.17, f.inner - 0.11, -(f.inner - 0.11)] if kind != "sport" else [0.12, 0.0, -0.12, f.inner - 0.11, -(f.inner - 0.11)]
-    # Keep clear of the cluster's hood in front of the driver.
-    ys = [y for y in ys if abs(y - ey) > 0.24 or abs(y) < 0.05 or abs(y) > f.inner - 0.2]
+    # Leave the instrument opening clear, including the frame around each vent.
+    ys = [y for y in ys if abs(y - ey) > f.c["cluster"]["w"] / 2 + 0.11]
     if kind == "trucker":  # its switch wing is there, right of the wheel (cabin_dash_work.py)
         ys = [y for y in ys if not 0 < y < ey]
     out = []
@@ -115,12 +115,7 @@ def _stack(f, kind):
         out += screen(0.13, 0.07, top - 0.06) + knob(-0.06, mid - 0.03) + knob(0.06, mid - 0.03)
         out.append(kit.lathe("start", [(0.0, 0.016), (0.012, 0.016), (0.012, 0.0)], col, M.get("red"), n=10, axis="X", smooth=False, at=(face - 0.012, 0.0, mid - 0.03)))
     elif kind == "hyper":
-        # A tablet on a stem above the dash's crest, kept under the windshield's line.
-        hx = f.xk - 0.06
-        zt = min(f.glass_z(hx) - 0.03, f.crest + 0.17)
-        out += [kit.box("tablet", hx - 0.02, hx, -0.15, 0.15, zt - 0.14, zt, col, M.get("trim"), bev=0.006),
-                kit.box("head_unit", hx - 0.022, hx - 0.019, -0.14, 0.14, zt - 0.13, zt - 0.01, col, M.get("radio_screen")),
-                kit.box("tablet_stem", hx - 0.005, hx + 0.03, -0.02, 0.02, f.crest - 0.01, zt - 0.1, col, M.get("trim"))]
+        out += screen(0.22, 0.09, top - 0.065)
         out += knob(0.0, mid, "chrome", 0.022)
     elif kind == "luxury":
         out += screen(0.22, 0.09, top - 0.075)
