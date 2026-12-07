@@ -1,8 +1,18 @@
 // Newest updates first. Earlier entries are preserved byte-for-byte in changelogHistory.ts.
 import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
-export * from './changelogHistory';
+export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 516, date: '2026-12-07', title: 'Stability patch: safer sessions and saves', items: [
+    'Fixed network-message and radio-file errors that could shut down the server and interrupt everyone.',
+    'Severely backed-up connections disconnect instead of silently missing updates and showing an out-of-sync world. Rejoin the game to continue.',
+    'Busy hosts limit how many games can open at once. You may be asked to try again later; games already running still accept players when they have room.',
+    'Older character imports can retry after a temporary browser storage failure instead of being marked complete too early.',
+    'Horse equipment and grooming kits are now included in browser character saves and follow your character between games.',
+    'Requests for game files are restricted to the game assets folder, protecting other files on the host.',
+    'No world wipe or new character is needed. Combat, driving and progression rules are unchanged.',
+    'The latest patch notes now appear in What\'s new and the title screen news, including updates added after the older changelog was archived.',
+  ] },
   { id: 515, date: '2026-12-07', title: 'Safer connections and more reliable character saves', items: [
     'A broken connection no longer takes down other games. Severely backed-up connections disconnect instead of silently losing updates.',
     'Busy servers limit how many games can start at once, while players can still join games that are already running.',
@@ -10,3 +20,6 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   ...HISTORY,
 ];
+
+/** Build the displayed news from every entry, not just the archived history. Keep pinned updates first. */
+export const NEWS: ChangeEntry[] = [...CHANGELOG.filter((e) => e.pinned), ...CHANGELOG.filter((e) => !e.pinned)];
