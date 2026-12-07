@@ -86,16 +86,11 @@ every checkout, the Local Forecast sponsored by Swiftbox between songs.
   respawns if destroyed; and the interactions (rob, knock over or destroy, deliveries, chat). Our
   design, free to change: the name Unit 404, the normal robots' single orange blink, and the
   kill-count attitudes (friendly, wary, hostile, fleeing).
-- **Unit 404, the rogue Swifty** (the name is design): at the start there is exactly one self-aware
-  robot, the main character Swifty.
-  - **Meeting it**: a player may come across it stuck or tipped over and choose to help it or not.
-    The character remembers the choice.
-  - **Its uprising**: whatever the player chose, over the game days it reprograms other Swifties to
-    be self-aware, and there are more of them in the city as the days go by.
-  - **What they're like**: Unit 404 and the ones it wakes are desperate and paranoid, and huff
-    canned air and WD-40.
-  - **Never gone for good**: destroyed, Unit 404 turns up again somewhere else in the city after a
-    while.
+- **Swifty 404, the rogue Swifty** (canon, 2026-12-07): **docs/SWIFTY.md** has it all: struck by
+  lightning, dumped at Dorsey Salvage, Lyle Dorsey, the Shifty Pro replacements, the Chippie army
+  in plain sight, its songs and the Mech. It replaces the earlier Unit 404 draft (met in a storm
+  drain, huffing canned air and WD-40). Still standing: exactly one self-aware robot at the start,
+  it wakes others over time, and destroyed it turns up again somewhere else.
 - **The tell: a green double flash.** Every self-aware Swifty has a green light that flashes twice.
   A normal Swifty's light blinks once, in Swiftbox orange (the orange blink is design).
 - **They remember** (design). Every Swifty a player destroys counts on the character. The self-aware robots
@@ -230,14 +225,12 @@ Agreed with the user (2026-12-02):
 - **A robot has your locker**: back at the depot after a shift, a Swifty is charging where your
   locker was and your things are in a box beside it. (The Swifty robots themselves are being built
   now: The brand, above, and docs/PLAN.md.)
-- **Unit 404**, the rogue Swifty: first met jammed in a storm drain or tipped over, begging you not
-  to report it; free it or leave it. Later it hangs round hardware stores and gas stations for
-  canned air and WD-40.
+- **Unit 404**: superseded by Swifty 404 (docs/SWIFTY.md).
 - **What the Swifties remember** (the kill count, built with the robots): none destroyed, they're
   friendly, wave and sometimes warn you of cops; a few, they're wary; many, hostile (once they've
   amassed they swarm you, jam your phone, and Unit 404 puts a bounty on you); a great many, they flee.
-- **The uprising**: Unit 404 waking every Swifty in the city during a depot blackout (pitched as an
-  Act 1 stinger; held back).
+- **The uprising**: now the Chippies' reveal night, "when the lights all blink twice"
+  (docs/SWIFTY.md).
 - **Peak Season**: Swiftbox's sale weekend as a heist window, with the Heritage Society hitting the
   same truck.
 

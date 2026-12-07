@@ -1059,3 +1059,41 @@ the props list, the hardware store and black market, mixing, and ten slices are 
 [GROW.md](GROW.md), with five open questions for the user. Slice 1 is a placement (build) mode in
 owned interiors, which later furniture and other products reuse.
 - R1 done (placement): see docs/PLAN-DONE.md.
+
+## S. Swifty 404: struck by lightning (asked 2026-12-07; not started)
+
+The user's lore and this update: [SWIFTY.md](SWIFTY.md) (canon). It replaces the Unit 404 draft in
+docs/STORY.md. Nouns (the robots, their lines and looks, Lyle, the yard's name, the mission) go in
+Bayhaven's pack; verbs (bolts that strike, a robot that wakes, roams and remembers, a delivery tally)
+in the engine. Spoilers stay out of the in-game Roadmap (src/client/roadmap.ts): it shows only the
+lightning and "Something at the salvage yard".
+
+- S1. **Lightning bolts.** Storms already flash the sky and play thunder (render/weather.ts,
+  audio/weatherSound.ts); add visible forked bolts that strike real spots (rooftops, poles, trees,
+  something in the street), with the thunder's delay set by distance. A strike can hit a robot: the
+  hook S3 needs.
+- S2. **The robots.** Models and behavior for three kinds (each its own design, Blender pipeline):
+  - **Swifty 404**: boxy and chunky, visible screws, a bent antenna, dented paint, treads, and a screen
+    face (pixel smile, smirk, squint, sunglasses).
+  - **Shifty Pro**: upright and squat, a domed head, three stubby legs, glossy white, one blinking
+    light, no face. Clumsy (bumps walls, tips on curbs, drops packages), reads a script that ends in
+    an upsell, and one that spots you can call in a chase. Replaces old Swifties on their routes.
+  - **Chippies**: scrap-built from old Swifty parts, each with its own personality and style (the
+    six in SWIFTY.md first), looking like any beat-up old Swifty from outside.
+  - To settle first: the street Swifties' look (today a six-wheeled cooler box; a Chippie must pass
+    for one).
+- S3. **The mission: dispose of a defective Swifty.** Lightning strikes Swifty on its route; Swiftbox
+  stamps it 404 and sends the player to dump it at the junkyard. As far as the player knows, it's
+  toast. A mission pack noun (content/missions/, docs/MISSIONS.md).
+- S4. **It wakes up in the junkyard** and befriends the owner, Lyle Dorsey (a cast member: model,
+  voice, profile image). Rename Rusty's Salvage Yard (universes/bayhaven/country.ts) to Dorsey
+  Salvage.
+- S5. **Swifty out in the city.** After S4 it roams the map and is sometimes at the junkyard, with
+  organic interactions: talking, following, its lines and moods, picking up slang from the radio.
+  Destroyed, it turns up again elsewhere.
+- S6. **Deliveries to the junkyard, a secret.** Players can deliver things to the yard. The more
+  that's delivered, the bigger Swifty's arming becomes, unbeknownst to the player: nothing in the
+  game says so for a while (no meter, no text). Kept with the world.
+- Later (lore, not this update): the Chippie army in plain sight and its tells, the blink-twice
+  signal, "Little Computer" and "Any Day Now" on the radio more often near the end, Halyard and the
+  land, and the Swifty Mech final boss.
