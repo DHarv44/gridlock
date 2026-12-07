@@ -60,25 +60,23 @@ export function streetGround(map: CityMap, X0: number, Y0: number, size: number)
     hint.set(0, 1, 0);
     poly([at(gx[i], gy[j], z(gx[i], gy[j])), at(gx[i + 1], gy[j], z(gx[i + 1], gy[j])), at(gx[i + 1], gy[j + 1], z(gx[i + 1], gy[j + 1])), at(gx[i], gy[j + 1], z(gx[i], gy[j + 1]))]);
   }
-  // A face between two pieces at different heights, along each cut line (a chunk's own side only
-  // where its piece is the higher: the next chunk draws it the other way).
+  // Inside the tile, join pieces at different heights. The outer edge is closed in poly(),
+  // including when the adjacent tile is still the flat city map.
   const nx = gx.length - 1, ny = gy.length - 1, E = 1e-4;
   const side = (i: number, j: number, x: number, y: number, px: number, py: number): number => {
-    const inside = i >= 0 && i < nx && j >= 0 && j < ny;
-    const k = inside ? kinds[j * nx + i] : kindAt(px, py);
-    return zOf(k, x, y, px, py);
+    return zOf(kinds[j * nx + i], x, y, px, py);
   };
-  for (let j = 0; j < ny; j++) for (let i = 0; i <= nx; i++) {
+  for (let j = 0; j < ny; j++) for (let i = 1; i < nx; i++) {
     const x = gx[i], y0 = gy[j], y1 = gy[j + 1], my = (y0 + y1) / 2;
     const a = [side(i - 1, j, x, y0, x - E, my), side(i - 1, j, x, y1, x - E, my)];
     const b = [side(i, j, x, y0, x + E, my), side(i, j, x, y1, x + E, my)];
-    face(at(x, y0, 0), at(x, y1, 0), a, b, 1, 0, i === 0 ? 1 : i === nx ? -1 : 0);
+    face(at(x, y0, 0), at(x, y1, 0), a, b, 1, 0);
   }
-  for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i++) {
+  for (let j = 1; j < ny; j++) for (let i = 0; i < nx; i++) {
     const y = gy[j], x0 = gx[i], x1 = gx[i + 1], mx = (x0 + x1) / 2;
     const a = [side(i, j - 1, x0, y, mx, y - E), side(i, j - 1, x1, y, mx, y - E)];
     const b = [side(i, j, x0, y, mx, y + E), side(i, j, x1, y, mx, y + E)];
-    face(at(x0, y, 0), at(x1, y, 0), a, b, 0, 1, j === 0 ? 1 : j === ny ? -1 : 0);
+    face(at(x0, y, 0), at(x1, y, 0), a, b, 0, 1);
   }
 
   // Every block over the chunk, whole: its middle flat at 0, a band DROP wide round it shaped by
@@ -126,15 +124,13 @@ export function streetGround(map: CityMap, X0: number, Y0: number, size: number)
   return geo;
 
   /** The face along P0-P1 between side A's heights `a` and side B's `b` (at P0, P1); (dx, dy) points
-   *  from A to B. `edge` 1/-1: on the chunk's side, A (1) or B (-1) lies past it, so the face is drawn
-   *  only where the chunk's own side is the higher. Split where the two cross. */
-  function face(p0: V, p1: V, a: number[], b: number[], dx: number, dy: number, edge: number): void {
+   *  from A to B. Split where the two cross. */
+  function face(p0: V, p1: V, a: number[], b: number[], dx: number, dy: number): void {
     const d0 = a[0] - b[0], d1 = a[1] - b[1];
     if (Math.abs(d0) < 1e-4 && Math.abs(d1) < 1e-4) return;
     const parts: [number, number][] = d0 * d1 < 0 ? [[0, d0 / (d0 - d1)], [d0 / (d0 - d1), 1]] : [[0, 1]];
     for (const [t0, t1] of parts) {
       const tm = (t0 + t1) / 2, aHigh = a[0] + (a[1] - a[0]) * tm > b[0] + (b[1] - b[0]) * tm;
-      if ((edge === 1 && aHigh) || (edge === -1 && !aHigh)) continue;
       const lerp = (v: number[], t: number) => v[0] + (v[1] - v[0]) * t;
       const P = (t: number) => ({ x: p0.x + (p1.x - p0.x) * t, y: p0.y + (p1.y - p0.y) * t });
       // Paint from just inside the higher side; facing the lower.
@@ -164,6 +160,24 @@ export function streetGround(map: CityMap, X0: number, Y0: number, size: number)
       if (vs.length < 3) return;
     }
     for (let i = 1; i + 1 < vs.length; i++) tri(vs[0], vs[i], vs[i + 1]);
+    // Close the exposed side of a raised tile where the next tile is still flat. Use the
+    // clipped surface edge, including dropped curbs and ramps, so nothing rises above the paint.
+    if (hint.y <= 0) return;
+    // A polygon just touching this tile clips to a line. Its neighbor owns that edge.
+    if (vs.every(p => p.x === vs[0].x) || vs.every(p => p.y === vs[0].y)) return;
+    const hx = hint.x, hy = hint.y, hz = hint.z;
+    for (let i = 0; i < vs.length; i++) {
+      const a = vs[i], b = vs[(i + 1) % vs.length];
+      if (Math.max(a.h, b.h) <= -KERB_H) continue;
+      if (a.x === X0 && b.x === X0) hint.set(-1, 0, 0);
+      else if (a.x === X1 && b.x === X1) hint.set(1, 0, 0);
+      else if (a.y === Y0 && b.y === Y0) hint.set(0, 0, -1);
+      else if (a.y === Y1 && b.y === Y1) hint.set(0, 0, 1);
+      else continue;
+      const lowA = { ...a, h: -KERB_H }, lowB = { ...b, h: -KERB_H };
+      tri(a, b, lowB); tri(a, lowB, lowA);
+    }
+    hint.set(hx, hy, hz);
   }
 
   function tri(a: V, b: V, c: V): void {

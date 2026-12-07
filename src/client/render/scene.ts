@@ -115,6 +115,16 @@ export class Stage {
     this.renderer.dispose();
   }
 
+  private backdrop = false;
+  /** The title film has its own pixel budget and can reuse the static city's shadow map. */
+  setBackdrop(on: boolean, q: Quality): void {
+    this.backdrop = on;
+    this.sun.shadow.autoUpdate = !on;
+    this.sun.shadow.needsUpdate = true;
+    if (q === this.quality) this.resize();
+    else this.setQuality(q);
+  }
+
   quality: Quality = 'high';
   private shadowHalf = 140;
   /** The light's view axes (across and up the shadow map), reused each frame. */
@@ -163,7 +173,9 @@ export class Stage {
   resize(): void {
     const w = window.innerWidth, h = window.innerHeight;
     const cap = this.quality === 'high' ? 1.75 : this.quality === 'medium' ? 1.25 : 1;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
+    const backdropHeight = this.quality === 'low' ? 540 : this.quality === 'medium' ? 720 : 900;
+    const ratio = this.backdrop ? Math.min(1, backdropHeight / h, backdropHeight * 16 / 9 / w) : cap;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratio));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.fov = fovFor(w / h);

@@ -14,6 +14,7 @@ import { KERB_H, raisedPavements } from '../../shared/world/pavement';
 import { type GroundOverview, groundSheen, groundWet, withGroundDetail } from './groundDetail';
 import { strataOf, terrainGeo, terrainMaterial } from './terrainMesh';
 import { atEyeLevel, eyeCamera } from './eyeLevel';
+import { GroundAtlas } from './groundAtlas';
 import { FarGround } from './farGround';
 import { withSnow } from './seasonLook';
 
@@ -48,6 +49,7 @@ export class Ground {
   /** Coarse chunks out along the view at eye level, until the full one's built in their place. */
   readonly far?: FarGround;
   private overview?: GroundOverview;
+  private atlas?: GroundAtlas;
   private cacheBytes = CACHE_BYTES;
   private frame = 0;
   private lastX = 0;
@@ -76,10 +78,10 @@ export class Ground {
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       this.cacheBytes -= textureBytes(tex);
       this.overview = { tex, bounds: new THREE.Vector4(lo, lo, 1 / w, 1 / h), time: { value: 0 } };
-      const geometry = new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);
-      const material = withGroundDetail(new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+      const geometry = this.atlas = new GroundAtlas(lo, hiX, hiY);
+      const material = withGroundDetail(new THREE.MeshLambertMaterial({ map: tex }));
       this.land = new THREE.Mesh(geometry, material);
-      this.land.position.set(lo + w / 2, -KERB_H - 0.002, lo + h / 2);
+      this.land.position.set(lo + w / 2, -KERB_H, lo + h / 2);
       this.land.renderOrder = 1; // Let closer opaque ground reject covered backdrop pixels.
     } else {
       this.land = under(new THREE.Shape(rect(LAND0, LAND0, LAND_X1, LAND_Y1)), WORLD.ground);
@@ -97,6 +99,11 @@ export class Ground {
     scene.add(this.sea, this.land);
     // paintCityGround leaves its canvas in map coordinates for the final paint layer.
     buildRoadMarkings(scene, map, overview?.getContext('2d') ?? undefined);
+  }
+
+  /** The menu shots are aerials. The resident street map already contains their ground detail. */
+  updateBackdrop(view: { x0: number; y0: number; x1: number; y1: number }): void {
+    if (!this.atlas) this.update(view);
   }
 
   update(view: { x0: number; y0: number; x1: number; y1: number }): void {
@@ -256,6 +263,7 @@ export class Ground {
     this.scene.add(mesh);
     const brush = hasWild() ? buildBrush(this.scene, this.map, i * CHUNK, j * CHUNK, CHUNK) : [];
     this.chunks.set(j * NC + i, { mesh, tex, used: this.frame, brush });
+    this.atlas?.setDetailed(i, j, true);
     this.far?.drop(j * NC + i); // (the coarse one it replaces)
     (mat as THREE.MeshLambertMaterial).color.setScalar(this.shade);
   }
@@ -291,6 +299,7 @@ export class Ground {
       // The bush shape and material are shared; only each chunk's instances go.
       for (const b of c.brush) { this.scene.remove(b); b.dispose(); }
       this.chunks.delete(k);
+      this.atlas?.setDetailed(k % NC, Math.floor(k / NC), false);
     }
   }
 }

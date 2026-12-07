@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 500, date: '2026-12-06', title: 'Steadier streets and a lighter title screen', items: [
+    'Waterfront asphalt and other streets stay steady as you drive. Detailed pavement replaces the distant road surface as you approach.',
+    'The title controls load before the city renderer. The animated skyline follows your graphics setting, and the skyline and character preview run at up to 30 frames per second.',
+  ] },
   { id: 499, date: '2026-12-06', title: 'Streets stay visible down the block', items: [
     'Bayhaven’s roads, sidewalks, parking lots and riverfront stay painted all the way into the distance, including when you turn or switch cameras.',
     'Crosswalks and lane lines stay above the road ahead. Finer pavement detail blends in as you approach.',

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { CityMap, generateCity } from '../src/shared/world/city';
+import { GroundAtlas } from '../src/client/render/groundAtlas';
+import { menuFrameDue } from '../src/client/render/menuFrames';
 import { Ground } from '../src/client/render/ground';
 import { streetLift } from '../src/shared/world/pavement';
 import { FarGround } from '../src/client/render/farGround';
@@ -70,6 +72,34 @@ assert.equal(ground.full, false);
   probe.set(new THREE.Vector3(map.shore.lo - 1, 10, map.shore.lo + 200), new THREE.Vector3(0, -1, 0));
   assert.equal(probe.intersectObject(base).length, 0, 'the artwork ends at the quay');
 }
+
+// A detailed tile completely replaces its part of the atlas. Exercise the partial edge cell,
+// its neighbor, repeated promotion and eviction. A ray at the quay must never gain a second road.
+{
+  const atlas = new GroundAtlas(77, 293, 265), base = new THREE.Mesh(atlas);
+  base.position.set(185, -0.13, 171);
+  base.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  const covered = (x: number, z: number) => {
+    ray.set(new THREE.Vector3(x, 1, z), new THREE.Vector3(0, -1, 0));
+    return ray.intersectObject(base).length > 0;
+  };
+  assert.ok(!covered(76, 83) && covered(80, 83) && covered(129, 83));
+  for (let n = 0; n < 3; n++) {
+    atlas.setDetailed(1, 1, true);
+    assert.ok(!covered(80, 83) && covered(129, 83) && covered(288, 260));
+    atlas.setDetailed(1, 1, false);
+    assert.ok(covered(80, 83));
+  }
+  const atlasUV = atlas.attributes.uv;
+  assert.deepEqual([atlasUV.getX(0), atlasUV.getY(0), atlasUV.getX(atlasUV.count - 1), atlasUV.getY(atlasUV.count - 1)], [0, 1, 1, 0]);
+}
+for (const hz of [60, 120, 144]) {
+  let rendered = 0;
+  for (let n = 1; n <= hz * 4; n++) if (menuFrameDue(n * 1000 / hz, (n - 1) * 1000 / hz)) rendered++;
+  assert.equal(rendered, 4 * 30);
+}
+console.log('Exclusive street tiles, shoreline UVs and menu render cadence passed.');
 
 const car = new THREE.Group();
 const fog = new THREE.Fog(0xffffff, 220, 890);

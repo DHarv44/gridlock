@@ -3,6 +3,7 @@
 // and the part being chosen (head, chest, legs, feet). Turn them by dragging, with the right
 // stick, or Q / E; the wheel or the left / right triggers move in and out.
 import * as THREE from 'three';
+import { menuFrameDue } from '../../render/menuFrames';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type CharLook, PLAYER_ARCHETYPE } from '../../../shared/packs';
 import { HEIGHTS } from '../../../shared/packs/wardrobe';
@@ -142,6 +143,10 @@ export class Stage {
   }
 
   private frame = (now: number): void => {
+    if (this.idler && !menuFrameDue(now, this.last)) {
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.t += dt;
@@ -176,7 +181,7 @@ export class Stage {
   private layout(k: number): void {
     const w = window.innerWidth, h = window.innerHeight;
     const c = this.r.domElement;
-    if (c.width !== Math.round(w * this.r.getPixelRatio()) || c.height !== Math.round(h * this.r.getPixelRatio())) this.r.setSize(w, h);
+    if (c.width !== Math.floor(w * this.r.getPixelRatio()) || c.height !== Math.floor(h * this.r.getPixelRatio())) this.r.setSize(w, h);
     this.cam.aspect = w / h;
     // Centered between the menu column and the panel on the right (front.css sizes both).
     const colRight = 84 + Math.min(470, 0.42 * w), panelLeft = w - 56 - Math.min(320, 0.24 * w);

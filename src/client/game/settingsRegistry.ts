@@ -12,7 +12,7 @@ import { cameraShake, setCameraShake, setSoftLightning, SHAKES, softLightning } 
 import { CHASE_ZOOM, type CameraZoom, TOP_ZOOM } from './cameraZoom';
 import { compassPrefs, compassRows, resetCompass, setCompassOn } from './compassSettings';
 import { MIRROR_ABOUT, MIRROR_LABEL, mirrorReflections, setMirrorReflections } from './mirrorSettings';
-import { QUALITY_KEY, type QualityGovernor } from './quality';
+import { savedQuality, saveQuality, type QualityGovernor } from './quality';
 import { RADAR_ABOUT, RADAR_LABEL, radarNorthUp, setRadarNorthUp } from './radarSettings';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from './steerAssist';
 import { FOV_MAX, FOV_MIN, resetFov, SENS_MAX, SENS_MIN, setFov, setInvert, setSens, VIEW_ABOUT, viewPrefs } from './viewSettings';
@@ -57,7 +57,6 @@ const zoom = (id: string, label: string, z: CameraZoom): SelectSetting =>
   select('camera', { id, label, about: z.about(), text: z.label, step: (d) => z.step(d), reset: () => z.reset() });
 
 const QUALITIES: [Quality | null, string][] = [[null, 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']];
-const storedQuality = (): Quality | null => { const v = read(QUALITY_KEY); return v === 'high' || v === 'medium' || v === 'low' ? v : null; };
 
 function volume(h: SettingsHost, k: VolumeKind, label: string, about: string): SliderSetting {
   const live = { master: 'masterPercent', game: 'gamePercent', music: 'musicPercent' } as const;
@@ -80,8 +79,8 @@ function sensitivity(id: 'look' | 'aim' | 'pad', label: string): SliderSetting {
 export function allSettings(h: SettingsHost = {}): Setting[] {
   const perfOn = () => (h.performance ? h.performance.enabled : read(PERFORMANCE_KEY) === 'on');
   const setPerf = (on: boolean) => { if (h.performance) { if (h.performance.enabled !== on) h.performance.toggle(); } else write(PERFORMANCE_KEY, on ? 'on' : 'off'); };
-  const quality = () => (h.quality ? h.quality.choice : storedQuality());
-  const setQuality = (q: Quality | null) => { if (h.quality) h.quality.choose(q); else write(QUALITY_KEY, q); };
+  const quality = () => (h.quality ? h.quality.choice : savedQuality());
+  const setQuality = (q: Quality | null) => { if (h.quality) h.quality.choose(q); else saveQuality(q); };
   return [
     toggle('gameplay', { id: 'steerAssist', label: 'Steer assist in every view', about: STEER_ASSIST_ABOUT,
       get: assistEveryView, set: setAssistEveryView, reset: () => setAssistEveryView(false) }),

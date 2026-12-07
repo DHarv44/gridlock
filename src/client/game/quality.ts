@@ -3,18 +3,23 @@ import type { Quality, Stage } from '../render/scene';
 
 /** The saved choice (none: automatic); front/screens/settings.ts sets it too. */
 export const QUALITY_KEY = 'gridlock.quality';
-const KEY = QUALITY_KEY;
+export const QUALITY_CHANGED = 'gridlock-quality-changed';
 const SAMPLE_S = 5;
 
-const load = (): Quality | null => {
+export const savedQuality = (): Quality | null => {
   try {
-    const v = localStorage.getItem(KEY);
+    const v = localStorage.getItem(QUALITY_KEY);
     return v === 'high' || v === 'medium' || v === 'low' ? v : null;
   } catch { return null; }
 };
 
+export function saveQuality(q: Quality | null): void {
+  try { if (q) localStorage.setItem(QUALITY_KEY, q); else localStorage.removeItem(QUALITY_KEY); } catch { /* storage unavailable */ }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(QUALITY_CHANGED));
+}
+
 export class QualityGovernor {
-  private chosen: Quality | null = load();
+  private chosen: Quality | null = savedQuality();
   private frames: number[] = [];
   private elapsed = 0;
   private settle = 3; // ignore the first seconds (chunk streaming, shader compiles)
@@ -34,7 +39,7 @@ export class QualityGovernor {
   /** A fixed level, or null: Auto (starts high again and steps down by itself if frames run slow). */
   choose(q: Quality | null): void {
     this.chosen = q;
-    try { if (q) localStorage.setItem(KEY, q); else localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
+    saveQuality(q);
     this.stage.setQuality(q ?? 'high');
     if (!q) { this.frames = []; this.elapsed = 0; this.settle = 3; }
   }

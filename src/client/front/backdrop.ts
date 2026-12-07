@@ -6,12 +6,14 @@
 // as everything outside is up, and the rest (collision, the rooms) follows between frames.
 import * as THREE from 'three';
 import type { Building } from '../../shared/world/cityTypes';
-import { cityBuild, type CityScene, type CityView, finishBuild } from '../render/cityScene';
+import type { CityScene, CityView } from '../render/cityScene';
 import type { Stage } from '../render/scene';
 import { realMonth, shiftToMonth } from '../../shared/calendar';
 import { snowLiesIn } from '../../shared/world/weather';
 import { setSeason } from '../game/season';
 import { restartSeason, updateSeason } from '../render/seasonLook';
+import { QUALITY_CHANGED, savedQuality } from '../game/quality';
+import { menuFrameDue } from '../render/menuFrames';
 import { BackdropSnow } from './backdropSnow';
 
 /** Lets the page get on with anything waiting (input, the menus) before the next piece of work. */
@@ -47,7 +49,7 @@ export class Backdrop {
   /** What's drawn: the city as far as it's been built, once you can see it. */
   private cs: CityView | null = null;
   /** The build still going, and the whole city once it's done. */
-  private build: ReturnType<typeof cityBuild> | null = null;
+  private finish: (() => CityScene) | null = null;
   private whole: CityScene | null = null;
   private raf = 0;
   private shot: Shot | null = null;
@@ -60,6 +62,8 @@ export class Backdrop {
   private gone = false;
   /** The first frame's been drawn (a load-time mark, lobby.ts). */
   private drawn = false;
+  private shadowAt = -Infinity;
+  private applyQuality = (): void => { this.stage?.setBackdrop(true, savedQuality() ?? 'medium'); };
   /** The calendar day the city's shown on: the 1st of this month in the real world, the month a new
    *  game starts in (shared/calendar.ts realMonth), with its season, trees and December's lights. */
   private cday = shiftToMonth(0, realMonth());
@@ -83,18 +87,23 @@ export class Backdrop {
   private fail(e: unknown): void {
     console.error('The backdrop city failed to build', e);
     this.gone = true;
+    window.removeEventListener(QUALITY_CHANGED, this.applyQuality);
     cancelAnimationFrame(this.raf);
     this.veil.style.opacity = '1';
     this.cs?.ground.far?.stopWorker();
     this.snow?.remove(); this.snow = null;
     this.stage?.dispose();
-    this.stage = null; this.cs = null; this.whole = null; this.build = null; this.aside = [];
+    this.stage = null; this.cs = null; this.whole = null; this.finish = null; this.aside = [];
   }
 
   private async run(seed: number, all: Promise<unknown>): Promise<void> {
     await pause(60);
     if (this.gone) return;
-    const build = this.build = cityBuild(seed, this.canvas);
+    // The title controls can open before the city renderer has downloaded.
+    const { cityBuild, finishBuild } = await import('../render/cityScene');
+    if (this.gone) return;
+    const build = cityBuild(seed, this.canvas);
+    this.finish = () => finishBuild(build);
     let view: CityView | null = null;
     while (!view) {
       const step = build.next();
@@ -103,6 +112,8 @@ export class Backdrop {
       if (!view) { await pause(0); if (this.gone) return; }
     }
     this.stage = view.stage;
+    this.applyQuality();
+    window.addEventListener(QUALITY_CHANGED, this.applyQuality);
     this.towers = view.city.buildings.filter((b) => !b.obb && b.h > 14).sort((a, b) => b.h - a.h).slice(0, 60);
     this.cut();
     this.pose(view, 0);
@@ -133,7 +144,7 @@ export class Backdrop {
       if (scene.children.length > n) await this.compileAside(view, scene.children.slice(n));
       if (this.gone) return;
     }
-    this.build = null;
+    this.finish = null;
   }
 
   /** Objects out of the scene while their shaders compile (compileAside). */
@@ -156,12 +167,14 @@ export class Backdrop {
    *  wasn't built yet is built now; never started, the game builds its own. */
   handOver(): CityScene | undefined {
     this.gone = true;
+    window.removeEventListener(QUALITY_CHANGED, this.applyQuality);
     cancelAnimationFrame(this.raf);
     this.veil.style.opacity = '1';
     const scene = (this.whole ?? this.cs)?.stage.scene;
     if (scene) this.putBack(scene);
-    const cs = this.whole ?? (this.build ? finishBuild(this.build) : undefined);
-    this.cs = null; this.whole = null; this.build = null; this.stage = null;
+    const cs = this.whole ?? this.finish?.();
+    this.cs = null; this.whole = null; this.finish = null; this.stage = null;
+    cs?.stage.setBackdrop(false, savedQuality() ?? 'high');
     cs?.stage.camera.up.set(0, 0, -1);
     this.snow?.remove(); this.snow = null;
     restartSeason(); // the game's snow is the server's, from its first frame
@@ -171,6 +184,10 @@ export class Backdrop {
   private frame = (now: number): void => {
     const cs = this.cs;
     if (!cs) return;
+    if (!menuFrameDue(now, this.last)) {
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     try { this.pose(cs, dt); cs.stage.render(); } catch (e) { this.fail(e); return; }
@@ -192,9 +209,12 @@ export class Backdrop {
     // The dip to black at either end of the shot.
     this.veil.style.opacity = String(Math.max(0, 1 - Math.min(this.t, SHOT - this.t) / DIP));
     const f = shot.focus, r = 300;
-    cs.ground.update({ x0: f.x - r, y0: f.y - r, x1: f.x + r, y1: f.y + r });
+    cs.ground.updateBackdrop({ x0: f.x - r, y0: f.y - r, x1: f.x + r, y1: f.y + r });
     cs.stage.fitShadow(170);
     cs.stage.setTime(this.clock, f.x, f.y);
+    // The sun and seasonal scenery move slowly. Refresh immediately at a cut and periodically
+    // within the shot; handOver restores per-frame shadows for traffic and the player.
+    if (this.t - this.shadowAt >= 1) { cs.stage.sun.shadow.needsUpdate = true; this.shadowAt = this.t; }
     cs.meshes.uniforms.uNight.value = cs.stage.lighting.night;
     cs.water.update(dt);
     // The month's look, by the game's own hooks (game.ts frame): the trees, lawns and snow lying
@@ -212,6 +232,7 @@ export class Backdrop {
   /** The next shot: an orbit round a tower, or a drift high over the streets. */
   private cut(): void {
     this.t = 0;
+    this.shadowAt = -Infinity;
     const b = this.towers[Math.floor(Math.random() * this.towers.length)];
     const cx = b ? (b.rect.x0 + b.rect.x1) / 2 : 1000, cy = b ? (b.rect.y0 + b.rect.y1) / 2 : 1000, h = b?.h ?? 20;
     const a0 = Math.random() * Math.PI * 2, turn = (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.2);
