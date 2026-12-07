@@ -16,6 +16,7 @@ import { carrying, dancing, holdBox, lapDancing, lying, peeing, poleDancing, sit
 import { holdCandle, holdingCandle } from './candles';
 import { reviving, RISE_S, rising } from './revivePose';
 import { grieving } from './griefPose';
+import { animatedPedMaterial, standingBody, type PedestrianBody } from './pedestrianBody';
 import { SHADOW_ONLY } from './shadowLayer';
 import { skating } from './skatePose';
 import { weaponModel } from './weaponMesh';
@@ -33,10 +34,10 @@ interface Part { key: string; geometry: THREE.BufferGeometry; users: number }
 const geoCache = new Map<string, Part>();
 const idleParts = new Set<Part>();
 const MAX_IDLE_PARTS = 64;
-function cached(key: string, make: () => THREE.BufferGeometry[]): Part {
+function cached(key: string, make: () => THREE.BufferGeometry): Part {
   let part = geoCache.get(key);
   if (!part) {
-    part = { key, geometry: mergeGeometries(make())!, users: 0 };
+    part = { key, geometry: make(), users: 0 };
     geoCache.set(key, part);
   }
   part.users++;
@@ -55,7 +56,7 @@ function release(part: Part): void {
   }
 }
 
-const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const mat = animatedPedMaterial.clone();
 
 export interface PedView {
   dispose(): void;
@@ -142,7 +143,7 @@ export interface PedView {
   gear?: THREE.Group;
   gearCode?: number;
   /** Far off, one standing figure casts the shadow instead of every limb (pedShadowLod). */
-  shadow?: { proxy: THREE.Mesh; parts: THREE.Mesh[]; far: boolean };
+  shadow?: PedestrianBody;
 }
 
 /** Far from you, a ped's shadow is one draw (its figure standing) rather than one a limb: nine
@@ -171,9 +172,9 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   // Each slot's boxes merged once per dress (and shared by everyone dressed the same).
   const part = (slot: Slot, extra?: Slot, only?: 'low' | 'head') => cached(`${slot}${extra ?? ''}${only ?? ''}:${dress.key}`, () => {
     pieces ??= piecesOf(dress);
-    return [...pieces[slot], ...(extra ? pieces[extra] : [])]
+    return mergeGeometries([...pieces[slot], ...(extra ? pieces[extra] : [])]
       .filter(([p]) => !only || (p[5] >= NECK_Y) === (only === 'head'))
-      .map(([p, colour]) => box(p, S, colour));
+      .map(([p, colour]) => box(p, S, colour)))!;
   });
   const bodyGeo = part('body', undefined, opts.head ? 'low' : undefined);
   // Each leg a thigh, and the shin and foot hung from its knee (KNEE down).
@@ -226,13 +227,8 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   // The far shadow: every part merged where it hangs standing (shared by everyone dressed the same).
   let shadow: PedView['shadow'];
   if (!opts.head) {
-    const at = (p: Part, x: number, y: number, z: number) => p.geometry.clone().translate(x * S, y * S, z * S);
-    const sl = SHOULDER_L, sr = SHOULDER_R, hip = 0.86;
-    const geo = cached(`shadow:${foreLGeo.key}`, () => [
-      bodyGeo.geometry.clone(),
-      at(legGeo, 0, hip, -0.11), at(legGeo, 0, hip, 0.11), at(shinGeo, 0, hip - KNEE, -0.11), at(shinGeo, 0, hip - KNEE, 0.11),
-      at(armGeo, sl.x, sl.y, sl.z), at(armGeo, sr.x, sr.y, sr.z), at(foreLGeo, sl.x, sl.y - UPPER, sl.z), at(foreGeo, sr.x, sr.y - UPPER, sr.z),
-    ]);
+    const joints = [torso, legL, legR, shinL, shinR, armL, armR, foreL, foreR];
+    const geo = cached(`shadow:${foreLGeo.key}`, () => standingBody(body, joints));
     parts.push(geo);
     // Seen only by the sun's shadow camera: never drawn itself.
     const proxy = new THREE.Mesh(geo.geometry, mat);
@@ -240,8 +236,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     proxy.castShadow = true;
     proxy.visible = false;
     body.add(proxy);
-    shadow = { proxy, parts: [], far: false };
-    body.traverse((o) => { if (o !== proxy && (o as THREE.Mesh).isMesh) shadow!.parts.push(o as THREE.Mesh); });
+    shadow = { proxy, parts: joints, far: false };
   }
   let head: THREE.Group | undefined;
   if (opts.head) {
@@ -257,7 +252,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   }
   return { root, body, torso, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0,
     stride: 1 / size, child: !!PEDS[arch].child, bag: Math.sqrt(1 / size),
-    dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
+    dispose() { root.removeFromParent(); shadow?.skin?.skeleton.dispose(); for (const part of parts.splice(0)) release(part); } };
 }
 
 /** Puts weapon `wi` (-1: none) in the ped's hands, with `parts` fitted (item indices, comma-joined). */

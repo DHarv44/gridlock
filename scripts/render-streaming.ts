@@ -350,3 +350,44 @@ for (const original of [shell, shell.toNonIndexed()]) {
   assert.ok(wheels.visible);
 }
 console.log('Distant traffic shares body buffers, reduces wheel triangles and keeps detail through zooms and boundary crossings.');
+
+// One rigid bone per limb must put every vertex where the original joint would draw it, even
+// under a moved, non-uniformly scaled body. The held prop keeps following the hand in either view.
+{
+  const { standingBody, showPedestrianBody } = await import('../src/client/render/pedestrianBody');
+  const body = new THREE.Group(), mat = new THREE.MeshLambertMaterial();
+  body.position.set(700, 1, 250); body.scale.set(1.2, 1.5, 1.2); body.rotation.y = -0.8;
+  const upper = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.2), mat);
+  const lower = new THREE.Mesh(upper.geometry, mat), held = new THREE.Object3D();
+  body.add(upper); upper.position.set(0, 1, 0.4); upper.add(lower); lower.position.y = -0.3; lower.add(held);
+  const parts = [upper, lower];
+  const proxy = new THREE.Mesh(standingBody(body, parts), mat); body.add(proxy);
+  const detail: import('../src/client/render/pedestrianBody').PedestrianBody = { proxy, parts, far: true };
+  const camera = new THREE.PerspectiveCamera();
+  const at = (d: number) => { camera.position.copy(body.position); camera.position.z += d; showPedestrianBody(detail, body.position, camera); };
+  at(50); assert.equal(detail.skin, undefined);
+  at(125); const skin = detail.skin as THREE.SkinnedMesh | undefined; assert.ok(skin?.visible);
+  assert.equal(skin.geometry, proxy.geometry);
+  for (const step of [-0.6, 0.3, 1.1]) {
+    body.rotation.y += 0.2; upper.rotation.z = step; lower.rotation.x = step * 0.7;
+    body.updateMatrixWorld(true);
+    let i = 0;
+    for (const part of parts) {
+      assert.equal(part.layers.isEnabled(0), false);
+      for (let j = 0; j < part.geometry.attributes.position.count; j++, i++) {
+        const old = part.getVertexPosition(j, new THREE.Vector3()).applyMatrix4(part.matrixWorld);
+        const actual = skin.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(skin.matrixWorld);
+        assert.ok(actual.distanceTo(old) < 1e-5, 'distant animated vertex moved off the original limb');
+      }
+    }
+    assert.ok(held.layers.isEnabled(0) && skin.visible);
+  }
+  at(102); assert.ok(skin.visible);
+  at(90); assert.equal(skin.visible, false); assert.ok(parts.every(p => p.layers.isEnabled(0)));
+  at(105); assert.equal(skin.visible, false);
+  camera.zoom = 3; at(220); assert.equal(skin.visible, false);
+  camera.zoom = 1; at(220); assert.ok(skin.visible);
+  showPedestrianBody(detail, body.position, null); assert.equal(skin.visible, false);
+  detail.far = false; at(220); assert.equal(skin.visible, false);
+}
+console.log('Distant pedestrians preserve articulated poses, held props and detail through zooms and camera changes.');

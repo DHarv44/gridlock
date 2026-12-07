@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 495, date: '2026-12-06', title: 'Lighter distant pedestrians', items: [
+    'First-person and chase views now draw each distant pedestrian in fewer pieces while keeping their outfit, stride and gestures.',
+    'Fixed a startup rendering error that could appear while the game prepared shaders for driving.',
+  ] },
   { id: 494, date: '2026-12-06', title: 'Reading the next intersection', items: [
     'In first person and chase, you can read the color of traffic signals farther down the road and pick out distant streetlamps on clear nights. Poles and buildings now fade into the night horizon as fog thickens.',
   ] },

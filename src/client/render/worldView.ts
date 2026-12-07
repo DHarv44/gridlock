@@ -47,6 +47,7 @@ import { liftDone, lifting } from './liftPose';
 import { moves } from '../game/moves';
 import { moveDone, movePose } from './movePose';
 import { xray } from './xray';
+import { showPedestrianBody } from './pedestrianBody';
 import { atEyeLevel, eyeCamera } from './eyeLevel';
 import { showTrafficWheels } from './trafficWheels';
 import { CABIN_NEAR, cabinGlass } from './cabinGlass';
@@ -322,7 +323,9 @@ export class WorldView {
       // the window): leaning or with your arm out, the gun in your hands is in view as it is on foot
       // (game.ts, render/fpWeapon.ts), where you look. Everyone else sees you lean out.
       if (fromInside) v.root.visible = false;
-      pedShadowLod(v, false); v.root.matrixWorldAutoUpdate = true; return;
+      pedShadowLod(v, false);
+      showPedestrianBody(v.shadow, v.root.position, null);
+      v.root.matrixWorldAutoUpdate = true; return;
     }
     if (v.root.parent !== this.scene) {
       this.scene.add(v.root);
@@ -372,6 +375,7 @@ export class WorldView {
     // A medic's bag, defibrillator and gurney (render/medGear.ts).
     medGear(v, PEDS[d[2]], flags, (v.reviveK ?? -1) >= 0);
     pedShadowLod(v, !!own && (x - own.x) ** 2 + (y - own.y) ** 2 > SHADOW_NEAR ** 2);
+    showPedestrianBody(v.shadow, v.root.position, v.root.visible && atEyeLevel() && !(flags & PF.player) && !isMe ? eyeCamera() : null);
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);

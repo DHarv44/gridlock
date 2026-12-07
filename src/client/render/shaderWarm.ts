@@ -1,32 +1,33 @@
-// Shaders compiled ahead of their first draw, off the page's back where the browser can (three's
-// compileAsync). Compiled at its first draw, a new program holds that frame up: up to a second on
-// some graphics drivers. What only the street view draws (signs, rooms, the sky, cars' turning
-// wheels, the shadows of textured things) was first drawn in the middle of the first move down from
-// the top view.
+// Start compiling programs before driving brings them into view for the first time.
 import * as THREE from 'three';
+import { animatedPedMaterial } from './pedestrianBody';
 import { spinMesh, wheelSpin } from './wheelSpin';
 
 /** At the game's start: every material in the scene, hidden or not, and what's only put in later or
  *  only drawn by the sun's shadow pass, against the scene's lights. */
 export function warmShaders(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {
-  // Each on its own: a material the city drops while one compiles never reports ready.
-  renderer.compileAsync(scene, camera).catch(() => { /* compiles on first draw */ });
-  renderer.compileAsync(later(), camera, scene).catch(() => { /* compiles on first draw */ });
+  // compileAsync starts with these same compile calls, then polls each material for readiness.
+  // Startup never waits for that result, and a removed city material can disappear between polls.
+  renderer.compile(scene, camera);
+  renderer.compile(later(), camera, scene);
   // The shadow pass draws into a render target (linear color, no tone mapping) with no fog.
   const target = new THREE.WebGLRenderTarget(1, 1), was = renderer.getRenderTarget(), fog = scene.fog;
-  renderer.setRenderTarget(target);
-  scene.fog = null;
-  renderer.compileAsync(shadows(), camera, scene).catch(() => { /* compiles on first draw */ });
-  scene.fog = fog;
-  renderer.setRenderTarget(was);
-  target.dispose();
+  try {
+    renderer.setRenderTarget(target);
+    scene.fog = null;
+    renderer.compile(shadows(), camera, scene);
+  } finally {
+    scene.fog = fog;
+    renderer.setRenderTarget(was);
+    target.dispose();
+  }
 }
 
-/** A vehicle's turning wheels: one program for all of them (render/wheelSpin.ts). */
+/** Programs first needed while driving: turning wheels and distant articulated pedestrians. */
 function later(): THREE.Scene {
   const s = new THREE.Scene(), wheels = spinMesh(new THREE.BufferGeometry(), wheelSpin());
   wheels.castShadow = wheels.receiveShadow = true;
-  s.add(wheels);
+  s.add(wheels, new THREE.SkinnedMesh(new THREE.BufferGeometry(), animatedPedMaterial));
   return s;
 }
 
