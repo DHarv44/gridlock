@@ -40,6 +40,8 @@ def build(vid, L, col):
         o["anim"] = o.get("anim", "interior")
     note = kit.marker(vid + "_eye", (ex, ey, ez), col)
     note["eye"] = 1
+    if c.get("tandem"):
+        out.append(kit.seat_eye(1, (ex + c["tandem"], 0, ez - c.get("drop", 0.5)), col))
     return out + [note]
 
 

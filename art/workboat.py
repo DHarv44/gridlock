@@ -9,6 +9,7 @@ the game floats them to (render/boats.ts: 22 % of the height):
             on its davit at the side, an open working deck stacked with pots and marker buoys"""
 import math
 
+import boat_helm as helm
 import kit
 import materials as M
 import workhull
@@ -43,6 +44,7 @@ def trawler(dims, col):
     out += workhull.strakes(h, col, M.get("white"))
     deck = h.D
     out += wheelhouse(col, 0.6, 3.6, 1.45, deck, 2.0)
+    out.append(helm.eye(col, 2.85, 0.60, deck + 1.44))
     out += mast(col, 2.0, deck + 2.1, 2.6)
     # The fish hold's hatch amidships.
     out.append(kit.box("hatch", -2.2, -0.6, -0.8, 0.8, deck, deck + 0.35, col, M.get("fs_steel")))
@@ -84,6 +86,7 @@ def lobster(dims, col):
     out.append(kit.box("hardtop", -1.0, 2.85, -1.25, 1.25, deck + 1.55, deck + 1.65, col, white))
     for s in (-1, 1):
         out.append(kit.tube("post", [(-0.9, s * 1.15, deck), (-0.9, s * 1.15, deck + 1.56)], 0.04, col, M.get("stainless"), n=6))
+    out.append(helm.eye(col, 0.10, -0.58, deck + 1.18))
     out += mast(col, 1.6, deck + 1.65, 1.3, radar=True)
     # The pot hauler on its davit at the side, by the helm.
     s = 1

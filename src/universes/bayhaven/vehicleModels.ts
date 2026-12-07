@@ -1,4 +1,4 @@
-import { b, lights, p } from './modelParts';
+import { b, cabMirrors, lights, p } from './modelParts';
 import type { Paint, Part } from '../../shared/packs/types';
 
 // Trucks, bikes, tanks and aircraft. Passenger cars live in carModels.ts.
@@ -53,6 +53,7 @@ export const standingTrailer = (): Part[] => [
 ];
 
 export const yardTractor = (): Part[] => [
+  ...cabMirrors(0.39, 0.69, -0.48, 0.12),
   b(-0.5, 0.49, -0.44, 0.44, 0.14, 0.34, 'dark'),
   b(0.01, 0.46, -0.48, 0.12, 0.31, 0.92, 'body'),
   b(0.12, 0.465, -0.47, 0.115, 0.62, 0.85, 'glass'),

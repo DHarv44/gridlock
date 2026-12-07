@@ -64,6 +64,7 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
+  { script: 'vehicle-cabins', engine: false, covers: ['art/{car,cabin,cabin_seats,parts,build}.py', 'art/specs/{cabins,vehicles}.json', 'src/client/{models/vehicles.glb,game/carEye.ts,render/seated.ts}'] },
   { script: 'wardrobe-fit', engine: false, covers: ['src/client/render/{pedDress,pedMesh,pedGear}.ts', 'src/shared/packs/{wardrobe,hairstyles}.ts'] },
   { script: 'driving-visuals', engine: false, covers: ['src/client/render/{glassTint,roadMarkings,coastalWater,beaches,water,parkBenches,instancedLevels}.ts', 'art/park.py', 'src/client/models/park.glb'] },
   { script: 'render-streaming', engine: false, covers: ['src/client/render/**', 'src/client/game/{game,input,mirrorSettings}.ts', 'src/client/hud/performancePanel.ts', 'vite.config.ts'] },

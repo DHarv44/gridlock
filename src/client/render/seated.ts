@@ -13,6 +13,7 @@ import { eyePoint } from '../game/carEye';
 import { bedSpot } from '../../shared/sim/truckBed';
 import { POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R } from './armIk';
 import { HIP_H, makePed, PED_S, type PedView } from './pedMesh';
+import { PED_EYE_Y } from './pedDress';
 import type { VehicleView } from './vehicleMesh';
 
 /** Whole bodies within this far (m); busts out to FAR, then nothing. */
@@ -138,7 +139,11 @@ export class Seated {
       v.root.position.set(b.x, b.z - HIP_H * K, b.y);
       v.root.quaternion.setFromAxisAngle(UP, -b.facing);
     } else {
-      v.root.position.set(e.x - EYE_BACK, e.z - EYE_UP - HIP_H * K, e.y * INBOARD);
+      // Seat tall adults lower so their modeled eyes match the camera. Shorter occupants
+      // keep their hips on the cushion. Preserve the exposed seating pose on open vehicles.
+      const seatedHeight = !spec.openTop && !spec.saddles?.length
+        ? Math.max(EYE_UP + HIP_H * K, PED_EYE_Y * PED_S * K * v.body.scale.y) : EYE_UP + HIP_H * K;
+      v.root.position.set(e.x - EYE_BACK, e.z - seatedHeight, e.y * INBOARD);
       v.root.quaternion.identity();
     }
     sit(v, seat === 0, !fromInside && (!!spec.openTop || inside || !!b));

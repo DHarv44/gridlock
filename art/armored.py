@@ -69,9 +69,12 @@ def build(vid, st, dims, col):
     for sd in (1, -1):
         y = sd * (hw + 0.04)
         out.append(kit.box("step", st["door"][1] * L - 0.55, st["door"][1] * L - 0.05, min(y, y - sd * 0.25), max(y, y - sd * 0.25), z0 - 0.45, z0 - 0.4, col, M.get("steel")))
-        ma = (xb - lean * 0.3, sd * (hw + 0.02), belt + 0.15)
+        ma = (xb - lean * 0.3, sd * (hw - 0.02), belt + 0.15)
         out.append(kit.tube("mirror_arm", [ma, (ma[0] + 0.05, sd * (hw + 0.35), ma[2] + 0.05)], 0.02, col, M.get("trim"), n=6))
         out.append(kit.box("mirror", ma[0] - 0.02, ma[0] + 0.1, sd * (hw + 0.3) - 0.08, sd * (hw + 0.3) + 0.08, ma[2] - 0.15, ma[2] + 0.2, col, M.get("trim"), bev=0.015))
+        cy = sd * (hw + 0.3)
+        out.append(kit.box("mirror_glass", ma[0] - 0.024, ma[0] - 0.018, cy - 0.067, cy + 0.067,
+                           ma[2] - 0.135, ma[2] + 0.185, col, M.get("door_mirror")))
     skin = parts.Surface([box, hood])
     # Windshield (two panes), side windows, doors, lamps, grille.
     wz = (belt + H - 0.12) / 2

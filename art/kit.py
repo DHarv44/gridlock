@@ -235,6 +235,13 @@ def place(ob, loc=(0, 0, 0), rot=(0, 0, 0)):
     return ob
 
 
+def seat_eye(seat, at, col):
+    """A passenger's eye in Blender space, before any cab offset or lift."""
+    note = marker("seat_eye", at, col)
+    note["seat_index"] = seat
+    return note
+
+
 def marker(name, loc, collection):
     """An empty at a point: a note for build.py (an eye point), never exported as it is."""
     ob = bpy.data.objects.new(name, None)

@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 505, date: '2026-12-06', title: 'Door mirrors and room for hats', items: [
+    'Both door mirrors now have matching housings and glass. Front and rear seats fit under the roof and sloping windows, including when a tall driver or passenger wears a hat.',
+    'The Haymaker has a longer crew cab for its back-seat passengers. Pickup bed riders keep their places.',
+  ] },
   { id: 504, date: '2026-12-06', title: '3v3 hockey on the roadmap', items: [
     'Find three-on-three ice hockey under Game modes on the Roadmap.',
   ] },

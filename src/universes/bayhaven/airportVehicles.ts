@@ -3,7 +3,7 @@
 // nobody gets in; one per airline, its livery the color. The tug, baggage tractor and fuel truck
 // work the stands. They follow every other vehicle in the list, so no saved index moves (vehicles.ts).
 import type { Part, VehicleSpec } from '../../shared/packs/types';
-import { b, p, pair } from './modelParts';
+import { b, cabMirrors, p, pair } from './modelParts';
 
 /** A narrow-body twinjet: white with its airline's tail and cheatline (`body`); the wings are drawn
  *  out past the fuselage's width (its width is the fuselage, all that collides). Gear down. */
@@ -38,6 +38,7 @@ function airliner(): Part[] {
 
 /** A pushback tug: long, low and heavy, a cab at the back. */
 const tug = (): Part[] => [
+  ...cabMirrors(-0.2, 0.70, -0.46, 0.06),
   b(-0.5, 0.5, -0.5, 0.5, 0.18, 0.62, 'body'),
   b(-0.48, -0.18, -0.46, 0.06, 0.62, 0.98, 'glass'),
   b(-0.48, -0.18, -0.46, 0.06, 0.98, 1, 'body'),
@@ -57,6 +58,7 @@ const baggage = (): Part[] => [
 
 /** A fuel truck: cab forward, the tank behind, the hose reel at the back. */
 const bowser = (): Part[] => [
+  ...cabMirrors(0.45, 0.62, -0.5, 0.5),
   b(0.22, 0.5, -0.5, 0.5, 0.12, 0.78, 'body'),
   b(0.42, 0.5, -0.44, 0.44, 0.5, 0.74, 'glass'),
   b(-0.5, 0.18, -0.5, 0.5, 0.12, 0.26, 'dark'),                 // chassis
@@ -75,7 +77,7 @@ export const AIRPORT_VEHICLES: VehicleSpec[] = [
   { ...jet, roles: [], id: 'airliner_gannet', name: 'Gannet Air', colors: [6] },
   { ...jet, roles: [], id: 'airliner_coastal', name: 'Coastal Airways', colors: [5] },
   { ...jet, roles: [], id: 'airliner_evergreen', name: 'Evergreen', colors: [8] },
-  { ...crew, roles: [], id: 'pushback_tug', name: 'Pushback Tug', length: 6.2, width: 2.7, height: 1.9, mass: 18000, maxSpeed: 9, accel: 2.5, colors: [11], model: tug() },
-  { ...crew, roles: [], id: 'baggage_tractor', name: 'Baggage Tractor', length: 3, width: 1.5, height: 2, mass: 1800, maxSpeed: 9, accel: 4, colors: [12], model: baggage() },
-  { ...crew, roles: [], id: 'fuel_bowser', name: 'Fuel Truck', length: 9, width: 2.5, height: 3.2, mass: 14000, maxSpeed: 14, accel: 3, seats: 2, colors: [7], model: bowser() },
+  { ...crew, roles: [], id: 'pushback_tug', name: 'Pushback Tug', length: 6.2, width: 2.7, height: 1.9, mass: 18000, maxSpeed: 9, accel: 2.5, colors: [11], eye: { x: -1.95, y: -0.52, z: 1.53 }, model: tug() },
+  { ...crew, roles: [], id: 'baggage_tractor', name: 'Baggage Tractor', length: 3, width: 1.5, height: 2, mass: 1800, maxSpeed: 9, accel: 4, colors: [12], eye: { x: -0.34, y: 0, z: 1.60 }, model: baggage() },
+  { ...crew, roles: [], id: 'fuel_bowser', name: 'Fuel Truck', length: 9, width: 2.5, height: 3.2, mass: 14000, maxSpeed: 14, accel: 3, seats: 2, colors: [7], eye: { x: 3.25, y: -0.56, z: 2.15 }, model: bowser() },
 ];
