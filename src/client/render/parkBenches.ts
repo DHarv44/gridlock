@@ -17,13 +17,15 @@ export function buildParkBenches(scene: THREE.Scene, pieces: ParkPiece[], lookup
   if (!model || !distant) return false;
   const near = coloredModel(model), far = coloredModel(distant);
   if (!near || !far) return false;
+  const outline = lookup('bench_silhouette');
+  const silhouette = outline && coloredModel(outline);
   const matrix = new THREE.Matrix4();
   for (const group of byTile(benches, p => [p.x, p.y]).values()) {
     const mesh = new THREE.InstancedMesh(near, material, group.length);
     group.forEach((p, i) => mesh.setMatrixAt(i, matrix.makeRotationY(-p.angle).setPosition(p.x, 0, p.y)));
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
-    const lod = instancedLevels(mesh, far);
+    const lod = instancedLevels(mesh, far, silhouette ?? undefined);
     lod.name = 'Park benches';
     // Keep the low-poly silhouette until the park leaves the camera frustum.
     scene.add(lod);

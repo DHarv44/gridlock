@@ -70,6 +70,20 @@ def bench(col, distant=False):
     return out
 
 
+def bench_silhouette(col):
+    """The same seat, raked back and two iron ends once the slat gaps are subpixel."""
+    iron, wood = M.get("pk_iron"), M.get("pk_wood")
+    out = [kit.box("seat", -0.227, 0.227, -0.9, 0.9, 0.425, 0.455, col, wood)]
+    tilt = math.radians(18)
+    back = kit.box("back", -0.014, 0.014, -0.9, 0.9, -0.15, 0.15, col, wood)
+    kit.place(back, (-0.24 - 0.17 * math.tan(tilt), 0, 0.67), (0, -tilt, 0))
+    out.append(back)
+    for y in (-0.84, 0.84):
+        out.append(kit.tube("leg_f", [(0.2, y, 0), (0.21, y, 0.43)], 0.022, col, iron, n=3))
+        out.append(kit.tube("leg_r", [(-0.27, y, 0), (-0.21, y, 0.43), (-0.37, y, 0.88)], 0.022, col, iron, n=3))
+    return out
+
+
 def park_lamp(col):
     """A post-top park lamp: a fluted cast base, a slim post, a four-paned lantern under a cap."""
     iron = M.get("pk_iron")
@@ -157,3 +171,4 @@ def build(mid, col):
 MODELS.update(sleigh_wreck.MODELS)
 # The same slats and ironwork at a distance, without the bevels or foot plates.
 MODELS["bench_far"] = lambda col: bench(col, distant=True)
+MODELS["bench_silhouette"] = bench_silhouette

@@ -1,24 +1,28 @@
 import * as THREE from 'three';
 
-/** Keep full detail at least 60 m from the nearest edge of a batch, plus a band to prevent flicker. */
-const FULL_DETAIL = 60, SWITCH_BAND = 8;
+/** Switch distances measured from the nearest edge of the batch, with a band to prevent flicker. */
+const FULL_DETAIL = 60, SILHOUETTE = 140, SWITCH_BAND = 8;
 
-/** Both levels use the same instance buffer, including when a building cutaway hides an instance.
- * Center the LOD on the batch and offset its children so their world-space placements stay put. */
-export function instancedLevels(near: THREE.InstancedMesh, geometry: THREE.BufferGeometry): THREE.LOD {
-  const far = new THREE.InstancedMesh(geometry, near.material, 0);
-  far.count = near.count;
-  far.instanceMatrix = near.instanceMatrix;
-  far.castShadow = near.castShadow;
-  far.receiveShadow = near.receiveShadow;
-  far.computeBoundingSphere();
+/** All levels share the full model's instance buffer, including building cutaways. */
+export function instancedLevels(near: THREE.InstancedMesh, geometry: THREE.BufferGeometry, silhouette?: THREE.BufferGeometry): THREE.LOD {
   const lod = new THREE.LOD(), bounds = near.boundingSphere!;
   lod.position.copy(bounds.center);
   near.position.copy(bounds.center).negate();
-  far.position.copy(near.position);
-  const distance = bounds.radius + FULL_DETAIL + SWITCH_BAND;
   lod.addLevel(near);
-  lod.addLevel(far, distance, SWITCH_BAND / distance);
-  far.visible = false;
+
+  function level(geo: THREE.BufferGeometry, from: number): void {
+    const mesh = new THREE.InstancedMesh(geo, near.material, 0);
+    mesh.count = near.count;
+    mesh.instanceMatrix = near.instanceMatrix;
+    mesh.castShadow = near.castShadow;
+    mesh.receiveShadow = near.receiveShadow;
+    mesh.computeBoundingSphere();
+    mesh.position.copy(near.position);
+    const distance = bounds.radius + from + SWITCH_BAND;
+    lod.addLevel(mesh, distance, SWITCH_BAND / distance);
+    mesh.visible = false;
+  }
+  level(geometry, FULL_DETAIL);
+  if (silhouette) level(silhouette, SILHOUETTE);
   return lod;
 }

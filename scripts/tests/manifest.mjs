@@ -64,7 +64,7 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
-  { script: 'driving-visuals', engine: false, covers: ['src/client/render/{glassTint,roadMarkings,coastalWater,beaches,water}.ts'] },
+  { script: 'driving-visuals', engine: false, covers: ['src/client/render/{glassTint,roadMarkings,coastalWater,beaches,water,parkBenches,instancedLevels}.ts', 'art/park.py', 'src/client/models/park.glb'] },
   { script: 'render-streaming', engine: false, covers: ['src/client/render/**', 'src/client/game/{game,input,mirrorSettings}.ts', 'src/client/hud/performancePanel.ts', 'vite.config.ts'] },
   { script: 'starter-kit', covers: ['src/server/room.ts', 'src/server/characters.ts', 'src/server/game/systems/players.ts', 'src/server/game/items/{gearGuns,gearSave,gear}.ts'] },
   { script: 'inventory', covers: [...SERVER_TOP, 'src/server/game/items/**', 'src/server/game/sellowDeals.ts'] },

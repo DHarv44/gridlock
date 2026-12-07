@@ -1,5 +1,6 @@
 // Geometry regressions for street-level views. No browser or GPU required.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { coastalWater } from '../src/client/render/coastalWater';
 import { PANE, tintPanes } from '../src/client/render/glassTint';
@@ -76,4 +77,15 @@ for (const node of map.city.nodes) {
   }
 }
 assert.ok(joins > 0, 'fixture includes straight painted joins');
-console.log('Windshield shading, single-layer sun strips, four shore orientations and', joins, 'road paint probes passed.');
+
+// Check the actual exported asset as well as the renderer’s instance/LOD tests.
+const park = readFileSync(new URL('../src/client/models/park.glb', import.meta.url));
+const kit = JSON.parse(park.toString('utf8', 20, 20 + park.readUInt32LE(12))) as {
+  meshes: { name: string; primitives: { indices: number }[] }[];
+  accessors: { count: number }[];
+};
+const triangles = (name: string) => kit.meshes.find(m => m.name === name)!.primitives
+  .reduce((sum, p) => sum + kit.accessors[p.indices].count / 3, 0);
+assert.ok(triangles('bench_silhouette.body') > 0 && triangles('bench_silhouette.body') <= triangles('bench_far.body') / 2,
+  'distant bench keeps the outline at less than half the slatted model’s cost');
+console.log('Windshield shading, sun strips, four shore orientations, distant benches and', joins, 'road paint probes passed.');

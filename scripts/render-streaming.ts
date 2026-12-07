@@ -331,7 +331,7 @@ assert.ok(buildParkBenches(park, placed, () => benchModel));
 park.updateMatrixWorld(true);
 const benchLod = park.children[0] as THREE.LOD;
 const benchEye = new THREE.PerspectiveCamera();
-for (const [distance, level] of [[0, 0], [130, 1], [264, 1], [350, 1], [0, 0]] as const) {
+for (const [distance, level] of [[0, 0], [130, 1], [170, 2], [145, 2], [125, 1], [264, 2], [350, 2], [0, 0]] as const) {
   benchEye.position.set(75 + distance, 1, 12);
   benchEye.lookAt(75 + distance, 1, 0);
   benchEye.updateMatrixWorld();
