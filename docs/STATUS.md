@@ -3,7 +3,7 @@
 ## Start here (handover, 2026-12-06)
 
 Nobody is working on GRIDLOCK right now: every session finished its feature and stopped. main, staging
-and testing hold the same game (changelog #489, PROTOCOL 87, SAVE_VERSION 19).
+and testing hold the same game (changelog #504, PROTOCOL 88, SAVE_VERSION 19).
 
 Read in this order:
 1. This file: what works (below) and the known gaps (at the end).
@@ -26,6 +26,20 @@ Run it: `npm install`, `npm run dev` (see README). Checks: `npm run typecheck`, 
 shared/protocol.ts, SAVE_VERSION in server/persist.ts.
 
 ### Shipped on 2026-12-06 (newest; not all in the list below yet)
+- From TK's fork (#490-#504, fast-forwarded from remote `buddy`, PROTOCOL 88):
+  - Deleting a game hands refunds, stored cars and bought items over durably: a server stop mid-move
+    recovers, a retried delete pays once, a damaged save falls back to the backup, and a failed final
+    save keeps the room (#490, server/handovers.ts, persist.ts, deleteGame.ts; check
+    scripts/durable-transfers.ts).
+  - Driving-view render budget: simpler distant snowmen (#491), traffic wheels drawn with the body
+    (#492), one-piece distant pedestrians (#495), batched park benches (#496); street and holiday
+    lights and traffic signals read through fog (#493, #494); glass, shoreline and street fixes
+    (#498-#500).
+  - Christmas strings hang from rendered walls and eaves, and offscreen bulbs are culled (#497).
+  - Motorcycles and winter rides that finish an offscreen trip park clear of the travel lanes (#501).
+  - Wardrobe layers fit the figure; the title screen loads its controls first, follows the graphics
+    setting and fades up over the live skyline (#502, #503).
+  - 3v3 hockey added to PLAN.md (#504, plan only).
 - Vehicle interiors (#467-#471): cabins from parts, a dash per kind (render/cabinView.ts, dashFace.ts,
   dashDials.ts), live gauges and wheel, signature interiors (ambulance, ice cream truck, limo, rigs),
   bikes, boats and helicopters. Window tint by pane (#479, render/glassTint.ts).
@@ -81,7 +95,7 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   the worlds are wiped; characters and bought gear always carry over.
   Trailer homes, single- and double-wides, stand in the two trailer parks (#453).
 - Server sim at 30 Hz, ~2 ms/tick with 6 players (smoke test). Snapshots 15 Hz with interest radius,
-  permessage-deflate on the socket. PROTOCOL_VERSION 80 on staging and main (Coldwater State Prison, #458). The server skips a bad message or a failing system instead of
+  permessage-deflate on the socket. PROTOCOL_VERSION 88 on staging and main (#490). The server skips a bad message or a failing system instead of
   going down, and saves in the background and on shutdown (#333, #334).
 - Client prediction for walking and driving with reconciliation; interpolation for everything else.
 - Vehicles: Bayhaven's pack lists 84 (universes/bayhaven/vehicles.ts and the lists it appends): 42
