@@ -205,15 +205,19 @@ try {
       'host switches a live room and clamps January 31 to January 14 without moving the underlying game day or time');
     const latest = guest.got.filter(m => m.t === 'settings').at(-1) as { cd?: number; settings?: { daysPerMonth?: number } } | undefined;
     check(latest?.settings?.daysPerMonth === 14 && latest.cd === world.calendarDay, 'other players receive the new calendar and matching day together');
+    host.emit('message', JSON.stringify({ t: 'settings', settings: { daysPerMonth: 9 } }));
+    actual.persist();
+    check(loadRoom('MCAL')?.settings?.daysPerMonth === 9 && dateOf(world.calendarDay, 0, world.calendar).day === 9,
+      'a custom nine-day length is applied to the live room and saved');
     host.emit('message', JSON.stringify({ t: 'settings', settings: { daysPerMonth: 0 } }));
     actual.persist();
     const reopenedActual = new Room('MCAL', RULES.citySeed, undefined, 6, 7);
     reopenedActual.stop();
-    check(reopenedActual.world.calendar.daysPerMonth === 0 && dateOf(reopenedActual.world.calendarDay, 0, reopenedActual.world.calendar).day === 14,
+    check(reopenedActual.world.calendar.daysPerMonth === 0 && dateOf(reopenedActual.world.calendarDay, 0, reopenedActual.world.calendar).day === 9,
       'a saved actual calendar survives a reopen with a different requested length');
     guest.emit('close'); host.emit('close'); rooms.delete('MCAL');
     // Junk: the universe's length.
-    const odd = await create('Odd days', 'MDXX', 6, 9);
+    const odd = await create('Odd days', 'MDXX', 6, 32);
     check(odd?.world.calendar.daysPerMonth === calendarSpec().daysPerMonth, 'a length that isn\'t offered: the universe\'s');
   }
 } finally {

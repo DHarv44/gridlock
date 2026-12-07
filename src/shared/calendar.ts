@@ -29,19 +29,18 @@ export const DEFAULT_CALENDAR: CalendarSpec = {
 };
 
 export const REAL_MONTHS = 0;
-export const DAYS_PER_MONTH = [REAL_MONTHS, 7, 14, 30] as const;
-export type MonthLength = typeof DAYS_PER_MONTH[number];
+/** Choice 0 follows the calendar. Choices 1 through 31 are fixed lengths. */
+export const DAYS_PER_MONTH: readonly number[] = Array.from({ length: 32 }, (_, days) => days);
 
-export function cleanDays(raw: unknown): MonthLength | undefined {
+export function cleanDays(raw: unknown): number | undefined {
   return DAYS_PER_MONTH.find(days => days === raw);
 }
 
-export function nextMonthLength(days: number, direction: number): MonthLength {
-  const i = DAYS_PER_MONTH.findIndex(n => n === days);
-  return DAYS_PER_MONTH[(i + direction + DAYS_PER_MONTH.length) % DAYS_PER_MONTH.length];
+export function nextMonthLength(days: number, direction: -1 | 1): number {
+  return (days + direction + DAYS_PER_MONTH.length) % DAYS_PER_MONTH.length;
 }
 
-export const monthLengthLabel = (days: number): string => days === REAL_MONTHS ? 'Actual calendar' : days + ' days';
+export const monthLengthLabel = (days: number): string => days === REAL_MONTHS ? 'Actual calendar' : days === 1 ? '1 day' : days + ' days';
 
 const sized = new WeakMap<CalendarSpec, Map<number, CalendarSpec>>();
 /** The universe's calendar with months `days` long (none: its own length); the same object each time. */
@@ -83,6 +82,12 @@ const DAY_MS = 86400000;
 
 function daysInMonth(year: number, month: number, spec: CalendarSpec): number {
   return spec.daysPerMonth || new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/** The Actual calendar option previews the Gregorian length even in a fixed-length room. */
+export function actualMonthLabel({ year, month }: Pick<CalendarDate, 'year' | 'month'>): string {
+  const spec = calendarFor(REAL_MONTHS);
+  return `${spec.months[month - 1]} ${year} · ${daysInMonth(year, month, spec)} days`;
 }
 
 /** Convert a displayed date to the room's calendar day, clamping to the last day of shorter months. */

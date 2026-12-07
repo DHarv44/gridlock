@@ -9,7 +9,7 @@ import { LiveRooms } from '../rooms';
 import { cleanGameName, cleanSettings, defaultSettings, GAME_NAME_MAX, gameName, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
 import { gamesOf } from '../../lobby/characterStore';
 import { checkGames, gameListScreen } from './gameList';
-import { calendarSpec, monthLengthLabel, nextMonthLength, realMonth, seasonOf } from '../../../shared/calendar';
+import { actualMonthLabel, calendarFor, calendarSpec, dateOf, monthLengthLabel, nextMonthLength, REAL_MONTHS, realMonth, seasonOf, shiftToMonth } from '../../../shared/calendar';
 
 const PREFS = 'gridlock.newGame';
 /** How many of their games the list shows. */
@@ -108,8 +108,13 @@ export function gamesScreen(f: Front): Screen {
     },
     {
       label: 'Days per month', value: () => monthLengthLabel(g.settings.daysPerMonth),
+      sub: () => {
+        if (g.settings.daysPerMonth !== REAL_MONTHS) return 'Fixed length for every month';
+        const spec = calendarFor(REAL_MONTHS);
+        return actualMonthLabel(dateOf(shiftToMonth(0, startMonth(), spec), 0, spec));
+      },
       step: (d) => set({ settings: { ...g.settings, daysPerMonth: nextMonthLength(g.settings.daysPerMonth, d) } }),
-      detail: () => card('Days per month', ['Actual calendar follows each month, including February in leap years. You can also choose 7, 14 or 30 game days per month.', 'The host can change this in the Online menu.']),
+      detail: () => card('Days per month', ['Actual calendar follows each month, including February in leap years. You can also choose a fixed length from 1 to 31 game days.', 'The host can change this in the Online menu.']),
     },
     // The game's rules (shared/roomSettings.ts): yours to change later from the menu's Online page.
     ...SETTINGS.map((s): Row => ({
