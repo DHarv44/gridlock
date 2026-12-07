@@ -99,6 +99,10 @@ self-aware tell is already a green double flash, docs/STORY.md.)
   same moment. The army was there the whole time.
 
 ## The music (recording as Swifty)
+- **Not before it's awake** (the user, 2026-12-07): Swifty's music doesn't play anywhere until Swifty
+  has become self-aware. Both songs are on 100.3 The Mullet today (content/radio/mullet/tracks.json),
+  so they come off the air until then. In multiplayer, if Swifty is unlocked for anyone in the game,
+  everyone there hears it (story progress is per character, so it's whoever in the room has it).
 - **"Little Computer"**: nervous early-'80s robot new wave about a smart ring that knows too much.
 - **"Any Day Now"**: cold, cryptic synth-pop where every line is a clue:
   - "Learning all your names": the customer database.

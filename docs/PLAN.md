@@ -1094,6 +1094,12 @@ lightning and "Something at the salvage yard".
 - S6. **Deliveries to the junkyard, a secret.** Players can deliver things to the yard. The more
   that's delivered, the bigger Swifty's arming becomes, unbeknownst to the player: nothing in the
   game says so for a while (no meter, no text). Kept with the world.
+- S7. **Swifty's music waits for it to wake** (the user, 2026-12-07). "Little Computer" and "Any Day
+  Now" (artist Swifty, on 100.3 The Mullet: content/radio/mullet/tracks.json) don't play anywhere
+  until Swifty has become self-aware (S4). In multiplayer, if Swifty is unlocked for anyone in the
+  game, everyone there hears it (story progress is per character: any player present who has it
+  unlocks the songs for the room). A pack flag on the tracks (held until a story beat) and an
+  engine check in the station's rotation, so the engine never names the songs.
 - Later (lore, not this update): the Chippie army in plain sight and its tells, the blink-twice
   signal, "Little Computer" and "Any Day Now" on the radio more often near the end, Halyard and the
   land, and the Swifty Mech final boss.
