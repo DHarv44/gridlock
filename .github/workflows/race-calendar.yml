@@ -31,4 +31,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Temporary, headless reproduction bundle: code, content JSON and dependencies only.
+      # No git credentials, saves, environment files or media assets are included.
+      - name: Package headless reproduction
+        if: matrix.check == 'race-trace'
+        run: |
+          { printf '%s\0' package.json package-lock.json tsconfig.json; find src scripts content -type f \( -name '*.ts' -o -name '*.mjs' -o -name '*.json' \) -print0; find node_modules -path 'node_modules/@fontsource' -prune -o \( -type f -o -type l \) -print0; } > /tmp/gridlock-repro-files
+          tar --null -czf /tmp/gridlock-repro.tgz -T /tmp/gridlock-repro-files
+      - uses: actions/upload-artifact@v4
+        if: matrix.check == 'race-trace'
+        with:
+          name: headless-race-reproduction
+          path: /tmp/gridlock-repro.tgz
+          retention-days: 1
       - run: node --import tsx scripts/${{ matrix.check }}.ts
