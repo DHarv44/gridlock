@@ -10,7 +10,7 @@ import type { PedView } from './pedMesh';
 import { modelBounds, weaponModel } from './weaponMesh';
 
 /** The body's back and chest (ped units: x forward) and where the shoulders are. */
-const BACK = -0.15, CHEST = 0.15, SHOULDERS = 1.49;
+const SHOULDERS = 1.49;
 
 const byId = new Map<string, number>();
 const itemIndex = (id: string): number => {
@@ -36,25 +36,42 @@ export function setPedGear(v: PedView, code: number, s: number): void {
     if (!v.gear) { v.gear = new THREE.Group(); v.body.add(v.gear); }
     v.gear.clear();
     const rig = (code % WORN_PACK) - 1, pack = Math.floor(code / WORN_PACK) - 1;
-    if (rig >= 0) hang(v.gear, rig, true, s, v.bag ?? 1);
-    if (pack >= 0) hang(v.gear, pack, false, s, v.bag ?? 1);
+    if (rig >= 0) hang(v, v.gear, rig, true, s);
+    if (pack >= 0) hang(v, v.gear, pack, false, s);
   }
   const back = v.gear?.getObjectByName('back');
   if (back) back.visible = !v.pack.children.length;
 }
 
-/** `k`: the bag against the body (PedView.bag: a child's schoolbag is big on them). */
-function hang(into: THREE.Group, i: number, front: boolean, s: number, k: number): void {
+// The exposed front (or back) over the item's footprint, in the torso mesh's own units.
+function garmentDepth(geometry: THREE.BufferGeometry, bottom: number, top: number, halfWidth: number, side: number): number {
+  const { position, normal } = geometry.attributes;
+  let depth = 0;
+  for (let i = 0; i < position.count; i += 3) {
+    if (normal.getX(i) * side < 0.99) continue;
+    const y0 = position.getY(i), y1 = position.getY(i + 1), y2 = position.getY(i + 2);
+    if (Math.max(y0, y1, y2) <= bottom || Math.min(y0, y1, y2) >= top) continue;
+    const z0 = position.getZ(i), z1 = position.getZ(i + 1), z2 = position.getZ(i + 2);
+    if (Math.min(z0, z1, z2) >= halfWidth || Math.max(z0, z1, z2) <= -halfWidth) continue;
+    depth = Math.max(depth, position.getX(i) * side);
+  }
+  return depth;
+}
+
+function hang(v: PedView, into: THREE.Group, i: number, front: boolean, s: number): void {
   const spec = ITEMS[i];
   if (!spec?.model) return;
   const key = `item:${spec.id}`;
   const b = modelBounds(key, spec.model);
   const m = weaponModel(key, spec.model);
   m.name = front ? 'front' : 'back';
-  m.scale.setScalar(s * k);
+  const sk = s * (v.bag ?? 1);
+  m.scale.setScalar(sk);
   // The model faces you (+z): turned to face away from the body, its back face against it.
   m.rotation.y = front ? Math.PI / 2 : -Math.PI / 2;
-  const across = (b.min.x + b.max.x) / 2, sk = s * k;
-  m.position.set(front ? CHEST * s - b.min.z * sk : BACK * s + b.min.z * sk, SHOULDERS * s - b.max.y * sk, (front ? across : -across) * sk);
+  const across = (b.min.x + b.max.x) / 2, side = front ? 1 : -1;
+  const top = SHOULDERS * s, bottom = top - (b.max.y - b.min.y) * sk;
+  const depth = garmentDepth(v.torso.geometry, bottom, top, (b.max.x - b.min.x) * sk / 2, side);
+  m.position.set(side * (depth + 0.001 * s - b.min.z * sk), top - b.max.y * sk, side * across * sk);
   into.add(m);
 }

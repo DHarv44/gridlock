@@ -2,7 +2,6 @@
 // little toward you in soft studio light: the corner chip, the roster's panel. One small renderer
 // draws them all and each is copied onto its own canvas.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type CharLook, PLAYER_ARCHETYPE } from '../../shared/packs';
 import { makePed, PED_S } from '../render/pedMesh';
 
@@ -13,9 +12,6 @@ function setup(): NonNullable<typeof kit> {
   r.toneMapping = THREE.ACESFilmicToneMapping;
   r.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  const pm = new THREE.PMREMGenerator(r);
-  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-  pm.dispose();
   const key = new THREE.DirectionalLight('#fff4e6', 2.2);
   key.position.set(4, 5, 3);
   const rim = new THREE.DirectionalLight('#bcd4ff', 1.4);

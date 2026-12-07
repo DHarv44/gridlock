@@ -15,12 +15,25 @@ import { unseen } from './screens/whatsNew';
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 
+let thumbnail: IntersectionObserver | undefined;
+
 export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
+  thumbnail?.disconnect();
   who.replaceChildren();
   who.hidden = !c;
   if (!c) return;
   const jailed = inside(c.fate);
-  who.appendChild(figureCanvas(jailed ? uniformLook(c.look, jailUniform()) : c.look, 22, 44));
+  // The opening credit hides the card's thumbnail. Create its separate WebGL renderer
+  // only when the player actually opens a screen where the thumbnail is visible.
+  const slot = who.appendChild(el('span', 'figure'));
+  slot.style.width = '22px';
+  slot.style.height = '44px';
+  thumbnail = new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting || !slot.isConnected) return;
+    observer.disconnect();
+    slot.replaceWith(figureCanvas(jailed ? uniformLook(c.look, jailUniform()) : c.look, 22, 44));
+  });
+  thumbnail.observe(slot);
   const t = who.appendChild(el('span', 'fr-who-text'));
   const felonies = Object.values(c.felonies ?? {}).reduce((a, n) => a + n, 0);
   const stat = (label: string, value: string, cls = '') => { const s = el('span', cls); s.append(el('em', '', label), value); return s; };

@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 502, date: '2026-12-06', title: 'Better-fitting clothes and smoother title navigation', items: [
+    'Tank tops have shoulder straps, and jacket fronts, zippers, ties and necklaces follow your build. Cuffs, watches and shoes sit in their own layers in the preview and on the street.',
+    'Chest rigs and backpacks fit against the clothes you wear. Long hair and beards follow your head when you turn in the preview.',
+    'When the skyline slows down the title menu, the camera pans across a fresh view of the city at each cut.',
+  ] },
   { id: 501, date: '2026-12-06', title: 'Motorcycles clear the travel lanes', items: [
     'Motorcycles and winter rides that finish an offscreen trip use a free parking space, including on long streets beside alleys. Returning to the block or reopening a game keeps the lane clear.',
   ] },

@@ -63,7 +63,20 @@ export class Backdrop {
   /** The first frame's been drawn (a load-time mark, lobby.ts). */
   private drawn = false;
   private shadowAt = -Infinity;
-  private applyQuality = (): void => { this.stage?.setBackdrop(true, savedQuality() ?? 'medium'); };
+  private liveFrames = 0;
+  private slowFrames = 0;
+  private held = false;
+  private nextShot = 0;
+  private gpu: WebGL2RenderingContext | null = null;
+  private fence: WebGLSync | null = null;
+  private submitted = 0;
+  private motion?: Animation;
+  private fade?: Animation;
+  private invalidate = (): void => { this.nextShot = 0; };
+  private applyQuality = (): void => {
+    this.stage?.setBackdrop(true, savedQuality() ?? 'medium');
+    this.invalidate();
+  };
   /** The calendar day the city's shown on: the 1st of this month in the real world, the month a new
    *  game starts in (shared/calendar.ts realMonth), with its season, trees and December's lights. */
   private cday = shiftToMonth(0, realMonth());
@@ -87,6 +100,7 @@ export class Backdrop {
   private fail(e: unknown): void {
     console.error('The backdrop city failed to build', e);
     this.gone = true;
+    this.stopMotion();
     window.removeEventListener(QUALITY_CHANGED, this.applyQuality);
     cancelAnimationFrame(this.raf);
     this.veil.style.opacity = '1';
@@ -112,8 +126,11 @@ export class Backdrop {
       if (!view) { await pause(0); if (this.gone) return; }
     }
     this.stage = view.stage;
+    const gl = view.stage.renderer.getContext();
+    this.gpu = 'fenceSync' in gl ? gl : null;
     this.applyQuality();
     window.addEventListener(QUALITY_CHANGED, this.applyQuality);
+    window.addEventListener('resize', this.invalidate);
     this.towers = view.city.buildings.filter((b) => !b.obb && b.h > 14).sort((a, b) => b.h - a.h).slice(0, 60);
     this.cut();
     this.pose(view, 0);
@@ -131,10 +148,13 @@ export class Backdrop {
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
     await all;
+    // Measure the live camera before spending idle time on collision and room furniture.
+    // The game can finish the same generator behind its loading screen when the menu is busy.
+    while (this.liveFrames < 12 && !this.held && !this.gone) await pause(200);
     const scene = view.stage.scene;
     while (!this.whole) {
       await idle();
-      if (this.gone) return;
+      if (this.gone || this.held) return;
       const n = scene.children.length;
       const step = build.next();
       if (step.done) this.whole = step.value;
@@ -167,6 +187,7 @@ export class Backdrop {
    *  wasn't built yet is built now; never started, the game builds its own. */
   handOver(): CityScene | undefined {
     this.gone = true;
+    this.stopMotion();
     window.removeEventListener(QUALITY_CHANGED, this.applyQuality);
     cancelAnimationFrame(this.raf);
     this.veil.style.opacity = '1';
@@ -184,16 +205,65 @@ export class Backdrop {
   private frame = (now: number): void => {
     const cs = this.cs;
     if (!cs) return;
-    if (!menuFrameDue(now, this.last)) {
+    if (document.hidden) this.last = now;
+    if (document.hidden || (this.held ? now < this.nextShot : !menuFrameDue(now, this.last))) {
       this.raf = requestAnimationFrame(this.frame);
       return;
     }
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    const elapsed = (now - this.last) / 1000;
     this.last = now;
-    try { this.pose(cs, dt); cs.stage.render(); } catch (e) { this.fail(e); return; }
+    try {
+      // Don't queue another city behind a busy GPU. Poll the previous submission without
+      // blocking the input thread. The painted shot can already be used for the slow pan.
+      const gl = this.gpu;
+      if (gl && this.fence) {
+        if (gl.clientWaitSync(this.fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
+          if (!this.held && now - this.submitted > 100) this.holdShot();
+          this.raf = requestAnimationFrame(this.frame);
+          return;
+        }
+        gl.deleteSync(this.fence);
+        this.fence = null;
+      }
+      const sinceDraw = (now - this.submitted) / 1000;
+      this.slowFrames = this.drawn && sinceDraw > 0.050 ? this.slowFrames + 1 : 0;
+      if (!this.held && this.drawn && (this.slowFrames >= 4 || sinceDraw > 0.15)) {
+        this.holdShot();
+      } else {
+        if (this.held) this.cut();
+        else this.liveFrames++;
+        this.pose(cs, Math.min(0.1, this.drawn ? sinceDraw : elapsed));
+        cs.stage.render();
+        this.fence = gl?.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) ?? null;
+        this.submitted = now;
+        if (this.held) this.holdShot();
+      }
+    } catch (e) { this.fail(e); return; }
     if (!this.drawn) { this.drawn = true; performance.mark('front:city'); }
     this.raf = requestAnimationFrame(this.frame);
   };
+
+  /** The skyline and its fade now move on the compositor until the next camera cut. */
+  private holdShot(): void {
+    this.held = true;
+    this.motion?.cancel();
+    this.fade?.cancel();
+    const duration = SHOT * 1000;
+    this.motion = this.canvas.animate([{ transform: 'scale(1.04) translateX(-1%)' },
+      { transform: 'scale(1.10) translateX(1%)' }], { duration, fill: 'both' });
+    this.fade = this.veil.animate([{ opacity: 1 }, { opacity: 0, offset: DIP / SHOT },
+      { opacity: 0, offset: 1 - DIP / SHOT }, { opacity: 1 }], { duration, fill: 'both' });
+    this.nextShot = performance.now() + duration;
+  }
+
+  private stopMotion(): void {
+    window.removeEventListener('resize', this.invalidate);
+    if (this.fence) this.gpu?.deleteSync(this.fence);
+    this.fence = null;
+    this.gpu = null;
+    this.motion?.cancel();
+    this.fade?.cancel();
+  }
 
   /** Moves the shot on by `dt` and sets the camera, light and ground for it. */
   private pose(cs: CityView, dt: number): void {

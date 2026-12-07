@@ -8,7 +8,7 @@ import { CHARACTER_LOOKS, type CharLook, HAIR, PEDS, SHOES } from '../../shared/
 import { KIDS_HAIR, visibleHair, WOMENS_HAIR } from '../../shared/packs/hairstyles';
 import { BODY_TYPES, BOTTOMS, type BodyType, type BottomStyle, CHAINS, EYEWEAR, FACIAL_HAIR, HATS, HEIGHTS, type Piece, type ShoeStyle,
   SHOE_STYLES, type Slot, TOPS, type TopStyle, WATCHES } from '../../shared/packs/wardrobe';
-import { FORE, UPPER } from './armIk';
+import { FORE, SHOULDER_L, UPPER } from './armIk';
 
 /** Hip to knee, in the model's own (life-size) meters. */
 export const KNEE = 0.42;
@@ -17,7 +17,7 @@ const NECK_TOP = 1.585;
 
 export interface Dress {
   skin: string; hair: string; hairStyle: number;
-  top: TopStyle; bottom: BottomStyle; shoes: ShoeStyle; hat: Piece[]; extras: Piece[];
+  top: TopStyle; bottom: BottomStyle; shoes: ShoeStyle; hat: Piece[]; face: Piece[]; chain: Piece[]; watch: Piece[];
   /** Colors by tint name (top, bottom, shoes, hat). */
   colours: Record<string, string>;
   body: BodyType; height: number;
@@ -48,10 +48,11 @@ export function dressOf(id: number, arch: number, playerColor: string | null, ch
   const pick = (arr: string[], salt: number) => arr[(hash32(h + salt) >>> 0) % arr.length];
   if (chosen) {
     const L = CHARACTER_LOOKS, c = chosen;
-    const extras = [...at(FACIAL_HAIR, c.beard).pieces, ...at(EYEWEAR, c.eyewear).pieces, ...at(CHAINS, c.chain).pieces, ...at(WATCHES, c.watch).pieces];
+    const face = [...at(FACIAL_HAIR, c.beard).pieces, ...at(EYEWEAR, c.eyewear).pieces];
     return finish({
       skin: L.skin[c.skin], hair: L.hair[c.hair], hairStyle: c.hairStyle,
-      top: at(TOPS, c.top), bottom: at(BOTTOMS, c.bottom), shoes: at(SHOE_STYLES, c.shoes), hat: at(HATS, c.hat).pieces, extras,
+      top: at(TOPS, c.top), bottom: at(BOTTOMS, c.bottom), shoes: at(SHOE_STYLES, c.shoes), hat: at(HATS, c.hat).pieces,
+      face, chain: at(CHAINS, c.chain).pieces, watch: at(WATCHES, c.watch).pieces,
       colours: { top: L.topColor[c.topColor], bottom: L.bottomColor[c.bottomColor], shoes: L.shoesColor[c.shoesColor], hat: L.hatColor[c.hatColor] },
       body: at(BODY_TYPES, c.body), height: at(HEIGHTS, c.height).scale, head: 1, key: `p${Object.values(c).join('.')}`,
     });
@@ -69,7 +70,7 @@ export function dressOf(id: number, arch: number, playerColor: string | null, ch
   const shoes = bare ? top : pick(SHOES, 7), head = look.head ?? 1;
   return finish({
     skin, hair: pick(look.hair ?? HAIR, 6), hairStyle, top: bare ? BARE_TOP : summer ? TEE_TOP : PLAIN_TOP, bottom: bare ? BARE_BOTTOM : summer ? SHORTS : PLAIN_BOTTOM,
-    shoes: PLAIN_SHOES, hat: hat ? PLAIN_CAP : [], extras: [], colours: { top, bottom, shoes, hat }, body: AVERAGE, height: 1, head,
+    shoes: PLAIN_SHOES, hat: hat ? PLAIN_CAP : [], face: [], chain: [], watch: [], colours: { top, bottom, shoes, hat }, body: AVERAGE, height: 1, head,
     key: `n${skin}${top}${bottom}${shoes}${hat}${hairStyle}${look.outfit ?? ''}${head}`,
   });
 }
@@ -115,14 +116,60 @@ function shaped(p: Piece, b: BodyType): Piece {
   return f ? [p[0], p[1] * f[0], p[2], p[3] * f[1], p[4] * f[0], y, p[6] * f[1], p[7]] : p;
 }
 
+/** Fit a front panel to each exposed step of the torso, e.g. waist, chest and bust. Keep its
+ *  authored relief above the cloth. A chain uses the dressed torso so it clears the jacket too. */
+function fittedFront(detail: Piece, body: BodyType, surface: Piece[]): Piece[] {
+  const [, depth, height, width, x, y, z, colour] = detail;
+  const low = y - height / 2, high = y + height / 2;
+  const relief = Math.max(0.004, x + depth / 2 - 0.15);
+  const cuts = new Set([low, high]);
+  for (const p of surface) {
+    for (const edge of [p[5] - p[2] / 2, p[5] + p[2] / 2]) {
+      if (edge > low + 0.0001 && edge < high - 0.0001) cuts.add(Math.round(edge * 100000) / 100000);
+    }
+  }
+  const edges = [...cuts].sort((a, b) => a - b);
+  const panels: Piece[] = [];
+  for (let i = 1; i < edges.length; i++) {
+    const mid = (edges[i] + edges[i - 1]) / 2;
+    const across = (mid >= 1.25 ? body.chest : mid >= 0.90 ? body.waist : body.hips)[1];
+    let front = -Infinity;
+    for (const p of surface) {
+      if (Math.abs(p[5] - mid) < p[2] / 2 && Math.abs(p[6] - z * across) < (p[3] + width * across) / 2 - 0.0001)
+        front = Math.max(front, p[4] + p[1] / 2);
+    }
+    if (!Number.isFinite(front)) continue;
+    const thick = relief, center = front + thick / 2;
+    const prev = panels[panels.length - 1];
+    if (prev && prev[4] === center && prev[3] === width * across && Math.abs(prev[5] + prev[2] / 2 - edges[i - 1]) < 0.0001) {
+      const bottom = prev[5] - prev[2] / 2;
+      prev[2] = edges[i] - bottom;
+      prev[5] = (edges[i] + bottom) / 2;
+    } else panels.push(['body', thick, edges[i] - edges[i - 1], width * across, center, mid, z * across, colour]);
+  }
+  return panels;
+}
+
 /** Every box of the dressed figure, slot by slot, with its color. */
-export function piecesOf(d: Dress): Record<Slot, [Piece, string][]> {
+export function piecesOf(d: Dress): Record<Slot | 'head', [Piece, string][]> {
   const { top, bottom, shoes } = d;
-  const out: Record<Slot, [Piece, string][]> = { body: [], upper: [], fore: [], foreL: [], thigh: [], shin: [] };
+  const out: Record<Slot | 'head', [Piece, string][]> = { body: [], head: [], upper: [], fore: [], foreL: [], thigh: [], shin: [] };
   const add = (p: Piece, color = tint(d, p[7])) => out[p[0]].push([shaped(p, d.body), color]);
   // The head, face, hair and hat, grown about the top of the neck by `head`.
-  const k = d.head, headPiece = (p: Piece) => add(k === 1 ? p : [p[0], p[1] * k, p[2] * k, p[3] * k, p[4] * k, NECK_TOP + (p[5] - NECK_TOP) * k, p[6] * k, p[7]]);
-  add(['body', 0.3, 0.26, 0.54, 0, 1.38, 0, top.chest]);           // chest / shoulders
+  const k = d.head;
+  const headPiece = (p: Piece) => {
+    const piece: Piece = k === 1 ? p : [p[0], p[1] * k, p[2] * k, p[3] * k, p[4] * k, NECK_TOP + (p[5] - NECK_TOP) * k, p[6] * k, p[7]];
+    out.head.push([piece, tint(d, p[7])]);
+  };
+  if (top.chestPieces) top.chestPieces.forEach(p => add(p));
+  else add(['body', 0.3, 0.26, 0.54, 0, 1.38, 0, top.chest]);
+  // The rig pivots stay fixed for its arm poses. Join each pivot to this build's shoulder.
+  const shoulder = top.shoulder ?? (top.upper === 'skin' ? top.chest : top.upper);
+  const inner = 0.27 * d.body.chest[1] - 0.01, outer = Math.abs(SHOULDER_L.z);
+  for (const side of [-1, 1]) {
+    const bridge: Piece = ['body', 0.115, 0.075, outer - inner, 0, 1.443, side * (inner + outer) / 2, shoulder];
+    out.body.push([bridge, tint(d, shoulder)]);
+  }
   add(['body', 0.27, 0.38, 0.44, 0, 1.06, 0, top.waist]);          // waist
   add(['body', 0.29, 0.07, 0.46, 0, 0.86, 0, bottom.belt ?? bottom.hips]); // belt
   add(['body', 0.28, 0.12, 0.44, 0, 0.84, 0, bottom.hips]);        // hips
@@ -133,7 +180,7 @@ export function piecesOf(d: Dress): Record<Slot, [Piece, string][]> {
   headPiece(['body', 0.038, 0.043, 0.033, 0.149, 1.705, 0, 'skin']); // nose
   headPiece(['body', 0.011, 0.012, 0.052, 0.138, 1.66, 0, '#' + new THREE.Color(d.skin).multiplyScalar(0.48).getHexString()]); // mouth
   for (const p of visibleHair(d.hairStyle, d.hat.length > 0)) headPiece(['body', ...p, 'hair']);
-  for (const p of d.hat) headPiece(p);
+  for (const p of [...d.hat, ...d.face]) headPiece(p);
   add(['thigh', 0.17, KNEE + 0.02, 0.17, 0, -KNEE / 2, 0, bottom.thigh]);
   add(['shin', 0.16, 0.78 - KNEE, 0.16, 0, -(0.78 - KNEE) / 2, 0, bottom.shin]);
   const [fd, fh, fw, fx, fy] = shoes.foot;
@@ -141,6 +188,17 @@ export function piecesOf(d: Dress): Record<Slot, [Piece, string][]> {
   add(['upper', 0.13, UPPER + 0.02, 0.13, 0, -UPPER / 2, 0, top.upper]);
   add(['fore', 0.12, FORE - 0.06, 0.12, 0, -(FORE - 0.06) / 2, 0, top.fore]);
   add(['fore', 0.11, 0.13, 0.11, 0, -FORE, 0, 'skin']);           // hand
-  for (const p of [...d.body.pieces, ...top.pieces, ...bottom.pieces, ...shoes.pieces, ...d.extras]) add(p);
+  for (const p of [...d.body.pieces, ...top.pieces, ...bottom.pieces, ...shoes.pieces, ...d.watch]) add(p);
+  const fit = (details: Piece[]) => {
+    for (const p of details) {
+      const panels = fittedFront(p, d.body, out.body.map(([piece]) => piece));
+      for (const panel of panels) out.body.push([panel, tint(d, p[7])]);
+    }
+  };
+  if (top.front) fit(top.front);
+  if (d.chain.length) {
+    for (const p of d.chain) if (p[4] < 0.14) add(p);
+    fit(d.chain.filter(p => p[4] >= 0.14));
+  }
   return out;
 }

@@ -64,10 +64,6 @@ export class Stage {
     this.canvas = this.r.domElement;
     this.canvas.className = 'fr-stage';
     parent.insertBefore(this.canvas, before);
-    const pm = new THREE.PMREMGenerator(this.r);
-    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.35;
-    pm.dispose();
     const key = new THREE.DirectionalLight('#fff0dc', 2.6);
     key.position.set(3.2, 4.2, 2.4);
     key.castShadow = true;
@@ -113,11 +109,20 @@ export class Stage {
 
   /** Behind a cell's bars (a character doing Jail Time), their arms out through them, or not. */
   bars(on: boolean): void {
-    if (on && !this.grille) this.scene.add(this.grille = grille());
+    if (on && !this.grille) {
+      // Only the steel bars reflect the studio. Skin and clothing use Lambert lighting.
+      const room = new RoomEnvironment(), pm = new THREE.PMREMGenerator(this.r);
+      this.environment = pm.fromScene(room, 0.04);
+      this.scene.environment = this.environment.texture;
+      this.scene.environmentIntensity = 0.35;
+      room.dispose(); pm.dispose();
+      this.scene.add(this.grille = grille());
+    }
     if (this.grille) this.grille.visible = on;
     if (this.idler) this.idler.behindBars = on;
   }
   private grille: THREE.Group | null = null;
+  private environment?: THREE.WebGLRenderTarget;
 
   /** Stops drawing and hides (another screen is over it), or carries on. */
   pause(on: boolean): void {
@@ -137,6 +142,7 @@ export class Stage {
     window.removeEventListener('keyup', this.onKey);
     this.idler?.clear();
     this.ped?.dispose();
+    this.environment?.dispose();
     this.r.dispose();
     this.r.forceContextLoss();
     this.canvas.remove();
@@ -160,6 +166,8 @@ export class Stage {
     this.at.dist += (want.dist * this.zoom - this.at.dist) * k;
     this.face += (this.facing - this.face) * k;
     this.layout(k);
+    // The floor is the only shadow receiver. A bust portrait never sees it.
+    this.r.shadowMap.enabled = this.at.y < this.at.dist * 0.35;
     this.cam.position.set(this.at.dist, this.at.y + this.at.dist * 0.07, 0);
     this.cam.lookAt(0, this.at.y, 0);
     const v = this.ped;
@@ -181,14 +189,19 @@ export class Stage {
   private layout(k: number): void {
     const w = window.innerWidth, h = window.innerHeight;
     const c = this.r.domElement;
-    if (c.width !== Math.floor(w * this.r.getPixelRatio()) || c.height !== Math.floor(h * this.r.getPixelRatio())) this.r.setSize(w, h);
     this.cam.aspect = w / h;
     // Centered between the menu column and the panel on the right (front.css sizes both).
     const colRight = 84 + Math.min(470, 0.42 * w), panelLeft = w - 56 - Math.min(320, 0.24 * w);
     const want = w <= 760 ? 0 : (this.anchor ? this.anchor(w, h) : (colRight + panelLeft) / 2) - w / 2;
     const shift = this.shift = this.shift === null ? want : this.shift + (want - this.shift) * k;
-    this.cam.setViewOffset(w, h, -shift, 0, w, h);
-    this.cam.updateProjectionMatrix();
+    // Render only the portrait's strip. Keep the full-window projection and screen
+    // anchor so zoom, dragging and the transition into the builder keep their framing.
+    const width = this.idler ? Math.min(w, Math.ceil(h * 1.5 / this.zoom)) : w;
+    const left = Math.round((w - width) / 2 + shift);
+    const ratio = this.r.getPixelRatio();
+    if (c.width !== Math.floor(width * ratio) || c.height !== Math.floor(h * ratio)) this.r.setSize(width, h);
+    c.style.left = `${this.idler ? left : 0}px`;
+    this.cam.setViewOffset(w, h, (this.idler ? left : 0) - shift, 0, width, h);
   }
 
   private onDown = (e: PointerEvent) => { if (e.button === 0) { this.drag = e.clientX; this.canvas.classList.add('turning'); } };

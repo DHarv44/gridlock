@@ -160,7 +160,7 @@ export function pedShadowLod(v: PedView, far: boolean): void {
 /** How long a melee blow's arm movement takes, a flinch from one, and a stomp (s). */
 export const SWING_TIME = 0.24, FLINCH_TIME = 0.32, STOMP_TIME = 0.42;
 
-/** Where a separate head turns (the top of the neck, life size), and what's above it counts as head. */
+/** Where a separate head turns (the top of the neck, life size). */
 const NECK_Y = 1.6;
 
 /** `head`: the head (with its hair, hat and glasses) as its own part that can turn and nod, `PedView.head`
@@ -170,17 +170,16 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const dress = dressOf(id, arch, playerColor, chosen);
   let pieces: ReturnType<typeof piecesOf> | null = null;
   // Each slot's boxes merged once per dress (and shared by everyone dressed the same).
-  const part = (slot: Slot, extra?: Slot, only?: 'low' | 'head') => cached(`${slot}${extra ?? ''}${only ?? ''}:${dress.key}`, () => {
+  const part = (slot: Slot | 'head', extra?: Slot | 'head') => cached(`${slot}${extra ?? ''}:${dress.key}`, () => {
     pieces ??= piecesOf(dress);
     return mergeGeometries([...pieces[slot], ...(extra ? pieces[extra] : [])]
-      .filter(([p]) => !only || (p[5] >= NECK_Y) === (only === 'head'))
       .map(([p, colour]) => box(p, S, colour)))!;
   });
-  const bodyGeo = part('body', undefined, opts.head ? 'low' : undefined);
+  const bodyGeo = part('body', opts.head ? undefined : 'head');
   // Each leg a thigh, and the shin and foot hung from its knee (KNEE down).
   const legGeo = part('thigh'), shinGeo = part('shin'), armGeo = part('upper');
   // The left forearm carries a watch, when there's one.
-  const foreGeo = part('fore'), foreLGeo = dress.extras.some((p) => p[0] === 'foreL') ? part('fore', 'foreL') : part('fore');
+  const foreGeo = part('fore'), foreLGeo = dress.watch.length ? part('fore', 'foreL') : part('fore');
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -240,7 +239,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   }
   let head: THREE.Group | undefined;
   if (opts.head) {
-    const headGeo = part('body', undefined, 'head');
+    const headGeo = part('head');
     parts.push(headGeo);
     head = new THREE.Group();
     head.position.y = NECK_Y * S;
