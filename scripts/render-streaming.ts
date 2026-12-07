@@ -331,14 +331,14 @@ assert.ok(buildParkBenches(park, placed, () => benchModel));
 park.updateMatrixWorld(true);
 const benchLod = park.children[0] as THREE.LOD;
 const benchEye = new THREE.PerspectiveCamera();
-for (const [distance, level, visible] of [[0, 0, true], [130, 1, true], [1500, 1, false], [0, 0, true]] as const) {
+for (const [distance, level] of [[0, 0], [130, 1], [264, 1], [350, 1], [0, 0]] as const) {
   benchEye.position.set(75 + distance, 1, 12);
   benchEye.lookAt(75 + distance, 1, 0);
   benchEye.updateMatrixWorld();
   watchEyeLevel(benchEye);
   cullDetail(benchEye.position);
   benchLod.update(benchEye);
-  assert.equal(benchLod.visible, visible);
+  assert.ok(benchLod.visible, 'the cheap silhouette survives the small-detail cutoff');
   assert.equal(benchLod.getCurrentLevel(), level);
   const chosen = benchLod.levels[level].object as THREE.InstancedMesh;
   chosen.getMatrixAt(0, matrix);
@@ -346,7 +346,7 @@ for (const [distance, level, visible] of [[0, 0, true], [130, 1, true], [1500, 1
   assert.ok(matrix.premultiply(chosen.matrixWorld).elements.every((v, i) => Math.abs(v - expected.elements[i]) < 1e-6));
   assert.ok(chosen.castShadow && chosen.receiveShadow);
 }
-console.log('Park bench levels retain the seat transform, shadow flags, street draw distance and missing-model fallback.');
+console.log('Park bench levels retain the seat transform, shadow flags, distant silhouettes and missing-model fallback.');
 
 const { trafficBodies, showTrafficWheels } = await import('../src/client/render/trafficWheels');
 const { hubbed } = await import('../src/client/render/wheelSpin');

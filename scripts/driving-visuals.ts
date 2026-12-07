@@ -1,0 +1,79 @@
+// Geometry regressions for street-level views. No browser or GPU required.
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { coastalWater } from '../src/client/render/coastalWater';
+import { PANE, tintPanes } from '../src/client/render/glassTint';
+import type { Shore } from '../src/shared/world/beaches';
+import { buildRoadMarkings } from '../src/client/render/roadMarkings';
+import { CityMap, generateCity } from '../src/shared/world/city';
+import { hasStopSign } from '../src/shared/world/traffic';
+
+// The two triangles of tilted glass have different normals at each corner. Tinting a
+// windshield splits both triangles but must neither lay a second surface on top nor
+// flatten the lighting along the diagonal.
+const glass = new THREE.PlaneGeometry(2, 1).rotateY(Math.PI / 2).translate(2, 1, 0);
+const input = glass.getAttribute('normal'), pos = glass.getAttribute('position');
+for (let i = 0; i < pos.count; i++) {
+  const n = new THREE.Vector3(1, (pos.getY(i) - 1) / 2, pos.getZ(i) / 3).normalize();
+  input.setXYZ(i, n.x, n.y, n.z);
+}
+const pane = tintPanes(glass, 0, false);
+const positions = pane.getAttribute('position'), normals = pane.getAttribute('normal'), colors = pane.getAttribute('color');
+const v = (i: number) => new THREE.Vector3().fromBufferAttribute(positions, i);
+const area = new Map<number, number>();
+for (let i = 0; i < positions.count; i += 3) {
+  const tint = Math.round(colors.getW(i) * 100);
+  area.set(tint, (area.get(tint) ?? 0) + new THREE.Triangle(v(i), v(i + 1), v(i + 2)).getArea());
+}
+assert.ok(Math.abs(area.get(PANE.windshield * 100)! - 1.66) < 0.0001);
+assert.ok(Math.abs(area.get(PANE.strip * 100)! - 0.34) < 0.0001);
+for (let i = 0; i < positions.count; i++) {
+  const expected = new THREE.Vector3(1, (v(i).y - 1) / 2, v(i).z / 3).normalize();
+  assert.ok(expected.dot(new THREE.Vector3().fromBufferAttribute(normals, i)) > 0.99999);
+}
+
+const ray = new THREE.Raycaster();
+ray.ray.direction.set(0, -1, 0);
+for (const shore of ['n', 'e', 's', 'w'] as Shore[]) {
+  const horizontal = shore === 'n' || shore === 's', sign = shore === 'n' || shore === 'w' ? -1 : 1;
+  const a = Math.min(0, 30 * sign), b = Math.max(0, 30 * sign);
+  const rect = horizontal ? { x0: 10, x1: 60, y0: a, y1: b } : { x0: a, x1: b, y0: 10, y1: 60 };
+  const surface = new THREE.Mesh(coastalWater(shore, -100, 200, 0, 6000 * sign, [{ shore, rect }]));
+  function wet(along: number, off: number) {
+    ray.ray.origin.set(horizontal ? along : off * sign, 2, horizontal ? off * sign : along);
+    return ray.intersectObject(surface).length > 0;
+  }
+  for (const t of [10.1, 39, 59.9]) {
+    assert.ok(!wet(t, 28), shore + ' sand stays clear up to the wet edge');
+    assert.ok(wet(t, 29.9) && wet(t, 80), shore + ' sea meets the sand');
+  }
+  assert.ok(wet(9.9, 0.1) && wet(60.1, 0.1), shore + ' sea reaches the quay alongside the beach');
+}
+
+const map = new CityMap(generateCity(1337));
+const paint = new THREE.Scene();
+buildRoadMarkings(paint, map);
+const stripe = new THREE.Color('#e2b93b');
+const atYellow = (x: number, y: number) => {
+  ray.ray.origin.set(x, 40, y);
+  return ray.intersectObjects(paint.children).some(hit => {
+    const geo = (hit.object as THREE.Mesh).geometry, i = hit.face!.a;
+    const color = geo.getAttribute('color');
+    return Math.abs(color.getX(i) - stripe.r) + Math.abs(color.getY(i) - stripe.g) < 0.001;
+  });
+};
+let joins = 0;
+for (const node of map.city.nodes) {
+  if (node.segs.length !== 2 || node.lights) continue;
+  const [a, b] = node.segs.map(id => map.city.segs[id]);
+  if (a.axis !== b.axis || a.lanes !== b.lanes || a.alley || b.alley || a.trail || b.trail || a.bridge || b.bridge || hasStopSign(node, a.axis)) continue;
+  for (const offset of [-0.24, 0.24]) {
+    const along = (a.axis === 'h' ? node.x : node.y) + offset;
+    if (a.lanes === 1 && ((along % 7) + 7) % 7 >= 3) continue; // The gap between dashes.
+    const off = a.lanes === 1 ? 0 : 0.2;
+    assert.ok(atYellow(node.x + (a.axis === 'h' ? offset : off), node.y + (a.axis === 'v' ? offset : off)), 'paint continues across the join');
+    joins++;
+  }
+}
+assert.ok(joins > 0, 'fixture includes straight painted joins');
+console.log('Windshield shading, single-layer sun strips, four shore orientations and', joins, 'road paint probes passed.');

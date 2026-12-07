@@ -4,7 +4,9 @@ import type { Registration } from './vehicleRegistry';
 import { feederRoute } from '../../shared/world/busRoute';
 import { approachingBusStops, planBusTrip } from './systems/buses';
 import { planRailTrip } from './systems/trains';
-import { groundOf } from '../../shared/world/levels';
+import { groundOf, LEVEL_BAND } from '../../shared/world/levels';
+import { inSight } from './systems/sightLines';
+import { LOAD_IN } from './systems/streamIn';
 // Home and work indexes cover the whole room; only nearby, currently scheduled residents spawn.
 import { PEDS, RULES, vehicle, pedIndex, pedWith } from '../../shared/packs';
 import { removePed, seatPed, spawnPed } from './factory';
@@ -216,7 +218,10 @@ export class ResidentPool {
       return;
     }
     if (!staff && !roomToWalk(w)) return;
-    if (w.nearestPlayerDist2(pos.x, pos.y) > RULES.spawnRadius[1] ** 2 || w.map.isWater(pos.x, pos.y)) return;
+    const distance2 = w.nearestPlayerDist2(pos.x, pos.y);
+    if (distance2 > RULES.spawnRadius[1] ** 2 &&
+        (pos.x >= LEVEL_BAND || distance2 > LOAD_IN ** 2 || !inSight(w, pos.x, pos.y, LOAD_IN, 'riders'))) return;
+    if (w.map.isWater(pos.x, pos.y)) return;
     const probe = { ...pos };
     if (w.statics.resolveCircle(probe, 0.4)) return;
     const arch = r.archetype ? pedIndex(r.archetype) : pedWith('civilian');

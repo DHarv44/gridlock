@@ -30,7 +30,7 @@ import { carComing } from './carDelivery';
 import { orderComing } from './roverOrders';
 import { roverOpen } from './rovers';
 import { isAwake } from './roverMinds';
-import { SIGHT } from './sightLines';
+import { SIGHT, seenFrom } from './sightLines';
 import { revivable } from './revive';
 import { occupantDelta, occupantRow } from './occupants';
 import { moveWire } from './parkour';
@@ -163,16 +163,24 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   const names: [number, string][] = [];
   const full = pl.snapCount % FULL_SNAP_EVERY === 0;
   const addPed = (p: Ped) => {
-    if (p.vehicle || !near(p.body.x, p.body.y)) return;
+    if (p.vehicle) return;
+    if (!near(p.body.x, p.body.y)) {
+      // On an open street the next sidewalk is visible beyond the ordinary snapshot radius.
+      // Send a walker once the path clears, then keep its ID through brief occlusion.
+      if (!open || p.player || p.body.x >= LEVEL_BAND ||
+          !near(p.body.x, p.body.y, SIGHT * SIGHT) ||
+          (!pl.sent.has(p.id) && !seenFrom(w, below, p.body.x, p.body.y))) return;
+    }
     if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
     const worn = p.player ? wornCode(p.player) : 0;
     e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, reviveWork(p), p.resident?.id ?? 0, healthPct(p), ...pedTail(p, worn)]);
   };
-  w.pedHash.query(center.x, center.y, R, addPed);
-  if (below.f > 0) w.pedHash.query(below.x, below.y, R, addPed);
+  const streetReach = open ? Math.max(R, SIGHT) : R;
+  w.pedHash.query(center.x, center.y, below.f === 0 ? streetReach : R, addPed);
+  if (below.f > 0) w.pedHash.query(below.x, below.y, streetReach, addPed);
   if (open) for (const way of w.city.ways) if (way.strip !== below.f) w.pedHash.query(below.x + way.strip * LEVEL_BAND, below.y, R, addPed);
   w.traceStep?.(pl.pid, 'Collect vehicles and riders');
-  // Vehicles further out than people: traffic down a long street is kept while you can see it
+  // Traffic down a long street is kept while you can see it
   // (systems/population.ts, sightLines.ts), and sent that far too.
   const occ: number[][] = [];
   for (const v of w.vehicles.values()) {

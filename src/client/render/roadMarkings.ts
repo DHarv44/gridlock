@@ -79,11 +79,21 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
         corners.set(id, corner);
       }
     }
+    // A graph node can split one continuous road even when there is no side street.
+    const through = (node: typeof a) => node.segs.length === 2 && !node.lights &&
+      !hasStopSign(node, s.axis) && node.segs.every(id => {
+        const other = city.segs[id];
+        return other.axis === s.axis && !other.alley && !other.trail && other.lanes === s.lanes;
+      });
+    const paintStart = through(a) ? (horizontal ? a.x : a.y) : start;
+    const paintEnd = through(b) ? (horizontal ? b.x : b.y) : end;
     const line = (off: number, width: number, color: string, dash = Infinity, gap = 0) => {
-      for (let at = start; at < end; at += dash + gap) {
+      // Anchor dashes to world distance so their phase also survives a straight join.
+      const first = Number.isFinite(dash) ? Math.floor(paintStart / (dash + gap)) * (dash + gap) : paintStart;
+      for (let at = first; at < paintEnd; at += dash + gap) {
         // Keep the dash phase along the segment, but leave the crossing and stop bar clear.
-        const from = Math.max(at, start + (a.lights ? 3 : 0));
-        const stop = Math.min(end - (b.lights ? 3 : 0), at + dash), side = off - width / 2;
+        const from = Math.max(at, paintStart + (a.lights ? 3 : 0));
+        const stop = Math.min(paintEnd - (b.lights ? 3 : 0), at + dash), side = off - width / 2;
         if (s.bridge && map.river) {
           strip(from, Math.min(stop, map.river.y0), side, width, color);
           strip(Math.max(from, map.river.y1), stop, side, width, color);

@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 498, date: '2026-12-06', title: 'A clearer view from the road', items: [
+    'Car windows catch light smoothly, and the seats inside your car keep their color in chase view.',
+    'Water follows the beach around the sand, and double yellow lines continue across straight sections of road.',
+    'Distant park benches stay in view. Road grit and chain-link fences shimmer less, and pedestrians on open sidewalks are visible from farther away.',
+  ] },
   { id: 497, date: '2026-12-06', title: 'Christmas lights that hang from the buildings', items: [
     'Holiday strings follow trailer eaves and stepped storefront roofs. Across shopping streets, the bulbs sag along a wire attached to a wall at each end.',
     'Night drives draw fewer offscreen holiday bulbs in every camera view while keeping distant lights visible.',

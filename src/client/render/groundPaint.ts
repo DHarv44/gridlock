@@ -167,6 +167,15 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
   ctx.fillRect(0, 0, size, size);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
+  // The ocean and beach meshes own the seaward side of the promenade at every terrain LOD.
+  if (city.edge === 'sea' && !city.authored) {
+    const { lo, hiX, hiY } = map.shore;
+    const l = (lo - X0) * px, t = (lo - Y0) * px, r = (hiX - X0) * px, b = (hiY - Y0) * px;
+    if (l > 0) ctx.clearRect(0, 0, l, size);
+    if (t > 0) ctx.clearRect(0, 0, size, t);
+    if (r < size) ctx.clearRect(r, 0, size - r, size);
+    if (b < size) ctx.clearRect(0, b, size, size - b);
+  }
 }
 
 /** Where a wall meets the ground, the sky's light can't reach: a soft dark rim round the footprint,

@@ -66,6 +66,10 @@ export class Ground {
     shape.holes.push(new THREE.Path(rect(LAND0, LAND0, LAND_X1, LAND_Y1)));
     const under = (s: THREE.Shape, color: string) => new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
     this.sea = under(shape, past);
+    if (map.city.edge === 'sea') {
+      this.sea.renderOrder = -5;
+      (this.sea.material as THREE.Material).depthWrite = false;
+    }
     this.land = under(new THREE.Shape(rect(LAND0, LAND0, LAND_X1, LAND_Y1)), WORLD.ground);
     withSnow(this.land.material as THREE.MeshLambertMaterial); // (seasonLook.ts)
     // Below the lowest wash (world/terrain.ts), or it would show through wherever the land dips.

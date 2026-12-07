@@ -56,9 +56,7 @@ const sprites = [1.2, 1.7, 2.4].map((r) => {
 export function makeWindscreen(root: THREE.Object3D, glass: THREE.BufferGeometry, eyeX: number): Windscreen | null {
   const g = glass.index ? glass.toNonIndexed() : glass, p = g.getAttribute('position');
   const pts: number[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
-  // (Only the glass itself: its sun strip, render/glassTint.ts, comes after it.)
-  const count = Math.min(p.count, glass.userData.panes ?? p.count);
-  for (let i = 0; i + 2 < count; i += 3) {
+  for (let i = 0; i + 2 < p.count; i += 3) {
     a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
     n.subVectors(c, b).cross(a.clone().sub(b)).normalize();
     // The outside face (facing forward), a hair out from the glass, so the drops sit on it.

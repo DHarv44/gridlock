@@ -19,7 +19,9 @@ const WHITE = new THREE.Color(1, 1, 1);
 const FALL_REACH = 10;
 /** How far off a tile's props still draw (m, across the ground to the tile's edge): ones low to the
  *  ground, and the tall ones (a lamp post, a signal's mast) that still show as a line past them. */
-const NEAR_DRAW = 240, FAR_DRAW = 450;
+const NEAR_DRAW = 320, FAR_DRAW = 450;
+// Small sidewalk objects share their draw batches but switch visibility a short stretch at a time.
+const CURB_CELL = 24;
 
 /** One instance of a part: a box part (`part`), or a piece of a model (`turn`: its heading, rad);
  *  where it's drawn (render/tileBatches.ts). */
@@ -51,26 +53,22 @@ export class StreetPropsView {
     // A modeled prop low to the ground (a hydrant, a bin) goes at the near distance; the poles and
     // everything built of boxes (posts, signals, lamp heads) at the far one.
     const low = (g: THREE.BufferGeometry) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).max.y < 3;
-    const shown: { slots: BatchSlot[]; x: number; y: number; far: number }[] = [];
-    for (const ids of byTile(props.list.map((_, i) => i), (i) => [props.list[i].x, props.list[i].y]).values()) {
-      const p0 = props.list[ids[0]], nearHere: BatchSlot[] = [];
-      for (const i of ids) {
-        const p = props.list[i], slots: Slot[] = [], pieces = piecesOf(p.kind);
-        // Its +x out toward the road.
-        if (pieces) for (const pc of pieces) {
-          const at = batches.add(p.x, p.y, pc.material === lampHeadMaterial ? 'lamp' : 'solid', pc.geometry);
-          slots.push({ at, turn: Math.atan2(-p.oy, p.ox) });
-          if (low(pc.geometry)) nearHere.push(at);
-        } else for (const part of STREET_PROPS[p.kind].parts) {
-          const k = kind(part);
-          if (k === 'stopFace') {
-            // The face, a picture on the front, and a plain metal back.
-            slots.push({ part, at: batches.add(p.x, p.y, 'solid', stop!.face, stop!.material) }, { part, at: batches.add(p.x, p.y, 'solid', stop!.back), back: true });
-          } else slots.push({ part, at: batches.add(p.x, p.y, k === 'head' ? 'lamp' : 'solid', k === 'cyl' ? unit.cyl : unit.box) });
-        }
-        this.slots[i] = slots;
+    const small: number[] = [];
+    for (let i = 0; i < props.list.length; i++) {
+      const p = props.list[i], slots: Slot[] = [], pieces = piecesOf(p.kind);
+      // Its +x out toward the road.
+      if (pieces) for (const pc of pieces) {
+        const at = batches.add(p.x, p.y, pc.material === lampHeadMaterial ? 'lamp' : 'solid', pc.geometry);
+        slots.push({ at, turn: Math.atan2(-p.oy, p.ox) });
+      } else for (const part of STREET_PROPS[p.kind].parts) {
+        const k = kind(part);
+        if (k === 'stopFace') {
+          // The face, a picture on the front, and a plain metal back.
+          slots.push({ part, at: batches.add(p.x, p.y, 'solid', stop!.face, stop!.material) }, { part, at: batches.add(p.x, p.y, 'solid', stop!.back), back: true });
+        } else slots.push({ part, at: batches.add(p.x, p.y, k === 'head' ? 'lamp' : 'solid', k === 'cyl' ? unit.cyl : unit.box) });
       }
-      if (nearHere.length) shown.push({ slots: nearHere, x: p0.x, y: p0.y, far: NEAR_DRAW });
+      this.slots[i] = slots;
+      if (pieces?.length && pieces.every(pc => low(pc.geometry))) small.push(i);
     }
     batches.build(scene);
     for (const slots of this.slots) {
@@ -87,19 +85,24 @@ export class StreetPropsView {
       this.place(i);
     });
     for (const t of batches.built) this.follow([t.tile], t.x, t.y, FAR_DRAW);
-    // A tile's low props, nearer: shown or not one by one.
-    for (const t of shown) {
+    for (const ids of byTile(small, i => [props.list[i].x, props.list[i].y], CURB_CELL).values()) {
+      const p = props.list[ids[0]];
       let on = true;
-      this.follow([{ get visible() { return on; }, set visible(v: boolean) { if (v !== on) { on = v; for (const a of t.slots) a.setVisible(v); } } }], t.x, t.y, t.far);
+      const slots = ids.flatMap(i => this.slots[i]);
+      this.follow([{ get visible() { return on; }, set visible(v: boolean) {
+        if (v === on) return;
+        on = v;
+        for (const s of slots) s.at.setVisible(v);
+      } }], p.x, p.y, NEAR_DRAW, CURB_CELL);
     }
   }
 
   /** Shows `meshes` (anything with a `visible` switch) only while the map tile holding (`x`, `y`) is
    *  within `far` of the camera. */
-  private follow(meshes: Shown[], x: number, y: number, far: number): void {
+  private follow(meshes: Shown[], x: number, y: number, far: number, size = TILE): void {
     // The whole tile's square (and a fallen prop past its edge): every mesh of a tile is judged alike.
-    const cx = (Math.floor(x / TILE) + 0.5) * TILE, cz = (Math.floor(y / TILE) + 0.5) * TILE;
-    for (const mesh of meshes) this.reach.push({ mesh, x: cx, z: cz, r: TILE * Math.SQRT1_2 + FALL_REACH, far });
+    const cx = (Math.floor(x / size) + 0.5) * size, cz = (Math.floor(y / size) + 0.5) * size;
+    for (const mesh of meshes) this.reach.push({ mesh, x: cx, z: cz, r: size * Math.SQRT1_2 + FALL_REACH, far });
     this.seenFrom.set(Infinity, Infinity);
   }
 

@@ -50,17 +50,20 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
         diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb), gdGrass);
         {
           float fade = 1.0 - smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, distance(cameraPosition, vGroundW));
+          vec2 footprint = fwidth(vGroundW.xz);
           if (fade > 0.0) {
             vec2 p = vGroundW.xz;
             vec3 c = diffuseColor.rgb;
             float grass = gdGrass;
             // Everywhere: grit (fine) and a mottle (broad), a few per cent either way.
-            float grit = gdHash(floor(p * 22.0)) - 0.5;
+            float cell = 22.0 * max(footprint.x, footprint.y);
+            float grit = (gdHash(floor(p * 22.0)) - 0.5) * (1.0 - smoothstep(0.35, 1.0, cell));
             float mottle = gdNoise(p * 0.9) * 0.6 + gdNoise(p * 3.1) * 0.4 - 0.5;
             float k = 1.0 + (grit * 0.09 + mottle * 0.1) * (1.0 - grass);
             // A lawn: blades (streaks one way, crossed), clumps darker and lighter, a few dry ones.
             vec2 q = p * vec2(26.0, 7.0);
             float blades = gdNoise(q) * 0.55 + gdNoise(q.yx * 1.3 + 7.0) * 0.45;
+            blades = mix(blades, 0.5, smoothstep(0.35, 1.0, max(footprint.x * 26.0, footprint.y * 7.0)));
             float clump = gdNoise(p * 1.4);
             float dry = smoothstep(0.78, 0.9, gdNoise(p * 0.6 + 31.0));
             vec3 lawn = c * (0.78 + 0.42 * blades) * (0.88 + 0.24 * clump);

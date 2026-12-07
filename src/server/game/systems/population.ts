@@ -1,3 +1,4 @@
+import { LEVEL_BAND } from '../../../shared/world/levels';
 import { restrictedCurb } from '../../../shared/world/driveway';
 import { impoundAt } from '../../../shared/world/impound';
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
@@ -626,7 +627,10 @@ export class Population {
       }
       const near = w.nearestPlayerDist2(p.body.x, p.body.y);
       const waitingForBus = !p.dead && p.ai?.task === 'wander' && p.busTrip && approaching.has(p.busTrip.from);
-      if ((near > far2 && !waitingForBus) || (p.dead && p.deadT > 75 && near > 50 * 50) || (p.dead && p.deadT > 180)) {
+      // A passing car can expose the next sidewalk within a single population refresh.
+      const keepWalker = !p.dead && !p.duty && near > far2 && near <= LET_GO ** 2 &&
+        p.body.x < LEVEL_BAND && inSight(w, p.body.x, p.body.y, LET_GO, 'riders');
+      if ((near > far2 && !waitingForBus && !keepWalker) || (p.dead && p.deadT > 75 && near > 50 * 50) || (p.dead && p.deadT > 180)) {
         this.residents?.checkpoint(p);
         removePed(w, p);
       }

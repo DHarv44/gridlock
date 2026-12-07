@@ -10,6 +10,7 @@ import { LANE_W } from '../../shared/world/cityTypes';
 import { WORLD } from '../../shared/world/worldSpec';
 import { Batch, lambert, UNIT } from './instancing';
 import { Beaches } from './beaches';
+import { coastalWater, WATER_Y } from './coastalWater';
 
 function normalMap(): THREE.CanvasTexture {
   const N = 256;
@@ -79,19 +80,22 @@ export class Water {
           vNormalMapUv = (normalMapTransform * vec3((modelMatrix * vec4(position, 1.0)).xz, 1.0)).xy;
         #endif`);
     };
-    const plane = (x0: number, y0: number, x1: number, y1: number) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2), mat);
-      m.position.set((x0 + x1) / 2, 0.03, (y0 + y1) / 2);
+    const surface = (geometry: THREE.BufferGeometry) => {
+      const m = new THREE.Mesh(geometry, mat);
       m.renderOrder = -3;
       m.receiveShadow = true;
       scene.add(m);
     };
+    const plane = (x0: number, y0: number, x1: number, y1: number) => {
+      surface(new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, WATER_Y, (y0 + y1) / 2));
+    };
     const far = 6000, { lo, hiX, hiY } = map.shore;
     if (map.city.edge === 'sea') {
-      plane(-far, -far, far, lo);
-      plane(-far, hiY, far, far);
-      plane(-far, lo, lo, hiY);
-      plane(hiX, lo, far, hiY);
+      const beaches = map.city.beaches ?? [];
+      surface(coastalWater('n', -far, far, lo, -far, beaches));
+      surface(coastalWater('s', -far, far, hiY, far, beaches));
+      surface(coastalWater('w', lo, hiY, lo, -far, beaches));
+      surface(coastalWater('e', lo, hiY, hiX, far, beaches));
     }
     const r = map.river;
     if (r) plane(lo, r.y0, hiX, r.y1);

@@ -28,12 +28,16 @@ export function chainLinkMaterial(): THREE.MeshLambertMaterial {
           float along = vChainP.x + vChainP.z;
           vec2 q = vec2(along + vChainP.y, along - vChainP.y) / ${PITCH};
           vec2 fw = max(fwidth(q), vec2(1e-4));
-          // Distance to the nearest wire of each set, in cells; antialiased over a pixel.
-          vec2 d = abs(fract(q + 0.5) - 0.5);
-          vec2 c = clamp((${WIRE * 0.5} - d) / fw + 0.5, 0.0, 1.0);
-          float wire = max(c.x, c.y);
-          float far = smoothstep(0.25, 0.7, max(fw.x, fw.y));
-          float a = mix(wire, ${(1 - (1 - WIRE) * (1 - WIRE)).toFixed(3)} * 1.5, far);
+          // Integrate the two periodic wire bands over the pixel footprint. Their average
+          // coverage stays constant as a diamond shrinks below one screen pixel.
+          vec2 lo = q - fw * 0.5 + ${(WIRE * 0.5).toFixed(3)};
+          vec2 hi = lo + fw;
+          vec2 covered = (floor(hi) - floor(lo)) * ${WIRE}
+            + min(fract(hi), vec2(${WIRE})) - min(fract(lo), vec2(${WIRE}));
+          vec2 c = clamp(covered / fw, 0.0, 1.0);
+          float nearAlpha = c.x + c.y - c.x * c.y;
+          float unresolved = smoothstep(0.25, 0.7, max(fw.x, fw.y));
+          float a = mix(nearAlpha, ${(1 - (1 - WIRE) ** 2).toFixed(3)}, unresolved);
           if (a < 0.02) discard;
           diffuseColor.a *= a;
         }`);

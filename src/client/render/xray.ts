@@ -63,7 +63,7 @@ class Xray {
       this.cur = o;
     }
     if (!o || !o.parent || !o.visible) return;
-    // Solid parts only: not a headlight's beam or a glow.
+    // Include the car’s depth-writing glass so its own windows mask the outline behind them.
     const { parts, own } = this;
     o.traverse((p) => { if (solid(p)) { p.layers.enable(LAYER); parts.push(p as THREE.Mesh); own.push((p as THREE.Mesh).material); } });
     const { autoClear } = renderer, shadows = renderer.shadowMap.autoUpdate, mask = camera.layers.mask;
@@ -88,7 +88,8 @@ class Xray {
 const solid = (p: THREE.Object3D): boolean => {
   if (!(p as THREE.Mesh).isMesh) return false;
   const m = (p as THREE.Mesh).material;
-  return !(Array.isArray(m) ? m.some((x) => x.transparent) : m.transparent);
+  if (Array.isArray(m)) return m.every(mat => !mat.transparent);
+  return !m.transparent || (m.depthWrite && (p as THREE.Mesh).geometry.userData.panes !== undefined);
 };
 
 export const xray = new Xray();

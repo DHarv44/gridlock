@@ -2,7 +2,7 @@
 // building. From above, anything past the spawn radius is off the screen anyway; at eye level a
 // straight street shows a long way, so people and traffic are made, and cleared away, only where
 // nobody's looking (systems/spawnPoints.ts, population.ts).
-import { groundOf } from '../../../shared/world/levels';
+import { groundOf, isWayStrip } from '../../../shared/world/levels';
 import type { World } from '../world';
 
 /** Lines of sight are traced this far (m): past it the haze has them (client render/scene.ts). */
@@ -50,13 +50,14 @@ function clear(g: Grid, ax: number, ay: number, bx: number, by: number): boolean
   return true;
 }
 
-/** Some player within `range` (m, default SIGHT) has a clear line to (x, y). */
-export function inSight(w: World, x: number, y: number, range = SIGHT): boolean {
+/** A player within range has a clear line to the spot. For walker preloading, use outdoor riders only. */
+export function inSight(w: World, x: number, y: number, range = SIGHT, observers: 'all' | 'riders' = 'all'): boolean {
   for (const pl of w.players.values()) {
     const p = w.peds.get(pl.pid);
-    if (!p) continue;
-    const pos = w.pedPos(p);
-    if (seenFrom(w, groundOf(pos.x, pos.y), x, y, range)) return true;
+    if (!p || (observers === 'riders' && !p.vehicle)) continue;
+    const pos = w.pedPos(p), g = groundOf(pos.x, pos.y);
+    if (observers === 'riders' && g.f !== 0 && !isWayStrip(g.f)) continue;
+    if (seenFrom(w, g, x, y, range)) return true;
   }
   return false;
 }

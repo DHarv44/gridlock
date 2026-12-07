@@ -9,8 +9,7 @@ import type { City } from '../../shared/world/cityTypes';
 import { WORLD } from '../../shared/world/worldSpec';
 import { Batch, lambert, UNIT } from './instancing';
 
-/** Sand's height at the promenade and at the waterline (the sea is drawn at 0.03). */
-const SAND_TOP = 0.045, SAND_EDGE = 0.026;
+import { SAND_TOP, SAND_EDGE, SAND_SLOPE } from './coastalWater';
 /** How far out the shallows run (m), and the surf's band (m) and reach in and out (m). */
 const SHALLOWS = 14, SURF_W = 1.6, SURF_REACH = 1.6;
 const TOWELS = ['#d94a3a', '#2f6fb8', '#e8c440', '#3aa070', '#e07ab0', '#f2f0e8', '#8a5ad0'];
@@ -67,7 +66,7 @@ export class Beaches {
       const { len, depth, at } = frame(b);
       const grain = Array.from({ length: 64 }, () => rng.range(-0.012, 0.012));
       const cols = Math.max(2, Math.round(len / 4)), rows = 10;
-      const sandGeo = strip(cols, rows, (u, v) => { const [x, y] = at(u * len, v * depth); return [x, v < 0.9 ? SAND_TOP : SAND_TOP + (SAND_EDGE - SAND_TOP) * (v - 0.9) / 0.1, y]; }, (u, v) => {
+      const sandGeo = strip(cols, rows, (u, v) => { const [x, y] = at(u * len, v * depth); return [x, v <= SAND_SLOPE ? SAND_TOP : SAND_TOP + (SAND_EDGE - SAND_TOP) * (v - SAND_SLOPE) / (1 - SAND_SLOPE), y]; }, (u, v) => {
         tmp.copy(sand).lerp(wet, THREE.MathUtils.smoothstep(v, 0.6, 0.85));
         const n = grain[Math.floor(u * 63)];
         return [tmp.r + n, tmp.g + n, tmp.b + n, 1];

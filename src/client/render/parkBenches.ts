@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { ParkPiece } from '../../shared/world/parkLayout';
-import { smallDetail } from './detailReach';
 import { byTile } from './instancing';
 import { instancedLevels } from './instancedLevels';
 import { coloredModel } from './modelGeometry';
@@ -26,8 +25,8 @@ export function buildParkBenches(scene: THREE.Scene, pieces: ParkPiece[], lookup
     mesh.computeBoundingSphere();
     const lod = instancedLevels(mesh, far);
     lod.name = 'Park benches';
+    // Keep the low-poly silhouette until the park leaves the camera frustum.
     scene.add(lod);
-    smallDetail(mesh, lod);
   }
   return true;
 }

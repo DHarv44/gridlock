@@ -64,6 +64,7 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
+  { script: 'driving-visuals', engine: false, covers: ['src/client/render/{glassTint,roadMarkings,coastalWater,beaches,water}.ts'] },
   { script: 'render-streaming', engine: false, covers: ['src/client/render/**', 'src/client/game/{game,input,mirrorSettings}.ts', 'src/client/hud/performancePanel.ts', 'vite.config.ts'] },
   { script: 'starter-kit', covers: ['src/server/room.ts', 'src/server/characters.ts', 'src/server/game/systems/players.ts', 'src/server/game/items/{gearGuns,gearSave,gear}.ts'] },
   { script: 'inventory', covers: [...SERVER_TOP, 'src/server/game/items/**', 'src/server/game/sellowDeals.ts'] },
@@ -145,6 +146,7 @@ export const CHECKS = [
   { script: 'npc-rail', covers: ['src/server/game/systems/trains.ts', 'src/server/game/transit.ts'] },
   { script: 'npc-bus', covers: ['src/server/game/systems/{buses,trains}.ts', 'src/server/game/transit.ts', 'src/shared/world/busRoute.ts'] },
   { script: 'stolen-vehicles', covers: [...POLICE, 'src/server/game/vehicleRegistry.ts', 'src/server/game/systems/insurance.ts', 'src/server/resume.ts'] },
+  { script: 'walker-visibility', covers: ['src/server/game/systems/{snapshot,population,sightLines}.ts', 'src/server/game/residentPool.ts'] },
   { script: 'vehicle-streaming', covers: ['src/server/game/systems/population.ts'] },
   { script: 'seen-in-cars', covers: ['src/server/game/systems/{occupants,snapshot}.ts', 'src/client/net/entities.ts'] },
   { script: 'seen-in-cars', via: 'redrock', covers: ['src/server/game/systems/{occupants,snapshot}.ts', 'src/client/net/entities.ts'] },

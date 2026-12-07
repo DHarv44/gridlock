@@ -39,9 +39,9 @@ let far = 0;
 
 /** A mesh of small detail, drawn only within reach of the camera at eye level. Its bounding sphere
  *  must be computed. */
-export function smallDetail(mesh: THREE.InstancedMesh, group: THREE.Object3D = mesh): void {
+export function smallDetail(mesh: THREE.InstancedMesh): void {
   const s = mesh.boundingSphere!;
-  entries.push({ mesh: group, x: s.center.x, z: s.center.z, r: s.radius });
+  entries.push({ mesh, x: s.center.x, z: s.center.z, r: s.radius });
   seen.x = Infinity;
 }
 
