@@ -1,10 +1,13 @@
 // Exercise the population stream with two observers.
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
+import { legallyParked } from '../src/server/game/ai/parking';
+import { createCensus } from '../src/server/game/census';
 import { RULES, pedIndex, vehicleIndex } from '../src/shared/packs';
 import { LEVEL_BAND } from '../src/shared/world/levels';
 import { World } from '../src/server/game/world';
 import { Population } from '../src/server/game/systems/population';
-import { removeVehicle, spawnPed, spawnVehicle } from '../src/server/game/factory';
+import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../src/server/game/factory';
 import type { Player } from '../src/server/game/entities';
 
 const w = new World(1337), population = new Population(w);
@@ -108,3 +111,47 @@ console.log('Nearby parked vehicle wins the final streaming slot.');
   for (let i=0;i<14;i++) { saved.rebuildHashes(); crowd.update(1/30); }
   assert.deepEqual(live(),ids, 'restore the remaining VINs before the next half-second population refresh');
 }
+
+// On this long Bayhaven block the nearest junction belongs to a different street.
+{
+  const scene = new World(1337), x = 396.53, y = 1233.65;
+  scene.registry.setCensus(createCensus(scene.city, scene.seed));
+  assert(!scene.map.nearestNode(x, y).segs.includes(scene.map.nearestSegment(x, y).seg.id));
+  const type = vehicleIndex('streetbike');
+  const bike = spawnVehicle(scene, type, x, y, 0, 0, { owner: 'house:1' });
+  const rider = spawnPed(scene, pedIndex('civilian'), x, y);
+  bike.authorizedDriver = rider.id;
+  seatPed(scene, rider, bike, 0);
+  const registration = scene.registry.get(bike)!;
+  const saved = structuredClone(scene.registry.save());
+  const full = mock.method(scene.registry, 'availableParking', () => undefined);
+  removeVehicle(scene, bike, true);
+  scene.registry.update(() => true);
+  assert(!scene.registry.liveVehicle(bike.vin), 'a full district cannot stream the motorcycle back into the lane');
+  full.mock.restore();
+  scene.time += 11;
+  scene.registry.update(() => true);
+  assert(registration.slot?.startsWith('parking:') && legallyParked(scene, scene.registry.show(registration)));
+  assert.equal(scene.registry.atSlot(registration.slot!)?.vin, bike.vin);
+
+  const original = saved[0], restored = new World(1337);
+  const legacy = { ...structuredClone(original), vin: 'legacy-bike', holder: undefined, lastDriver: undefined };
+  const player = { ...structuredClone(original), vin: 'player-bike', owner: 'player:test', lastDriver: 'player:test', holder: undefined };
+  const stolen = { ...structuredClone(original), vin: 'stolen-bike', taken: true, reported: true, holder: undefined };
+  restored.registry.load([original, legacy, player, stolen]);
+  for (const r of [original, legacy]) {
+    assert(r.slot?.startsWith('parking:') && legallyParked(restored, restored.registry.show(r)), 'saved NPC motorcycle keeps its VIN in a legal bay');
+  }
+  assert.notEqual(original.slot, legacy.slot);
+  for (const r of [player, stolen]) {
+    assert.equal(r.slot, undefined);
+    assert.deepEqual(r.at, { x, y });
+  }
+
+  const gone = spawnVehicle(scene, type, x, y, 0);
+  const driver = spawnPed(scene, pedIndex('civilian'), x, y);
+  seatPed(scene, driver, gone, 0);
+  removeVehicle(scene, gone);
+  assert(!scene.registry.find(gone.vin) && !scene.registry.liveVehicle(gone.vin), 'removing an occupied bike cannot register it again');
+}
+console.log('Riderless motorcycles clear the travel lane after unloading, waiting for a bay and reopening a save.');

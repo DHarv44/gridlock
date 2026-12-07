@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 501, date: '2026-12-06', title: 'Motorcycles clear the travel lanes', items: [
+    'Motorcycles and winter rides that finish an offscreen trip use a free parking space, including on long streets beside alleys. Returning to the block or reopening a game keeps the lane clear.',
+  ] },
   { id: 500, date: '2026-12-06', title: 'Steadier streets and a lighter title screen', items: [
     'Waterfront asphalt and other streets stay steady as you drive. Detailed pavement replaces the distant road surface as you approach.',
     'The title controls load before the city renderer. The animated skyline follows your graphics setting, and the skyline and character preview run at up to 30 frames per second.',

@@ -114,7 +114,7 @@ check(dealers.some((d) => d.stock?.includes('snowmobile')) && sled.price > 0, `f
 // 4. In a room: kept out in the yards while snow lies, put away without; seats; riders.
 const { Room } = await import('../src/server/room');
 const { tickSledYards, sledRider } = await import('../src/server/game/systems/sledYards');
-const { seatPed, spawnPed, spawnVehicle } = await import('../src/server/game/factory');
+const { removeVehicle, seatPed, spawnPed, spawnVehicle } = await import('../src/server/game/factory');
 const room = new Room('SLED', 1337), w = room.world;
 const yards = () => [...w.registry.registrations()].filter((r) => r.yard === 'yard');
 const tick = () => { w.time += 6; tickSledYards(w, room.census); };
@@ -153,6 +153,15 @@ w.snow.ground = 12; tick(); sledRider(w, pool, type, lane, civ);
 const rode = [...w.vehicles.values()].find((x) => x.spec.id === 'snowmobile' && x !== v && x.seats[0]);
 const rider = rode && w.peds.get(rode.seats[0]);
 check(!!rider?.resident && w.registry.get(rode!)?.yard === 'ride', 'in snow a resident goes out riding their own');
+if (rode) {
+  const road = w.city.segs.find(s => s.axis === 'h' && s.x1 - s.x0 > 90)!;
+  Object.assign(rode.body, { x: (road.x0 + road.x1) / 2, y: road.y0 });
+  const r = w.registry.get(rode)!;
+  removeVehicle(w, rode, true);
+  const bay = r.slot?.startsWith('parking:') && w.city.parking[Number(r.slot.slice(8))];
+  check(!!bay && r.at.x === bay.x && r.at.y === bay.y && w.registry.atSlot(r.slot!) === r,
+    'a winter rider finishing an offscreen trip leaves the sled in a reserved parking space');
+}
 room.stop();
 
 console.log(failures ? `${failures} FAILED` : 'all ok');

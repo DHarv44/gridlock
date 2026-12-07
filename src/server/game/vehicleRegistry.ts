@@ -57,6 +57,8 @@ const parkingMillimetres = (x: number, y: number) => Math.round(x*1000) + ',' + 
 
 export class VehicleRegistry {
   private records = new Map<string, Registration>();
+  /** Traffic whose offscreen trip ended with no free bay. Keep the VIN until a bay opens. */
+  private parkingRetry = new WeakMap<Registration, number>();
   private live = new Map<string, Vehicle>();
   private byOwner = new Map<string, Set<Registration>>();
 
@@ -459,7 +461,12 @@ export class VehicleRegistry {
   // Traffic drivers are unloaded with their cars. When the car next streams in alone,
   // finish the offscreen trip in a parking space instead of leaving it in a travel lane.
   private parkReturningTraffic(r: Registration, spec: VehicleSpec): void {
-    if (r.towReservation !== undefined || r.stored || r.slot || r.taken || r.lastDriver !== r.owner || !r.owner.startsWith('house:') || !parks(spec)) return;
+    this.parkingRetry.delete(r);
+    if (r.towReservation !== undefined || r.impoundBay !== undefined || r.stored || r.slot || r.taken || r.reported || !parks(spec)) return;
+    if (!r.owner.startsWith('house:') && !(r.yard === 'ride' && r.owner.startsWith('ride:'))) return;
+    // Older riderless motorcycles can have no last driver when the seat was torn down
+    // after the registration. An identified third party's parking is left for the tow service.
+    if (r.lastDriver !== r.owner && !(spec.movement === 'bike' && r.lastDriver === undefined)) return;
     const { x, y } = r.at;
     const boxes = vehicleBoxes(spec, { x, y, angle: r.angle }, r.trailerAngle);
     if (!boxes.some(box => obstructsRoad(this.w, box.x, box.y, box.angle, { length: box.hl*2, width: box.hw*2 }))) return;
@@ -479,8 +486,7 @@ export class VehicleRegistry {
       }
       return true;
     });
-    if (index < 0) return;
-    this.parkHousehold(r,index);
+    if (index < 0 || !this.parkHousehold(r, index)) this.parkingRetry.set(r, this.w.time + 10);
   }
   showIfClear(r: Registration): Vehicle | undefined {
     const live = this.live.get(r.vin);
@@ -507,10 +513,20 @@ export class VehicleRegistry {
    *  of a fast one, and down the street they see). */
   update(wants = (x: number, y: number) => this.w.nearestPlayerDist2(x, y) < RULES.spawnRadius[1] ** 2): void {
     const owners = new Map([...this.w.players.values()].map(pl => ['player:' + pl.ownerKey, pl.id]));
+    let retried = false;
     for (const r of this.records.values()) {
       const v = this.live.get(r.vin);
       if (v && r.owner.startsWith('player:')) v.owner = owners.get(r.owner) ?? 0;
-      if (!r.stored && !r.slot && !v && wants(r.at.x, r.at.y)) this.showIfClear(r);
+      if (r.stored || r.slot || v || !wants(r.at.x, r.at.y)) continue;
+      const retry = this.parkingRetry.get(r);
+      if (retry !== undefined) {
+        if (!retried && this.w.time >= retry) {
+          retried = true;
+          this.parkReturningTraffic(r, vehicle(r.model));
+        }
+        if (r.slot || this.parkingRetry.has(r)) continue;
+      }
+      this.showIfClear(r);
     }
     for (const p of this.w.peds.values()) this.checkSpot(p);
   }

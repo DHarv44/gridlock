@@ -290,11 +290,8 @@ export class CityMap {
     return best;
   }
 
-  /** Nearest road segment and the distance along it, for snapping vehicles onto the network. */
-  nearestSegment(x: number, y: number): { seg: Segment; t: number; d: number } {
-    let best = this.city.segs[0], bt = 0, bd = Infinity;
-    x -= floorOf(x) * LEVEL_BAND;
-    const n = this.nearestNode(x, y);
+  /** Roads around a junction, including streets passing the mouth of a nearby alley. */
+  nearbyStreetIds(n: RoadNode): ReadonlySet<number> {
     let near = this.streetsByJunction.get(n.id);
     if (!near) {
       // Every street meeting a junction up to two streets away: the nearest junction can be an
@@ -310,7 +307,15 @@ export class CityMap {
       }
       this.streetsByJunction.set(n.id, near);
     }
-    for (const si of near) {
+    return near;
+  }
+
+  /** Nearest road segment and the distance along it, for snapping vehicles onto the network. */
+  nearestSegment(x: number, y: number): { seg: Segment; t: number; d: number } {
+    let best = this.city.segs[0], bt = 0, bd = Infinity;
+    x -= floorOf(x) * LEVEL_BAND;
+    const n = this.nearestNode(x, y);
+    for (const si of this.nearbyStreetIds(n)) {
       const s = this.city.segs[si];
       if (s.ux !== undefined) {
         // A road at an angle (a hand-made map): project onto it.

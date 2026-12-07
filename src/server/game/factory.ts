@@ -103,8 +103,12 @@ export function seatPed(w: World, p: Ped, v: Vehicle, seat: number): void {
 /** Removes a ped from its vehicle, placing it beside the door if `place`. */
 export function unseatPed(w: World, p: Ped, place = true): void {
   const v = w.vehicles.get(p.vehicle);
+  if (v) w.registry.exit(p, v);
+  leaveSeat(w, p, v, place);
+}
+
+function leaveSeat(w: World, p: Ped, v: Vehicle | undefined, place: boolean): void {
   if (v) {
-    w.registry.exit(p, v);
     const curbExit = p.seat === 0 && !!v.parkingTarget;
     if (p.seat === 0) { delete v.parkingTarget; delete v.departureBay; }
     if (v.seats[p.seat] === p.id) v.seats[p.seat] = 0;
@@ -182,8 +186,10 @@ export function removeVehicle(w: World, v: Vehicle, unload = false): void {
   for (const id of v.seats) {
     const p = id ? w.peds.get(id) : undefined;
     if (!p) continue;
-    if (p.player) unseatPed(w, p, true);
-    else removePed(w, p);
+    // The registry has already parked or removed this VIN. A rider leaving with it
+    // must not register the vehicle again or replace its offscreen parking claim.
+    leaveSeat(w, p, v, !!p.player);
+    if (!p.player) removePed(w, p);
   }
   w.vehicles.delete(v.id);
 }

@@ -147,7 +147,7 @@ export const CHECKS = [
   { script: 'npc-bus', covers: ['src/server/game/systems/{buses,trains}.ts', 'src/server/game/transit.ts', 'src/shared/world/busRoute.ts'] },
   { script: 'stolen-vehicles', covers: [...POLICE, 'src/server/game/vehicleRegistry.ts', 'src/server/game/systems/insurance.ts', 'src/server/resume.ts'] },
   { script: 'walker-visibility', covers: ['src/server/game/systems/{snapshot,population,sightLines}.ts', 'src/server/game/residentPool.ts'] },
-  { script: 'vehicle-streaming', covers: ['src/server/game/systems/population.ts'] },
+  { script: 'vehicle-streaming', covers: ['src/server/game/systems/population.ts', 'src/server/game/{vehicleRegistry,factory,ai/roadObstruction}.ts', 'src/shared/world/city.ts'] },
   { script: 'seen-in-cars', covers: ['src/server/game/systems/{occupants,snapshot}.ts', 'src/client/net/entities.ts'] },
   { script: 'seen-in-cars', via: 'redrock', covers: ['src/server/game/systems/{occupants,snapshot}.ts', 'src/client/net/entities.ts'] },
   { script: 'garage-parking', covers: [...PARKING, 'src/server/game/systems/{valet,economy}.ts', 'src/server/game/rentals.ts'] },
