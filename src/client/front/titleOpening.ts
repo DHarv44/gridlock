@@ -1,4 +1,4 @@
-// Keep the first paint black while the title and the real city camera warm up together.
+// Keep the opening artwork visible while the title and the real city camera warm up together.
 import type { Menu } from './menu';
 
 export class TitleOpening {

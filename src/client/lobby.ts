@@ -1,6 +1,7 @@
 // The front end (docs/FRONTEND.md): Bayhaven live behind a menu column (front/backdrop.ts,
 // front/menu.ts), the screens in front/screens, the chosen character in the corner, and out into a
 // game through front/launch.ts. Loaded by the boot (main.ts) once the universe is installed.
+import './style.css';
 import { MODES, RULES } from '../shared/packs';
 import { lockedBy } from '../shared/hardcore';
 import { CHANGELOG } from './changelog';

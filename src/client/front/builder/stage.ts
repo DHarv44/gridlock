@@ -150,7 +150,7 @@ export class Stage {
   }
 
   private frame = (now: number): void => {
-    // Warm this figure once behind the black screen. Leave the GPU free for the first
+    // Warm this figure once behind the splash. Leave the GPU free for the first
     // city draw, then animate both together while the opening checks their frame pacing.
     if ((this.painted && this.canvas.parentElement?.classList.contains('fr-warming')) ||
         (this.idler && !menuFrameDue(now, this.last))) {
