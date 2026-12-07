@@ -33,6 +33,7 @@ const AMBIENT_NIGHT = new THREE.Color('#7d90c8');
 const GROUND_DAY = new THREE.Color('#4a4438');
 const GROUND_NIGHT = new THREE.Color('#2a2c3a');
 const OVERCAST_DAY = new THREE.Color('#8f979e');
+const NIGHT_HAZE = new THREE.Color('#584534');
 const OVERCAST_NIGHT = new THREE.Color('#0b0e14');
 const FLASH = new THREE.Color('#dfe6ff');
 /** The camera height fog's thickness is set from never goes under (m): about the lowest top-down view. */
@@ -239,13 +240,15 @@ export class Stage {
     const down = this.camera.matrixWorld.elements[9];
     const street = 1 - THREE.MathUtils.smoothstep(down, 0.75, 0.97);
     this.haloDepth.value = 1 / (1 + 1.5 * s.fog * street);
+    // Street-level haze picks up the same city light as the sky behind a distant silhouette.
+    fog.color.lerp(NIGHT_HAZE, street * THREE.MathUtils.smoothstep(n, 0.5, 1) * (0.55 + 0.45 * grey));
     if (flash > 0) {
       this.hemi.intensity += flash * 2.6;
       this.hemi.color.lerp(FLASH, flash);
       fog.color.lerp(FLASH, flash * 0.5);
     }
     this.renderer.setClearColor(fog.color);
-    this.sky.update(this.camera, fog.color, n, grey, this.lighting.hour, this.stars, this.renderer.getPixelRatio(), this.sunSight);
+    this.sky.update(this.camera, fog.color, n, grey, this.lighting.hour, this.stars, this.renderer.getPixelRatio(), this.sunSight, s.fog);
     this.lighting.gloom = Math.max(n, Math.min(0.7, 0.35 * s.cloud + 0.3 * s.storm + 0.35 * s.fog));
   }
 

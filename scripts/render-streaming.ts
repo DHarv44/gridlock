@@ -143,6 +143,42 @@ east.setVisible(true); batches.flush(); batches.prepare(street, front, true, nul
 assert.equal(head.count, 1);
 console.log('Mirror toggle, per-camera prop packing, offscreen shadows and live prop edits passed.');
 
+// The signal lies in the driving camera's frustum but outside the overhead streaming rectangle.
+const { SignalHeads } = await import('../src/client/render/signalHeads');
+const { watchEyeLevel } = await import('../src/client/render/eyeLevel');
+const signalCity = generateCity(1337), junction = signalCity.nodes.find(n => n.lights)!;
+const trafficScene = new THREE.Scene(), signalBatches = new TileBatches();
+const signals = new SignalHeads(trafficScene, { ...signalCity, nodes: [junction] }, signalBatches);
+signalBatches.build(trafficScene);
+const away = { x0: 0, x1: 1, y0: 0, y1: 1 }, signal = signals.signals[0], lens = signal.heads[0];
+const approach = new THREE.PerspectiveCamera(60, 1, 0.1, 900);
+approach.position.set(lens.x + lens.fx * 220, 2, lens.y + lens.fy * 220);
+approach.lookAt(lens.x, lens.z, lens.y); watchEyeLevel(approach);
+const halos = trafficScene.children.find(o => (o as THREE.Mesh).material instanceof THREE.ShaderMaterial) as THREE.InstancedMesh;
+const readSignal = (time: number) => {
+  signals.update(time, away, 1); signalBatches.flush(); signalBatches.prepare(trafficScene, approach, true, null);
+  for (let i = 0; i < halos.count; i++) {
+    halos.getMatrixAt(i, matrix);
+    if (Math.hypot(matrix.elements[12] - lens.x, matrix.elements[14] - lens.y) > 0.5) continue;
+    halos.getColorAt(i, actual);
+    return actual.getHex();
+  }
+};
+const { lightState } = await import('../src/shared/world/traffic');
+const colors = [0xff2d1c, 0xffa412, 0x1cffa6], phases = new Set<number>();
+for (let t = 0; t < 22; t++) {
+  const phase = lightState(junction, signal.axis, t); phases.add(phase);
+  assert.equal(readSignal(t), colors[phase]);
+}
+assert.equal(phases.size, 3);
+signals.setDown(0, true); assert.equal(readSignal(0), undefined);
+signals.setDown(0, false); assert.equal(readSignal(0), colors[lightState(junction, signal.axis, 0)]);
+approach.position.set(lens.x, 50, lens.y); approach.lookAt(lens.x, 0, lens.y); watchEyeLevel(approach);
+assert.ok(signals.update(0, { x0: lens.x - 1, x1: lens.x + 1, y0: lens.y - 1, y1: lens.y + 1 }, 1).length > 0);
+assert.equal((halos.material as THREE.Material).visible, false);
+console.log('Distant traffic signals follow all three phases, go dark when knocked down and retain overhead glows.');
+
+
 const { modelContainers } = await import('../src/client/render/containerModels');
 const yard = new THREE.Scene();
 const stack = { kind: 'container' as const, rect: { x0: 10, x1: 14, y0: 18, y1: 26 }, h: 5.2, color: '#a8432f' };

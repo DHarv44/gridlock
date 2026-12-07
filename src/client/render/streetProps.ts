@@ -22,7 +22,7 @@ export class StreetProps {
   constructor(scene: THREE.Scene, private city: City, rng: Rng, batches: TileBatches) {
     if (!WORLD.modern) return; // an older era: no modern street furniture
     const box = new Batch(UNIT.box(), lambert());
-    this.heads = new SignalHeads(city, batches);
+    this.heads = new SignalHeads(scene, city, batches);
     this.sidewalkClutter(box, rng);
     // Parks' and plazas' benches, lamps and fountains: render/parkView.ts.
     box.build(scene);
@@ -30,8 +30,8 @@ export class StreetProps {
 
   /** Lights the traffic lights' lenses for the current server time; returns the lit ones on screen,
    *  for glows. */
-  updateSignals(serverSeconds: number, view: View): SignalGlow[] {
-    return this.heads?.update(serverSeconds, view) ?? [];
+  updateSignals(serverSeconds: number, view: View, gloom: number): SignalGlow[] {
+    return this.heads?.update(serverSeconds, view, gloom) ?? [];
   }
 
   /** A traffic light knocked over (or stood up again): its heads go with it. */

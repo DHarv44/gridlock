@@ -30,6 +30,7 @@ export class SkyDome {
     uHorizon: { value: new THREE.Color() },
     uZenith: { value: new THREE.Color() },
     uGlow: { value: 0 },
+    uHaze: { value: 0 }, uHazeHeight: { value: 0.08 },
     /** The sun's bearing across the ground (three x, z), a unit vector. */
     uSun: { value: new THREE.Vector2(1, 0) },
     /** How strong the warm glow is, how fast it fades off to the sides and up the sky. */
@@ -53,7 +54,7 @@ export class SkyDome {
           vDir = position;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
-      fragmentShader: `uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; varying vec3 vDir;
+      fragmentShader: `uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow, uHaze, uHazeHeight; varying vec3 vDir;
         uniform vec2 uSun; uniform float uTwi, uSpread, uLow, uAnti, uShadowTop;
         uniform vec3 uGold, uOrange, uRose, uShade, uBelt;
         void main() {
@@ -78,6 +79,9 @@ export class SkyDome {
           c += vec3(0.08, 0.044, 0.019) * uGlow * (exp(-h * 11.0) * 0.9 + exp(-h * 4.0) * 0.08);
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
+          // Scene fog is applied after tone mapping. Match its displayed color at the horizon,
+          // including when the city glow or twilight colors the sky higher up.
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uHorizon, uHaze * (1.0 - smoothstep(0.0, uHazeHeight, h)));
           #include <colorspace_fragment>
         }`,
     });
@@ -92,7 +96,7 @@ export class SkyDome {
   /** After the weather's set the fog: `horizon` its color, `night` 0..1, `grey` cloud/fog 0..1, the
    *  game's `hour`, where the stars are seen from (`sight`), the renderer's pixel ratio, and where
    *  the sun is (`sun`). */
-  update(camera: THREE.Camera, horizon: THREE.Color, night: number, grey: number, hour: number, sight: StarSight, px: number, sun: SunSight): void {
+  update(camera: THREE.Camera, horizon: THREE.Color, night: number, grey: number, hour: number, sight: StarSight, px: number, sun: SunSight, fog = 0): void {
     this.mesh.visible = atEyeLevel();
     // Stars come out only once the dusk's gone (and go before the dawn shows), and any cloud, fog or
     // haze soon hides them.
@@ -102,6 +106,8 @@ export class SkyDome {
     this.mesh.position.copy(camera.position);
     const u = this.uniforms;
     u.uHorizon.value.copy(horizon);
+    u.uHaze.value = Math.max(smooth(night, 0.5, 1), fog);
+    u.uHazeHeight.value = 0.08 + 0.42 * fog;
     // Clear day: a deeper blue overhead; cloud: a little darker than the horizon; night: darker still.
     this.zenithGrey.copy(horizon).multiplyScalar(0.82);
     u.uZenith.value.copy(this.zenithDay).lerp(this.zenithGrey, Math.max(grey, night));

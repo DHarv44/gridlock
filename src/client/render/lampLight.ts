@@ -35,7 +35,7 @@ export class LampLight {
     this.pos = new Float32Array(Math.max(1, lamps.length) * 3);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    this.mat = lightHalo(scene, { size: HALO, color: '#ffcf8a' });
+    this.mat = lightHalo(scene, { size: HALO, color: '#ffcf8a' }, 6);
     this.halo = new THREE.Points(geo, this.mat);
     this.halo.frustumCulled = false;
     this.halo.visible = false;
