@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 496, date: '2026-12-06', title: 'Lighter park benches', items: [
+    'Park and plaza benches keep their wooden slats and iron arms as you drive past. Farther down the street, simpler benches and shadows take less work to draw on every graphics setting.',
+  ] },
   { id: 495, date: '2026-12-06', title: 'Lighter distant pedestrians', items: [
     'First-person and chase views now draw each distant pedestrian in fewer pieces while keeping their outfit, stride and gestures.',
     'Fixed a startup rendering error that could appear while the game prepared shaders for driving.',

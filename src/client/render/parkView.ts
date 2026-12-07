@@ -8,6 +8,7 @@ import type { City } from '../../shared/world/cityTypes';
 import { BENCH_D, BENCH_L, parkPieces } from '../../shared/world/parkLayout';
 import { Batch, lambert, UNIT } from './instancing';
 import { parkModel } from './models';
+import { buildParkBenches } from './parkBenches';
 import { PropBatches } from './propBatches';
 
 /** A park lamp's lantern (art/park.py park_lamp): where its glow and light go. */
@@ -28,7 +29,10 @@ export function buildParks(scene: THREE.Scene, city: City, monuments: THREE.Obje
   const props = new PropBatches(parkModel), heart = new PropBatches(parkModel);
   const boxes = new Batch(UNIT.box(), lambert());
   const lamps: { x: number; y: number; h: number }[] = [];
-  for (const p of parkPieces(city)) {
+  const pieces = parkPieces(city);
+  const benches = buildParkBenches(scene, pieces, parkModel);
+  for (const p of pieces) {
+    if (benches && p.kind === 'bench') continue;
     if (p.kind === 'fountain') {
       const r = p.r ?? BASIN_R, s = r / BASIN_R;
       props.add('fountain_basin', p.x, p.y, 0, s, 1, s);

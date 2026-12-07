@@ -4,23 +4,12 @@
 // bull bar as one mesh, one draw. Geometry is made once per vehicle and shared by every car of it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { garageModel, type Model } from './models';
+import { coloredModel } from './modelGeometry';
+import { garageModel } from './models';
 import { withSnow } from './seasonLook';
 
 /** Bare steel: a little sheen, no paint; takes snow like a car body. */
 const steel = withSnow(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.55 }), 0.15);
-
-/** A model's parts merged into one geometry, each part's own color in its vertices. */
-function colored(m: Model): THREE.BufferGeometry | null {
-  const geos = m.parts.map((p) => {
-    const g = p.geometry.clone();
-    const n = g.attributes.position.count, cols = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) cols.set([p.color.r, p.color.g, p.color.b], i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    return g;
-  });
-  return geos.length ? mergeGeometries(geos) : null;
-}
 
 const kits = new Map<string, THREE.BufferGeometry | null>();
 
@@ -31,7 +20,7 @@ function kitMesh(vehicleId: string, part: string): THREE.Mesh | null {
   if (geo === undefined) {
     const m = garageModel(id);
     if (!m) return null;
-    geo = colored(m);
+    geo = coloredModel(m);
     kits.set(id, geo);
   }
   if (!geo) return null;
@@ -52,7 +41,7 @@ export const armorMesh = (vehicleId: string): THREE.Mesh | null => kitMesh(vehic
 export function nitrousMesh(): THREE.Mesh | null {
   const m = garageModel('nos_bottle');
   let geo = kits.get('nos_bottle');
-  if (geo === undefined && m) kits.set('nos_bottle', geo = colored(m));
+  if (geo === undefined && m) kits.set('nos_bottle', geo = coloredModel(m));
   if (!geo) return null;
   const mesh = new THREE.Mesh(geo, bottle);
   mesh.castShadow = true;
@@ -86,7 +75,7 @@ const treads = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometr
 
 function fitTread(geo: THREE.BufferGeometry, part: string): THREE.BufferGeometry | null {
   const m = garageModel(part);
-  const unit = m && colored(m);
+  const unit = m && coloredModel(m);
   if (!unit) return null;
   const pos = geo.attributes.position, hub = geo.attributes.hub;
   // Each tire: a hub's vertices, split across the car where a gap wider than a tire opens (both

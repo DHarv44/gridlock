@@ -15,7 +15,7 @@ import { type Bulb, holidayDecorations, type Put } from './holidayLights';
 import { byTile, TILE } from './instancing';
 import { holidayModel, type Model, snowmanModel } from './models';
 import { lightHalo } from './lightHalo';
-import { snowmanLevels } from './snowmanLevels';
+import { instancedLevels } from './instancedLevels';
 
 /** A bulb's halo (m across). */
 const HALO = 0.6;
@@ -123,7 +123,7 @@ export class HolidayView {
         mesh.castShadow = id !== 'wreath';
         mesh.receiveShadow = true;
         mesh.computeBoundingSphere();
-        into.add(far ? snowmanLevels(mesh, far.geo) : mesh);
+        into.add(far ? instancedLevels(mesh, far.geo) : mesh);
       }
     }
   }

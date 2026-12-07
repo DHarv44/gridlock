@@ -43,26 +43,28 @@ def water_disc(name, z, r, col, n):
 water = water_disc
 
 
-def bench(col):
+def bench(col, distant=False):
     """A park bench: cast-iron ends (legs, arm, back standard), five timber seat slats and three back
     slats raked back 18 degrees, 1.8 m long."""
     iron, wood = M.get("pk_iron"), M.get("pk_wood")
+    sides = 3 if distant else 6
     out = []
     for y in (-0.84, 0.84):
-        out.append(kit.tube("leg_f", [(0.2, y, 0.0), (0.21, y, 0.43)], 0.022, col, iron, n=6))
-        out.append(kit.tube("leg_r", [(-0.27, y, 0.0), (-0.21, y, 0.43), (-0.3, y, 0.66), (-0.37, y, 0.88)], 0.024, col, iron, n=6))
-        out.append(kit.tube("rail", [(-0.23, y, 0.415), (0.24, y, 0.415)], 0.02, col, iron, n=6))
-        out.append(kit.tube("arm", [(-0.29, y, 0.65), (0.17, y, 0.66), (0.25, y, 0.62), (0.23, y, 0.43)], 0.02, col, iron, n=6))
-        for x in (0.2, -0.27):
-            out.append(kit.box("foot", x - 0.05, x + 0.05, y - 0.035, y + 0.035, 0.0, 0.025, col, iron))
+        out.append(kit.tube("leg_f", [(0.2, y, 0.0), (0.21, y, 0.43)], 0.022, col, iron, n=sides))
+        out.append(kit.tube("leg_r", [(-0.27, y, 0.0), (-0.21, y, 0.43), (-0.3, y, 0.66), (-0.37, y, 0.88)], 0.024, col, iron, n=sides))
+        out.append(kit.tube("rail", [(-0.23, y, 0.415), (0.24, y, 0.415)], 0.02, col, iron, n=sides))
+        out.append(kit.tube("arm", [(-0.29, y, 0.65), (0.17, y, 0.66), (0.25, y, 0.62), (0.23, y, 0.43)], 0.02, col, iron, n=sides))
+        if not distant:
+            for x in (0.2, -0.27):
+                out.append(kit.box("foot", x - 0.05, x + 0.05, y - 0.035, y + 0.035, 0.0, 0.025, col, iron))
     for k in range(5):
         x = -0.19 + k * 0.095
-        out.append(kit.box("slat", x - 0.037, x + 0.037, -0.9, 0.9, 0.425, 0.455, col, wood, bev=0.006))
+        out.append(kit.box("slat", x - 0.037, x + 0.037, -0.9, 0.9, 0.425, 0.455, col, wood, bev=0 if distant else 0.006))
     tilt = math.radians(18)
     for k in range(3):
         z = 0.56 + k * 0.11
         x = -0.24 - (z - 0.5) * math.tan(tilt)
-        s = kit.box("back", -0.014, 0.014, -0.9, 0.9, -0.042, 0.042, col, wood, bev=0.005)
+        s = kit.box("back", -0.014, 0.014, -0.9, 0.9, -0.042, 0.042, col, wood, bev=0 if distant else 0.005)
         kit.place(s, (x, 0, z), (0, -tilt, 0))
         out.append(s)
     return out
@@ -153,3 +155,5 @@ def build(mid, col):
 
 # Nicky Claus's crash site (sleigh_wreck.py).
 MODELS.update(sleigh_wreck.MODELS)
+# The same slats and ironwork at a distance, without the bevels or foot plates.
+MODELS["bench_far"] = lambda col: bench(col, distant=True)

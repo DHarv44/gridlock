@@ -285,7 +285,7 @@ checkTrim(800, 40, true, true);
 checkTrim(800, 1, false); assert.equal(trimAt(0), 701);
 console.log('Roof and canopy levels preserve nearby detail, aerial views, lot picking and walk-in cutaways.');
 
-const { snowmanLevels } = await import('../src/client/render/snowmanLevels');
+const { instancedLevels } = await import('../src/client/render/instancedLevels');
 const { ownInstance } = await import('../src/client/render/hideable');
 const snowNear = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), 2);
 for (const [i, x] of [300, 380].entries()) {
@@ -295,7 +295,7 @@ for (const [i, x] of [300, 380].entries()) {
 }
 snowNear.castShadow = snowNear.receiveShadow = true;
 snowNear.computeBoundingSphere();
-const snowLod = snowmanLevels(snowNear, new THREE.IcosahedronGeometry(0.5));
+const snowLod = instancedLevels(snowNear, new THREE.IcosahedronGeometry(0.5));
 snowLod.updateMatrixWorld(true);
 const snowFar = snowLod.levels[1].object as THREE.InstancedMesh;
 assert.ok(snowFar.castShadow && snowFar.receiveShadow);
@@ -319,6 +319,34 @@ for (const mesh of [snowNear, snowFar]) {
   assert.deepEqual(matrix.premultiply(mesh.matrixWorld).elements, new THREE.Matrix4().makeTranslation(380, 2, 50).elements);
 }
 console.log('Snowman batches share placement, cutaways and shadows and switch detail with hysteresis.');
+
+const { buildParkBenches } = await import('../src/client/render/parkBenches');
+const { cullDetail } = await import('../src/client/render/detailReach');
+const park = new THREE.Scene();
+const placed = [{ kind: 'bench' as const, x: 75, y: 12, angle: Math.PI / 2 }];
+const benchModel = { anim: [], parts: [{ geometry: box, role: 'fixed', material: 'wood', color: new THREE.Color(0x996633) }] };
+assert.equal(buildParkBenches(park, placed, id => id === 'bench' ? benchModel : undefined), false);
+assert.equal(park.children.length, 0);
+assert.ok(buildParkBenches(park, placed, () => benchModel));
+park.updateMatrixWorld(true);
+const benchLod = park.children[0] as THREE.LOD;
+const benchEye = new THREE.PerspectiveCamera();
+for (const [distance, level, visible] of [[0, 0, true], [130, 1, true], [1500, 1, false], [0, 0, true]] as const) {
+  benchEye.position.set(75 + distance, 1, 12);
+  benchEye.lookAt(75 + distance, 1, 0);
+  benchEye.updateMatrixWorld();
+  watchEyeLevel(benchEye);
+  cullDetail(benchEye.position);
+  benchLod.update(benchEye);
+  assert.equal(benchLod.visible, visible);
+  assert.equal(benchLod.getCurrentLevel(), level);
+  const chosen = benchLod.levels[level].object as THREE.InstancedMesh;
+  chosen.getMatrixAt(0, matrix);
+  const expected = new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(75, 0, 12);
+  assert.ok(matrix.premultiply(chosen.matrixWorld).elements.every((v, i) => Math.abs(v - expected.elements[i]) < 1e-6));
+  assert.ok(chosen.castShadow && chosen.receiveShadow);
+}
+console.log('Park bench levels retain the seat transform, shadow flags, street draw distance and missing-model fallback.');
 
 const { trafficBodies, showTrafficWheels } = await import('../src/client/render/trafficWheels');
 const { hubbed } = await import('../src/client/render/wheelSpin');
