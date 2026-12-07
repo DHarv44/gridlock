@@ -14,7 +14,7 @@ import { LaserView } from './holidayLaser';
 import { type Bulb, holidayDecorations, type Put } from './holidayLights';
 import { byTile, TILE } from './instancing';
 import { holidayModel, type Model, snowmanModel } from './models';
-import { softTexture } from './particles';
+import { lightHalo } from './lightHalo';
 import { snowmanLevels } from './snowmanLevels';
 
 /** A bulb's halo (m across). */
@@ -92,7 +92,7 @@ export class HolidayView {
     this.models(deco.puts, holidayModel, this.group, halos);
     this.models(deco.snowmen, snowmanModel, this.snowmen, halos, (id) => snowmanModel(id + '_far'));
     this.tree = deco.puts.some((p) => p.id === 'xmas_tree');
-    this.lights(halos);
+    this.lights(scene, halos);
     if (deco.lasers.length) this.laser = new LaserView(this.group, deco.lasers);
     this.group.visible = false;
     this.snowmen.visible = false;
@@ -129,7 +129,7 @@ export class HolidayView {
   }
 
   /** The bulbs' halos, a cloud of points for each set. */
-  private lights(bulbs: Bulb[]): void {
+  private lights(scene: THREE.Scene, bulbs: Bulb[]): void {
     const c = new THREE.Color();
     for (let s = 0; s < 3; s++) {
       const mine = bulbs.filter((b) => b.set === s);
@@ -149,10 +149,7 @@ export class HolidayView {
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       geo.computeBoundingSphere();
-      const mat = new THREE.PointsMaterial({
-        map: softTexture(), vertexColors: true, size: HALO, sizeAttenuation: true, transparent: true,
-        depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0,
-      });
+      const mat = lightHalo(scene, { size: HALO, vertexColors: true });
       const pts = new THREE.Points(geo, mat);
       pts.renderOrder = 2;
       this.sets[s] = mat;

@@ -5,6 +5,7 @@ import type { Sky } from '../../shared/world/weather';
 import { xray } from './xray';
 import { mirrors } from './mirrorView';
 import { atEyeLevel, watchEyeLevel } from './eyeLevel';
+import { haloFogDepth } from './lightHalo';
 import { cullDetail } from './detailReach';
 import { SkyDome, type StarSight, type SunSight } from './skyDome';
 import { UNIVERSE } from '../../shared/packs';
@@ -54,6 +55,7 @@ function fovFor(aspect: number): number {
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
+  private readonly haloDepth = haloFogDepth(this.scene);
   readonly camera: THREE.PerspectiveCamera;
   readonly sun = new THREE.DirectionalLight('#fff4e0', 2.2);
   readonly hemi = new THREE.HemisphereLight('#cfe0ff', '#4a4438', 1.1);
@@ -232,6 +234,11 @@ export class Stage {
     const [n0, n1] = atEyeLevel() ? [EYE_HAZE[0] - 80 * grey, EYE_HAZE[1]] : [500, 900];
     const h = Math.max(FOG_MIN_H, this.camera.position.y), d0 = 1 / n0 + (1 / (h * 0.35) - 1 / n0) * s.fog, d1 = 1 / n1 + (1 / (h * 2) - 1 / n1) * s.fog;
     fog.near = 1 / d0; fog.far = 1 / d1;
+    // A luminous point carries up to 2.5 times as far in dense fog at street level. Ease back to
+    // the ordinary fog curve as the camera tips overhead (its local +Z axis points behind it).
+    const down = this.camera.matrixWorld.elements[9];
+    const street = 1 - THREE.MathUtils.smoothstep(down, 0.75, 0.97);
+    this.haloDepth.value = 1 / (1 + 1.5 * s.fog * street);
     if (flash > 0) {
       this.hemi.intensity += flash * 2.6;
       this.hemi.color.lerp(FLASH, flash);
@@ -253,6 +260,7 @@ export class Stage {
     cullDetail(camera.position); // its own street's small detail (the next frame's cullDetail puts yours back)
     const fog = this.scene.fog as THREE.Fog;
     fog.near = EYE_HAZE[0]; fog.far = EYE_HAZE[1];
+    this.haloDepth.value = 1;
     this.renderer.setClearColor(fog.color);
     this.sky.update(camera, fog.color, this.lighting.night, 0, this.lighting.hour, this.stars, this.renderer.getPixelRatio(), this.sunSight);
     this.renderer.render(this.scene, camera);

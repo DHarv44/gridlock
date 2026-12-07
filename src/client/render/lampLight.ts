@@ -4,7 +4,7 @@
 // (worldView lampGlows) do the work; halo and lights are only on at eye level (eyeLevel.ts).
 import * as THREE from 'three';
 import { atEyeLevel } from './eyeLevel';
-import { softTexture } from './particles';
+import { lightHalo } from './lightHalo';
 
 /** Lamp heads' material (render/breakables.ts): plain by day, glowing warm at night. */
 export const lampHeadMaterial = new THREE.MeshLambertMaterial({ emissive: '#ffd9a0', emissiveIntensity: 0 });
@@ -15,10 +15,7 @@ const HEAD_Y = 6.55, HALO = 2.6, HALO_A = 0.55;
 export class LampLight {
   private pos: Float32Array;
   private halo: THREE.Points;
-  private mat = new THREE.PointsMaterial({
-    map: softTexture(), color: '#ffcf8a', size: HALO, sizeAttenuation: true, transparent: true,
-    depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0,
-  });
+  private mat: THREE.PointsMaterial;
   /** Which lamps are down, as last drawn (-1: not drawn yet). */
   private shown = -1;
 
@@ -38,6 +35,7 @@ export class LampLight {
     this.pos = new Float32Array(Math.max(1, lamps.length) * 3);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    this.mat = lightHalo(scene, { size: HALO, color: '#ffcf8a' });
     this.halo = new THREE.Points(geo, this.mat);
     this.halo.frustumCulled = false;
     this.halo.visible = false;

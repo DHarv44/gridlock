@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 493, date: '2026-12-06', title: 'Lights ahead in fog and snow', items: [
+    'In first person and chase, the glow from streetlamps and Christmas lights now carries farther through fog and snowfall, so you can see the next lights along the road as you drive.',
+  ] },
   { id: 492, date: '2026-12-06', title: 'Lighter distant traffic', items: [
     'Distant traffic cars draw their wheels together with the body on Low, Medium and High. Nearby cars and the vehicle you ride in keep their detailed turning wheels.',
   ] },
