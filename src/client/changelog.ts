@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 504, date: '2026-12-06', title: '3v3 hockey on the roadmap', items: [
+    'Find three-on-three ice hockey under Game modes on the Roadmap.',
+  ] },
   { id: 503, date: '2026-12-06', title: 'A smoother opening over the live city', items: [
     'The title screen fades up from black as the city warms up. The camera flies over Bayhaven with live snow, water and lighting. Streets have their detail back, and the skyline uses the same resolution as the game on Low, Medium and High.',
     'Vehicles and room furnishings now load when you join a game, giving the opening shot more time to draw.',

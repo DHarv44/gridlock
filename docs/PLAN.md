@@ -940,6 +940,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - The trawler and the lobster boat have no helm (art/workboat.py).
   - The tow truck, the heavy wrecker and the yard tractor are still box models: they need Blender
     models.
+- **3v3 hockey** (planned). Two teams of three play ice hockey at a Bayhaven rink.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
