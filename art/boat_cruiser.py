@@ -138,5 +138,5 @@ def cruiser(dims, col):
     zh = at(h, 2.6)[2]
     out.append(kit.box("fore_hatch", 2.3, 2.9, -0.35, 0.35, zh - 0.02, zh + 0.07, col, M.get("smoked_glass"), bev=0.02))
     out += nav_lights(h, col, 2.8)
-    out.append(helm.eye(col, x1 - 1.4, -0.7, floor + 0.03 + 0.6 + 0.74))
+    out.append(helm.eye(col, x1 - 1.4, -0.7, min(floor + 0.03 + 0.6 + 0.74, zr - 0.30)))
     return out

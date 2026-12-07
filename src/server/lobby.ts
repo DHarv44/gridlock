@@ -246,7 +246,7 @@ export class Lobby {
         // that never saved) starts afresh in the real month too, never the universe's own start; one
         // with a save keeps its own (Room only starts a month without one).
         const got = this.getRoom(code, !!msg.create || resume, universe, mode, msg.create && !resume ? cleanMonth(msg.month) ?? realMonth() : realMonth(),
-          msg.create && !resume ? cleanDays(msg.days) : undefined);
+          fresh ? cleanDays(msg.settings?.daysPerMonth) ?? cleanDays(msg.days) : undefined);
         if ('error' in got) { reject(got.error, got.universe); return; }
         if (fresh && charId) recordHost(code, charId);
         const host = got;
@@ -270,7 +270,7 @@ export class Lobby {
           joined = code;
           this.games.join(code, member);
           // A new game starts with its creator's settings (a reopened one keeps its saved ones).
-          if (msg.create && !resume && msg.settings && this.games.isHost(code, member)) host.onMessage(seat, { t: 'settings', settings: msg.settings });
+          if (fresh && msg.settings && this.games.isHost(code, member)) host.onMessage(seat, { t: 'settings', settings: msg.settings });
         };
         const res = host.join(name, conn, msg.char);
         if (res instanceof Promise) void res.then(settle); else settle(res);

@@ -114,7 +114,7 @@ const WALK = `(async () => {
   f.invite = '';
   menu.refresh();
   // Rows that would leave the front end (or open another tab), delete or keep something: not chosen.
-  const SKIP = /^(Continue|Source code|Start game|Join|Delete|Create character|Save look|Keep editing|Discard|Random name|Randomize)/;
+  const SKIP = /^(Continue|Source code|Start game|Join|Delete|Create character|Save changes|Keep editing|Discard|Random name|Randomize)/;
   const seen = new Set();
   const visit = async (path) => {
     window.__walkAt = path;

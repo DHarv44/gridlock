@@ -3,14 +3,13 @@
 // in there with the mouse or the right stick, held within what a neck does, and staying where you
 // leave it (letting go of the stick doesn't swing it back to the road).
 import type { VehicleSpec } from '../../shared/packs';
+import { passengerEye, sizeBasedEye } from './seatLayout';
 import type { Input } from './input';
 import { vehicleModel } from '../render/models';
 import { bedSpot } from '../../shared/sim/truckBed';
 
 export interface EyePoint { x: number; y: number; z: number }
 
-/** Over this tall (m) it's a cab-over: a bus, a truck, a fire engine. The driver sits at the front. */
-const CAB_OVER = 2.6;
 /** A rider's eye over the saddle (m). */
 const RIDER_EYE = 0.8;
 /** On a motorcycle the head's down over the tank, chin toward the gauges. */
@@ -24,7 +23,7 @@ export const BED_EYE_UP = 0.77, BED_EYE_AHEAD = 0.1;
 export function eyePoint(spec: VehicleSpec, seat = 0): EyePoint {
   if (seat <= 0) return driverEye(spec);
   const s = spec.saddles?.[seat], b = bedSpot(spec, seat);
-  return s ? saddleEye(spec, s) : b ? bedEye(b) : passengerEye(spec, driverEye(spec), seat);
+  return s ? saddleEye(spec, s) : b ? bedEye(b) : passengerEye(spec, driverEye(spec), seat, vehicleModel(spec.bodyModelId ?? spec.id)?.seatEyes?.[seat]);
 }
 
 /** Sat in a pickup's bed (shared/sim/truckBed.ts): over the hips, a little ahead of them the way
@@ -41,19 +40,6 @@ function saddleEye(spec: VehicleSpec, s: Saddle): EyePoint {
   return { x: s.x + r * Math.sin(lean) - 0.05, y: s.y ?? 0, z: s.z + r * Math.cos(lean) };
 }
 
-/** Beside the driver, mirrored; then in pairs, a seat's pitch further back each row. A bus (more
- *  than six seats) has rows four abreast from behind the driver, an aisle down the middle, and you
- *  sit lower than its driver. Never past the tail. */
-function passengerEye(spec: VehicleSpec, e: EyePoint, seat: number): EyePoint {
-  const tail = -spec.length / 2 + 0.7;
-  if (spec.seats > 6) {
-    const i = seat - 1, k = i % 4, row = Math.floor(i / 4), half = spec.width / 2 - 0.32;
-    return { x: Math.max(tail, e.x - 1.6 - row * 0.82), y: [-half, -half + 0.42, half - 0.42, half][k], z: e.z - 0.7 };
-  }
-  if (seat === 1) return { ...e, y: -e.y };
-  return { x: Math.max(tail, e.x - 0.85 * Math.floor(seat / 2)), y: seat % 2 ? -e.y : e.y, z: e.z - 0.02 };
-}
-
 /** The pack's word first, then the model's own cabin (art/car.py marks it), then the saddle, then a
  *  guess from the size. */
 function driverEye(spec: VehicleSpec): EyePoint {
@@ -62,11 +48,7 @@ function driverEye(spec: VehicleSpec): EyePoint {
   if (built) return built;
   const s = spec.saddles?.[0];
   if (s) return saddleEye(spec, s);
-  const { length: l, width: w, height: h } = spec;
-  // Sitting eye height runs with the roof: about 1.0 m in a sports car, 1.15 in a saloon, 1.4 in an
-  // SUV, 2.4 up in a truck cab. Left-hand drive: the driver's left of the middle.
-  if (h > CAB_OVER) return { x: l / 2 - 1.15, y: -0.3 * w, z: h * 0.74 };
-  return { x: -0.04 * l, y: -0.22 * w, z: h * 0.76 + 0.05 };
+  return sizeBasedEye(spec);
 }
 
 /** The ground a closed vehicle's cabin covers at (x, y) heading `angle` (rad), as a box square to

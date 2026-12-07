@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { compassPrefs } from '../game/compassSettings';
 import type { CompassMark } from './compassMarks';
-import { distanceText } from './distanceText';
+import { distanceText } from '../game/units';
 import { drawGlyph } from './mapGlyphs';
 
 const W = 560, H = 72;

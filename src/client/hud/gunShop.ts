@@ -1,6 +1,7 @@
 // The gun shop's counter (hud/showroom.ts runs it): body armor, rigs and backpacks, and every weapon
 // in stock, each on a card with its picture; the picked one turns on the lit turntable. Owned guns
 // (anywhere in your inventory) sell ammo instead.
+import { lengthText } from '../game/units';
 import { ARMOR_MODEL, ITEMS, RULES, WEAPONS, type WeaponPart, weaponIndex } from '../../shared/packs';
 import type { BuyKind, GearView, YouState } from '../../shared/protocol';
 import { WeaponStage, weaponThumbs } from '../render/weaponStage';
@@ -95,7 +96,7 @@ function stats(wi: number, carried: number[]): string {
   const rows: [string, number, number, string, number?][] = [
     ['Damage', dmg(w), Math.max(...sold.map(dmg)), w.projectile ? 'explosive' : `${w.damage}${w.pellets ? ` ×${w.pellets}` : ''}`, mine && dmg(mine)],
     ['Fire rate', w.rate, Math.max(...sold.map((x) => x.rate)), `${w.rate}/s`, mine?.rate],
-    ['Range', w.range, Math.max(...sold.map((x) => x.range)), `${w.range} m`, mine?.range],
+    ['Range', w.range, Math.max(...sold.map((x) => x.range)), lengthText(w.range), mine?.range],
   ];
   if (w.clip) rows.push(['Magazine', Math.min(w.clip, 100), 100, `${w.clip}`, mine?.clip ? Math.min(mine.clip, 100) : undefined]);
   return statBars(rows, mine ? `Your ${mine.name}` : '');

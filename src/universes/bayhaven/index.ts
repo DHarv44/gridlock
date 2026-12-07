@@ -159,10 +159,9 @@ export const BAYHAVEN: Universe = {
     },
     // A blizzard blows long enough to bury the roads, then eases off through snow and cloud.
     spells: { blizzard: [6, 12], snow: [3, 8] }, tapers: { blizzard: 'snow', snow: 'cloudy' } },
-    // A week a month: a year is 84 game days (about 34 hours of play), a season three weeks. A new
-    // game starts on the first of October.
+    // New rooms use actual calendar months unless the host chooses a fixed length.
     calendar: {
-      daysPerMonth: 7,
+      daysPerMonth: 0,
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
       seasons: { winter: [12, 1, 2], spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11] },
       start: { month: 10, year: 2026 },

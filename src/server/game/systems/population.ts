@@ -1,4 +1,3 @@
-import { LEVEL_BAND } from '../../../shared/world/levels';
 import { restrictedCurb } from '../../../shared/world/driveway';
 import { impoundAt } from '../../../shared/world/impound';
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
@@ -19,7 +18,8 @@ import type { World } from '../world';
 import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/world/gangTurf';
 import { laneSpawn, pedSpawn } from './spawnPoints';
 import { inSight, SIGHT } from './sightLines';
-import { HOLD_S, LET_GO, LOAD_IN, type Point, Watch } from './streamIn';
+import { HOLD_S, LET_GO, LOAD_IN, npcObserved, type Point, Watch } from './streamIn';
+import { vacatePost } from './vacatePost';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking, parkable } from '../householdParking';
 import { ServiceRoster, emergencyBehaviour, staffDuty } from '../serviceRoster';
@@ -580,11 +580,11 @@ export class Population {
         // Keep the post assigned while medics can bring its occupant back.
         g.readyAt = w.time + Math.max(0, 120 - p.deadT);
         if (p.deadT < 120 && near <= 300 * 300) continue;
-        removePed(w, p);
+        vacatePost(w, p);
         g.ped = 0;
       }
       if (!p) g.ped = 0;
-      if (p && near > 300 * 300) { removePed(w, p); g.ped = 0; continue; }
+      if (p && near > 300 * 300 && !npcObserved(w, p.body.x, p.body.y)) { removePed(w, p); g.ped = 0; continue; }
       if (!g.ped && near < 220 * 220 && (post || g.indoor || near > 60 * 60) && w.time >= g.readyAt) {
         const np = post ? w.services!.take(post, g.x, g.y) : spawnPed(w, g.arch, g.x, g.y, g.angle);
         if (!np) continue;
@@ -611,6 +611,7 @@ export class Population {
       if (v.owner || v.persistent) continue;
       if (v.seats.some((s) => s && w.peds.get(s)?.player)) continue;
       const near = w.nearestPlayerDist2(v.body.x, v.body.y);
+      if (v.seats.some(Boolean) && npcObserved(w, v.body.x, v.body.y, near)) continue;
       // (Down a street a player sees, it stays: it'd come straight back, streamIn.ts.)
       const unseen = () => near > RULES.spawnRadius[1] ** 2 && !watch.seen(v.body.x, v.body.y, LET_GO);
       // Keep the wreck visible until all observers have left the area.
@@ -627,10 +628,7 @@ export class Population {
       }
       const near = w.nearestPlayerDist2(p.body.x, p.body.y);
       const waitingForBus = !p.dead && p.ai?.task === 'wander' && p.busTrip && approaching.has(p.busTrip.from);
-      // A passing car can expose the next sidewalk within a single population refresh.
-      const keepWalker = !p.dead && !p.duty && near > far2 && near <= LET_GO ** 2 &&
-        p.body.x < LEVEL_BAND && inSight(w, p.body.x, p.body.y, LET_GO, 'riders');
-      if ((near > far2 && !waitingForBus && !keepWalker) || (p.dead && p.deadT > 75 && near > 50 * 50) || (p.dead && p.deadT > 180)) {
+      if (!waitingForBus && !npcObserved(w, p.body.x, p.body.y, near)) {
         this.residents?.checkpoint(p);
         removePed(w, p);
       }

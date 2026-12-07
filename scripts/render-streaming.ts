@@ -111,6 +111,9 @@ for (const kind of ['rear', 'left', 'right'] as const) {
   glass[kind].material = mirrors.material(kind);
   car.add(glass[kind]);
 }
+const { mirrorReflections, setMirrorReflections } = await import('../src/client/game/mirrorSettings');
+assert.equal(mirrorReflections(), false, 'reflections are off on a fresh device');
+setMirrorReflections(true);
 let time = 0;
 Object.defineProperty(performance, 'now', { value: () => time });
 for (const hz of [30, 60, 144]) for (const high of [false, true]) {
@@ -138,7 +141,6 @@ console.log('Far tile delivery, cancellation, eviction, worker failure and mirro
 
 // Both menus use this preference. Even a request queued before switching off must skip
 // the draw. On returning to the seat, cloned glass materials must also lose the old image.
-const { mirrorReflections, setMirrorReflections } = await import('../src/client/game/mirrorSettings');
 const saved = new Map<string, string>();
 Object.assign(globalThis, { localStorage: { setItem: (key: string, value: string) => saved.set(key, value) } });
 for (const k of ['rear', 'left', 'right'] as const) glass[k].material = mirrors.material(k).clone();

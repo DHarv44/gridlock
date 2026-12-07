@@ -293,3 +293,9 @@ panels (docs/PLAN.md Q4).
   - Sal: "My son thinks you should be in the river. My son thinks a lot of things. Sit. Eat."
   - Sal: "Nobody does anything for nothing. So now, you'll do something for me."
 - **Opens**: Act 2 (to write). The Vescari family's number in your phone.
+
+### Planned Swiftbox rehire Easter egg
+
+After *How's My Driving?* (1.6), the depot remembers the name on the termination paperwork. A character who returns under a different name can apply again. During the rehire mission, Swifty recognizes the former employee. Keep the reveal out of the public roadmap.
+
+Mission authors can set `"needs": ["1.6"]` and `"aliasAfter": "1.6"` on the new mission. The comparison uses the current name and the name recorded at dismissal for the same character. A rename before the firing, a change in capitalization, or switching back to the dismissed name does not qualify.

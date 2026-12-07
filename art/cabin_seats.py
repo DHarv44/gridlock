@@ -104,33 +104,36 @@ def seats(f):
             add(chair(col, s["mat"], f.back, y, w, depth, f.ct, f.seat_h, f.rec, f.floor, bolsters=kind == "bucket", side=1 if y > 0 else -1,
                       air=s.get("air", False) and y > 0))
     if f.c.get("rear"):
-        add(_rear_bench(f))
+        for eye in getattr(car, "rear_eyes", []):
+            add(_rear_bench(f, eye))
     return coarse, detail
 
 
-def _rear_bench(f):
+def _rear_bench(f, eye):
     """A bench against the parcel shelf, if there's room for it behind the front seats: its
     cushion and back, a headrest at each window seat and the middle armrest."""
     car, s = f.car, f.c["seats"]
-    col, L, ct = car.col, car.L, f.ct
-    rb = f.rear * L + 0.14
-    front = rb + s["depth"] + 0.05
-    if front >= f.back - 0.25:
-        return [], []
-    y = f.inner - 0.04
-    h = car.zt(f.rear) - car.cr - ct + 0.05
+    col = car.col
+    ex, ey, ez = eye
+    ct = max(f.floor + 0.15, ez - 0.78)
+    rb = ex - 0.21
+    front = rb + s["depth"] - 0.05
+    y = min(f.inner - 0.07, ey + 0.18)
     t = math.tan(f.rec)
+    h = min(0.62, ez - ct)
+    while h > 0.20 and ct + h + 0.025 > car.ceiling(rb - h * t, y):
+        h -= 0.015
     m = M.get(s["mat"])
     coarse = [kit.box("bench", rb, front, -y, y, ct - 0.14, ct - 0.02, col, m, bev=0.03),
               kit.prism("bench_back", [(rb + 0.13, ct - 0.1), (rb, ct - 0.1), (rb - h * t, ct + h), (rb + 0.13 - h * t, ct + h)],
                         -y, y, col, m, bev=0.03)]
     detail = []
     # Headrests where there's height under the roof for them; the seams between the places.
-    room = car.roof_at((rb - h * t) / L) - car.cr - (ct + h)
-    if s.get("kind") != "bench" and room > 0.2:
-        hx = rb + 0.1 - (h + 0.1) * t
+    hx = rb + 0.1 - (h + 0.1) * t
+    room = min(car.ceiling(xx, ey + 0.12) for xx in (hx - 0.09, hx)) - (ct + h)
+    if s.get("kind") != "bench" and room > 0.20:
         for sd in (1, -1):
-            yc = sd * (y - 0.3)
+            yc = sd * ey
             coarse.append(kit.box("rear_headrest", hx - 0.09, hx, yc - 0.12, yc + 0.12, ct + h + 0.03, ct + h + 0.17, col, m, bev=0.025))
     for sd in (1, -1):
         ys = sd * y / 3

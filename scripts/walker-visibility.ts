@@ -74,4 +74,26 @@ assert.ok(w.peds.has(walker.id), 'the approaching driver keeps the existing pede
 walker.body.x = x + LET_GO + 5;
 tick();
 assert.ok(!w.peds.has(walker.id), 'farther walkers still return to the population pool');
+const resident = spawnPed(w, pedIndex('civilian'), x + between, y);
+const body = spawnPed(w, pedIndex('civilian'), resident.body.x, y);
+body.dead = true; body.deadT = 200;
+car.body.x = x - LET_GO - 50;
+other.body.x = x; other.body.y = y;
+tick();
+assert.ok(w.peds.has(resident.id) && w.peds.has(body.id) && observe(witness).has(resident.id),
+  'a player on foot retains the same living and dead NPCs down the street after the driver leaves');
+other.body.x = body.body.x;
+const { tablePerson, releaseTablePerson } = await import('../src/server/game/systems/tablePeople');
+const { setTask } = await import('../src/server/game/ai/tasks');
+const seat = { x: other.body.x + 1, y, angle: 0 };
+const dealer = tablePerson(w, pedIndex('civilian'), seat);
+setTask(dealer, 'stand');
+dealer.ai!.post = seat;
+releaseTablePerson(w, dealer);
+assert.equal(tablePerson(w, dealer.arch, seat).id, dealer.id, 'rejoining the table keeps the same nearby regular');
+tick();
+assert.ok(w.peds.has(body.id), 'a cleanup timer cannot remove a body beside a player');
+other.body.x = car.body.x;
+tick();
+assert.ok(!w.peds.has(dealer.id) && !w.peds.has(body.id) && !w.peds.has(resident.id), 'unobserved NPCs can still unload');
 console.log('Visible walker handoff, occlusion, floors, railway, approaching car and unload passed.');

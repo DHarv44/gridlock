@@ -12,6 +12,7 @@ import { cameraShake, setCameraShake, setSoftLightning, SHAKES, softLightning } 
 import { CHASE_ZOOM, type CameraZoom, TOP_ZOOM } from './cameraZoom';
 import { compassPrefs, compassRows, resetCompass, setCompassOn } from './compassSettings';
 import { MIRROR_ABOUT, MIRROR_LABEL, mirrorReflections, setMirrorReflections } from './mirrorSettings';
+import { setUnitSystem, unitSystem } from './units';
 import { savedQuality, saveQuality, type QualityGovernor } from './quality';
 import { RADAR_ABOUT, RADAR_LABEL, radarNorthUp, setRadarNorthUp } from './radarSettings';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from './steerAssist';
@@ -100,7 +101,7 @@ export function allSettings(h: SettingsHost = {}): Setting[] {
       about: 'Auto starts high and steps down by itself if frames run slow. High, Medium and Low stay where you put them.',
       ...choices(QUALITIES, quality, setQuality), reset: () => setQuality(null) }),
     toggle('graphics', { id: 'mirrors', label: MIRROR_LABEL, about: MIRROR_ABOUT,
-      get: mirrorReflections, set: setMirrorReflections, reset: () => setMirrorReflections(true) }),
+      get: mirrorReflections, set: setMirrorReflections, reset: () => setMirrorReflections(false) }),
 
     volume(h, 'master', 'Master volume', 'Everything at once: the game\'s sounds and the music.'),
     volume(h, 'game', 'Game volume', 'Everything you hear in the street: engines, guns, people, the city.'),
@@ -108,6 +109,8 @@ export function allSettings(h: SettingsHost = {}): Setting[] {
     select('audio', { id: 'radioDefault', label: RADIO_DEFAULT_LABEL, about: RADIO_DEFAULT_ABOUT,
       text: radioDefaultName, step: (d) => stepRadioDefault(d), reset: resetRadioDefault }),
 
+    select('hud', { id: 'units', label: 'Measurement units', about: 'Units used for speed, distance, weight and area on this device.',
+      ...choices([['us', 'U.S. customary'], ['metric', 'Metric']], unitSystem, setUnitSystem), reset: () => setUnitSystem('us') }),
     toggle('hud', { id: 'radar', label: RADAR_LABEL, about: RADAR_ABOUT,
       get: () => !radarNorthUp(), set: (on) => setRadarNorthUp(!on), reset: () => setRadarNorthUp(false) }),
     toggle('hud', { id: 'compass', label: 'Compass', about: compassRows()[0].about,

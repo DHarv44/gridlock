@@ -98,9 +98,13 @@ def decal(name, surf, centre, right, up, w, h, view, col, mat, nu=4, nv=2, lift=
 def mirror_box(name, x, y, z, col, side=1, size=(0.1, 0.07, 0.11)):
     """A door mirror on a short arm."""
     sx, sy, sz = size
-    head = kit.box(name, x - sx / 2, x + sx / 2, y + side * 0.03 - sy / 2, y + side * 0.03 + sy / 2 + side * 0.06, z, z + sz, col, M.get("paint"), bev=0.02, seg=1)
-    glass = kit.box(name + "_g", x - sx / 2 - 0.004, x - sx / 2 + 0.002, y + side * 0.04 - sy / 2 + 0.01, y + side * 0.04 + sy / 2 + side * 0.04, z + 0.015, z + sz - 0.015, col, M.get("door_mirror"))
-    return [head, glass]
+    # Mirror the center only. Both housings and inset panes have the same positive dimensions.
+    cy, half = y + side * 0.18, sy / 2 + 0.04
+    arm = kit.tube(name + "_arm", [(x, y - side * 0.025, z), (x, cy, z + sz * 0.45)], 0.022, col, M.get("trim"), n=6)
+    head = kit.box(name, x - sx / 2, x + sx / 2, cy - half, cy + half, z, z + sz, col, M.get("paint"), bev=0.02)
+    glass = kit.box(name + "_g", x - sx / 2 - 0.004, x - sx / 2 + 0.002, cy - half + 0.012, cy + half - 0.012,
+                    z + 0.015, z + sz - 0.015, col, M.get("door_mirror"))
+    return [arm, head, glass]
 
 
 def gun_turret(x, z, col, shield=True):

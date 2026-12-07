@@ -57,9 +57,8 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   hud/raceHud.ts; checks scripts/speedway.ts, scripts/races.ts). Design: docs/SPEEDWAY.md.
 - Calendar: new games start on the 1st of the real month (#463); reopened games with no save too
   (#480, server/lobby.ts, systems/startingMonth.ts). Christmas songs only in December (#466). The
-  host picks days per month (7, 14 or 30) when creating a game, saved with the world (#483,
-  shared/calendar.ts). The HUD clock shows only the month and time, "December, 9:30 AM"
-  (shared/gameTime.ts); the phone keeps the full date. The menu city behind the front end shows the
+  host selects actual calendar months (the default) or fixed 7-, 14- or 30-day months at creation
+  or from Online. The HUD shows the room's in-game date, year and time (#507). The menu city behind the front end shows the
   real month's season, snow and lights (#485, front/backdrop.ts); in snowy months with falling snow and
   clean white streets (#488, backdrop-only switches).
 - Esc always opens the pause menu on the first press, in every view; Resume takes the mouse back on

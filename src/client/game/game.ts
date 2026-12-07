@@ -1,7 +1,8 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
 import { BTN, type BuyKind, type ChoirSong, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
-import { formatGameDayTime, formatGameMonthTime } from '../../shared/gameTime';
+import { setDaysPerMonth } from '../../shared/calendar';
+import { formatGameDayTime, formatHudDateTime } from '../../shared/gameTime';
 import { setSeason } from './season';
 import { freezes } from '../../shared/world/weather';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -289,6 +290,7 @@ export class Game {
   /** Background sound on foot: the zones round you, water, people, height (audio/ambience.ts). */
   private ambience: Ambience;
   private you: YouState | null = null;
+  private loadingScreen = document.getElementById('loading');
   private players: PlayerInfo[] = [];
   /** A downed player you're standing over: the action key held gets them up (hud/revivePrompt.ts). */
   private downNear: Patient | null = null;
@@ -772,7 +774,6 @@ export class Game {
       case 'inspect': this.inspect.answer(m); break;
       case 's':
         this.performancePanel.snapshot();
-        if (!this.you) document.getElementById('loading')!.hidden = true;
         this.store.ingest(m.st, m.e, m.k, m.names, m.oc);
         this.inspect.refresh();
         this.gameMinutes = m.gt;
@@ -875,7 +876,10 @@ export class Game {
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
       case 'cheats': this.cheatsUsed = true; this.pane.refresh(); break;
       case 'settings': {
-        this.settings = m.settings; this.pane.refresh();
+        this.settings = m.settings;
+        setDaysPerMonth(m.settings.daysPerMonth);
+        if (m.cd !== undefined) this.calendarDay = m.cd;
+        this.pane.refresh();
         // The host can take a view away: out of it into one still allowed.
         const v = pickView(m.settings, this.viewMode);
         if (v !== this.viewMode) { this.viewMode = v; this.input.setFirstPerson(v !== 'top'); }
@@ -1212,6 +1216,10 @@ export class Game {
     const lead = this.choirNow ? this.store.all.get(this.choirNow.lead) : undefined;
     this.choirSongs.update(dt, this.choirNow, lead ?? null, disp, this.sound.musicLevel);
     this.stage.render();
+    if (this.loadingScreen && this.you && own) {
+      this.loadingScreen.hidden = true;
+      this.loadingScreen = null;
+    }
     this.fpWeapon.draw(this.stage.renderer, this.stage.camera, this.stage);
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
@@ -1235,8 +1243,7 @@ export class Game {
     const facing = own && disp && this.seatView.inside && this.you?.mode !== Mode.Dead ? (own.vid ? own.angle : cameraFacing(this.stage.camera)) : null;
     this.compass.update(facing, disp ?? { x: 0, y: 0 }, this.compassMarks);
     this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
-    // (The HUD shows the month, never the day of it; the phone keeps the full date.)
-    this.updateHud(own, disp, formatGameMonthTime(this.gameMinutes, this.calendarDay));
+    this.updateHud(own, disp, formatHudDateTime(this.gameMinutes, this.calendarDay));
     this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
   }
 

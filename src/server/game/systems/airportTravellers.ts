@@ -7,6 +7,7 @@ import { PEDS, ZONES } from '../../../shared/packs';
 import type { Interior, Spot } from '../../../shared/world/interiors';
 import { sitSpots } from '../../../shared/world/seats';
 import type { Ped } from '../entities';
+import { npcObserved } from './streamIn';
 import { removePed, spawnPed } from '../factory';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
@@ -71,8 +72,12 @@ export class AirportTravellers {
       return ok;
     });
     if (!near) {
-      for (const tr of t.travellers) removePed(w, tr.ped);
-      t.travellers = []; t.filled = false;
+      t.travellers = t.travellers.filter(({ ped }) => {
+        if (npcObserved(w, ped.body.x, ped.body.y)) return true;
+        removePed(w, ped);
+        return false;
+      });
+      t.filled = t.travellers.length > 0;
       return;
     }
     // Up and off to a gate when their time's up; gone through its door.

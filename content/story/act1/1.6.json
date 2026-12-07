@@ -3,6 +3,7 @@
   "title": "How's My Driving?",
   "giver": "Swifty",
   "color": "#f08a24",
+  "rememberName": true,
   "needs": ["1.5"],
   "start": {
     "at": "place:swiftbox",

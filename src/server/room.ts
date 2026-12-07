@@ -42,7 +42,7 @@ import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
 import { startInMonth } from './game/systems/startingMonth';
-import { cleanDays } from '../shared/calendar';
+import { calendarDayOf, cleanDays, dateOf } from '../shared/calendar';
 import { tickRoadSnow } from './game/systems/roadSnow';
 import { tickSledYards } from './game/systems/sledYards';
 import { playerPlows } from './game/systems/plowBlade';
@@ -173,8 +173,15 @@ export class Room {
     const save = loaded && loaded.seed === seed ? loaded : null;
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
-    if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0; w.settings = cleanSettings(save.settings); w.cheated = !!save.cheated; w.daysPerMonth = cleanDays(save.daysPerMonth); }
-    else { w.daysPerMonth = cleanDays(days); if (month) startInMonth(w, month); }
+    if (save) {
+      w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0;
+      w.settings = cleanSettings(save.settings); w.cheated = !!save.cheated;
+      // Early rooms used seven-day months, even when the save omitted the length.
+      w.settings.daysPerMonth = cleanDays(save.settings?.daysPerMonth) ?? cleanDays(save.daysPerMonth) ?? 7;
+    } else {
+      w.settings.daysPerMonth = cleanDays(days) ?? w.settings.daysPerMonth;
+      if (month) startInMonth(w, month);
+    }
     // A save that can't be loaded resets the world, never what players bought (server/reset.ts).
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.receivedTransfers = new Set((save ?? stale)?.receivedTransfers);
@@ -378,13 +385,16 @@ export class Room {
   /** Joins a guest (name only) or a saved character, whose progress follows them between rooms. */
   join(name: string, conn: Conn, character?: CharacterSave): Player | string {
     const w = this.world;
-    if (character) name = character.name;
+    if (character) {
+      if ([...w.players.values()].some(p => p.character?.id === character.id)) return 'That character is already playing in this room.';
+      name = character.name;
+    }
     if (w.players.size >= RULES.maxPlayers) return 'Room is full.';
     if ([...w.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'That name is already playing in this room.';
     // Dead (One Life) or inside (Jail Time): not playable (server/fate.ts).
     const fate = character ? admit(character) : null;
     if (fate?.refuse) return fate.refuse;
-    const legacyName = name.toLowerCase();
+    const legacyName = (character?.originalName ?? name).toLowerCase();
     const key = character ? `character:${character.id}` : `guest:${legacyName}`;
     // Older rooms recorded only a display name. Bind that entry once on the first matching join.
     if (this.profiles[legacyName]) {
@@ -410,7 +420,7 @@ export class Room {
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
       tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}), ...(prof.mods ? { mods: prof.mods.map((e) => ({ ...e })) } : {}),
-      ...(character ? { character: { id: character.id }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
+      ...(character ? { character: { id: character.id, identity: character.identity }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
       close: () => conn.close(),
     };
     const transferNotes: string[] = [];
@@ -804,8 +814,11 @@ export class Room {
       }
       case 'settings': {
         // Only the host's reach here (server lobby.ts); everyone is told, and it's kept with the save.
-        this.world.settings = cleanSettings(msg.settings, this.world.settings);
-        this.world.broadcast({ t: 'settings', settings: this.world.settings } satisfies S2C);
+        const w = this.world, next = cleanSettings(msg.settings, w.settings);
+        const date = next.daysPerMonth !== w.settings.daysPerMonth ? dateOf(w.calendarDay, 0, w.calendar) : null;
+        w.settings = next;
+        if (date) w.calendarShift = calendarDayOf(date.year, date.month, date.day, w.calendar) - w.gameDay;
+        w.broadcast({ t: 'settings', settings: next, cd: w.calendarDay } satisfies S2C);
         this.saveSoon();
         break;
       }
@@ -965,7 +978,7 @@ export class Room {
   private capture(): RoomSave {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    return { ...(this.receivedTransfers.size ? { receivedTransfers: [...this.receivedTransfers] } : {}), vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, ...(this.world.daysPerMonth ? { daysPerMonth: this.world.daysPerMonth } : {}), owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
+    return { ...(this.receivedTransfers.size ? { receivedTransfers: [...this.receivedTransfers] } : {}), vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
   }
 
   start(): void {

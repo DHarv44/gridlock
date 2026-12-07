@@ -57,6 +57,7 @@ menu.onScreen = () => portrait.update();
 const resized = () => portrait.update();
 window.addEventListener('resize', resized);
 const deps: LaunchDeps = { backdrop, front, loading: $('loading'), modelsReady: models.all, error: showError,
+  pause: on => { menu.paused = on; },
   leaving: () => {
     opening?.reveal('join');
     backdrop?.stop();

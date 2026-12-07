@@ -42,7 +42,11 @@ export function builderScreen(f: Front, edit?: CharacterSave): Screen {
 
   const finish = () => {
     const d = h.draft;
-    if (edit) { updateLook(edit.id, d.look, d.voice); dirty = false; f.select(edit.id); f.menu.pop(); return; }
+    if (edit) {
+      const error = updateLook(edit.id, d.look, d.voice, d.name);
+      if (error) { f.error(error); return; }
+      dirty = false; f.select(edit.id); f.menu.pop(); return;
+    }
     const c = createCharacter(d.name, d.look, d.voice, rules);
     if (typeof c === 'string') { f.error(c); return; }
     dirty = false;
@@ -62,12 +66,10 @@ export function builderScreen(f: Front, edit?: CharacterSave): Screen {
   const roll = () => { change({ ...h.draft, name: rollName(h.draft.voice) }); rolledName = true; };
   const voiceIndex = () => Math.max(0, PLAYER_VOICES.findIndex((v) => v.id === h.draft.voice));
   const rows = (): Row[] => [
-    ...(edit ? [] : [
-      { label: 'Name', input: { placeholder: 'Name', max: 16, value: h.draft.name, wide: true,
-        change: (t: string) => { h.draft.name = t; rolledName = false; dirty = true; }, enter: finish },
-        padAct: () => roll() },
-      { label: 'Random name', onFocus: () => b.focus('full'), act: () => roll() },
-    ] satisfies Row[]),
+    { label: 'Name', input: { placeholder: 'Name', max: 16, value: h.draft.name, wide: true,
+      change: (t: string) => { h.draft.name = t; rolledName = false; dirty = true; }, enter: finish },
+      padAct: () => roll() },
+    { label: 'Random name', onFocus: () => b.focus('full'), act: () => roll() },
     ...CATEGORIES.map((cat, i): Row => ({
       group: i === 0 ? 'Look' : undefined, label: cat.title, sub: summary(cat.parts.map((p) => p.key)),
       onFocus: () => b.focus(cat.view), act: () => f.menu.push(categoryScreen(b, cat, redraw)),
@@ -93,7 +95,7 @@ export function builderScreen(f: Front, edit?: CharacterSave): Screen {
       detail: () => card(r.label, [r.about, 'Picked now, for good: it can\'t be switched off later.']),
     }))),
     {
-      group: ' ', label: edit ? 'Save look' : 'Create character', sub: edit ? undefined : h.draft.name, onFocus: () => b.focus('full'), act: finish,
+      group: ' ', label: edit ? 'Save changes' : 'Create character', sub: edit ? undefined : h.draft.name, onFocus: () => b.focus('full'), act: finish,
     },
   ];
 

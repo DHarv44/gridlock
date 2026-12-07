@@ -1,7 +1,7 @@
 // The player's characters, kept in this browser's local storage: looks, cash, cars, record,
 // respect. Taken along when joining a game; the server sends progress back to save here. Each is
 // tagged with its universe (UNIVERSE.id); only this universe's characters are listed.
-import { type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, type PlayedGame, RULES, UNIVERSE } from '../../shared/packs';
+import { STORY, type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, type PlayedGame, RULES, UNIVERSE } from '../../shared/packs';
 import { cleanRules, type Fate, type HardRules, hasRules, inheritance } from '../../shared/hardcore';
 
 // v3: the builder's looks (body, clothes, facial hair, accessories). Characters are kept when the
@@ -71,11 +71,26 @@ export function createCharacter(rawName: string, look: unknown, voice?: string, 
   return c;
 }
 
-/** A character's new look and voice, from the builder. */
-export function updateLook(id: string, look: unknown, voice?: string): void {
+/** Edit one saved identity in place. Record the old name only the first time it changes
+ *  after a marked mission, including for characters who finished it on an older build. */
+export function updateLook(id: string, look: unknown, voice?: string, rawName?: string): string | undefined {
   const list = loadAll();
   const c = list.find((x) => x.id === id);
-  if (!c) return;
+  if (!c) return 'That character is no longer available.';
+  const name = rawName === undefined ? c.name : cleanName(rawName);
+  if (!name) return 'Names need 2–16 letters or digits.';
+  if (name.toLowerCase() !== c.name.toLowerCase()) {
+    if (list.some(other => other.id !== id && other.universe === c.universe && other.name.toLowerCase() === name.toLowerCase())) {
+      return 'You already have a character with that name.';
+    }
+    c.originalName ??= c.name;
+    const identity = c.identity ??= { changes: 0, namesAt: {} };
+    for (const m of STORY) {
+      if (m.rememberName && c.met?.includes(`story:${m.id}`)) identity.namesAt[m.id] ??= c.name;
+    }
+    identity.changes++;
+  }
+  c.name = name;
   c.look = cleanLook(look);
   c.voice = cleanVoice(voice);
   store(list);
@@ -88,8 +103,10 @@ export function startOverCharacter(id: string): void {
   const list = loadAll();
   const i = list.findIndex((c) => c.id === id);
   if (i < 0) return;
-  const { universe, name, look, voice, created, lastPlayed, played, days, lastDay, rules, fate } = list[i];
-  list[i] = { id, universe, name, look, voice, created, lastPlayed, played, days, lastDay, rules, fate,
+  const { universe, name, originalName, look, voice, created, lastPlayed, played, days, lastDay, rules, fate } = list[i];
+  const identity = list[i].identity;
+  list[i] = { id, universe, name, originalName, look, voice, created, lastPlayed, played, days, lastDay, rules, fate,
+    ...(identity ? { identity: { changes: identity.changes, namesAt: {} } } : {}),
     cash: RULES.startCash, bank: 0, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} };
   store(list);
 }
@@ -131,6 +148,10 @@ export function saveProgress(id: string, p: CharacterProgress): void {
   const c = list.find((x) => x.id === id);
   if (!c) return; // deleted meanwhile
   Object.assign(c, { cash: p.cash, bank: p.bank, crapsReceipt: p.crapsReceipt, handoverReceipts: p.handoverReceipts, garage: p.garage, felonies: p.felonies, crimes: p.crimes ?? c.crimes, deaths: p.deaths, xp: p.xp ?? c.xp, skills: p.skills ?? c.skills, respect: p.respect, met: p.met ?? c.met, cover: p.cover ?? c.cover, gear: p.gear ?? c.gear, robots: p.robots ?? c.robots, mods: p.mods ?? c.mods, lastPlayed: Date.now() });
+  if (p.identity) {
+    c.identity = { changes: Math.max(c.identity?.changes ?? 0, p.identity.changes),
+      namesAt: { ...c.identity?.namesAt, ...p.identity.namesAt } };
+  }
   // No spot while dead or busted: keep the last good one.
   if (p.last) c.last = p.last;
   // Still playing in that game: it's the one they last played.

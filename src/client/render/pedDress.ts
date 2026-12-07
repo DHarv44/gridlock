@@ -12,6 +12,8 @@ import { FORE, SHOULDER_L, UPPER } from './armIk';
 
 /** Hip to knee, in the model's own (life-size) meters. */
 export const KNEE = 0.42;
+/** Height of the eye centers on the unscaled character. */
+export const PED_EYE_Y = 1.745;
 /** The top of the neck, where the head sits (and grows from, for a child's). */
 const NECK_TOP = 1.585;
 
@@ -175,8 +177,8 @@ export function piecesOf(d: Dress): Record<Slot | 'head', [Piece, string][]> {
   add(['body', 0.28, 0.12, 0.44, 0, 0.84, 0, bottom.hips]);        // hips
   add(['body', 0.11, 0.08, 0.13, 0, 1.55, 0, 'skin']);             // neck
   headPiece(['body', 0.25, 0.27, 0.23, 0.01, 1.72, 0, 'skin']);    // head
-  headPiece(['body', 0.011, 0.027, 0.032, 0.138, 1.745, -0.056, '#29221f']); // eyes
-  headPiece(['body', 0.011, 0.027, 0.032, 0.138, 1.745, 0.056, '#29221f']);
+  headPiece(['body', 0.011, 0.027, 0.032, 0.138, PED_EYE_Y, -0.056, '#29221f']); // eyes
+  headPiece(['body', 0.011, 0.027, 0.032, 0.138, PED_EYE_Y, 0.056, '#29221f']);
   headPiece(['body', 0.038, 0.043, 0.033, 0.149, 1.705, 0, 'skin']); // nose
   headPiece(['body', 0.011, 0.012, 0.052, 0.138, 1.66, 0, '#' + new THREE.Color(d.skin).multiplyScalar(0.48).getHexString()]); // mouth
   for (const p of visibleHair(d.hairStyle, d.hat.length > 0)) headPiece(['body', ...p, 'hair']);

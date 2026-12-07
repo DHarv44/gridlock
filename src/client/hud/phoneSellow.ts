@@ -3,6 +3,7 @@
 // first. Three filters head it (what, where, what price), stepped with left / right. Pick a listing
 // for its details: buy it (or sell yours), save it, or be taken there. An apartment says its
 // building, floor and number. Bought, its page opens on yours. Saved listings are kept on this device.
+import { areaText } from '../game/units';
 import { RULES } from '../../shared/packs';
 import type { C2S, SellowKind, SellowListing } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
@@ -212,7 +213,7 @@ export class SellowApp {
         : l.rent !== undefined ? fact(l.mine ? 'Up for rent' : 'Rent', `${$(l.rent)} a day`) : '') +
       this.history(l) +
       (l.apt ? fact('Apartment', `${l.apt} · ${floorName(l.floor ?? 1)}`) + fact('Building', l.building ?? '') : '') +
-      (l.area ? fact('Size', `${l.area} m²${l.rooms ? ` · ${l.rooms} room${l.rooms > 1 ? 's' : ''}` : ''}`) : '') +
+      (l.area ? fact('Size', `${areaText(l.area)}${l.rooms ? ` · ${l.rooms} room${l.rooms > 1 ? 's' : ''}` : ''}`) : '') +
       (l.garage ? fact('Garage', `${l.garage} car${l.garage > 1 ? 's' : ''}`) : '') +
       (l.takings !== undefined ? fact('Takings a day', $(l.takings)) : '') +
       (l.staff !== undefined ? fact('Staff', String(l.staff)) : '') +

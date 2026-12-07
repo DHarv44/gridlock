@@ -77,6 +77,15 @@ class Fit:
         self.back = ex - 0.22
         self.rec = math.radians(s["recline"])
         self.seat_h = ez - self.ct + 0.02                  # the backrest's height over the cushion
+        # The back tilts toward the rear glass. Fit both the widest backrest and the
+        # headrest on its posts where each actually ends, including the low sports roofs.
+        while self.seat_h > 0.25:
+            bx = self.back - self.seat_h * math.tan(self.rec)
+            hx = bx - 0.16 * math.tan(self.rec)
+            if (self.ct + self.seat_h + 0.24 <= car.ceiling(hx - 0.10, eye[1] + 0.13)
+                    and self.ct + self.seat_h + 0.03 <= car.ceiling(bx - 0.15, eye[1] + s["w"] / 2)):
+                break
+            self.seat_h -= 0.015
         self.seat_top_x = self.back - self.seat_h * math.tan(self.rec) - 0.13   # the backrest's rear at its top
         self.arches = self._arches()
 

@@ -84,10 +84,10 @@ export function charactersScreen(f: Front): Screen {
         detail: () => card('New character', ['Pick a name, a look and a voice, and whether they play by One Life or Jail Time. They start with a little cash and a clean record.']),
       });
       if (sel) rows.push({
-        group: sel.name, label: 'Edit look', sub: 'Body, face, clothes, accessories and voice',
+        group: sel.name, label: 'Edit character', sub: 'Name, look and voice',
         onFocus: () => f.preview(null),
         act: () => f.menu.push(builderScreen(f, sel)),
-        detail: () => card('Edit look', [`Change how ${sel.name} looks and sounds. Their cash, cars and record stay as they are.`]),
+        detail: () => card('Edit character', [`Change the name, look or voice of ${sel.name}. Their cash, cars and record stay as they are.`]),
       }, {
         // Everything earned and bought goes, in every game (server/startOver.ts); not while serving time.
         label: `Start ${sel.name} over`, sub: inside(sel.fate) ? `Once ${sel.name} is out` : "Hold to start over: everything they've earned and bought goes, in every game. This can't be undone.", hold: true, off: inside(sel.fate),

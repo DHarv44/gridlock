@@ -12,9 +12,9 @@ process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
-const { calendarSpec, dateOf, formatDate, seasonOf } = await import('../src/shared/calendar');
+const { calendarDayOf, calendarFor, calendarSpec, dateOf, formatDate, seasonOf } = await import('../src/shared/calendar');
 const { daylight, sunHour } = await import('../src/shared/daylight');
-const { formatGameDayTime, formatGameMonthTime } = await import('../src/shared/gameTime');
+const { formatGameDayTime, formatHudDateTime } = await import('../src/shared/gameTime');
 const { WEATHER_KINDS, freezes, skyOf } = await import('../src/shared/world/weather');
 const { climateOdds, tickWeather } = await import('../src/server/game/systems/weather');
 const { cheat } = await import('../src/server/game/systems/cheats');
@@ -25,17 +25,21 @@ let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
 
 // The calendar itself.
-const spec = calendarSpec(), dpm = spec.daysPerMonth;
-const d0 = dateOf(0), last = dateOf(dpm - 1), next = dateOf(dpm);
+const spec = calendarSpec(), year = spec.start.year + 1;
+const d0 = dateOf(0), toJan = calendarDayOf(year, 1, 1, spec);
 check(d0.day === 1 && d0.month === spec.start.month && d0.year === spec.start.year, `game day 0 is ${formatDate(d0)} ${d0.year}`);
-check(last.month === d0.month && last.day === dpm && next.month === d0.month % 12 + 1 && next.day === 1, `a month is ${dpm} days: ${formatDate(last)}, then ${formatDate(next)}`);
-const toJan = (13 - spec.start.month) % 12 * dpm, jan = dateOf(toJan), dec = dateOf(toJan - 1);
-check(dec.month === 12 && jan.month === 1 && jan.year === dec.year + 1, `the year turns over: ${formatDate(dec)} ${dec.year}, ${formatDate(jan)} ${jan.year}`);
-check([12, 1, 2].every((m) => seasonOf(m) === 'winter') && seasonOf(4) === 'spring' && seasonOf(7) === 'summer' && seasonOf(10) === 'autumn', 'seasons: Dec-Feb winter, Mar-May spring, Jun-Aug summer, Sep-Nov autumn');
-const t0 = dateOf(toJan).yearT, t1 = dateOf(toJan, 720).yearT, tEnd = dateOf(toJan + 12 * dpm - 1, 1439).yearT;
-check(t0 === 0 && t1 > 0 && t1 < 1 / (12 * dpm) && tEnd > 0.99 && tEnd < 1, `the year runs 0..1 smoothly (1 Jan noon ${t1.toFixed(4)}, 31 Dec late ${tEnd.toFixed(4)})`);
-check(formatGameDayTime(0, 19 * 60, toJan) === `Mon 1 Jan, 7:00 PM`, `the clock reads "${formatGameDayTime(0, 19 * 60, toJan)}"`);
-check(formatGameMonthTime(19 * 60, toJan + 3) === `January, 7:00 PM`, `the HUD's clock reads "${formatGameMonthTime(19 * 60, toJan + 3)}", the month without its day`);
+const jan = dateOf(toJan), dec = dateOf(toJan - 1);
+check(dec.month === 12 && jan.month === 1 && jan.year === dec.year + 1, 'December rolls into the next year');
+check([12, 1, 2].every(m => seasonOf(m) === 'winter') && seasonOf(4) === 'spring' && seasonOf(7) === 'summer' && seasonOf(10) === 'autumn', 'seasons follow months');
+const yearDays = calendarDayOf(year + 1, 1, 1, spec) - toJan;
+check(jan.yearT === 0 && dateOf(toJan, 720).yearT === 0.5 / yearDays && dateOf(toJan + yearDays - 1, 1439).yearT > 0.99, 'daylight advances through the full year');
+check(formatGameDayTime(0, 19 * 60, toJan) === 'Mon 1 Jan, 7:00 PM', 'phone clock keeps the game weekday');
+check(formatHudDateTime(0, toJan) === `Jan 1, ${year} · 12:00 AM` && formatHudDateTime(12 * 60, toJan) === `Jan 1, ${year} · 12:00 PM`, 'HUD shows the room date, year and 12-hour game time');
+const real = calendarFor(0);
+for (const [y, m, days] of [[2024, 2, 29], [2027, 2, 28], [2028, 2, 29], [2100, 2, 28], [2027, 4, 30], [2027, 12, 31]]) {
+  const first = calendarDayOf(y, m, 1, real), end = dateOf(first + days - 1, 0, real), next = dateOf(first + days, 0, real);
+  check(end.day === days && end.month === m && end.year === y && next.day === 1 && next.month === m % 12 + 1, `Gregorian month length for ${m}/${y}`);
+}
 
 // Daylight by the month, at the universe's latitude.
 const lat = UNIVERSE.sky.latitude, at = (m: number) => daylight((m - 0.5) / 12, lat);

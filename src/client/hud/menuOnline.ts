@@ -1,5 +1,6 @@
 // Menu › Online: this game's room code (choosing it copies it), who can join, invite links, and the
 // game rules (shared/roomSettings.ts) the host switches and everyone else sees.
+import { monthLengthLabel, nextMonthLength } from '../../shared/calendar';
 import { UNIVERSE } from '../../shared/packs';
 import { type RoomSettings, SETTINGS } from '../../shared/roomSettings';
 import { copyText, inviteRows } from './inviteLinks';
@@ -30,6 +31,9 @@ export function onlineRows(d: OnlineDeps): () => MenuRow[] {
     if (d.cheats?.()) rows.push({ group: 'This game', name: 'Cheats', fixed: 'Cheats used' });
     rows.push(...invites());
     const s = d.settings();
+    if (s) rows.push({ group: 'Game rules', name: 'Days per month', disabled: !host,
+      value: { kind: 'select', text: monthLengthLabel(s.daysPerMonth),
+        step: (dir) => d.setSetting({ daysPerMonth: nextMonthLength(s.daysPerMonth, dir) }) } });
     if (s) for (const spec of SETTINGS) {
       const on = s[spec.key], flip = () => d.setSetting({ [spec.key]: !on });
       // On / Off is a toggle; any other pair of choices (Everyone / Their choice) a selector.

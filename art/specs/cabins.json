@@ -107,7 +107,7 @@
    "seats": {"kind": "bucket", "w": 0.5, "depth": 0.48, "recline": 14, "mat": "cabin_seat"}
   },
   "gunship": {
-   "kind": "aircraft", "eye": [0.15, 0.0, 2.08], "floor": 1.0, "tandem": 1.45, "drop": 0.5,
+   "kind": "aircraft", "eye": [0.15, 0.0, 1.90], "floor": 1.0, "tandem": 1.45, "drop": 0.5,
    "panel": {"x": 0.6, "z0": 1.45, "z1": 1.7, "w": 0.42, "mat": "cabin_metal"},
    "cluster": {"w": 0.38, "h": 0.14},
    "seats": {"kind": "bucket", "w": 0.5, "depth": 0.46, "recline": 12, "mat": "canvas"}

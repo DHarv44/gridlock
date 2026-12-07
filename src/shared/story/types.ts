@@ -138,6 +138,10 @@ export interface StoryMission {
   color: string;
   /** Missions done first. */
   needs: string[];
+  /** Remember the name used for this milestone on the character's next rename. */
+  rememberName?: boolean;
+  /** Only offered under a different name after receiving credit for this mission. */
+  aliasAfter?: string;
   /** Game days that go by after those are done before this one opens (time to drive around). */
   gap?: number;
   /** A job, not a chapter: open again as soon as it's done (no story credit, and several players can

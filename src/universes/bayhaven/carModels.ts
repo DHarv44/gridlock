@@ -1,4 +1,4 @@
-import { b, carBits, lights, p, pair } from './modelParts';
+import { b, cabMirrors, carBits, lights, p, pair } from './modelParts';
 import type { Part } from '../../shared/packs/types';
 
 // Passenger car models. Seen from above the roof, glass and hood proportions are what tell cars
@@ -149,6 +149,7 @@ export const minivan = (): Part[] => [
 ];
 
 export const recoveryTruck = (): Part[] => [
+  ...cabMirrors(0.32, 0.58, -0.49, 0.49),
   b(-0.5, 0.49, -0.47, 0.47, 0.18, 0.33, 'dark'),
   b(-0.5, 0.14, -0.5, 0.5, 0.33, 0.39, 'chrome'),
   b(0.14, 0.5, -0.49, 0.49, 0.29, 0.59, 'body'),
@@ -160,6 +161,7 @@ export const recoveryTruck = (): Part[] => [
 
 /** Short wheel-lift chassis, raised boom and a fork extending below the lifted bumper. */
 export const heavyWrecker = (): Part[] => [
+  ...cabMirrors(0.33, 0.56, -0.49, 0.49),
   b(-0.49, 0.47, -0.46, 0.46, 0.13, 0.29, 'dark'),
   b(-0.46, 0.12, -0.49, 0.49, 0.29, 0.48, 'body'),
   b(0.1, 0.5, -0.49, 0.49, 0.27, 0.57, 'body'),

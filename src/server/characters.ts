@@ -30,6 +30,20 @@ function tally(raw: unknown, keys: readonly string[], lo: number, hi: number): R
   return out;
 }
 
+function cleanIdentity(raw: unknown): Pick<CharacterSave, 'identity'> {
+  if (!raw || typeof raw !== 'object') return {};
+  const input = raw as { changes?: unknown; namesAt?: Record<string, unknown> };
+  const changes = int(input.changes, 0, Number.MAX_SAFE_INTEGER);
+  const namesAt: Record<string, string> = {};
+  for (const m of STORY) {
+    if (!m.rememberName) continue;
+    const rawName = input.namesAt?.[m.id];
+    const name = typeof rawName === 'string' ? cleanName(rawName) : '';
+    if (name) namesAt[m.id] = name;
+  }
+  return changes || Object.keys(namesAt).length ? { identity: { changes, namesAt } } : {};
+}
+
 /** A character from a browser, made safe to play; null if it isn't a character at all. */
 export function sanitizeCharacter(raw: unknown): CharacterSave | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -43,6 +57,8 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
   const wallet = recoverCrapsWallet(id, c.crapsReceipt);
   return {
     ...(Array.isArray(c.handoverReceipts) ? { handoverReceipts: c.handoverReceipts.filter((v): v is string => typeof v === 'string' && /^(?:[0-9a-f-]{36}|[0-9a-f]{64})$/.test(v)) } : {}),
+    ...cleanIdentity(c.identity),
+    ...(typeof c.originalName === 'string' && cleanName(c.originalName) ? { originalName: cleanName(c.originalName) } : {}),
     id, universe: UNIVERSE.id, name, look: cleanLook(c.look),
     created: int(c.created, 0, 8.64e15), lastPlayed: int(c.lastPlayed, 0, 8.64e15),
     cash: int(wallet?.cash ?? c.cash, 0, MAX_CASH), bank: int(wallet?.bank ?? c.bank, 0, MAX_CASH), garage,
@@ -109,7 +125,7 @@ function cleanLast(raw: unknown): CharacterLast | null {
 
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
-  ({ ...(pl.character?.handoverReceipts ? { handoverReceipts: pl.character.handoverReceipts } : {}), cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
+  ({ ...(pl.character?.identity ? { identity: pl.character.identity } : {}), ...(pl.character?.handoverReceipts ? { handoverReceipts: pl.character.handoverReceipts } : {}), cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
     tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}),
     ...(pl.mods ? { mods: pl.mods.map((e) => ({ ...e })) } : {}) });
 

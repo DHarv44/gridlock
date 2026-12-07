@@ -1,5 +1,5 @@
 // The game's calendar: months and seasons on top of the game day (shared/gameTime.ts keeps the week).
-// A month is `daysPerMonth` game days (WorldSpec.calendar; the universe names the months and which
+// A month has its actual calendar length or a fixed number of game days (WorldSpec.calendar; the universe names the months and which
 // fall in which season). The date is the room's calendar day: its game day plus a shift a new game's
 // starting month or the `month` cheat sets (World.calendarShift), so jumping the season never moves
 // rent, markets or the week.
@@ -13,36 +13,41 @@ export type Season = typeof SEASONS[number];
 /** A universe's calendar (WorldSpec.calendar). `months`: twelve names, January first. `seasons`:
  *  the months (1-12) of each. `start`: the month and year of game day 0. */
 export interface CalendarSpec {
+  /** Zero uses Gregorian month lengths, including leap years. */
   daysPerMonth: number;
   months: string[];
   seasons: Record<Season, number[]>;
   start: { month: number; year: number };
 }
 
-/** Where nothing says otherwise: a week a month (a year is 84 game days, about 34 real hours at a
- *  24-minute day), northern seasons, starting in October. */
+/** Gregorian months and northern seasons, starting in October. */
 export const DEFAULT_CALENDAR: CalendarSpec = {
-  daysPerMonth: 7,
+  daysPerMonth: 0,
   months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   seasons: { winter: [12, 1, 2], spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11] },
   start: { month: 10, year: 2026 },
 };
 
-/** How long a month can be, picked by a new game's host (front/screens/games.ts): the first is the
- *  usual. A game keeps its own (World.daysPerMonth, saved with it); one saved before has its universe's. */
-export const DAYS_PER_MONTH = [7, 14, 30];
+export const REAL_MONTHS = 0;
+export const DAYS_PER_MONTH = [REAL_MONTHS, 7, 14, 30] as const;
+export type MonthLength = typeof DAYS_PER_MONTH[number];
 
-/** A month's length as sent by a browser (a new game's); anything else: none. */
-export function cleanDays(raw: unknown): number | undefined {
-  const n = Math.round(Number(raw));
-  return DAYS_PER_MONTH.includes(n) ? n : undefined;
+export function cleanDays(raw: unknown): MonthLength | undefined {
+  return DAYS_PER_MONTH.find(days => days === raw);
 }
+
+export function nextMonthLength(days: number, direction: number): MonthLength {
+  const i = DAYS_PER_MONTH.findIndex(n => n === days);
+  return DAYS_PER_MONTH[(i + direction + DAYS_PER_MONTH.length) % DAYS_PER_MONTH.length];
+}
+
+export const monthLengthLabel = (days: number): string => days === REAL_MONTHS ? 'Actual calendar' : days + ' days';
 
 const sized = new WeakMap<CalendarSpec, Map<number, CalendarSpec>>();
 /** The universe's calendar with months `days` long (none: its own length); the same object each time. */
 export function calendarFor(days?: number): CalendarSpec {
   const spec = WORLD.calendar ?? DEFAULT_CALENDAR;
-  if (!days || days === spec.daysPerMonth) return spec;
+  if (days === undefined || days === spec.daysPerMonth) return spec;
   let m = sized.get(spec);
   if (!m) sized.set(spec, (m = new Map()));
   let out = m.get(days);
@@ -59,7 +64,7 @@ export const calendarSpec = (): CalendarSpec => calendarFor(pageDays);
 export interface CalendarDate {
   /** 1-12. */
   month: number;
-  /** 1..daysPerMonth. */
+  /** One-based day of the month. */
   day: number;
   year: number;
   season: Season;
@@ -74,14 +79,49 @@ export function seasonOf(month: number, spec = calendarSpec()): Season {
   return SEASONS.find((s) => spec.seasons[s].includes(month)) ?? 'winter';
 }
 
+const DAY_MS = 86400000;
+
+function daysInMonth(year: number, month: number, spec: CalendarSpec): number {
+  return spec.daysPerMonth || new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/** Convert a displayed date to the room's calendar day, clamping to the last day of shorter months. */
+export function calendarDayOf(year: number, month: number, day: number, spec: CalendarSpec): number {
+  const n = Math.min(day, daysInMonth(year, month, spec));
+  if (spec.daysPerMonth) return ((year - spec.start.year) * 12 + month - spec.start.month) * spec.daysPerMonth + n - 1;
+  return (Date.UTC(year, month - 1, n) - Date.UTC(spec.start.year, spec.start.month - 1, 1)) / DAY_MS;
+}
+
+// Lighting and weather read the date repeatedly through the day. Decode each calendar day once.
+const lastDay = new WeakMap<CalendarSpec, { offset: number; year: number; month: number; day: number; yearDay: number; yearLength: number; season: Season }>();
+
 /** The date on calendar day `cday` (game day + World.calendarShift), `minutes` into it. */
 export function dateOf(cday: number, minutes = 0, spec = calendarSpec()): CalendarDate {
-  const dpm = Math.max(1, Math.floor(spec.daysPerMonth));
-  const d = Math.floor(cday);
-  const months = Math.floor(d / dpm) + spec.start.month - 1; // since January of the start year
-  const month = mod(months, 12) + 1, day = mod(d, dpm) + 1;
-  const into = Math.max(0, Math.min(1, minutes / 1440));
-  return { month, day, year: spec.start.year + Math.floor(months / 12), season: seasonOf(month, spec), yearT: (month - 1 + (day - 1 + into) / dpm) / 12 };
+  const offset = Math.floor(cday);
+  let cached = lastDay.get(spec);
+  if (!cached || cached.offset !== offset) {
+    let year: number, month: number, day: number, yearDay: number, yearLength: number;
+    const dpm = spec.daysPerMonth;
+    if (dpm) {
+      const months = Math.floor(offset / dpm) + spec.start.month - 1;
+      year = spec.start.year + Math.floor(months / 12);
+      month = mod(months, 12) + 1;
+      day = mod(offset, dpm) + 1;
+      yearDay = (month - 1) * dpm + day - 1;
+      yearLength = 12 * dpm;
+    } else {
+      const stamp = Date.UTC(spec.start.year, spec.start.month - 1, 1) + offset * DAY_MS;
+      const date = new Date(stamp);
+      year = date.getUTCFullYear(); month = date.getUTCMonth() + 1; day = date.getUTCDate();
+      const jan = Date.UTC(year, 0, 1);
+      yearDay = (stamp - jan) / DAY_MS;
+      yearLength = (Date.UTC(year + 1, 0, 1) - jan) / DAY_MS;
+    }
+    cached = { offset, year, month, day, yearDay, yearLength, season: seasonOf(month, spec) };
+    lastDay.set(spec, cached);
+  }
+  const { year, month, day, season, yearDay, yearLength } = cached;
+  return { year, month, day, season, yearT: (yearDay + Math.max(0, Math.min(1, minutes / 1440))) / yearLength };
 }
 
 /** How cold it is `yearT` through the year: 0 at midsummer to 1 at midwinter, smoothly (coldest
@@ -91,8 +131,9 @@ export const coldOf = (yearT: number): number => 0.5 + 0.5 * Math.cos(2 * Math.P
 /** The calendar day with the month set to `month` (1-12), the day of the month kept: the shift to
  *  add to get there going forward (0 if it's that month already). */
 export function shiftToMonth(cday: number, month: number, spec = calendarSpec()): number {
-  const dpm = Math.max(1, Math.floor(spec.daysPerMonth));
-  return mod(month - dateOf(cday, 0, spec).month, 12) * dpm;
+  const current = dateOf(cday, 0, spec);
+  const year = current.year + (month < current.month ? 1 : 0);
+  return calendarDayOf(year, month, current.day, spec) - Math.floor(cday);
 }
 
 /** "12 Jan". */

@@ -379,7 +379,11 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 #rooms .room b { letter-spacing: 0.2em; color: var(--accent); }
 #rooms .room span { color: var(--dim); }
 .error { color: var(--warn); min-height: 1.2em; margin: 0; }
-#loading { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0d10; z-index: 19; color: var(--dim); letter-spacing: 0.2em; text-transform: uppercase; }
+#loading { position: fixed; inset: 0; z-index: 19; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0b0d10; color: #bdc4cb; font-size: 16px; }
+#loading::before { content: attr(data-title); color: #f4f6f8; font-size: clamp(24px, 4vw, 42px); font-weight: 700; }
+#loading[data-title]:not(.load-error)::after { content: ''; width: 52px; height: 3px; background: var(--accent); animation: room-loading 1.3s ease-in-out infinite alternate; }
+@keyframes room-loading { from { transform: translateX(-22px); } to { transform: translateX(22px); } }
+@media (prefers-reduced-motion: reduce) { #loading[data-title]::after { animation: none; } }
 
 /* HUD */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }

@@ -16,6 +16,7 @@ export interface LaunchDeps {
   loading: HTMLElement;
   modelsReady: () => Promise<unknown>;
   error: (text: string) => void;
+  pause: (on: boolean) => void;
   /** The menu stops taking input once a game is starting. */
   leaving: () => void;
 }
@@ -50,6 +51,8 @@ function gameGone(d: LaunchDeps, conn: Connection, e: unknown): void {
     location.reload();
     return;
   }
+  d.loading.dataset.title = 'Could not enter game';
+  d.loading.classList.add('load-error');
   d.loading.textContent = "The game couldn't load. Check your connection and reload the page.";
 }
 
@@ -58,11 +61,38 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
   if (busy) return;
   busy = true;
   const g = trip.create;
+  const title = g ? 'Creating game' : trip.resume ? 'Reopening game' : 'Joining game';
+  const show = (stage: string) => {
+    d.loading.dataset.title = title;
+    d.loading.classList.remove('load-error');
+    d.loading.textContent = stage;
+    d.loading.hidden = false;
+  };
+  show(g ? 'Starting a new room…' : 'Connecting to the room…');
+  d.pause(true);
   // A game reopened (Continue, Your games) keeps the name it had, and comes back public unless it
   // was private last time: it's in the character's list.
   const was = typeof who === 'string' ? undefined : gamesOf(who).find((x) => x.code === trip.room);
-  const conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume,
-    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name, month: g.month, days: g.days } : { gameName: was?.name, public: !was?.private });
+  const wasHidden = d.front.hidden;
+  d.front.hidden = true;
+  let conn: Connection;
+  try {
+    conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume,
+    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name, month: g.month } : { gameName: was?.name, public: !was?.private });
+  } catch { recover('Could not connect to the server.'); return; }
+  function recover(reason: string): void {
+    busy = false;
+    d.pause(false);
+    if (wasHidden) {
+      show(reason);
+      d.loading.dataset.title = 'Connection failed';
+      d.loading.classList.add('load-error');
+      return;
+    }
+    d.front.hidden = false;
+    d.loading.hidden = true;
+    d.error(reason);
+  }
   let started = false;
   conn.onClose = (reason) => {
     busy = false;
@@ -71,10 +101,11 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     // (Checked out: once the card's been shown, lobby/checkOutExit.ts.)
     if (started && !reason) { void exitHeld().then(() => { location.hash = ''; location.reload(); }); return; }
     if (started) { alert(reason); location.reload(); return; }
-    d.error(reason);
+    conn.close();
+    recover(reason);
   };
   const off = conn.on((m) => {
-    if (m.t === 'reject') { busy = false; conn.close(); off(); d.error(m.reason); }
+    if (m.t === 'reject') { conn.close(); off(); recover(m.reason); return; }
     if (m.t !== 'welcome') return;
     started = true;
     setDaysPerMonth(m.dpm); // this game's months (shared/calendar.ts): the date, seasons and weather shown
@@ -82,16 +113,16 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     off();
     d.leaving();
     history.replaceState(null, '', `#${m.room}`);
-    d.loading.textContent = `Joining ${m.room}…`;
-    d.loading.hidden = false;
-    d.front.hidden = true;
+    show(`Loading the city for ${m.room}…`);
     // Let the loading screen paint (and the models arrive) before the game sets up.
-    Promise.all([loadGame(), d.modelsReady()]).then(([{ Game }]) => setTimeout(() => {
+    void Promise.all([loadGame(), d.modelsReady()]).then(async ([{ Game }]) => {
+      show('Entering the city…');
+      await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       history.replaceState(null, '', withMark(false));
       const game = new Game(conn, m.id, m.room, m.seed, () => { location.hash = ''; location.reload(); }, d.backdrop?.handOver());
       game.setVoice(typeof who === 'string' ? undefined : who.voice);
       (window as unknown as { __game: Game }).__game = game; // dev/debug hook
-      // The loading screen stays up until the first snapshot arrives (Game hides it).
-    }, 30), (e: unknown) => gameGone(d, conn, e));
+      // Game dismisses the overlay after rendering the first playable frame.
+    }).catch((e: unknown) => gameGone(d, conn, e));
   });
 }

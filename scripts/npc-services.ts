@@ -132,6 +132,7 @@ assert.deepEqual(clerks().map(p => p.id), [clerk.id]);
 assert.equal(clerk.ai?.task, 'stand');
 clerk.dead = true; clerk.deadT = 121;
 population.update(1);
-assert(!w.peds.has(clerk.id));
+assert(w.peds.has(clerk.id), 'the old clerk stays visible beside the player');
+assert.notEqual(clerks()[0]?.id, clerk.id, 'the replacement takes over the post');
 assert.equal(clerks().length, 1);
 console.log('NPC service and fixed-post checks passed');

@@ -24,6 +24,11 @@ const MARK_EVERY = 15, START_FOOT = 2.5, START_CAR = 6;
  *  off it and back. */
 const LEAVE = START_CAR + 1;
 
+const usesAliasAfter = (pl: Player, id: string): boolean => {
+  const name = pl.character?.identity?.namesAt[id];
+  return !!name && name.toLowerCase() !== pl.name.toLowerCase();
+};
+
 const passed = (pl: Player, id: string) => pl.met.has(`story:${id}`);
 /** When a mission was passed (game minutes, kept with the character); undefined: not known (passed
  *  before this was kept). */
@@ -38,6 +43,7 @@ const waited = (pl: Player, m: StoryMission, now: number) =>
 /** Next in their story: not done (a repeat job: not ended), the missions before it are, and the
  *  time it waits for has passed. */
 const due = (pl: Player, m: StoryMission, now: number) =>
+  (!m.aliasAfter || (passed(pl, m.aliasAfter) && usesAliasAfter(pl, m.aliasAfter))) &&
   (m.repeat ? !(m.until && passed(pl, m.until)) : !passed(pl, m.id)) && m.needs.every((n) => passed(pl, n)) && waited(pl, m, now);
 
 export class Story {
@@ -253,7 +259,13 @@ export class Story {
         // Credit for those it was next for; anyone ahead or behind gets the pay and XP all the same.
         if (m.repeat) { /* a job: nothing to keep */ }
         // (Played with a crewmate, it counts whether or not its gap had gone by for them.)
-        else if (due(pl, m, Infinity)) { pl.met.add(`story:${m.id}`); pl.met.add(`storyAt:${m.id}:${this.now()}`); }
+        else if (due(pl, m, Infinity)) {
+          pl.met.add(`story:${m.id}`); pl.met.add(`storyAt:${m.id}:${this.now()}`);
+          if (m.rememberName && pl.character) {
+            const identity = pl.character.identity ??= { changes: 0, namesAt: {} };
+            identity.namesAt[m.id] ??= pl.name;
+          }
+        }
         else if (!passed(pl, m.id)) w.notify('info', 'Paid, but no story credit: do the missions before it first.', pl);
         // Docked for being late or off task (never below nothing).
         // And what was handed in on top.

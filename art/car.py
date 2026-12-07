@@ -269,10 +269,12 @@ class Car:
                 out.append(parts.decal("handle", surf, (x * L, sd * (hw + 1), belt - 0.06), (1, 0, 0), (0, 0, 1),
                                        0.12, 0.025, (0, -sd, 0), col, s.get("handle_mat", "trim"), nu=1, nv=1, lift=0.003, depth=0.01))
         mx = s.get("mirrors")
-        if mx is not None and cabin is not None:
+        if mx is not None:
+            z = self.zt(mx) - self.cr - 0.035
             for sd in (1, -1):
-                y = self.w(mx) * 0.92 * sd
-                out += parts.mirror_box("mirror", mx * L, y, self.zt(mx) - self.cr + 0.02, col, side=sd)
+                hit, _ = surf.hit((mx * L, sd * (hw + 1), z), (0, -sd, 0))
+                if hit is not None:
+                    out += parts.mirror_box("mirror", mx * L, hit.y, z, col, side=sd)
         return [o for o in out if o]
 
     def extras(self):
@@ -380,6 +382,16 @@ class Car:
     def roof_at(self, xf):
         return curve(self.s["cabin"]["roof"], xf) * self.H
 
+    def ceiling(self, x, y):
+        """Inside skin at a seat or hat corner, including sloping glass and roof shoulders."""
+        hit, _ = self.canopy.hit((x, y, 0), (0, 0, 1))
+        return hit.z if hit is not None else self.zt(x / self.L) - self.cr
+
+    def seated_eye(self, x, y, z):
+        # A tall fedora sits 25 cm above the seated eyes. Include its brim and a small air gap.
+        roof = min(self.ceiling(x + dx, y + dy) for dx in (-0.30, -0.1, 0.14) for dy in (-0.18, 0.18))
+        return (x, y, min(z, roof - 0.28))
+
     def eye_at(self):
         """The driver's eyes: under the roof a little behind the A-pillar top, about half way up the
         side glass, left of the middle (left-hand drive). None without a cabin. No further behind
@@ -396,9 +408,11 @@ class Car:
             return ((s["x"] - 0.04) * self.L + 0.05, self.hw * 0.42, s["z"] * self.H + 0.18 + 0.74)
         _, atop, ctop, _ = g["x"]
         back = (cabin.layout(self.id) or {}).get("eye_back", 0.5)
-        xf = atop - min(0.3 * (atop - ctop), back / self.L)
+        # A four-seat coupe or saloon with a long windscreen needs both rows under its roof.
+        setback = g.get("seat_setback", 0.3)
+        xf = atop - min(setback * (atop - ctop), back / self.L)
         belt = self.zt(xf) - self.cr
-        return (xf * self.L, 0.24 * self.W, belt + 0.55 * (self.roof_at(xf) - belt))
+        return self.seated_eye(xf * self.L, 0.24 * self.W, belt + 0.55 * (self.roof_at(xf) - belt))
 
     def eye(self):
         """For the game's first-person view: a marker (an empty with `eye`) that build.py turns into
@@ -408,11 +422,24 @@ class Car:
             return []
         o = kit.marker(self.id + "_eye", at, self.col)
         o["eye"] = 1
-        return [o] + cabin.build(self, at)
+        notes = [o]
+        if self.canopy and self.dims.get("seats", 0) in (3, 4, 5, 6):
+            self.rear_eyes = []
+            rows = (self.dims["seats"] - 1) // 2
+            for row in range(1, rows + 1):
+                # Preserve knee room behind the front seat while staying forward of the back glass.
+                x = max(at[0] - 0.85 * row, min(at[0] - 0.60 * row, self.s["cabin"]["x"][2] * self.L + 0.32))
+                pos = self.seated_eye(x, at[1], at[2] - 0.02)
+                self.rear_eyes.append(pos)
+                for seat in range(2 * row, min(2 * row + 2, self.dims["seats"])):
+                    y = -pos[1] if seat % 2 else pos[1]
+                    notes.append(kit.seat_eye(seat, (pos[0], y, pos[2]), self.col))
+        return notes + cabin.build(self, at)
 
     def build(self):
         body = self.cuts(self.arches(self.lower()))
         cabin = self.greenhouse()
+        self.canopy = parts.Surface([cabin]) if cabin else None
         bars = self.bumpers()
         rest = self.details([body, cabin] + bars) + self.extras() + self.wheels()
         return [body] + ([cabin] if cabin else []) + bars + rest + self.eye()
