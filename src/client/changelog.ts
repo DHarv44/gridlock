@@ -5,8 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 511, date: '2026-12-07', title: 'Lightning on the roadmap', items: [
+  { id: 513, date: '2026-12-07', title: 'Lightning on the roadmap', items: [
     'Find lightning bolts, and something at the salvage yard, under The city on the Roadmap.',
+  ] },
+  { id: 512, date: '2026-12-07', title: 'Four seasons on the Bayhaven waterfront', items: [
+    'The title screen now follows the seasons. When you enter a game, the waterfront artwork matches the season in that room.',
+  ] },
+  { id: 511, date: '2026-12-07', title: 'A blockier Bayhaven waterfront', items: [
+    'The loading screen now shows the waterfront at dusk in the same angular style as the cars and buildings you see in the city.',
   ] },
   { id: 510, date: '2026-12-07', title: 'Bayhaven opening shot', items: [
     'A slow pan across the Bayhaven waterfront opens the game while the title menu loads. The shot returns when you create, join or reopen a game and fades into your first view of the city.',
