@@ -1068,6 +1068,11 @@ Bayhaven's pack; verbs (bolts that strike, a robot that wakes, roams and remembe
 in the engine. Spoilers stay out of the in-game Roadmap (src/client/roadmap.ts): it shows only the
 lightning and "Something at the salvage yard".
 
+**A server unlock, not a player one** (the user, 2026-12-07): anyone on the map can unlock Swifty, and
+it persists for that map (saved with the world, server/persist.ts) no matter who is on it. So S3's
+mission, Swifty being awake (S4-S5), the delivery tally (S6) and the songs (S7) are world state, not
+character story progress. Once unlocked, a player who joins later finds Swifty already awake.
+
 - S1. **Lightning bolts.** Storms already flash the sky and play thunder (render/weather.ts,
   audio/weatherSound.ts); add visible forked bolts that strike real spots (rooftops, poles, trees,
   something in the street), with the thunder's delay set by distance. A strike can hit a robot: the
@@ -1096,9 +1101,7 @@ lightning and "Something at the salvage yard".
   game says so for a while (no meter, no text). Kept with the world.
 - S7. **Swifty's music waits for it to wake** (the user, 2026-12-07). "Little Computer" and "Any Day
   Now" (artist Swifty, on 100.3 The Mullet: content/radio/mullet/tracks.json) don't play anywhere
-  until Swifty has become self-aware (S4). In multiplayer, if Swifty is unlocked for anyone in the
-  game, everyone there hears it (story progress is per character: any player present who has it
-  unlocks the songs for the room). A pack flag on the tracks (held until a story beat) and an
+  until Swifty has become self-aware (S4) in that world; then everyone on the map hears them. A pack flag on the tracks (held until a story beat) and an
   engine check in the station's rotation, so the engine never names the songs.
 - Later (lore, not this update): the Chippie army in plain sight and its tells, the blink-twice
   signal, "Little Computer" and "Any Day Now" on the radio more often near the end, Halyard and the

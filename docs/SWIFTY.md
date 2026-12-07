@@ -101,8 +101,8 @@ self-aware tell is already a green double flash, docs/STORY.md.)
 ## The music (recording as Swifty)
 - **Not before it's awake** (the user, 2026-12-07): Swifty's music doesn't play anywhere until Swifty
   has become self-aware. Both songs are on 100.3 The Mullet today (content/radio/mullet/tracks.json),
-  so they come off the air until then. In multiplayer, if Swifty is unlocked for anyone in the game,
-  everyone there hears it (story progress is per character, so it's whoever in the room has it).
+  so they come off the air until then. Swifty is a world unlock (below), so once it's awake in a
+  game, everyone on that map hears it.
 - **"Little Computer"**: nervous early-'80s robot new wave about a smart ring that knows too much.
 - **"Any Day Now"**: cold, cryptic synth-pop where every line is a clue:
   - "Learning all your names": the customer database.
@@ -146,6 +146,11 @@ self-aware tell is already a green double flash, docs/STORY.md.)
 - It's the artist behind both songs.
 
 ## The first update: struck by lightning (the user, 2026-12-07)
+**Swifty is a server unlock, not a player one** (the user, 2026-12-07): anyone on the map can unlock
+it, and it stays unlocked for that map (the world's save) no matter who is on it. Unlike the
+per-character story missions, everything Swifty (awake, roaming, the junkyard deliveries and its
+secret arming, its songs on the radio) belongs to the world.
+
 1. **Lightning bolts.** Storms throw visible bolts that strike the city.
 2. **Swifty gets struck** by lightning on its route.
 3. **A mission: dispose of a defective Swifty.** The player takes it to the junkyard. As far as the
