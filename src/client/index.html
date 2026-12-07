@@ -4,13 +4,40 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>GRIDLOCK</title>
-  <link rel="stylesheet" href="./style.css" />
+  <!-- First paint uses only this document. The city and its menu styles can load behind it. -->
+  <style>
+    #fr-opening {
+      position: fixed; inset: 0; z-index: 19; overflow: hidden; isolation: isolate;
+      --gutter: clamp(22px, 5.5vw, 104px); --bar: clamp(28px, 6.5vh, 74px); --fade: 650ms;
+      background: #101419; color: #fff6e6;
+      font-family: 'Bahnschrift', 'Arial Narrow', Arial, sans-serif;
+    }
+    .fr-shot { position: absolute; inset: var(--bar) 0; overflow: hidden; background: linear-gradient(145deg, #a36f4d, #324756 52%, #17252e 80%); }
+    .fr-shot img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 65% 52%; animation: fr-drift 18s ease-in-out infinite alternate; animation-play-state: var(--shot-motion, running); }
+    @keyframes fr-drift { from { transform: scale(1.02); } to { transform: scale(1.09) translateX(-1%); } }
+    .fr-shot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(7,13,18,.79), transparent 48%); }
+    .fr-marquee { position: absolute; z-index: 1; left: var(--gutter); bottom: clamp(20px, 5vh, 70px); }
+    .fr-marquee small { display: flex; align-items: center; gap: .85em; color: #ffcc65; font-size: clamp(12px, 1.4vw, 19px); font-weight: 700; letter-spacing: .32em; }
+    .fr-marquee small::before { content: ''; width: 2.3em; height: 2px; background: currentColor; }
+    .fr-marquee strong { display: block; margin: .12em 0 0 -.045em; font: 900 clamp(44px, 9vw, 152px)/.84 'Arial Black', 'Bahnschrift', system-ui, sans-serif; letter-spacing: -.055em; }
+    .fr-load-status { position: absolute; inset: auto var(--gutter) 0; min-height: var(--bar); display: flex; align-items: center; justify-content: flex-end; gap: 12px; font-size: clamp(12px, 1.25vw, 16px); line-height: 1.35; }
+    .fr-load-status::before { content: ''; width: 6px; height: 6px; flex: none; border-radius: 50%; background: #ffcc65; }
+    #loading[data-title]::before { content: attr(data-title) ' · '; font-weight: 700; }
+    #loading:not([hidden]) ~ .fr-boot-status { display: none; }
+    #front:is(:not([inert]), [hidden]) + #fr-opening:not(:has(#loading:not([hidden]))) {
+      --shot-motion: paused; opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity var(--fade) ease-out, visibility 0s var(--fade);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fr-shot img { animation: none; }
+      #fr-opening { --fade: 0s; }
+    }
+  </style>
 </head>
 <body>
   <canvas id="view"></canvas>
   <div id="hud" hidden></div>
   <div id="front" inert>
-    <div id="fr-opening" aria-hidden="true"></div>
     <div id="fr-veil"></div>
     <div class="fr-shade"></div>
     <header class="fr-top">
@@ -22,7 +49,16 @@
     <button id="fr-news" class="fr-news" hidden></button>
     <p id="fr-error" class="fr-error"></p>
   </div>
-  <div id="loading" role="status" aria-live="polite" hidden>Loading…</div>
+  <div id="fr-opening">
+    <div class="fr-shot">
+      <img src="./front/bayhaven-dusk.webp" alt="" fetchpriority="high" />
+      <div class="fr-marquee"><small>BAYHAVEN</small><strong>GRIDLOCK</strong></div>
+    </div>
+    <div class="fr-load-status" role="status" aria-live="polite" aria-atomic="true">
+      <span id="loading" hidden></span>
+      <span class="fr-boot-status">Loading the city…</span>
+    </div>
+  </div>
   <script type="module" src="./main.ts"></script>
 </body>
 </html>

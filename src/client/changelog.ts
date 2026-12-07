@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 510, date: '2026-12-07', title: 'Bayhaven opening shot', items: [
+    'A slow pan across the Bayhaven waterfront opens the game while the title menu loads. The shot returns when you create, join or reopen a game and fades into your first view of the city.',
+  ] },
   { id: 509, date: '2026-12-07', title: 'Choose how many days a month lasts', items: [
     'Days per month now shows how long the starting or current month lasts on Actual calendar, including February 29 in leap years.',
     'Hosts can also choose any fixed length from 1 to 31 days when creating a game or from the Online menu.',
