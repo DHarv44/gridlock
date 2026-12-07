@@ -75,6 +75,9 @@ export interface CharacterLast {
 
 /** What playing changes on a character; the server sends it back for the browser to save. */
 export interface CharacterProgress {
+  /** Name history belongs to this character across rooms. A story keeps the name it knew
+   *  when completed, if the character subsequently changes it. */
+  identity?: { changes: number; namesAt: Record<string, string> };
   /** Reference to the server-side wallet at the current craps table. */
   crapsReceipt?: string;
   /** Deleted-game refunds included in this balance, awaiting server confirmation. */
@@ -135,6 +138,8 @@ export interface CharacterSave extends CharacterProgress {
    *  universe aren't listed or let into this one's rooms. */
   universe: string;
   name: string;
+  /** Name used to migrate holdings in rooms saved before ownership had character IDs. */
+  originalName?: string;
   look: CharLook;
   /** Their voice on the phone (packs/calls.ts PLAYER_VOICES); older characters have none yet. */
   voice?: string;

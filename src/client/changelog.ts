@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 506, date: '2026-12-06', title: 'New names and a clearer way into the city', items: [
+    'Use Characters → Edit character to change your name and keep your money, cars and progress. Your character remembers the change across games.',
+    'Creating, joining or reopening a game now shows its status until your first view of the city is ready.',
+  ] },
   { id: 505, date: '2026-12-06', title: 'Door mirrors and room for hats', items: [
     'Both door mirrors now have matching housings and glass. Front and rear seats fit under the roof and sloping windows, including when a tall driver or passenger wears a hat.',
     'The Haymaker has a longer crew cab for its back-seat passengers. Pickup bed riders keep their places.',

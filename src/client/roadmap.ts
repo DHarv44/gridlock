@@ -23,6 +23,10 @@ export interface RoadmapItem {
 }
 
 export const ROADMAP: RoadmapItem[] = [
+  { id: 'game-loading-screen', group: 'Menus', title: 'Joining and creating games', state: 'In progress',
+    summary: 'See what the game is doing while you wait to enter the city.',
+    details: 'Follow the connection from your menu selection through loading the city and entering the room. Both new games and games you rejoin use the same screen.',
+    progress: [{ change: 506, line: 'Creating, joining and reopening now show their loading stages until the city is on screen.' }] },
   // Getting around
   { id: 'cars-that-take-off', group: 'Getting around', title: 'Cars that take off', state: 'Planned',
     summary: 'Hit a ramp, a curb or a bridge hump fast and your car leaves the ground.',
@@ -172,6 +176,10 @@ export const ROADMAP: RoadmapItem[] = [
     summary: 'Buy or rent a farm out in the country and work the fields with machines.',
     details: 'Plow, sow, spray and harvest with tractors and the machines that hitch to them, from a seeder to a combine. Each field shows what you\'ve done to it, and crops grow through the seasons. Haul the harvest to the grain elevator or the feed store at prices that move, and hire hands to help.',
     progress: [] },
+  { id: 'character-name-changes', group: 'Work and money', title: 'Character name changes', state: 'In progress',
+    summary: 'Keep your character and their history when you take a new name.',
+    details: 'Change your name on the Characters screen and keep your possessions and progress. Future jobs can remember who you were the first time you applied.',
+    progress: [{ change: 506, line: 'The character editor saves name changes, and story missions can recognize an alias.' }] },
   { id: 'swiftbox-warehouse', group: 'Work and money', title: 'The Swiftbox warehouse', state: 'Planned',
     summary: 'Run the Swiftbox warehouse floor: belts, sorters and a target each shift.',
     details: 'Lay belts and place machines across the depot floor to unload the trucks, sort the parcels and load the vans. Parcels really move along the belts, and a jam stops the line until someone clears it. Hit each shift\'s target to unlock faster gear, and anyone who walks in sees what you built.',

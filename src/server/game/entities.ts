@@ -1,5 +1,5 @@
 // Runtime entity records for the server simulation.
-import type { CharLook, PedArchetype, VehicleSpec } from '../../shared/packs';
+import type { CharacterSave, CharLook, PedArchetype, VehicleSpec } from '../../shared/packs';
 import type { InputMsg, Mode, PlayerNet } from '../../shared/protocol';
 import type { Body, Controls, TrailerMotion } from '../../shared/sim/physics';
 import type { Parts } from '../../shared/sim/parts';
@@ -446,7 +446,7 @@ export interface Player {
    *  the rink behind. Never saved. */
   rinkRental?: number;
   /** Character being played (absent for guests); its progress is sent back to the browser. */
-  character?: { id: string; handoverReceipts?: string[] };
+  character?: Pick<CharacterSave, 'id' | 'handoverReceipts' | 'identity'>;
   look?: CharLook;
   /** A character's hardcore rules (their own; the room's settings add to them), the seconds they'd
    *  played before this game and when (epoch ms) they joined it, and how they died (server/fate.ts). */

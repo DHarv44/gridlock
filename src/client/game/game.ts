@@ -289,6 +289,7 @@ export class Game {
   /** Background sound on foot: the zones round you, water, people, height (audio/ambience.ts). */
   private ambience: Ambience;
   private you: YouState | null = null;
+  private loadingScreen = document.getElementById('loading');
   private players: PlayerInfo[] = [];
   /** A downed player you're standing over: the action key held gets them up (hud/revivePrompt.ts). */
   private downNear: Patient | null = null;
@@ -772,7 +773,6 @@ export class Game {
       case 'inspect': this.inspect.answer(m); break;
       case 's':
         this.performancePanel.snapshot();
-        if (!this.you) document.getElementById('loading')!.hidden = true;
         this.store.ingest(m.st, m.e, m.k, m.names, m.oc);
         this.inspect.refresh();
         this.gameMinutes = m.gt;
@@ -1212,6 +1212,10 @@ export class Game {
     const lead = this.choirNow ? this.store.all.get(this.choirNow.lead) : undefined;
     this.choirSongs.update(dt, this.choirNow, lead ?? null, disp, this.sound.musicLevel);
     this.stage.render();
+    if (this.loadingScreen && this.you && own) {
+      this.loadingScreen.hidden = true;
+      this.loadingScreen = null;
+    }
     this.fpWeapon.draw(this.stage.renderer, this.stage.camera, this.stage);
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);

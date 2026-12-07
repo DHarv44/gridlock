@@ -378,13 +378,16 @@ export class Room {
   /** Joins a guest (name only) or a saved character, whose progress follows them between rooms. */
   join(name: string, conn: Conn, character?: CharacterSave): Player | string {
     const w = this.world;
-    if (character) name = character.name;
+    if (character) {
+      if ([...w.players.values()].some(p => p.character?.id === character.id)) return 'That character is already playing in this room.';
+      name = character.name;
+    }
     if (w.players.size >= RULES.maxPlayers) return 'Room is full.';
     if ([...w.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'That name is already playing in this room.';
     // Dead (One Life) or inside (Jail Time): not playable (server/fate.ts).
     const fate = character ? admit(character) : null;
     if (fate?.refuse) return fate.refuse;
-    const legacyName = name.toLowerCase();
+    const legacyName = (character?.originalName ?? name).toLowerCase();
     const key = character ? `character:${character.id}` : `guest:${legacyName}`;
     // Older rooms recorded only a display name. Bind that entry once on the first matching join.
     if (this.profiles[legacyName]) {
@@ -410,7 +413,7 @@ export class Room {
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
       tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}), ...(prof.mods ? { mods: prof.mods.map((e) => ({ ...e })) } : {}),
-      ...(character ? { character: { id: character.id }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
+      ...(character ? { character: { id: character.id, identity: character.identity }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
       close: () => conn.close(),
     };
     const transferNotes: string[] = [];
