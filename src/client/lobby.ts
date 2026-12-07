@@ -8,8 +8,9 @@ import { Backdrop } from './front/backdrop';
 import { drawNews as drawNewsCard, drawWho as drawWhoCard } from './front/cards';
 import { type Front, isCode } from './front/context';
 import './front/front.css';
-import { launch, type LaunchDeps, preloadGame, type Trip } from './front/launch';
+import { launch, type LaunchDeps, type Trip } from './front/launch';
 import { Menu } from './front/menu';
+import { TitleOpening } from './front/titleOpening';
 import { Portrait } from './front/portrait';
 import { charactersScreen } from './front/screens/characters';
 import { mainScreen } from './front/screens/main';
@@ -21,10 +22,8 @@ import { deleteCharacter, loadCharacters, startOverCharacter } from './lobby/cha
 import { createNext } from './lobby/checkOutExit';
 import { loadModels } from './render/models';
 
-// The Blender-built models load while you're in the menus: the city's scenery first (the backdrop
-// waits for it), then the vehicles, weapons and furniture (a game waits for all of it).
+// Only the exterior scenery is needed for the title. Joining starts the gameplay models.
 const models = loadModels();
-const modelsReady = models.all;
 
 const $ = (id: string) => document.getElementById(id)!;
 const front = $('front'), errorEl = $('fr-error'), who = $('fr-who'), news = $('fr-news');
@@ -48,16 +47,23 @@ const showError = (text: string) => {
   errTimer = window.setTimeout(() => { errorEl.textContent = ''; }, 7000);
 };
 
-const backdrop = guest ? null : new Backdrop($('view') as HTMLCanvasElement, $('fr-veil'));
 const menu = new Menu($('fr-col'), $('fr-detail'));
+const opening = guest ? null : new TitleOpening(front, menu);
+const backdrop = opening && new Backdrop($('view') as HTMLCanvasElement, $('fr-veil'), opening);
 menu.sound = uiSound;
 // The character beside every menu (front/portrait.ts), following the screens.
 const portrait = new Portrait(front, menu, () => f.character());
 menu.onScreen = () => portrait.update();
 const resized = () => portrait.update();
 window.addEventListener('resize', resized);
-const deps: LaunchDeps = { backdrop, front, loading: $('loading'), modelsReady, error: showError,
-  leaving: () => { window.removeEventListener('resize', resized); menu.stop(); portrait.dispose(); } };
+const deps: LaunchDeps = { backdrop, front, loading: $('loading'), modelsReady: models.all, error: showError,
+  leaving: () => {
+    opening?.reveal('join');
+    backdrop?.stop();
+    window.removeEventListener('resize', resized);
+    menu.stop();
+    portrait.dispose();
+  } };
 
 const f: Front = {
   menu,
@@ -135,10 +141,8 @@ if (guest) {
   // the city's scenery models are in, the city's first frame (front/backdrop.ts).
   performance.mark('front:menu');
   (window as unknown as { __front: unknown }).__front = { menu, backdrop, f }; // dev/debug hook
-  // The city once its scenery's in (the game takes it over; its rooms wait for the furniture), and
-  // the game's own code fetched in the background once everything's in.
-  void models.scenery.then(() => { performance.mark('front:models'); return backdrop!.start(RULES.citySeed, modelsReady); });
-  void modelsReady.then(() => setTimeout(preloadGame, 1500));
+  // The city starts once its scenery is in. Joining takes over this same exterior.
+  void models.scenery.then(() => { performance.mark('front:models'); return backdrop!.start(RULES.citySeed); });
   // No characters yet, or one just checked out (lobby/checkOutExit.ts): straight to the creator.
   if (createNext() || !characters().length) newCharacter();
 }

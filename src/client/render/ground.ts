@@ -101,11 +101,6 @@ export class Ground {
     buildRoadMarkings(scene, map, overview?.getContext('2d') ?? undefined);
   }
 
-  /** The menu shots are aerials. The resident street map already contains their ground detail. */
-  updateBackdrop(view: { x0: number; y0: number; x1: number; y1: number }): void {
-    if (!this.atlas) this.update(view);
-  }
-
   update(view: { x0: number; y0: number; x1: number; y1: number }): void {
     this.frame++;
     if (this.overview) this.overview.time.value = performance.now() / 1000;

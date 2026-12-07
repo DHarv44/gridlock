@@ -14,7 +14,7 @@ export interface LaunchDeps {
   backdrop: Backdrop | null;
   front: HTMLElement;
   loading: HTMLElement;
-  modelsReady: Promise<unknown>;
+  modelsReady: () => Promise<unknown>;
   error: (text: string) => void;
   /** The menu stops taking input once a game is starting. */
   leaving: () => void;
@@ -24,13 +24,10 @@ export interface Trip { create?: NewGame; room?: string; resume?: boolean }
 
 let busy = false;
 
-/** The game's own code (everything past the menus), a chunk of its own: the front screen comes up
- *  without it, and it's fetched in the background once the menus have settled (preloadGame), or on
- *  the way in at the latest. */
+/** The game's own code, fetched when joining a room. */
 let gameCode: Promise<typeof import('../game/game')> | null = null;
 /** A fetch that failed is forgotten, so the next one tries again. */
 const loadGame = () => (gameCode ??= import('../game/game').catch((e: unknown) => { gameCode = null; throw e; }));
-export const preloadGame = (): void => { loadGame().catch(() => { /* fetched again on the way in */ }); };
 
 /** The page reloaded for a game chunk that wouldn't load: marked in its address (?reloaded=<time>),
  *  so it never reloads for that twice (however long a failure takes, storage blocked or not), and
@@ -89,7 +86,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     d.loading.hidden = false;
     d.front.hidden = true;
     // Let the loading screen paint (and the models arrive) before the game sets up.
-    Promise.all([loadGame(), d.modelsReady]).then(([{ Game }]) => setTimeout(() => {
+    Promise.all([loadGame(), d.modelsReady()]).then(([{ Game }]) => setTimeout(() => {
       history.replaceState(null, '', withMark(false));
       const game = new Game(conn, m.id, m.room, m.seed, () => { location.hash = ''; location.reload(); }, d.backdrop?.handOver());
       game.setVoice(typeof who === 'string' ? undefined : who.voice);

@@ -3,7 +3,7 @@
 // long drifts over its streets, in late-afternoon light, a dip to black between shots. Joining a
 // game hands the built city over (handOver), so the game starts without building it again. It's
 // built a piece at a time between the menus' own work (render/cityScene.ts cityBuild), drawn as soon
-// as everything outside is up, and the rest (collision, the rooms) follows between frames.
+// as everything outside is up. Collision and rooms finish behind the game's loading screen.
 import * as THREE from 'three';
 import type { Building } from '../../shared/world/cityTypes';
 import type { CityScene, CityView } from '../render/cityScene';
@@ -14,13 +14,11 @@ import { setSeason } from '../game/season';
 import { restartSeason, updateSeason } from '../render/seasonLook';
 import { QUALITY_CHANGED, savedQuality } from '../game/quality';
 import { menuFrameDue } from '../render/menuFrames';
+import type { TitleOpening } from './titleOpening';
 import { BackdropSnow } from './backdropSnow';
 
 /** Lets the page get on with anything waiting (input, the menus) before the next piece of work. */
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-/** The same, but waiting for a quiet moment if the browser can say when. */
-const idle = () => new Promise<void>((r) => (window.requestIdleCallback ? window.requestIdleCallback(() => r(), { timeout: 500 }) : setTimeout(r, 30)));
-
 /** Seconds a shot holds; the dip to black either side of a cut. */
 const SHOT = 13, DIP = 0.7;
 /** A long lens: the city stacks up behind its towers. */
@@ -50,7 +48,6 @@ export class Backdrop {
   private cs: CityView | null = null;
   /** The build still going, and the whole city once it's done. */
   private finish: (() => CityScene) | null = null;
-  private whole: CityScene | null = null;
   private raf = 0;
   private shot: Shot | null = null;
   private t = 0;
@@ -63,33 +60,20 @@ export class Backdrop {
   /** The first frame's been drawn (a load-time mark, lobby.ts). */
   private drawn = false;
   private shadowAt = -Infinity;
-  private liveFrames = 0;
-  private slowFrames = 0;
-  private held = false;
-  private nextShot = 0;
   private gpu: WebGL2RenderingContext | null = null;
   private fence: WebGLSync | null = null;
-  private submitted = 0;
-  private motion?: Animation;
-  private fade?: Animation;
-  private invalidate = (): void => { this.nextShot = 0; };
-  private applyQuality = (): void => {
-    this.stage?.setBackdrop(true, savedQuality() ?? 'medium');
-    this.invalidate();
-  };
+  private applyQuality = (): void => { this.stage?.setBackdrop(true, savedQuality() ?? 'medium'); };
   /** The calendar day the city's shown on: the 1st of this month in the real world, the month a new
    *  game starts in (shared/calendar.ts realMonth), with its season, trees and December's lights. */
   private cday = shiftToMonth(0, realMonth());
   /** In a snowy month, its fresh snow and the snow falling. */
   private snow: BackdropSnow | null = null;
 
-  constructor(private canvas: HTMLCanvasElement, private veil: HTMLElement) {}
+  constructor(private canvas: HTMLCanvasElement, private veil: HTMLElement, private opening: TitleOpening) {}
 
-  /** Builds the city once the menus have painted (the scenery models in), a piece at a time, and
-   *  rolls the camera as soon as there's something to see; once `all` the models are in (the rooms'
-   *  furniture), builds the rest between frames. */
-  async start(seed: number, all: Promise<unknown>): Promise<void> {
-    try { await this.run(seed, all); } catch (e) { this.fail(e); }
+  /** Build the exterior once, then start the live camera. */
+  async start(seed: number): Promise<void> {
+    try { await this.run(seed); } catch (e) { this.fail(e); }
   }
 
   /** The stage being drawn on, once there's a view. */
@@ -100,20 +84,21 @@ export class Backdrop {
   private fail(e: unknown): void {
     console.error('The backdrop city failed to build', e);
     this.gone = true;
-    this.stopMotion();
+    this.clearFence();
     window.removeEventListener(QUALITY_CHANGED, this.applyQuality);
     cancelAnimationFrame(this.raf);
     this.veil.style.opacity = '1';
     this.cs?.ground.far?.stopWorker();
     this.snow?.remove(); this.snow = null;
     this.stage?.dispose();
-    this.stage = null; this.cs = null; this.whole = null; this.finish = null; this.aside = [];
+    this.stage = null; this.cs = null; this.finish = null;
+    this.opening.reveal('error');
   }
 
-  private async run(seed: number, all: Promise<unknown>): Promise<void> {
+  private async run(seed: number): Promise<void> {
     await pause(60);
     if (this.gone) return;
-    // The title controls can open before the city renderer has downloaded.
+    // The menu and portrait can initialize while the city renderer downloads.
     const { cityBuild, finishBuild } = await import('../render/cityScene');
     if (this.gone) return;
     const build = cityBuild(seed, this.canvas);
@@ -121,7 +106,12 @@ export class Backdrop {
     let view: CityView | null = null;
     while (!view) {
       const step = build.next();
-      if (step.done) { this.whole = view = step.value; break; }
+      if (step.done) {
+        const complete = step.value;
+        this.finish = () => complete;
+        view = complete;
+        break;
+      }
       view = step.value;
       if (!view) { await pause(0); if (this.gone) return; }
     }
@@ -130,7 +120,6 @@ export class Backdrop {
     this.gpu = 'fenceSync' in gl ? gl : null;
     this.applyQuality();
     window.addEventListener(QUALITY_CHANGED, this.applyQuality);
-    window.addEventListener('resize', this.invalidate);
     this.towers = view.city.buildings.filter((b) => !b.obb && b.h > 14).sort((a, b) => b.h - a.h).slice(0, 60);
     this.cut();
     this.pose(view, 0);
@@ -147,54 +136,21 @@ export class Backdrop {
     this.cs = view;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
-    await all;
-    // Measure the live camera before spending idle time on collision and room furniture.
-    // The game can finish the same generator behind its loading screen when the menu is busy.
-    while (this.liveFrames < 12 && !this.held && !this.gone) await pause(200);
-    const scene = view.stage.scene;
-    while (!this.whole) {
-      await idle();
-      if (this.gone || this.held) return;
-      const n = scene.children.length;
-      const step = build.next();
-      if (step.done) this.whole = step.value;
-      // What that piece put in view (the card tables outside the rooms, say) is kept out of the
-      // frames until its shaders are compiled the same way: compiled mid-frame, they held the
-      // page up for up to a few seconds.
-      if (scene.children.length > n) await this.compileAside(view, scene.children.slice(n));
-      if (this.gone) return;
-    }
-    this.finish = null;
   }
 
-  /** Objects out of the scene while their shaders compile (compileAside). */
-  private aside: THREE.Object3D[] = [];
-
-  private async compileAside(view: CityView, objs: THREE.Object3D[]): Promise<void> {
-    const scene = view.stage.scene, holder = new THREE.Scene();
-    this.aside = objs;
-    for (const o of objs) holder.add(o);
-    try { await view.stage.renderer.compileAsync(holder, view.stage.camera, scene); } catch { /* compiles on first draw */ }
-    this.putBack(scene);
-  }
-
-  private putBack(scene: THREE.Scene): void {
-    for (const o of this.aside) scene.add(o);
-    this.aside = [];
-  }
-
-  /** The built city for the game (with its own camera from here on), and the backdrop stops. What
-   *  wasn't built yet is built now; never started, the game builds its own. */
-  handOver(): CityScene | undefined {
+  /** The joining screen covers the city. Keep the partial build for the game. */
+  stop(): void {
     this.gone = true;
-    this.stopMotion();
+    this.clearFence();
     window.removeEventListener(QUALITY_CHANGED, this.applyQuality);
     cancelAnimationFrame(this.raf);
     this.veil.style.opacity = '1';
-    const scene = (this.whole ?? this.cs)?.stage.scene;
-    if (scene) this.putBack(scene);
-    const cs = this.whole ?? this.finish?.();
-    this.cs = null; this.whole = null; this.finish = null; this.stage = null;
+  }
+
+  /** Finish the saved build after the game models arrive. With no build, the game makes its own. */
+  handOver(): CityScene | undefined {
+    const cs = this.finish?.();
+    this.cs = null; this.finish = null; this.stage = null;
     cs?.stage.setBackdrop(false, savedQuality() ?? 'high');
     cs?.stage.camera.up.set(0, 0, -1);
     this.snow?.remove(); this.snow = null;
@@ -205,64 +161,41 @@ export class Backdrop {
   private frame = (now: number): void => {
     const cs = this.cs;
     if (!cs) return;
-    if (document.hidden) this.last = now;
-    if (document.hidden || (this.held ? now < this.nextShot : !menuFrameDue(now, this.last))) {
+    if (document.hidden || !menuFrameDue(now, this.last)) {
       this.raf = requestAnimationFrame(this.frame);
       return;
     }
-    const elapsed = (now - this.last) / 1000;
-    this.last = now;
     try {
-      // Don't queue another city behind a busy GPU. Poll the previous submission without
-      // blocking the input thread. The painted shot can already be used for the slow pan.
+      // Sample the preceding draw without blocking or suspending the live camera.
+      // Several more submissions may be needed before its fence signals on a busy GPU.
       const gl = this.gpu;
-      if (gl && this.fence) {
-        if (gl.clientWaitSync(this.fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
-          if (!this.held && now - this.submitted > 100) this.holdShot();
-          this.raf = requestAnimationFrame(this.frame);
-          return;
-        }
-        gl.deleteSync(this.fence);
-        this.fence = null;
+      if (this.fence && this.opening.finished) this.clearFence();
+      if (this.drawn && !this.opening.finished) {
+        const result = gl && this.fence ? gl.clientWaitSync(this.fence, 0, 0) : undefined;
+        if (!gl || result === undefined || result === gl.ALREADY_SIGNALED || result === gl.CONDITION_SATISFIED) {
+          this.clearFence();
+          this.opening.presented(performance.now());
+        } else if (result === gl.WAIT_FAILED) this.clearFence();
       }
-      const sinceDraw = (now - this.submitted) / 1000;
-      this.slowFrames = this.drawn && sinceDraw > 0.050 ? this.slowFrames + 1 : 0;
-      if (!this.held && this.drawn && (this.slowFrames >= 4 || sinceDraw > 0.15)) {
-        this.holdShot();
-      } else {
-        if (this.held) this.cut();
-        else this.liveFrames++;
-        this.pose(cs, Math.min(0.1, this.drawn ? sinceDraw : elapsed));
-        cs.stage.render();
-        this.fence = gl?.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) ?? null;
-        this.submitted = now;
-        if (this.held) this.holdShot();
+      this.pose(cs, Math.min(0.1, (now - this.last) / 1000));
+      this.last = now;
+      cs.stage.render();
+      if (gl && !this.fence && !this.opening.finished) {
+        // Submit explicitly while the opaque cover can prevent the canvas from compositing.
+        this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
       }
     } catch (e) { this.fail(e); return; }
-    if (!this.drawn) { this.drawn = true; performance.mark('front:city'); }
+    if (!this.drawn) {
+      this.drawn = true;
+      performance.mark('front:city');
+    }
     this.raf = requestAnimationFrame(this.frame);
   };
 
-  /** The skyline and its fade now move on the compositor until the next camera cut. */
-  private holdShot(): void {
-    this.held = true;
-    this.motion?.cancel();
-    this.fade?.cancel();
-    const duration = SHOT * 1000;
-    this.motion = this.canvas.animate([{ transform: 'scale(1.04) translateX(-1%)' },
-      { transform: 'scale(1.10) translateX(1%)' }], { duration, fill: 'both' });
-    this.fade = this.veil.animate([{ opacity: 1 }, { opacity: 0, offset: DIP / SHOT },
-      { opacity: 0, offset: 1 - DIP / SHOT }, { opacity: 1 }], { duration, fill: 'both' });
-    this.nextShot = performance.now() + duration;
-  }
-
-  private stopMotion(): void {
-    window.removeEventListener('resize', this.invalidate);
+  private clearFence(): void {
     if (this.fence) this.gpu?.deleteSync(this.fence);
     this.fence = null;
-    this.gpu = null;
-    this.motion?.cancel();
-    this.fade?.cancel();
   }
 
   /** Moves the shot on by `dt` and sets the camera, light and ground for it. */
@@ -279,7 +212,7 @@ export class Backdrop {
     // The dip to black at either end of the shot.
     this.veil.style.opacity = String(Math.max(0, 1 - Math.min(this.t, SHOT - this.t) / DIP));
     const f = shot.focus, r = 300;
-    cs.ground.updateBackdrop({ x0: f.x - r, y0: f.y - r, x1: f.x + r, y1: f.y + r });
+    cs.ground.update({ x0: f.x - r, y0: f.y - r, x1: f.x + r, y1: f.y + r });
     cs.stage.fitShadow(170);
     cs.stage.setTime(this.clock, f.x, f.y);
     // The sun and seasonal scenery move slowly. Refresh immediately at a cut and periodically

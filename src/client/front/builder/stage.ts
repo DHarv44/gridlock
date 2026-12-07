@@ -37,6 +37,7 @@ export class Stage {
   private keys = new Set<string>();
   private raf = 0;
   private last = performance.now();
+  private painted = false;
   private t = 0;
   private drag: number | null = null;
   private facing: number;
@@ -149,7 +150,10 @@ export class Stage {
   }
 
   private frame = (now: number): void => {
-    if (this.idler && !menuFrameDue(now, this.last)) {
+    // Warm this figure once behind the black screen. Leave the GPU free for the first
+    // city draw, then animate both together while the opening checks their frame pacing.
+    if ((this.painted && this.canvas.parentElement?.classList.contains('fr-warming')) ||
+        (this.idler && !menuFrameDue(now, this.last))) {
       this.raf = requestAnimationFrame(this.frame);
       return;
     }
@@ -182,6 +186,7 @@ export class Stage {
       this.idler?.update(dt);
     }
     this.r.render(this.scene, this.cam);
+    this.painted = true;
     this.raf = requestAnimationFrame(this.frame);
   };
 

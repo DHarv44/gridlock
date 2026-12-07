@@ -1,4 +1,4 @@
-// The vehicle, weapon and furniture models built in Blender (art/build.py), loaded once at startup. Each model
+// The vehicle, weapon and furniture models built in Blender (art/build.py), loaded once when joining a game. Each model
 // is a node named after its game id (userData.model) holding a static mesh and any moving parts
 // (userData.anim: rotor, tailrotor, turret) whose origin is their pivot. Materials say how they're
 // drawn: vehicles by role (userData.role: paint, fixed, shiny, head, tail, siren_red, siren_blue),
@@ -140,10 +140,9 @@ function index(scene: THREE.Object3D, into: Map<string, Model>): void {
   }
 }
 
-/** Loads every model set, the city's scenery first: `scenery` resolves once what the city itself is
- *  built from is in, `all` once everything is, the vehicles, weapons,
- *  furniture, animals and robots after. Each resolves either way: whatever failed keeps its stand-in. */
-export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
+/** Start the exterior scenery immediately. Calling all() also loads the gameplay models.
+ *  Failed model sets keep their stand-ins. */
+export function loadModels(): { scenery: Promise<void>; all: () => Promise<void> } {
   const loader = new GLTFLoader().setDRACOLoader(draco());
   const one = async (url: string, into: Map<string, Model>) => {
     try { index((await loader.loadAsync(url)).scene, into); } catch (e) { console.warn('models: could not load', url, e); }
@@ -161,7 +160,8 @@ export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
     one(snowmenGlb, snowmen),
     one(ruralGlb, rural),
   ]).then(() => {});
-  const all = scenery.then(() => Promise.all([
+  let rest: Promise<void> | undefined;
+  const all = () => rest ??= scenery.then(() => Promise.all([
     // The installed universe's models (client/assets.ts); a universe without them draws box models.
     ASSETS.vehiclesGlb ? one(ASSETS.vehiclesGlb, vehicles) : undefined,
     ASSETS.weaponsGlb ? one(ASSETS.weaponsGlb, weapons) : undefined,

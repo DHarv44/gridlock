@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 503, date: '2026-12-06', title: 'A smoother opening over the live city', items: [
+    'The title screen fades up from black as the city warms up. The camera flies over Bayhaven with live snow, water and lighting. Streets have their detail back, and the skyline uses the same resolution as the game on Low, Medium and High.',
+    'Vehicles and room furnishings now load when you join a game, giving the opening shot more time to draw.',
+  ] },
   { id: 502, date: '2026-12-06', title: 'Better-fitting clothes and smoother title navigation', items: [
     'Tank tops have shoulder straps, and jacket fronts, zippers, ties and necklaces follow your build. Cuffs, watches and shoes sit in their own layers in the preview and on the street.',
     'Chest rigs and backpacks fit against the clothes you wear. Long hair and beards follow your head when you turn in the preview.',

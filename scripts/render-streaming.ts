@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { CityMap, generateCity } from '../src/shared/world/city';
 import { GroundAtlas } from '../src/client/render/groundAtlas';
+import { TitleOpening } from '../src/client/front/titleOpening';
 import { menuFrameDue } from '../src/client/render/menuFrames';
 import { Ground } from '../src/client/render/ground';
 import { streetLift } from '../src/shared/world/pavement';
@@ -519,4 +520,32 @@ console.log('Distant pedestrians preserve articulated poses, held props and deta
   check(0, [5, 8], 0, 0); check(0, [8], 0, 0); check(0, [5], 0, 0);
   check(1000, [], 1, 0); check(0, [], 1, 2);
   console.log('Holiday wires attach to two real walls; either cutaway hides the span and each camera selects its visible light tiles.');
+}
+
+// Feed the opening completed frames on a synthetic clock so a busy CI renderer can't mask a
+// regression by taking the timeout path on every run.
+{
+  const page = Object.assign(new EventTarget(), { hidden: false });
+  Object.assign(globalThis, { document: page, window: { setTimeout } });
+  const classes = new Set<string>();
+  const front = { inert: true, classList: { add: (s: string) => classes.add(s), remove: (s: string) => classes.delete(s) } };
+  const menu = { paused: false };
+  const opening = new TitleOpening(front as unknown as HTMLElement, menu);
+  assert.ok(menu.paused && classes.has('fr-warming'));
+  for (let t = 0; t <= 400; t += 40) opening.presented(t);
+  assert.ok(front.inert && !classes.has('fr-warming'));
+  for (let t = 550; t <= 950; t += 40) opening.presented(t);
+  assert.ok(front.inert, 'a single hitch restarts the quiet interval');
+  page.hidden = true;
+  page.dispatchEvent(new Event('visibilitychange'));
+  opening.presented(1200);
+  page.hidden = false;
+  page.dispatchEvent(new Event('visibilitychange'));
+  for (let t = 1500; t <= 1940; t += 40) opening.presented(t);
+  assert.ok(front.inert, 'time spent in another tab does not count');
+  opening.presented(1980);
+  assert.ok(opening.finished && !menu.paused);
+  opening.reveal('timeout');
+  assert.deepEqual(performance.getEntriesByName('front:reveal').map(mark => (mark as PerformanceMark).detail), ['steady']);
+  console.log('The title waits for steady foreground frames and enables navigation exactly once.');
 }

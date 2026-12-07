@@ -4,8 +4,9 @@
 //   unload    when the page before it finished unloading (0: each load starts from a settled about:blank)
 //   paint     first contentful paint
 //   menu      the menu column drawn (front:menu)
-//   ready     interactive: the first moment after the menu with a clear second (no task over 50 ms)
-//   models    the Blender models in (front:models)
+//   ready     estimated start of the first quiet second after menu setup (no task over 50 ms)
+//   models    exterior scenery models loaded (front:models)
+//   reveal    the title and controls begin fading into view
 //   city      the backdrop city's first frame (front:city)
 //   blocking  total blocking time (each task's ms over 50) until the city
 //   longest   the longest single task
@@ -71,7 +72,7 @@ await send('Network.enable');
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__long = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });` });
 
 const MEASURE = `(async () => {
-  for (let i = 0; i < 120 && !performance.getEntriesByName('front:city').length; i++) await new Promise((r) => setTimeout(r, 250));
+  for (let i = 0; i < 160 && ['front:city', 'front:reveal'].some(n => !performance.getEntriesByName(n).length); i++) await new Promise((r) => setTimeout(r, 250));
   await new Promise((r) => setTimeout(r, 1200));
   const mark = (n) => performance.getEntriesByName(n)[0]?.startTime ?? NaN;
   const menu = mark('front:menu'), city = mark('front:city');
@@ -82,7 +83,7 @@ const MEASURE = `(async () => {
   const net = res.filter((r) => r.transferSize > 0);
   const kb = (list, re) => Math.round(list.filter((r) => re.test(r.name.split('?')[0])).reduce((n, r) => n + r.encodedBodySize, 0) / 1024);
   return {
-    paint: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? NaN, menu, ready, models: mark('front:models'), city,
+    paint: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? NaN, menu, ready, models: mark('front:models'), city, reveal: mark('front:reveal'),
     blocking: long.filter(([s]) => s < city).reduce((n, [, d]) => n + Math.max(0, d - 50), 0), longest: Math.max(0, ...long.map(([, d]) => d)),
     js: kb(res, /\\.js$/), glb: kb(res, /\\.glb$/), audio: kb(res, /\\.(ogg|m4a|mp3|wav)$/), fonts: kb(res, /\\.woff2?$/), css: kb(res, /\\.css$/),
     files: res.length, fetched: net.length,
@@ -113,7 +114,7 @@ async function go(to: string): Promise<void> {
   events.length = 0;
 }
 
-const cols = ['unload', 'paint', 'menu', 'ready', 'models', 'city', 'blocking', 'longest', 'js', 'glb', 'audio', 'fonts', 'css', 'files', 'fetched'];
+const cols = ['unload', 'paint', 'menu', 'ready', 'models', 'city', 'reveal', 'blocking', 'longest', 'js', 'glb', 'audio', 'fonts', 'css', 'files', 'fetched'];
 // Any performance.measure the page made (timing a step while looking into it) follows its row.
 const row = (name: string, r: Record<string, number>) => console.log(name.padEnd(8) + cols.map((c) => String(Math.round(r[c])).padStart(9)).join('') +
   ((r as unknown as { steps?: string }).steps ? '\n         ' + (r as unknown as { steps: string }).steps : ''));

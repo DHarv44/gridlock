@@ -11,8 +11,9 @@ since #474.
 
 - **The city is the backdrop.** Every front-end screen sits over the real Bayhaven, rendered live
   by the game's own renderer: a slow attract-mode camera drifting down streets and over rooftops,
-  at the time of day and in the weather it is, under a dark gradient on the left. If rendering the skyline stalls navigation, capture each new
-  shot from the same seasonal city and animate the pan and fade in the compositor.
+  in seasonal weather and late-afternoon light, under a dark gradient on the left. The camera
+  uses the graphics preset’s normal resolution and detailed street surfaces. On startup the city
+  and menu warm up behind black, then fade into view together.
 - **One menu column, left.** Industry-standard vertical list, big condensed type, the focused row
   marked by a bar and brightness. Sub-screens slide in from the left, like the in-game Esc pane,
   and list in smaller type. Nothing is cut short: a long label wraps onto a second line

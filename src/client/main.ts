@@ -13,4 +13,9 @@ void (async () => {
   installUniverse(u);
   setAssets(assets);
   await import('./lobby');
-})();
+})().catch((error: unknown) => {
+  console.error('The front end could not start', error);
+  const loading = document.getElementById('loading')!;
+  loading.textContent = 'Gridlock could not start. Reload the page to try again.';
+  loading.hidden = false;
+});

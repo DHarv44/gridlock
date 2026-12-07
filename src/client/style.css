@@ -17,6 +17,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: none; }
 button, input { font-family: inherit; }
 
+/* In the initial stylesheet so even the first paint, before the menu module loads, is black. */
+#fr-opening { position: fixed; inset: 0; z-index: 18; background: #000; pointer-events: none; }
+#front:not([inert]) #fr-opening { opacity: 0; visibility: hidden; transition: opacity 650ms ease-out, visibility 0s 650ms; }
+@media (prefers-reduced-motion: reduce) { #front:not([inert]) #fr-opening { transition: none; } }
+
 /* Lobby */
 /* The lobby scrolls when its card is taller than the screen (phones, short windows). The card's
    auto margins center it while it fits and give way to the top edge when it doesn't, so nothing is
