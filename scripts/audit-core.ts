@@ -203,3 +203,14 @@ console.log('PASS migration write ordering, repair/retry, deduplication and dele
   assert.equal(reloaded.groom, false);
 }
 console.log('PASS equipment persistence, backward compatibility and explicit clearing');
+
+// The menu and title screen use NEWS; a re-export of the archive omits newer CHANGELOG entries.
+{
+  const { CHANGELOG, NEWS } = await import('../src/client/changelog');
+  assert.ok(CHANGELOG.length > 0);
+  assert.equal(NEWS.length, CHANGELOG.length, 'displayed news includes every update');
+  assert.deepEqual(NEWS, [...CHANGELOG.filter((e) => e.pinned), ...CHANGELOG.filter((e) => !e.pinned)],
+    'displayed news uses the complete changelog and keeps pinned updates first');
+  assert.ok(NEWS.slice(0, 24).includes(CHANGELOG[0]), 'the newest update is visible in What\'s new');
+}
+console.log('PASS latest patch-note visibility and pinned news ordering');
