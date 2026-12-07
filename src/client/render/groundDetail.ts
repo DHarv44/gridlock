@@ -2,37 +2,55 @@
 // pixels a meter (groundPaint.ts): from 44 m up that's crisp, but at your feet the sidewalk is a
 // blurred slab and the lawn a flat green. Near the camera the ground's own color gets broken up in
 // the shader, by world position: grass in tufts and blades, a lighter and darker
-// mottle, the grit in asphalt and concrete. It fades out by 40 m away, so the top-down view (the
-// camera 44 m up) is exactly as painted.
+// mottle, the grit in asphalt and concrete. Texture footprint suppresses unresolved detail at grazing angles.
 //
 // Wet (street audit W2): rain soaks the paving (ground.ts setWet), and at a low angle it mirrors the
 // sky, most of all in the puddles lying in the dips; lawns stay matt. Looking straight down (the
 // top-down view) there's no sheen to see, as on a real wet road.
 import * as THREE from 'three';
+import { KERB_H } from '../../shared/world/pavement';
 import { SEASON_GLSL, seasonUniforms } from './seasonLook';
 import { trackUniforms } from './snowTrackLook';
 
 /** Where the detail is full strength, and where it's gone (m from the camera). */
-const NEAR = 12, FAR = 40;
+const NEAR = 18, FAR = 100;
+
+/** World-to-texture transform and shared clock for a flat city's ground underneath the near meshes. */
+export interface GroundOverview {
+  tex: THREE.Texture;
+  bounds: THREE.Vector4;
+  time: { value: number };
+}
 
 /** How wet the ground is (0..1), and the sky it reflects: set by ground.ts setWet. */
 export const groundWet = { value: 0 };
 export const groundSheen = { value: new THREE.Color() };
 
-export function withGroundDetail<M extends THREE.Material>(mat: M): M {
+export function withGroundDetail<M extends THREE.Material>(mat: M, overview?: GroundOverview, immediate = false): M {
+  const start = immediate ? -1 : overview?.time.value ?? 0;
   mat.onBeforeCompile = (sh) => {
+    if (overview) {
+      sh.uniforms.uGroundOverview = { value: overview.tex };
+      sh.uniforms.uGroundBounds = { value: overview.bounds };
+      sh.uniforms.uGroundTime = overview.time;
+      sh.uniforms.uGroundStart = { value: start };
+    }
     sh.uniforms.uWet = groundWet;
     sh.uniforms.uSheen = groundSheen;
     seasonUniforms(sh);
     trackUniforms(sh);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vGroundW;`)
+        varying vec3 vGroundW;
+        ${overview ? 'uniform float uGroundTime, uGroundStart;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${overview ? `transformed.y = mix(-${KERB_H.toFixed(3)}, transformed.y, smoothstep(0.0, 0.35, uGroundTime - uGroundStart));` : ''}`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
         vGroundW = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vGroundW;
+        ${overview ? 'uniform sampler2D uGroundOverview; uniform vec4 uGroundBounds; uniform float uGroundTime, uGroundStart;' : ''}
         uniform float uWet; uniform vec3 uSheen;
         #define SNOW_TRACKS
         ${SEASON_GLSL}
@@ -42,6 +60,16 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
           return mix(mix(gdHash(i), gdHash(i + vec2(1, 0)), f.x), mix(gdHash(i + vec2(0, 1)), gdHash(i + vec2(1, 1)), f.x), f.y);
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+        ${overview ? `
+          float local = smoothstep(0.0, 0.35, uGroundTime - uGroundStart)
+                        * (1.0 - smoothstep(85.0, 180.0, distance(cameraPosition.xz, vGroundW.xz)));
+          vec2 uvCity = (vGroundW.xz - uGroundBounds.xy) * uGroundBounds.zw;
+          uvCity.y = 1.0 - uvCity.y;
+          vec2 dxCity = dFdx(uvCity), dyCity = dFdy(uvCity);
+          if (local < 1.0) {
+            vec3 cityColor = textureGrad(uGroundOverview, uvCity, dxCity, dyCity).rgb * diffuse;
+            diffuseColor.rgb = mix(cityColor, diffuseColor.rgb, local);
+          }` : ''}
         // How much of a lawn this is: green well over red and blue.
         // A flower bed, by the time of year (seasonLook.ts).
         diffuseColor.rgb = seasonBed(diffuseColor.rgb, diffuseColor.a);
@@ -51,6 +79,7 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
         {
           float fade = 1.0 - smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, distance(cameraPosition, vGroundW));
           vec2 footprint = fwidth(vGroundW.xz);
+          fade *= 1.0 - smoothstep(0.3, 1.0, max(footprint.x, footprint.y));
           if (fade > 0.0) {
             vec2 p = vGroundW.xz;
             vec3 c = diffuseColor.rgb;
@@ -60,15 +89,19 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
             float grit = (gdHash(floor(p * 22.0)) - 0.5) * (1.0 - smoothstep(0.35, 1.0, cell));
             float mottle = gdNoise(p * 0.9) * 0.6 + gdNoise(p * 3.1) * 0.4 - 0.5;
             float k = 1.0 + (grit * 0.09 + mottle * 0.1) * (1.0 - grass);
-            // A lawn: blades (streaks one way, crossed), clumps darker and lighter, a few dry ones.
-            vec2 q = p * vec2(26.0, 7.0);
-            float blades = gdNoise(q) * 0.55 + gdNoise(q.yx * 1.3 + 7.0) * 0.45;
-            blades = mix(blades, 0.5, smoothstep(0.35, 1.0, max(footprint.x * 26.0, footprint.y * 7.0)));
-            float clump = gdNoise(p * 1.4);
-            float dry = smoothstep(0.78, 0.9, gdNoise(p * 0.6 + 31.0));
-            vec3 lawn = c * (0.78 + 0.42 * blades) * (0.88 + 0.24 * clump);
-            lawn = mix(lawn, lawn * vec3(1.18, 1.05, 0.7), dry * 0.6);
-            diffuseColor.rgb = mix(c, mix(c * k, lawn, grass), fade);
+            vec3 detail = c * k;
+            if (grass > 0.0) {
+              // A lawn: blades (streaks one way, crossed), clumps darker and lighter, a few dry ones.
+              vec2 q = p * vec2(26.0, 7.0);
+              float blades = gdNoise(q) * 0.55 + gdNoise(q.yx * 1.3 + 7.0) * 0.45;
+              blades = mix(blades, 0.5, smoothstep(0.35, 1.0, max(footprint.x * 26.0, footprint.y * 7.0)));
+              float clump = gdNoise(p * 1.4);
+              float dry = smoothstep(0.78, 0.9, gdNoise(p * 0.6 + 31.0));
+              vec3 lawn = c * (0.78 + 0.42 * blades) * (0.88 + 0.24 * clump);
+              lawn = mix(lawn, lawn * vec3(1.18, 1.05, 0.7), dry * 0.6);
+              detail = mix(detail, lawn, grass);
+            }
+            diffuseColor.rgb = mix(c, detail, fade);
           }
         }
         // Snow lying: lawns first, the road last (seasonLook.ts).
@@ -87,6 +120,6 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
         }
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'ground-detail-wet-tracks';
+  mat.customProgramCacheKey = () => overview ? 'ground-detail-city-blend' : 'ground-detail-wet-tracks';
   return mat;
 }

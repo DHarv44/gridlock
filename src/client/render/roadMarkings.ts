@@ -15,7 +15,7 @@ const CURB_RED = '#c23e36', CURB_HALF_STRIPE = 0.12;
 const WHITE = '#e8e6df', YELLOW = '#e2b93b';
 const CROSSWALK = '#d1cfc9', PARKING_EDGE = '#92928e', STALL = '#a3a49d';
 
-export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
+export function buildRoadMarkings(scene: THREE.Scene, map: CityMap, overview?: CanvasRenderingContext2D): void {
   if (!WORLD.modern) return;
   // Buried under deep snow (render/roadSnowLook.ts); light snow leaves it showing.
   const mat = withSnow(new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 2);
@@ -23,6 +23,12 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
   const tiles = new Map<number, { positions: number[]; colors: number[]; indices: number[] }>();
   const tint = new THREE.Color();
   const rect = (x: number, y: number, w: number, h: number, color: string): void => {
+    // Mipmaps average even a subpixel stripe into the distant pavement at grazing angles.
+    // Use the same rectangles as the full-size paint, before any splits to follow a ramp.
+    if (overview) {
+      overview.fillStyle = color;
+      overview.fillRect(x, y, w, h);
+    }
     // Over ground that isn't level (a bridge's ramp), in short pieces that follow it.
     const z = (px: number, py: number) => groundAt(px, py);
     const zs = [z(x, y), z(x + w, y), z(x, y + h), z(x + w, y + h), z(x + w / 2, y + h / 2)];

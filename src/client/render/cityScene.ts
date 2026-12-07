@@ -19,6 +19,7 @@ import { freeze, frozen } from './freeze';
 import { GameTables } from './gameTables';
 import { GasStations } from './gasStations';
 import { Graffiti } from './graffiti';
+import { paintCityGround } from './groundPaint';
 import { Ground } from './ground';
 import { Gulls } from './gulls';
 import { HolidayView } from './holidayView';
@@ -95,7 +96,9 @@ function* onStage(seed: number, city: City, map: CityMap, stage: Stage): Generat
   };
   freeze(scene.children.filter((c) => !before.has(c)));
   yield null;
-  const ground = new Ground(scene, map, stage.renderer);
+  const overview = raisedPavements(map) ? document.createElement('canvas') : undefined;
+  if (overview) yield* sliced(paintCityGround(map, overview, stage.renderer.capabilities.maxTextureSize));
+  const ground = new Ground(scene, map, stage.renderer, overview);
   const water = new Water(scene, map);
   const railway = new RailwayView(scene, city, (x, y) => map.isWater(x, y));
   yield null;

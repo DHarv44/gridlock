@@ -38,6 +38,9 @@ Locally run `npx tsc --noEmit`, `npm run build` and only the checks you touched
   universes, just Bayhaven." New work, content, fixes and testing target Bayhaven only. Other universes
   must keep compiling, nothing more; a check that only covers another universe is reported to the
   coordinator, not fixed. Keep the engine/universe split (nouns and verbs) as it is.
+- **Keep visible detail continuous.** For rendering optimizations, try batching, instancing, filtered
+  textures and simpler distant geometry before shortening draw distance. Check approaches, quick turns
+  and camera switches in first person, chase and top-down on Low, Medium and High.
 - **Buildings are generated (the user, 2026-12-06).** Anything with walls and a roof is made by the
   city builder (render/cityMeshes.ts and the shared building shader), with its inside from the
   interior system, like every city building. Blender models are for props. Older building models

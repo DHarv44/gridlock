@@ -48,12 +48,28 @@ function noisePattern(): PaintCanvas {
 /** Paints one chunk's ground. A generator: it pauses now and then (render/ground.ts spreads a
  *  chunk's painting over frames). */
 export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintCanvas, px = GROUND_PX): Generator<void> {
+  yield* paintArea(map, canvas, cx * CHUNK, cy * CHUNK, CHUNK, CHUNK, px, false);
+}
+
+/** A single lower-resolution copy of the street artwork, ready before the city is shown.
+ *  Its bounds follow the promenade exactly, leaving beaches and open water to their own meshes. */
+export function* paintCityGround(map: CityMap, canvas: HTMLCanvasElement, maxSide: number): Generator<void> {
+  const { lo, hiX, hiY } = map.shore;
+  const w = hiX - lo, h = hiY - lo;
+  // One pixel per meter, capped at 32 MiB including mipmaps on larger worlds.
+  const px = Math.min(1, maxSide / Math.max(w, h), Math.sqrt(6 * 1024 * 1024 / (w * h)));
+  yield* paintArea(map, canvas, lo, lo, w, h, px, true);
+}
+
+function* paintArea(map: CityMap, canvas: PaintCanvas, X0: number, Y0: number, w: number, h: number, px: number, overview: boolean): Generator<void> {
   const city = map.city;
-  const size = CHUNK * px;
-  canvas.width = canvas.height = size;
+  const cx = Math.floor(X0 / CHUNK), cy = Math.floor(Y0 / CHUNK);
+  canvas.width = Math.max(1, Math.round(w * px));
+  canvas.height = Math.max(1, Math.round(h * px));
   const ctx = canvas.getContext('2d')!;
-  const X0 = cx * CHUNK, Y0 = cy * CHUNK, X1 = X0 + CHUNK, Y1 = Y0 + CHUNK;
-  ctx.setTransform(px, 0, 0, px, -X0 * px, -Y0 * px);
+  const X1 = X0 + w, Y1 = Y0 + h;
+  const sx = canvas.width / w, sy = canvas.height / h;
+  ctx.setTransform(sx, 0, 0, sy, -X0 * sx, -Y0 * sy);
   const inView = (x0: number, y0: number, x1: number, y1: number) => x1 >= X0 && x0 <= X1 && y1 >= Y0 && y0 <= Y1;
   const rect = (x0: number, y0: number, x1: number, y1: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); };
 
@@ -69,7 +85,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
   else yield* paintGrid();
   function* paintGrid(): Generator<void> {
   // Open country's ground from the lie of the land (groundRelief.ts); towns and roads go over it.
-  if (hasWild()) { yield* paintRelief(ctx, map, X0, Y0, CHUNK); grain(ctx, map, cx, cy); yield; }
+  if (!overview && hasWild()) { yield* paintRelief(ctx, map, X0, Y0, CHUNK); grain(ctx, map, cx, cy); yield; }
   const r = map.river;
   if (r && inView(0, r.y0, MAP_W, r.y1)) {
     // Embankment: concrete in a modern city, a muddy bank before.
@@ -120,7 +136,10 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
     if (!inView(n.x - n.wv, n.y - n.wh, n.x + n.wv, n.y + n.wh)) continue;
     rect(n.x - n.wv / 2, n.y - n.wh / 2, n.x + n.wv / 2, n.y + n.wh / 2, !WORLD.modern || n.segs.every((si) => city.segs[si].trail) ? TRAIL() : ASPHALT);
   }
-  if (WORLD.modern) for (const s of city.segs) if (!s.trail) roadWear(ctx, s, inView);
+  if (WORLD.modern) for (const s of city.segs) {
+    if (!s.trail) roadWear(ctx, s, inView);
+    if (overview && s.id % 16 === 0) yield;
+  }
 
   yield;
   // Blocks and lots.
@@ -135,6 +154,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
 
     for (const li of b.lots) paintLot(ctx, city.lots[li], z.ground);
     for (const li of b.lots) contactShadow(ctx, city.lots[li].building?.rect);
+    if (overview) yield;
   }
   paintGrounds(ctx, city, inView);
   paintFarms(ctx, city, inView);
@@ -157,6 +177,8 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: PaintC
 
   yield;
   }
+  if (overview) return; // Grain is subpixel here, and the canvas ends at the shore.
+  const size = canvas.width;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 0.12;
   ctx.globalCompositeOperation = 'overlay';

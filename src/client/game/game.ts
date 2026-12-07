@@ -318,7 +318,7 @@ export class Game {
   constructor(private conn: Connection, private myId: number, private code: string, seed: number, private onLeave: () => void, built?: CityScene) {
     conn.report = () => this.net.report(conn.rtt, this.store.delay);
     const canvas = document.getElementById('view') as HTMLCanvasElement;
-    if (built && built.seed !== seed) { built.ground.far.stopWorker(); built.stage.renderer.dispose(); built = undefined; }
+    if (built && built.seed !== seed) { built.ground.far?.stopWorker(); built.stage.renderer.dispose(); built = undefined; }
     const cs = built ?? buildCityScene(seed, canvas);
     if (built) cs.stage.resize(); // back to the game's lens
     const city = cs.city;
@@ -1514,7 +1514,7 @@ export class Game {
 
   private leave(): void {
     this.performancePanel.remove();
-    this.ground.far.stopWorker();
+    this.ground.far?.stopWorker();
     this.view.dispose();
     this.inspect.remove();
     this.running = false;

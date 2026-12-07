@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 499, date: '2026-12-06', title: 'Streets stay visible down the block', items: [
+    'Bayhaven’s roads, sidewalks, parking lots and riverfront stay painted all the way into the distance, including when you turn or switch cameras.',
+    'Crosswalks and lane lines stay above the road ahead. Finer pavement detail blends in as you approach.',
+  ] },
   { id: 498, date: '2026-12-06', title: 'A clearer view from the road', items: [
     'Car windows catch light smoothly, and the seats inside your car keep their color in chase view.',
     'Water follows the beach around the sand, and double yellow lines continue across straight sections of road.',

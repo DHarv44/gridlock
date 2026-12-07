@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { CityMap, generateCity } from '../src/shared/world/city';
+import { Ground } from '../src/client/render/ground';
+import { streetLift } from '../src/shared/world/pavement';
 import { FarGround } from '../src/client/render/farGround';
 import { mirrors, type MirrorKind } from '../src/client/render/mirrorView';
 
@@ -40,6 +42,34 @@ finish(ground.build(6, 4, 1, 331));
 worker.onmessage!({ data: null });
 assert.equal(worker.terminated, true);
 assert.equal(ground.full, false);
+
+// A far tile at sidewalk height used to hide even a crosswalk a block ahead. In a flat city
+// the painted surface must already cover any street (and stop at the quay) before update runs.
+{
+  const map = new CityMap(generateCity(1337)), cityScene = new THREE.Scene();
+  let crossing = false;
+  const ctx = { fillStyle: '', fillRect(_x: number, _y: number, w: number, h: number) {
+    if (this.fillStyle === '#d1cfc9' && (Math.abs(w - 2.4) < 1e-5 || Math.abs(h - 2.4) < 1e-5)) crossing = true;
+  } };
+  const { lo, hiX, hiY } = map.shore;
+  const canvas = { width: hiX - lo, height: hiY - lo, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  const renderer = { capabilities: { getMaxAnisotropy: () => 1 } } as THREE.WebGLRenderer;
+  const streets = new Ground(cityScene, map, renderer, canvas);
+  assert.equal(streets.far, undefined);
+  assert.ok(crossing, 'crosswalk stripes are included in the filtered citywide image');
+  const base = cityScene.children.find(o => (o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>).material?.map?.image === canvas) as THREE.Mesh;
+  assert.ok(base, 'resident street artwork before the first update');
+  cityScene.updateMatrixWorld(true);
+  const probe = new THREE.Raycaster();
+  for (const seg of map.city.segs.filter(s => !s.bridge && !s.trail && !s.alley).slice(0, 80)) {
+    const x = (seg.x0 + seg.x1) / 2, y = (seg.y0 + seg.y1) / 2;
+    probe.set(new THREE.Vector3(x, 10, y), new THREE.Vector3(0, -1, 0));
+    const hit = probe.intersectObject(base)[0];
+    assert.ok(hit && hit.point.y < streetLift(map, x, y) + 0.005);
+  }
+  probe.set(new THREE.Vector3(map.shore.lo - 1, 10, map.shore.lo + 200), new THREE.Vector3(0, -1, 0));
+  assert.equal(probe.intersectObject(base).length, 0, 'the artwork ends at the quay');
+}
 
 const car = new THREE.Group();
 const fog = new THREE.Fog(0xffffff, 220, 890);
