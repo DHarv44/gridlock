@@ -66,6 +66,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+      - run: npm run test:audit
   test:
     needs: plan
     if: needs.plan.outputs.count != '0'

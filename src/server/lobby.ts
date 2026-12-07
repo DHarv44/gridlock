@@ -15,6 +15,8 @@ import { WorkerRoom } from './workerRoom';
 import { GameDirectory, type Member } from './gameDirectory';
 import { cleanGameName } from '../shared/roomSettings';
 import { cleanDays, cleanMonth, realMonth } from '../shared/calendar';
+import { RoomAdmission, type RoomLimits } from './roomAdmission';
+import { socketConnection } from './socketSafety';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const ROOM_IDLE_MS = 10 * 60 * 1000;
@@ -23,6 +25,8 @@ export interface LobbyOptions {
   /** Every universe the server offers; rooms then run in worker threads. Without it, rooms run
    *  in-process in the installed universe only (headless scripts). */
   universes?: Map<string, Universe>;
+  /** Tests and embedded hosts may supply explicit bounds; production defaults come from the environment. */
+  limits?: RoomLimits;
 }
 
 /** Whether `key` is the server's MONITOR_KEY (headless monitors, scripts/monitor.ts). Without one
@@ -58,6 +62,7 @@ function peekCharacter(raw: unknown): { id: string; name: string; universe: stri
 
 export class Lobby {
   private rooms = new Map<string, RoomHost>();
+  private admission: RoomAdmission;
   /** Which games are public, their modes and slots, and their hosts. */
   private games = new GameDirectory();
   /** Character ids currently in (or joining) a game, one game at a time each, and how to drop that
@@ -71,6 +76,7 @@ export class Lobby {
 
   constructor(opts: LobbyOptions = {}) {
     this.universes = opts.universes ?? null;
+    this.admission = new RoomAdmission(opts.limits);
     setInterval(() => this.reap(), 60 * 1000).unref();
   }
 
@@ -120,7 +126,7 @@ export class Lobby {
   }
 
   /** The room under `code` for a page running `universe`: running, reopened from its save, or new. */
-  private getRoom(code: string, create: boolean, universe: string, mode?: string, month?: number, days?: number): RoomHost | { error: string; universe?: string } {
+  private getRoom(code: string, create: boolean, universe: string, mode?: string, month?: number, days?: number, peer = 'unknown'): RoomHost | { error: string; universe?: string } {
     let existing = this.rooms.get(code);
     // A room whose thread died isn't kept: this join opens it afresh (from its save, if it has one).
     if (existing && 'failed' in existing && existing.failed) { this.rooms.delete(code); existing = undefined; }
@@ -128,23 +134,26 @@ export class Lobby {
     if (!where) return { error: `No room called ${code}.` };
     if (where !== universe) return { error: `${code} is a game in ${this.nameOf(where)}.`, universe: where };
     if (existing) return existing;
+    if (this.universes ? !this.universes.has(universe) : universe !== UNIVERSE.id) return { error: 'This server has no such universe.' };
+    // Check before allocating a world. Idle and closing rooms still consume capacity; joining
+    // an existing room above does not spend a new-room allowance, even when the server is full.
+    const starting = [...this.rooms.values()].filter((r) => r instanceof WorkerRoom && r.starting).length;
+    const denied = this.admission.admit(peer, this.rooms.size, starting);
+    if (denied) return { error: denied };
     let room: RoomHost;
-    if (this.universes) {
-      if (!this.universes.has(universe)) return { error: 'This server has no such universe.' };
-      room = new WorkerRoom({ code, universe, mode, month, days });
-    } else {
-      if (universe !== UNIVERSE.id) return { error: 'This server has no such universe.' };
-      // (A damaged save that can't be moved aside stops the room opening: persist.ts readSave.)
-      try { room = new LocalRoom(code, RULES.citySeed, mode, month, days); } catch (err) {
-        console.error(`[server] could not open ${code}:`, err);
-        return { error: `${code} couldn't be opened just now.` };
-      }
+    try {
+      room = this.universes ? new WorkerRoom({ code, universe, mode, month, days })
+        : new LocalRoom(code, RULES.citySeed, mode, month, days);
+    } catch (err) {
+      console.error(`[server] could not open ${code}:`, err);
+      return { error: `${code} couldn't be opened just now.` };
     }
     this.rooms.set(code, room);
     return room;
   }
 
-  attach(ws: WebSocket): void {
+  attach(ws: WebSocket, peer = 'unknown'): void {
+    const conn: Conn = socketConnection(ws);
     let room: RoomHost | null = null;
     let seat: Seat | null = null;
     let charId: string | null = null;
@@ -153,11 +162,7 @@ export class Lobby {
     let member: Member | null = null;
     let joined = '';
     const unlist = () => { if (member) this.games.leave(joined, member); member = null; };
-    const send = (m: S2C) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)); };
-    const conn: Conn = {
-      send: (data: string) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < 2_000_000) ws.send(data); },
-      close: () => ws.close(),
-    };
+    const send = (m: S2C) => conn.send(JSON.stringify(m));
     /** Lets the character go (only if it's still this connection's: a takeover moved it on). */
     const release = () => {
       if (charId && this.active.get(charId) === drop) this.active.delete(charId);
@@ -184,13 +189,15 @@ export class Lobby {
     let alive = true;
     ws.on('pong', () => { alive = true; });
     const heartbeat = setInterval(() => {
+      if (ws.readyState !== ws.OPEN) return;
       if (!alive) { ws.terminate(); return; }
       alive = false;
-      ws.ping();
+      try { ws.ping(); } catch { ws.terminate(); }
     }, 15_000);
     // A message that isn't an object with a string `t` (`null`, a number) is dropped; one that
     // throws anyway is logged and dropped, and the server and the socket carry on.
     ws.on('message', (raw) => {
+      if (closed || ws.readyState !== ws.OPEN) return;
       let msg: C2S;
       try { msg = JSON.parse(String(raw)) as C2S; } catch { return; }
       if (!msg || typeof msg !== 'object' || typeof (msg as { t?: unknown }).t !== 'string') return;
@@ -246,7 +253,7 @@ export class Lobby {
         // that never saved) starts afresh in the real month too, never the universe's own start; one
         // with a save keeps its own (Room only starts a month without one).
         const got = this.getRoom(code, !!msg.create || resume, universe, mode, msg.create && !resume ? cleanMonth(msg.month) ?? realMonth() : realMonth(),
-          fresh ? cleanDays(msg.settings?.daysPerMonth) ?? cleanDays(msg.days) : undefined);
+          fresh ? cleanDays(msg.settings?.daysPerMonth) ?? cleanDays(msg.days) : undefined, peer);
         if ('error' in got) { reject(got.error, got.universe); return; }
         if (fresh && charId) recordHost(code, charId);
         const host = got;

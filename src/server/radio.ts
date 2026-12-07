@@ -4,12 +4,13 @@
 // Folders are read on each request, so dropping a new song in is enough. One server hosts every
 // universe, so the universe comes with each request (?u= / the path). Each station plays only the
 // commercials in its own folder. Songs may also sit one subfolder down (holliday/Christmas/).
-import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename, extname, join, resolve } from 'node:path';
 import type { Universe } from '../shared/packs';
 import type { RadioListing, RadioTrack, StationList } from '../shared/radioSchedule';
 import { audioDuration } from './audioDuration';
+import { pipeFile } from './httpFiles';
 
 const TYPES: Record<string, string> = { '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 
@@ -160,9 +161,9 @@ export function serveAudio(req: IncomingMessage, res: ServerResponse, full: stri
     const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
     if (start >= size || start > end) { res.writeHead(416, { 'content-range': `bytes */${size}` }).end(); return; }
     res.writeHead(206, { 'content-type': type, 'content-length': end - start + 1, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes' });
-    createReadStream(full, { start, end }).pipe(res);
+    pipeFile(res, full, { start, end });
     return;
   }
   res.writeHead(200, { 'content-type': type, 'content-length': size, 'accept-ranges': 'bytes' });
-  createReadStream(full).pipe(res);
+  pipeFile(res, full);
 }

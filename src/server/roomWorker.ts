@@ -50,4 +50,6 @@ const run = (m: ToWorker) => {
     case 'close': host.close(); post({ t: 'closed' }); break;
   }
 };
+// Release the lobby's startup slot even if the first join is invalid or has already disconnected.
+post({ t: 'ready' });
 for (const m of queue.splice(0)) handle(m);

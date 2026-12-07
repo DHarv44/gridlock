@@ -1,7 +1,7 @@
 // HTTP + WebSocket entry point. Serves the built client from dist/ and the game on /ws.
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { loadAllUniverses } from '../universes';
 import { Lobby } from './lobby';
@@ -10,6 +10,7 @@ import { radioRoutes } from './radio';
 import { soundtrackRoutes } from './soundtrack';
 import { startOverRoute } from './startOver';
 import { gamesRoute } from './deleteGame';
+import { pipeFile, staticFile } from './httpFiles';
 
 const PORT = Number(process.env.GRIDLOCK_PORT ?? process.env.PORT ?? 5228);
 const DIST = resolve(process.cwd(), 'dist');
@@ -76,9 +77,10 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     res.end(JSON.stringify({ ok: true, memMB: Math.round(process.memoryUsage().rss / 1e6), ...lobby.stats() }));
     return;
   }
-  let file = normalize(join(DIST, decodeURIComponent(url.pathname)));
-  if (!file.startsWith(DIST)) { res.writeHead(403).end(); return; }
-  if (!existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html');
+  let file = staticFile(DIST, url.pathname);
+  if (file === null) { res.writeHead(403).end(); return; }
+  if (!existsSync(file) || statSync(file).isDirectory()) file = staticFile(DIST, '/index.html');
+  if (file === null) { res.writeHead(403).end(); return; }
   if (!existsSync(file)) {
     res.writeHead(200, { 'content-type': 'text/plain' });
     res.end('GRIDLOCK server is running. Build the client with `npm run build`, or use `npm run dev` and open port 5229.');
@@ -89,7 +91,7 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     'content-type': MIME[ext] ?? 'application/octet-stream',
     'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
   });
-  createReadStream(file).on('error', () => res.destroy()).pipe(res);
+  pipeFile(res, file);
 }
 
 const wss = new WebSocketServer({
@@ -97,7 +99,8 @@ const wss = new WebSocketServer({
   // Snapshots are repetitive JSON; deflate cuts them several-fold.
   perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: false },
 });
-wss.on('connection', (ws) => lobby.attach(ws));
+// Use the actual peer, never a spoofable forwarded header. Proxies may share a rate allowance.
+wss.on('connection', (ws, req) => lobby.attach(ws, req.socket.remoteAddress ?? 'unknown'));
 
 // Stopping (Ctrl+C, or the host's stop): every room saves first, then the process ends (a room
 // otherwise loses up to its last 30 s autosave). A second signal ends it at once; a signal during a
