@@ -138,7 +138,8 @@ try:
             page.get_by_role('button', name='Back', exact=True).click()
             page.get_by_text('Resume', exact=True).click()
             page.wait_for_function('__game.keyboardMode.capture.active', timeout=15000)
-            page.evaluate('window.__identityBeforeCapture=__game')
+            # Keep the identity in the page. Returning the live game would serialize the whole city.
+            page.evaluate('() => { window.__identityBeforeCapture = __game; }')
             native('ctrl+w')
             page.wait_for_timeout(500)
             assert not page.is_closed(), 'Ctrl+W closed protected gameplay'
