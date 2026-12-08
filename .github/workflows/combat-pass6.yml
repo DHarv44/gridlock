@@ -4,29 +4,15 @@ on:
     branches: [combat/pass6-input-netcode]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   validate:
-    if: github.ref == 'refs/heads/combat/pass6-input-netcode'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Apply reviewed input and history changes
-        shell: bash
-        run: |
-          set -euo pipefail
-          cat .combat-pass6/chunk{0,1,2,3,4,5,6}.txt | base64 --decode | xz --decompress > /tmp/pass6.patch
-          echo '8d7beb9fe963da445caea00096ae4055fa0cf8b7dbce19689f15ae3ef071d957  /tmp/pass6.patch' | sha256sum --check
-          git rm scripts/combat-browser.py
-          git apply --check /tmp/pass6.patch
-          git apply --index /tmp/pass6.patch
-          git apply --index .combat-pass6/fix.patch
-          while IFS= read -r path; do
-            case "$path" in src/*|scripts/*|docs/COMBAT-PASS6.md|docs/CONTROLS.md) ;; *) echo "Unexpected patch path: $path"; exit 1 ;; esac
-          done < <(git diff --cached --name-only)
-          git diff --cached --check
-          git diff --cached --stat
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -44,13 +30,3 @@ jobs:
       - run: node --import tsx scripts/combat-lab-smoke.ts
       - run: node --import tsx scripts/combat-lab-smoke.ts --tactics
       - run: node --import tsx scripts/combat-latency.ts
-      - name: Publish validated source to isolated feature branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git ls-remote origin refs/heads/combat/pass6-input-netcode | cut -f1)" = "$GITHUB_SHA"
-          git rm -r .combat-pass6
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'feat(combat): protected keyboard mode, toggle crouch, lab recovery and bounded hit history'
-          git push origin HEAD:refs/heads/combat/pass6-input-netcode
