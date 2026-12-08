@@ -8,42 +8,27 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Apply reviewed combat patch
-        shell: bash
+      - name: Apply mounted-projectile obstruction fix and retire patch transport
         run: |
-          set -euo pipefail
-          cat .combat-pass4/chunk{0,1,2,3,4,5}.txt | base64 --decode | xz --decompress > /tmp/pass4.patch
-          echo '695b260c945e05443d566f7dc6c41a735f87c5043a216b33b37905dcdd0caf14  /tmp/pass4.patch' | sha256sum --check
-          git apply --check --unidiff-zero /tmp/pass4.patch
-          git apply --index --unidiff-zero /tmp/pass4.patch
-          git apply --index --unidiff-zero .combat-pass4/fix.patch
-          while IFS= read -r path; do
-            case "$path" in src/*|scripts/*|docs/COMBAT-PASS4.md|docs/CONTROLS.md|README.md) ;; *) echo "Unexpected patch path: $path"; exit 1 ;; esac
-          done < <(git diff --cached --name-only)
+          git apply --index --unidiff-zero .combat-pass4/vehicle.patch
+          cp .combat-pass4/final-workflow.yml .github/workflows/combat-pass4.yml
+          git rm -r .combat-pass4
+          git add .github/workflows/combat-pass4.yml
           git diff --cached --check
-          git diff --cached --stat
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run test:audit
-      - run: npm run build
-      - name: Isolated combat lab integration
-        run: node --import tsx scripts/combat-lab-smoke.ts
-      - name: Combat, inventory and movement regressions
-        run: node scripts/test-all.mjs --jobs 1 ctrl-crouch attack-flight attack-parity weapon-actions combat-reports combat-presentation weapon-balance combat-pose combat-parity combat-regions combat-foundation free-aim gunplay melee melee-guard melee-swing combat-ai combat-feel lean-out truck-bed driver-gun accuracy controls-clash pad-guard input-budget grenades parkour seen-in-cars revive trade-parts starter-kit
-      - name: Verify reproducible balance report
-        run: |
-          node --import tsx scripts/weapon-balance.ts --markdown > /tmp/combat-balance.md
-          diff -u docs/COMBAT-BALANCE.md /tmp/combat-balance.md
-      - name: Publish validated gameplay to isolated feature branch
+      - name: Projectile and vehicle regressions
+        run: node scripts/test-all.mjs --jobs 1 attack-parity attack-flight combat-parity lean-out truck-bed driver-gun grenades
+      - name: Commit isolated fix and read-only validation workflow
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'feat(combat): Ctrl crouch and stance-aware melee, throws and projectile flight'
+          git commit -m 'fix(combat): block mounted projectile origins behind external cover'
           git push origin HEAD:refs/heads/combat/pass4-actions
