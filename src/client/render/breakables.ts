@@ -220,7 +220,7 @@ export class StreetPropsView {
       const along = p.ox !== 0 ? [sz, sy, sx] : [sx, sy, sz];
       this.m.compose(this.v.set(p.ox * out, y, p.oy * out), this.q.identity(), this.sc.set(along[0], along[1], along[2]));
       if (part.shape === 'stopFace') {
-        this.q.setFromEuler(this.signRotation.set(-0.12, Math.atan2(p.ox, p.oy), 0, 'YXZ'));
+        this.q.setFromEuler(this.signRotation.set(0, Math.atan2(p.ox, p.oy), 0, 'YXZ'));
         this.m.compose(this.v.set(0, y, 0), this.q, this.sc.set(sx, sy, 1));
       }
       this.put(s, this.m.premultiply(pivot));

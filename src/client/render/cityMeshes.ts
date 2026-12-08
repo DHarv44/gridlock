@@ -1,4 +1,4 @@
-import { drawTowSigns } from './roadMarkings';
+import { addBusStopSigns, addTowSigns } from './roadSigns';
 import { feederRoute } from '../../shared/world/busRoute';
 // Static city geometry: building masses + rooftop detail, signs, containers/fences, trees, lamps.
 import * as THREE from 'three';
@@ -27,7 +27,7 @@ import { walledView } from './walledView';
 import { speedwayView } from './speedwayView';
 import { HouseModels, type Eave } from './houseModels';
 import { worksView } from './worksView';
-import { groundAt, groundUnder } from '../../shared/world/terrain';
+import { groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
 import { buildParks } from './parkView';
@@ -204,13 +204,6 @@ export class CityMeshes {
       if (o.obb) obs.add(o.obb.cx, 0, o.obb.cy, o.obb.hl * 2, o.h, o.obb.hw * 2, o.color, Math.atan2(-o.obb.uy, o.obb.ux));
       else obs.add((r.x0 + r.x1) / 2, 0, (r.y0 + r.y1) / 2, r.x1 - r.x0, o.h, r.y1 - r.y0, o.color);
     }
-    for (const stop of feederRoute(city)?.stops ?? []) {
-      // On the ground where it stands: the sidewalk, or the road a curb below it (world/pavement.ts).
-      const g = groundAt(stop.x + 1, stop.y);
-      obs.add(stop.x + 1, g, stop.y, 0.14, 2.5, 0.14, '#71868a');
-      obs.add(stop.x + 1, g + 2.1, stop.y, 0.85, 0.63, 0.18, '#3ce6d0');
-      obs.add(stop.x + 1, g + 2.73, stop.y, 0.85, 0.03, 0.32, '#3ce6d0');
-    }
     obs.build(scene);
     yield;
     // Open country's buttes, mesas, outcrops and boulders; churches, barns, windmills, cacti...
@@ -226,8 +219,10 @@ export class CityMeshes {
     this.hedges = new HedgeView(new Hedges(city), batches);
     yield;
     // Lamp posts, hydrants, trash cans and boxes: knockable (shared/world/breakables.ts).
-    this.furniture = new StreetPropsView(scene, new Breakables(city), batches);
-    drawTowSigns(scene, this.furniture.props.towSigns);
+    const breakables = new Breakables(city);
+    addTowSigns(batches, breakables.towSigns);
+    addBusStopSigns(batches, feederRoute(city)?.stops ?? []);
+    this.furniture = new StreetPropsView(scene, breakables, batches);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
     yield;
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.

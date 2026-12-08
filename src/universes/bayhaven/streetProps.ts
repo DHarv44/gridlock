@@ -43,8 +43,11 @@ export const STREET_PROPS: StreetPropSpec[] = [
   },
   {
     id: 'stop', name: 'Stop sign', along: 'stop', radius: 0.1, knockSpeed: 3, carDamage: 6, slow: 0.95,
-    parts: [{shape: 'cyl', w: 0.09, h: 2.25, color: '#9a9da0'},
-      {shape: 'stopFace', w: 0.9, h: 0.9, y: 1.9, color: '#ffffff'}],
+    parts: [
+      { shape: 'cyl', w: 0.13, h: 0.1, color: '#5c6268' },
+      { shape: 'cyl', w: 0.072, h: 2.66, color: '#91989f' },
+      { shape: 'stopFace', w: 0.9, h: 0.9, y: 1.9, color: '#ffffff' },
+    ],
   },
   // Down the back alleys, in front of the buildings facing one (world/alleyProps.ts).
   {

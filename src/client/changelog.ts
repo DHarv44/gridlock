@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 519, date: '2026-12-07', title: 'Straighter, sharper street signs', items: [
+    'NO PARKING / TOW-AWAY ZONE and STOP signs now mount straight on their posts instead of tilting backward, with solid aluminum backs and rear brackets so text never shows mirrored from behind.',
+    'Upgraded road signs with galvanized U-channel posts, base sleeves, and higher-resolution Bayhaven DOT lettering.',
+    'Bus stops now have matching double-sided Bayhaven Transit signs instead of plain colored boxes.',
+  ] },
   { id: 518, date: '2026-12-07', title: 'Fairer multiplayer and safer purchases', items: [
     'Sending extra or repeated controls no longer speeds up movement or weapon timers. Short network delays still have time to catch up.',
     'Bought equipment inside found bags is kept when a game is deleted or its world resets.',

@@ -199,33 +199,3 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap, overview?: C
     scene.add(mesh);
   }
 }
-
-export function drawTowSigns(scene: THREE.Scene, signs: {x: number; y: number; angle: number}[]) {
-  if (!signs.length) return;
-  const canvas = document.createElement('canvas');
-  canvas.width = 192; canvas.height = 240;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#fff9eb';
-  ctx.fillRect(0, 0, 192, 240);
-  ctx.strokeStyle = ctx.fillStyle = '#a32525';
-  ctx.lineWidth = 7; ctx.strokeRect(6, 6, 180, 228);
-  ctx.textAlign = 'center'; ctx.font = 'bold 48px sans-serif';
-  ctx.fillText('NO', 96, 64); ctx.fillText('PARKING', 96, 123, 168);
-  ctx.fillRect(8, 153, 176, 78);
-  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 31px sans-serif';
-  ctx.fillText('TOW AWAY', 96, 185, 162); ctx.fillText('ZONE', 96, 219);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const faces = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.75, 0.94),
-    new THREE.MeshLambertMaterial({map: texture, side: THREE.DoubleSide}), signs.length);
-  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 2.3, 0.075),
-    new THREE.MeshLambertMaterial({color: '#898d91'}), signs.length);
-  const pose = new THREE.Object3D();
-  signs.forEach(({x, y, angle}, i) => {
-    pose.rotation.set(0, angle, 0);
-    pose.position.set(x, 1.15, y); pose.updateMatrix(); posts.setMatrixAt(i, pose.matrix);
-    pose.rotateX(-0.22); pose.position.y = 2.23; pose.translateZ(0.12);
-    pose.updateMatrix(); faces.setMatrixAt(i, pose.matrix);
-  });
-  scene.add(faces, posts);
-}
