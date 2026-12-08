@@ -2,6 +2,7 @@
 // to one universe (UNIVERSE.id); saves from another, or from an older save version, aren't loaded.
 // On a hosted server, point GRIDLOCK_DATA at a persistent volume so rooms outlive redeploys.
 import type { Census } from './game/census';
+import { savedCalendar } from './savedCalendar';
 import { createHash, randomUUID } from 'node:crypto';
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -135,16 +136,38 @@ function readCandidate(path: string): Partial<RoomSave> | null {
   }
 }
 
+/** Primary first, then backup. Read lazily so a good primary never needs its backup parsed. */
+export function* roomSaveCandidates(code: string): Generator<{ data: Partial<RoomSave>; backup: boolean }> {
+  for (const backup of [false, true]) {
+    const data = readCandidate(file(code) + (backup ? '.bak' : ''));
+    if (data) yield { data, backup };
+  }
+}
+
 function readSave(code: string): Partial<RoomSave> | null {
-  const f = file(code);
-  return readCandidate(f) ?? readCandidate(`${f}.bak`);
+  for (const { data } of roomSaveCandidates(code)) return data;
+  return null;
+}
+
+/** Preserve recovery inputs outside the rotating backup before a rebuild or backup recovery can
+ *  save over them. Originals remain in place; an I/O failure aborts recovery rather than risking loss. */
+export function archiveRoomSaves(code: string): void {
+  const suffix = `.recovery-${Date.now()}-${randomUUID()}`;
+  for (const path of [file(code), `${file(code)}.bak`]) {
+    const raw = readOptional(path);
+    if (raw !== undefined) writeDurably(path + suffix, raw);
+  }
+  syncDirectory(dirname(file(code)));
 }
 
 /** The room's save, if it's of this save version and universe. Throws only when a damaged save
  *  can't be moved aside (readSave). */
-export function loadRoom(code: string): RoomSave | null {
-  const data = readSave(code);
-  return data && data.version === SAVE_VERSION && data.universe === UNIVERSE.id ? data as RoomSave : null;
+export function loadRoom(code: string, seed?: number): RoomSave | null {
+  for (const { data } of roomSaveCandidates(code)) {
+    if (data.version === SAVE_VERSION && data.universe === UNIVERSE.id
+      && (seed === undefined || data.seed === seed) && savedCalendar(data)) return data as RoomSave;
+  }
+  return null;
 }
 
 /** A room save that can't be loaded (an older save version, another city's layout) as it was, for
@@ -154,15 +177,11 @@ export function staleRoom(code: string): Partial<RoomSave> | null {
   return data && (data.universe === undefined || data.universe === UNIVERSE.id) ? data : null;
 }
 
-/** The universe a room's save belongs to (any universe; null when there's no readable save of
- *  this version). The lobby reads it before choosing where the room runs. */
+/** Identify the saved universe even when its layout/version needs rebuilding. Read errors must
+ *  reach the lobby, not masquerade as an absent save. Legacy untagged saves belong to this universe. */
 export function savedUniverse(code: string): string | null {
-  try {
-    const data = readSave(code);
-    return data?.version === SAVE_VERSION && typeof data.universe === 'string' ? data.universe : null;
-  } catch {
-    return null;
-  }
+  const data = readSave(code);
+  return data ? (typeof data.universe === 'string' ? data.universe : data.universe === undefined ? UNIVERSE.id : null) : null;
 }
 
 /** A room's save as it is on disk, whatever its version or universe (server/deleteGame.ts). */

@@ -27,7 +27,7 @@ process.env.GRIDLOCK_DATA = dir;
 const { Room } = await import('../src/server/room');
 const { Lobby } = await import('../src/server/lobby');
 const { loadRoom, roomFile, SAVE_VERSION } = await import('../src/server/persist');
-const { calendarSpec, dateOf, realMonth, seasonOf, setDaysPerMonth } = await import('../src/shared/calendar');
+const { calendarDayOf, calendarFor, calendarSpec, dateOf, realMonth, seasonOf, setDaysPerMonth } = await import('../src/shared/calendar');
 const { climateOdds } = await import('../src/server/game/systems/weather');
 const { WEATHER_KINDS } = await import('../src/shared/world/weather');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
@@ -139,19 +139,25 @@ try {
     expectWelcome(ws, 'MDEC');
     check(monthOf(dec!.world) === 12, 'joining a game never changes its month');
     ws.emit('close'); firstHost.emit('close'); rooms.delete('MDEC');
-    // Continue into a game whose save is from an older save version (the world resets), or a code that
-    // never saved: it opens afresh in the real month, not the universe's own start.
-    writeFileSync(roomFile('MOLD'), JSON.stringify({ version: SAVE_VERSION - 1, universe: UNIVERSE.id, seed: RULES.citySeed, gameMinutes: 0, owners: [], profiles: {} }));
+    // A layout rebuild retains the saved date, not the real-world month. Missing games fail closed.
+    const savedDay = calendarDayOf(2027, 5, 17, calendarFor(0));
+    writeFileSync(roomFile('MOLD'), JSON.stringify({ version: SAVE_VERSION - 1, universe: UNIVERSE.id,
+      seed: RULES.citySeed, gameMinutes: 875, gameDay: 37, calendarShift: savedDay - 37,
+      settings: { daysPerMonth: 0 }, owners: [], profiles: {} }));
     for (const code of ['MOLD', 'MNEW']) {
       const back = new FakeWs();
       lobby.attach(back as never);
       back.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: `Back${code}`, room: code, resume: true }));
       await new Promise((r) => setTimeout(r, 50));
-      expectWelcome(back, code);
-      const room = rooms.get(code)?.room;
-      room?.stop();
-      const d = room && dateOf(room.world.calendarDay, room.world.gameMinutes);
-      check(!!d && d.month === now && d.day === 1, `Continue into ${code === 'MOLD' ? 'a game reset by a save-version change' : 'a code that never saved'} starts on ${d?.day} ${name(d?.month ?? 0)}, the real month`);
+      if (code === 'MNEW') {
+        check(back.got.some(m => m.t === 'reject') && !rooms.has(code), 'Continue with no save refuses to create a replacement world');
+      } else {
+        expectWelcome(back, code);
+        const room = rooms.get(code)!.room; room.stop();
+        check(room.world.calendarDay === savedDay && room.world.calendar.daysPerMonth === 0,
+          'Continue after a save-version change preserves May 17 and the actual calendar');
+        check(room.world.gameMinutes >= 875 && room.world.gameMinutes < 876, 'the saved afternoon clock is preserved too');
+      }
       back.emit('close'); rooms.delete(code);
     }
   }
@@ -162,7 +168,7 @@ try {
     const g14 = await create('Fortnight', 'MDFN', 11, 14, got);
     if (g14) {
       const w = g14.world, on = (k: number) => dateOf(w.calendarDay + k, 0, w.calendar);
-      const first = on(0), d14 = on(13), d15 = on(14);
+      const first = on(0), d14 = on(14 - 1), d15 = on(14);
       check(w.calendar.daysPerMonth === 14 && first.month === 11 && first.day === 1, `a 14-day game starts on ${first.day} ${name(first.month)}`);
       check(d14.month === 11 && d14.day === 14 && d15.month === 12 && d15.day === 1 && d15.season === 'winter', `its 14th is ${d14.day} ${name(d14.month)}, its 15th ${d15.day} ${name(d15.month)} (${d15.season})`);
       w.gameDay += 14;

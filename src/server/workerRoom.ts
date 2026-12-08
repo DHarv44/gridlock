@@ -23,7 +23,11 @@ export type FromWorker =
   | { t: 'closeFailed'; error: string }
   | { t: 'closed' };
 
-export interface WorkerRoomInit { code: string; universe: string; mode?: string; month?: number; days?: number }
+export interface WorkerRoomInit {
+  code: string; universe: string; mode?: string; month?: number; days?: number;
+  /** Recheck inside the worker: a save may have disappeared since the lobby inspected it. */
+  requireSave?: boolean;
+}
 
 export class WorkerRoom implements RoomHost {
   readonly code: string;
