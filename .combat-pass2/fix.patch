@@ -1,0 +1,42 @@
+diff --git a/docs/COMBAT-PASS2.md b/docs/COMBAT-PASS2.md
+index d5e331e..e459947 100644
+--- a/docs/COMBAT-PASS2.md
++++ b/docs/COMBAT-PASS2.md
+@@ -56 +56 @@ The lab runs a deliberately restricted input/vehicle/snapshot loop with controll
+-Three existing assertions were intentionally revised: top-down shots now reach body height rather than remaining level, and lean reaches its target over simulation steps rather than instantly. Their damage, aim geometry and obstruction assertions remain in place.
++Three existing assertions were intentionally revised: top-down shots now reach body height rather than remaining level, and lean reaches its target over simulation steps rather than instantly. Their damage, aim geometry and obstruction assertions remain in place. The vehicle lean-out fixture now chooses a verified clear road location: its old spawn offset placed the car through a generated building wall, which the new muzzle clipping correctly blocked. External-wall clipping remains explicitly tested in `combat-parity`.
+diff --git a/scripts/combat-pose.ts b/scripts/combat-pose.ts
+index 3c4f39c..18409f4 100644
+--- a/scripts/combat-pose.ts
++++ b/scripts/combat-pose.ts
+@@ -87,0 +88,3 @@ check('finite range, equal-contact ordering, sky misses, and elevated vehicles u
++  const bodywork: ShotTarget = { kind: 'vehicle', id: 99, box: { x: 10, y: 0, angle: 0, hl: .25 * s, hw: 1 }, bottom: 0, top: 3 * s };
++  assert.equal(traceShot(r, null, [a, bodywork]).kind, 'vehicle');
++  assert.deepEqual(traceShot(r, null, [bodywork, a]), traceShot(r, null, [a, bodywork]));
+diff --git a/scripts/lean-out.ts b/scripts/lean-out.ts
+index eab6646..d644641 100644
+--- a/scripts/lean-out.ts
++++ b/scripts/lean-out.ts
+@@ -39,0 +40,12 @@ const spec = VEHICLES[type];
++// Window placement is tested in a verified clear lane. The old join-point offset put the car
++// halfway through a generated building wall, which correctly clips the new physical muzzle.
++const radius = Math.max(spec.length, spec.width) / 2 + 2;
++const spot = w.city.segs.map(s => ({ x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 })).find(({ x, y }) => {
++  let blocked = false;
++  w.statics.near(x - radius, y - radius, x + radius, y + radius,
++    b => { if (b.x0 <= x + radius && b.x1 >= x - radius && b.y0 <= y + radius && b.y1 >= y - radius) blocked = true; },
++    c => { if (Math.hypot(c.x - x, c.y - y) < radius + c.r) blocked = true; });
++  return !blocked && [...w.vehicles.values()].every(o => Math.hypot(o.body.x - x, o.body.y - y) > radius + 8);
++});
++if (!spot) throw new Error('No clear vehicle lean-out fixture location.');
++me.body.x = spot.x - 6; me.body.y = spot.y; me.body.alt = 0;
+diff --git a/src/shared/sim/combatTrace.ts b/src/shared/sim/combatTrace.ts
+index e369610..3da969d 100644
+--- a/src/shared/sim/combatTrace.ts
++++ b/src/shared/sim/combatTrace.ts
+@@ -21 +21,4 @@ export function traceShot(r: ShotLine, wall: number | null, targets: Iterable<Sh
+-    if (t < best.t - 1e-9 || Math.abs(t - best.t) <= 1e-9 && best.kind !== 'wall' && (best.kind === 'none' || on.id < best.id)) {
++    const tie = Math.abs(t - best.t) <= 1e-9 && best.kind !== 'wall';
++    const priority = best.kind === 'none' || (on.kind === 'vehicle' && best.kind === 'ped')
++      || (on.kind === best.kind && on.id < best.id);
++    if (t < best.t - 1e-9 || tie && priority) {
