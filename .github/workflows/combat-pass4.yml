@@ -1,0 +1,29 @@
+name: Combat pass 4 checks
+on:
+  push:
+    branches: [combat/pass4-actions]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 30
+      - name: Export source delta for development workspace
+        run: git diff --binary 1f647033bdf4b08b59ddc3ec7b173e7fda60e2e4 HEAD > /tmp/pass4-base.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pass4-base
+          path: /tmp/pass4-base.patch
+          retention-days: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
