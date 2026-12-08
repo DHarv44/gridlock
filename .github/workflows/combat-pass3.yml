@@ -2,29 +2,18 @@ name: Combat pass 3 checks
 on:
   push:
     branches: [combat/pass3-weapon-feel]
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   validate:
-    if: github.ref == 'refs/heads/combat/pass3-weapon-feel'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Apply reviewed combat patch
-        shell: bash
-        run: |
-          set -euo pipefail
-          cat .combat-pass3/chunk{0,1,2,3,4,5}.txt | base64 --decode | xz --decompress > /tmp/pass3.patch
-          echo '247d4ff62cd5a7f8b23fbcb5615905ffa0dcba01ac191d666bbad5e4620d6402  /tmp/pass3.patch' | sha256sum --check
-          git apply --check --unidiff-zero /tmp/pass3.patch
-          git apply --index --unidiff-zero /tmp/pass3.patch
-          while IFS= read -r path; do
-            case "$path" in src/*|scripts/*|docs/COMBAT-PASS3.md|docs/COMBAT-BALANCE.md) ;; *) echo "Unexpected patch path: $path"; exit 1 ;; esac
-          done < <(git diff --cached --name-only)
-          git diff --cached --check
-          git diff --cached --stat
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -34,15 +23,10 @@ jobs:
       - run: npm run test:audit
       - name: Combat, inventory and movement regressions
         run: node scripts/test-all.mjs --jobs 1 weapon-actions combat-reports combat-presentation weapon-balance combat-pose combat-parity combat-regions combat-foundation free-aim gunplay melee melee-guard melee-swing combat-ai combat-feel lean-out truck-bed driver-gun accuracy controls-clash pad-guard input-budget grenades parkour seen-in-cars revive trade-parts starter-kit
+      - name: Verify reproducible balance report
+        run: |
+          node --import tsx scripts/weapon-balance.ts --markdown > /tmp/combat-balance.md
+          diff -u docs/COMBAT-BALANCE.md /tmp/combat-balance.md
       - run: npm run build
       - name: Isolated combat lab integration
         run: node --import tsx scripts/combat-lab-smoke.ts
-      - name: Publish validated gameplay to isolated feature branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/combat/pass3-weapon-feel
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'feat(combat): owned weapon actions, authoritative feedback and reference tuning'
-          git push origin HEAD:refs/heads/combat/pass3-weapon-feel

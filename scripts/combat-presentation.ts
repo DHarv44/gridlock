@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { weaponIndex } from '../src/shared/packs';
 import { FX, HIT } from '../src/shared/protocol';
+import { Crosshair } from '../src/client/hud/crosshair';
 import { routeFx } from '../src/client/game/fxRouter';
 import { firstDischarge } from '../src/client/game/shotFeedback';
 import { setCameraShake, setDamageFlashes, damageFlashScale, shakeScale } from '../src/client/game/accessSettings';
@@ -37,3 +38,18 @@ assert.equal(actionLabel([ACTION.settle, 1, 1.2, 1]), 'Chambering');
 assert.equal(actionProgress([ACTION.reload, .6, 1.2, 1]), .5);
 assert.equal(actionProgress(), -1);
 console.log('PASS action labels and progress use the shared clock instead of guessing completion');
+
+// Reflow must see neither outcome class; otherwise the shared CSS animation never restarts after a kill.
+const classes = new Set<string>();
+const element = { dataset: {} as Record<string, string>, classList: {
+  toggle: (c: string, on: boolean) => { if (on) classes.add(c); else classes.delete(c); },
+  remove: (...names: string[]) => names.forEach(c => classes.delete(c)),
+  add: (c: string) => classes.add(c),
+}, get offsetWidth() { assert.ok(!classes.has('hit') && !classes.has('killed')); return 1; } };
+const label = { textContent: '' };
+const reticle = Object.assign(Object.create(Crosshair.prototype), { el: element, confirmation: label }) as Crosshair;
+for (const kind of ['head', 'kill', 'hit', 'break', 'kill'] as const) {
+  reticle.confirm(kind); assert.equal(classes.has('hit'), kind !== 'kill'); assert.equal(classes.has('killed'), kind === 'kill');
+}
+assert.equal(label.textContent, 'ELIMINATED');
+console.log('PASS confirmation animation restarts across headshot, kill and subsequent hit transitions');

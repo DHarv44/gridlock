@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 525, date: '2026-12-08', title: 'Hit confirmation refresh', items: [
+    'Headshot, armor and elimination labels now restart cleanly when the next hit arrives, including after a confirmed elimination.',
+  ] },
   { id: 524, date: '2026-12-08', title: 'Deliberate weapon handling and confirmed combat feedback', items: [
     'Reloads belong to the gun being loaded. Rounds transfer once at the load point; switching or entering a vehicle cancels the action without moving ammunition into another gun.',
     'A fresh trigger press can cancel an early reload when rounds remain. After loading, finish chambering before firing. A shared action display shows readying, reloading and chambering.',

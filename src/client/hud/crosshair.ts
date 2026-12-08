@@ -99,7 +99,8 @@ export class Crosshair {
   hit(kill = false, head = false): void {
     this.el.classList.toggle('headshot', head && !kill);
     const c = kill ? 'killed' : 'hit';
-    this.el.classList.remove(c);
+    // Both selectors drive the shared confirmation label; leaving either on prevents a restart.
+    this.el.classList.remove('hit', 'killed');
     void this.el.offsetWidth; // restart its animation
     this.el.classList.add(c);
   }
