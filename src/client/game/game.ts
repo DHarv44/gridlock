@@ -373,7 +373,7 @@ export class Game {
       return !!you && you.mode === Mode.Foot && !you.down && !this.downNear && !this.builder.active && !this.pane.isOpen;
     };
     this.predict = new Predictor(statics, this.map);
-    this.throwAim = new ThrowAim(this.stage.scene, statics);
+    this.throwAim = new ThrowAim(this.stage.scene, statics, this.store);
     this.freeAim = new FreeAim(statics, this.store);
     this.combatDebug = new CombatDebug(this.stage.scene, statics, this.store);
     this.furniture = meshes.furniture;

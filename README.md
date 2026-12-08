@@ -121,7 +121,8 @@ Trailers have weight, and backing one up swings it the opposite way to the steer
 | --- | --- |
 | W/A/S/D or arrows | On foot: run north / west / south / east (diagonals too) |
 | W/S · A/D in vehicles | Gas / brake, reverse · steer |
-| Left click or Ctrl | Fire / swing ahead (auto-aims at the nearest person in front) |
+| Left click | Fire / swing (top-down: hold Aim to fire) |
+| Left Ctrl or Right Ctrl | Crouch (hold; toggle available in Accessibility) |
 | Right mouse (hold) | Aim: mouse motion turns you any direction while WASD keeps moving you (no cursor); aims a tank's turret |
 | [ / ] | Tank turret left / right |
 | Space | Jump on foot · handbrake in cars · climb in helicopters |

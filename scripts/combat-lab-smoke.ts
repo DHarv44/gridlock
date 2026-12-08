@@ -6,8 +6,9 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
-import { BTN, FX, PROTOCOL_VERSION, type S2C } from '../src/shared/protocol';
+import { BTN, FX, EK, PROTOCOL_VERSION, type S2C } from '../src/shared/protocol';
 import { OUTCOME, readDamage, readOutcome } from '../src/shared/combatEvents';
+import { weaponIndex } from '../src/shared/packs';
 import { rowPose } from '../src/shared/sim/combatPose';
 
 const reservation = createServer().listen(0, '127.0.0.1');
@@ -47,6 +48,11 @@ try {
   const own = a.messages.find((m): m is Extract<S2C, { t: 's' }> => m.t === 's')!.you.pid;
   console.log('PASS two clients receive distinct identities, controlled geometry and snapshots');
 
+  const bag = () => a.messages.filter((m): m is Extract<S2C, { t: 'bag' }> => m.t === 'bag').at(-1)!;
+  assert.equal(bag().slots.primary?.id, 'rifle', 'initial rifle is equipped, not merely stored');
+  const supplied = [...Object.values(bag().slots), ...bag().pockets.flatMap(g => g.at.map(p => p[3]))].map(t => t!.id);
+  for (const id of ['pistol', 'rifle', 'shotgun', 'bat', 'grenade', 'molotov', 'grenade_launcher', 'rpg']) assert.ok(supplied.includes(id), `lab owns ${id}`);
+
   // Send ordinary budgeted inputs, rather than mutating server state or trusting a claimed hit.
   for (let seq = 1; seq <= 30; seq++) {
     const btn = seq <= 12 ? BTN.crouch : BTN.fire | BTN.aim | BTN.steady | BTN.preciseHead;
@@ -66,6 +72,35 @@ try {
   }
   await until(() => a.messages.some(m => m.t === 's' && !!m.you.wa), 'Reload action clock was not replicated');
   console.log('PASS ordinary crouch, fire and reload inputs produce replicated poses, authoritative damage/outcomes and action clocks');
+
+  const latest = () => a.messages.filter((m): m is Extract<S2C, { t: 's' }> => m.t === 's').at(-1)!;
+  const gi = weaponIndex('grenade'), grenadeSlot = latest().you.w.findIndex(h => h[0] === gi);
+  assert.ok(grenadeSlot >= 0, 'lab supplies grenade in real inventory');
+  let seq = 41;
+  const input = async (btn: number, wish = -1, pitch?: number) => {
+    const frame = [seq++, 0, 0, .3, 0, Math.PI / 2, btn, wish];
+    if (pitch !== undefined) frame.push(pitch);
+    a.ws.send(JSON.stringify({ t: 'in', i: [frame] }));
+    await delay(1000 / 30);
+  };
+  await input(0, grenadeSlot);
+  for (let i = 0; i < 12; i++) await input(0);
+  for (let i = 0; i < 9; i++) await input(BTN.fire | BTN.crouch);
+  assert.ok(a.messages.some(m => m.t === 's' && m.you.cook?.[0] === grenadeSlot), 'accepted cook is replicated');
+  await input(BTN.crouch);
+  await until(() => b.messages.some(m => m.t === 's' && m.e.some(e => e[1] === EK.Proj && e[2] === gi)), 'remote grenade flight was not replicated');
+  await until(() => a.messages.some(m => m.t === 's' && m.fx.some(e => e[0] === FX.Boom && e.length >= 6)), 'lab did not simulate the thrown fuse/height');
+  console.log('PASS real cooked throw input replicates the fuse and projectile, and the lab simulates detonation');
+
+  // The normal inventory UI can reach stored weapons without a test-only mutation command.
+  for (const id of ['molotov', 'grenade_launcher', 'rpg']) {
+    const stored = bag().pockets.flatMap(g => g.at.map(p => p[3])).find(t => t.id === id)!;
+    assert.ok(stored, `${id} starts in storage`);
+    a.ws.send(JSON.stringify({ t: 'item', op: 'equip', u: stored.u }));
+    await until(() => Object.values(bag().slots).some(t => t?.u === stored.u), `could not equip stored ${id}`);
+    await until(() => latest().you.w.some(h => h[0] === weaponIndex(id)), `${id} missing from usable weapons`);
+  }
+  console.log('PASS ordinary own-inventory equip operations make stored molotovs and both launchers usable');
 
   const old = await connect(PROTOCOL_VERSION - 1);
   await until(() => old.messages.some(m => m.t === 'reject'), 'Old protocol was not rejected');

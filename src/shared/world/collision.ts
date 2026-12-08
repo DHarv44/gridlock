@@ -241,7 +241,7 @@ export class StaticWorld {
   }
 
   /** Calls fn for each box/circle overlapping the query rect (each once). */
-  near(x0: number, y0: number, x1: number, y1: number, box: (b: Box2) => void, circle?: (c: Circle2) => void): void {
+  near(x0: number, y0: number, x1: number, y1: number, box: (b: Box2) => void, circle?: (c: Circle2) => void, doors = this.withDoors): void {
     const q = ++this.q;
     const [i0, j0, i1, j1] = StaticWorld.cellRange(x0, y0, x1, y1);
     for (let j = j0; j <= j1; j++) {
@@ -251,7 +251,7 @@ export class StaticWorld {
           this.stamp[id] = q;
           const b = this.boxes[id];
           if (b.gate !== undefined && this.openGates.has(b.gate)) continue; // an open vault door
-          if (b.door !== undefined && (!this.withDoors || this.doors.swing[b.door])) continue;
+          if (b.door !== undefined && (!doors || this.doors.swing[b.door])) continue;
           box(b);
         }
         if (!circle) continue;

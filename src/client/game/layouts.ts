@@ -16,7 +16,7 @@ const STORE = 'gridlock.layout.v1';
 /** The AAA layout for keyboard and mouse: what each action is on (two slots). */
 export const DEFAULT_KEYS: Record<Action, string[]> = {
   footUp: ['KeyW', 'ArrowUp'], footDown: ['KeyS', 'ArrowDown'], footLeft: ['KeyA', 'ArrowLeft'], footRight: ['KeyD', 'ArrowRight'],
-  precisionHead: ['KeyV'], precisionLegs: ['KeyB'], jump: ['Space'], crouch: ['KeyC'], sprint: ['ShiftLeft'], call: ['KeyH'],
+  precisionHead: ['KeyV'], precisionLegs: ['KeyB'], jump: ['Space'], crouch: ['ControlLeft', 'ControlRight'], sprint: ['ShiftLeft'], call: ['KeyH'],
   gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], steerLeft: ['KeyA', 'ArrowLeft'], steerRight: ['KeyD', 'ArrowRight'],
   handbrake: ['Space'], horn: ['KeyH'], gallop: ['ShiftLeft'], hitch: ['KeyG'],
   // Radio: Q, with . and , for next and previous.
@@ -25,7 +25,7 @@ export const DEFAULT_KEYS: Record<Action, string[]> = {
   climb: ['Space'], descend: ['ShiftLeft'],
   // The mouse points the turret; these nudge it.
   turretLeft: ['BracketLeft'], turretRight: ['BracketRight'],
-  fire: ['Mouse0', 'ControlLeft'], aim: ['Mouse2'], reload: ['KeyR'], prevWeapon: ['KeyZ'], nextWeapon: ['KeyX'], shoulder: ['KeyQ'],
+  fire: ['Mouse0'], aim: ['Mouse2'], reload: ['KeyR'], prevWeapon: ['KeyZ'], nextWeapon: ['KeyX'], shoulder: ['KeyQ'],
   action: ['KeyF', 'KeyE'], chat: ['KeyT', 'Enter'], map: ['KeyM'], scores: ['Tab'], phone: ['KeyP'], inventory: ['KeyI'],
   view: ['Backslash'],
 };

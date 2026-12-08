@@ -44,7 +44,8 @@ Space/Shift, F/E, R, Tab, M, T and the mouse are already where players expect th
 | Helicopter | Forward / back / turn | W S A D / arrows | same |
 | | Climb / descend | Space / Left Shift | same |
 | Tank | Turret left / right (the mouse also points it) | [ / ] | same (was , / .) |
-| Weapons | Fire / swing | Left click, Left Ctrl | same |
+| Weapons | Fire / swing | Left click | same |
+| On foot | Crouch (hold or Accessibility toggle) | Left Ctrl, Right Ctrl | same |
 | | Aim (hold) | Right click | same |
 | | Reload | R | same |
 | | Previous / next weapon | Z / X | same |

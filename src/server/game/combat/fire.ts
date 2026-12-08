@@ -3,14 +3,15 @@ import { DAMAGE } from '../../../shared/combatEvents';
 import { attackReport, flushReport } from './reports';
 import { beginReload, equipWeapon, interruptReload, tickAction } from './weaponActions';
 import { angleDiff } from '../../../shared/math';
-import { VEHICLES, WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared/packs';
+import { WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { ARM_HOLD, armAcross, armMuzzle, armsOut, leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
 import { FX } from '../../../shared/protocol';
 import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
 import { rayObb } from '../../../shared/sim/dynamic';
-import { EYE } from '../../../shared/sim/aimRay';
+import { projectileLife } from '../../../shared/sim/projectileFlight';
+import { EYE, shotRay } from '../../../shared/sim/aimRay';
 import { hasMuzzle, muzzleAt } from '../../../shared/sim/gunHold';
 import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
 import { onNoise } from '../ai/reactions';
@@ -232,18 +233,19 @@ function launch(w: World, p: Ped, x: number, y: number, z: number, angle: number
   if (spec.kind === 'thrown' && pr.arc) {
     // Lobbed from the hand as far as was asked (throwing.ts, shared/sim/lob.ts); a molotov flies
     // till it breaks, a grenade till its fuse runs out.
-    const s = lobStart(w, p, x, y, angle, spec, held);
-    w.projectiles.set(id, { id, kind: 'proj', weapon: wIndex, owner: p.id, ...s, angle, life: pr.fuse ? s.fuse + 1 : 8 });
+    const s = lobStart(w, p, x, y, angle, spec, held, z);
+    w.projectiles.set(id, { id, kind: 'proj', weapon: wIndex, owner: p.id, ...s, launchVehicle: p.vehicle, angle, life: pr.fuse ? s.fuse + 1 : 8 });
   } else {
-    // A launcher's lob lands around 80% of its range.
-    const flight = pr.arc ? (spec.range * 0.8) / pr.speed : 0;
-    const isHeli = p.vehicle && flies(VEHICLES[w.vehicles.get(p.vehicle)!.type]);
-    const vz = pr.arc ? (9.8 * flight) / 2 : isHeli ? -z / ((spec.range * 0.6) / pr.speed) : 0;
-    w.projectiles.set(id, {
-      id, kind: 'proj', weapon: wIndex, owner: p.id, x, y, z: pr.arc ? 1.4 : z,
-      vx: Math.cos(angle) * pr.speed, vy: Math.sin(angle) * pr.speed, vz, angle,
-      life: Math.max(1, spec.range / pr.speed + 1.5), fuse: pr.fuse ?? 0,
-    });
+    const fallback = pr.arc ? -Math.atan(9.8 * spec.range * 0.8 / (2 * pr.speed ** 2))
+      : automaticPitch(w, p, { x, y, z, angle }, spec.range);
+    const pitch = !p.vehicle && p.aimPitch !== undefined ? p.aimPitch : fallback;
+    const v = shotRay(angle, pitch, pr.speed);
+    // Height is relative to terrain beneath the projectile, not the shooter's old floor.
+    const launchZ = z + w.statics.groundAt(p.body.x, p.body.y) - w.statics.groundAt(x, y);
+    w.projectiles.set(id, { id, kind: 'proj', weapon: wIndex, owner: p.id, launchVehicle: p.vehicle,
+      x, y, z: launchZ, vx: v.dx, vy: v.dy, vz: v.dz, angle,
+      life: projectileLife(spec), fuse: pr.fuse ?? 0 });
   }
-  w.emit(FX.Throw, p.id, wIndex);
+  const released = w.projectiles.get(id)!;
+  w.emit(FX.Throw, p.id, wIndex, released.x, released.y, released.z, angle);
 }

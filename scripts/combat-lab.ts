@@ -20,8 +20,11 @@ const { RULES, PEDS, VEHICLES, weaponIndex } = await import('../src/shared/packs
 const { PROTOCOL_VERSION, SNAP_EVERY, TICK_HZ } = await import('../src/shared/protocol');
 const { spawnPed, spawnVehicle, giveWeapon } = await import('../src/server/game/factory');
 const { processPlayers } = await import('../src/server/game/systems/players');
+const { updateProjectiles, updateFires } = await import('../src/server/game/systems/projectiles');
 const { updateVehicles } = await import('../src/server/game/systems/movement');
 const { buildSnapshot, playerList } = await import('../src/server/game/systems/snapshot');
+const { equip, moveThing } = await import('../src/server/game/items/gearMove');
+const { arm, gunsIn } = await import('../src/server/game/items/gearGuns');
 const { stepCrouch } = await import('../src/shared/sim/combatStance');
 const room = new Room('LAB2', RULES.citySeed); room.stop();
 const w = room.world, dt = 1 / TICK_HZ;
@@ -79,12 +82,29 @@ sockets.on('connection', (ws, req) => {
         player = joined;
         const p = w.peds.get(player.pid)!;
         Object.assign(p.body, { x: x + (w.players.size - 1) * 1.5, y: y - 5, angle: Math.PI / 2, alt: 0, vx: 0, vy: 0 }); p.aim = Math.PI / 2;
-        for (const id of ['pistol', 'shotgun', 'rifle']) p.wi = giveWeapon(p, weaponIndex(id), 9999);
+        // Test-only inventory capacity: ordinary gear ownership, but space for all reference actions.
+        player.gear.pockets.push({ w: 12, h: 8, at: [] }); player.god = true;
+        for (const id of ['pistol', 'rifle', 'shotgun', 'bat', 'grenade', 'molotov', 'grenade_launcher', 'rpg']) {
+          const wi = giveWeapon(p, weaponIndex(id), 9999);
+          if (wi < 0 || !gunsIn(player.gear).some(g => g.h.w === weaponIndex(id))) throw new Error(`Lab loadout cannot fit ${id}`);
+        }
+        p.wi = p.weapons.findIndex(h => h.w === weaponIndex('rifle'));
+        if (p.wi < 0) throw new Error('Lab rifle must occupy an equip slot.');
+        room.items.send(player, true);
         send({ t: 'combatLab', boxes });
-        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets have 100 HP; the last lane adds 100 armor. They reset two seconds after elimination. No saved characters are loaded.' });
+        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets have 100 HP; the last lane adds 100 armor. They reset two seconds after elimination. Ctrl crouches; left click attacks. The test inventory includes a bat and grenades. Open Inventory and double-click a stored molotov or launcher to equip it. No saved characters are loaded.' });
         w.broadcast({ t: 'players', list: playerList(w) });
       } else if (msg.t === 'ping' && typeof msg.ts === 'number') send({ t: 'pong', ts: msg.ts, st: Math.round(w.time * 1000) });
       else if (player && msg.t === 'in') room.onMessage(player, msg);
+      else if (player && msg.t === 'item' && (msg.op === 'equip' || msg.op === 'move')) {
+        // Normal own-inventory moves only: no external stash, purchases or persistence callbacks.
+        const u = Number(msg.u), p = w.peds.get(player.pid);
+        if (!p || p.dead || !Number.isSafeInteger(u)) return;
+        const error = msg.op === 'equip' ? equip(player.gear, null, u)
+          : msg.dest && typeof msg.dest === 'object' ? moveThing(player.gear, null, u, msg.dest) : null;
+        arm(player.gear, p); room.items.send(player, true);
+        if (error) send({ t: 'msg', kind: 'warn', text: error });
+      }
       // No purchases, chat commands, saved characters, cheats, or arbitrary lab mutations.
     } catch { ws.close(1008, 'Invalid lab message'); }
   });
@@ -106,10 +126,10 @@ const loop = setInterval(() => {
       p.coverSide = i === 4 ? Math.sin(w.time * 1.5) * .65 : 0; p.coverHug = i === 4 ? .4 : 0;
     });
     for (const pl of w.players.values()) { const p = w.peds.get(pl.pid); if (p) p.hp = 1000; }
-    w.rebuildHashes(); processPlayers(w, dt); updateVehicles(w, dt); w.rebuildHashes();
+    w.rebuildHashes(); processPlayers(w, dt); updateVehicles(w, dt); w.rebuildHashes(); updateProjectiles(w, dt); updateFires(w, dt);
     if (++tick % SNAP_EVERY === 0) {
-      for (const pl of w.players.values()) pl.send(buildSnapshot(w, pl));
-      w.fx = []; w.pickups.clear(); w.fires.clear();
+      for (const pl of w.players.values()) { pl.send(buildSnapshot(w, pl)); room.items.send(pl); }
+      w.fx = []; w.pickups.clear();
     }
   } catch (e) { console.error('Combat lab stopped after a simulation error:', e); stop(1); }
 }, 1000 / TICK_HZ);

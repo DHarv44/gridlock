@@ -64,6 +64,9 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
+  { script: 'ctrl-crouch', engine: false, covers: ['src/client/game/{controls,combatBindings,input,layouts,accessSettings,crouchInput}.ts'] },
+  { script: 'attack-flight', covers: ['scripts/combat/attackFixture.ts', 'src/shared/sim/{flightTrace,projectileFlight,throwRelease,lob}.ts', 'src/shared/world/collision.ts', 'src/client/{game/freeAim,game/throwAim,render/throwPreview}.ts', 'src/server/game/combat/{fire,throwing,shotTargets}.ts', 'src/server/game/systems/projectiles.ts'] },
+  { script: 'attack-parity', covers: ['scripts/combat/attackFixture.ts', 'src/server/game/combat/{melee,meleeContact,meleeGuard,damage,blastExposure,throwing}.ts', 'src/server/game/systems/{projectiles,snapshot}.ts', 'src/client/render/effects.ts', 'src/shared/protocol.ts'] },
   { script: 'weapon-actions', covers: ['src/shared/sim/weaponAction.ts', 'src/server/game/combat/{fire,weaponActions,driverGun}.ts', 'src/server/game/systems/{players,snapshot}.ts', 'src/shared/weaponParts.ts', 'src/client/game/ownRecoil.ts'] },
   { script: 'combat-presentation', covers: ['src/client/game/{fxRouter,shotFeedback,accessSettings,combatFeel}.ts', 'src/client/render/{fpWeapon,eyeKick,camera}.ts', 'src/client/hud/{crosshair,hurtEdge}.ts', 'src/shared/sim/weaponAction.ts'] },
   { script: 'combat-reports', covers: ['src/server/game/combat/{reports,damage,ranged,fire}.ts', 'src/server/game/systems/{revive,snapshot}.ts', 'src/shared/combatEvents.ts', 'src/client/game/{combatFeedback,combatTelemetry,combatFeel,fxRouter}.ts', 'src/shared/protocol.ts'] },

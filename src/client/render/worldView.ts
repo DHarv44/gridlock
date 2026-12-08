@@ -785,9 +785,9 @@ export class WorldView {
 
   private fireEnt(e: ViewEntity, night: number): void {
     const r = e.data[4];
-    if (Math.random() < 0.9) this.fx.fire(e.x, e.y, r);
-    if (Math.random() < 0.5) this.fx.fire(e.x, e.y, r);
-    this.fx.glow.put(e.x, e.y, 0.09, r * 4, 1, 0, 1, 0.45, 0.1, 0.25 + night * 0.3);
+    if (Math.random() < 0.9) this.fx.fire(e.x, e.y, r, e.data[5] ?? 0);
+    if (Math.random() < 0.5) this.fx.fire(e.x, e.y, r, e.data[5] ?? 0);
+    this.fx.glow.put(e.x, e.y, (e.data[5] ?? 0) + 0.09, r * 4, 1, 0, 1, 0.45, 0.1, 0.25 + night * 0.3);
   }
 
   private lampGlows(night: number, v: { x0: number; y0: number; x1: number; y1: number }): void {

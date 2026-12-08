@@ -4,6 +4,9 @@
 // the crosshair goes where the gun's line really lands (on a low wall in front of the gun the camera
 // sees over, say), by the same tests as the server's hit check (shared/sim/aimRay.ts).
 import * as THREE from 'three';
+import { projectileLife, stepStraight } from '../../shared/sim/projectileFlight';
+import { flightWorld } from '../../shared/sim/flightTrace';
+import { stepLob } from '../../shared/sim/lob';
 import { angleDiff } from '../../shared/math';
 import { WEAPONS } from '../../shared/packs';
 import { AIM_PITCH, EYE, hitBox, shotRay, wallHit } from '../../shared/sim/aimRay';
@@ -62,7 +65,7 @@ export class FreeAim {
     this.from = from; this.top = null;
     this.targets = from ? viewShotTargets(this.store, this.statics, from.pid) : [];
     const spec = from ? WEAPONS[from.weapon] : undefined;
-    if (!from || spec?.kind !== 'hitscan') { this.aim = null; return; }
+    if (!from || spec?.kind !== 'hitscan' && spec?.kind !== 'projectile') { this.aim = null; return; }
     cam.getWorldPosition(this.pos);
     cam.getWorldDirection(this.dir);
     // The camera's line, in the server's coordinates (the scene is x, up, y).
@@ -96,18 +99,16 @@ export class FreeAim {
   planar(from: AimFrom, yaw: number, region: HitRegion = REGION.body): void {
     this.from = from; this.top = null;
     const spec = WEAPONS[from.weapon];
-    if (spec?.kind !== 'hitscan') return;
+    if (spec?.kind !== 'hitscan' && spec?.kind !== 'projectile') return;
     this.targets = viewShotTargets(this.store, this.statics, from.pid);
     const m = this.muzzle(yaw), pitch = planarPitch(m.x, m.y, m.z, yaw, spec.range, this.targets, region);
-    const r = shotRay(yaw, pitch, spec.range), t = this.first(m.x, m.y, m.z, r.dx, r.dy, r.dz, from.pid);
-    this.top = { yaw, pitch, x: m.x + r.dx * t + from.ox, y: m.y + r.dy * t + from.oy, h: m.z + r.dz * t + from.oh };
+    const elevation = spec.projectile?.arc ? -Math.atan(9.8 * spec.range * 0.8 / (2 * spec.projectile.speed ** 2)) : pitch;
+    this.top = this.landing(m, yaw, elevation);
   }
 
   /** Turns the gun onto the point (x, y, z), then finds where its shot really lands. `look`,
    *  `lookPitch`: the way to point when the point's too close to the gun to aim at. */
   private toward(x: number, y: number, z: number, look: number, lookPitch: number): Aim {
-    const f = this.from!;
-    const spec = WEAPONS[f.weapon];
     let yaw = look, pitch = lookPitch, m = this.muzzle(yaw);
     // The muzzle's out ahead of you, the way you aim: twice round settles it.
     for (let k = 0; k < 2; k++) {
@@ -120,9 +121,7 @@ export class FreeAim {
     // Sent to the server to a thousandth (game.ts), so aimed with that.
     yaw = Math.round(yaw * 1000) / 1000; pitch = Math.round(pitch * 1000) / 1000;
     m = this.muzzle(yaw);
-    const r = shotRay(yaw, pitch, spec.range);
-    const t = this.first(m.x, m.y, m.z, r.dx, r.dy, r.dz, f.pid);
-    return { yaw, pitch, x: m.x + r.dx * t + f.ox, y: m.y + r.dy * t + f.oy, h: m.z + r.dz * t + f.oh };
+    return this.landing(m, yaw, pitch);
   }
 
   /** Where the server fires from aiming along `yaw`: your gun's muzzle, held up (combat/fire.ts
@@ -136,6 +135,25 @@ export class FreeAim {
     const m = muzzleAt(WEAPONS[f.weapon], f.sight, x, y, f.alt, yaw);
     m.z += this.statics.groundAt(f.x, f.y) - stanceDrop(f.pose?.crouch ?? f.crouched) - (Number(lean.hug) * EYE.hug);
     return clearMuzzle(x, y, m, (x0, y0, z0, dx, dy, dz) => this.solid(x0, y0, z0, dx, dy, dz));
+  }
+
+  private landing(m: { x: number; y: number; z: number }, yaw: number, pitch: number): Aim {
+    const f = this.from!, spec = WEAPONS[f.weapon];
+    const r = shotRay(yaw, pitch, spec.range);
+    if (spec.kind !== 'projectile') {
+      const t = this.first(m.x, m.y, m.z, r.dx, r.dy, r.dz, f.pid);
+      return { yaw, pitch, x: m.x + r.dx * t + f.ox, y: m.y + r.dy * t + f.oy, h: m.z + r.dz * t + f.oh };
+    }
+    const pr = spec.projectile!, v = shotRay(yaw, pitch, pr.speed);
+    const b = { x: m.x, y: m.y, z: m.z - this.statics.groundAt(m.x, m.y), vx: v.dx, vy: v.dy, vz: v.dz };
+    const world = flightWorld(this.statics, () => this.targets);
+    const duration = Math.min(pr.fuse || Infinity, projectileLife(spec));
+    if (!pr.arc) stepStraight(b, duration, this.statics, this.targets);
+    else for (let t = 0; t < duration - 1e-9;) {
+      const dt = Math.min(1 / 30, duration - t); t += dt;
+      if (stepLob(b, dt, world) && pr.fire) break;
+    }
+    return { yaw, pitch, x: b.x + f.ox, y: b.y + f.oy, h: b.z + this.statics.groundAt(b.x, b.y) + f.oh };
   }
 
   private solid(x: number, y: number, z: number, dx: number, dy: number, dz: number): number | null {

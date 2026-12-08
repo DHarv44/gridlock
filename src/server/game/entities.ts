@@ -135,7 +135,7 @@ export interface Ped {
    *  the trigger's held, the weapon (`wi`) being readied and since when (world time), its fuse
    *  running all the while (combat/throwing.ts). */
   throwAt?: number;
-  cook?: { wi: number; since: number };
+  cook?: { wi: number; since: number; owner: HeldWeapon };
   /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (shared/sim/recoil.ts). */
   steady?: boolean;
   /** Authoritative held crouch stance on foot (shared/sim/combatStance.ts). */
@@ -304,6 +304,8 @@ export interface Projectile {
   angle: number;
   life: number;
   fuse: number;
+  /** Source vehicle captured at launch, never inferred from the owner after a seat change. */
+  launchVehicle?: number;
 }
 
 export interface Pickup {
@@ -331,7 +333,7 @@ export interface Pickup {
 export interface Fire {
   id: number;
   kind: 'fire';
-  x: number; y: number; r: number;
+  x: number; y: number; r: number; z?: number;
   life: number;
   owner: number;
 }

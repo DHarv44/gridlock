@@ -3,6 +3,14 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 526, date: '2026-12-08', title: 'Ctrl crouch and more dependable close combat', items: [
+    'Left or Right Ctrl crouches; Ctrl no longer fires by default. Left click attacks. Old Ctrl-fire/C-crouch layouts migrate without resetting unrelated custom bindings.',
+    'Thrown previews and the server share a crouch-aware release point and flight through walls, ceilings, roofs and cars. The fuse follows the accepted server cook.',
+    'Launchers aim up and down in first-person and chase views. Fast straight projectiles sweep their full path, and their previews show the nominal impact. Rockets now expire at their configured range.',
+    'Melee and stomps respect stance height, walls and vehicle bodywork. Replacing the held weapon or entering a vehicle cancels the swing.',
+    'Projectile blasts and molotov fires respect elevation and cover. Elevated effects appear at their actual height. The local combat lab now supplies melee, throwables and launchers.',
+    'Client and server must update together. No save wipe is required.',
+  ] },
   { id: 525, date: '2026-12-08', title: 'Hit confirmation refresh', items: [
     'Headshot, armor and elimination labels now restart cleanly when the next hit arrives, including after a confirmed elimination.',
   ] },

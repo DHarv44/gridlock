@@ -74,7 +74,7 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
       }
       case FX.Boom: {
         const [, x, y, r, kind] = e;
-        fx.explosion(x, y, r);
+        fx.explosion(x, y, r, e[5] ?? 0);
         // Shake by blast size and distance from the camera: point-blank rockets hit hard,
         // a car going up across the block is a rumble, molotovs barely register.
         const d = Math.hypot(x - cam.x, y - cam.y);
@@ -134,14 +134,19 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         whoosh(pid, windUp, WEAPONS[wi]?.sound === 'slash' ? 'slash' : 'swing', store, sound);
         break;
       }
-      case FX.Throw: case FX.Horn: {
+      case FX.Throw: {
+        const ent = store.all.get(e[1]), weapon = WEAPONS[e[2]];
+        if (!weapon || !ent && e.length < 7) break;
+        const x = e[3] ?? ent!.x, y = e[4] ?? ent!.y;
+        if (weapon.kind === 'projectile') {
+          sound.play(weapon.sound, x, y);
+          if (e[1] === myPid) { cam.kick(Math.cos(e[6] ?? 0), Math.sin(e[6] ?? 0), .5); eyeKick.kick(.8); }
+        } else { moves?.swing(e[1]); sound.play('throw', x, y); }
+        break;
+      }
+      case FX.Horn: {
         const ent = store.all.get(e[1]);
-        if (!ent) break;
-        // A throw: the arm comes through (render/weaponPose.ts).
-        if (e[0] === FX.Throw) moves?.swing(e[1]);
-        // A horn is the vehicle's own (pack field); vehicles without one stay quiet.
-        const voice = e[0] === FX.Horn ? VEHICLES[ent.data[2]]?.horn : 'throw';
-        if (voice) sound.play(voice, ent.x, ent.y);
+        if (ent) { const voice = VEHICLES[ent.data[2]]?.horn; if (voice) sound.play(voice, ent.x, ent.y); }
         break;
       }
     }

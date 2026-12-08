@@ -6,7 +6,7 @@ import type { World } from '../world';
 import { poseOf } from './lean';
 
 /** A bounded spatial query; cabin occupants are resolved by vehicle exposure, not standing proxies. */
-export function shotTargets(w: World, me: Ped, x: number, y: number, dx: number, dy: number, skipVehicle: number): ShotTarget[] {
+export function shotTargets(w: World, me: Ped | undefined, x: number, y: number, dx: number, dy: number, skipVehicle: number): ShotTarget[] {
   const targets: ShotTarget[] = [], mx = x + dx / 2, my = y + dy / 2, r = Math.hypot(dx, dy) / 2;
   w.pedHash.query(mx, my, r + 2, p => {
     if (p === me || p.dead || p.vehicle || untouchable(p.spec)) return;

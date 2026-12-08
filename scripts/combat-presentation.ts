@@ -53,3 +53,13 @@ for (const kind of ['head', 'kill', 'hit', 'break', 'kill'] as const) {
 }
 assert.equal(label.textContent, 'ELIMINATED');
 console.log('PASS confirmation animation restarts across headshot, kill and subsequent hit transitions');
+
+// A rocket is fired from its barrel, not animated/sounded like a hand-thrown grenade.
+let throws = 0; const voices: string[] = []; jolts = 0;
+for (const id of ['grenade', 'rpg', 'grenade_launcher']) {
+  routeFx([[FX.Throw, 5, weaponIndex(id), 1, 2, 1.4, 0]], {} as never,
+    { play: (name: string) => voices.push(name) } as never, { all: new Map() } as never,
+    { kick: () => jolts++ } as never, { swing: () => throws++ } as never, 5);
+}
+assert.deepEqual(voices, ['throw', 'rocket', 'launcher']); assert.equal(throws, 1); assert.equal(jolts, 2);
+console.log('PASS launchers use firing audio/recoil while grenades retain the throw animation');

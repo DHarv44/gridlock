@@ -3,6 +3,7 @@
 // is turned aside, a heavy one breaks through. Jump while guarding is a dodge (shared/sim/parkour.ts
 // MOVE.dodge): a quick step that blows pass through for its first moments. A player's swing turns
 // onto whoever's nearest ahead within reach.
+import { meleeCenter, meleeOrigin, meleeClear } from './meleeContact';
 import { angleDiff } from '../../../shared/math';
 import { GUARD } from '../../../shared/meleeSwing';
 import { WEAPONS } from '../../../shared/packs';
@@ -43,13 +44,14 @@ export function meetGuard(w: World, o: Ped, by: Ped, heavy: boolean): 'none' | '
 export function softLock(w: World, p: Ped, aim: number, reach: number): number {
   let best = aim, score = Infinity;
   const far = reach + GUARD.lockExtra;
-  w.pedsNear(p.body.x, p.body.y, far, (o) => {
+  w.pedsNear(p.body.x, p.body.y, far + 1.5, (o) => {
     if (o === p || o.dead || o.down > 0 || o.vehicle || untouchable(o.spec) || Math.abs(o.body.alt - p.body.alt) > 1.2) return;
-    const dx = o.body.x - p.body.x, dy = o.body.y - p.body.y, d = Math.hypot(dx, dy);
+    const at = meleeCenter(w, o), from = meleeOrigin(w, p);
+    const dx = at.x - from.x, dy = at.y - from.y, d = Math.hypot(dx, dy);
     if (d > far || d < 0.05) return;
     const a = Math.atan2(dy, dx), off = Math.abs(angleDiff(aim, a));
     if (off > GUARD.lockArc || d + off * 2 >= score) return;
-    if (w.statics.raycast(p.body.x, p.body.y, o.body.x, o.body.y, 1.1)) return;
+    if (!meleeClear(w, p, o)) return;
     score = d + off * 2; best = a;
   });
   return best;

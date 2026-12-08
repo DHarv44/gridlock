@@ -7,7 +7,7 @@ import { trainPositions, fellowPassengers } from './trains';
 import { worksPositions } from './roadCrew';
 // Per-player snapshots with interest management.
 import { r2 } from '../../../shared/math';
-import { GANGS, RULES, TACK } from '../../../shared/packs';
+import { GANGS, RULES, TACK, WEAPONS } from '../../../shared/packs';
 import { tackCode } from '../../../shared/tack';
 import { lookCode, plain } from '../../../shared/garage';
 import { tackYou } from './tackStore';
@@ -234,7 +234,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     if (near(pk.x, pk.y)) e.push([pk.id, EK.Pickup, pk.type, r2(pk.x), r2(pk.y), pk.weapon]);
   }
   for (const f of w.fires.values()) {
-    if (near(f.x, f.y)) e.push([f.id, EK.Fire, r2(f.x), r2(f.y), a2(f.r)]);
+    if (near(f.x, f.y)) e.push([f.id, EK.Fire, r2(f.x), r2(f.y), a2(f.r), r2(f.z ?? 0)]);
   }
   const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || ((ev[0] === FX.Damage || ev[0] === FX.Outcome) && (ev[4] === pl.pid || ev[5] === pl.pid)) || near(ev[1], ev[2], R2 * 1.3));
   w.traceStep?.(pl.pid, 'Compare entity changes');
@@ -291,6 +291,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   return {
     towTruck: recoveryMarker(w,'regular'), heavyTowTruck: recoveryMarker(w,'heavy'), yardTractor: recoveryMarker(w,'tractor'),
     pid: pl.pid, vid: v?.id ?? 0, wa: actionWire(p),
+    ...(p?.cook ? { cook: [p.cook.wi, a2(w.time - p.cook.since), WEAPONS[p.weapons[p.wi]?.w]?.projectile?.fuse ?? 0] as [number, number, number] } : {}),
     ...(p ? { pose: [poseOf(p).crouch, poseOf(p).side, poseOf(p).hug] as [number, number, number] } : {}),
     ...(p && (pedFlags(p) & PF.crouch) ? { crouch: 1 as const } : {}),
     ...(p && (p.sitAt || p.down > 0 || pl.reviving || isRighting(pl) || p.skating) ? { stanceLock: 1 as const } : {}),
