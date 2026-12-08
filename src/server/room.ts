@@ -1,8 +1,8 @@
 // A room: one shared city, up to RULES.maxPlayers players, its own fixed-rate simulation.
 import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES, ZONES } from '../shared/packs';
-import { type C2S, type InputMsg, Mode, type NetReport, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
+import { type C2S, Mode, type NetReport, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
-import { AIM_PITCH } from '../shared/sim/aimRay';
+import { enqueueInputs } from './game/systems/inputBudget';
 import { MAP_H, onMap } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
@@ -569,10 +569,7 @@ export class Room {
   onMessage(pl: Player, msg: C2S): void {
     switch (msg.t) {
       case 'in':
-        // A list of inputs, as many as the queue holds at most (anything else is dropped).
-        if (!Array.isArray(msg.i)) break;
-        for (const i of msg.i.slice(-30)) if (Array.isArray(i) && (i.length === 8 || i.length === 9) && i.every((n) => typeof n === 'number' && Number.isFinite(n))) pl.queue.push(sanitize(i));
-        if (pl.queue.length > 30) pl.queue.splice(0, pl.queue.length - 30);
+        enqueueInputs(pl, msg.i);
         break;
       case 'item': this.items.handle(pl, msg); break;
       case 'place': {
@@ -1170,11 +1167,4 @@ export class Room {
     if (this.tickCount % (TICK_HZ * 4) === 0) for (const pl of w.players.values()) g.run('Character save', () => this.sendSave(pl));
     mark?.('Persistence');
   }
-}
-
-function sanitize(i: InputMsg): InputMsg {
-  const c = (v: number) => Math.max(-1, Math.min(1, v));
-  // The aim's pitch, no steeper than anyone can aim (shared/sim/aimRay.ts).
-  const pitch = Math.max(-AIM_PITCH, Math.min(AIM_PITCH, i[8] ?? 0));
-  return [i[0], c(i[1]), c(i[2]), c(i[3]), c(i[4]), i[5], i[6] | 0, i[7] | 0, pitch];
 }

@@ -5,15 +5,12 @@
 // minute later. Claims are saved with the character.
 import { RULES, VEHICLES } from '../../../shared/packs';
 import type { CarCover } from '../../../shared/packs/characters';
-import { excessOf } from '../../../shared/cover';
+import { excessOf, MAX_GARAGE_CARS } from '../../../shared/cover';
 import { textTo } from '../missions/cell';
 import type { Player, Vehicle } from '../entities';
 import type { World } from '../world';
 import { ensureOwned } from './carDelivery';
 import { wreckVehicle } from '../combat/damage';
-
-/** Most claims kept open at once. */
-const MAX_CLAIMS = 20;
 
 const count = (list: number[], vi: number) => list.filter((x) => x === vi).length;
 const takeOne = (list: number[], vi: number) => { const k = list.indexOf(vi); if (k >= 0) list.splice(k, 1); return k >= 0; };
@@ -48,7 +45,7 @@ export function carDestroyed(w: World, v: Vehicle): void {
     w.onCars(culprit);
     fee = 0;
   }
-  if (pl.cover.claims.length < MAX_CLAIMS) pl.cover.claims.push([v.type, fee, 0]);
+  pl.cover.claims.push([v.type, fee, 0]); // every lost owned car keeps its replacement entitlement
   textTo(pl, ins.name, `Your ${name} has been destroyed. Claim it in the Insurance app${fee ? ` ($${fee.toLocaleString('en-US')} excess)` : `, the excess is covered`}.`);
   w.onCars(pl);
 }
@@ -72,7 +69,10 @@ export function coverOp(w: World, pl: Player, op: 'buy' | 'claim', n: number): s
 export function tickInsurance(w: World): void {
   const now = Date.now();
   for (const pl of w.players.values()) {
-    const ready = pl.cover.claims.filter((c) => c[2] && c[2] <= now);
+    // A replacement must not overflow the garage limit and disappear on the next character load.
+    // Leave excess ready claims intact until there is a free slot; do not charge for them again.
+    const space = Math.max(0, MAX_GARAGE_CARS - pl.garage.length);
+    const ready = pl.cover.claims.filter((c) => c[2] && c[2] <= now).slice(0, space);
     if (!ready.length) continue;
     pl.cover.claims = pl.cover.claims.filter((c) => !ready.includes(c));
     for (const [vi] of ready) {
@@ -98,13 +98,20 @@ export function devWreck(w: World, pl: Player): void {
   if (best) { best.hp = 0; wreckVehicle(w, best); }
 }
 
-/** Cover from a save, made safe: insured cars only ones in the garage, claims well-formed. */
+/** Cover from a save, made safe: insured cars only ones in the garage, claims well-formed.
+ *  Never truncate valid claims. Network message limits bound browser input; server saves may
+ *  legitimately contain many claims. Invalid rows are discarded, not converted to real cars. */
 export function loadCover(raw: CarCover | undefined, garage: number[]): CarCover {
   const insured: number[] = [];
-  for (const vi of raw?.insured ?? []) if (Number.isInteger(vi) && count(insured, vi) < count(garage, vi)) insured.push(vi);
-  const claims = (raw?.claims ?? []).filter((c): c is [number, number, number] => Array.isArray(c) && VEHICLES[c[0]] !== undefined
-    && Number.isFinite(c[1]) && Number.isFinite(c[2])).slice(0, MAX_CLAIMS)
-    .map(([vi, fee, ready]) => [vi, Math.max(0, Math.min(fee, excessOf(vi))), Math.max(0, ready)] as [number, number, number]);
+  for (const vi of Array.isArray(raw?.insured) ? raw.insured : []) {
+    if (Number.isInteger(vi) && count(insured, vi) < count(garage, vi)) insured.push(vi);
+  }
+  const claims: CarCover['claims'] = [];
+  for (const c of Array.isArray(raw?.claims) ? raw.claims : []) {
+    if (!Array.isArray(c) || c.length !== 3) continue;
+    const [vi, fee, ready] = c;
+    if (!Number.isInteger(vi) || vi < 0 || vi >= VEHICLES.length || !Number.isFinite(fee) || !Number.isFinite(ready)) continue;
+    claims.push([vi, Math.max(0, Math.min(fee, excessOf(vi))), Math.max(0, ready)]);
+  }
   return { insured, claims };
 }
-

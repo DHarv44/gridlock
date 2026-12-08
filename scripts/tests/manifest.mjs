@@ -64,6 +64,10 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
+  { script: 'input-budget', covers: ['src/server/room.ts', 'src/server/game/systems/{players,inputBudget}.ts', 'src/shared/protocol.ts'] },
+  { script: 'asset-settlement', covers: ['src/server/{reset,deleteGame,handovers,persist}.ts', 'src/server/game/items/{gear,gearSave,stashes,trunks}.ts'] },
+  { script: 'trade-parts', covers: ['src/server/game/items/{inventory,trade,gear,gearGuns,gearSave}.ts'] },
+  { script: 'insurance-claims', covers: ['src/server/characters.ts', 'src/server/game/systems/{insurance,carDelivery}.ts', 'src/shared/cover.ts', 'src/client/hud/phoneCover.ts', 'src/client/lobby/{characterStore,characterPersistence}.ts'] },
   { script: 'character-alias', engine: false, covers: ['src/client/front/builder/builder.ts', 'src/server/game/story/story.ts', 'content/story/act1/1.6.json'] },
   { script: 'vehicle-cabins', engine: false, covers: ['art/{car,cabin,cabin_seats,parts,build}.py', 'art/specs/{cabins,vehicles}.json', 'src/client/{models/vehicles.glb,game/carEye.ts,render/seated.ts}'] },
   { script: 'wardrobe-fit', engine: false, covers: ['src/client/render/{pedDress,pedMesh,pedGear}.ts', 'src/shared/packs/{wardrobe,hairstyles}.ts'] },
@@ -85,7 +89,7 @@ export const CHECKS = [
   { script: 'snotify-shuffle', engine: false, covers: ['src/client/hud/snotify.ts', 'content/radio/*/tracks.json'] },
   { script: 'holiday-months', covers: ['src/shared/radioSeason.ts', 'src/client/audio/{radio,snotify,venueMusic,radioDefault}.ts', 'src/client/hud/jukebox/catalog.ts', 'src/server/game/systems/jukebox.ts', 'src/universes/bayhaven/radio.ts', 'content/radio/*/tracks.json'] },
   { script: 'rinks', covers: ['src/server/game/systems/{rinks,rinkSkaters}.ts', 'src/shared/world/{rinks,parkLayout}.ts', 'src/shared/sim/skate.ts', 'src/universes/bayhaven/{rink,items}.ts'] },
-  { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad}.ts', 'src/client/arcade/screen.ts'] },
+  { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad,layouts,input}.ts', 'src/client/arcade/screen.ts'] },
   { script: 'controls-clash', engine: false, covers: ['src/client/game/{controls,gamepad,layouts,input}.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
   { script: 'public-games', covers: [...SERVER_TOP, 'src/server/game/systems/cheats.ts', 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
@@ -113,7 +117,7 @@ export const CHECKS = [
   { script: 'free-aim-slopes', universe: 'redrock', covers: ['src/server/game/combat/**', 'src/shared/sim/{aimRay,gunHold}.ts', 'src/client/game/freeAim.ts', 'src/shared/world/terrain.ts'] },
   { script: 'molotov-fire', covers: ['src/server/game/combat/**', 'src/server/game/systems/projectiles.ts'] },
   { script: 'boom-sounds', covers: ['src/server/game/combat/damage.ts', 'src/server/game/systems/projectiles.ts', 'src/client/audio/{glass,sound}.ts', 'src/client/game/fxRouter.ts'] },
-  { script: 'grenades', covers: ['src/server/game/combat/**', 'src/server/game/systems/{projectiles,players}.ts', 'src/shared/sim/lob.ts'] },
+  { script: 'grenades', covers: ['src/server/game/combat/**', 'src/shared/sim/lob.ts', 'src/server/game/systems/{projectiles,players}.ts'] },
   { script: 'calendar', covers: ['src/shared/{calendar,daylight,gameTime}.ts', 'src/shared/world/weather.ts', 'src/server/game/systems/{weather,cheats}.ts'] },
   { script: 'starting-month', covers: ['src/shared/calendar.ts', 'src/server/game/systems/{startingMonth,weather,roadSnow}.ts', 'src/server/{lobby,room,roomHost,workerRoom,roomWorker,persist}.ts'] },
   { script: 'weather-months', covers: ['src/shared/world/weather.ts', 'src/server/game/systems/weather.ts', 'src/universes/bayhaven/index.ts'] },
