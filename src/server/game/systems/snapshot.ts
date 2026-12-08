@@ -1,3 +1,5 @@
+import { packPose } from '../../../shared/sim/combatPose';
+import { poseOf } from '../combat/lean';
 import { recoveryMarker } from './towing';
 import { busPositions, otherBusPassengers } from './buses';
 import { trainPositions, fellowPassengers } from './trains';
@@ -175,7 +177,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     }
     if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
     const worn = p.player ? wornCode(p.player) : 0;
-    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, reviveWork(p), p.resident?.id ?? 0, healthPct(p), ...pedTail(p, worn)]);
+    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, reviveWork(p), p.resident?.id ?? 0, healthPct(p), packPose(poseOf(p)), a2(p.body.alt), ...pedTail(p, worn)]);
   };
   const streetReach = open ? Math.max(R, SIGHT) : R;
   w.pedHash.query(center.x, center.y, below.f === 0 ? streetReach : R, addPed);
@@ -220,7 +222,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
       if (!leaning && !(saddles && seat < saddles.length)) return;
       if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
       const f = arm ? (armOut ? pedFlags(p) | PF.aim : pedFlags(p) & ~PF.aim) : pedFlags(p);
-      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), f, heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
+      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), f, heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), packPose(poseOf(p)), a2(v.body.alt), ...pedTail(p, 0)]);
     });
   }
   w.traceStep?.(pl.pid, 'Collect other entities and effects');
@@ -288,6 +290,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   return {
     towTruck: recoveryMarker(w,'regular'), heavyTowTruck: recoveryMarker(w,'heavy'), yardTractor: recoveryMarker(w,'tractor'),
     pid: pl.pid, vid: v?.id ?? 0,
+    ...(p ? { pose: [poseOf(p).crouch, poseOf(p).side, poseOf(p).hug] as [number, number, number] } : {}),
     ...(p && (pedFlags(p) & PF.crouch) ? { crouch: 1 as const } : {}),
     ...(p && (p.sitAt || p.down > 0 || pl.reviving || isRighting(pl) || p.skating) ? { stanceLock: 1 as const } : {}),
     mode: pl.mode === Mode.Foot && v ? (p!.seat === 0 ? Mode.Driver : Mode.Passenger) : pl.mode,

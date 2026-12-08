@@ -1,5 +1,7 @@
 // Applies player inputs (movement, weapons, vehicles) and handles death/busted/respawn.
-import { crouchFor } from '../../../shared/sim/combatStance';
+import { pedTop } from '../../../shared/sim/aimRay';
+import { updateLean } from '../combat/lean';
+import { crouchFor, stepCrouch, stanceDrop, stanceOf, HEAD_GAP } from '../../../shared/sim/combatStance';
 import { angleDiff, dist } from '../../../shared/math';
 import { armAcross, armsOut } from '../../../shared/sim/leanOut';
 import { PLAYER_ARCHETYPE, RULES, UNARMED, VEHICLES, type VehicleSpec, WEAPONS, weaponIndex } from '../../../shared/packs';
@@ -111,10 +113,11 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   if (p.dead) return;
   const [, mx, my, throttle, steer, aim, btn, wish, pitch] = inp;
   p.aim = aim;
-  // At eye level on foot your shots go up or down where you aim (combat/fire.ts); from above, level.
+  // Eye-level views supply pitch; top-down chooses height before recoil using shared physical targets.
   p.aimPitch = btn & BTN.eye ? pitch ?? 0 : undefined;
   p.aimHeld = (btn & BTN.aim) !== 0;
   p.steady = (btn & BTN.steady) !== 0;
+  p.aimRegion = btn & BTN.preciseLegs ? 3 : btn & BTN.preciseHead ? 1 : 2;
   p.trigger = (btn & BTN.fire) !== 0;
   pl.actHeld = (btn & BTN.act) !== 0;
   // The action key: a door in front of you on foot (systems/doorways.ts), else in or out of a car;
@@ -122,7 +125,12 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   if (btn & BTN.enter && (p.vehicle || !downedNear(w, p)) && (p.vehicle || !w.useDoor(p))) toggleVehicle(w, pl, p);
   if (p.vehicle) p.sitAt = undefined;
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
-  p.crouched = crouchFor(btn, !!v || !!p.sitAt || !!p.move || p.down > 0 || !!pl.reviving || isRighting(pl) || !!p.skating);
+  const stanceLock = !!v || !!p.sitAt || !!p.move || p.down > 0 || !!pl.reviving || isRighting(pl) || !!p.skating;
+  const canStand = w.statics.headroomAt(p.body.x, p.body.y, p.body.alt) >= pedTop(false) + HEAD_GAP;
+  p.crouchAmount = stanceLock ? 0 : stepCrouch(stanceOf(p), crouchFor(btn), dt, canStand);
+  p.crouched = p.crouchAmount > 1e-6;
+  p.ctl.height = stanceLock ? undefined : pedTop(false) - stanceDrop(p.crouchAmount) + HEAD_GAP;
+  if (stanceLock) { p.coverSide = 0; p.coverHug = 0; }
   if (btn & (BTN.next | BTN.prev)) {
     if (v && p.seat === 0 && v.spec.weapons && v.spec.weapons.length > 1) v.vw = (v.vw + 1) % v.spec.weapons.length;
     else cycleWeapon(p, btn & BTN.next ? 1 : -1, v?.spec);
@@ -169,10 +177,11 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     // Jump: a jump, or a climb, vault or hood slide where there's something to go over
     // (systems/parkour.ts); cars pass under you while you're off the ground.
     // Jump guarding with a melee weapon (Aim held) is a dodge (combat/meleeGuard.ts).
-    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt, (btn & BTN.aim) !== 0 && holdsMelee(p))) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady, !!p.crouched) * swingPace(p, w.time));
+    if (!footMove(w, p, (btn & BTN.jump) !== 0 && canStand && !p.crouched, mx, my, aim, dt, (btn & BTN.aim) !== 0 && holdsMelee(p))) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady, !!p.crouched) * swingPace(p, w.time));
     // Swinging, you face where the blow's going (combat/melee.ts).
     p.body.angle = swingFacing(p, aim, w.time);
   }
+  updateLean(w, p, dt, !!p.steady && !stanceLock && !holdsMelee(p));
   tickWeapon(p, dt);
   tryFire(w, p);
 }

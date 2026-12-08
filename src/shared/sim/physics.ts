@@ -68,6 +68,8 @@ export interface Controls {
   up: boolean; down: boolean;
   /** A mount's gallop under its saddle (× its breed's; shared/tack.ts howItRides), absent: as bred. */
   pace?: number;
+  /** Standing/crouched body clearance, when a player is on foot. */
+  height?: number;
 }
 
 export const emptyControls = (): Controls => ({ mx: 0, my: 0, throttle: 0, steer: 0, handbrake: false, sprint: false, up: false, down: false });
@@ -112,6 +114,9 @@ export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world:
   const px = b.x, py = b.y;
   if (b.alt > ROOF_MIN) { b.x += b.vx * dt; b.y += b.vy * dt; } // up on a roof: no ground under you
   else moveOnGround(b, dt, world);
+  if (c.height !== undefined && world.headroomAt(b.x, b.y, b.alt, PED_RADIUS) < c.height) {
+    b.x = px; b.y = py; b.vx = b.vy = 0;
+  }
   const hit = world.resolveCircle(b, PED_RADIUS, b.alt, true);
   // Round the turn of a stairwell's half-landing, onto the next floor's flight (world/stairs.ts).
   if (b.alt <= ROOF_MIN) crossLanding(world.stairs, b, px, py);

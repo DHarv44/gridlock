@@ -15,6 +15,12 @@ const write = (k: string, v: string | null): void => {
 
 let shake: Shake | null = null;
 let softFlashes: boolean | null = null;
+let toggleCrouch: boolean | null = null;
+export function crouchToggle(): boolean {
+  if (toggleCrouch === null) toggleCrouch = read('gridlock.crouchToggle') === 'on';
+  return toggleCrouch;
+}
+export function setCrouchToggle(on: boolean): void { toggleCrouch = on; write('gridlock.crouchToggle', on ? 'on' : null); }
 
 export function cameraShake(): Shake {
   if (shake) return shake;

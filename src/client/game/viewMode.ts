@@ -67,7 +67,7 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
   // Behind you indoors, looking down swings the camera up only until it's under the ceiling: the look
   // stops there, so the camera never goes into the floor above.
   const back = CHASE_FOOT * zoom;
-  const eye = (chase ? CHASE_FOOT_H : EYE_FOOT) - stanceDrop(own.crouched);
+  const eye = (chase ? CHASE_FOOT_H : EYE_FOOT) - stanceDrop(own.pose?.crouch ?? own.crouched);
   if (chase) input.fpPitch = Math.min(input.fpPitch, ceilingPitch(ceil, eye, back));
   return { ...base, angle: input.fpYaw, pitch: input.fpPitch, eye, ...(chase ? { back } : { clear: !room }) };
 }

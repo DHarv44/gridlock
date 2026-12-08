@@ -137,6 +137,10 @@ export interface Ped {
   steady?: boolean;
   /** Authoritative held crouch stance on foot (shared/sim/combatStance.ts). */
   crouched?: boolean;
+  crouchAmount?: number;
+  coverSide?: number;
+  coverHug?: number;
+  aimRegion?: 1 | 2 | 3;
   /** Players at eye level on foot (BTN.eye): the aim tipped down (rad, - up); shots follow it
    *  (shared/sim/aimRay.ts). Undefined: level, as from above. */
   aimPitch?: number;

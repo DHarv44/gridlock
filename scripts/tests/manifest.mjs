@@ -64,6 +64,8 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
+  { script: 'combat-pose', covers: ['src/shared/sim/{combatPose,combatStance,combatLean,combatTrace,hitRegions}.ts', 'src/shared/world/headClearance.ts', 'src/client/{net/entities,game/crouchInput,render/crouchPose}.ts', 'src/shared/protocol.ts'] },
+  { script: 'combat-parity', covers: ['src/server/game/combat/**', 'src/shared/sim/**', 'src/shared/world/{collision,headClearance}.ts', 'src/server/game/systems/{players,snapshot}.ts', 'src/client/game/{freeAim,shotTargets,predict}.ts', 'src/shared/protocol.ts'] },
   { script: 'combat-regions', covers: ['src/shared/sim/{hitRegions,combatStance,muzzleClear,aimRay,physics}.ts', 'src/client/game/{combatFeel,fxRouter}.ts', 'src/client/{hud/crosshair,render/crouchPose}.ts', 'src/shared/protocol.ts'] },
   { script: 'combat-foundation', covers: ['src/server/game/combat/**', 'src/shared/sim/{hitRegions,combatStance,muzzleClear,aimRay,physics}.ts', 'src/server/game/systems/{players,snapshot,righting}.ts', 'src/client/game/{freeAim,predict,coverView,viewMode,input,controls,gamepad,layouts}.ts', 'src/shared/protocol.ts'] },
   { script: 'last-world', engine: false, covers: ['src/client/{main,lobby}.ts', 'src/client/index.html', 'src/client/front/{lastWorld,backdrop,launch}.ts', 'src/client/net/connection.ts', 'src/shared/calendar.ts', 'src/universes/index.ts'] },

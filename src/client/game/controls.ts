@@ -13,7 +13,7 @@ export type Action =
   | 'gas' | 'brake' | 'steerLeft' | 'steerRight' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'radioPrev'
   | 'heliForward' | 'heliBack' | 'heliLeft' | 'heliRight' | 'climb' | 'descend'
   | 'turretLeft' | 'turretRight'
-  | 'fire' | 'aim' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'shoulder'
+  | 'precisionHead' | 'precisionLegs' | 'fire' | 'aim' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'shoulder'
   | 'action' | 'radio' | 'chat' | 'map' | 'scores' | 'phone' | 'inventory' | 'view';
 
 export type ActionKind = 'held' | 'edge' | 'ui';
@@ -32,7 +32,9 @@ export const ACTIONS: ActionDef[] = [
   A('footLeft', 'Move left', 'held', 'foot', 'On foot', ['KeyA', 'ArrowLeft']),
   A('footRight', 'Move right', 'held', 'foot', 'On foot', ['KeyD', 'ArrowRight']),
   A('jump', 'Jump, climb, vault', 'held', 'foot', 'On foot', ['Space']),
-  A('crouch', 'Crouch (hold)', 'held', 'foot', 'On foot', ['KeyC']),
+  A('crouch', 'Crouch', 'held', 'foot', 'On foot', ['KeyC']),
+  A('precisionHead', 'Top view: aim at head (hold)', 'held', 'foot', 'Weapons', ['KeyV']),
+  A('precisionLegs', 'Top view: aim at legs (hold)', 'held', 'foot', 'Weapons', ['KeyB']),
   A('sprint', 'Sprint', 'held', 'foot', 'On foot', ['ShiftLeft']),
   A('call', 'Call your car / horse','edge', 'foot', 'On foot', ['KeyH']),
   A('gas', 'Accelerate', 'held', 'car', 'Car', ['KeyW', 'ArrowUp']),

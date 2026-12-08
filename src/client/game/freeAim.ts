@@ -5,11 +5,12 @@
 // sees over, say), by the same tests as the server's hit check (shared/sim/aimRay.ts).
 import * as THREE from 'three';
 import { angleDiff } from '../../shared/math';
-import { PEDS, VEHICLES, WEAPONS } from '../../shared/packs';
-import { untouchable } from '../../shared/kids';
-import { EK, PF } from '../../shared/protocol';
-import { AIM_PITCH, EYE, hitBox, pedTop, shotRay, wallHit } from '../../shared/sim/aimRay';
-import { hitPedRegions } from '../../shared/sim/hitRegions';
+import { WEAPONS } from '../../shared/packs';
+import { AIM_PITCH, EYE, hitBox, shotRay, wallHit } from '../../shared/sim/aimRay';
+import { REGION, type HitRegion } from '../../shared/sim/hitRegions';
+import type { CombatPose } from '../../shared/sim/combatPose';
+import { planarPitch, targetPoint, traceShot, type ShotTarget } from '../../shared/sim/combatTrace';
+import { viewShotTargets } from './shotTargets';
 import { stanceDrop } from '../../shared/sim/combatStance';
 import { clearMuzzle } from '../../shared/sim/muzzleClear';
 import { coverLean, NO_LEAN } from '../../shared/sim/coverLean';
@@ -38,7 +39,7 @@ export interface AimFrom {
   ox: number; oy: number; oh: number;
   /** The gun in your hands (weapon index); aiming steady (Aim held), leaning out past cover; down
    *  its sights (Aim held: how a handgun's held up, shared/sim/gunHold.ts). */
-  weapon: number; crouched?: boolean; steady: boolean; sight: boolean; cars: Obb[];
+  weapon: number; crouched?: boolean; pose?: CombatPose; steady: boolean; sight: boolean; cars: Obb[];
 }
 
 /** The way the gun points (rad: yaw, and pitch + down) and where its shot lands (in the scene). */
@@ -47,6 +48,9 @@ export interface Aim { yaw: number; pitch: number; x: number; y: number; h: numb
 export class FreeAim {
   /** This frame's aim; null when not aiming freely (top-down, in a vehicle, no gun out). */
   aim: Aim | null = null;
+  /** Top-down preview only: never sent as an eye-level aim or used to suppress server recoil. */
+  top: Aim | null = null;
+  private targets: ShotTarget[] = [];
   private from: AimFrom | null = null;
   private pos = new THREE.Vector3();
   private dir = new THREE.Vector3();
@@ -55,7 +59,8 @@ export class FreeAim {
 
   /** One frame, with the camera just placed (before a shot's kick moves it). */
   frame(cam: THREE.Camera, from: AimFrom | null): void {
-    this.from = from;
+    this.from = from; this.top = null;
+    this.targets = from ? viewShotTargets(this.store, this.statics, from.pid) : [];
     const spec = from ? WEAPONS[from.weapon] : undefined;
     if (!from || spec?.kind !== 'hitscan') { this.aim = null; return; }
     cam.getWorldPosition(this.pos);
@@ -64,7 +69,7 @@ export class FreeAim {
     const cx = this.pos.x - from.ox, cy = this.pos.z - from.oy, cz = this.pos.y - from.oh;
     const dx = this.dir.x, dy = this.dir.z, dz = this.dir.y;
     // From level with you (a chase camera's behind you: nobody back there is in the way).
-    const chest = this.statics.groundAt(from.x, from.y) + from.alt + GUN_H - stanceDrop(from.crouched);
+    const chest = this.statics.groundAt(from.x, from.y) + from.alt + GUN_H - stanceDrop(from.pose?.crouch ?? from.crouched);
     const s = Math.max(0, (from.x - cx) * dx + (from.y - cy) * dy + (chest - cz) * dz);
     const x0 = cx + dx * s, y0 = cy + dy * s, z0 = cz + dz * s;
     const t = this.first(x0, y0, z0, dx * LOOK, dy * LOOK, dz * LOOK, from.pid);
@@ -78,14 +83,24 @@ export class FreeAim {
     const f = this.from;
     if (!f || !this.aim) return null;
     let best: { x: number; y: number; z: number } | null = null, bd = Infinity;
-    for (const e of this.store.all.values()) {
-      if (e.kind !== EK.Ped || e.id === f.pid || (e.data[6] & PF.dead) || untouchable(PEDS[e.data[2]])) continue;
-      const d = Math.hypot(e.x - f.x, e.y - f.y);
-      if (d >= bd || Math.abs(angleDiff(yaw, Math.atan2(e.y - f.y, e.x - f.x))) > HELPED) continue;
-      bd = d;
-      best = { x: e.x, y: e.y, z: this.foot(e.x, e.y, e.data[6]) + (pedTop(!!(e.data[6] & PF.down)) * 0.55 - stanceDrop(!!(e.data[6] & PF.crouch))) };
+    for (const target of this.targets) {
+      if (target.kind !== 'ped') continue;
+      const point = targetPoint(target), d = Math.hypot(point.x - f.x, point.y - f.y);
+      if (d >= bd || Math.abs(angleDiff(yaw, Math.atan2(point.y - f.y, point.x - f.x))) > HELPED) continue;
+      bd = d; best = point;
     }
     return best ? this.toward(best.x, best.y, best.z, yaw, this.aim.pitch) : null;
+  }
+
+  /** Aiming from above selects height along the existing yaw; the ordinary ray still hits cover. */
+  planar(from: AimFrom, yaw: number, region: HitRegion = REGION.body): void {
+    this.from = from; this.top = null;
+    const spec = WEAPONS[from.weapon];
+    if (spec?.kind !== 'hitscan') return;
+    this.targets = viewShotTargets(this.store, this.statics, from.pid);
+    const m = this.muzzle(yaw), pitch = planarPitch(m.x, m.y, m.z, yaw, spec.range, this.targets, region);
+    const r = shotRay(yaw, pitch, spec.range), t = this.first(m.x, m.y, m.z, r.dx, r.dy, r.dz, from.pid);
+    this.top = { yaw, pitch, x: m.x + r.dx * t + from.ox, y: m.y + r.dy * t + from.oy, h: m.z + r.dz * t + from.oh };
   }
 
   /** Turns the gun onto the point (x, y, z), then finds where its shot really lands. `look`,
@@ -114,52 +129,26 @@ export class FreeAim {
    *  `muzzle`, shared/sim/gunHold.ts), out past cover you're leaning around (combat/lean.ts). */
   private muzzle(yaw: number): { x: number; y: number; z: number } {
     const f = this.from!;
-    const z = f.alt + GUN_H - stanceDrop(f.crouched);
-    const lean = f.steady ? coverLean(f.x, f.y, yaw, (x0, y0, x1, y1) =>
-      !!this.statics.raycast(x0, y0, x1, y1, z) || f.cars.some((o) => rayObb(x0, y0, x1 - x0, y1 - y0, o) !== null)) : NO_LEAN;
+    const z = f.alt + GUN_H - stanceDrop(f.pose?.crouch ?? f.crouched);
+    const lean = f.pose ?? (f.steady ? coverLean(f.x, f.y, yaw, (x0, y0, x1, y1) =>
+      !!this.statics.raycast(x0, y0, x1, y1, z) || f.cars.some((o) => rayObb(x0, y0, x1 - x0, y1 - y0, o) !== null)) : NO_LEAN);
     const x = f.x - Math.sin(yaw) * lean.side, y = f.y + Math.cos(yaw) * lean.side;
     const m = muzzleAt(WEAPONS[f.weapon], f.sight, x, y, f.alt, yaw);
-    m.z += this.statics.groundAt(f.x, f.y) - stanceDrop(f.crouched) - (lean.hug ? EYE.hug : 0);
+    m.z += this.statics.groundAt(f.x, f.y) - stanceDrop(f.pose?.crouch ?? f.crouched) - (Number(lean.hug) * EYE.hug);
     return clearMuzzle(x, y, m, (x0, y0, z0, dx, dy, dz) => this.solid(x0, y0, z0, dx, dy, dz));
-  }
-
-  /** Someone's feet: the ground under them, or the roof they're up on. */
-  private foot(x: number, y: number, flags: number): number {
-    return this.statics.groundAt(x, y) + (flags & PF.roof ? this.statics.floorAt(x, y) : 0);
   }
 
   private solid(x: number, y: number, z: number, dx: number, dy: number, dz: number): number | null {
     let t = wallHit(this.statics, x, y, z, dx, dy, dz);
-    for (const e of this.store.all.values()) {
-      if (e.kind !== EK.Veh) continue;
-      const spec = VEHICLES[e.data[2]];
-      if (!spec) continue;
-      const floor = this.statics.groundAt(e.x, e.y) + e.alt;
-      const h = hitBox(x, y, z, dx, dy, dz, { x: e.x, y: e.y, angle: e.angle, hl: spec.length / 2, hw: spec.width / 2 }, floor, floor + spec.height);
+    for (const e of this.targets) {
+      if (e.kind !== 'vehicle') continue;
+      const h = hitBox(x, y, z, dx, dy, dz, e.box, e.bottom, e.top);
       if (h !== null && (t === null || h < t)) t = h;
     }
     return t;
   }
 
-  /** How far along a line (0..1) the first thing in it is, as the server's hit check sees it:
-   *  walls, roofs and the ground, people (not you), vehicles. 1 when nothing. */
-  private first(x0: number, y0: number, z0: number, dx: number, dy: number, dz: number, me: number): number {
-    let t = wallHit(this.statics, x0, y0, z0, dx, dy, dz) ?? 1;
-    for (const e of this.store.all.values()) {
-      let h: number | null = null;
-      if (e.kind === EK.Ped) {
-        const flags = e.data[6];
-        if (e.id === me || flags & PF.dead || untouchable(PEDS[e.data[2]])) continue;
-        const down = !!(flags & PF.down), foot = this.foot(e.x, e.y, flags);
-        h = hitPedRegions(x0, y0, z0, dx, dy, dz, { x: e.x, y: e.y, foot, angle: e.angle, down, crouched: !!(flags & PF.crouch), neutral: !!PEDS[e.data[2]]?.rover })?.t ?? null;
-      } else if (e.kind === EK.Veh) {
-        const spec = VEHICLES[e.data[2]];
-        if (!spec) continue;
-        const floor = this.statics.groundAt(e.x, e.y) + e.alt;
-        h = hitBox(x0, y0, z0, dx, dy, dz, { x: e.x, y: e.y, angle: e.angle, hl: spec.length / 2, hw: spec.width / 2 }, floor, floor + spec.height);
-      }
-      if (h !== null && h < t) t = h;
-    }
-    return t;
+  private first(x: number, y: number, z: number, dx: number, dy: number, dz: number, _me: number): number {
+    return traceShot({ x, y, z, dx, dy, dz }, wallHit(this.statics, x, y, z, dx, dy, dz), this.targets).t;
   }
 }

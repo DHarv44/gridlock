@@ -3,6 +3,13 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 523, date: '2026-12-08', title: 'Shared cover, smoother crouch and top-view precision', items: [
+    'Firearm bullets now use height-aware collision in every view, including NPC and vehicle guns. Crouching behind cover no longer depends on the attacker\'s camera.',
+    'Top-down fire aims at center mass. Hold V for head height or B for legs; real impacts, recoil and cover still decide the hit. A labeled marker previews the nominal impact while aiming.',
+    'Crouch and cover lean blend through a shared body pose. Peeking exposes the matching hit regions, and low ceilings prevent standing through them.',
+    'Accessibility now offers toggle crouch. Crouch and precision actions are rebindable; existing controller buttons are preserved.',
+    'A separate local combat lab provides repeatable targets, cover and hit-volume debugging without loading saved characters. Client and server must update together; no save wipe is required.',
+  ] },
   { id: 522, date: '2026-12-08', title: 'Crouch, precision hits and more dependable cover', items: [
     'Hold C on foot to crouch. Your movement, camera, gun height and visible stance change together. Crouch can be rebound in Controls, including to a controller button.',
     'First-person and chase-view gunfire distinguishes head, torso and limb hits. Headshots deal more damage and have a distinct hit marker; limb hits deal less. Top-down shots retain normal body damage.',

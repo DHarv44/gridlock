@@ -18,11 +18,12 @@ import { lobStart, nextToHand, readyThrow } from './throwing';
 import { canTakeUp } from './driverGun';
 import { bullets } from './gunAim';
 import { leanOf } from './lean';
+import { automaticPitch } from './shotTargets';
 import { NO_LEAN } from '../../../shared/sim/coverLean';
 import { melee, stepSwing } from './melee';
 import { hitscan, flame } from './ranged';
 import { clearMuzzle } from '../../../shared/sim/muzzleClear';
-import { stanceDrop } from '../../../shared/sim/combatStance';
+import { stanceDrop, stanceOf } from '../../../shared/sim/combatStance';
 import { solidHit } from './shotObstacles';
 
 /** An NPC's missing share (1 - accuracy) aims each pull of the trigger up to this far off (rad);
@@ -153,8 +154,9 @@ export function tryFire(w: World, p: Ped): void {
     case 'hitscan': {
       // Aimed freely at eye level, up or down as well (shared/sim/aimRay.ts); each bullet in the
       // gun's cone, with its recoil (combat/gunAim.ts).
-      const pitch = p.vehicle ? undefined : p.aimPitch;
-      for (const b of bullets(w, p, spec, aim, pitch, !!mounted)) hitscan(w, p, origin.x, origin.y, origin.z, b.yaw, spec, index, mounted?.id ?? p.vehicle, b.pitch);
+      const fromView = !p.vehicle && p.aimPitch !== undefined;
+      const pitch = fromView ? p.aimPitch! : automaticPitch(w, p, origin, spec.range);
+      for (const b of bullets(w, p, spec, aim, pitch, !!mounted, fromView)) hitscan(w, p, origin.x, origin.y, origin.z, b.yaw, spec, index, mounted?.id ?? p.vehicle, b.pitch);
       break;
     }
     case 'flame': flame(w, p, origin.x, origin.y, origin.z, aim, spec, index); break;
@@ -164,6 +166,18 @@ export function tryFire(w: World, p: Ped): void {
 }
 
 function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { x: number; y: number; z: number; angle: number } {
+  const m = rawMuzzle(w, p, mounted, spec);
+  // Own bodywork is intentionally ignored, but an external wall must not be skipped by a long
+  // vehicle barrel or an arm reaching through it. Hand-held foot guns are clipped below.
+  const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+  if (!v || spec.kind !== 'hitscan') return m;
+  const ground = w.statics.groundAt(p.body.x, p.body.y);
+  const at = clearMuzzle(v.body.x, v.body.y, { ...m, z: m.z + ground },
+    (x, y, z, dx, dy, dz) => solidHit(w, x, y, z, dx, dy, dz, v.id));
+  return { ...at, z: at.z - ground, angle: m.angle };
+}
+
+function rawMuzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { x: number; y: number; z: number; angle: number } {
   if (p.vehicle) {
     const v = w.vehicles.get(p.vehicle)!;
     const b = v.body;
@@ -203,7 +217,7 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
   if (hasMuzzle(spec)) {
     const m = muzzleAt(spec, !!p.aimHeld || !p.player, x, y, p.body.alt, p.aim);
     const ground = w.statics.groundAt(p.body.x, p.body.y);
-    m.z += ground - stanceDrop(p.crouched) - (lean.hug ? EYE.hug : 0);
+    m.z += ground - stanceDrop(stanceOf(p)) - (Number(lean.hug) * EYE.hug);
     const at = clearMuzzle(x, y, m, (x0, y0, z0, dx, dy, dz) => solidHit(w, x0, y0, z0, dx, dy, dz));
     return { x: at.x, y: at.y, z: at.z - ground, angle: p.aim };
   }

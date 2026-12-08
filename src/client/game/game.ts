@@ -95,6 +95,8 @@ import { ShotLag } from './shotLag';
 import { ThrowAim } from './throwAim';
 import { righting } from './righting';
 import { eyeDip, moves } from './moves';
+import { CombatDebug } from '../render/combatDebug';
+import { blendPose } from '../../shared/sim/combatPose';
 import { FreeAim } from './freeAim';
 import { Inspect } from './inspect';
 import { OwnRecoil } from './ownRecoil';
@@ -373,6 +375,7 @@ export class Game {
     this.predict = new Predictor(statics, this.map);
     this.throwAim = new ThrowAim(this.stage.scene, statics);
     this.freeAim = new FreeAim(statics, this.store);
+    this.combatDebug = new CombatDebug(this.stage.scene, statics, this.store);
     this.furniture = meshes.furniture;
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
@@ -789,6 +792,7 @@ export class Game {
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
         this.feel.pid = m.you.pid;
+        this.combatDebug.receive(m.fx, m.you.pid);
         routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.muzzle(pid, m.you.pid), this.feel, (e) => this.shotLag.hold(m.st, e));
         this.fpWeapon.events(m.fx, m.you.pid);
         this.view.shots(m.fx);
@@ -824,6 +828,7 @@ export class Game {
         this.interiors.setVaults(m.open);
         break;
       case 'doors': this.statics.doors.mirror(m.open); break;
+      case 'combatLab': this.statics.placed.set(m.boxes, 'combatLab'); this.combatDebug.setLab(m.boxes); break;
       case 'placed': this.placed.set(m.list); this.statics.placed.set(solidBoxes(m.list)); break;
       case 'zoo': setZoo(m.g, m.v); this.statics.placed.set(standBoxes(this.map.city), 'zoo'); break;
       case 'owned': setOwned(m.list); break;
@@ -908,10 +913,10 @@ export class Game {
       const lerp = (u: number, v: number) => u + (v - u) * alpha;
       return { pid: y.pid, vid: y.vid, driving: y.mode === Mode.Driver, x: lerp(a.x, b.x) + p.errX, y: lerp(a.y, b.y) + p.errY,
         angle: y.mode === Mode.Driver ? a.angle + (b.angle - a.angle) * alpha : this.aimAngle, alt: lerp(a.alt, b.alt), vx: b.vx, vy: b.vy,
-        crouched: p.crouched, trailer: p.prevTrailer + Math.atan2(Math.sin(p.trailer - p.prevTrailer), Math.cos(p.trailer - p.prevTrailer)) * alpha };
+        crouched: p.crouched, pose: blendPose(p.prevPose, p.pose, alpha), trailer: p.prevTrailer + Math.atan2(Math.sin(p.trailer - p.prevTrailer), Math.cos(p.trailer - p.prevTrailer)) * alpha };
     }
     const ent = this.store.all.get(y.vid || y.pid);
-    if (ent) return { pid: y.pid, vid: y.vid, driving: false, x: ent.x, y: ent.y, angle: ent.angle, alt: ent.alt, vx: ent.vx, vy: ent.vy };
+    if (ent) return { pid: y.pid, vid: y.vid, driving: false, x: ent.x, y: ent.y, angle: ent.angle, alt: ent.alt, vx: ent.vx, vy: ent.vy, pose: ent.pose };
     return { pid: y.pid, vid: y.vid, driving: false, x: y.body[0], y: y.body[1], angle: y.body[2], alt: y.body[6], vx: 0, vy: 0 };
   }
 
@@ -922,6 +927,7 @@ export class Game {
   private steering = new Steering();
   private throwAim: ThrowAim;
   private freeAim: FreeAim;
+  private combatDebug: CombatDebug;
   /** Kids crying and screaming nearby (game/kidCries.ts). */
   private kidCries?: KidCries;
   /** Your own gun's climb at eye level, shot by shot (game/ownRecoil.ts). */
@@ -947,6 +953,7 @@ export class Game {
     }
     this.aimAngle = c.aim;
     // On foot the gas slot carries how far you're aiming a throw, a share of its range (game/throwAim.ts).
+    inp.crouchAvailable = this.you.mode === Mode.Foot && !this.you.stanceLock && !this.you.down && this.you.hp > 0;
     const msg: InputMsg = [
       ++this.seq, c.mx, c.my, this.you.mode === Mode.Foot ? this.throwAim.share : c.throttle, c.steer,
       Math.round(c.aim * 1000) / 1000,
@@ -1074,18 +1081,24 @@ export class Game {
       if (eyes.back === undefined) eyes.pitch = (eyes.pitch ?? 0) - ride.p;
     }
     // Aiming at eye level up against a wall or a car: hug it, lean out past its edge (game/coverView.ts).
-    const leaning = !!eyes && !!own && !own.vid && this.input.fp && this.input.scoped;
+    const leaning = !!eyes && !!own && !own.vid;
     // Your gun's recoil climbs your view on foot, settling back (game/ownRecoil.ts); the aim goes with it.
     this.recoil.frame(dt);
     if (eyes && own && !own.vid) { eyes.pitch = (eyes.pitch ?? 0) - this.recoil.r.up; eyes.angle += this.recoil.r.side; }
-    this.cover.step(dt, leaning, own?.x ?? 0, own?.y ?? 0, upH + (own?.alt ?? 0), this.input.fpYaw, this.statics, this.predict.obstacles, own?.crouched);
+    this.cover.side = leaning ? own?.pose?.side ?? 0 : 0;
+    this.cover.hug = leaning ? own?.pose?.hug ?? 0 : 0;
     // A weapon out on foot: the chase view over a shoulder (render/seatView.ts).
     this.seatView.armed = !sat && !own?.vid && this.armed.weapon;
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // At eye level on foot, the gun points where the view's middle is (game/freeAim.ts), before a kick moves it.
     this.freeAim.frame(this.stage.camera, eyes && own && up && !own.vid && !sat && this.seatView.inside
       ? { x: own.x, y: own.y, alt: own.alt, pid: own.pid, ox: up.x - own.x, oy: up.y - own.y, oh: upH - this.statics.groundAt(own.x, own.y), weapon: held?.[0] ?? -1,
-        crouched: own.crouched, steady: this.input.fp && this.input.scoped, sight: this.input.aimingNow, cars: this.predict.obstacles } : null);
+        crouched: own.crouched, pose: own.pose, steady: this.input.fp && this.input.scoped, sight: this.input.aimingNow, cars: this.predict.obstacles } : null);
+    if (this.viewMode === 'top' && own && up && !own.vid && !sat) this.freeAim.planar({
+      x: own.x, y: own.y, alt: own.alt, pid: own.pid, ox: up.x - own.x, oy: up.y - own.y,
+      oh: upH - this.statics.groundAt(own.x, own.y), weapon: held?.[0] ?? -1, pose: own.pose,
+      steady: this.input.aimingNow, sight: this.input.aimingNow, cars: this.predict.obstacles,
+    }, this.aimAngle, this.input.precisionRegion());
     // At eye level, a shot's kick, a blast's shake, a hit's flinch (render/eyeKick.ts); and how the
     // fight's going (game/combatFeel.ts): the crosshair up whenever a gun's out.
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);
@@ -1215,6 +1228,7 @@ export class Game {
     this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel * (rink?.level ?? 1), this.snotify.playing);
     const lead = this.choirNow ? this.store.all.get(this.choirNow.lead) : undefined;
     this.choirSongs.update(dt, this.choirNow, lead ?? null, disp, this.sound.musicLevel);
+    this.combatDebug.frame(own);
     this.stage.render();
     if (this.loadingScreen && this.you && own) {
       this.loadingScreen.hidden = true;
@@ -1227,6 +1241,8 @@ export class Game {
     this.raceHud.update();
     // Aim held: a crosshair out the way you're aiming. In first person or behind you on foot, it
     // marks where a shot lands (game/freeAim.ts), without a gun 30 m out.
+    this.crosshair.impact(this.stage.camera, this.input.enabled && this.input.aimingNow ? this.freeAim.top : null,
+      this.input.precisionRegion() === 1 ? 'HEAD' : this.input.precisionRegion() === 3 ? 'LEGS' : 'BODY');
     const lands = this.freeAim.aim;
     if (lands && own && !own.vid) this.crosshair.ahead(this.stage.camera, lands, this.input);
     else if (eyes && own && up && !own.vid) {
@@ -1522,6 +1538,7 @@ export class Game {
   private leave(): void {
     this.performancePanel.remove();
     this.ground.far?.stopWorker();
+    this.combatDebug.dispose();
     this.view.dispose();
     this.inspect.remove();
     this.running = false;

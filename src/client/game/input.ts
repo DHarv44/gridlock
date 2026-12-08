@@ -1,6 +1,9 @@
 // Keyboard, mouse buttons and gamepad buttons mapped through rebindable actions. Edge actions latch
 // until the next sim tick consumes them; UI actions fire callbacks immediately. Analog sticks and
 // triggers are read by Steering straight from `pad`.
+import { CrouchInput } from './crouchInput';
+import { crouchToggle } from './accessSettings';
+import { REGION, type HitRegion } from '../../shared/sim/hitRegions';
 import { BTN } from '../../shared/protocol';
 import { AIM_PITCH } from '../../shared/sim/aimRay';
 import { ActionHold } from './actionHold';
@@ -43,6 +46,8 @@ export class Input {
   private navRepeat = -1;
   private down = new Set<string>();
   private edges = 0;
+  private crouchInput = new CrouchInput();
+  crouchAvailable = true;
   private pressed = new Set<Action>(); // held actions pressed since the last tick (taps shorter than a tick)
   weaponWish = -1;
   /** Which of your weapons number key `d` (1-9, 0) picks, -1 none: the inventory's slots
@@ -59,6 +64,7 @@ export class Input {
   set enabled(v: boolean) {
     if (v === this.on) return;
     this.on = v;
+    if (!v) this.crouchInput.reset();
     if (!v && document.pointerLockElement) document.exitPointerLock();
     // Refused without a click when it was Esc that let it go: then a click takes it, as before.
     else if (v && this.fp && !this.wantsCursor()) this.takeMouse();
@@ -432,16 +438,24 @@ export class Input {
     if (this.held('handbrake')) b |= BTN.handbrake;
     if (this.held('climb')) b |= BTN.up;
     if (this.held('jump')) b |= BTN.jump;
-    if (this.held('crouch')) b |= BTN.crouch;
+    if (this.crouchInput.sample(this.held('crouch'), crouchToggle(), this.enabled && !this.inVehicle && this.crouchAvailable && !(b & BTN.jump))) b |= BTN.crouch;
+    const region = this.precisionRegion();
+    if (region === REGION.head) b |= BTN.preciseHead;
+    if (region === REGION.extremity) b |= BTN.preciseLegs;
     if (this.held('sprint') || this.held('gallop')) b |= BTN.sprint;
     if (this.held('descend')) b |= BTN.down;
     if (this.held('action')) b |= BTN.act; // held over a downed player: getting them up (systems/revive.ts)
     if (this.aimingNow && this.enabled) b |= BTN.aim;
-    if (this.fp && this.scoped) b |= BTN.steady; // aiming at eye level: a slower walk, a steadier gun
+    if (!this.inVehicle && this.aimingNow && this.enabled) b |= BTN.steady; // deliberate aiming in every view: a slower walk, a steadier gun
     if (!this.fp || assistEveryView()) b |= BTN.assist;
     this.mouseFireTap = false;
     this.pressed.clear();
     return this.enabled ? b : b & ~BTN.fire;
+  }
+
+  precisionRegion(): HitRegion {
+    return !this.fp && !this.inVehicle && this.enabled ? this.held('precisionLegs') ? REGION.extremity
+      : this.held('precisionHead') ? REGION.head : REGION.body : REGION.body;
   }
 
   /** Queues a get-in/get-out for the next sim tick (the action key decides when). */
@@ -464,6 +478,7 @@ export class Input {
   holdCue(): number { return this.hold.cue(performance.now()); }
 
   release(): void {
+    this.crouchInput.reset();
     if (this.hold.cancel()) this.onUi('lookEnd');
     this.mouseFireTap = false;
     this.down.clear();

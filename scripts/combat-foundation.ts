@@ -77,10 +77,10 @@ check('server applies head/body/leg damage and reports the actual victim', () =>
     assert.equal(1000 - mark.hp, damage);
   }
 });
-check('top-down shots retain body damage rather than inventing a headshot', () => {
+check('top-down shots select center mass without inventing a headshot', () => {
   healthy(); const shot = shoot();
   assert.equal(shot[11], REGION.body); assert.equal(shot[12], 10);
-  assert.equal(shot[8], shot[9]);
+  assert.ok(shot[8] > 0.76 && shot[8] < 1.60, `body-height impact: ${shot[8]}`);
 });
 check('head multiplier goes through existing armor, not around it', () => {
   healthy(); mark.armor = 50;

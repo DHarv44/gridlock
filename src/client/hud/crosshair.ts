@@ -38,6 +38,7 @@ const RING = 100;
 export class Crosshair {
   private el = document.createElement('div');
   private label = document.createElement('span');
+  private impactPip = document.createElement('div');
   private ring: SVGCircleElement;
   private v = new THREE.Vector3();
   private shown = false;
@@ -62,10 +63,21 @@ export class Crosshair {
     this.ring = this.el.querySelector('.reload circle')!;
     this.el.appendChild(this.label);
     parent.appendChild(this.el);
+    this.impactPip.className = 'combat-impact-pip'; parent.appendChild(this.impactPip);
     this.cue.className = 'hold-cue';
     this.cue.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/></svg>';
     this.cueRing = this.cue.querySelector('circle')!;
     parent.appendChild(this.cue);
+  }
+
+  /** Physical landing point, separate from the top-down aiming cursor. Spread can still miss. */
+  impact(camera: THREE.Camera, p: { x: number; y: number; h: number } | null, label: string): void {
+    if (p) this.v.set(p.x, p.h, p.y).project(camera);
+    const show = !!p && this.v.z > -1 && this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
+    this.impactPip.style.display = show ? 'block' : 'none';
+    if (!show) return;
+    this.impactPip.textContent = label;
+    this.impactPip.style.transform = `translate(${(this.v.x * .5 + .5) * window.innerWidth}px,${(-this.v.y * .5 + .5) * window.innerHeight}px)`;
   }
 
   /** The hold's ring at the spot, filled as far as the hold has gone (hidden when there's none). */

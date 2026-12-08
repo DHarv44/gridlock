@@ -8,7 +8,7 @@ import { RADIO_DEFAULT_ABOUT, RADIO_DEFAULT_LABEL, radioDefaultName, resetRadioD
 import { savedVolume, saveVolume, type Sound, VOLUME, type VolumeKind } from '../audio/sound';
 import { PERFORMANCE_KEY, type PerformancePanel } from '../hud/performancePanel';
 import type { Quality } from '../render/scene';
-import { cameraShake, setCameraShake, setSoftLightning, SHAKES, softLightning } from './accessSettings';
+import { crouchToggle, setCrouchToggle, cameraShake, setCameraShake, setSoftLightning, SHAKES, softLightning } from './accessSettings';
 import { CHASE_ZOOM, type CameraZoom, TOP_ZOOM } from './cameraZoom';
 import { compassPrefs, compassRows, resetCompass, setCompassOn } from './compassSettings';
 import { MIRROR_ABOUT, MIRROR_LABEL, mirrorReflections, setMirrorReflections } from './mirrorSettings';
@@ -83,6 +83,9 @@ export function allSettings(h: SettingsHost = {}): Setting[] {
   const quality = () => (h.quality ? h.quality.choice : savedQuality());
   const setQuality = (q: Quality | null) => { if (h.quality) h.quality.choose(q); else saveQuality(q); };
   return [
+    toggle('accessibility', { id: 'crouchToggle', label: 'Toggle crouch',
+      about: 'Press Crouch once to stay low, and again to stand when there is room. Off: hold Crouch. Menus, jumping and vehicles clear the toggle.',
+      get: crouchToggle, set: setCrouchToggle, reset: () => setCrouchToggle(false) }),
     toggle('gameplay', { id: 'steerAssist', label: 'Steer assist in every view', about: STEER_ASSIST_ABOUT,
       get: assistEveryView, set: setAssistEveryView, reset: () => setAssistEveryView(false) }),
 

@@ -1,4 +1,5 @@
-import { crouchPose } from './crouchPose';
+import { applyCombatPose } from './crouchPose';
+import { rowPose, PED_WORN, PED_PARTS, type CombatPose } from '../../shared/sim/combatPose';
 import { towAxle } from '../../shared/sim/wheelLift';
 // Syncs interpolated entities to meshes each frame, plus per-entity effects and night glows.
 import * as THREE from 'three';
@@ -58,7 +59,7 @@ import { showCabin, type CabinLive } from './cabinView';
 /** At eye level, lamp pools are drawn this far round you (m). */
 const POOLS = 160;
 
-export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number; crouched?: boolean }
+export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number; crouched?: boolean; pose?: CombatPose }
 /** `me`: your own character (drawn in your colors and look, never with a name over it); `down`:
  *  waiting to be got up (server systems/revive.ts), said on their tag. */
 export interface PlayerTag { name: string; color: string; look?: CharLook; me?: boolean; down?: boolean }
@@ -70,7 +71,7 @@ const SEAT_SCALE = 0.9 / PED_S;
 /** Within this of you (m) people's shadows move limb by limb; past it, as one figure. */
 const SHADOW_NEAR = 22;
 /** A ped row's held gun's fitted parts (item indices after the worn code; server systems/snapshot.ts). */
-const partsOf = (d: readonly number[]): string => (d.length > 13 ? d.slice(13).join(',') : '');
+const partsOf = (d: readonly number[]): string => (d.length > PED_PARTS ? d.slice(PED_PARTS).join(',') : '');
 const projGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.8, 6).rotateZ(Math.PI / 2);
 const grenadeGeo = new THREE.SphereGeometry(0.16, 8, 6);
 const pickupGeo = new THREE.BoxGeometry(0.7, 0.35, 0.45);
@@ -343,7 +344,7 @@ export class WorldView {
     // over its corridor at the track's height.
     const g = groundOf(x, y);
     // Up on a roof (out of a helicopter, the roof door, or climbed onto a crate): at its height.
-    const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
+    const roof = isMe ? own!.alt : e.alt;
     const stairs = this.stairUnder(x, y), floor = heightAt(x, y) + stairs;
     // Wading through deep snow (render/roadSnowMap.ts): sunk in it a little.
     const sink = mv || roof > 0.5 || stairs > 0 || flags & (PF.sit | PF.skate) ? 0 : Math.min(0.25, snowUnder(x, y) * 0.6);
@@ -364,12 +365,13 @@ export class WorldView {
       if (at) v.root.rotation.y = -Math.atan2(at.y - y, at.x - x);
     }
     setPedWeapon(v, d[7], partsOf(d));
-    setPedGear(v, d[12] || (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
+    setPedGear(v, d[PED_WORN] || (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && (this.myAim || this.myFire)), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
       flags & PF.grief ? 'grief' : flags & PF.candle ? 'candle' : flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : flags & PF.skate ? 'skate' : null,
       isMe ? this.myAim : !!(flags & PF.sight));
-    crouchPose(v, !(flags & (PF.dead | PF.down | PF.busy | PF.sit)) && !mv && (isMe ? !!own!.crouched : !!(flags & PF.crouch)), speed);
+    if (!(flags & (PF.dead | PF.down | PF.busy | PF.sit)) && !mv)
+      applyCombatPose(v, isMe ? own!.pose ?? rowPose(d) : e.pose ?? rowPose(d), speed);
     // Helping a knocked-over robot up (game/righting.ts).
     const helping = righting.pose(e.id);
     if (helping) lifting(v, helping); else liftDone(v);

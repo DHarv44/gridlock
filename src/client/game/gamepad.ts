@@ -21,7 +21,7 @@ export const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, lef
 
 export type PadAction = 'jump' | 'sprint' | 'crouch' | 'call' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'climb' | 'descend'
   | 'fire' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'radioPrev' | 'map' | 'scores' | 'menu' | 'phone' | 'inventory'
-  | 'view';
+  | 'view' | 'precisionHead' | 'precisionLegs';
 
 /** Button actions, each its own setting, grouped by where they apply; the same button can do
  *  different jobs in different groups (A: jump / handbrake / climb). Sticks and triggers are
@@ -29,7 +29,9 @@ export type PadAction = 'jump' | 'sprint' | 'crouch' | 'call' | 'handbrake' | 'h
  *  game/layouts.ts DEFAULT_PAD). */
 export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; group: string; button: number }[] = [
   // No unused standard button: exposed for rebinding without replacing an existing action.
-  { id: 'crouch', label: 'Crouch (hold)', context: 'foot', group: 'On foot', button: -1 },
+  { id: 'crouch', label: 'Crouch', context: 'foot', group: 'On foot', button: -1 },
+  { id: 'precisionHead', label: 'Top view: aim at head (hold)', context: 'foot', group: 'Weapons', button: -1 },
+  { id: 'precisionLegs', label: 'Top view: aim at legs (hold)', context: 'foot', group: 'Weapons', button: -1 },
   { id: 'jump', label: 'Jump, climb, vault', context: 'foot', group: 'On foot', button: 0 },
   // On a stick click, sprint is click to run, until the stick's let go (game/input.ts).
   { id: 'sprint', label: 'Sprint', context: 'foot', group: 'On foot', button: 10 },

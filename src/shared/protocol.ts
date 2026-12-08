@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 90;
+export const PROTOCOL_VERSION = 91;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -30,7 +30,9 @@ export const BTN = {
   hitch: 16384, // hitch or unhitch a trailer or wagon (systems/hitching.ts)
   assist: 32768, // steer assist on: top-down, or every view by the setting (client game/steerAssist.ts)
   act: 65536, // the action key held (not just pressed): getting someone down up (server systems/revive.ts)
-  steady: 131072, // aiming at eye level (chase or first person): a slower walk, a tighter spread (sim/physics.ts footPace)
+  steady: 131072, // deliberate on-foot aiming in every view: a slower walk, a tighter spread (sim/physics.ts footPace)
+  preciseHead: 1048576, // top-down precision: aim at the head, never a promised hit
+  preciseLegs: 2097152, // top-down precision: aim at the legs
   crouch: 524288, // hold to crouch on foot; jump and unavailable states cancel it
   eye: 262144, // on foot at eye level (chase or first person): shots take the input's pitch (shared/sim/aimRay.ts)
 } as const;
@@ -38,7 +40,7 @@ export const BTN = {
 export const EDGE_BUTTONS = BTN.enter | BTN.interact | BTN.reload | BTN.next | BTN.prev | BTN.call | BTN.hitch | BTN.horn;
 
 /** [seq, mx, my, throttle, steer, aim, buttons, weaponWish, pitch]: `pitch` the aim tipped down (rad,
- *  - up), used with BTN.eye; absent, level. */
+ *  - up), used with BTN.eye; otherwise the server selects target height before spread. */
 export type InputMsg = [number, number, number, number, number, number, number, number, number?];
 
 /** `deposit` / `withdraw`: id is dollars or 'all'; place is a bank's service id, or -1 - an ATM's id. */
@@ -166,6 +168,7 @@ export type TalkVia = 'payphone' | 'cell' | 'face';
 /** A buy's `place` for a deposit made in the phone's Bank app, anywhere. */
 export const PHONE_BANK = -1_000_000;
 export const EK = { Ped: 0, Veh: 1, Proj: 2, Pickup: 3, Fire: 4 } as const;
+/** Ped rows have combat pose at [12], altitude at [13], optional worn gear at [14] and gun parts from [15]. */
 /** A player's ped row ends with what they wear that shows, when they wear any: the rig's ITEMS
  *  index + 1, plus the backpack's index + 1 times this (server snapshot wornCode). */
 export const WORN_PACK = 1024;
@@ -250,6 +253,8 @@ export type Mode = (typeof Mode)[keyof typeof Mode];
 
 export interface YouState {
   pid: number;
+  /** Authoritative pose at the acknowledged input: crouch fraction, lateral lean (m), hug fraction. */
+  pose?: [number, number, number];
   vid: number;
   mode: Mode;
   body: number[];          // [x, y, angle, vx, vy, av, alt, trailer angle, skid, trailer yaw rate, trailer vx, vy]
@@ -472,8 +477,9 @@ export type S2C =
   | { t: 'voicemail'; from: string; parts: [string, string, number][] }
   /** Vault doors standing open (interior indexes; world/interiors.ts). */
   | { t: 'gates'; open: number[] }
-  /** Everything put down in rooms (shared/placing.ts): the whole list, sent on joining and whenever it
-   *  changes; `mine` marks yours. */
+  /** Only emitted by the isolated loopback combat-lab script; no client command enables it. */
+  | { t: 'combatLab'; boxes: import('./world/shapes').Box2[] }
+  /** Everything put down in rooms: sent on joining and whenever it changes; mine marks yours. */
   | { t: 'placed'; list: import('./placing').Placed[] }
   /** A zoo's office: how it stands (shared/zoo/view.ts), grounds `g`. */
   | { t: 'zoo'; g: number; v: import('./zoo/view').ZooView }
