@@ -1,6 +1,7 @@
 // Actual keyboard-to-input and persisted-binding migration. No browser renderer required.
 import assert from 'node:assert/strict';
 import { Bindings, ACTIONS } from '../src/client/game/controls';
+import { setAimAssistMode } from '../src/client/game/viewSettings';
 import { setLayout } from '../src/client/game/layouts';
 import { setCrouchToggle } from '../src/client/game/accessSettings';
 import { migrateCombatBindings, COMBAT_KEYS_VERSION } from '../src/client/game/combatBindings';
@@ -95,5 +96,16 @@ check('both Ctrl keys generate crouch, never fire, across camera and vehicle con
   for (const f of handlers.get('blur') ?? []) f({});
   assert.ok(!(input.takeButtons() & (BTN.crouch | BTN.fire)), 'focus loss clears toggle without shooting');
   setCrouchToggle(false);
+  input.fp = false; input.pad.active = false; input.fireNeedsAim = true;
+  input.bindings.setLayout('custom'); input.bindings.setSlot('aim', 0, 'KeyU');
+  let inspections = 0; input.onInspect = () => { inspections++; };
+  const left = (event: string) => { for (const f of handlers.get(event) ?? []) f({ target: canvas, button: 0 }); };
+  left('mousedown'); left('mouseup'); assert.equal(inspections, 1);
+  key('KeyU', true); left('mousedown'); assert.ok(input.takeButtons() & BTN.fire);
+  assert.equal(inspections, 1); key('KeyU', false); left('mouseup');
+  assert.ok(input.takeButtons() & BTN.manualAim, 'mouse opts out by default');
+  input.pad.active = true; assert.ok(!(input.takeButtons() & BTN.manualAim));
+  setAimAssistMode('off'); assert.ok(input.takeButtons() & BTN.manualAim);
+  input.pad.active = false; setAimAssistMode('all'); assert.ok(!(input.takeButtons() & BTN.manualAim));
 });
 console.log(`${groups} Ctrl crouch groups passed`);

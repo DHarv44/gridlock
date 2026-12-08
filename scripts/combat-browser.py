@@ -126,13 +126,12 @@ try:
                 page.get_by_role('button', name='Graphics', exact=True).click()
                 return page.get_by_text('Fullscreen', exact=True)
 
-            def resume_from_graphics():
-                page.keyboard.press('Escape')
-                page.get_by_text('Resume', exact=True).click()
-
-            graphics().click()
+            fullscreen = graphics()
+            fullscreen.click()
             page.wait_for_function('!!document.fullscreenElement')
-            resume_from_graphics()
+            fullscreen.locator('..').get_by_text('On', exact=True).wait_for()
+            page.get_by_role('button', name='Back', exact=True).click()
+            page.get_by_text('Resume', exact=True).click()
             page.wait_for_function('__game.keyboardMode.capture.active', timeout=15000)
             page.evaluate('window.__identityBeforeCapture=__game')
             native('ctrl+w')

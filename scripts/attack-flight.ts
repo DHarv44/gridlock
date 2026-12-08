@@ -13,6 +13,8 @@ import { poseOf } from '../src/server/game/combat/lean';
 import { tryFire } from '../src/server/game/combat/fire';
 import { shotTargets } from '../src/server/game/combat/shotTargets';
 import { updateProjectiles } from '../src/server/game/systems/projectiles';
+import { SeatView } from '../src/client/render/seatView';
+import { WEAPONS as frontierWeapons } from '../src/universes/redrock/weapons';
 import { FreeAim } from '../src/client/game/freeAim';
 import { FX } from '../src/shared/protocol';
 import type { LobBody } from '../src/shared/sim/lob';
@@ -108,6 +110,30 @@ check('first-person and chase launcher previews match pitched release and nomina
     const boom = w.fx.find(e => e[0] === FX.Boom)!; assert.ok(boom);
     assert.ok(Math.hypot(boom[1] - aim.x, boom[2] - aim.y, boom[5] - aim.h) < .16, `${wi}: preview differs from detonation`);
     w.fires.clear();
+  }
+});
+check('a ceiling shortens the chase boom without changing upward or downward aim', () => {
+  const camera = new THREE.PerspectiveCamera(60, 1, .05, 200);
+  const view = new SeatView(camera, new THREE.Scene());
+  for (const fpPitch of [1.1, -1.1]) {
+    view.apply(1, { x, y, floor: 5, angle: 0, eye: 1.75, back: 3.2, ceiling: 2.3, pitch: fpPitch }, { x: 0, y: 0 }, true);
+    const direction = camera.getWorldDirection(new THREE.Vector3());
+    near(direction.y, -Math.sin(fpPitch));
+    assert.ok(camera.position.y >= 5.29 && camera.position.y <= 7.01);
+  }
+});
+check('all four hand-thrown arcs reach their new maximum on level ground', () => {
+  const flat = { groundAt: () => 0, raycast: () => null };
+  for (const [specs, id, expected] of [[WEAPONS, 'grenade', 36], [WEAPONS, 'molotov', 33],
+    [frontierWeapons, 'dynamite', 45], [frontierWeapons, 'lamp_oil', 39]] as const) {
+    const spec = specs.find(s => s.id === id)!; assert.equal(spec.range, expected);
+    const b = throwRelease({ x: 0, y: 0, alt: 0, angle: 0 }, 100, spec.range, flat);
+    const hand = b.x;
+    for (let t = 0; t < (spec.projectile!.fuse || 8); t += 1 / 30) {
+      if (stepLob(b, 1 / 30, flat) === 'ground') break;
+    }
+    near(b.x - hand, expected, 1);
+    assert.equal(b.z, 0);
   }
 });
 console.log(`${groups} shared flight groups passed`);
