@@ -106,6 +106,7 @@ export interface Ped {
   guardWish?: boolean;
   guardOffT?: number;
   burning: number;          // seconds left on fire
+  burnOwner?: number;       // ped who last ignited this fire
   weapons: HeldWeapon[];
   wi: number;
   /** The weapon (WEAPONS index) held getting in at the wheel, swapped for a one-handed one there,
@@ -149,6 +150,7 @@ export interface Ped {
   aimRegion?: 1 | 2 | 3;
   /** Players at eye level on foot (BTN.eye): the aim tipped down (rad, - up); shots follow it
    *  (shared/sim/aimRay.ts). Undefined: level, as from above. */
+  manualAim?: boolean;
   aimPitch?: number;
   busTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   railTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };

@@ -35,6 +35,9 @@ export const DALLAS: Universe = {
   zones: ZONES,
   districts: DISTRICTS,
   // No crews, payphone jobs or properties yet: the story missions come later.
+  professions: [],
+  carsByMeans: [],
+  firms: [],
   missions: [],
   properties: [],
   tables: [],

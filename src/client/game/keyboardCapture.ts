@@ -1,4 +1,4 @@
-// A bounded, explicit browser-capture session. No lock-all request and no Escape capture.
+// Selective gameplay shortcuts within the fullscreen session started in Settings.
 export type CaptureState = 'windowed' | 'available' | 'requesting' | 'active' | 'suspended' | 'unavailable' | 'denied';
 export interface CaptureHost {
   supported(): boolean;
@@ -13,9 +13,9 @@ export interface CaptureHost {
 /** Capture physical game keys, including W's Ctrl/Shift combinations, but retain browser/OS exits.
  *  Modifiers alone need no capture; registering KeyW includes its modifier combinations. */
 export function captureCodes(keys: Iterable<string>): string[] {
-  const excluded = /^(Escape|Tab|F4|F11|(?:Alt|Meta|Control|Shift)(?:Left|Right))$/;
-  return [...new Set([...keys, 'KeyW', ...Array.from({ length: 10 }, (_, i) => `Digit${i}`)])]
-    .filter(k => !excluded.test(k) && /^(Key[A-Z]|Digit[0-9]|Arrow(?:Up|Down|Left|Right)|Numpad\w+|F\d{1,2}|Space|Enter|Backspace|Delete|Insert|Home|End|PageUp|PageDown|CapsLock|Backslash|BracketLeft|BracketRight|Comma|Period|Slash|Semicolon|Quote|Backquote|Minus|Equal)$/.test(k)).sort();
+  const excluded = /^(Tab|F4|F11|(?:Alt|Meta|Control|Shift)(?:Left|Right))$/;
+  return [...new Set([...keys, 'Escape', 'KeyW', ...Array.from({ length: 10 }, (_, i) => `Digit${i}`)])]
+    .filter(k => !excluded.test(k) && /^(Escape|Key[A-Z]|Digit[0-9]|Arrow(?:Up|Down|Left|Right)|Numpad\w+|F\d{1,2}|Space|Enter|Backspace|Delete|Insert|Home|End|PageUp|PageDown|CapsLock|Backslash|BracketLeft|BracketRight|Comma|Period|Slash|Semicolon|Quote|Backquote|Minus|Equal)$/.test(k)).sort();
 }
 
 export class KeyboardCapture {
@@ -52,8 +52,7 @@ export class KeyboardCapture {
     } finally { this.pending = false; this.host.clear(); }
   }
 
-  /** Called synchronously on blur/menu/chat/fullscreen changes and once each game frame.
-   *  Resuming never prompts automatically: the player clicks Resume keyboard capture. */
+  /** Release gameplay shortcuts when focus, bindings, or fullscreen changes. */
   sync(): void {
     const allowed = this.host.fullscreen() && this.host.playable();
     const rebound = this.registered && this.signature !== captureCodes(this.host.codes()).join(',');

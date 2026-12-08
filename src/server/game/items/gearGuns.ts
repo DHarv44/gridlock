@@ -10,6 +10,11 @@ import { carried, everything, fitsSlot, type Gear, type GunThing, isGun, newU, p
 const made = new WeakMap<Ped, HeldWeapon[]>();
 export const armedFromGear = (p: Ped): boolean => made.get(p) === p.weapons;
 
+/** A throwable is always carried with one ready when the stack has a supply. */
+export function readyThrowable(h: HeldWeapon): void {
+  if (h.clip === 0 && h.ammo > 0 && WEAPONS[h.w].kind === 'thrown') { h.ammo--; h.clip++; }
+}
+
 export const gunsIn = (gear: Gear): GunThing[] => [...everything(gear)].flatMap(({ t }) => (isGun(t) ? [t] : []));
 
 /** The ped's usable weapons, from the slots: what was in hand stays in hand if it's still there. */
@@ -17,6 +22,7 @@ export function arm(gear: Gear, p: Ped): void {
   const was = p.weapons[p.wi]?.w;
   const fists = p.weapons.find((h) => h.w === UNARMED) ?? { w: UNARMED, ammo: 0, clip: 0 };
   const list = [fists, ...GUN_SLOTS.flatMap((s) => { const t = gear.slots[s]; return t && isGun(t) ? [t.h] : []; })];
+  for (const h of list) readyThrowable(h);
   p.weapons = list;
   made.set(p, list);
   const k = p.weapons.findIndex((h) => h.w === was);
@@ -43,6 +49,7 @@ export function giveGun(gear: Gear, p: Ped, wi: number, ammo: number, bought = f
   let out: Thing | undefined;
   if (had) {
     had.h.ammo += ammo;
+    readyThrowable(had.h);
     if (bought) had.h.bought = true;
   } else {
     const clip = Math.min(spec.clip, ammo);
@@ -78,7 +85,9 @@ export function stowThing(gear: Gear, t: Thing, p?: Ped): number {
         for (const i of parts) if (stowItem(trial, i, 1, opts) !== 1) return 0;
         for (const i of parts) stowItem(grids, i, 1, opts);
       }
-      had.h.ammo += t.h.ammo + t.h.clip; if (t.h.bought) had.h.bought = true; got = 1;
+      had.h.ammo += t.h.ammo + t.h.clip;
+      readyThrowable(had.h);
+      if (t.h.bought) had.h.bought = true; got = 1;
     }
     else {
       const slot = GUN_SLOTS.find((s) => !gear.slots[s] && fitsSlot(s, t));

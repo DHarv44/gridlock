@@ -79,10 +79,12 @@ export function updateFires(w: World, dt: number): void {
       if (p.dead || scorched.has(p.id) || untouchable(p.spec)) return;
       const z = w.statics.groundAt(f.x, f.y) + (f.z ?? 0) + 0.1, h = w.statics.groundAt(p.body.x, p.body.y) + p.body.alt + 0.4;
       if (Math.abs(h - z) > 1.4 || solidHit(w, f.x, f.y, z, p.body.x - f.x, p.body.y - f.y, h - z) !== null) return;
-      scorched.add(p.id);
       const before = p.hp + p.armor;
       damagePed(w, p, FIRE_HIT, f.owner, { fire: true, from: { x: f.x, y: f.y } });
-      if (!p.dead && p.hp + p.armor < before) p.burning = Math.max(p.burning, 3);
+      if (p.hp + p.armor < before) {
+        scorched.add(p.id);
+        if (!p.dead) { p.burning = Math.max(p.burning, 3); p.burnOwner = f.owner; }
+      }
     });
     w.vehiclesNear(f.x, f.y, f.r + 3, (v) => {
       const z = w.statics.groundAt(f.x, f.y) + (f.z ?? 0) + 0.1, h = w.statics.groundAt(v.body.x, v.body.y) + v.body.alt + 0.4;
@@ -97,6 +99,6 @@ export function updateFires(w: World, dt: number): void {
     p.burning -= dt;
     if (p.vehicle) { p.burning = 0; continue; }
     if (w.map.isWater(p.body.x, p.body.y)) { p.burning = 0; continue; }
-    damagePed(w, p, BURN_DPS * dt, p.lastHitBy, { fire: true });
+    damagePed(w, p, BURN_DPS * dt, p.burnOwner ?? 0, { fire: true });
   }
 }

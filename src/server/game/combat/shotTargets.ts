@@ -23,8 +23,9 @@ export function shotTargets(w: World, me: Ped | undefined, x: number, y: number,
   });
   return rewind ? rewindTargets(w, me, targets) : targets;
 }
-export function automaticPitch(w: World, p: Ped, m: { x: number; y: number; z: number; angle: number }, range: number, rewind = false): number {
+export function automaticPitch(w: World, p: Ped, m: { x: number; y: number; z: number; angle: number }, range: number, rewind = false, fallback = 0): number {
+  if (p.manualAim && (p.vehicle || (p.aimRegion ?? REGION.body) === REGION.body)) return fallback;
   const targets = shotTargets(w, p, m.x, m.y, Math.cos(m.angle) * range, Math.sin(m.angle) * range, p.vehicle, rewind);
   return planarPitch(m.x, m.y, m.z + w.statics.groundAt(p.body.x, p.body.y), m.angle, range, targets,
-    p.player && !p.vehicle ? p.aimRegion ?? REGION.body : REGION.body);
+    p.player && !p.vehicle ? p.aimRegion ?? REGION.body : REGION.body, fallback);
 }

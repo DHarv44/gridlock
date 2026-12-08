@@ -96,7 +96,7 @@ export class Steering {
         input.fireBlocked = !canFireFrom(spec, heading, aim, back);
         aim = withinArc(spec, heading, aim, back);
       }
-      if (!tank && firing && !input.fireBlocked) aim = assist(from.x, from.y, aim) ?? aim;
+      if (input.aimHelp && !tank && firing && !input.fireBlocked) aim = assist(from.x, from.y, aim) ?? aim;
       if (!tank && spec && !flies(spec)) aim = withinArc(spec, heading, aim, back);
       this.facing = aim;
       if (mode !== Mode.Driver) return { mx: 0, my: 0, throttle: 0, steer: 0, aim };
@@ -121,7 +121,7 @@ export class Steering {
       this.facing = yaw;
       input.facingHint = yaw;
       input.aimingNow = input.scoped;
-      const aim = firing && pad.active ? assist(from.x, from.y, yaw, FP_PAD_ASSIST) ?? yaw : yaw;
+      const aim = firing && input.aimHelp ? assist(from.x, from.y, yaw, FP_PAD_ASSIST) ?? yaw : yaw;
       return { mx, my, throttle: 0, steer: 0, aim };
     }
     // On foot the keys are screen directions: W north, D east, S south, A west (diagonals too).
@@ -137,7 +137,7 @@ export class Steering {
     else if (!input.aimingNow && (mx || my)) this.facing = Math.atan2(my, mx);
     input.facingHint = this.facing;
     // A throw goes where you point it, no auto-aim.
-    const aim = firing && !input.throwing ? assist(from.x, from.y, this.facing) ?? this.facing : this.facing;
+    const aim = input.aimHelp && firing && !input.throwing ? assist(from.x, from.y, this.facing) ?? this.facing : this.facing;
     return { mx, my, throttle: 0, steer: 0, aim };
   }
 }

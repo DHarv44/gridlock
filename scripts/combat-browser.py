@@ -118,54 +118,50 @@ try:
             page.bring_to_front()
             passed('native Ctrl+W closes an unlocked control tab')
 
-            # Use the visible in-game action, not direct calls to navigator.keyboard.lock().
-            if not page.evaluate('__game.input.enabled'):
+            assert page.locator('[data-keyboard-capture], .keyboard-mode').count() == 0
+            def graphics():
+                if not page.evaluate('__game.pane.isOpen'):
+                    page.keyboard.press('Escape')
+                page.get_by_text('Settings', exact=True).click()
+                page.get_by_role('button', name='Graphics', exact=True).click()
+                return page.get_by_text('Fullscreen', exact=True)
+
+            def resume_from_graphics():
                 page.keyboard.press('Escape')
-            # The visible banner is clicked with a free pointer in top view. First/chase
-            # normally keep the pointer in the canvas; their accessible entry is the menu.
-            for _ in range(3):
-                if page.evaluate('__game.viewMode') == 'top':
-                    break
-                page.keyboard.press('Backslash')
-                page.wait_for_timeout(300)
-            page.locator('[data-keyboard-capture]').click()
+                page.get_by_text('Resume', exact=True).click()
+
+            graphics().click()
+            page.wait_for_function('!!document.fullscreenElement')
+            resume_from_graphics()
             page.wait_for_function('__game.keyboardMode.capture.active', timeout=15000)
             page.evaluate('window.__identityBeforeCapture=__game')
             native('ctrl+w')
             page.wait_for_timeout(500)
             assert not page.is_closed(), 'Ctrl+W closed protected gameplay'
-            assert page.evaluate('__game === __identityBeforeCapture && !!document.fullscreenElement')
             native('ctrl+r')
             page.wait_for_timeout(700)
-            assert page.evaluate('__game === __identityBeforeCapture'), 'Ctrl+R reloaded protected gameplay'
-            page.screenshot(path=str(out / 'lab-captured.png'))
-            passed('native Ctrl+W and Ctrl+R remain in protected fullscreen gameplay')
+            assert page.evaluate('__game === __identityBeforeCapture && !!document.fullscreenElement')
+            passed('fullscreen in Graphics protects native Ctrl+W and Ctrl+R during play')
 
             native('Escape')
-            page.wait_for_function('!document.fullscreenElement && !__game.keyboardMode.capture.active')
-            passed('native Escape exits fullscreen and releases keyboard capture')
-
-            if not page.evaluate('__game.pane.isOpen'):
-                page.keyboard.press('Escape')
-            page.get_by_text('Protected fullscreen / capture keyboard', exact=True).click()
-            page.wait_for_function('__game.keyboardMode.capture.active', timeout=15000)
+            page.wait_for_function('__game.pane.isOpen && !!document.fullscreenElement')
+            native('Escape')
+            page.wait_for_function('!__game.pane.isOpen && !!document.fullscreenElement')
+            passed('native Escape opens and closes the pause menu while fullscreen stays on')
             page.keyboard.press('KeyI')
             page.wait_for_function('__game.inventory.isOpen && !__game.keyboardMode.capture.active')
-            page.keyboard.press('KeyI')
-            assert not page.evaluate('__game.keyboardMode.capture.active'), 'Closing menu silently recaptured keys'
             native('Escape')
-            page.wait_for_timeout(400)
-            passed('pause-menu capture action works; inventory releases capture and does not silently recapture')
+            page.wait_for_function('!__game.inventory.isOpen && !!document.fullscreenElement')
+            graphics().click()
+            page.wait_for_function('!document.fullscreenElement')
+            passed('inventory uses menu shortcuts and Graphics switches back to windowed')
 
-            # Refusal must never be reported as protection; the fallback remains playable.
             cdp.send('Browser.setPermission', {'permission': {'name': 'keyboard-lock'}, 'setting': 'denied', 'origin': base})
-            if not page.evaluate('__game.pane.isOpen'):
-                page.keyboard.press('Escape')
-            page.get_by_text('Protected fullscreen / capture keyboard', exact=True).click()
-            page.wait_for_function('__game.keyboardMode.capture.state === "denied"', timeout=15000)
+            page.get_by_text('Fullscreen', exact=True).click()
+            page.wait_for_function('!!document.fullscreenElement')
+            page.get_by_text('On · browser controls Esc', exact=True).wait_for()
             assert not page.evaluate('__game.keyboardMode.capture.active')
-            assert 'not allowed' in page.locator('.keyboard-mode').inner_text()
-            passed('denied keyboard permission shows an honest unprotected fallback')
+            passed('fullscreen still works with keyboard permission denied and reports the fallback in Settings')
             assert not errors, '\n'.join(errors[:8])
         finally:
             if not page.is_closed():

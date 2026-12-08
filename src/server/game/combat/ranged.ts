@@ -1,12 +1,12 @@
 import { historicalExposure, rewindAge } from './hitHistory';
 // Ranged impacts and directed flame; fire.ts owns trigger timing, ammunition and launch origin.
-import { angleDiff, r2 } from '../../../shared/math';
+import { clamp, r2 } from '../../../shared/math';
 import type { WeaponSpec } from '../../../shared/packs';
 import { materialOf } from '../../../shared/materials';
 import { isArmored } from '../../../shared/garage';
 import { FX, HIT } from '../../../shared/protocol';
 import { bedSpot, exposed } from '../../../shared/sim/truckBed';
-import { shotRay, wallHit } from '../../../shared/sim/aimRay';
+import { pedTop, shotRay, wallHit } from '../../../shared/sim/aimRay';
 import { REGION } from '../../../shared/sim/hitRegions';
 import { impactDamage, rangeDamageScale } from '../../../shared/sim/weaponDamage';
 import { DAMAGE } from '../../../shared/combatEvents';
@@ -71,35 +71,47 @@ export function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, ang
   if (!group) flushReport(w, report);
 }
 
-export function flame(w: World, p: Ped, x0: number, y0: number, z: number, aim: number, spec: WeaponSpec, wIndex: number): void {
+export function flame(w: World, p: Ped, x0: number, y0: number, z: number, aim: number, spec: WeaponSpec, wIndex: number, pitch = 0): void {
   const range = spec.range, z0 = z + w.statics.groundAt(p.body.x, p.body.y);
   const clear = (x: number, y: number, h: number, vehicle = 0) => {
     const t = solidHit(w, x0, y0, z0, x - x0, y - y0, h - z0, p.vehicle, vehicle);
     return t === null || t >= 1;
   };
-  w.emit(FX.Shot, r2(x0), r2(y0), r2(x0 + Math.cos(aim) * range), r2(y0 + Math.sin(aim) * range), wIndex, HIT.none, p.id);
+  const dir = shotRay(aim, pitch, 1);
+  // Sample the height the stream passes through on each body. A close standing target
+  // can be hit at shoulder height even when its center is below the muzzle.
+  const contactHeight = (x: number, y: number, foot: number, height: number, spread: number) => {
+    const dx = x - x0, dy = y - y0;
+    const along = dx * Math.cos(aim) + dy * Math.sin(aim);
+    const z = clamp(z0 - Math.tan(pitch) * along, foot + 0.02, foot + height);
+    const dz = z - z0, d = Math.hypot(dx, dy, dz);
+    return d <= range && dx * dir.dx + dy * dir.dy + dz * dir.dz >= d * Math.cos(spread) ? z : null;
+  };
+  const endX = x0 + dir.dx * range, endY = y0 + dir.dy * range;
+  w.emit(FX.Shot, r2(x0), r2(y0), r2(endX), r2(endY), wIndex, HIT.none, p.id,
+    r2(z0 + dir.dz * range - w.statics.groundAt(endX, endY)), r2(z0 - w.statics.groundAt(x0, y0)));
   w.pedsNear(x0, y0, range, (o) => {
     if (o === p || o.dead || untouchable(o.spec)) return;
-    const ang = Math.atan2(o.body.y - y0, o.body.x - x0);
-    if (Math.abs(angleDiff(aim, ang)) > spec.spread * 1.4) return;
-    const h = w.statics.groundAt(o.body.x, o.body.y) + o.body.alt + (o.down > 0 ? 0.3 : 1.1 - stanceDrop(stanceOf(o)));
-    if (!clear(o.body.x, o.body.y, h)) return;
+    const h = contactHeight(o.body.x, o.body.y, w.statics.groundAt(o.body.x, o.body.y) + o.body.alt,
+      pedTop(o.down > 0) - stanceDrop(stanceOf(o)), spec.spread * 1.4);
+    if (h === null || !clear(o.body.x, o.body.y, h)) return;
     const before = o.hp + o.armor;
     damagePed(w, o, spec.damage, p.id, { fire: true, weapon: wIndex, from: { x: x0, y: y0 } });
     // Protected players must not ignite just because damage was rejected.
-    if (!o.dead && o.hp + o.armor < before) o.burning = Math.max(o.burning, 3.5);
+    if (!o.dead && o.hp + o.armor < before) { o.burning = Math.max(o.burning, 3.5); o.burnOwner = p.id; }
   });
   w.vehiclesNear(x0, y0, range + 3, (v) => {
     if (v.id === p.vehicle) return;
-    const ang = Math.atan2(v.body.y - y0, v.body.x - x0);
-    if (Math.abs(angleDiff(aim, ang)) > spec.spread * 1.6) return;
-    const h = w.statics.groundAt(v.body.x, v.body.y) + v.body.alt + v.spec.height * 0.5;
-    if (clear(v.body.x, v.body.y, h, v.id)) damageVehicle(w, v, spec.damage * spec.vehicleMul, p.id);
+    const h = contactHeight(v.body.x, v.body.y, w.statics.groundAt(v.body.x, v.body.y) + v.body.alt,
+      v.spec.height, spec.spread * 1.6);
+    if (h !== null && clear(v.body.x, v.body.y, h, v.id)) damageVehicle(w, v, spec.damage * spec.vehicleMul, p.id);
   });
   if (w.rng.chance(0.08)) {
     const d = range * w.rng.range(0.6, 1);
-    const wall = w.statics.raycast(x0, y0, x0 + Math.cos(aim) * d, y0 + Math.sin(aim) * d);
-    const t = wall ? wall.t * 0.9 : 1;
-    spawnFire(w, x0 + Math.cos(aim) * d * t, y0 + Math.sin(aim) * d * t, 1.8, 5, p.id);
+    const tx = x0 + dir.dx * d, ty = y0 + dir.dy * d;
+    const floor = w.statics.floorAt(tx, ty), ground = w.statics.groundAt(tx, ty);
+    const surface = ground + floor + 0.05;
+    if (contactHeight(tx, ty, surface - 0.02, 0.02, spec.spread * 1.4) !== null && clear(tx, ty, surface))
+      spawnFire(w, tx, ty, 1.8, 5, p.id, floor);
   }
 }

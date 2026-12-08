@@ -1,7 +1,7 @@
 name: Combat browser checks
 on:
   push:
-    branches: [combat/pass6-input-netcode]
+    branches: [combat/pass6-input-netcode, fix/combat-audit]
   workflow_dispatch:
 permissions:
   contents: read

@@ -135,6 +135,7 @@ export class Predictor {
         if (o.id === this.vid || !o.heft) continue;
         const h = obbVsObb({ x: b.x, y: b.y, angle: b.angle, hl: spec.length / 2, hw: spec.width / 2 }, o);
         if (!h) continue;
+        if (!this.overlapsHeight(o, spec.height)) continue;
         const other = this.other;
         other.x = o.x; other.y = o.y; other.angle = o.angle; other.vx = o.vx ?? 0; other.vy = o.vy ?? 0; other.av = 0;
         bump(b, spec, other, o.heft, h, floats(spec));
@@ -163,10 +164,16 @@ export class Predictor {
       // On a rink in skates: gliding, as the server skates you (server systems/rinks.ts, movement.ts).
       if (this.skates && b.alt <= ROOF_MIN && rinkAt(this.map.city, b.x, b.y)) stepSkate(b, c, RINK.skate, this.skates === 1, DT, this.world);
       else stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0, this.crouched), DT, this.world, false);
-      blockBy(b, { r: PED_RADIUS }, this.obstacles);
+      blockBy(b, { r: PED_RADIUS }, this.obstacles.filter(o => this.overlapsHeight(o, c.height ?? pedTop(false))));
       if (this.map.isWater(b.x, b.y) && !this.map.isWater(ox, oy)) { b.x = ox; b.y = oy; b.vx = 0; b.vy = 0; }
     }
     this.leanStep(inp);
+  }
+
+  private overlapsHeight(o: Obb, height: number): boolean {
+    const b = this.body, foot = this.world.groundAt(b.x, b.y) + b.alt;
+    const other = this.world.groundAt(o.x, o.y) + (o.alt ?? 0);
+    return foot < other + (o.h ?? 2) && other < foot + height;
   }
 
   private leanStep(inp: InputMsg): void {

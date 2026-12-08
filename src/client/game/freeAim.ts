@@ -65,7 +65,7 @@ export class FreeAim {
     this.from = from; this.top = null;
     this.targets = from ? viewShotTargets(this.store, this.statics, from.pid) : [];
     const spec = from ? WEAPONS[from.weapon] : undefined;
-    if (!from || spec?.kind !== 'hitscan' && spec?.kind !== 'projectile') { this.aim = null; return; }
+    if (!from || spec?.kind !== 'hitscan' && spec?.kind !== 'projectile' && spec?.kind !== 'flame') { this.aim = null; return; }
     cam.getWorldPosition(this.pos);
     cam.getWorldDirection(this.dir);
     // The camera's line, in the server's coordinates (the scene is x, up, y).
@@ -96,12 +96,12 @@ export class FreeAim {
   }
 
   /** Aiming from above selects height along the existing yaw; the ordinary ray still hits cover. */
-  planar(from: AimFrom, yaw: number, region: HitRegion = REGION.body): void {
+  planar(from: AimFrom, yaw: number, region: HitRegion = REGION.body, assist = true): void {
     this.from = from; this.top = null;
     const spec = WEAPONS[from.weapon];
     if (spec?.kind !== 'hitscan' && spec?.kind !== 'projectile') return;
     this.targets = viewShotTargets(this.store, this.statics, from.pid);
-    const m = this.muzzle(yaw), pitch = planarPitch(m.x, m.y, m.z, yaw, spec.range, this.targets, region);
+    const m = this.muzzle(yaw), pitch = assist || region !== REGION.body ? planarPitch(m.x, m.y, m.z, yaw, spec.range, this.targets, region) : 0;
     const elevation = spec.projectile?.arc ? -Math.atan(9.8 * spec.range * 0.8 / (2 * spec.projectile.speed ** 2)) : pitch;
     this.top = this.landing(m, yaw, elevation);
   }

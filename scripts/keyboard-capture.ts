@@ -17,15 +17,16 @@ function fixture() {
     unlock: () => { h.unlocks++; }, clear: () => { h.clears++; } };
   return { h, host, c: new KeyboardCapture(host) };
 }
-await test('selective capture keeps Escape, Tab, system exits and modifiers out of the lock', () => {
+await test('selective capture includes Escape for menus and excludes system shortcuts', () => {
   const keys = captureCodes(['KeyW','KeyR','Escape','Tab','F4','F11','MetaLeft','Mouse0','bogus','KeyR']);
   assert.ok(keys.includes('KeyW') && keys.includes('KeyR') && keys.includes('Digit1'));
-  for (const k of ['Escape','Tab','F4','F11','MetaLeft','Mouse0','bogus']) assert.ok(!keys.includes(k));
+  assert.ok(keys.includes('Escape'));
+  for (const k of ['Tab','F4','F11','MetaLeft','Mouse0','bogus']) assert.ok(!keys.includes(k));
   assert.equal(new Set(keys).size, keys.length); assert.ok(captureCodes([]).length > 0, 'never lock all accidentally');
 });
 await test('only successful capture plus actual fullscreen and playability report protected play', async () => {
   const {h,c} = fixture(); assert.equal(c.active,false); await c.request(); assert.equal(c.active,true);
-  assert.ok(h.full); assert.ok(h.clears >= 2); assert.ok(!h.requested.includes('Escape'));
+  assert.ok(h.full); assert.ok(h.clears >= 2); assert.ok(h.requested.includes('Escape'));
   h.full=false; assert.equal(c.active,false); c.sync(); assert.ok(h.unlocks); assert.equal(c.state,'windowed');
   h.full=true; c.sync(); assert.equal(c.state,'suspended'); assert.equal(h.locks,1,'no automatic re-prompt');
   await c.request(); assert.equal(c.active,true); c.dispose(); assert.equal(c.active,false);

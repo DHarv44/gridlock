@@ -64,10 +64,9 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
     const s = riding ? sway.step(riding, own.angle, own.vx, own.vy) : sway;
     return { ...base, angle: own.angle, eye: e.z - (riding ? afloat(riding) : 0), fwd: e.x - SEAT_BACK + s.fwd, side: e.y + s.side, turn: look.yaw, pitch: look.pitch + s.pitch };
   }
-  // Behind you indoors, looking down swings the camera up only until it's under the ceiling: the look
-  // stops there, so the camera never goes into the floor above.
+  // The chase boom shortens against the ceiling while the player's look stays free.
   const back = CHASE_FOOT * zoom;
   const eye = (chase ? CHASE_FOOT_H : EYE_FOOT) - stanceDrop(own.pose?.crouch ?? own.crouched);
-  if (chase) input.fpPitch = Math.min(input.fpPitch, ceilingPitch(ceil, eye, back));
-  return { ...base, angle: input.fpYaw, pitch: input.fpPitch, eye, ...(chase ? { back } : { clear: !room }) };
+  const clearance = ceil ?? room?.wallH;
+  return { ...base, angle: input.fpYaw, pitch: input.fpPitch, eye, ...(chase ? { back, ceiling: clearance } : { clear: !room }) };
 }

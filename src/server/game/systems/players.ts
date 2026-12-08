@@ -77,23 +77,26 @@ export function processPlayers(w: World, dt: number): void {
     // on a guess is a jump on the player's screen when the next snapshot lands. So when the inputs
     // run dry for a moment (a long frame in the browser, a late packet) the player just waits for
     // them; delayed inputs catch up at most two a tick within earned server time. A player gone
-    // quiet for longer (a hidden tab, a frozen browser) lets go of the controls: their car coasts to
-    // a stop (or they stand), so when they're back the snap to where the server has them is the
-    // short roll, not a drive they never made. Only in the air do they carry on with their last
-    // input (letting go there would stall a plane), still without the trigger.
+    // quiet for longer coasts or stops walking. Their requested crouch and an accepted cook
+    // survive the stall. An aircraft keeps its flight controls to avoid stalling.
     const count = inputSteps(pl, dt);
     if (count === 0) {
       pl.starved = (pl.starved ?? 0) + 1;
-      if (pl.starved <= HOLD_TICKS) pl.held = (pl.held ?? 0) + 1;
-      else {
+      if (pl.starved <= HOLD_TICKS) {
+        pl.held = (pl.held ?? 0) + 1;
+        if (p.cook) tryFire(w, p); // An accepted fuse keeps server time while movement waits.
+      } else {
         pl.stale = (pl.stale ?? 0) + 1;
         spendIdleInput(pl, dt);
         const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
         const [seq, mx, my, throttle, steer, aim, btn] = pl.last;
+        const stance = btn & (BTN.crouch | BTN.manualAim);
+        const cooking = p.cook ? BTN.fire : 0;
         const stale: InputMsg = v && flies(v.spec)
           ? [seq, mx, my, throttle, steer, aim, btn & ~EDGE_BUTTONS & ~BTN.fire, -1]
-          : [seq, 0, 0, 0, 0, aim, 0, -1];
+          : [seq, 0, 0, p.cook ? throttle : 0, 0, aim, stance | cooking, -1];
         applyInput(w, pl, p, stale, dt);
+        p.triggerPrev = !!(btn & BTN.fire); // Only a real release rearms a trigger.
       }
     } else {
       pl.starved = 0;
@@ -118,6 +121,7 @@ function applyPlayerInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: numbe
   if (p.dead) return;
   const [, mx, my, throttle, steer, aim, btn, wish, pitch] = inp;
   p.aim = aim;
+  p.manualAim = !!(btn & BTN.manualAim);
   // Eye-level views supply pitch; top-down chooses height before recoil using shared physical targets.
   p.aimPitch = btn & BTN.eye ? pitch ?? 0 : undefined;
   p.aimHeld = (btn & BTN.aim) !== 0;

@@ -3,6 +3,14 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 529, date: '2026-12-08', title: 'Combat, co-op and rescue fixes', items: [
+    'Restocked throwables come straight to hand. Brief input stalls preserve crouch and held throws, and a lit grenade still runs down its fuse.',
+    'Friendly fire protection now covers crash injuries, melee reactions and blast knockdown. Vehicle contacts, wreck blasts, flame and rescues respect height and cover.',
+    'Rocket pods aim down toward open ground again. Top-down firing honors your Aim binding, burning damage keeps its source, and officers react to a visible weapon pointed their way.',
+    'Dallas 1930 can start with its period vehicle roster.',
+    'Fullscreen is under Settings → Graphics. Tap Esc to use the menu in supported browsers, or hold Esc to exit. Aim assist is under Controls and defaults to controller and touch.',
+    'Chase aim now tilts freely indoors. Hand-thrown grenades, Molotovs, dynamite and lamp oil have 50% more maximum throwing range.',
+  ] },
   { id: 528, date: '2026-12-08', title: 'Safer browser controls, working lab audio and bounded hit history', items: [
     'Crouch now toggles by default: tap and release Ctrl, then move. Hold crouch remains available in Accessibility. Outside keyboard capture, a free non-modifier fallback is shown so you need not hold browser shortcut keys.',
     'Protected fullscreen requests browser keyboard capture from a visible button or pause-menu action. Escape stays an exit; menus, typing and lost focus release capture. Unsupported or denied requests never claim protection.',

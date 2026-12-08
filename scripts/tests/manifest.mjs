@@ -64,6 +64,7 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
+  { script: 'combat-audit', covers: ['scripts/combat/attackFixture.ts', 'src/server/game/combat/**', 'src/server/game/ai/arrest.ts', 'src/server/game/items/gearGuns.ts', 'src/server/game/systems/{contacts,players,projectiles,revive}.ts'] },
   { script: 'keyboard-capture', engine: false, covers: ['src/client/game/{keyboardCapture,browserKeys,accessSettings,input}.ts', 'src/client/hud/{keyboardMode,menu}.ts'] },
   { script: 'hit-history', covers: ['src/server/game/combat/{hitHistory,shotTargets,ranged,fire}.ts', 'src/server/game/systems/{inputBudget,players,snapshot}.ts', 'src/client/game/game.ts', 'src/shared/protocol.ts'] },
   { script: 'cover-control', covers: ['src/shared/sim/{coverIntent,combatLean}.ts', 'src/client/{game/predict,game/ownRecoil,game/input,game/game,hud/coverHint}.ts', 'src/server/game/combat/{lean,fire}.ts', 'src/server/game/systems/{players,snapshot}.ts'] },

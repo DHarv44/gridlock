@@ -739,7 +739,7 @@ export class Game {
         if (this.pane.isOpen) { uiSound('back'); this.pane.close(); break; }
         uiSound('choose');
         openMenu({ menu: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, stats: () => this.profile.crimes ?? {}, leave: () => this.leave(),
-          map: () => this.ui('map'), keyboardMode: () => this.keyboardMode.request(),
+          map: () => this.ui('map'),
           character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
           privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }), cheats: () => this.cheatsUsed,
           calendarDay: () => this.calendarDay, settings: () => this.settings, setSetting: (patch) => this.conn.send({ t: 'settings', settings: patch }) });
@@ -950,7 +950,7 @@ export class Game {
     // At eye level on foot with a gun, it points where the view's middle is, up or down too (or onto
     // whoever the pad's aim help turned you to): game/freeAim.ts.
     const free = this.you.mode === Mode.Foot && !robot ? this.freeAim.aim : null;
-    const aim = free && c.aim !== inp.fpYaw ? this.freeAim.assisted(c.aim) ?? free : free;
+    const aim = free && inp.aimHelp && c.aim !== inp.fpYaw ? this.freeAim.assisted(c.aim) ?? free : free;
     if (aim) c.aim = aim.yaw;
     if (robot) {
       const dx = robot.x - own.x, dy = robot.y - own.y, d = Math.hypot(dx, dy), step = d > LIFT_CLOSE;
@@ -1111,7 +1111,7 @@ export class Game {
       x: own.x, y: own.y, alt: own.alt, pid: own.pid, ox: up.x - own.x, oy: up.y - own.y,
       oh: upH - this.statics.groundAt(own.x, own.y), weapon: held?.[0] ?? -1, pose: own.pose,
       steady: this.input.aimingNow, sight: this.input.aimingNow, cars: this.predict.obstacles,
-    }, this.aimAngle, this.input.precisionRegion());
+    }, this.aimAngle, this.input.precisionRegion(), this.input.aimHelp);
     // At eye level, a shot's kick, a blast's shake, a hit's flinch (render/eyeKick.ts); and how the
     // fight's going (game/combatFeel.ts): the crosshair up whenever a gun's out.
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);

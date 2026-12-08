@@ -159,7 +159,11 @@ export function tryFire(w: World, p: Ped): void {
       flushReport(w, report);
       break;
     }
-    case 'flame': flame(w, p, origin.x, origin.y, origin.z, aim, spec, index); break;
+    case 'flame': {
+      const pitch = (!p.vehicle ? p.aimPitch : undefined) ?? automaticPitch(w, p, origin, spec.range);
+      flame(w, p, origin.x, origin.y, origin.z, aim, spec, index, pitch);
+      break;
+    }
     case 'projectile':
     case 'thrown': launch(w, p, origin.x, origin.y, origin.z, aim, spec, index, held); break;
   }
@@ -241,8 +245,10 @@ function launch(w: World, p: Ped, x: number, y: number, z: number, angle: number
     const s = lobStart(w, p, x, y, angle, spec, held, z);
     w.projectiles.set(id, { id, kind: 'proj', weapon: wIndex, owner: p.id, ...s, launchVehicle: p.vehicle, angle, life: pr.fuse ? s.fuse + 1 : 8 });
   } else {
+    const mount = p.vehicle && spec.vehicleOnly ? w.vehicles.get(p.vehicle) : undefined;
+    const groundPitch = mount && flies(mount.spec) ? Math.atan2(z, spec.range * 0.6) : 0;
     const fallback = pr.arc ? -Math.atan(9.8 * spec.range * 0.8 / (2 * pr.speed ** 2))
-      : automaticPitch(w, p, { x, y, z, angle }, spec.range);
+      : automaticPitch(w, p, { x, y, z, angle }, spec.range, false, groundPitch);
     const pitch = !p.vehicle && p.aimPitch !== undefined ? p.aimPitch : fallback;
     const v = shotRay(angle, pitch, pr.speed);
     // Height is relative to terrain beneath the projectile, not the shooter's old floor.

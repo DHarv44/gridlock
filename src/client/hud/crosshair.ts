@@ -140,7 +140,8 @@ export class Crosshair {
     }
     const p = input.crosshair();
     // Zoomed in, the spot the mouse marks sits 1 / scope times further out from you.
-    const x = input.anchorX + (p.x - input.anchorX) / scope, y = input.anchorY + (p.y - input.anchorY) / scope;
+    const zoom = top && input.mouseActive && !input.aimHelp ? 1 : scope;
+    const x = input.anchorX + (p.x - input.anchorX) / zoom, y = input.anchorY + (p.y - input.anchorY) / zoom;
     this.spot.x = x; this.spot.y = y;
     this.holding(input);
     const moved = top && input.mouseActive && performance.now() - input.mouseMovedAt < REST_MS;
@@ -164,8 +165,10 @@ export class Crosshair {
       show &&= this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
     }
     const on = !!p && this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
-    const x = on ? (this.v.x * 0.5 + 0.5) * window.innerWidth : window.innerWidth / 2;
-    const y = on ? (-this.v.y * 0.5 + 0.5) * window.innerHeight : window.innerHeight / 2;
+    const center = !input.aimHelp && !input.inVehicle;
+    if (center) show = !!p && input.enabled && (this.armed || this.wanted(input));
+    const x = on && !center ? (this.v.x * 0.5 + 0.5) * window.innerWidth : window.innerWidth / 2;
+    const y = on && !center ? (-this.v.y * 0.5 + 0.5) * window.innerHeight : window.innerHeight / 2;
     this.spot.x = x; this.spot.y = y;
     this.holding(input);
     if (!this.state(show, input.scoped, blocked)) return;

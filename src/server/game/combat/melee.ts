@@ -11,7 +11,7 @@ import { FX } from '../../../shared/protocol';
 import { MOVE } from '../../../shared/sim/parkour';
 import type { Ped, HeldWeapon } from '../entities';
 import type { World } from '../world';
-import { damagePed, damageVehicle } from './damage';
+import { damagePed, damageVehicle, protectedPlayer } from './damage';
 import { meleeOrigin, meleeCenter, meleeClear } from './meleeContact';
 import { wallHit } from '../../../shared/sim/aimRay';
 import { traceShot } from '../../../shared/sim/combatTrace';
@@ -109,7 +109,7 @@ function sweep(w: World, p: Ped, spec: WeaponSpec, sw: SwingState, k: number): v
   const lo = Math.min(a0, a1), hi = Math.max(a0, a1);
   const found: { o: Ped; along: number }[] = [];
   w.pedsNear(p.body.x, p.body.y, reach + BODY_R + 1.5, (o) => {
-    if (o === p || o.dead || untouchable(o.spec) || (o.vehicle && o.vehicle === p.vehicle) || sw.hit.includes(o.id) || dodging(o)) return;
+    if (o === p || o.dead || untouchable(o.spec) || (o.vehicle && o.vehicle === p.vehicle) || protectedPlayer(w, o, p.id) || sw.hit.includes(o.id) || dodging(o)) return;
     const at = meleeCenter(w, o), from = meleeOrigin(w, p);
     const dx = at.x - from.x, dy = at.y - from.y, d = Math.hypot(dx, dy);
     if (d - BODY_R > reach || Math.abs(o.body.alt - p.body.alt) > 1.2) return;
@@ -174,7 +174,7 @@ function landBlow(w: World, p: Ped, o: Ped, spec: WeaponSpec, sw: SwingState, fi
 function nearestDown(w: World, p: Ped, reach: number, aim: number): Ped | null {
   let best: Ped | null = null, bd = Infinity;
   w.pedsNear(p.body.x, p.body.y, reach + BODY_R, (o) => {
-    if (o === p || o.dead || o.down <= 0 || untouchable(o.spec) || !meleeClear(w, p, o, true)) return;
+    if (o === p || o.dead || o.down <= 0 || untouchable(o.spec) || protectedPlayer(w, o, p.id) || !meleeClear(w, p, o, true)) return;
     const d = Math.hypot(o.body.x - p.body.x, o.body.y - p.body.y);
     if (d >= bd || Math.abs(angleDiff(aim, Math.atan2(o.body.y - p.body.y, o.body.x - p.body.x))) > 0.9) return;
     best = o; bd = d;

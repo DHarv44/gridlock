@@ -10,6 +10,8 @@ import { PERFORMANCE_KEY, type PerformancePanel } from '../hud/performancePanel'
 import type { Quality } from '../render/scene';
 import { damageFlashes, setDamageFlashes, crouchToggle, setCrouchToggle, cameraShake, setCameraShake, setSoftLightning, SHAKES, softLightning } from './accessSettings';
 import { CHASE_ZOOM, type CameraZoom, TOP_ZOOM } from './cameraZoom';
+import { fullscreenOn, fullscreenText, setFullscreen } from './fullscreen';
+import { aimAssistMode, setAimAssistMode } from './viewSettings';
 import { compassPrefs, compassRows, resetCompass, setCompassOn } from './compassSettings';
 import { MIRROR_ABOUT, MIRROR_LABEL, mirrorReflections, setMirrorReflections } from './mirrorSettings';
 import { setUnitSystem, unitSystem } from './units';
@@ -94,12 +96,17 @@ export function allSettings(h: SettingsHost = {}): Setting[] {
     zoom('chaseZoom', 'Chase camera distance', CHASE_ZOOM),
     zoom('topZoom', 'Top camera height', TOP_ZOOM),
 
+    select('controls', { id: 'aimAssist', label: 'Aim assist', about: 'Turn toward nearby targets when aiming or firing. Choose which input devices receive help.',
+      ...choices([['off', 'Off'], ['controller', 'Controller and touch'], ['all', 'All inputs']], aimAssistMode, setAimAssistMode),
+      reset: () => setAimAssistMode('controller') }),
     sensitivity('look', 'Mouse look'),
     sensitivity('aim', 'Aiming'),
     sensitivity('pad', 'Controller look'),
     toggle('controls', { id: 'view.invert', label: 'Invert up and down', about: VIEW_ABOUT.invert,
       get: () => viewPrefs().invert, set: setInvert, reset: () => setInvert(false) }),
 
+    select('graphics', { id: 'fullscreen', label: 'Fullscreen', about: 'Tap Esc for the game menu. With keyboard permission, hold Esc to leave fullscreen.',
+      text: fullscreenText, step: () => { void setFullscreen(!fullscreenOn()); }, reset: () => { void setFullscreen(false); } }),
     select('graphics', { id: 'quality', label: 'Quality',
       about: 'Auto starts high and steps down by itself if frames run slow. High, Medium and Low stay where you put them.',
       ...choices(QUALITIES, quality, setQuality), reset: () => setQuality(null) }),

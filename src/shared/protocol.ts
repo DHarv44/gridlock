@@ -32,6 +32,7 @@ export const BTN = {
   act: 65536, // the action key held (not just pressed): getting someone down up (server systems/revive.ts)
   steady: 131072, // deliberate on-foot aiming in every view: a slower walk, a tighter spread (sim/physics.ts footPace)
   preciseHead: 1048576, // top-down precision: aim at the head, never a promised hit
+  manualAim: 8388608, // player opted out of automatic target selection
   preciseLegs: 2097152, // top-down precision: aim at the legs
   cover: 4194304, // hold deliberate shelter; Aim peeks, Sprint/Jump disengage
   crouch: 524288, // hold to crouch on foot; jump and unavailable states cancel it

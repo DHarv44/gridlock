@@ -42,9 +42,9 @@ export function targetPoint(t: ShotTarget, region: HitRegion = REGION.body): { x
 
 /** Vertical assistance only. No yaw snap, random critical hit, hit guarantee or cover bypass.
  *  Choose before recoil/spread so a pellet cannot bend back toward a target after scattering. */
-export function planarPitch(x: number, y: number, z: number, yaw: number, range: number, targets: Iterable<ShotTarget>, region: HitRegion = REGION.body): number {
+export function planarPitch(x: number, y: number, z: number, yaw: number, range: number, targets: Iterable<ShotTarget>, region: HitRegion = REGION.body, fallback = 0): number {
   const c = Math.cos(yaw), s = Math.sin(yaw);
-  let best = Infinity, id = Infinity, pitch = 0;
+  let best = Infinity, id = Infinity, pitch = fallback;
   for (const t of targets) {
     const point = targetPoint(t, region), dx = point.x - x, dy = point.y - y;
     const along = dx * c + dy * s, across = Math.abs(-dx * s + dy * c);

@@ -31,11 +31,20 @@ const FIRE_ARMOR = 0.5;
 /** The height (m) a blast is tested for walls at (`shielded`): over curbs, under most walls. */
 const BLAST_Z = 1;
 
+export function protectedPlayer(w: World, target: Ped, attackerId: number): boolean {
+  return !w.settings.friendlyFire && !!target.player && target.id !== attackerId && !!w.peds.get(attackerId)?.player;
+}
+
+function protectedVehicle(w: World, v: Vehicle, attackerId: number): boolean {
+  if (w.settings.friendlyFire || !w.peds.get(attackerId)?.player) return false;
+  return v.seats.some(id => id !== attackerId && !!w.peds.get(id)?.player);
+}
+
 export function damagePed(w: World, v: Ped, amount: number, attackerId: number, opts: DamageOpts = {}): void {
   if (v.dead || !Number.isFinite(amount) || amount <= 0 || v.player?.god || untouchable(v.spec)) return;
   const attacker = attackerId ? w.peds.get(attackerId) : undefined;
   // Friendly fire off (the host's setting): nothing one player does harms another.
-  if (!w.settings.friendlyFire && v.player && attacker?.player && attacker !== v) return;
+  if (protectedPlayer(w, v, attackerId)) return;
   const beforeHp = Math.max(0, v.hp), beforeArmor = Math.max(0, v.armor);
   const kind = opts.fire ? DAMAGE.fire : opts.blast ? DAMAGE.blast : opts.melee ? DAMAGE.melee : opts.vehicle ? DAMAGE.vehicle : DAMAGE.other;
   const report = opts.attack ?? attackReport(w, attackerId, opts.weapon, kind, opts.from === undefined && opts.fire ? null : opts.from);
@@ -197,8 +206,7 @@ export function damageLevels(v: Vehicle): number[] {
 export function damageVehicle(w: World, v: Vehicle, amount: number, attackerId: number, from?: { x: number; y: number }, shot = false): void {
   if (v.wrecked || !Number.isFinite(amount) || amount <= 0) return;
   // Friendly fire off: a car with another player in it can't be shot or blown up under them by a player.
-  if (!w.settings.friendlyFire && attackerId && w.peds.get(attackerId)?.player &&
-      v.seats.some((s) => s && s !== attackerId && w.peds.get(s)?.player)) return;
+  if (protectedVehicle(w, v, attackerId)) return;
   // Armor fitted at the garage takes part of it (shared/garage.ts armorOf).
   amount *= armorOf(v.spec, v.mods)?.hull ?? 1;
   // The dents show the hit in full; the vehicle loses only part of it in health (RULES.vehicleHpTake).
@@ -261,9 +269,12 @@ export function wreckVehicle(w: World, v: Vehicle): void {
   const creditPed = credit ? w.peds.get(credit.pid) : undefined;
   for (const sid of v.seats) {
     const occ = sid ? w.peds.get(sid) : undefined;
-    if (occ && !occ.dead) killPed(w, occ, creditPed ?? null);
+    if (occ && !occ.dead) {
+      if (protectedPlayer(w, occ, creditPed?.id ?? 0)) unseatPed(w, occ, true);
+      else killPed(w, occ, creditPed ?? null);
+    }
   }
-  explode(w, v.body.x, v.body.y, 7, 140, creditPed?.id ?? 0, v.id);
+  explode(w, v.body.x, v.body.y, 7, 140, creditPed?.id ?? 0, v.id, BOOM.blast, { z: v.body.alt + 0.05, weapon: -1 });
 }
 
 /** A blast at (x, y); `kind` how it sounds (protocol BOOM: a grenade's is `sharp`). */
@@ -274,7 +285,7 @@ export function explode(w: World, x: number, y: number, radius: number, dmg: num
   const attacker = w.peds.get(attackerId);
   if (attacker?.player) crime(w, attacker, 'explosion', x, y);
   w.pedsNear(x, y, radius, (p) => {
-    if (p.dead || untouchable(p.spec)) return;
+    if (p.dead || untouchable(p.spec) || protectedPlayer(w, p, attackerId)) return;
     const h = w.statics.groundAt(p.body.x, p.body.y) + p.body.alt + (p.down > 0 ? 0.3 : 1.1 - stanceDrop(stanceOf(p)));
     const d = Math.hypot(p.body.x - x, p.body.y - y, at ? h - z : 0);
     if (d >= radius || (at ? blastShield(w, x, y, z, p.body.x, p.body.y, h, 0.4, skipVeh) : shielded(w, x, y, p.body.x, p.body.y))) return;
@@ -286,11 +297,11 @@ export function explode(w: World, x: number, y: number, radius: number, dmg: num
     damagePed(w, p, dmg * k, attackerId, { blast: true, from: { x, y }, attack: report });
   });
   w.vehiclesNear(x, y, radius + 4, (v) => {
-    if (v.id === skipVeh) return;
+    if (v.id === skipVeh || protectedVehicle(w, v, attackerId)) return;
     const h = w.statics.groundAt(v.body.x, v.body.y) + v.body.alt + v.spec.height / 2;
     const d = Math.hypot(v.body.x - x, v.body.y - y, at ? h - z : 0);
     const k = Math.max(0, 1 - Math.max(0, d - v.spec.length / 3) / radius);
-    if (k <= 0 || (at ? blastShield(w, x, y, z, v.body.x, v.body.y, h, v.spec.width / 2, v.id) : shielded(w, x, y, v.body.x, v.body.y, v.spec.width / 2))) return;
+    if (k <= 0 || (at ? blastShield(w, x, y, z, v.body.x, v.body.y, h, v.spec.width / 2, v.id, skipVeh) : shielded(w, x, y, v.body.x, v.body.y, v.spec.width / 2))) return;
     const push = (dmg * 60 * k) / v.spec.mass;
     v.body.vx += ((v.body.x - x) / (d || 1)) * push;
     v.body.vy += ((v.body.y - y) / (d || 1)) * push;

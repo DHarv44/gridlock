@@ -8,6 +8,7 @@ import { onAttacked } from '../src/server/game/ai/reactions';
 import { onBase } from '../src/server/game/ai/soldiers';
 import { giveWeapon, removePed, removeVehicle, seatPed, spawnPed, spawnVehicle, unseatPed } from '../src/server/game/factory';
 import type { Ped } from '../src/server/game/entities';
+import { giveUp } from '../src/server/game/systems/revive';
 import { addHeat } from '../src/server/game/systems/wanted';
 import { Room } from '../src/server/room';
 import { type InputMsg, Mode } from '../src/shared/protocol';
@@ -46,6 +47,7 @@ function scenario(wanted: number, where: 'driving past' | 'on foot in the yard',
   // scenario got them killed).
   for (const s of squad) removePed(w, s);
   squad = [];
+  if (pl.down) giveUp(w, pl);
   for (let k = 0; k < 40 && pl.mode >= Mode.Dead; k++) tick(30);
   squad = [0, 1, 2].map((k) => { const s = spawnPed(w, soldier, area.x0 + 5, midY - 3 + k * 3, Math.PI); giveWeapon(s, weaponIndex('smg'), 300); return s; });
   const p = me();
