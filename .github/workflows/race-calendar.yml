@@ -5,6 +5,7 @@ on:
       - '.github/workflows/race-calendar.yml'
       - 'scripts/race*.ts'
       - 'scripts/starting-month.ts'
+      - 'scripts/tests/manifest.mjs'
       - 'src/server/game/systems/race*.ts'
       - 'src/server/lobby.ts'
       - 'src/server/roomAdmission.ts'
@@ -23,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [race-trace, starting-month]
+        check: [race-trace, race-field, starting-month]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,17 +32,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Temporary, headless reproduction bundle: code, content JSON and dependencies only.
-      # No git credentials, saves, environment files or media assets are included.
-      - name: Package headless reproduction
-        if: matrix.check == 'race-trace'
+      - name: Targeted regressions
+        env:
+          CHECK: ${{ matrix.check }}
         run: |
-          { printf '%s\0' package.json package-lock.json tsconfig.json; find src scripts content -type f \( -name '*.ts' -o -name '*.mjs' -o -name '*.json' \) -print0; find node_modules -path 'node_modules/@fontsource' -prune -o \( -type f -o -type l \) -print0; } > /tmp/gridlock-repro-files
-          tar --null -czf /tmp/gridlock-repro.tgz -T /tmp/gridlock-repro-files
-      - uses: actions/upload-artifact@v4
-        if: matrix.check == 'race-trace'
-        with:
-          name: headless-race-reproduction
-          path: /tmp/gridlock-repro.tgz
-          retention-days: 1
-      - run: node --import tsx scripts/${{ matrix.check }}.ts
+          if [ "$CHECK" = race-trace ]; then
+            node --import tsx scripts/race-traffic.ts
+            for attempt in 1 2 3 4 5; do
+              echo "Full-world race repetition $attempt of 5"
+              node --import tsx scripts/race-trace.ts
+            done
+          else
+            node --import tsx "scripts/$CHECK.ts"
+          fi

@@ -28,7 +28,11 @@ Races.prototype.update = function (dt: number): void {
       history.set(c.ped, rows);
     }
   }
+  const racing = races.filter((r) => r.view.phase === 'racing');
   original.call(this, dt);
+  for (const r of racing) if (r.view.phase === 'done') for (const c of r.cars) {
+    if (!c.pid && (!c.best || c.best > 90000)) console.error('RACE_STALL ' + JSON.stringify({ current: state(c), history: history.get(c.ped), field: r.cars.map(state) }));
+  }
   for (const c of active) if (c.done < 0) console.error('RACE_RETIREMENT ' + JSON.stringify({ current: state(c), history: history.get(c.ped) }));
 };
 await import('./races');

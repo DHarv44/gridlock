@@ -36,31 +36,15 @@ export function cornerSpeeds(pts: Pt[], spec: VehicleSpec, bankAt: (x: number, y
   return out;
 }
 
-/** How far ahead another car makes a driver move over a lane (m, and s of its speed: a car stopped
- *  on the line is seen in time), how near either side of its line (m), and how far over it goes. */
-const AVOID_AHEAD = 16, AVOID_S = 1.3, AVOID_SIDE = 2.6, LANE_STEP = 3.5;
-
-/** A lane clear of the cars just ahead: the lane to take, or null to stay in this one. `lane`: the
- *  lane it's in (m right of the line, as raceControls), `widest` the furthest from the line it goes. */
-export function clearLane(b: Body, lane: number, others: Body[], widest: number): number | null {
-  const cos = Math.cos(b.angle), sin = Math.sin(b.angle), far = Math.max(AVOID_AHEAD, forwardSpeed(b) * AVOID_S);
-  for (const o of others) {
-    const dx = o.x - b.x, dy = o.y - b.y, ahead = dx * cos + dy * sin, side = dy * cos - dx * sin;
-    if (ahead < 2 || ahead > far || Math.abs(side) > AVOID_SIDE) continue;
-    // Over to the side it isn't on (the other way if that's the wall).
-    let to = lane + (side > 0 ? -LANE_STEP : LANE_STEP);
-    if (Math.abs(to) > widest) to = lane + (side > 0 ? LANE_STEP : -LANE_STEP);
-    return Math.max(-widest, Math.min(widest, to));
-  }
-  return null;
-}
-
 /** A computer driver's controls this tick: its car at `b` on point `i` of the line, `lane` m to the
  *  right of it; `pace` how near the limit it drives (0..1). */
-export function raceControls(b: Body, spec: VehicleSpec, c: Controls, pts: Pt[], speeds: Float32Array, i: number, lane: number, pace: number, bank: number): void {
+export function raceControls(b: Body, spec: VehicleSpec, c: Controls, pts: Pt[], speeds: Float32Array, i: number, lane: number, pace: number, bank: number, trafficSpeed = Infinity): void {
   const n = pts.length, vf = forwardSpeed(b);
   // The point it steers through: further ahead the faster it goes.
-  const ahead = Math.round((7 + Math.max(0, vf) * 0.32) / 4);
+  // At a crawl behind traffic, aim nearer so the car can turn into its passing lane before
+  // reaching the stopping gap. A distant aim point can leave it stopped halfway through a merge.
+  const look = trafficSpeed < 12 ? 3 : 7;
+  const ahead = Math.max(1, Math.round((look + Math.max(0, vf) * 0.32) / 4));
   const j = (i + ahead) % n, p = pts[j], q = pts[(j + 1) % n];
   const du = q[0] - p[0], dv = q[1] - p[1], l = Math.hypot(du, dv) || 1;
   const tx = p[0] - (dv / l) * lane, ty = p[1] + (du / l) * lane;
@@ -79,6 +63,7 @@ export function raceControls(b: Body, spec: VehicleSpec, c: Controls, pts: Pt[],
   for (let d = 1; d <= AHEAD; d++) target = Math.min(target, Math.sqrt((speeds[(i + d) % n] * pace) ** 2 + 2 * brake * d * 4));
   // Pointed well off the line (spun, or after a knock): ease off until it's lined up.
   if (Math.abs(diff) > 0.9) target = Math.min(target, 8);
+  target = Math.min(target, trafficSpeed);
   const dv2 = target - vf;
   c.throttle = dv2 > 0 ? Math.min(1, dv2 * 0.6 + 0.4) : Math.max(-1, dv2 * 0.5);
   c.handbrake = false;

@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 517, date: '2026-12-07', title: 'Cleaner passing at the speedway', items: [
+    'Computer racers choose passing lanes from their actual position on the course instead of repeatedly moving their target toward the wall.',
+    'Drivers check for cars alongside and slow down behind blocked traffic until they have room to pass.',
+    'Race damage, lap counting, prizes and best-lap records keep their existing rules.',
+  ] },
   { id: 516, date: '2026-12-07', title: 'Stability patch: safer sessions and saves', items: [
     'Fixed network-message and radio-file errors that could shut down the server and interrupt everyone.',
     'Severely backed-up connections disconnect instead of silently missing updates and showing an out-of-sync world. Rejoin the game to continue.',

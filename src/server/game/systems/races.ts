@@ -11,7 +11,8 @@ import { circuitSpec, toCircuit } from '../../../shared/world/circuit';
 import type { Player } from '../entities';
 import type { World } from '../world';
 import { type Car, clearField, hold, lineUp, worldLine } from './raceGrid';
-import { clearLane, raceControls } from './raceDriver';
+import { raceControls } from './raceDriver';
+import { raceTraffic } from './raceTraffic';
 
 /** How near the counter (m) to do business; the countdown on the grid (s); how long after the winner
  *  the rest have to finish, and how long the results stay up (s); a car off the course this long is
@@ -129,15 +130,15 @@ export class Races {
    *  car ahead, backing out when stuck. */
   private drive(c: Car, veh: import('../entities').Vehicle, r: Race, dt: number): void {
     if ((c.laneT -= dt) <= 0) { c.laneT = 3 + this.w.rng.next() * 4; c.lane = (this.w.rng.next() - 0.5) * 4; }
-    const others = r.cars.flatMap((o) => { const ov = o !== c && this.w.vehicles.get(o.veh); return ov ? [ov.body] : []; });
+    const others = r.cars.flatMap((o) => { const ov = o !== c && this.w.vehicles.get(o.veh); return ov ? [{ body: ov.body, width: ov.spec.width, length: ov.spec.length }] : []; });
     const widest = this.w.city.circuits![r.view.site].courses[r.view.course].width / 2 - 2.5;
-    const to = clearLane(veh.body, c.lane, others, widest);
-    if (to !== null) { c.lane = to; c.laneT = 2 + this.w.rng.next() * 2; }
+    const traffic = raceTraffic(veh.body, veh.spec, r.pts, c.t.i, c.lane, others, widest);
+    if (traffic.lane !== c.lane) { c.lane = traffic.lane; c.laneT = 3; }
     if (c.rev > 0) { c.rev -= dt; veh.ctl.throttle = -1; veh.ctl.steer = 0; veh.ctl.handbrake = false; return; }
     const speed = Math.hypot(veh.body.vx, veh.body.vy);
     c.stuck = speed < 2 ? c.stuck + dt : 0;
     if (c.stuck > 2) { c.stuck = 0; c.rev = 1.2; return; }
-    raceControls(veh.body, veh.spec, veh.ctl, r.pts, c.speeds!, c.t.i, c.lane, c.pace, this.w.statics.bankAt(veh.body.x, veh.body.y));
+    raceControls(veh.body, veh.spec, veh.ctl, r.pts, c.speeds!, c.t.i, c.lane, c.pace, this.w.statics.bankAt(veh.body.x, veh.body.y), traffic.speed);
   }
 
   private lapDone(r: Race, c: Car, ms: number, course: string): void {
