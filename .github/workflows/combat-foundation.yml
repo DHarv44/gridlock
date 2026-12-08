@@ -1,42 +1,29 @@
 name: Combat foundation checks
-# Temporary, checksum-pinned import of the locally validated source patch.
-# Removed immediately after import; only the feature branch can be written.
+# Focused feature-branch gate; no deployment and no repository writes.
 on:
   push:
     branches: ['combat/aaa-foundation']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: combat-foundation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  import:
-    if: github.repository == 'TlKGames/gridlock' && github.ref == 'refs/heads/combat/aaa-foundation'
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Verify and apply the reviewed combat patch
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import gzip, hashlib
-          packed = b''.join(Path(f'.github/combat-import/part-{i}').read_bytes() for i in range(4))
-          patch = gzip.decompress(packed)
-          assert hashlib.sha256(patch).hexdigest() == '061a00746549199b15c1731c0c534b26377186eb43bae0c7dfa816406fdb94df', 'Patch checksum mismatch'
-          Path('/tmp/combat-foundation.patch').write_bytes(patch)
-          PY
-          git apply --check --index --unidiff-zero /tmp/combat-foundation.patch
-          git apply --index --unidiff-zero /tmp/combat-foundation.patch
-          git diff --cached --check
-          git diff --cached --stat
-      - name: Commit to the feature branch only
-        shell: bash
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'feat(combat): shared hit regions, replicated crouch and cover-safe ranged damage'
-          git push origin HEAD:refs/heads/combat/aaa-foundation
-          echo "Gameplay commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:audit
+      - name: Combat and movement regressions
+        run: node scripts/test-all.mjs --jobs 1 combat-regions combat-foundation free-aim gunplay melee melee-guard melee-swing combat-ai combat-feel lean-out truck-bed driver-gun accuracy controls-clash pad-guard input-budget grenades parkour
+      - run: npm run build
