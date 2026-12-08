@@ -38,7 +38,7 @@ const street = w.city.segs.find(s => s.axis === 'h' && s.lanes > 1 && s.x1 - s.x
 const x = (street.x0 + street.x1) / 2, y = (street.y0 + street.y1) / 2;
 Object.assign(me.body, { x, y, alt: 0, vx: 0, vy: 0 });
 const rifle = weaponIndex('rifle');
-Object.assign(WEAPONS[rifle], { damage: 10, spread: 0, recoil: undefined });
+Object.assign(WEAPONS[rifle], { damage: 10, spread: 0, recoil: undefined, ballistics: undefined });
 me.wi = giveWeapon(me, rifle, 9999);
 const gun = () => {
   const m = muzzleAt(WEAPONS[rifle], false, me.body.x, me.body.y, me.body.alt, me.aim);

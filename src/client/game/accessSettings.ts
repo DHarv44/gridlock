@@ -39,3 +39,12 @@ export function softLightning(): boolean {
 export function setSoftLightning(on: boolean): void { softFlashes = on; write(FLASH_KEY, on ? 'soft' : null); }
 /** What a lightning flash's brightness is multiplied by. */
 export const flashScale = (): number => (softLightning() ? 0.25 : 1);
+
+let damageFlash: Shake | null = null;
+export function damageFlashes(): Shake {
+  if (damageFlash) return damageFlash;
+  const v = read('gridlock.damageFlash');
+  return damageFlash = v === 'off' || v === 'reduced' ? v : 'full';
+}
+export function setDamageFlashes(s: Shake): void { damageFlash = s; write('gridlock.damageFlash', s === 'full' ? null : s); }
+export const damageFlashScale = (): number => SHAKE_SCALE[damageFlashes()];

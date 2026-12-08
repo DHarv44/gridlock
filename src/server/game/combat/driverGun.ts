@@ -3,6 +3,7 @@
 // swaps it for the best one-handed gun you carry, else your fists; getting out, or over into a
 // passenger's seat, gives back what you held when you got in, if you still have it. Changing
 // weapon at the wheel passes over the two-handed ones (systems/players.ts).
+import { cancelWeaponAction } from './weaponActions';
 import { WEAPONS, type VehicleSpec } from '../../../shared/packs';
 import { firesFromSeat, oneHandOnly, twoHanded } from '../../../shared/sim/firingArc';
 import type { Ped } from '../entities';
@@ -15,6 +16,7 @@ export function canTakeUp(p: Ped, i: number, spec: VehicleSpec | undefined, seat
 
 /** Sat down in seat `seat` of `spec`: at the wheel with something two-handed, swap it out. */
 export function sitWith(p: Ped, spec: VehicleSpec, seat: number): void {
+  cancelWeaponAction(p);
   const h = p.weapons[p.wi];
   if (!h || canTakeUp(p, p.wi, spec, seat)) return;
   p.heldOnEntry = h.w;
@@ -32,6 +34,7 @@ export function sitWith(p: Ped, spec: VehicleSpec, seat: number): void {
 
 /** Out of the seat (or moving seats): back to what was held getting in, if it's still carried. */
 export function standWith(p: Ped): void {
+  cancelWeaponAction(p);
   const was = p.heldOnEntry;
   if (was === undefined) return;
   p.heldOnEntry = undefined;

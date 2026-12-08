@@ -1,4 +1,7 @@
 // Firing weapons: cooldowns, ammo and reloads; melee, hitscan, flame and projectiles.
+import { DAMAGE } from '../../../shared/combatEvents';
+import { attackReport, flushReport } from './reports';
+import { beginReload, equipWeapon, interruptReload, tickAction } from './weaponActions';
 import { angleDiff } from '../../../shared/math';
 import { VEHICLES, WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
@@ -42,19 +45,7 @@ export function tickWeapon(p: Ped, dt: number): void {
   p.fireCd = Math.max(0, p.fireCd - dt);
   // The aim settles back from its recoil at the gun in hand's own rate (shared/sim/recoil.ts).
   if (p.recoil) { const h = p.weapons[p.wi]; recoilCool(p.recoil, recoilOf(h ? heldStats(h) : WEAPONS[0]), dt); }
-  if (p.reloadT > 0) {
-    p.reloadT -= dt;
-    if (p.reloadT <= 0) {
-      p.reloadT = 0;
-      const h = p.weapons[p.wi];
-      if (h) {
-        const need = heldStats(h).clip - h.clip;
-        const take = Math.min(need, h.ammo);
-        h.clip += take;
-        h.ammo -= take;
-      }
-    }
-  }
+  tickAction(p, dt);
 }
 
 /** Drops an empty gun for the best weapon that still has ammo (fists as a last resort); at the wheel,
@@ -63,13 +54,13 @@ function switchFromEmpty(w: World, p: Ped): void {
   const at = p.vehicle ? w.vehicles.get(p.vehicle)?.spec : undefined;
   for (let i = p.weapons.length - 1; i >= 0; i--) {
     const h = p.weapons[i];
-    if ((WEAPONS[h.w].clip === 0 || h.clip + h.ammo > 0) && canTakeUp(p, i, at, p.seat)) { p.wi = i; return; }
+    if ((WEAPONS[h.w].clip === 0 || h.clip + h.ammo > 0) && canTakeUp(p, i, at, p.seat)) { equipWeapon(p, i); return; }
   }
 }
 
 /** The magazine's empty: reload from the rounds carried, or with none left change weapon. */
 function emptied(w: World, p: Ped, spec: WeaponSpec): void {
-  if (p.weapons[p.wi].ammo > 0) p.reloadT = spec.reload;
+  if (p.weapons[p.wi].ammo > 0) beginReload(p);
   else switchFromEmpty(w, p);
 }
 
@@ -79,7 +70,7 @@ export function reload(w: World, p: Ped): void {
   const aw = activeWeapon(w, p);
   if (!aw || aw.mounted || p.reloadT > 0) return;
   const h = p.weapons[p.wi];
-  if (aw.spec.clip > 0 && h.clip < aw.spec.clip && h.ammo > 0) p.reloadT = aw.spec.reload;
+  if (aw.spec.clip > 0 && h.clip < aw.spec.clip && h.ammo > 0) beginReload(p);
 }
 
 /** The weapon a ped would fire right now (vehicle-mounted when driving an armed vehicle), with the
@@ -105,6 +96,7 @@ export function activeWeapon(w: World, p: Ped): { spec: GunStats; index: number;
 export function tryFire(w: World, p: Ped): void {
   const prev = p.triggerPrev;
   p.triggerPrev = p.trigger;
+  interruptReload(p, p.trigger && !prev);
   // A melee swing under way runs its course before anything else goes (combat/melee.ts).
   if (stepSwing(w, p)) return;
   // A player's throw goes on letting go of the trigger, held as long as they aimed (throwing.ts).
@@ -112,7 +104,7 @@ export function tryFire(w: World, p: Ped): void {
   if (held === null) return;
   if (!(p.trigger || held >= 0) || p.dead || p.down > 0 || (p.stagger ?? 0) > 0 || p.fireCd > 0) return;
   const aw = activeWeapon(w, p);
-  if (!aw) return;
+  if (!aw || p.weaponAction?.kind === 'equip') return;
   const { spec, index, mounted } = aw;
   if (!spec.auto && prev && held < 0) return;
   // A player swings once a press (held, the swing's a heavy one, not another).
@@ -156,7 +148,9 @@ export function tryFire(w: World, p: Ped): void {
       // gun's cone, with its recoil (combat/gunAim.ts).
       const fromView = !p.vehicle && p.aimPitch !== undefined;
       const pitch = fromView ? p.aimPitch! : automaticPitch(w, p, origin, spec.range);
-      for (const b of bullets(w, p, spec, aim, pitch, !!mounted, fromView)) hitscan(w, p, origin.x, origin.y, origin.z, b.yaw, spec, index, mounted?.id ?? p.vehicle, b.pitch);
+      const report = attackReport(w, p.id, index, DAMAGE.bullet, origin);
+      for (const b of bullets(w, p, spec, aim, pitch, !!mounted, fromView)) hitscan(w, p, origin.x, origin.y, origin.z, b.yaw, spec, index, mounted?.id ?? p.vehicle, b.pitch, report);
+      flushReport(w, report);
       break;
     }
     case 'flame': flame(w, p, origin.x, origin.y, origin.z, aim, spec, index); break;

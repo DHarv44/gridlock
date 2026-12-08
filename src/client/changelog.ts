@@ -3,6 +3,14 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 524, date: '2026-12-08', title: 'Deliberate weapon handling and confirmed combat feedback', items: [
+    'Reloads belong to the gun being loaded. Rounds transfer once at the load point; switching or entering a vehicle cancels the action without moving ammunition into another gun.',
+    'A fresh trigger press can cancel an early reload when rounds remain. After loading, finish chambering before firing. A shared action display shows readying, reloading and chambering.',
+    'Hits, armor breaks, downs and eliminations now use server-confirmed events. Shotgun pellets produce one firing sound and one strongest confirmation per attack, not a burst of duplicate feedback.',
+    'Pistols, rifles and pump shotguns have individual draw times, hit-region tuning and range falloff. The pump shotgun has a tighter close-range pattern. These are initial balance settings for playtesting.',
+    'Accessibility offers reduced or disabled damage flashes. The combat lab now has resetting 100-health targets, an armored lane and live damage/timing counters.',
+    'Client and server must update together. No save wipe is required.',
+  ] },
   { id: 523, date: '2026-12-08', title: 'Shared cover, smoother crouch and top-view precision', items: [
     'Firearm bullets now use height-aware collision in every view, including NPC and vehicle guns. Crouching behind cover no longer depends on the attacker\'s camera.',
     'Top-down fire aims at center mass. Hold V for head height or B for legs; real impacts, recoil and cover still decide the hit. A labeled marker previews the nominal impact while aiming.',

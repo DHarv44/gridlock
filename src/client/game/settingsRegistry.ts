@@ -8,7 +8,7 @@ import { RADIO_DEFAULT_ABOUT, RADIO_DEFAULT_LABEL, radioDefaultName, resetRadioD
 import { savedVolume, saveVolume, type Sound, VOLUME, type VolumeKind } from '../audio/sound';
 import { PERFORMANCE_KEY, type PerformancePanel } from '../hud/performancePanel';
 import type { Quality } from '../render/scene';
-import { crouchToggle, setCrouchToggle, cameraShake, setCameraShake, setSoftLightning, SHAKES, softLightning } from './accessSettings';
+import { damageFlashes, setDamageFlashes, crouchToggle, setCrouchToggle, cameraShake, setCameraShake, setSoftLightning, SHAKES, softLightning } from './accessSettings';
 import { CHASE_ZOOM, type CameraZoom, TOP_ZOOM } from './cameraZoom';
 import { compassPrefs, compassRows, resetCompass, setCompassOn } from './compassSettings';
 import { MIRROR_ABOUT, MIRROR_LABEL, mirrorReflections, setMirrorReflections } from './mirrorSettings';
@@ -123,6 +123,8 @@ export function allSettings(h: SettingsHost = {}): Setting[] {
 
     select('accessibility', { id: 'shake', label: 'Camera shake', about: 'How much blasts and hits shake the camera.',
       ...choices(SHAKES, cameraShake, setCameraShake), reset: () => setCameraShake('full') }),
+    select('accessibility', { id: 'damageFlashes', label: 'Damage flashes', about: 'Reduce or disable hit flashes without hiding the incoming-damage direction.',
+      ...choices(SHAKES, damageFlashes, setDamageFlashes), reset: () => setDamageFlashes('full') }),
     select('accessibility', { id: 'lightning', label: 'Lightning flashes', about: 'Softened: a storm\'s lightning glows instead of flickering brightly.',
       ...choices([[false, 'Full'], [true, 'Softened']], softLightning, setSoftLightning), reset: () => setSoftLightning(false) }),
   ];

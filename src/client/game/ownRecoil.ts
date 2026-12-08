@@ -4,13 +4,12 @@
 // view's climbed to and the crosshair stays true; pull down against it and you hold it on. Your shots
 // are counted here as the server fires them (server combat/fire.ts tryFire), not waiting a round trip
 // for its word, so the climb comes with the shot. The cone's heat opens the crosshair (game/combatFeel.ts).
+import { equipTime, ACTION } from '../../shared/sim/weaponAction';
 import { WEAPONS } from '../../shared/packs';
 import { BTN, Mode, type YouState } from '../../shared/protocol';
 import { newRecoil, type Recoil, recoilCool, recoilOf, recoilShot, spreadCone } from '../../shared/sim/recoil';
 import { type GunStats, gunStats } from '../../shared/weaponParts';
 
-/** After a change of weapon, nothing fires this long (s: server systems/players.ts RAISE_S). */
-const RAISE_S = 0.25;
 
 export class OwnRecoil {
   readonly r: Recoil = newRecoil();
@@ -29,7 +28,7 @@ export class OwnRecoil {
     const key = held ? `${you.wi}:${held[0]}` : '';
     if (key !== this.key) {
       this.key = key; this.seen = -1;
-      if (held) this.cd = Math.max(this.cd, RAISE_S);
+      if (held && WEAPONS[held[0]]) this.cd = Math.max(this.cd, equipTime(gunStats(held[0], held.slice(4))));
       this.spec = held && WEAPONS[held[0]] ? gunStats(held[0], held.slice(4)) : null;
     }
     this.cd = Math.max(0, this.cd - dt);
@@ -38,7 +37,10 @@ export class OwnRecoil {
     const fire = !!(buttons & BTN.fire), prev = this.prevFire;
     this.prevFire = fire;
     const spec = this.spec;
-    if (!eye || !fire || !spec || spec.kind !== 'hitscan' || this.cd > 0 || you.rl > 0) return;
+    // A simultaneous fresh trigger press takes priority over an early nonempty reload, as on the server.
+    const startsReload = !!(buttons & BTN.reload) && !you.wa && you.rl <= 0 && !!spec && !!held
+      && held[1] > 0 && this.clip < spec.clip && !(fire && !prev && this.clip > 0);
+    if (!eye || !fire || !spec || spec.kind !== 'hitscan' || this.cd > 0 || startsReload || you.wa?.[0] === ACTION.equip || (you.rl > 0 && !(you.wa?.[0] === ACTION.reload && fire && !prev && this.clip > 0))) return;
     if (!spec.auto && prev) return;
     if (spec.clip > 0 && this.clip <= 0) return;
     if (spec.clip > 0) this.clip--;

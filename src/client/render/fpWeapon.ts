@@ -15,13 +15,15 @@ import { FpRig } from './fpRig';
 import { type FpBlow, fpBlow, fpGuard } from './fpSwing';
 import { handsOn } from './movePose';
 import { dressOf } from './pedDress';
+import { ACTION, actionProgress, type ActionWire } from '../../shared/sim/weaponAction';
 import { reviveHands } from './revivePose';
+import { firstDischarge } from '../game/shotFeedback';
 
 /** What the frame knows: the weapon in hand (`wi` its index, -1 none; `parts` fitted), reload time
  *  left (s), walking speed (m/s), where you look (rad), aim held, fire held, the optic's zoom (0:
  *  none), and who you are (your figure's look id, archetype, color and chosen look: your sleeves and skin). */
 export interface FpState {
-  wi: number; parts: readonly number[]; rl: number; speed: number;
+  wi: number; parts: readonly number[]; rl: number; speed: number; wa?: ActionWire;
   yaw: number; pitch: number; aim: boolean; fire: boolean; optic: number;
   /** Getting someone up: how far through (0..1), or -1. */
   revive: number;
@@ -35,9 +37,7 @@ const EYE = 1.65;
 
 /** The lens it's drawn through (degrees tall), and the lights' floor (indoors at night). */
 const FOV = 54, MIN_LIGHT = 0.55;
-/** Half a switch (s): the old weapon drops out, then the new one comes up, the whole of it the
- *  0.25 s the server holds fire after a switch (server systems/players.ts RAISE_S). Also how
- *  quickly it comes up into view going into first person. */
+/** Fallback view-entry blend (s). Actual weapon equip/reload presentation uses the server action clock. */
 const HALF_SWAP = 0.125;
 /** A shot's kick: how fast it settles (1/s), how far back toward you (m) and up (rad) at full. */
 const KICK_SETTLE = 13, KICK_BACK = 0.07, KICK_UP = 0.22;
@@ -115,7 +115,9 @@ export class FpWeapon {
 
   /** Your own shots, blows and throws among a snapshot's effects (`me`: your figure's id). */
   events(fx: number[][], me: number): void {
+    const seen = new Set<number>();
     for (const e of fx) {
+      if (e[0] === FX.Shot && !firstDischarge(e, seen)) continue;
       if (e[0] === FX.Shot && e[7] === me) this.shot(e[5]);
       else if (e[0] === FX.Swing && e[1] === me) this.blow({ windUp: e[4] / 1000, active: e[5] / 1000, recovery: e[6] / 1000 }, !!e[3], e[7]);
       else if (e[0] === FX.Throw && e[1] === me) { this.throwT = 0; this.windUp = 0; }
@@ -159,7 +161,10 @@ export class FpWeapon {
     this.t += dt;
     const want = s ? `${s.wi}:${s.parts.join(',')}` : this.key;
     // A switch: down and out, then the new one up (and up into view coming into first person).
-    if (!s || want !== this.key) {
+    if (s?.wa?.[0] === ACTION.equip) {
+      const u = actionProgress(s.wa); this.low = u < 0.5 ? u * 2 : (1 - u) * 2;
+      if (want !== this.key && u >= 0.5) { this.key = want; this.rig.hold(s.wi, s.parts); this.swing = this.throwT = -1; }
+    } else if (!s || want !== this.key) {
       this.low = Math.min(1, this.low + dt / HALF_SWAP);
       if (s && this.low >= 1) { this.key = want; this.rig.hold(s.wi, s.parts); this.swing = this.throwT = -1; }
     } else this.low = Math.max(0, this.low - dt / HALF_SWAP);
@@ -217,7 +222,7 @@ export class FpWeapon {
     // Reloading: tipped in and down, the other hand off to fetch a magazine, and back up.
     // The reload's full length with the gun's parts (a fitted mag changes it: shared/weaponParts.ts).
     const reload = s && s.rl > 0 && WEAPONS[s.wi] ? gunStats(s.wi, s.parts).reload : 0;
-    const u = reload > 0 ? THREE.MathUtils.clamp(1 - s!.rl / reload, 0, 1) : 0;
+    const u = reload > 0 ? s?.wa ? actionProgress(s.wa) : THREE.MathUtils.clamp(1 - s!.rl / reload, 0, 1) : 0;
     const dip = reload > 0 ? ease(Math.min(1, u / 0.2, (1 - u) / 0.2)) : 0;
     let drop = 0, show = true;
     if (grip === 'throw') { y -= 0.3 * dip; show = u > 0.5 || !reload; }

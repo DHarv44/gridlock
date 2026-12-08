@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 91;
+export const PROTOCOL_VERSION = 92;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -229,7 +229,8 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  someone lying on the ground. Swing: [3, ped, weapon index, heavy, wind-up, active, recovery (ms,
  *  from now), side (1, or -1 mirrored)]: a melee swing starting (server combat/melee.ts); sent again
  *  with heavy 1 when the trigger's held into a heavy one, its wind-up what's left of it. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13 } as const;
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13, Damage: 14, Outcome: 15 } as const;
+/** Damage and Outcome payloads are defined in shared/combatEvents.ts; Shot appends attack ID [13] and input ack [14]. */
 /** Boom: [1, x, y, radius, kind (BOOM)]: something blowing up (server combat/damage.ts explode, a
  *  fire bomb bursting in systems/projectiles.ts). How it sounds goes by its kind: a `blast` (a car
  *  going up, a rocket, a shell) the deep boom; a `fire` bomb glass smashing and the fire catching;
@@ -252,6 +253,8 @@ export const Mode = { Foot: 0, Driver: 1, Passenger: 2, Dead: 3, Busted: 4 } as 
 export type Mode = (typeof Mode)[keyof typeof Mode];
 
 export interface YouState {
+  /** Authoritative action phase and elapsed time; rounds transfer at the shared reload load point. */
+  wa?: import('./sim/weaponAction').ActionWire;
   pid: number;
   /** Authoritative pose at the acknowledged input: crouch fraction, lateral lean (m), hug fraction. */
   pose?: [number, number, number];

@@ -35,8 +35,15 @@ const RECOIL: Record<string, Pick<WeaponSpec, 'recoil'>> = {
   minigun: R(0.003, 0.0015, 0.06, 0.02, 0.04, 2, 1.2),
 };
 
+/** Pass-three reference profiles. Falloff ends at the fitted gun's range; values need live balance review. */
+const COMBAT: Record<string, Pick<WeaponSpec, 'handling' | 'ballistics'>> = {
+  pistol: { handling: { equip: 0.2, loadAt: 0.72 }, ballistics: { fullDamage: 25, minimum: 0.6, head: 2, limb: 0.65 } },
+  rifle: { handling: { equip: 0.3, loadAt: 0.75 }, ballistics: { fullDamage: 35, minimum: 0.65, head: 1.8, limb: 0.7 } },
+  shotgun: { handling: { equip: 0.34, loadAt: 0.8 }, ballistics: { fullDamage: 8, minimum: 0.25, head: 1.3, limb: 0.65 } },
+};
+
 /** Each weapon picks up its model (packs/weaponModels.ts), its space, its recoil and its part slots (gunParts.ts) by id. */
-const W = (w: WeaponSpec): WeaponSpec => { const parts = gunSlots(w.id); return { ...w, model: WEAPON_MODELS[w.id], ...CARRY[w.id], ...RECOIL[w.id], ...(parts ? { parts } : {}) }; };
+const W = (w: WeaponSpec): WeaponSpec => { const parts = gunSlots(w.id); return { ...w, model: WEAPON_MODELS[w.id], ...CARRY[w.id], ...RECOIL[w.id], ...COMBAT[w.id], ...(parts ? { parts } : {}) }; };
 
 export const WEAPONS: WeaponSpec[] = [
   // Melee: `range` is the swing's reach and `spread` its half-arc (shared/meleeSwing.ts times and
@@ -50,7 +57,7 @@ export const WEAPONS: WeaponSpec[] = [
   W({ id: 'revolver', name: 'Revolver', kind: 'hitscan', slot: 1, damage: 55, rate: 1.6, range: 65, spread: 0.025, auto: false, clip: 6, reload: 2, vehicleMul: 0.8, price: 900, ammoPrice: 60, ammoBundle: 24, tracer: '#ffd27a', sound: 'revolver', hold: 'one', size: 0.28, driveBy: true }),
   W({ id: 'smg', name: 'Compact SMG', kind: 'hitscan', slot: 2, damage: 13, rate: 13, range: 45, spread: 0.11, auto: true, clip: 32, reload: 1.5, vehicleMul: 0.5, price: 1400, ammoPrice: 80, ammoBundle: 96, tracer: '#ffe6a0', sound: 'smg', hold: 'one', size: 0.3, driveBy: true }),
   W({ id: 'tac_smg', name: 'Tactical SMG', kind: 'hitscan', slot: 2, damage: 17, rate: 11, range: 55, spread: 0.07, auto: true, clip: 30, reload: 1.6, vehicleMul: 0.55, price: 2400, ammoPrice: 100, ammoBundle: 90, tracer: '#ffe6a0', sound: 'smg', hold: 'two', size: 0.5, driveBy: true }),
-  W({ id: 'shotgun', name: 'Pump Shotgun', kind: 'hitscan', slot: 3, damage: 14, pellets: 8, rate: 1.2, range: 28, spread: 0.22, auto: false, clip: 8, reload: 2.4, vehicleMul: 0.7, price: 1800, ammoPrice: 70, ammoBundle: 24, tracer: '#ffc070', sound: 'shotgun', hold: 'two', size: 0.8 }),
+  W({ id: 'shotgun', name: 'Pump Shotgun', kind: 'hitscan', slot: 3, damage: 14, pellets: 8, rate: 1.2, range: 28, spread: 0.08, auto: false, clip: 8, reload: 2.4, vehicleMul: 0.7, price: 1800, ammoPrice: 70, ammoBundle: 24, tracer: '#ffc070', sound: 'shotgun', hold: 'two', size: 0.8 }),
   W({ id: 'sawnoff', name: 'Sawn-off', kind: 'hitscan', slot: 3, damage: 15, pellets: 9, rate: 2.2, range: 18, spread: 0.34, auto: false, clip: 2, reload: 1.6, vehicleMul: 0.7, price: 1100, ammoPrice: 50, ammoBundle: 20, tracer: '#ffc070', sound: 'shotgun', hold: 'one', size: 0.45, driveBy: true }),
   W({ id: 'auto_shotgun', name: 'Combat Shotgun', kind: 'hitscan', slot: 3, damage: 13, pellets: 7, rate: 4, range: 26, spread: 0.2, auto: true, clip: 12, reload: 2.6, vehicleMul: 0.8, price: 4200, ammoPrice: 120, ammoBundle: 36, tracer: '#ffc070', sound: 'shotgun', hold: 'two', size: 0.85 }),
   W({ id: 'carbine', name: 'Service Carbine', kind: 'hitscan', slot: 4, damage: 24, rate: 8, range: 75, spread: 0.045, auto: true, clip: 30, reload: 2, vehicleMul: 0.6, price: 3200, ammoPrice: 110, ammoBundle: 90, tracer: '#fff0b0', sound: 'rifle', hold: 'two', size: 0.8, driveBy: true }),

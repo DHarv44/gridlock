@@ -58,6 +58,7 @@ export class ChaseCamera {
   private kickY = 0;
 
   kick(dx: number, dy: number, m: number): void {
+    m *= shakeScale();
     const l = Math.hypot(dx, dy) || 1;
     this.kickX -= (dx / l) * m;
     this.kickY -= (dy / l) * m;

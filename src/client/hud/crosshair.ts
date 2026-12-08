@@ -10,6 +10,7 @@
 // is the mouse pointer: up whenever the mouse moves, resting (hidden) once it's been still a moment.
 // Holding the action button fills a small ring at it, until the info card shows (game/actionHold.ts).
 import * as THREE from 'three';
+import type { Confirmation } from '../game/combatFeedback';
 import type { Input } from '../game/input';
 
 /** The crosshair (and the spot it marks) stays this far (px) inside the screen's edges. */
@@ -38,6 +39,8 @@ const RING = 100;
 export class Crosshair {
   private el = document.createElement('div');
   private label = document.createElement('span');
+  private confirmation = document.createElement('small');
+  private actionText = document.createElement('small');
   private impactPip = document.createElement('div');
   private ring: SVGCircleElement;
   private v = new THREE.Vector3();
@@ -62,6 +65,8 @@ export class Crosshair {
       + '<svg class="reload" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/></svg>';
     this.ring = this.el.querySelector('.reload circle')!;
     this.el.appendChild(this.label);
+    this.confirmation.className = 'combat-confirm'; this.el.appendChild(this.confirmation);
+    this.actionText.className = 'weapon-action'; this.el.appendChild(this.actionText);
     parent.appendChild(this.el);
     this.impactPip.className = 'combat-impact-pip'; parent.appendChild(this.impactPip);
     this.cue.className = 'hold-cue';
@@ -98,6 +103,13 @@ export class Crosshair {
     void this.el.offsetWidth; // restart its animation
     this.el.classList.add(c);
   }
+
+  confirm(kind: Confirmation): void {
+    this.confirmation.textContent = { hit: '', head: 'HEADSHOT', armor: 'ARMOR', break: 'ARMOR BREAK', down: 'DOWNED', kill: 'ELIMINATED' }[kind];
+    this.el.dataset.confirm = kind;
+    this.hit(kind === 'kill', kind === 'head');
+  }
+  action(text: string): void { if (this.actionText.textContent !== text) this.actionText.textContent = text; }
 
   /** How far the arms stand off the middle: `spread` the shot's cone now (rad), opened up by
    *  sustained fire and moving (shared/sim/recoil.ts). */

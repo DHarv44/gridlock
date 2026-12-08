@@ -11,6 +11,7 @@ import type { CombatFeel } from './combatFeel';
 import { meleeHit } from './meleeHit';
 import { moves as footMoves } from './moves';
 import { righting } from './righting';
+import { firstDischarge } from './shotFeedback';
 
 /** Your own gun's jolt at eye level, per radian of its recoil's kick (render/eyeKick.ts strength). */
 const EYE_JOLT = 8;
@@ -50,23 +51,25 @@ export function drawShot(e: number[], fx: Effects, muzzle: Muzzle): void {
  *  at the moment they fired it (game/shotLag.ts); without it, drawn now. */
 export function routeFx(events: number[][], fx: Effects, sound: Sound, store: EntityStore, cam: ChaseCamera, moves: MeleeMoves | null = null, myPid = 0,
   muzzle: Muzzle = () => null, feel: CombatFeel | null = null, later: ((e: number[]) => void) | null = null): void {
+  feel?.events(events);
+  const discharged = new Set<number>();
   for (const e of events) {
     switch (e[0]) {
       case FX.Shot: {
-        const [, x0, y0, x1, y1, wi, hit, by] = e;
+        const [, x0, y0, x1, y1, wi, , by] = e;
         if (later && by && by !== myPid) later(e);
         else drawShot(e, fx, muzzle);
-        if (WEAPONS[wi]) sound.play(WEAPONS[wi].sound, x0, y0);
+        const first = firstDischarge(e, discharged);
+        if (first && WEAPONS[wi]) sound.play(WEAPONS[wi].sound, x0, y0);
         // Your own shot kicks the view back against it, harder the heavier the gun (a rocket most).
         // At eye level a gun's climb is your view's own (game/ownRecoil.ts): this is only the jolt
         // over it, by the gun's kick (shared/sim/recoil.ts); a launcher's the old shove.
         const w = WEAPONS[wi];
-        if (by && by === myPid && w) {
+        if (first && by && by === myPid && w) {
           const k = Math.min(0.9, 0.12 + (w.projectile ? 40 : w.damage * (w.pellets ?? 1)) / 110);
           cam.kick(x1 - x0, y1 - y0, k);
           eyeKick.kick(w.recoil ? Math.min(1, w.recoil.kick * EYE_JOLT) : k / 0.45); // render/eyeKick.ts
         }
-        feel?.shot(x0, y0, x1, y1, wi, hit, by, e[10], e[11], e[12]);
         break;
       }
       case FX.Boom: {
@@ -77,7 +80,6 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         const d = Math.hypot(x - cam.x, y - cam.y);
         cam.addShake(Math.min(1, r / 8) * Math.max(0, 1 - d / 140) * 0.9);
         eyeKick.blast(x, y, r);
-        feel?.boom(x, y);
         // A big one close by: its fireball hangs a moment.
         if (r > 3 && d < 45) fx.slowBeat(0.6);
         // How it sounds goes by its kind (protocol BOOM), never its size: water's only FX.Splash.
@@ -109,7 +111,6 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         const victim = store.all.get(on);
         if (!victim) break;
         meleeHit(victim, store.all.get(by), by, on, wi, !!finisher, react, !!heavy, fx, sound, cam, moves, myPid);
-        feel?.blow(by, on); // the crosshair's tick, and who's fighting you (game/combatFeel.ts)
         break;
       }
       case FX.Stomp: {
@@ -122,7 +123,6 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         moves?.stomp(by);
         if (on === myPid) cam.addShake(0.45);
         else if (by === myPid) { cam.addShake(0.28); eyeKick.shake(0.3); }
-        feel?.blow(by, on);
         break;
       }
       case FX.Swing: {

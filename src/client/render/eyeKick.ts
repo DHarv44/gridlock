@@ -30,7 +30,7 @@ export class EyeKick {
 
   /** Your own shot: `k` its weight (0..1, a rocket most). */
   kick(k: number): void {
-    const up = KICK_UP * Math.min(1.5, k);
+    const up = KICK_UP * Math.min(1.5, k) * shakeScale();
     this.pitch += up;
     this.yaw += (Math.random() - 0.5) * 2 * up * KICK_SIDE;
   }
@@ -48,7 +48,7 @@ export class EyeKick {
 
   /** A hit taken from `side` (-1 left .. 1 right of where you look; 0 ahead or behind), `k` its weight. */
   flinch(side: number, k: number): void {
-    const s = Math.min(1, k);
+    const s = Math.min(1, k) * shakeScale();
     this.yaw += side * FLINCH * s; // turned away from it (+ about the camera's up turns left)
     this.roll += side * FLINCH * 0.6 * s;
     this.pitch -= FLINCH * 0.3 * s;

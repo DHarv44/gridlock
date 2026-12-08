@@ -6,7 +6,9 @@ const { hitPedRegions, REGION, REGION_DAMAGE } = await import('../src/shared/sim
 const { clearMuzzle } = await import('../src/shared/sim/muzzleClear');
 const { crouchFor, CROUCH_DROP } = await import('../src/shared/sim/combatStance');
 const { footPace } = await import('../src/shared/sim/physics');
-const { BTN, HIT } = await import('../src/shared/protocol');
+const { BTN, FX } = await import('../src/shared/protocol');
+const { CombatFeedback } = await import('../src/client/game/combatFeedback');
+const { CombatTelemetry } = await import('../src/client/game/combatTelemetry');
 const { CombatFeel } = await import('../src/client/game/combatFeel');
 const { crouchPose } = await import('../src/client/render/crouchPose');
 type Pose = import('../src/shared/sim/hitRegions').HitPose;
@@ -91,20 +93,20 @@ check('crouch pose lowers the upper body and bends both knees', () => {
   assert.ok(v.legL.rotation.z > 0 && v.shinL.rotation.z < 0);
 });
 check('feedback identifies the server victim, distinguishes headshots, and ignores rejected damage', () => {
-  // Avoid constructing a DOM: exercise the actual effect handler with its presentation ports stubbed.
-  const marks: boolean[][] = [], flinches: number[] = [];
+  // Exercise the actual consumer, with the display ports stubbed instead of creating a DOM.
+  const marks: string[] = [], flinches: number[] = [];
   const feel = Object.assign(Object.create(CombatFeel.prototype) as object, {
-    pid: 1, me: { x: 0, y: 0 }, store: { all: new Map() },
-    crosshair: { hit: (kill: boolean, head: boolean) => marks.push([kill, head]) },
+    pid: 1, me: { x: 0, y: 0 }, feedback: new CombatFeedback(), telemetry: new CombatTelemetry(),
+    crosshair: { confirm: (kind: string) => marks.push(kind) },
     sound: { play: () => {} }, flinch: (id: number) => flinches.push(id),
   }) as unknown as InstanceType<typeof CombatFeel>;
-  feel.shot(0, 0, 10, 0, 0, HIT.flesh, 1, 9, REGION.head, 20);
-  assert.deepEqual(marks, [[false, true]]);
-  assert.deepEqual(flinches, [9]);
-  feel.shot(0, 0, 10, 0, 0, HIT.flesh, 1, 7, REGION.body, 0);
-  assert.equal(marks.length, 1);
-  assert.deepEqual(flinches, [9]);
-  feel.shot(0, 0, 10, 0, 0, HIT.flesh, 1, 7, REGION.body, 10);
-  assert.deepEqual(marks[1], [false, false]);
+  const damage = (id: number, on: number, region: number, amount: number) =>
+    [FX.Damage, 10, 0, id, 1, on, 0, 1, amount, 0, 1 << region, 0, 0, 0, 1, 1, 100];
+  feel.events([damage(1, 9, REGION.head, 20)]);
+  assert.deepEqual(marks, ['head']); assert.deepEqual(flinches, [9]);
+  feel.events([damage(2, 7, REGION.body, 0)]);
+  assert.equal(marks.length, 1); assert.deepEqual(flinches, [9]);
+  feel.events([damage(3, 7, REGION.body, 10)]);
+  assert.equal(marks[1], 'hit');
 });
 console.log(`${checks} combat contract groups passed`);

@@ -115,6 +115,9 @@ export interface Ped {
    *  armAcross, kept with its swap's slack; undefined out of the seat or not aiming). */
   armAcross?: boolean;
   fireCd: number; reloadT: number;
+  weaponAction?: import('./combat/weaponActions').OwnedAction;
+  weaponSeen?: HeldWeapon;
+  outcomeFinalized?: boolean;
   /** How far their gun's climbed and drifted with recoil, and how hot sustained fire has it
    *  (shared/sim/recoil.ts). */
   recoil?: import('../../shared/sim/recoil').Recoil;

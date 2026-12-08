@@ -7,6 +7,7 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { BTN, FX, PROTOCOL_VERSION, type S2C } from '../src/shared/protocol';
+import { OUTCOME, readDamage, readOutcome } from '../src/shared/combatEvents';
 import { rowPose } from '../src/shared/sim/combatPose';
 
 const reservation = createServer().listen(0, '127.0.0.1');
@@ -56,7 +57,15 @@ try {
   assert.ok(a.messages.some(m => m.t === 's' && (m.you.pose?.[0] ?? 0) > .9), 'own crouch reaches full stance');
   assert.ok(b.messages.some(m => m.t === 's' && m.e.some(e => e[0] === own && rowPose(e).crouch > .9)), 'remote combat row is replicated');
   assert.ok(a.messages.some(m => m.t === 's' && m.fx.some(f => f[0] === FX.Shot && f[7] === own && f[10] > 0 && f[11] === 1 && f[12] > 0)), 'open target confirms actual head damage');
-  console.log('PASS ordinary crouch and firing inputs produce replicated stance and authoritative shots');
+  const effects = a.messages.flatMap(m => m.t === 's' ? m.fx : []);
+  assert.ok(effects.some(e => readDamage(e)?.by === own), 'structured health/armor loss reaches shooter');
+  assert.ok(effects.some(e => readOutcome(e)?.outcome === OUTCOME.eliminated), '100 HP target emits an elimination, not a parsed text notice');
+  for (let seq = 31; seq <= 40; seq++) {
+    a.ws.send(JSON.stringify({ t: 'in', i: [[seq, 0, 0, 0, 0, Math.PI / 2, seq === 31 ? BTN.reload : 0, -1]] }));
+    await delay(1000 / 30);
+  }
+  await until(() => a.messages.some(m => m.t === 's' && !!m.you.wa), 'Reload action clock was not replicated');
+  console.log('PASS ordinary crouch, fire and reload inputs produce replicated poses, authoritative damage/outcomes and action clocks');
 
   const old = await connect(PROTOCOL_VERSION - 1);
   await until(() => old.messages.some(m => m.t === 'reject'), 'Old protocol was not rejected');

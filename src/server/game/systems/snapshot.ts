@@ -1,3 +1,4 @@
+import { actionWire } from '../combat/weaponActions';
 import { packPose } from '../../../shared/sim/combatPose';
 import { poseOf } from '../combat/lean';
 import { recoveryMarker } from './towing';
@@ -235,7 +236,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   for (const f of w.fires.values()) {
     if (near(f.x, f.y)) e.push([f.id, EK.Fire, r2(f.x), r2(f.y), a2(f.r)]);
   }
-  const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || near(ev[1], ev[2], R2 * 1.3));
+  const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || ((ev[0] === FX.Damage || ev[0] === FX.Outcome) && (ev[4] === pl.pid || ev[5] === pl.pid)) || near(ev[1], ev[2], R2 * 1.3));
   w.traceStep?.(pl.pid, 'Compare entity changes');
   const oc = occupantDelta(pl, occ, full);
   const { changed, kept } = delta(pl, e);
@@ -289,7 +290,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const b = v && p!.seat === 0 ? v.body : p?.body;
   return {
     towTruck: recoveryMarker(w,'regular'), heavyTowTruck: recoveryMarker(w,'heavy'), yardTractor: recoveryMarker(w,'tractor'),
-    pid: pl.pid, vid: v?.id ?? 0,
+    pid: pl.pid, vid: v?.id ?? 0, wa: actionWire(p),
     ...(p ? { pose: [poseOf(p).crouch, poseOf(p).side, poseOf(p).hug] as [number, number, number] } : {}),
     ...(p && (pedFlags(p) & PF.crouch) ? { crouch: 1 as const } : {}),
     ...(p && (p.sitAt || p.down > 0 || pl.reviving || isRighting(pl) || p.skating) ? { stanceLock: 1 as const } : {}),

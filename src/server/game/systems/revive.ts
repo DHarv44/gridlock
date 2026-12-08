@@ -15,6 +15,8 @@ import { RULES } from '../../../shared/packs';
 import { Mode } from '../../../shared/protocol';
 import { aPed, deathDrops, WASTED_S } from '../combat/damage';
 import { needsMedic, reachable } from '../ai/medicalScene';
+import { OUTCOME } from '../../../shared/combatEvents';
+import { attackReport, reportOutcome, flushReport } from '../combat/reports';
 import { setTask } from '../ai/tasks';
 import type { Ped, Player } from '../entities';
 import type { World } from '../world';
@@ -24,6 +26,8 @@ const HIT_BREAKS = 0.25;
 
 /** WASTED: what a death costs, then the respawn countdown. */
 export function wasted(w: World, pl: Player, p: Ped): void {
+  if (!p.dead || p.outcomeFinalized) return; // repeated finalization never awards feedback or credit twice
+  p.outcomeFinalized = true;
   const by = pl.downBy ?? null;
   pl.down = 0;
   pl.downBy = undefined;
@@ -35,6 +39,8 @@ export function wasted(w: World, pl: Player, p: Ped): void {
   w.onWasted(pl);
   // The kill goes to whoever put them down last (frags, the round's score, a job's target): once a life.
   w.onKill(by, p);
+  // Credit follows the same player after an attacker respawned; do not address a vanished ped.
+  const report = attackReport(w, by?.player?.pid ?? by?.id ?? 0); reportOutcome(report, p, OUTCOME.eliminated); flushReport(w, report);
 }
 
 /** Up again where they lay, with what they had (`fee`: a medic's doing, paid as at the hospital). */

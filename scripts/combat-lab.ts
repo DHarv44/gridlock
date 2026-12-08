@@ -43,7 +43,7 @@ w.statics.placed.set(boxes, 'combatLab');
 const arch = PEDS.findIndex(p => p.behaviour === 'civilian' && !p.child && !p.rover);
 const marks = Array.from({ length: 6 }, (_, i) => {
   const p = spawnPed(w, arch, x + i * 12, y + 5, -Math.PI / 2, false);
-  p.ai = null; p.body.alt = i === 3 ? 2 : 0; return p;
+  p.ai = null; p.hp = 100; p.armor = i === 5 ? 100 : 0; p.body.alt = i === 3 ? 2 : 0; return p;
 });
 spawnVehicle(w, VEHICLES.findIndex(v => v.movement === 'wheels' && v.seats > 1 && !v.trailer), x + 71, y, 0);
 
@@ -81,7 +81,7 @@ sockets.on('connection', (ws, req) => {
         Object.assign(p.body, { x: x + (w.players.size - 1) * 1.5, y: y - 5, angle: Math.PI / 2, alt: 0, vx: 0, vy: 0 }); p.aim = Math.PI / 2;
         for (const id of ['pistol', 'shotgun', 'rifle']) p.wi = giveWeapon(p, weaponIndex(id), 9999);
         send({ t: 'combatLab', boxes });
-        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets reset each tick. No saved characters are loaded.' });
+        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets have 100 HP; the last lane adds 100 armor. They reset two seconds after elimination. No saved characters are loaded.' });
         w.broadcast({ t: 'players', list: playerList(w) });
       } else if (msg.t === 'ping' && typeof msg.ts === 'number') send({ t: 'pong', ts: msg.ts, st: Math.round(w.time * 1000) });
       else if (player && msg.t === 'in') room.onMessage(player, msg);
@@ -95,7 +95,12 @@ const loop = setInterval(() => {
   try {
     w.time += dt;
     marks.forEach((p, i) => {
-      p.hp = 10000; p.dead = false; p.down = 0; p.burning = 0;
+      if (p.dead) {
+        p.deadT += dt;
+        if (p.deadT < 2) return;
+        p.hp = 100; p.armor = i === 5 ? 100 : 0; p.dead = false; p.deadT = 0; p.outcomeFinalized = false;
+      }
+      p.down = 0; p.burning = 0;
       p.crouchAmount = i === 5 ? stepCrouch(p.crouchAmount ?? 0, w.time % 5 < 2.5, dt) : i === 1 ? 1 : 0;
       p.crouched = p.crouchAmount > 1e-6;
       p.coverSide = i === 4 ? Math.sin(w.time * 1.5) * .65 : 0; p.coverHug = i === 4 ? .4 : 0;

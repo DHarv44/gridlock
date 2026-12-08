@@ -47,7 +47,7 @@ export function melee(w: World, p: Ped, spec: WeaponSpec, aim: number, wi: numbe
     if (down) {
       down.down = Math.max(down.down, STOMP_HOLD);
       w.emit(FX.Stomp, p.id, down.id);
-      damagePed(w, down, spec.stomp, p.id, { melee: true });
+      damagePed(w, down, spec.stomp, p.id, { melee: true, weapon: wi });
       p.fireCd = s.windUp + s.active + s.recovery;
       return;
     }
@@ -146,7 +146,7 @@ function landBlow(w: World, p: Ped, o: Ped, spec: WeaponSpec, sw: SwingState, fi
     o.body.vx = Math.cos(away); o.body.vy = Math.sin(away);
     p.stagger = Math.max(p.stagger ?? 0, GUARD.recoil);
     w.emit(FX.Hit, p.id, o.id, sw.wi, 0, REACT.blocked, 0);
-    damagePed(w, o, spec.damage * GUARD.chip * (first ? 1 : CLEAVE), p.id, { melee: true });
+    damagePed(w, o, spec.damage * GUARD.chip * (first ? 1 : CLEAVE), p.id, { melee: true, weapon: sw.wi });
     return;
   }
   // Three in a row on the same person is a finisher: it floors them, harder and further.
@@ -163,7 +163,7 @@ function landBlow(w: World, p: Ped, o: Ped, spec: WeaponSpec, sw: SwingState, fi
   o.stagger = Math.max(o.stagger ?? 0, reel);
   if (react === REACT.down) { o.down = Math.max(o.down, sw.heavy ? 1.4 : 1.0); c.hits = 0; }
   w.emit(FX.Hit, p.id, o.id, sw.wi, finisher ? 1 : 0, react, sw.heavy ? 1 : 0);
-  damagePed(w, o, spec.damage * (sw.heavy ? HEAVY.damage : 1) * (finisher ? FINISH_DAMAGE : 1) * (first ? 1 : CLEAVE) * (guard === 'break' ? GUARD.breakDamage : 1), p.id, { melee: true });
+  damagePed(w, o, spec.damage * (sw.heavy ? HEAVY.damage : 1) * (finisher ? FINISH_DAMAGE : 1) * (first ? 1 : CLEAVE) * (guard === 'break' ? GUARD.breakDamage : 1), p.id, { melee: true, weapon: sw.wi });
 }
 
 /** Someone lying within reach in front (for a stomp). */

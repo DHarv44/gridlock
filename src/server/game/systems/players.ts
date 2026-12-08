@@ -24,6 +24,7 @@ import { holdsKey } from '../items/gear';
 import { reload, tickWeapon, tryFire } from '../combat/fire';
 import { swingFacing, swingPace } from '../combat/melee';
 import { holdsMelee } from '../combat/meleeGuard';
+import { equipWeapon } from '../combat/weaponActions';
 import { canTakeUp } from '../combat/driverGun';
 import type { Ped, Player, Vehicle } from '../entities';
 import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from '../factory';
@@ -200,8 +201,7 @@ function cycleWeapon(p: Ped, dir: number, spec?: VehicleSpec): void {
 /** Changing weapon: one's lowered and the other raised before it fires (the client shows it). */
 export const RAISE_S = 0.25;
 function takeUp(p: Ped, i: number): void {
-  p.wi = i; p.reloadT = 0;
-  p.fireCd = Math.max(p.fireCd, RAISE_S);
+  equipWeapon(p, i);
 }
 
 function nearestVehicle(w: World, p: Ped): Vehicle | null {

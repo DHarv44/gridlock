@@ -799,7 +799,6 @@ export class Game {
         break;
       case 'players':
         this.players = m.list; this.jobs.players = m.list;
-        this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
         break;
       case 'props': this.furniture.setDown(m.down); break;
       case 'hedges': this.hedges.setFlat(m.flat, HEDGE_STEPS); break;
@@ -896,7 +895,6 @@ export class Game {
         else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); this.popCash(m.text); }
         else if (m.kind === 'warn') this.hud.notify(m.text, 'warn');
         else {
-          if (m.kind === 'kill') this.feel.notice(m.text);
           this.hud.feedLine(m.text, m.kind);
         }
         break;
@@ -966,6 +964,7 @@ export class Game {
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
     this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
     this.predict.apply(msg);
+    if (msg[6] & BTN.fire) this.feel.telemetry.input(msg[0]);
     this.conn.send({ t: 'in', i: [msg] });
     this.net.input();
   }
@@ -1228,6 +1227,7 @@ export class Game {
     this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel * (rink?.level ?? 1), this.snotify.playing);
     const lead = this.choirNow ? this.store.all.get(this.choirNow.lead) : undefined;
     this.choirSongs.update(dt, this.choirNow, lead ?? null, disp, this.sound.musicLevel);
+    this.combatDebug.metrics = this.feel.telemetry.summary();
     this.combatDebug.frame(own);
     this.stage.render();
     if (this.loadingScreen && this.you && own) {
@@ -1285,7 +1285,7 @@ export class Game {
     const you = this.you, held = you?.w[you.wi], ent = you ? this.store.all.get(you.pid) : undefined;
     if (!you || you.mode === Mode.Dead || !ent) return null;
     const me = this.players.find((p) => p.id === this.myId);
-    return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, speed: Math.hypot(own.vx, own.vy),
+    return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, wa: you.wa, speed: Math.hypot(own.vx, own.vy),
       yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, fire: this.input.held('fire'), optic: this.seatView.optic,
       revive: you.rv ? you.rv[1] : -1,
       who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look }, move: moves.at(own.pid, true) };

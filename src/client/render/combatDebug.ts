@@ -25,6 +25,7 @@ export class CombatDebug {
   private lineMaterial = new THREE.LineBasicMaterial({ color: 0xff8844, depthTest: true });
   private line: THREE.Line;
   private shotUntil = 0;
+  metrics = '';
   private result = 'No shot yet';
 
   constructor(scene: THREE.Scene, private statics: StaticWorld, private store: EntityStore) {
@@ -73,7 +74,7 @@ export class CombatDebug {
     }
     for (let i = used; i < this.pool.length; i++) this.pool[i].visible = false;
     const pose = own?.pose;
-    this.hud.textContent = `COMBAT LAB / DEBUG • local poses, server impact\nGold: head  Cyan: torso  Purple: limbs\n${this.result}\nCrouch ${pose?.crouch.toFixed(2) ?? '0'} | Lean ${pose?.side.toFixed(2) ?? '0'}m\nC crouch • V head / B legs (top view) • \\ change view\nWireframes show gameplay proxies, not animated bones.`;
+    this.hud.textContent = this.metrics + "\n" +  `COMBAT LAB / DEBUG • local poses, server impact\nGold: head  Cyan: torso  Purple: limbs\n${this.result}\nCrouch ${pose?.crouch.toFixed(2) ?? '0'} | Lean ${pose?.side.toFixed(2) ?? '0'}m\nC crouch • V head / B legs (top view) • \\ change view\nWireframes show gameplay proxies, not animated bones.`;
   }
   dispose(): void {
     this.group.removeFromParent(); this.lane.removeFromParent(); this.line.removeFromParent(); this.hud.remove();
