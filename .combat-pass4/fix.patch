@@ -1,0 +1,63 @@
+diff --git a/docs/COMBAT-PASS4.md b/docs/COMBAT-PASS4.md
+index 132990d..dc098ea 100644
+--- a/docs/COMBAT-PASS4.md
++++ b/docs/COMBAT-PASS4.md
+@@ -46 +46 @@ Molotov patches select a supporting static surface reachable from their impact a
+-The loopback-only combat lab now supplies the pistol, rifle, shotgun, bat, grenades, molotovs, grenade launcher and rocket launcher, in a test-only expanded inventory. It starts with the rifle selected. The lab runs projectile and fire updates instead of discarding fire at every snapshot. Its test players have damage protection; nearby blasts can still knock them down under the existing reaction rules. Targets reset after elimination. No saved character or production room is modified.
++The loopback-only combat lab now supplies the pistol, rifle, shotgun, bat, grenades, molotovs, grenade launcher and rocket launcher, in a test-only expanded inventory. It starts with the rifle selected in a normal equip slot. Molotovs and launchers are stored in the expanded pockets: open Inventory and double-click to swap them into compatible equip slots. The lab accepts only ordinary own-inventory equip/move operations with no stash or persistence callback. The lab runs projectile and fire updates instead of discarding fire at every snapshot. Its test players have damage protection; nearby blasts can still knock them down under the existing reaction rules. Targets reset after elimination. No saved character or production room is modified.
+@@ -61,0 +62,2 @@ New `attack-flight` checks exercise actual static geometry, generated doors, cei
++The first full-checkout lab test caught a loadout error: giving launchers first filled both long-gun equip slots, leaving the rifle stored and an invalid selected index. The loadout now equips the reference firearms first, validates the selected rifle, sends the inventory view, and tests normal equip operations for every stored weapon. No firearm/damage assertions were removed.
++
+diff --git a/scripts/combat-lab-smoke.ts b/scripts/combat-lab-smoke.ts
+index 60354e2..1199f3b 100644
+--- a/scripts/combat-lab-smoke.ts
++++ b/scripts/combat-lab-smoke.ts
+@@ -50,0 +51,5 @@ try {
++  const bag = () => a.messages.filter((m): m is Extract<S2C, { t: 'bag' }> => m.t === 'bag').at(-1)!;
++  assert.equal(bag().slots.primary?.id, 'rifle', 'initial rifle is equipped, not merely stored');
++  const supplied = [...Object.values(bag().slots), ...bag().pockets.flatMap(g => g.at.map(p => p[3]))].map(t => t!.id);
++  for (const id of ['pistol', 'rifle', 'shotgun', 'bat', 'grenade', 'molotov', 'grenade_launcher', 'rpg']) assert.ok(supplied.includes(id), `lab owns ${id}`);
++
+@@ -89,0 +95,10 @@ try {
++  // The normal inventory UI can reach stored weapons without a test-only mutation command.
++  for (const id of ['molotov', 'grenade_launcher', 'rpg']) {
++    const stored = bag().pockets.flatMap(g => g.at.map(p => p[3])).find(t => t.id === id)!;
++    assert.ok(stored, `${id} starts in storage`);
++    a.ws.send(JSON.stringify({ t: 'item', op: 'equip', u: stored.u }));
++    await until(() => Object.values(bag().slots).some(t => t?.u === stored.u), `could not equip stored ${id}`);
++    await until(() => latest().you.w.some(h => h[0] === weaponIndex(id)), `${id} missing from usable weapons`);
++  }
++  console.log('PASS ordinary own-inventory equip operations make stored molotovs and both launchers usable');
++
+diff --git a/scripts/combat-lab.ts b/scripts/combat-lab.ts
+index c40b311..260582b 100644
+--- a/scripts/combat-lab.ts
++++ b/scripts/combat-lab.ts
+@@ -25,0 +26,2 @@ const { buildSnapshot, playerList } = await import('../src/server/game/systems/s
++const { equip, moveThing } = await import('../src/server/game/items/gearMove');
++const { arm, gunsIn } = await import('../src/server/game/items/gearGuns');
+@@ -85 +87 @@ sockets.on('connection', (ws, req) => {
+-        for (const id of ['bat', 'grenade', 'molotov', 'grenade_launcher', 'rpg', 'pistol', 'shotgun', 'rifle']) {
++        for (const id of ['pistol', 'rifle', 'shotgun', 'bat', 'grenade', 'molotov', 'grenade_launcher', 'rpg']) {
+@@ -87 +89 @@ sockets.on('connection', (ws, req) => {
+-          if (wi < 0) throw new Error(`Lab loadout cannot fit ${id}`);
++          if (wi < 0 || !gunsIn(player.gear).some(g => g.h.w === weaponIndex(id))) throw new Error(`Lab loadout cannot fit ${id}`);
+@@ -89,0 +92,2 @@ sockets.on('connection', (ws, req) => {
++        if (p.wi < 0) throw new Error('Lab rifle must occupy an equip slot.');
++        room.items.send(player, true);
+@@ -91 +95 @@ sockets.on('connection', (ws, req) => {
+-        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets have 100 HP; the last lane adds 100 armor. They reset two seconds after elimination. Ctrl crouches; left click attacks. The test inventory includes a bat, grenades, molotovs and both launchers. No saved characters are loaded.' });
++        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets have 100 HP; the last lane adds 100 armor. They reset two seconds after elimination. Ctrl crouches; left click attacks. The test inventory includes a bat and grenades. Open Inventory and double-click a stored molotov or launcher to equip it. No saved characters are loaded.' });
+@@ -94,0 +99,9 @@ sockets.on('connection', (ws, req) => {
++      else if (player && msg.t === 'item' && (msg.op === 'equip' || msg.op === 'move')) {
++        // Normal own-inventory moves only: no external stash, purchases or persistence callbacks.
++        const u = Number(msg.u), p = w.peds.get(player.pid);
++        if (!p || p.dead || !Number.isSafeInteger(u)) return;
++        const error = msg.op === 'equip' ? equip(player.gear, null, u)
++          : msg.dest && typeof msg.dest === 'object' ? moveThing(player.gear, null, u, msg.dest) : null;
++        arm(player.gear, p); room.items.send(player, true);
++        if (error) send({ t: 'msg', kind: 'warn', text: error });
++      }
+@@ -118 +131 @@ const loop = setInterval(() => {
+-      for (const pl of w.players.values()) pl.send(buildSnapshot(w, pl));
++      for (const pl of w.players.values()) { pl.send(buildSnapshot(w, pl)); room.items.send(pl); }
