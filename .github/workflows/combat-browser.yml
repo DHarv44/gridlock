@@ -1,0 +1,35 @@
+name: Combat browser checks
+on:
+  push:
+    branches: [combat/pass6-input-netcode]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install isolated browser test tools
+        run: |
+          python3 -m venv /tmp/browser-env
+          /tmp/browser-env/bin/pip install playwright==1.57.0
+          /tmp/browser-env/bin/python -m playwright install --with-deps chromium
+          sudo apt-get install -y xvfb xdotool
+      - name: Render lab and exercise controls
+        run: xvfb-run -a /tmp/browser-env/bin/python scripts/combat-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combat-browser
+          path: /tmp/combat-browser/
+          retention-days: 3
