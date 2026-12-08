@@ -1,3 +1,5 @@
+import { stanceOf, stepCrouch, stanceDrop, CROUCH_PACE, HEAD_GAP } from '../../../shared/sim/combatStance';
+import { pedTop } from '../../../shared/sim/aimRay';
 import { foldedRig } from '../ai/freightClearance';
 // Moves NPC peds and all vehicles not stepped by a player's input; handles water,
 // burning wrecks, turrets and horns.
@@ -53,23 +55,35 @@ export function stepPedBody(w: World, p: Ped, dt: number, speed: number): void {
   } else p.swimT = 0;
 }
 
+/** The ordinary NPC movement/fire step, also used by the opt-in local tactics drill. */
+export function stepNpcPed(w: World, p: Ped, dt: number): void {
+  if (p.player || p.vehicle && p.dead) return;
+  tickWeapon(p, dt);
+  if (p.vehicle) {
+    p.coverCrouch = p.crouched = false; p.crouchAmount = 0; p.ctl.height = undefined;
+    if (!p.dead) tryFire(w, p);
+    return;
+  }
+  if (p.dead) { p.deadT += dt; stepPedBody(w, p, dt, 0); return; }
+  const locked = p.down > 0 || (p.stagger ?? 0) > 0 || !!p.move || !!p.sitAt || !!p.skating;
+  const wants = p.ai?.task === 'attack' && !!p.coverCrouch;
+  // Noncombat walkers retain their existing movement rules and avoid new per-tick world queries.
+  if (wants || stanceOf(p) > 0) {
+    const canStand = w.statics.headroomAt(p.body.x, p.body.y, p.body.alt) >= pedTop(false) + HEAD_GAP;
+    p.crouchAmount = locked ? 0 : stepCrouch(stanceOf(p), wants, dt, canStand);
+    p.crouched = p.crouchAmount > 1e-6;
+    p.ctl.height = locked || !p.crouched ? undefined : pedTop(false) - stanceDrop(p.crouchAmount) + HEAD_GAP;
+  }
+  stepPedBody(w, p, dt, p.spec.runSpeed * (p.crouched ? CROUCH_PACE : 1) * swingPace(p, w.time));
+  const moving = Math.hypot(p.body.vx, p.body.vy) > 0.3;
+  p.body.angle = p.swing ? swingFacing(p, p.aim, w.time) : p.trigger || p.ai?.task === 'attack' || !moving ? p.aim : Math.atan2(p.body.vy, p.body.vx);
+  tryFire(w, p);
+}
+
 export function updateNpcPeds(w: World, dt: number): void {
-  for (const p of w.peds.values()) {
-    if (p.player || p.vehicle) continue;
-    tickWeapon(p, dt);
-    if (p.dead) { p.deadT += dt; stepPedBody(w, p, dt, 0); continue; }
-    // AI controls are scaled so that magnitude 1 means running.
-    stepPedBody(w, p, dt, p.spec.runSpeed * swingPace(p, w.time));
-    const moving = Math.hypot(p.body.vx, p.body.vy) > 0.3;
-    p.body.angle = p.swing ? swingFacing(p, p.aim, w.time) : p.trigger || p.ai?.task === 'attack' || !moving ? p.aim : Math.atan2(p.body.vy, p.body.vx);
-    tryFire(w, p);
-  }
-  // NPCs firing from vehicles.
-  for (const p of w.peds.values()) {
-    if (p.player || !p.vehicle || p.dead) continue;
-    tickWeapon(p, dt);
-    tryFire(w, p);
-  }
+  for (const p of w.peds.values()) if (!p.vehicle) stepNpcPed(w, p, dt);
+  // Keep the original on-foot then vehicle ordering.
+  for (const p of w.peds.values()) if (p.vehicle) stepNpcPed(w, p, dt);
 }
 
 function playerDriven(w: World, v: Vehicle): boolean {

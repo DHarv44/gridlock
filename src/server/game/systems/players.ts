@@ -1,6 +1,6 @@
 // Applies player inputs (movement, weapons, vehicles) and handles death/busted/respawn.
 import { pedTop } from '../../../shared/sim/aimRay';
-import { updateLean } from '../combat/lean';
+import { updateLean, coverWantsCrouch } from '../combat/lean';
 import { crouchFor, stepCrouch, stanceDrop, stanceOf, HEAD_GAP } from '../../../shared/sim/combatStance';
 import { angleDiff, dist } from '../../../shared/math';
 import { armAcross, armsOut } from '../../../shared/sim/leanOut';
@@ -127,11 +127,12 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   if (p.vehicle) p.sitAt = undefined;
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   const stanceLock = !!v || !!p.sitAt || !!p.move || p.down > 0 || !!pl.reviving || isRighting(pl) || !!p.skating;
+  let coverAvailable = !stanceLock && !holdsMelee(p) && WEAPONS[p.weapons[p.wi]?.w]?.kind !== 'thrown';
   const canStand = w.statics.headroomAt(p.body.x, p.body.y, p.body.alt) >= pedTop(false) + HEAD_GAP;
-  p.crouchAmount = stanceLock ? 0 : stepCrouch(stanceOf(p), crouchFor(btn), dt, canStand);
+  p.crouchAmount = stanceLock ? 0 : stepCrouch(stanceOf(p), crouchFor(btn) || coverWantsCrouch(w, p, btn, coverAvailable), dt, canStand);
   p.crouched = p.crouchAmount > 1e-6;
   p.ctl.height = stanceLock ? undefined : pedTop(false) - stanceDrop(p.crouchAmount) + HEAD_GAP;
-  if (stanceLock) { p.coverSide = 0; p.coverHug = 0; }
+  if (stanceLock) { p.coverSide = 0; p.coverHug = 0; p.coverState = 0; }
   if (btn & (BTN.next | BTN.prev)) {
     if (v && p.seat === 0 && v.spec.weapons && v.spec.weapons.length > 1) v.vw = (v.vw + 1) % v.spec.weapons.length;
     else cycleWeapon(p, btn & BTN.next ? 1 : -1, v?.spec);
@@ -182,7 +183,9 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     // Swinging, you face where the blow's going (combat/melee.ts).
     p.body.angle = swingFacing(p, aim, w.time);
   }
-  updateLean(w, p, dt, !!p.steady && !stanceLock && !holdsMelee(p));
+  coverAvailable &&= !holdsMelee(p) && WEAPONS[p.weapons[p.wi]?.w]?.kind !== 'thrown';
+  updateLean(w, p, dt, !!p.steady && !stanceLock && !holdsMelee(p), coverAvailable ? btn : btn & ~BTN.cover);
+  if (!coverAvailable) p.coverState = 0;
   tickWeapon(p, dt);
   tryFire(w, p);
 }

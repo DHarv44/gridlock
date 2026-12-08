@@ -7,8 +7,10 @@ import { angleDiff } from '../../../shared/math';
 import type { WeaponSpec } from '../../../shared/packs/types';
 import type { Ped } from '../entities';
 import type { World } from '../world';
-import { clearShot, coverNear, type Cover } from './cover';
+import { clearShot, coverNear, usableCover, type Cover } from './cover';
 import { moveToward } from './tasks';
+import { beginReload } from '../combat/weaponActions';
+import { combatPoint } from './coverGeometry';
 
 /** One fighter's state in this fight (cleared with the task: tasks.ts setTask). */
 export interface Fight {
@@ -23,6 +25,8 @@ export interface Fight {
   /** World time to look for cover again, and to check the cover still works. */
   coverAt: number;
   checkAt: number;
+  hitSeen?: number;
+  retreatUntil?: number;
 }
 
 /** Wind-up on first sight (s), shortened by a steady hand. */
@@ -108,37 +112,60 @@ function shoot(p: Ped, want: number, spec: WeaponSpec, dt: number, fire: boolean
  */
 export function gunfight(w: World, p: Ped, t: Ped, pos: { x: number; y: number }, d: number, los: boolean, range: number, spec: WeaponSpec, dt: number): void {
   const ai = p.ai!;
-  const want = Math.atan2(pos.y - p.body.y, pos.x - p.body.x);
+  p.coverCrouch = false;
+  const target = combatPoint(w, t);
+  const want = Math.atan2(target.y - p.body.y, target.x - p.body.x);
   // Not in sight (and not hiding from them on purpose), or out of reach: close in (running), gun up
   // but not firing, and no turn held.
   const f = ai.fight;
-  if (d > range || (!los && !f?.cover)) {
+  if (d > range) {
     dropTurn(w, p, t.id);
-    if (f) { f.phase = 'gap'; f.until = 0; }
+    if (f) { f.phase = 'gap'; f.until = 0; f.cover = null; }
     moveToward(w, p, pos.x, pos.y, p.spec.runSpeed, dt);
     p.aim = want; p.trigger = false;
     return;
   }
   // First sight: stop and bring the gun up before the first shot.
   const fight = f ?? (ai.fight = begin(w, p));
-  if (w.time < fight.ready) { hold(p); shoot(p, want, spec, dt, false); return; }
+  if (w.time < fight.ready) {
+    if (los) hold(p); else moveToward(w, p, pos.x, pos.y, p.spec.walkSpeed, dt);
+    shoot(p, want, spec, dt, false); return;
+  }
   // Cover: a parked car or a corner a few steps off, looked for now and then; given up once it no
   // longer hides you from them, or there's no shot at them from beside it (they've moved round it).
   if (fight.cover && w.time >= fight.checkAt) {
     fight.checkAt = w.time + CHECK_EVERY;
-    if (clearShot(w, fight.cover.hide, pos, t) || !clearShot(w, fight.cover.peek, pos, t)) fight.cover = null;
+    if (!usableCover(w, p, t, fight.cover)) { fight.cover = null; fight.coverAt = Math.min(fight.coverAt, w.time + .4); }
   }
   if (!fight.cover && w.time >= fight.coverAt) {
     fight.coverAt = w.time + COVER_EVERY * (0.7 + w.rng.next() * 0.6);
     fight.cover = coverNear(w, p, pos, range, COVER_REACH);
   }
-  if (w.time >= fight.until) {
+  const c = fight.cover;
+  // A known threat may be obscured by our own low wall. Look for shelter before advancing.
+  if (!los && !c) {
+    dropTurn(w, p, t.id); fight.phase = 'gap'; fight.until = 0;
+    moveToward(w, p, pos.x, pos.y, p.spec.runSpeed, dt); shoot(p, want, spec, dt, false); return;
+  }
+  // Reload in shelter instead of spending a firing turn on an empty/locked gun. Only magazine guns.
+  const h = p.weapons[p.wi];
+  if (c && h && spec.kind === 'hitscan' && h.ammo > 0 && (h.clip === 0 || fight.phase === 'gap' && h.clip < Math.max(1, spec.clip * .25))) beginReload(p);
+  if (c && p.lastHitBy && p.lastHitT > (fight.hitSeen ?? -Infinity) && w.time - p.lastHitT < .5) {
+    fight.hitSeen = p.lastHitT; fight.retreatUntil = w.time + .7;
+  }
+  const recovering = p.reloadT > 0 || !!p.weaponAction || w.time < (fight.retreatUntil ?? 0);
+  if (recovering) {
+    dropTurn(w, p, t.id); fight.phase = 'gap'; fight.until = Math.max(fight.until, w.time + .2);
+  }
+  const reachedHide = !c || Math.hypot(c.hide.x - p.body.x, c.hide.y - p.body.y) < .5;
+  if (!recovering && (fight.phase === 'burst' || reachedHide) && w.time >= fight.until) {
     if (fight.phase === 'gap') {
       // A burst: a few shots' worth of time, if a turn's free; else wait (and move up) a moment.
       // A grenade or a rocket goes one at a time.
       const one = spec.kind === 'thrown' || spec.kind === 'projectile';
       const shots = one ? 1 : Math.round(between(w, spec.auto ? BURST_AUTO : BURST_SEMI));
-      const len = shots / Math.max(0.5, spec.rate) + (spec.auto ? 0 : 0.15 * shots);
+      const travel = c ? Math.hypot(c.peek.x - c.hide.x, c.peek.y - c.hide.y) / Math.max(1, p.spec.walkSpeed) + .25 : 0;
+      const len = shots / Math.max(0.5, spec.rate) + (spec.auto ? 0 : 0.15 * shots) + travel;
       if (takeTurn(w, p, t.id, w.time + len + 0.1)) { fight.phase = 'burst'; fight.until = w.time + len; }
       else fight.until = w.time + 0.4;
     } else {
@@ -149,18 +176,21 @@ export function gunfight(w: World, p: Ped, t: Ped, pos: { x: number; y: number }
     }
   }
   const burst = fight.phase === 'burst';
-  const c = fight.cover;
   if (c) {
     // In cover: out to the peek spot to fire, back behind it for the gap.
     const spot = burst ? c.peek : c.hide;
     const far = Math.hypot(spot.x - p.body.x, spot.y - p.body.y), aim = p.aim;
+    const lane = burst && clearShot(w, p.body, pos, t, p);
+    p.coverCrouch = !burst && !!c.crouch && far < .65;
     // (Stepping there with the gun kept on them, not swung round the way they walk.)
-    if (far > 0.35) { moveToward(w, p, spot.x, spot.y, far > 3 ? p.spec.runSpeed : p.spec.walkSpeed, dt); p.aim = aim; }
+    if (far > (burst && !lane ? .06 : .15)) {
+      moveToward(w, p, spot.x, spot.y, Math.min(far / Math.max(dt, .01), far > 3 ? p.spec.runSpeed : p.spec.walkSpeed), dt); p.aim = aim;
+    }
     else hold(p);
-    shoot(p, want, spec, dt, burst && far < 1.2 && clearShot(w, p.body, pos, t));
+    shoot(p, want, spec, dt, lane && far < .5);
     return;
   }
-  if (burst) { hold(p); shoot(p, want, spec, dt, true); return; }
+  if (burst) { hold(p); shoot(p, want, spec, dt, clearShot(w, p.body, pos, t, p)); return; }
   // The gap in the open: a sidestep across their line, or (no turn to be had) moving up a little.
   const nx = -Math.sin(want) * fight.side, ny = Math.cos(want) * fight.side;
   const ahead = 1.4;

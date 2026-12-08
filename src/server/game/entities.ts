@@ -143,6 +143,9 @@ export interface Ped {
   crouchAmount?: number;
   coverSide?: number;
   coverHug?: number;
+  coverState?: import('../../shared/sim/coverIntent').CoverState;
+  /** AI's next stance request, cleared when its attack task ends. */
+  coverCrouch?: boolean;
   aimRegion?: 1 | 2 | 3;
   /** Players at eye level on foot (BTN.eye): the aim tipped down (rad, - up); shots follow it
    *  (shared/sim/aimRay.ts). Undefined: level, as from above. */

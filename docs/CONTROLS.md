@@ -46,6 +46,7 @@ Space/Shift, F/E, R, Tab, M, T and the mouse are already where players expect th
 | Tank | Turret left / right (the mouse also points it) | [ / ] | same (was , / .) |
 | Weapons | Fire / swing | Left click | same |
 | On foot | Crouch (hold or Accessibility toggle) | Left Ctrl, Right Ctrl | same |
+| On foot | Shelter near cover (hold; Aim to peek) | C | same |
 | | Aim (hold) | Right click | same |
 | | Reload | R | same |
 | | Previous / next weapon | Z / X | same |

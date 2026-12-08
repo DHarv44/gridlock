@@ -438,6 +438,7 @@ export class Input {
     if (this.held('handbrake')) b |= BTN.handbrake;
     if (this.held('climb')) b |= BTN.up;
     if (this.held('jump')) b |= BTN.jump;
+    if (this.enabled && !this.inVehicle && this.crouchAvailable && this.held('coverHold')) b |= BTN.cover;
     if (this.crouchInput.sample(this.held('crouch'), crouchToggle(), this.enabled && !this.inVehicle && this.crouchAvailable && !(b & BTN.jump))) b |= BTN.crouch;
     const region = this.precisionRegion();
     if (region === REGION.head) b |= BTN.preciseHead;

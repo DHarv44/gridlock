@@ -2,6 +2,8 @@
 import { DAMAGE } from '../../../shared/combatEvents';
 import { attackReport, flushReport } from './reports';
 import { beginReload, equipWeapon, interruptReload, tickAction } from './weaponActions';
+import { shelterBlocksFire } from '../../../shared/sim/coverIntent';
+import { BTN } from '../../../shared/protocol';
 import { angleDiff } from '../../../shared/math';
 import { WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
@@ -95,6 +97,9 @@ export function activeWeapon(w: World, p: Ped): { spec: GunStats; index: number;
 
 /** Fires if the trigger is held and the weapon is ready. */
 export function tryFire(w: World, p: Ped): void {
+  // Deliberate shelter is not blind fire. Still advance trigger edges so holding a semi-auto
+  // does not turn a blocked press into a new press when Aim is pressed.
+  if (shelterBlocksFire(p.coverState ?? 0, p.aimHeld ? BTN.aim : 0)) { p.triggerPrev = p.trigger; return; }
   const prev = p.triggerPrev;
   p.triggerPrev = p.trigger;
   interruptReload(p, p.trigger && !prev);

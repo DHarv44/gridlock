@@ -1,5 +1,5 @@
 // Isolated loopback combat playground. No normal lobby, saved character, deployment or save writes.
-// Build first, then: node --import tsx scripts/combat-lab.ts [port]. Ctrl+C discards the lab.
+// Build first, then: node --import tsx scripts/combat-lab.ts [port] [--tactics]. Ctrl+C discards the lab.
 import { mkdtempSync, rmSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join, extname } from 'node:path';
@@ -9,7 +9,8 @@ import { pipeFile, staticFile } from '../src/server/httpFiles';
 import type { Player } from '../src/server/game/entities';
 import type { C2S, S2C } from '../src/shared/protocol';
 import type { Box2 } from '../src/shared/world/shapes';
-const port = Number(process.argv[2] ?? 5230), dist = resolve('dist');
+const args = process.argv.slice(2), tactics = args.includes('--tactics');
+const port = Number(args.find(a => a !== '--tactics') ?? 5230), dist = resolve('dist');
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Choose a local port from 1024 to 65535.');
 if (!existsSync(join(dist, 'index.html'))) throw new Error('Run npm run build before starting the combat lab.');
 const data = mkdtempSync(join(tmpdir(), 'gridlock-lab-'));
@@ -42,6 +43,7 @@ const boxes: Box2[] = [
   { x0: x - 5.3, x1: x - 5, y0: y - 7, y1: y - 3, h: 2 },
   { x0: x - 1, x1: x - .7, y0: y - 7, y1: y - 3, h: 2 },
 ];
+const drill = tactics ? (await import('./combat/labTactics')).labTactics(w, boxes, x, y) : null;
 w.statics.placed.set(boxes, 'combatLab');
 const arch = PEDS.findIndex(p => p.behaviour === 'civilian' && !p.child && !p.rover);
 const marks = Array.from({ length: 6 }, (_, i) => {
@@ -54,7 +56,7 @@ const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javasc
 const server = createServer((req, res) => {
   try {
     const u = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
-    if (u.pathname === '/api/health') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, lab: true, protocol: PROTOCOL_VERSION })); return; }
+    if (u.pathname === '/api/health') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, lab: true, protocol: PROTOCOL_VERSION, ...(drill ? { tactics: drill.ids } : {}) })); return; }
     if (u.pathname.startsWith('/api/')) { res.writeHead(200, { 'content-type': 'application/json' }).end('[]'); return; }
     const f = staticFile(dist, u.pathname === '/' ? '/index.html' : u.pathname);
     if (!f || !existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404).end(); return; }
@@ -92,7 +94,8 @@ sockets.on('connection', (ws, req) => {
         if (p.wi < 0) throw new Error('Lab rifle must occupy an equip slot.');
         room.items.send(player, true);
         send({ t: 'combatLab', boxes });
-        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets have 100 HP; the last lane adds 100 armor. They reset two seconds after elimination. Ctrl crouches; left click attacks. The test inventory includes a bat and grenades. Open Inventory and double-click a stored molotov or launcher to equip it. No saved characters are loaded.' });
+        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets have 100 HP; the last lane adds 100 armor. They reset two seconds after elimination. Ctrl crouches; hold C near cover to shelter and hold Aim to peek. Left click attacks. The test inventory includes a bat and grenades. Open Inventory and double-click a stored molotov or launcher to equip it. No saved characters are loaded.' });
+        if (drill) send({ t: 'msg', kind: 'info', text: 'Tactics drill: two rifle opponents east of spawn use low cover, crouch, peek and reload. Flank their walls or displace them with grenades. They reset after elimination; test players remain damage-protected. This is a controlled attack-task drill, not the full city AI.' });
         w.broadcast({ t: 'players', list: playerList(w) });
       } else if (msg.t === 'ping' && typeof msg.ts === 'number') send({ t: 'pong', ts: msg.ts, st: Math.round(w.time * 1000) });
       else if (player && msg.t === 'in') room.onMessage(player, msg);
@@ -126,7 +129,7 @@ const loop = setInterval(() => {
       p.coverSide = i === 4 ? Math.sin(w.time * 1.5) * .65 : 0; p.coverHug = i === 4 ? .4 : 0;
     });
     for (const pl of w.players.values()) { const p = w.peds.get(pl.pid); if (p) p.hp = 1000; }
-    w.rebuildHashes(); processPlayers(w, dt); updateVehicles(w, dt); w.rebuildHashes(); updateProjectiles(w, dt); updateFires(w, dt);
+    w.rebuildHashes(); processPlayers(w, dt); drill?.step(dt); updateVehicles(w, dt); w.rebuildHashes(); updateProjectiles(w, dt); updateFires(w, dt);
     if (++tick % SNAP_EVERY === 0) {
       for (const pl of w.players.values()) { pl.send(buildSnapshot(w, pl)); room.items.send(pl); }
       w.fx = []; w.pickups.clear();
@@ -136,4 +139,4 @@ const loop = setInterval(() => {
 function stop(code = 0): void { clearInterval(loop); room.stop(); for (const s of sockets.clients) s.terminate(); sockets.close(); server.close(); process.exit(code); }
 process.on('SIGINT', () => stop()); process.on('SIGTERM', () => stop());
 server.on('error', e => { console.error(e); stop(1); });
-server.listen(port, '127.0.0.1', () => console.log(`Combat lab: http://127.0.0.1:${port}/?play=CombatTester#LAB2\nLoopback only; temporary world; stop with Ctrl+C.`));
+server.listen(port, '127.0.0.1', () => console.log(`Combat lab: http://127.0.0.1:${port}/?play=CombatTester#LAB2\nLoopback only; temporary world${tactics ? '; tactics drill enabled' : ''}; stop with Ctrl+C.`));

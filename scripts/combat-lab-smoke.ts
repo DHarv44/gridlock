@@ -15,7 +15,8 @@ const reservation = createServer().listen(0, '127.0.0.1');
 await once(reservation, 'listening');
 const port = (reservation.address() as { port: number }).port;
 await new Promise<void>(r => reservation.close(() => r()));
-const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/combat-lab.ts', String(port)], { stdio: ['ignore', 'pipe', 'pipe'] });
+const tactics = process.argv.includes('--tactics');
+const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/combat-lab.ts', String(port), ...(tactics ? ['--tactics'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
 let output = '';
 child.stdout.on('data', b => { output += b; }); child.stderr.on('data', b => { output += b; });
 const sockets: WebSocket[] = [];
@@ -30,7 +31,8 @@ try {
   await until(() => output.includes('Combat lab:'), 'Lab did not start', 20000);
   const base = `http://127.0.0.1:${port}`;
   const health = await fetch(`${base}/api/health`).then(r => r.json());
-  assert.deepEqual(health, { ok: true, lab: true, protocol: PROTOCOL_VERSION });
+  assert.deepEqual({ ok: health.ok, lab: health.lab, protocol: health.protocol }, { ok: true, lab: true, protocol: PROTOCOL_VERSION });
+  if (tactics) assert.equal(health.tactics?.length, 2);
   assert.match(await fetch(`${base}/`).then(r => r.text()), /<html/i);
   console.log('PASS isolated lab starts on loopback and serves the real production client');
 
@@ -101,6 +103,12 @@ try {
     await until(() => latest().you.w.some(h => h[0] === weaponIndex(id)), `${id} missing from usable weapons`);
   }
   console.log('PASS ordinary own-inventory equip operations make stored molotovs and both launchers usable');
+
+  if (tactics) {
+    await until(() => a.messages.some(m => m.t === 's' && m.e.some(e => health.tactics.includes(e[0]) && rowPose(e).crouch > .9)), 'Tactical opponents never replicated a tucked stance');
+    await until(() => a.messages.some(m => m.t === 's' && m.fx.some(e => e[0] === FX.Shot && health.tactics.includes(e[7]))), 'Tactical opponents never fired after emerging');
+    console.log('PASS opt-in drill uses real attack decisions, replicated crouch and accepted NPC shots');
+  }
 
   const old = await connect(PROTOCOL_VERSION - 1);
   await until(() => old.messages.some(m => m.t === 'reject'), 'Old protocol was not rejected');

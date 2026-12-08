@@ -3,7 +3,7 @@ import { type CarMods, PEDS, PLAYER_ARCHETYPE, RINK, VEHICLES } from '../../shar
 import { crouchFor, stepCrouch, stanceDrop, HEAD_GAP } from '../../shared/sim/combatStance';
 import { pedTop, hitBox, wallHit } from '../../shared/sim/aimRay';
 import { type CombatPose, NEUTRAL_POSE } from '../../shared/sim/combatPose';
-import { stepLean } from '../../shared/sim/combatLean';
+import { stepCover, coverKind, shelterRequested, shelterCrouch, type CoverState } from '../../shared/sim/coverIntent';
 import { ROOF_MIN } from '../../shared/sim/roofWalk';
 import { stepSkate } from '../../shared/sim/skate';
 import { rinkAt } from '../../shared/world/rinks';
@@ -58,6 +58,8 @@ export class Predictor {
   obstacles: Obb[] = [];
   /** A melee weapon (fists too) in hand: jump with Aim held is a dodge (set each tick by the game). */
   melee = false;
+  thrown = false;
+  coverState: CoverState = 0;
   /** A scratch body standing in for the vehicle you bump. */
   private other: Body = newBody(0, 0);
   /** Hits your car has just given other vehicles (kickOffsets); only live ticks add them. */
@@ -104,7 +106,7 @@ export class Predictor {
     const [, mx, my, throttle, steer, , btn] = inp;
     const locked = this.mode !== Mode.Foot || !!this.move || this.stanceLock;
     this.canStand = this.world.headroomAt(this.body.x, this.body.y, this.body.alt) >= pedTop(false) + HEAD_GAP;
-    this.pose.crouch = locked ? 0 : stepCrouch(this.pose.crouch, crouchFor(btn), DT, this.canStand);
+    this.pose.crouch = locked ? 0 : stepCrouch(this.pose.crouch, crouchFor(btn) || (shelterRequested(btn, !locked && !this.melee && !this.thrown) && shelterCrouch(btn, coverKind(this.body.x, this.body.y, this.body.alt, inp[5], this.solidLine))), DT, this.canStand);
     this.crouched = this.pose.crouch > 1e-6;
     this.ctl.height = locked ? undefined : pedTop(false) - stanceDrop(this.pose.crouch) + HEAD_GAP;
     if (locked) this.pose = { ...NEUTRAL_POSE };
@@ -169,14 +171,17 @@ export class Predictor {
 
   private leanStep(inp: InputMsg): void {
     const b = this.body;
-    this.pose = stepLean(this.pose, DT, this.mode === Mode.Foot && !this.move && !this.stanceLock && !this.melee && !!(inp[6] & BTN.steady),
-      b.x, b.y, b.alt, inp[5], (x, y, z, bx, by) => {
-        const ground = this.world.groundAt(x, y), dx = bx - x, dy = by - y;
-        if (wallHit(this.world, x, y, z + ground, dx, dy, 0) !== null) return true;
-        return this.obstacles.some(o => { const bottom = this.world.groundAt(o.x, o.y) + (o.alt ?? 0);
-          return hitBox(x, y, z + ground, dx, dy, 0, o, bottom, bottom + (o.h ?? 2)) !== null; });
-      });
+    const buttons = this.thrown ? inp[6] & ~BTN.cover : inp[6];
+    const out = stepCover(this.pose, DT, buttons, this.mode === Mode.Foot && !this.move && !this.stanceLock && !this.melee,
+      b.x, b.y, b.alt, inp[5], this.solidLine);
+    this.pose = out.pose; this.coverState = out.state;
   }
+  private solidLine = (x: number, y: number, z: number, bx: number, by: number): boolean => {
+    const ground = this.world.groundAt(x, y), dx = bx - x, dy = by - y;
+    if (wallHit(this.world, x, y, z + ground, dx, dy, 0) !== null) return true;
+    return this.obstacles.some(o => { const bottom = this.world.groundAt(o.x, o.y) + (o.alt ?? 0);
+      return hitBox(x, y, z + ground, dx, dy, 0, o, bottom, bottom + (o.h ?? 2)) !== null; });
+  };
 
   /** On foot, the jump button (shared/sim/parkour.ts, as the server's systems/parkour.ts runs it): on
    *  with a move under way, or into one on a fresh press. True while one is (no walking this tick). */
@@ -248,6 +253,7 @@ export class Predictor {
     this.ctl.pace = you.mp; // its gallop under its saddle (shared/tack.ts), as the server rides it
     this.steerK = you.ms ?? 1;
     this.skates = you.sk ?? 0;
+    this.coverState = you.cv ?? 0;
     this.crouched = !!you.crouch && you.mode === Mode.Foot;
     this.pose = you.mode !== Mode.Foot ? { ...NEUTRAL_POSE } : you.pose
       ? { crouch: you.pose[0], side: you.pose[1], hug: you.pose[2] } : { ...NEUTRAL_POSE, crouch: Number(this.crouched) };

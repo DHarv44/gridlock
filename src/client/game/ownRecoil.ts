@@ -4,6 +4,7 @@
 // view's climbed to and the crosshair stays true; pull down against it and you hold it on. Your shots
 // are counted here as the server fires them (server combat/fire.ts tryFire), not waiting a round trip
 // for its word, so the climb comes with the shot. The cone's heat opens the crosshair (game/combatFeel.ts).
+import { shelterBlocksFire, type CoverState } from '../../shared/sim/coverIntent';
 import { equipTime, ACTION } from '../../shared/sim/weaponAction';
 import { WEAPONS } from '../../shared/packs';
 import { BTN, Mode, type YouState } from '../../shared/protocol';
@@ -23,7 +24,7 @@ export class OwnRecoil {
 
   /** Each tick, with the input just sent: `you`; `buttons` the tick's; `eye` aiming freely at eye level
    *  (the server then leaves your recoil to your view). Counts a shot when the server would fire one. */
-  tick(dt: number, you: YouState, buttons: number, eye: boolean): void {
+  tick(dt: number, you: YouState, buttons: number, eye: boolean, cover: CoverState = you.cv ?? 0): void {
     const held = you.mode === Mode.Foot ? you.w[you.wi] : undefined;
     const key = held ? `${you.wi}:${held[0]}` : '';
     if (key !== this.key) {
@@ -40,7 +41,7 @@ export class OwnRecoil {
     // A simultaneous fresh trigger press takes priority over an early nonempty reload, as on the server.
     const startsReload = !!(buttons & BTN.reload) && !you.wa && you.rl <= 0 && !!spec && !!held
       && held[1] > 0 && this.clip < spec.clip && !(fire && !prev && this.clip > 0);
-    if (!eye || !fire || !spec || spec.kind !== 'hitscan' || this.cd > 0 || startsReload || you.wa?.[0] === ACTION.equip || (you.rl > 0 && !(you.wa?.[0] === ACTION.reload && fire && !prev && this.clip > 0))) return;
+    if (shelterBlocksFire(cover, buttons) || !eye || !fire || !spec || spec.kind !== 'hitscan' || this.cd > 0 || startsReload || you.wa?.[0] === ACTION.equip || (you.rl > 0 && !(you.wa?.[0] === ACTION.reload && fire && !prev && this.clip > 0))) return;
     if (!spec.auto && prev) return;
     if (spec.clip > 0 && this.clip <= 0) return;
     if (spec.clip > 0) this.clip--;

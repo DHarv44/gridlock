@@ -54,6 +54,11 @@ check('custom crouch, explicit unbound choices, and Ctrl assigned elsewhere are 
   const s = { fire: ['Mouse0', 'ControlLeft'], reload: ['ControlRight'] } as Record<string, string[]>;
   migrateCombatBindings(s, ACTIONS); assert.deepEqual(s.crouch, ['ControlLeft']); assert.deepEqual(s.reload, ['ControlRight']);
   const unbound = { fire: [], crouch: ['KeyC'] }; migrateCombatBindings(unbound, ACTIONS); assert.deepEqual(unbound.fire, []);
+  data.clear(); setLayout('keys', 'custom');
+  localStorage.setItem(store, JSON.stringify({ [COMBAT_KEYS_VERSION]: ['1'], crouch: ['KeyC'], coverHold: [] }));
+  const custom = new Bindings(); assert.deepEqual(custom.keys('crouch'), ['KeyC']); assert.deepEqual(custom.keys('coverHold'), []);
+  localStorage.setItem(store, JSON.stringify({ [COMBAT_KEYS_VERSION]: ['1'], crouch: ['KeyC'] }));
+  assert.deepEqual(new Bindings().keys('coverHold'), [], 'new cover must not steal deliberately customized C');
   data.clear(); localStorage.setItem(store, '{broken'); const b = new Bindings();
   assert.deepEqual(b.keys('fire'), ['Mouse0']); assert.deepEqual(b.keys('crouch'), ctrls);
 });
@@ -73,7 +78,9 @@ check('both Ctrl keys generate crouch, never fire, across camera and vehicle con
     assert.ok(!(input.takeButtons() & BTN.fire)); key(ctrl, false); input.takeButtons();
   }
   input.inVehicle = false; input.takeButtons();
-  key('KeyC', true); assert.ok(!(input.takeButtons() & BTN.crouch)); key('KeyC', false);
+  key('KeyC', true); const coverBits = input.takeButtons();
+  assert.ok(!(coverBits & (BTN.crouch | BTN.fire))); assert.ok(coverBits & BTN.cover); key('KeyC', false);
+  input.inVehicle = true; key('KeyC', true); assert.ok(!(input.takeButtons() & BTN.cover)); key('KeyC', false); input.inVehicle = false;
   key('ControlLeft', true, true); assert.ok(key('KeyR', true, true), 'Ctrl+R cannot refresh the game');
   assert.ok(input.takeButtons() & BTN.reload); key('KeyR', false); key('ControlLeft', false); input.takeButtons();
   input.fp = true; Object.assign(document, { pointerLockElement: canvas });

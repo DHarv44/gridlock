@@ -64,6 +64,8 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
+  { script: 'cover-control', covers: ['src/shared/sim/{coverIntent,combatLean}.ts', 'src/client/{game/predict,game/ownRecoil,game/input,game/game,hud/coverHint}.ts', 'src/server/game/combat/{lean,fire}.ts', 'src/server/game/systems/{players,snapshot}.ts'] },
+  { script: 'cover-tactics', covers: ['src/server/game/ai/{combat,cover,coverGeometry,tasks}.ts', 'src/server/game/systems/movement.ts', 'scripts/combat/labTactics.ts'] },
   { script: 'ctrl-crouch', engine: false, covers: ['src/client/game/{controls,combatBindings,input,layouts,accessSettings,crouchInput}.ts'] },
   { script: 'attack-flight', covers: ['scripts/combat/attackFixture.ts', 'src/shared/sim/{flightTrace,projectileFlight,throwRelease,lob}.ts', 'src/shared/world/collision.ts', 'src/client/{game/freeAim,game/throwAim,render/throwPreview}.ts', 'src/server/game/combat/{fire,throwing,shotTargets}.ts', 'src/server/game/systems/projectiles.ts'] },
   { script: 'attack-parity', covers: ['scripts/combat/attackFixture.ts', 'src/server/game/combat/{melee,meleeContact,meleeGuard,damage,blastExposure,throwing}.ts', 'src/server/game/systems/{projectiles,snapshot}.ts', 'src/client/render/effects.ts', 'src/shared/protocol.ts'] },

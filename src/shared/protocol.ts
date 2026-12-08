@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 93;
+export const PROTOCOL_VERSION = 94;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -33,6 +33,7 @@ export const BTN = {
   steady: 131072, // deliberate on-foot aiming in every view: a slower walk, a tighter spread (sim/physics.ts footPace)
   preciseHead: 1048576, // top-down precision: aim at the head, never a promised hit
   preciseLegs: 2097152, // top-down precision: aim at the legs
+  cover: 4194304, // hold deliberate shelter; Aim peeks, Sprint/Jump disengage
   crouch: 524288, // hold to crouch on foot; jump and unavailable states cancel it
   eye: 262144, // on foot at eye level (chase or first person): shots take the input's pitch (shared/sim/aimRay.ts)
 } as const;
@@ -261,6 +262,8 @@ export interface YouState {
   pid: number;
   /** Authoritative pose at the acknowledged input: crouch fraction, lateral lean (m), hug fraction. */
   pose?: [number, number, number];
+  /** Deliberate cover cue (not invulnerability): tucked, peeking, or muzzle blocked. */
+  cv?: import('./sim/coverIntent').CoverState;
   vid: number;
   mode: Mode;
   body: number[];          // [x, y, angle, vx, vy, av, alt, trailer angle, skid, trailer yaw rate, trailer vx, vy]

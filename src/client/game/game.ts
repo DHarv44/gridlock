@@ -164,6 +164,7 @@ import type { HedgeView } from '../render/hedgeView';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
 import { CoverView } from './coverView';
+import { CoverHint } from '../hud/coverHint';
 import { eyeKick } from '../render/eyeKick';
 import { CombatFeel } from './combatFeel';
 
@@ -260,6 +261,7 @@ export class Game {
   /** Each street's snow for the shaders (render/roadSnowMap.ts). */
   private roadSnow: RoadSnowMap;
   private crosshair: Crosshair;
+  private coverHint: CoverHint;
   /** Hits landing and taken, the spread and the reload ring (game/combatFeel.ts); what you hold. */
   private feel: CombatFeel;
   /** Others' shots, drawn when the world's drawn at the moment they fired (game/shotLag.ts). */
@@ -409,6 +411,7 @@ export class Game {
     this.seats = new SeatPrompt(city, this.store);
     this.weather = new WeatherView(this.stage.scene);
     this.crosshair = new Crosshair(this.hud.root);
+    this.coverHint = new CoverHint(this.hud.root);
     this.feel = new CombatFeel(this.hud.root, this.store, this.sound, this.crosshair);
     this.feel.flinch = (pid, x, y) => this.view.flinch(pid, x, y);
     // A call on your cell: the handset shows who's on the line while they talk.
@@ -959,11 +962,11 @@ export class Game {
       inp.takeWeaponWish(),
     ];
     if (aim) msg[8] = aim.pitch;
-    this.recoil.tick(STEP, this.you, msg[6], !!aim);
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
     this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
     this.predict.apply(msg);
+    this.recoil.tick(STEP, this.you, msg[6], !!aim, this.predict.coverState);
     if (msg[6] & BTN.fire) this.feel.telemetry.input(msg[0]);
     this.conn.send({ t: 'in', i: [msg] });
     this.net.input();
@@ -988,6 +991,7 @@ export class Game {
     // From above, on foot, a gun fires only aimed: no hip fire in the top view (game/input.ts held).
     const inHand = this.you?.w[this.you.wi], kind = inHand ? WEAPONS[inHand[0]]?.kind : undefined;
     this.input.fireNeedsAim = this.viewMode === 'top' && this.you?.mode === Mode.Foot && (kind === 'hitscan' || kind === 'projectile' || kind === 'flame');
+    this.predict.thrown = kind === 'thrown';
     this.predict.melee = kind === 'melee'; // jump with Aim held is a dodge (server combat/meleeGuard.ts)
     this.builder.padTick(); // every frame: the HUD's update, which moves the ghost, runs every other one
     this.acc += dt;
@@ -1082,6 +1086,7 @@ export class Game {
     // Aiming at eye level up against a wall or a car: hug it, lean out past its edge (game/coverView.ts).
     const leaning = !!eyes && !!own && !own.vid;
     // Your gun's recoil climbs your view on foot, settling back (game/ownRecoil.ts); the aim goes with it.
+    this.coverHint.update(this.predict.active ? this.predict.coverState : this.you?.cv ?? 0, this.input.enabled && this.you?.mode === Mode.Foot);
     this.recoil.frame(dt);
     if (eyes && own && !own.vid) { eyes.pitch = (eyes.pitch ?? 0) - this.recoil.r.up; eyes.angle += this.recoil.r.side; }
     this.cover.side = leaning ? own?.pose?.side ?? 0 : 0;

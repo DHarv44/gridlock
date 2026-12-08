@@ -3,6 +3,14 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 527, date: '2026-12-08', title: 'Deliberate shelter and smarter cover fighting', items: [
+    'Hold C near a wall or vehicle to shelter; hold Aim to peek and release Aim to tuck back. Ctrl still crouches, and left click still attacks. There is no forced wall snap.',
+    'Low cover lowers you while sheltered. Ctrl and low ceilings keep you crouched when needed. A cover cue distinguishes sheltering, peeking and a blocked aim; actual geometry still decides protection.',
+    'Sheltering without Aim prevents blind firing, ammunition loss and predicted recoil. Sprint, jump, turning away or moving clear disengages the deliberate cover intent.',
+    'NPC shooters choose reachable cover that screens their head and body, reserve separate firing spaces, crouch during reloads and retreat after recent hits. Flanking, moving cars and fire can invalidate their shelter.',
+    'The isolated combat lab has an optional --tactics drill with two opponents using real attack, reload and movement code. No saved characters are loaded.',
+    'Client and server must update together. No save wipe is required.',
+  ] },
   { id: 526, date: '2026-12-08', title: 'Ctrl crouch and more dependable close combat', items: [
     'Left or Right Ctrl crouches; Ctrl no longer fires by default. Left click attacks. Old Ctrl-fire/C-crouch layouts migrate without resetting unrelated custom bindings.',
     'Thrown previews and the server share a crouch-aware release point and flight through walls, ceilings, roofs and cars. The fuse follows the accepted server cook.',

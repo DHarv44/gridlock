@@ -10,7 +10,7 @@ import { migrateCombatBindings, COMBAT_KEYS_VERSION } from './combatBindings';
 
 export type Action =
   | 'footUp' | 'footDown' | 'footLeft' | 'footRight' | 'jump' | 'sprint' | 'crouch'
-  | 'call'
+  | 'coverHold' | 'call'
   | 'gas' | 'brake' | 'steerLeft' | 'steerRight' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'radioPrev'
   | 'heliForward' | 'heliBack' | 'heliLeft' | 'heliRight' | 'climb' | 'descend'
   | 'turretLeft' | 'turretRight'
@@ -34,6 +34,7 @@ export const ACTIONS: ActionDef[] = [
   A('footRight', 'Move right', 'held', 'foot', 'On foot', ['KeyD', 'ArrowRight']),
   A('jump', 'Jump, climb, vault', 'held', 'foot', 'On foot', ['Space']),
   A('crouch', 'Crouch', 'held', 'foot', 'On foot', ['ControlLeft', 'ControlRight']),
+  A('coverHold', 'Shelter (hold; Aim to peek)', 'held', 'foot', 'Weapons', ['KeyC']),
   A('precisionHead', 'Top view: aim at head (hold)', 'held', 'foot', 'Weapons', ['KeyV']),
   A('precisionLegs', 'Top view: aim at legs (hold)', 'held', 'foot', 'Weapons', ['KeyB']),
   A('sprint', 'Sprint', 'held', 'foot', 'On foot', ['ShiftLeft']),

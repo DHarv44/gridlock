@@ -290,7 +290,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const b = v && p!.seat === 0 ? v.body : p?.body;
   return {
     towTruck: recoveryMarker(w,'regular'), heavyTowTruck: recoveryMarker(w,'heavy'), yardTractor: recoveryMarker(w,'tractor'),
-    pid: pl.pid, vid: v?.id ?? 0, wa: actionWire(p),
+    pid: pl.pid, vid: v?.id ?? 0, wa: actionWire(p), cv: p?.coverState ?? 0,
     ...(p?.cook ? { cook: [p.cook.wi, a2(w.time - p.cook.since), WEAPONS[p.weapons[p.wi]?.w]?.projectile?.fuse ?? 0] as [number, number, number] } : {}),
     ...(p ? { pose: [poseOf(p).crouch, poseOf(p).side, poseOf(p).hug] as [number, number, number] } : {}),
     ...(p && (pedFlags(p) & PF.crouch) ? { crouch: 1 as const } : {}),
