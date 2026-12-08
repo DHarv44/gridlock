@@ -5,6 +5,7 @@
 // starts in the real-world month, on the 1st. And the host's Days per month: a 14- and a 30-day
 // game roll their months over on their own day, the season and weather with them; the players are
 // told; it's saved with the game, and an older save keeps the universe's. `npx tsx scripts/starting-month.ts`
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -80,19 +81,28 @@ try {
 
   // Through the lobby: a create request's month reaches the new room; junk is ignored.
   class FakeWs extends EventEmitter {
-    OPEN = 1; readyState = 1; bufferedAmount = 0; got: { t: string; room?: string }[] = [];
+    OPEN = 1; readyState = 1; bufferedAmount = 0; got: { t: string; room?: string; reason?: string }[] = [];
     send(data: string) { this.got.push(JSON.parse(data)); }
     ping() {}
     close() {}
     terminate() { this.readyState = 3; }
   }
-  const lobby = new Lobby();
+  // Calendar scenarios deliberately open several worlds from one peer in seconds. Admission
+  // limits are checked separately by audit-core/audit-lobby; do not throttle the fifth scenario.
+  const lobby = new Lobby({ limits: { maxRooms: 8, maxStartingRooms: 2, opensPerMinute: 100, opensPerPeerPerMinute: 100 } });
   const rooms = (lobby as unknown as { rooms: Map<string, { room: InstanceType<typeof Room> }> }).rooms;
+  const expectWelcome = (ws: FakeWs, code: string) => {
+    const rejection = ws.got.find((m) => m.t === 'reject');
+    assert.equal(rejection, undefined, `Lobby rejected ${code}: ${rejection?.reason ?? 'unknown reason'}`);
+    assert.ok(ws.got.some((m) => m.t === 'welcome' && m.room === code), `No welcome for ${code}`);
+    assert.ok(rooms.has(code), `No loaded world for ${code}`);
+  };
   const create = async (who: string, code: string, month: unknown, days?: unknown, got?: FakeWs['got'], keep?: FakeWs, settings?: object) => {
     const ws = keep ?? new FakeWs();
     lobby.attach(ws as never);
     ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: who, room: code, create: true, month, days, settings }));
     await new Promise((r) => setTimeout(r, 50));
+    expectWelcome(ws, code);
     const room = rooms.get(code)?.room;
     room?.stop();
     got?.push(...ws.got);
@@ -126,6 +136,7 @@ try {
     lobby.attach(ws as never);
     ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Visitor', room: 'MDEC', create: false, month: 6 }));
     await new Promise((r) => setTimeout(r, 50));
+    expectWelcome(ws, 'MDEC');
     check(monthOf(dec!.world) === 12, 'joining a game never changes its month');
     ws.emit('close'); firstHost.emit('close'); rooms.delete('MDEC');
     // Continue into a game whose save is from an older save version (the world resets), or a code that
@@ -136,6 +147,7 @@ try {
       lobby.attach(back as never);
       back.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: `Back${code}`, room: code, resume: true }));
       await new Promise((r) => setTimeout(r, 50));
+      expectWelcome(back, code);
       const room = rooms.get(code)?.room;
       room?.stop();
       const d = room && dateOf(room.world.calendarDay, room.world.gameMinutes);
@@ -197,6 +209,7 @@ try {
     const savedMinutes = world.gameMinutes, beforeDay = world.gameDay;
     lobby.attach(guest as never);
     guest.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Guest', room: 'MCAL' }));
+    expectWelcome(guest, 'MCAL');
     const welcome = guest.got.find(m => m.t === 'welcome') as { cd?: number; dpm?: number } | undefined;
     check(welcome?.cd === world.calendarDay && welcome?.dpm === world.calendar.daysPerMonth,
       'a joining player gets the current room date and calendar with the welcome, before loading the city');

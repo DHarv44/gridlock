@@ -1,0 +1,47 @@
+name: Race and calendar regressions
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/race-calendar.yml'
+      - 'scripts/race*.ts'
+      - 'scripts/starting-month.ts'
+      - 'scripts/tests/manifest.mjs'
+      - 'src/server/game/systems/race*.ts'
+      - 'src/server/lobby.ts'
+      - 'src/server/roomAdmission.ts'
+      - 'src/shared/race.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: race-calendar-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    name: regression ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [race-trace, race-field, starting-month]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Targeted regressions
+        env:
+          CHECK: ${{ matrix.check }}
+        run: |
+          if [ "$CHECK" = race-trace ]; then
+            node --import tsx scripts/race-traffic.ts
+            for attempt in 1 2 3 4 5; do
+              echo "Full-world race repetition $attempt of 5"
+              node --import tsx scripts/race-trace.ts
+            done
+          else
+            node --import tsx "scripts/$CHECK.ts"
+          fi

@@ -15,6 +15,7 @@ export type ToWorker =
   | { t: 'close' };
 /** Worker → main thread. */
 export type FromWorker =
+  | { t: 'ready' }
   | { t: 'joined'; cid: number; error?: string }
   | { t: 'send'; cid: number; data: string }
   | { t: 'drop'; cid: number }
@@ -29,6 +30,9 @@ export class WorkerRoom implements RoomHost {
   readonly universe: string;
   private occupied = 0;
   get size(): number { return this.occupied + this.pending.size; }
+  private ready = false;
+  /** World initialization, not the first player's join, consumes a startup slot in the lobby. */
+  get starting(): boolean { return !this.ready && !this.failed && !this.exited; }
   tickMs = 0;
   emptySince = Date.now();
   cheated = false;
@@ -124,6 +128,7 @@ export class WorkerRoom implements RoomHost {
 
   private receive(m: FromWorker): void {
     switch (m.t) {
+      case 'ready': this.ready = true; break;
       case 'joined': {
         const done = this.pending.get(m.cid);
         this.pending.delete(m.cid);

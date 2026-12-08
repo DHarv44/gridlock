@@ -3,26 +3,13 @@
 // tagged with its universe (UNIVERSE.id); only this universe's characters are listed.
 import { STORY, type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, type PlayedGame, RULES, UNIVERSE } from '../../shared/packs';
 import { cleanRules, type Fate, type HardRules, hasRules, inheritance } from '../../shared/hardcore';
+import { carryOver, CHARACTER_KEY, mergeProgress } from './characterPersistence';
 
 // v3: the builder's looks (body, clothes, facial hair, accessories). Characters are kept when the
 // save changes: v2's come across once, with whatever of their look still fits (the user's call,
 // 2026-12-02: losing them locked them out of their games).
-const KEY = 'gridlock.characters.v3';
-const OLD = 'gridlock.characters.v2';
-const CARRIED = 'gridlock.characters.v2.carried';
-
-/** v2's characters, their looks cleaned to v3, added to v3's (once; any made since are kept). */
-function carryOver(): void {
-  if (localStorage.getItem(CARRIED) !== null) return;
-  localStorage.setItem(CARRIED, '1');
-  const raw = JSON.parse(localStorage.getItem(OLD) ?? 'null') as unknown;
-  if (!Array.isArray(raw)) return;
-  const now = JSON.parse(localStorage.getItem(KEY) ?? '[]') as CharacterSave[];
-  const have = new Set(now.map((c) => c?.id));
-  const old = (raw as CharacterSave[]).filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && !have.has(c.id))
-    .map((c) => ({ ...c, look: cleanLook(c.look), voice: cleanVoice(c.voice) }));
-  if (old.length) localStorage.setItem(KEY, JSON.stringify([...now, ...old]));
-}
+const KEY = CHARACTER_KEY;
+let warnedMigration = false;
 
 /** Every character in storage, from any universe (kept when saving). */
 /** Saves from before stats were kept counted every crime on the record: those were stats; the
@@ -31,7 +18,13 @@ const statsApart = (c: CharacterSave): CharacterSave => (c.crimes ? c : { ...c, 
 
 function loadAll(): CharacterSave[] {
   try {
-    try { carryOver(); } catch { /* unreadable: start over */ }
+    try { carryOver(localStorage, (c) => ({ ...c, look: cleanLook(c.look), voice: cleanVoice(c.voice) })); }
+    catch (error) {
+      if (!warnedMigration) {
+        console.warn('[characters] Could not import older characters; the originals are kept for retry.', error);
+        warnedMigration = true;
+      }
+    }
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
     return Array.isArray(raw) ? (raw as CharacterSave[]).filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string').map(statsApart) : [];
   } catch {
@@ -147,13 +140,7 @@ export function saveProgress(id: string, p: CharacterProgress): void {
   const list = loadAll();
   const c = list.find((x) => x.id === id);
   if (!c) return; // deleted meanwhile
-  Object.assign(c, { cash: p.cash, bank: p.bank, crapsReceipt: p.crapsReceipt, handoverReceipts: p.handoverReceipts, garage: p.garage, felonies: p.felonies, crimes: p.crimes ?? c.crimes, deaths: p.deaths, xp: p.xp ?? c.xp, skills: p.skills ?? c.skills, respect: p.respect, met: p.met ?? c.met, cover: p.cover ?? c.cover, gear: p.gear ?? c.gear, robots: p.robots ?? c.robots, mods: p.mods ?? c.mods, lastPlayed: Date.now() });
-  if (p.identity) {
-    c.identity = { changes: Math.max(c.identity?.changes ?? 0, p.identity.changes),
-      namesAt: { ...c.identity?.namesAt, ...p.identity.namesAt } };
-  }
-  // No spot while dead or busted: keep the last good one.
-  if (p.last) c.last = p.last;
+  mergeProgress(c, p);
   // Still playing in that game: it's the one they last played.
   if (p.last?.room) played(c, p.last.room, {});
   store(list);

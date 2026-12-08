@@ -28,7 +28,9 @@ function socket() {
 const character = (id: string, name: string) => ({ id, universe: UNIVERSE.id, name, look: {}, created: 1, lastPlayed: 1, cash: 1000, bank: 0, garage: [], felonies: {}, deaths: 0, respect: {} });
 
 type Hosted = { size: number; close(): void; room: { stop(): void; emptySince: number } };
-const lobby = new Lobby();
+// Accelerated reopen scenarios exceed a real peer's per-minute allowance. Admission is covered
+// separately by audit-core/audit-lobby; keep this lifecycle check focused on public/private state.
+const lobby = new Lobby({ limits: { maxRooms: 8, maxStartingRooms: 2, opensPerMinute: 30, opensPerPeerPerMinute: 30 } });
 const rooms = (lobby as unknown as { rooms: Map<string, Hosted> }).rooms;
 const listed = (code: string) => lobby.list().some((r) => r.code === code && r.public);
 /** A player in the game: says hello their way, and what they've heard since. */

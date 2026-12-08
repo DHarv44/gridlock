@@ -1,0 +1,59 @@
+// Real ws transport regressions: malformed clients must not affect a healthy client or HTTP health.
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { WebSocket, WebSocketServer } from 'ws';
+import { socketConnection } from '../src/server/socketSafety';
+
+async function bounded<T>(p: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  try {
+    return await Promise.race([p, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Socket regression timed out')), 5000);
+    })]);
+  } finally { clearTimeout(timer!); }
+}
+
+const server = createServer((_req, res) => res.end('ok'));
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024,
+  perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: false } });
+wss.on('connection', (ws) => {
+  const conn = socketConnection(ws);
+  ws.on('message', (raw) => conn.send(String(raw)));
+});
+await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+const address = server.address();
+assert.ok(address && typeof address !== 'string');
+const url = `ws://127.0.0.1:${address.port}/ws`;
+const clients: WebSocket[] = [];
+const connect = async () => {
+  const ws = new WebSocket(url);
+  clients.push(ws);
+  await bounded(once(ws, 'open'));
+  return ws;
+};
+try {
+  const healthy = await connect();
+  const oversized = await connect();
+  const oversizedClosed = bounded(once(oversized, 'close'));
+  oversized.send('x'.repeat(70 * 1024));
+  await oversizedClosed;
+  assert.equal(healthy.readyState, WebSocket.OPEN);
+
+  const invalid = await connect();
+  const invalidClosed = bounded(once(invalid, 'close'));
+  invalid.send(Buffer.from([0xc0, 0xaf]), { binary: false });
+  await invalidClosed;
+
+  const echoed = bounded(once(healthy, 'message'));
+  healthy.send('still playing');
+  assert.equal(String((await echoed)[0]), 'still playing');
+  const health = await fetch(`http://127.0.0.1:${address.port}/health`, { signal: AbortSignal.timeout(5000) });
+  assert.equal(await health.text(), 'ok');
+  console.log('PASS oversized/compressed and invalid-UTF-8 clients disconnect; healthy socket and HTTP survive');
+} finally {
+  for (const ws of clients) ws.terminate();
+  for (const ws of wss.clients) ws.terminate();
+  await new Promise<void>((resolve) => wss.close(() => resolve()));
+  await new Promise<void>((resolve, reject) => server.close((e) => e ? reject(e) : resolve()));
+}
