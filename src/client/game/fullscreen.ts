@@ -25,7 +25,10 @@ export async function setFullscreen(on: boolean): Promise<void> {
     if (!on) { await document.exitFullscreen(); return; }
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     const api = keyboard();
-    if (!api?.lock) { reason = 'On · browser controls Esc'; return; }
+    // Some browsers can resolve lock() even when the site's explicit permission is denied.
+    const permission = await navigator.permissions?.query({ name: 'keyboard-lock' as PermissionName }).catch(() => undefined);
+    if (current !== session || !fullscreenOn()) return;
+    if (!api?.lock || permission?.state === 'denied') { reason = 'On · browser controls Esc'; return; }
     await api.lock(['Escape']);
     approved = current === session && fullscreenOn();
   } catch {

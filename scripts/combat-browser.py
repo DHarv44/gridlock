@@ -24,13 +24,15 @@ def passed(label):
     print('PASS ' + label, flush=True)
     results.append(label)
 
-def native(keys):
-    # These go through the X server / browser accelerators, not DOM dispatch or CDP key injection.
-    ids = subprocess.check_output(['xdotool', 'search', '--onlyvisible', '--class', 'chromium'], text=True).split()
+def focus_chromium():
+    ids = subprocess.check_output(['xdotool', 'search', '--onlyvisible', '--class', 'chromium'], text=True, timeout=10).split()
     if not ids:
         raise RuntimeError('No visible Chromium window')
-    subprocess.run(['xdotool', 'windowfocus', '--sync', ids[-1]], check=True)
-    subprocess.run(['xdotool', 'key', '--clearmodifiers', keys], check=True)
+    subprocess.run(['xdotool', 'windowfocus', ids[-1]], check=True, timeout=10)
+
+def native(keys):
+    # Send to the focused window. A fullscreen notification can temporarily add another X window.
+    subprocess.run(['xdotool', 'key', '--clearmodifiers', keys], check=True, timeout=10)
 
 try:
     for _ in range(120):
@@ -53,8 +55,9 @@ try:
         page.on('console', lambda m: errors.append('console: ' + m.text) if m.type == 'error' else None)
         page.on('response', lambda r: errors.append(f'HTTP {r.status}: {r.url}') if r.status >= 400 else None)
         cdp = context.new_cdp_session(page)
+        context_id = cdp.send('Target.getTargetInfo')['targetInfo']['browserContextId']
         for permission in ['keyboard-lock', 'pointer-lock']:
-            cdp.send('Browser.setPermission', {'permission': {'name': permission}, 'setting': 'granted', 'origin': base})
+            cdp.send('Browser.setPermission', {'permission': {'name': permission}, 'setting': 'granted', 'origin': base, 'browserContextId': context_id})
         try:
             # Deliberately UNMUTED: the previous lab's wrong music API shapes broke ordinary frames.
             page.goto(base + '/?play=CombatTester#LAB2')
@@ -109,6 +112,7 @@ try:
             control = context.new_page()
             control.goto('about:blank')
             control.bring_to_front()
+            focus_chromium()
             native('ctrl+w')
             for _ in range(30):
                 if control.is_closed():
@@ -116,6 +120,7 @@ try:
                 page.wait_for_timeout(100)
             assert control.is_closed(), 'Native Ctrl+W negative control did not close the unlocked tab'
             page.bring_to_front()
+            focus_chromium()
             passed('native Ctrl+W closes an unlocked control tab')
 
             assert page.locator('[data-keyboard-capture], .keyboard-mode').count() == 0
@@ -155,7 +160,7 @@ try:
             page.wait_for_function('!document.fullscreenElement')
             passed('inventory uses menu shortcuts and Graphics switches back to windowed')
 
-            cdp.send('Browser.setPermission', {'permission': {'name': 'keyboard-lock'}, 'setting': 'denied', 'origin': base})
+            cdp.send('Browser.setPermission', {'permission': {'name': 'keyboard-lock'}, 'setting': 'denied', 'origin': base, 'browserContextId': context_id})
             page.get_by_text('Fullscreen', exact=True).click()
             page.wait_for_function('!!document.fullscreenElement')
             page.get_by_text('On · browser controls Esc', exact=True).wait_for()
