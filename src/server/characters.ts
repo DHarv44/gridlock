@@ -9,13 +9,14 @@ import { cleanRules, cleanSentence, hasRules } from '../shared/hardcore';
 import type { Player } from './game/entities';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { loadCover } from './game/systems/insurance';
+import { MAX_GARAGE_CARS } from '../shared/cover';
 import type { CarCover, RobotRecord } from '../shared/packs/characters';
 import { tackSpec } from '../shared/tack';
 import { cleanGarageMods } from '../shared/garage';
 
 const MAX_CASH = 1_000_000_000;
 const sentenceOf = (fate: unknown) => cleanSentence((fate as { jail?: unknown } | undefined)?.jail);
-const MAX_CARS = 60;
+const MAX_CARS = MAX_GARAGE_CARS;
 
 const int = (v: unknown, lo: number, hi: number, dflt = 0): number => {
   const n = Math.round(Number(v));

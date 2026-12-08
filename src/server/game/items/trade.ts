@@ -7,18 +7,17 @@ import type { Ped, Player } from '../entities';
 import type { World } from '../world';
 import { find, type Gear, isBought, isGun, nameOf, type Thing, takeOff } from './gear';
 import { arm, stowThing } from './gearGuns';
-import { loadGear, loadThing, saveGear, saveThing } from './gearSave';
 
 const setBought = (t: Thing, b: boolean) => {
   if (isGun(t)) { if (b) t.h.bought = true; else delete t.h.bought; } else if (b) t.bought = true; else delete t.bought;
 };
 
 /** Whether all `n` of a thing would fit on someone (tried on a copy of what they carry). */
-function wouldTake(gear: Gear, t: Thing, n: number): boolean {
-  const copy = loadThing(saveThing(t), { left: 300 });
-  if (!copy) return false;
+function wouldTake(gear: Gear, t: Thing, n: number, bought: boolean): boolean {
+  const copy = structuredClone(t);
   if (!isGun(copy)) copy.n = n;
-  return stowThing(loadGear(saveGear(gear)), copy) === (isGun(copy) ? 1 : n);
+  setBought(copy, bought); // paid items cannot stack onto found items
+  return stowThing(structuredClone(gear), copy) === (isGun(copy) ? 1 : n);
 }
 
 /** How close (m) you must be to hand something over. */
@@ -65,13 +64,27 @@ export class Trades {
   /** Moves `n` of thing `u` from one player to another (`bought`: marked so, or not): how many went.
    *  What didn't fit goes back. */
   private hand(from: Player, to: Player, u: number, n: number, bought?: boolean): number {
+    const found = find(from.gear, u);
+    if (!found) return 0;
+    const at = found.at, placed = 'grid' in at ? { ...at.grid.at[at.k] } : undefined;
     const moved = takeOff(from.gear, u, n);
     if (!moved) return 0;
+    const wasBought = isBought(moved);
     if (bought !== undefined) setBought(moved, bought);
     const got = stowThing(to.gear, moved, this.w.peds.get(to.pid));
     const left = isGun(moved) ? 1 - got : moved.n - got;
-    if (left > 0) stowThing(from.gear, isGun(moved) ? moved : { ...moved, n: left }, this.w.peds.get(from.pid));
-    else { const p = this.w.peds.get(from.pid); if (p) arm(from.gear, p); }
+    if (left > 0) {
+      // Restore the exact source slot/stack on rejection, not another stow attempt that might
+      // merge a duplicate gun or fail to put a full backpack back where it was.
+      setBought(moved, wasBought);
+      if (found.t !== moved && !isGun(found.t)) found.t.n += left;
+      else {
+        if (!isGun(moved)) moved.n = left;
+        if ('slot' in at) from.gear.slots[at.slot] = moved;
+        else at.grid.at.splice(at.k, 0, { ...placed!, t: moved });
+      }
+    }
+    const p = this.w.peds.get(from.pid); if (p) arm(from.gear, p);
     return got;
   }
 
@@ -112,8 +125,9 @@ export class Trades {
     if (!f || (!isGun(f.t) && f.t.n < o.n)) return 'They don\'t have it any more.';
     if (pl.cash + pl.bank < o.price) return 'Not enough money.';
     const name = label(f.t, o.n);
-    if (!wouldTake(pl.gear, f.t, o.n)) return 'No room on you.';
-    this.hand(seller, pl, o.u, o.n, o.price > 0 || isBought(f.t)); // paid for: yours to keep
+    const bought = o.price > 0 || isBought(f.t), expected = isGun(f.t) ? 1 : o.n;
+    if (!wouldTake(pl.gear, f.t, o.n, bought)) return 'No room on you.';
+    if (this.hand(seller, pl, o.u, o.n, bought) !== expected) return 'No room on you.';
     const fromCash = Math.min(pl.cash, o.price);
     pl.cash -= fromCash;
     pl.bank -= o.price - fromCash;

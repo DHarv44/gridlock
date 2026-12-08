@@ -2,6 +2,7 @@
 // the replacement is ready to call from the Cars app a little later), then the cars you own, every
 // one insured. The server decides (systems/insurance.ts); the excess from shared/cover.ts.
 import { RULES, VEHICLES } from '../../shared/packs';
+import { MAX_GARAGE_CARS } from '../../shared/cover';
 import type { CarCover } from '../../shared/packs/characters';
 import type { NavCmd } from '../game/input';
 
@@ -23,9 +24,11 @@ export class CoverApp {
 
   private rows(): Row[] {
     const c = this.cover() ?? { insured: [], claims: [] }, garage = this.garage(), now = Date.now();
+    const readyTag = (ready: number) => ready > now ? `Ready in ${clock(ready - now)}`
+      : garage.length >= MAX_GARAGE_CARS ? 'Garage full · replacement waiting' : 'Ready';
     const rows: Row[] = c.claims.map(([vi, fee, ready], k) => ({
       name: VEHICLES[vi]?.name ?? 'Car',
-      tag: ready ? `Ready in ${clock(ready - now)}` : `Claim · ${fee ? $(fee) : 'covered'}`,
+      tag: ready ? readyTag(ready) : `Claim · ${fee ? $(fee) : 'covered'}`,
       act: ready ? undefined : () => this.send({ t: 'cover', op: 'claim', n: k }),
     }));
     // Every car you own is insured (server systems/insurance.ts).

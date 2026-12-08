@@ -3,6 +3,14 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 518, date: '2026-12-07', title: 'Fairer multiplayer and safer purchases', items: [
+    'Sending extra or repeated controls no longer speeds up movement or weapon timers. Short network delays still have time to catch up.',
+    'Bought equipment inside found bags is kept when a game is deleted or its world resets.',
+    'Outstanding full-bail refunds are returned when a game is deleted or reset, without paying the same refund twice.',
+    'Trading a duplicate gun now checks space for every attachment before taking money or moving equipment. A full inventory leaves the trade unchanged.',
+    'Insurance keeps every valid replacement claim, including more than 20 outstanding claims. Paid replacements wait safely when your garage is full.',
+    'No world wipe or new character is required. These fixes prevent future losses; they cannot restore items or claims already discarded by an older version.',
+  ] },
   { id: 517, date: '2026-12-07', title: 'Cleaner passing at the speedway', items: [
     'Computer racers choose passing lanes from their actual position on the course instead of repeatedly moving their target toward the wall.',
     'Drivers check for cars alongside and slow down behind blocked traffic until they have room to pass.',

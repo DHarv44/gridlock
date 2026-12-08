@@ -19,7 +19,7 @@ export function arm(gear: Gear, p: Ped): void {
   const list = [fists, ...GUN_SLOTS.flatMap((s) => { const t = gear.slots[s]; return t && isGun(t) ? [t.h] : []; })];
   p.weapons = list;
   made.set(p, list);
-  const k = list.findIndex((h) => h.w === was);
+  const k = p.weapons.findIndex((h) => h.w === was);
   if (k !== p.wi || k < 0) p.reloadT = 0;
   p.wi = Math.max(0, k);
 }
@@ -70,9 +70,15 @@ export function stowThing(gear: Gear, t: Thing, p?: Ped): number {
   if (isGun(t)) {
     const had = gunsIn(gear).find((g) => g.h.w === t.h.w);
     if (had) {
+      // Preflight all loose parts together before changing ammo, ownership, or any stack. The
+      // clone retains actual grid/stack sizes; serializing a save could sanitize them differently.
+      const grids = carried(gear), parts = t.h.parts ?? [], opts = { bought: !!t.h.bought };
+      if (parts.length) {
+        const trial = structuredClone(grids);
+        for (const i of parts) if (stowItem(trial, i, 1, opts) !== 1) return 0;
+        for (const i of parts) stowItem(grids, i, 1, opts);
+      }
       had.h.ammo += t.h.ammo + t.h.clip; if (t.h.bought) had.h.bought = true; got = 1;
-      // The second gun's parts come off it and go with your things (they're yours too).
-      for (const i of t.h.parts ?? []) stowItem(carried(gear), i, 1, { bought: !!t.h.bought });
     }
     else {
       const slot = GUN_SLOTS.find((s) => !gear.slots[s] && fitsSlot(s, t));
