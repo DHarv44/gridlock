@@ -8,10 +8,12 @@
 // (art/snowmen.py) are instanced the same way, standing whenever snow lies, December or not.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Breakables } from '../../shared/world/breakables';
 import type { City } from '../../shared/world/cityTypes';
 import { hiddenOwners, ownInstance } from './hideable';
 import { LaserView } from './holidayLaser';
 import { type Bulb, holidayDecorations, type Put } from './holidayLights';
+import { buildHolidayStreets } from './holidayStreet';
 import { byTile, TILE } from './instancing';
 import { holidayModel, type Model, snowmanModel } from './models';
 import { lightHalo } from './lightHalo';
@@ -78,12 +80,14 @@ export class HolidayView {
   private points: THREE.Points[] = [];
   private tree = false;
   private shown = false;
+  private streetLit: (lit: number) => void = () => {};
   /** `monuments`: the squares' monuments (render/parkView.ts), hidden while the tree's up. */
-  constructor(scene: THREE.Scene, city: City, private monuments: THREE.Object3D, eaves: ReadonlyMap<number, Eave[]>) {
+  constructor(scene: THREE.Scene, city: City, private monuments: THREE.Object3D, eaves: ReadonlyMap<number, Eave[]>, props?: Breakables) {
     const deco = holidayDecorations(city, eaves);
     const halos: Bulb[] = [...deco.bulbs];
     this.models(deco.puts, holidayModel, this.group, halos);
     this.models(deco.snowmen, snowmanModel, this.snowmen, halos, (id) => snowmanModel(id + '_far'));
+    this.streetLit = buildHolidayStreets(city, props, this.group, halos, deco.wire);
     this.tree = deco.puts.some((p) => p.id === 'xmas_tree');
     this.lights(scene, halos);
     if (deco.wire.length) {
@@ -157,6 +161,7 @@ export class HolidayView {
     if (!on) return;
     uGlow.value = 0.25 + lit * 1.5;
     uTime.value = t;
+    this.streetLit(lit);
     const tw = 0.5 + 0.5 * Math.sin(t * 1.7);
     this.points.forEach((p) => { p.visible = lit > 0.03; });
     this.sets.forEach((mat, i) => { mat.opacity = lit * (i === 0 ? 1 : i === 1 ? 0.3 + 0.7 * tw : 1 - 0.7 * tw); });

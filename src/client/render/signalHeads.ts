@@ -10,8 +10,10 @@ import type { SignalHeadSpec } from '../../shared/packs/types';
 import { signalPosts } from '../../shared/world/breakables';
 import type { City, RoadNode } from '../../shared/world/cityTypes';
 import { groundAt } from '../../shared/world/terrain';
-import { lightState } from '../../shared/world/traffic';
+import { CYCLE, lightState } from '../../shared/world/traffic';
 import { atEyeLevel } from './eyeLevel';
+import { byTile } from './instancing';
+import { pedPushButtonTexture, pedSignalAtlas } from './pedSignalArt';
 import { signalHalo } from './signalHalo';
 import { bothSides, type BatchSlot, type TileBatches } from './tileBatches';
 
@@ -27,6 +29,31 @@ export type View = { x0: number; y0: number; x1: number; y1: number };
  *  post (m). */
 const SEC = 1.27, VISOR = 0.24, POST = 0.56;
 
+/** Current LED atlas tile (0=WALK, 1=HAND, 2..6=HAND+5..1, 7..11=OFF+5..1) for a signal's crosswalk. */
+function pedTile(node: RoadNode, axis: 'h' | 'v', t: number): number {
+  const phase = (t + node.id * 3.7) % CYCLE;
+  const [start, end] = axis === 'h' ? [0, 9.5] : [11, 20.5];
+  const greenEnd = end - 2;
+  if (phase < start || phase >= greenEnd) return 1;
+  const rem = greenEnd - phase;
+  if (rem > 5) return 0;
+  const sec = Math.max(1, Math.min(5, Math.ceil(rem)));
+  return (rem - Math.floor(rem) >= 0.45 ? 2 : 7) + (5 - sec);
+}
+
+function pedScreenMaterial(map: THREE.Texture): THREE.MeshBasicMaterial {
+  const mat = new THREE.MeshBasicMaterial({ map, toneMapped: false });
+  mat.customProgramCacheKey = () => 'ped-led-atlas';
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aUvRect;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = uv * aUvRect.zw + aUvRect.xy;\n#endif');
+  };
+  return mat;
+}
+
+interface PedHandle { mesh: THREE.InstancedMesh; attr: THREE.InstancedBufferAttribute; idx: number; matrix: THREE.Matrix4 }
+
 export class SignalHeads {
   readonly signals: Signal[] = [];
   private spec: SignalHeadSpec | undefined;
@@ -35,6 +62,10 @@ export class SignalHeads {
   private halos: BatchSlot[][] = [];
   private haloMatrix = new THREE.Matrix4();
   private shown: number[] = [];
+  private pedShown: number[] = [];
+  private pedHandles: (PedHandle | undefined)[] = [];
+  private pedAtlas = pedSignalAtlas();
+  private zero = new THREE.Matrix4().makeScale(0, 0, 0);
   /** Each signal's parts, and the caps and lenses of its heads' sections (three a head, in order). */
   private parts: BatchSlot[][] = [];
   private caps: BatchSlot[][] = [];
@@ -61,6 +92,9 @@ export class SignalHeads {
     this.capOff.set(sp.housing);
     const color = { housing: new THREE.Color(sp.housing), plate: new THREE.Color(sp.backplate), border: new THREE.Color(sp.border), steel: new THREE.Color('#3b3f44') };
     const W = L * 1.4, PW = W + 0.28, PH = H + 0.28, B = 0.07;
+    const plaqueGeo = new THREE.PlaneGeometry(0.165, 0.3).rotateY(-Math.PI / 2).translate(-0.203, 1.395, 0);
+    const plaqueMat = new THREE.MeshStandardMaterial({ map: pedPushButtonTexture(), roughness: 0.42, metalness: 0.08 });
+    const pedTodo: { k: number; x: number; y: number; m: THREE.Matrix4 }[] = [];
     const todo: { slot: BatchSlot; m: THREE.Matrix4; c: THREE.Color }[] = [];
     const base = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
     for (const s of signalPosts(city)) {
@@ -70,6 +104,12 @@ export class SignalHeads {
       heads.push({ x: s.x + ox * POST + fx * 0.2, y: s.y + oy * POST + fy * 0.2, z: g + sp.poleY, fx, fy, g });
       this.signals.push({ node: s.node, axis: s.axis, heads });
       const parts: BatchSlot[] = [], caps: BatchSlot[] = [], lenses: BatchSlot[] = [];
+      // Readable MUTCD R10-3e push-button sign plaque + live LED countdown display anchored to the pole.
+      const poleMat = new THREE.Matrix4().compose(v.set(s.x, g, s.y), q.setFromAxisAngle(up, Math.atan2(-oy, ox)), sc.set(1, 1, 1));
+      const plaqueSlot = batches.add(s.x, s.y, 'solid', plaqueGeo, plaqueMat);
+      parts.push(plaqueSlot);
+      todo.push({ slot: plaqueSlot, m: poleMat.clone(), c: new THREE.Color(1, 1, 1) });
+      pedTodo.push({ k, x: s.x, y: s.y, m: poleMat.clone() });
       // In the post's tile, all of them.
       const put = (look: 'solid' | 'glow', geo: THREE.BufferGeometry, c: THREE.Color, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => {
         const slot = batches.add(s.x, s.y, look, geo);
@@ -84,19 +124,27 @@ export class SignalHeads {
         parts.push(halo);
         base.compose(v.set(hd.x, hd.z, hd.y), q.setFromAxisAngle(up, Math.atan2(hd.fx, hd.fy)), sc.set(1, 1, 1));
         put('solid', box, color.housing, 0, 0, 0, W, H, D);
-        // Backplate: black behind, the reflective border, black again inside it.
+        // Modular 3-section signal caps & horizontal divider ribs so each lens module reads distinctly.
+        put('solid', box, color.plate, 0, H / 2 + 0.014, 0, W + 0.04, 0.03, D + 0.028);
+        put('solid', box, color.plate, 0, -H / 2 - 0.014, 0, W + 0.04, 0.03, D + 0.028);
+        for (const dy of [L * SEC * 0.5, -L * SEC * 0.5]) put('solid', box, color.plate, 0, dy, 0.008, W + 0.024, 0.024, D + 0.02);
+        // Backplate: black behind, the reflective yellow border, black again inside it.
         put('solid', box, color.plate, 0, 0, -D / 2 - 0.022, PW, PH, 0.02);
         put('solid', box, color.border, 0, 0, -D / 2 - 0.008, PW - 0.004, PH - 0.004, 0.01);
         put('solid', box, color.plate, 0, 0, -D / 2 - 0.002, PW - 2 * B, PH - 2 * B, 0.01);
         if (j < heads.length - 1) {
-          // Hung from the arm: a stem up from the housing and a clamp round the arm.
-          const arm = hd.g + armY - hd.z, top = arm - 0.05;
-          put('solid', box, color.steel, 0, (H / 2 + top) / 2, 0, 0.09, top - H / 2, 0.09);
-          put('solid', box, color.steel, 0, arm + 0.085, 0, 0.13, 0.27, 0.25);
+          // Hung from the tapered mast arm: top clevis knuckle, vertical hanger stem, and saddle clamp.
+          const arm = hd.g + armY - hd.z, top = arm - 0.02;
+          put('solid', box, color.steel, 0, H / 2 + 0.045, 0, 0.14, 0.05, 0.14);
+          put('solid', box, color.steel, 0, (H / 2 + top) / 2, 0, 0.075, top - H / 2, 0.075);
+          put('solid', box, color.steel, 0, arm + 0.085, 0, 0.13, 0.25, 0.23);
         } else {
-          // On the side of the post: two arms from behind the backplate back to the pole.
+          // On the side of the post: twin truss arms + pole wrap collars clamping onto the vertical mast.
           const side = postSide(hd, heads[0]);
-          for (const yy of [H / 3, -H / 3]) put('solid', box, color.steel, side * POST / 2, yy, -0.2, POST, 0.07, 0.07);
+          for (const yy of [H / 3, -H / 3]) {
+            put('solid', box, color.steel, side * POST / 2, yy, -0.2, POST, 0.062, 0.062);
+            put('solid', box, color.steel, side * POST, yy, -0.2, 0.28, 0.085, 0.28);
+          }
         }
         for (let i = 0; i < 3; i++) {
           const y = L * SEC * (1 - i);
@@ -108,11 +156,28 @@ export class SignalHeads {
       this.parts[k] = parts; this.caps[k] = caps; this.lenses[k] = lenses;
     }
     this.shown = this.signals.map(() => -1);
+    this.pedShown = this.signals.map(() => -1);
+    // Live LED countdown pedestrian displays (1 instanced draw call per tile, synced to lightState).
+    const screenGeo = new THREE.PlaneGeometry(0.43, 0.31).rotateY(Math.PI).translate(-0.25, 2.58, -0.283);
+    const screenMat = pedScreenMaterial(this.pedAtlas.texture);
+    for (const group of byTile(pedTodo, (p) => [p.x, p.y]).values()) {
+      const gScr = screenGeo.clone(), uvRects = new Float32Array(group.length * 4);
+      const attr = new THREE.InstancedBufferAttribute(uvRects, 4);
+      gScr.setAttribute('aUvRect', attr);
+      const mesh = new THREE.InstancedMesh(gScr, screenMat, group.length);
+      group.forEach((p, idx) => {
+        mesh.setMatrixAt(idx, p.m);
+        uvRects.set(this.pedAtlas.uvOf(1), idx * 4);
+        this.pedHandles[p.k] = { mesh, attr, idx, matrix: p.m };
+      });
+      mesh.castShadow = false; mesh.receiveShadow = false;
+      mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false;
+      scene.add(mesh);
+    }
     batches.afterBuild(() => { for (const t of todo) { t.slot.setMatrix(t.m); t.slot.setColor(t.c); } });
   }
 
-  /** Lights each head's lens for the time; returns the lit lenses of standing posts drawn in
-   *  `view`, for glows. */
+  /** Lights each head's lens + live pedestrian countdown display for the time; returns lit lenses in `view`. */
   update(serverSeconds: number, view: View, gloom: number): SignalGlow[] {
     const out: SignalGlow[] = [];
     if (!this.spec || !this.halo) return out;
@@ -134,6 +199,17 @@ export class SignalHeads {
         this.lenses[k].forEach((l, n) => l.setColor(n % 3 === st ? this.lit[st] : this.dark[n % 3]));
         this.caps[k].forEach((c, n) => c.setColor(n % 3 === st ? this.lit[st] : this.capOff));
       }
+      // Update live Walk / Flashing Hand + 5..1 countdown display when tile changes.
+      const pt = pedTile(s.node, s.axis, serverSeconds);
+      if (pt !== this.pedShown[k]) {
+        this.pedShown[k] = pt;
+        const h = this.pedHandles[k];
+        if (h) {
+          const uv = this.pedAtlas.uvOf(pt);
+          h.attr.setXYZW(h.idx, uv[0], uv[1], uv[2], uv[3]);
+          h.attr.needsUpdate = true;
+        }
+      }
       // Down, or its tile too far off to draw.
       // The street view's camera-facing halos draw with their own posts. Overhead keeps the flat glows.
       if (eyes || s.down || !this.lenses[k][0]?.drawn) return;
@@ -142,12 +218,14 @@ export class SignalHeads {
     return out;
   }
 
-  /** A traffic light knocked over (or stood up again): its heads go (or come back). */
+  /** A traffic light knocked over (or stood up again): its heads & pedestrian display go (or come back). */
   setDown(k: number, down: boolean): void {
     const s = this.signals[k];
     if (!s || !!s.down === down) return;
     s.down = down;
     for (const p of this.parts[k]) p.setVisible(!down);
+    const h = this.pedHandles[k];
+    if (h) { h.mesh.setMatrixAt(h.idx, down ? this.zero : h.matrix); h.mesh.instanceMatrix.needsUpdate = true; }
   }
 }
 

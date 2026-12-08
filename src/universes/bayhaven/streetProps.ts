@@ -64,7 +64,7 @@ export const STREET_PROPS: StreetPropSpec[] = [
   },
   {
     // A bare bulb in a cage over the back door: a dim pool of light at night.
-    id: 'wall_lamp', name: 'Wall lamp', along: 'alley', onWall: true, perLot: [0, 1], radius: 0.05, knockSpeed: 99, carDamage: 0, slow: 1,
+    id: 'wall_lamp', name: 'Wall lamp', along: 'alley', onWall: true, perLot: [0, 1], radius: 0.05, knockSpeed: 99, carDamage: 0, slow: 1, model: 'wall_lamp',
     parts: [
       { shape: 'box', w: 0.08, h: 0.08, d: 0.5, y: 3.25, out: 0.25, color: '#2b2d30' },
       { shape: 'box', w: 0.28, h: 0.16, d: 0.28, y: 3.1, out: 0.5, color: '#e8dcb0', lamp: true },

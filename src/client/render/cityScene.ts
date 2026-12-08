@@ -108,7 +108,7 @@ function* onStage(seed: number, city: City, map: CityMap, stage: Stage): Generat
     gulls: new Gulls(scene, city),
     storefronts: frozen(scene, () => new Storefronts(scene, city)),
     gas: frozen(scene, () => new GasStations(scene, city)),
-    holiday: frozen(scene, () => new HolidayView(scene, city, meshes.monuments, meshes.homeEaves)),
+    holiday: frozen(scene, () => new HolidayView(scene, city, meshes.monuments, meshes.homeEaves, meshes.furniture.props)),
     rinks: frozen(scene, () => new RinkView(scene, city)),
     jetBridges: new JetBridges(scene, city),
   };

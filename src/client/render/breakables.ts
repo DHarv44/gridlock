@@ -10,6 +10,7 @@ import { groundAt } from '../../shared/world/terrain';
 import { byTile, TILE, UNIT } from './instancing';
 import { lampHeadMaterial } from './lampLight';
 import { propPieces, stopSign } from './propParts';
+import { signalPoleMeshes } from './signalPole';
 import type { BatchSlot, TileBatches } from './tileBatches';
 
 /** How much of a street lamp's light a lamp on a wall gives (lampLight.ts `dim`). */
@@ -25,7 +26,7 @@ const CURB_CELL = 24;
 
 /** One instance of a part: a box part (`part`), or a piece of a model (`turn`: its heading, rad);
  *  where it's drawn (render/tileBatches.ts). */
-interface Slot { at: BatchSlot; part?: (typeof STREET_PROPS)[number]['parts'][number]; turn?: number; back?: boolean }
+interface Slot { at: BatchSlot; part?: (typeof STREET_PROPS)[number]['parts'][number]; turn?: number; sx?: number; back?: boolean }
 /** What the distance cull switches: a tile, or some of the instances in it. */
 interface Shown { visible: boolean }
 
@@ -49,6 +50,7 @@ export class StreetPropsView {
     // A modeled prop's pieces (propParts.ts), shared by the kinds drawn with the same model.
     const piecesOf = (k: number) => { const id = STREET_PROPS[k].model; return id ? propPieces(id) : undefined; };
     const stop = props.list.some((p) => STREET_PROPS[p.kind].parts.some((pt) => pt.shape === 'stopFace')) ? stopSign() : undefined;
+    const sigGeo = props.list.some((p) => p.signal !== undefined) ? signalPoleMeshes() : undefined;
     const unit = { cyl: UNIT.cyl(8), box: UNIT.box() };
     // A modeled prop low to the ground (a hydrant, a bin) goes at the near distance; the poles and
     // everything built of boxes (posts, signals, lamp heads) at the far one.
@@ -57,7 +59,13 @@ export class StreetPropsView {
     for (let i = 0; i < props.list.length; i++) {
       const p = props.list[i], slots: Slot[] = [], pieces = piecesOf(p.kind);
       // Its +x out toward the road.
-      if (pieces) for (const pc of pieces) {
+      if (p.signal !== undefined && sigGeo) {
+        const turn = Math.atan2(-p.oy, p.ox);
+        slots.push(
+          { at: batches.add(p.x, p.y, 'solid', sigGeo.pole), turn },
+          { at: batches.add(p.x, p.y, 'solid', sigGeo.arm), turn, sx: (p.reach ?? 3) + 0.08 },
+        );
+      } else if (pieces) for (const pc of pieces) {
         const at = batches.add(p.x, p.y, pc.material === lampHeadMaterial ? 'lamp' : 'solid', pc.geometry);
         slots.push({ at, turn: Math.atan2(-p.oy, p.ox) });
       } else for (const part of STREET_PROPS[p.kind].parts) {
@@ -208,7 +216,7 @@ export class StreetPropsView {
     for (const s of this.slots[i]) {
       const { part } = s;
       if (!part) {
-        this.m.compose(this.v.set(0, 0, 0), this.q.setFromAxisAngle(this.yAxis, s.turn ?? 0), this.sc.set(1, 1, 1));
+        this.m.compose(this.v.set(0, 0, 0), this.q.setFromAxisAngle(this.yAxis, s.turn ?? 0), this.sc.set(s.sx ?? 1, 1, 1));
         this.put(s, this.m.premultiply(pivot));
         continue;
       }

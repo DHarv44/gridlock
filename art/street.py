@@ -16,22 +16,63 @@ import materials as M
 
 
 def lamp(col):
-    """A tapered steel pole on a cast base, a davit arm curving out over the road, a cobra head."""
-    iron = M.get("st_iron")
-    # Base and pole in one: the cast foot flaring into the pole, tapering to its top.
-    out = [kit.lathe("pole", [(0.0, 0.2), (0.17, 0.16), (0.5, 0.11), (6.7, 0.065), (6.78, 0.0)],
-                     col, iron, n=8, axis='Z', caps=False)]
-    # The arm: up out of the pole top, bending out level toward the head.
-    pts = [(0.0, 0, 6.3)]
-    for k in range(1, 5):
-        a = (math.pi / 2) * k / 4
-        pts.append((0.55 - 0.55 * math.cos(a), 0, 6.3 + 0.55 * math.sin(a)))
-    pts.append((1.8, 0, 6.88))
-    out.append(kit.tube("arm", pts, 0.045, col, iron, n=5, caps=False))
-    # The cobra head: a shell swelling out from the arm and tapering to its nose, the lens under it.
-    side = [(1.72, 6.86), (2.2, 6.93), (2.5, 6.82), (2.52, 6.72), (1.85, 6.67), (1.72, 6.78)]
-    out.append(kit.prism("head", side, -0.19, 0.19, col, iron))
-    out.append(kit.box("lens", 1.88, 2.4, -0.15, 0.15, 6.65, 6.69, col, M.get("st_lens")))
+    """AAA tapered steel street lamp on a flanged cast base, curved davit arm, and cobra-head luminaire."""
+    iron, galv, dark = M.get("st_iron"), M.get("st_galv"), M.get("st_liner")
+    # Stepped bolted base flange, pedestal, tapered pole, arm collar, and finial cap (smooth n=8 for 1,577-lamp budget).
+    pole_prof = [
+        (0.0, 0.25), (0.05, 0.25), (0.07, 0.19), (0.45, 0.145), (0.54, 0.115),
+        (6.22, 0.068), (6.36, 0.088), (6.48, 0.072), (6.74, 0.068), (6.83, 0.0),
+    ]
+    out = [kit.lathe("pole", pole_prof, col, iron, n=8, axis='Z', caps=False)]
+    out.append(kit.box("hatch", -0.122, -0.092, -0.052, 0.052, 0.68, 0.96, col, dark))
+    # Smooth curved davit arm rising out of the upper collar and sweeping out over the street.
+    pts = [(0.0, 0.0, 6.36)]
+    for k in range(1, 6):
+        a = (math.pi / 2) * (k / 5.0)
+        pts.append((0.68 - 0.68 * math.cos(a), 0.0, 6.36 + 0.56 * math.sin(a)))
+    pts.extend([(1.28, 0.0, 6.91), (1.76, 0.0, 6.84)])
+    out.append(kit.tube("arm", pts, 0.042, col, iron, n=6, caps=False))
+    out.append(kit.lathe("collar", [(1.64, 0.056), (1.82, 0.058)], col, galv, n=8, axis='X', at=(0.0, 0.0, 6.84)))
+    # Sculpted streamlined cobra-head housing + metallic upper crown + photocell sensor cap + glowing lens.
+    side = [(1.74, 6.86), (2.06, 6.95), (2.42, 6.91), (2.54, 6.81), (2.48, 6.70), (1.84, 6.68), (1.74, 6.77)]
+    out.append(kit.prism("head", side, -0.20, 0.20, col, iron, bev=0.018, seg=1))
+    out.append(kit.box("crown", 1.84, 2.38, -0.14, 0.14, 6.91, 6.96, col, galv))
+    out.append(kit.lathe("sensor", [(6.95, 0.032), (7.02, 0.028), (7.03, 0.0)], col, dark, n=6, axis='Z', at=(2.02, 0.0, 0.0), caps=False))
+    out.append(kit.box("lens", 1.88, 2.40, -0.15, 0.15, 6.64, 6.70, col, M.get("st_lens")))
+    return out
+
+
+def wall_lamp(col):
+    """AAA alley gooseneck industrial wall lamp: wall junction plate, smooth curved conduit arm, enameled dome shade,
+    glowing glass jelly-jar bulb (at x=0.50, z=3.10), and galvanized protective wire cage."""
+    iron, galv, cap = M.get("st_iron"), M.get("st_galv"), M.get("st_cap")
+    out = [
+        kit.lathe("mount", [(-0.06, 0.115), (0.032, 0.105), (0.036, 0.048), (0.072, 0.042)], col, iron, n=8, axis='X', at=(0.0, 0.0, 3.22)),
+        kit.lathe("conduit", [(3.22, 0.017), (3.44, 0.017)], col, galv, n=6, axis='Z', at=(0.022, 0.0, 0.0)),
+    ]
+    # Smooth sweeping gooseneck conduit arm curving up and over to drop straight into the dome shade at x=0.50.
+    arm_pts = [
+        (0.05, 0.0, 3.22), (0.12, 0.0, 3.30), (0.20, 0.0, 3.44), (0.28, 0.0, 3.53),
+        (0.37, 0.0, 3.55), (0.45, 0.0, 3.50), (0.495, 0.0, 3.41), (0.50, 0.0, 3.32),
+    ]
+    out.append(kit.tube("arm", arm_pts, 0.021, col, iron, n=6, caps=False))
+    # Industrial flared barn-style dome shade (slate-iron exterior >= 0.18 sRGB + warm reflective inner liner).
+    shade_out = [(3.35, 0.036), (3.30, 0.055), (3.26, 0.135), (3.18, 0.225), (3.165, 0.225), (3.165, 0.205)]
+    out.append(kit.lathe("shade", shade_out, col, iron, n=12, axis='Z', at=(0.50, 0.0, 0.0), caps=False))
+    shade_in = [(3.168, 0.205), (3.245, 0.125), (3.285, 0.045)]
+    out.append(kit.lathe("shade_in", shade_in, col, cap, n=12, axis='Z', at=(0.50, 0.0, 0.0), caps=False))
+    # Glowing jelly-jar glass globe centered at (0.50, 0, 3.10) matching pack's lamp part.
+    bulb_prof = [(3.24, 0.046), (3.16, 0.068), (3.08, 0.066), (3.02, 0.044), (3.00, 0.0)]
+    out.append(kit.lathe("bulb", bulb_prof, col, M.get("st_lens"), n=8, axis='Z', at=(0.50, 0.0, 0.0), caps=False))
+    # Protective galvanized wire cage (4 slim ribs + lower guard ring around the glass globe).
+    for k in range(4):
+        a = k * (math.pi / 2)
+        dx, dy = math.cos(a), math.sin(a)
+        rib = [(0.50 + dx * 0.072, dy * 0.072, 3.21), (0.50 + dx * 0.088, dy * 0.088, 3.11),
+               (0.50 + dx * 0.078, dy * 0.078, 3.01), (0.50 + dx * 0.03, dy * 0.03, 2.98)]
+        out.append(kit.tube("rib", rib, 0.006, col, galv, n=4, caps=False))
+    ring_pts = [(0.50 + 0.084 * math.cos(2 * math.pi * k / 8), 0.084 * math.sin(2 * math.pi * k / 8), 3.06) for k in range(9)]
+    out.append(kit.tube("cage_ring", ring_pts, 0.006, col, galv, n=4, caps=False))
     return out
 
 
@@ -97,7 +138,7 @@ def mailbox(col):
     return out
 
 
-MODELS = {"lamp": lamp, "hydrant": hydrant, "bin": bin, "newsbox": newsbox, "mailbox": mailbox}
+MODELS = {"lamp": lamp, "wall_lamp": wall_lamp, "hydrant": hydrant, "bin": bin, "newsbox": newsbox, "mailbox": mailbox}
 
 
 def build(mid, col):

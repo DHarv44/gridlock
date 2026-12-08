@@ -3,6 +3,13 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 522, date: '2026-12-08', title: 'New Bayhaven signage, lighting & holiday streets', items: [
+    'Rebuilt Gas & Go stations with dark basalt and crimson-amber canopies, illuminated corner price pylons, multi-grade fuel pumps, and a twin-spire storefront entrance.',
+    'Upgraded For Sale signs to colonial wooden hanging-arm posts and added illuminated Bayhaven L elevated station entrance marquees.',
+    'Named Bayhaven\'s streets with backlit mast-arm street-name lightboxes, stacked corner signposts, matched 25/35/45 MPH speed limits, crosswalk signs, and full school zones with live flashing amber beacons during weekday drop-off and pick-up hours.',
+    'Upgraded traffic lights with tapered bolted mast poles, modular signal heads, readable pedestrian push-button plaques, and live Walk / flashing countdown crosswalk displays, alongside smoother cobra-head street lamps and gooseneck alley wall lamps.',
+    'In December, downtown and busy shopping streets now light up with avenue-themed street-lamp holiday motifs, traffic-light mast garlands, and overhead street-bridging Christmas light canopies.',
+  ] },
   { id: 521, date: '2026-12-08', title: 'A familiar world when you return', items: [
     'The splash artwork remembers the season of the last game you joined, instead of switching back to the real-world month.',
     'The title scene uses that world\'s universe, city seed, calendar and last observed time of day, including custom month lengths.',
