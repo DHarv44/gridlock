@@ -3,6 +3,12 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 521, date: '2026-12-08', title: 'A familiar world when you return', items: [
+    'The splash artwork remembers the season of the last game you joined, instead of switching back to the real-world month.',
+    'The title scene uses that world\'s universe, city seed, calendar and last observed time of day, including custom month lengths.',
+    'Changes during play are remembered when you leave, refresh or disconnect. Failed joins and browsing New game do not replace the remembered world.',
+    'This is a browser-side visual bookmark, not a world save. New games and server calendars keep their own settings.',
+  ] },
   { id: 520, date: '2026-12-08', title: 'Your game keeps its calendar', items: [
     'World updates and city rebuilds keep the saved date, time of day and month length instead of jumping to the real-world month.',
     'A compatible backup can recover a game even when its primary save belongs to an older layout. Recovery tells you when an earlier checkpoint was used.',

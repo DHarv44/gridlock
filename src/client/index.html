@@ -5,16 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>GRIDLOCK</title>
   <script>
-    // Bayhaven follows northern seasons. Choose before first paint and before any artwork downloads.
-    const splashQuarter = Math.floor(((new Date().getMonth() + 1) % 12) / 3);
-    document.documentElement.dataset.splashSeason = ['winter', 'spring', 'summer', 'autumn'][splashQuarter];
+    // Read the visual bookmark before first paint. Keep validation in step with front/lastWorld.ts.
+    // No module download (or server connection) is needed to choose the first splash artwork.
+    (() => {
+      const seasons = ['winter', 'spring', 'summer', 'autumn'];
+      const worlds = ['bayhaven', 'redrock', 'dallas'];
+      let last = null;
+      try {
+        const x = JSON.parse(localStorage.getItem('gridlock.lastWorld.v1') || 'null');
+        if (x && x.v === 1 && worlds.includes(x.universe) && typeof x.room === 'string' && /^[A-Z]{4}$/.test(x.room)
+          && Number.isSafeInteger(x.seed) && Number.isSafeInteger(x.cd) && Math.abs(x.cd) <= 10000000
+          && Number.isInteger(x.dpm) && x.dpm >= 0 && x.dpm <= 31
+          && (x.minutes === undefined || (typeof x.minutes === 'number' && Number.isFinite(x.minutes) && x.minutes >= 0 && x.minutes < 1440))
+          && seasons.includes(x.season)) last = x;
+      } catch { /* missing, old, corrupt or blocked storage: use the first-visit opening */ }
+      const asked = new URLSearchParams(location.search).get('u');
+      const world = worlds.includes(asked) ? asked : last?.universe || 'bayhaven';
+      document.documentElement.dataset.splashWorld = world;
+      document.documentElement.dataset.splashSeason = last?.universe === world ? last.season
+        : seasons[Math.floor(((new Date().getMonth() + 1) % 12) / 3)];
+    })();
   </script>
   <!-- First paint uses only this document. The city and its menu styles can load behind it. -->
   <style>
-    :root { --splash-art: url('./front/splash/bayhaven-autumn.webp'); }
+    :root { --splash-art: url('./front/splash/bayhaven-autumn.webp'); --splash-world-name: 'Bayhaven'; }
     :root[data-splash-season="winter"] { --splash-art: url('./front/splash/bayhaven-winter.webp'); }
     :root[data-splash-season="spring"] { --splash-art: url('./front/splash/bayhaven-spring.webp'); }
     :root[data-splash-season="summer"] { --splash-art: url('./front/splash/bayhaven-summer.webp'); }
+    /* No dedicated artwork for these universes yet: do not show Bayhaven over their opening. */
+    :root[data-splash-world="redrock"] { --splash-art: none; --splash-world-name: 'Redrock Territory'; }
+    :root[data-splash-world="dallas"] { --splash-art: none; --splash-world-name: 'Dallas 1930'; }
+    .fr-brand small::before, .fr-marquee small::before { content: var(--splash-world-name); }
     #fr-opening {
       display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center;
       position: fixed; inset: 0; z-index: 19; overflow: hidden; isolation: isolate;
@@ -54,7 +75,7 @@
     <div id="fr-veil"></div>
     <div class="fr-shade"></div>
     <header class="fr-top">
-      <div class="fr-brand">GRIDLOCK<small>Bayhaven</small></div>
+      <div class="fr-brand">GRIDLOCK<small></small></div>
     </header>
     <nav id="fr-col" class="fr-col"></nav>
     <aside id="fr-detail" class="fr-detail"></aside>
@@ -64,7 +85,7 @@
   </div>
   <div id="fr-opening">
     <div class="fr-shot">
-      <div class="fr-marquee"><small>BAYHAVEN</small><strong>GRIDLOCK</strong></div>
+      <div class="fr-marquee"><small></small><strong>GRIDLOCK</strong></div>
     </div>
     <div class="fr-load-status" role="status" aria-live="polite" aria-atomic="true">
       <span id="loading" hidden></span>

@@ -144,7 +144,7 @@ if (guest) {
   performance.mark('front:menu');
   (window as unknown as { __front: unknown }).__front = { menu, backdrop, f }; // dev/debug hook
   // The city starts once its scenery is in. Joining takes over this same exterior.
-  void models.scenery.then(() => { performance.mark('front:models'); return backdrop!.start(RULES.citySeed); });
+  void models.scenery.then(() => { performance.mark('front:models'); return backdrop!.start(); });
   // No characters yet, or one just checked out (lobby/checkOutExit.ts): straight to the creator.
   if (createNext() || !characters().length) newCharacter();
 }

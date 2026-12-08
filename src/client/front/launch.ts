@@ -9,6 +9,7 @@ import type { Backdrop } from './backdrop';
 import type { NewGame } from './context';
 import { gamesOf } from '../lobby/characterStore';
 import { exitHeld } from '../lobby/checkOutExit';
+import { titleWorld } from './lastWorld';
 
 export interface LaunchDeps {
   backdrop: Backdrop | null;
@@ -68,7 +69,8 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     d.loading.textContent = stage;
     d.loading.hidden = false;
   };
-  document.documentElement.dataset.splashSeason = seasonOf(g?.month ?? realMonth());
+  const menuSeason = titleWorld().season;
+  document.documentElement.dataset.splashSeason = g ? seasonOf(g.month ?? realMonth()) : menuSeason;
   show(g ? 'Starting a new room…' : 'Connecting to the room…');
   d.pause(true);
   // A game reopened (Continue, Your games) keeps the name it had, and comes back public unless it
@@ -90,7 +92,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
       d.loading.classList.add('load-error');
       return;
     }
-    document.documentElement.dataset.splashSeason = seasonOf(realMonth());
+    document.documentElement.dataset.splashSeason = menuSeason;
     d.front.hidden = false;
     d.loading.hidden = true;
     d.error(reason);
