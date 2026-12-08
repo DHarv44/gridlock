@@ -3,9 +3,11 @@ import { type CharacterSave, UNIVERSE } from '../../shared/packs';
 import { type C2S, type NetReport, PROTOCOL_VERSION, type S2C } from '../../shared/protocol';
 import { addPlayTime, deleteCharacter, noteGame, saveFate, saveProgress } from '../lobby/characterStore';
 import { lockedBy } from '../../shared/hardcore';
+import { LastWorldRecorder } from '../front/lastWorld';
 
 export class Connection {
   private ws: WebSocket;
+  private preview = new LastWorldRecorder();
   private pingTimer?: ReturnType<typeof setInterval>;
   private handlers = new Set<(m: S2C) => void>();
   onClose: (reason: string) => void = () => {};
@@ -22,6 +24,15 @@ export class Connection {
   constructor(who: CharacterSave | string, room: string, create: boolean, mode?: string, resume = false, game: { public?: boolean; slots?: number; settings?: Partial<import('../../shared/roomSettings').RoomSettings>; gameName?: string; month?: number; days?: number } = {}) {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     this.ws = new WebSocket(`${proto}//${location.host}/ws`);
+    // Capture the most recent server clock before menu exit, refresh, tab suspension or disconnect.
+    const flushPreview = () => this.preview.flush();
+    window.addEventListener('pagehide', flushPreview);
+    document.addEventListener('visibilitychange', flushPreview);
+    this.ws.addEventListener('close', () => {
+      flushPreview();
+      window.removeEventListener('pagehide', flushPreview);
+      document.removeEventListener('visibilitychange', flushPreview);
+    });
     this.ws.onopen = () => {
       // (Their list of games stays in the browser.)
       const id = typeof who === 'string' ? { name: who } : { name: who.name, char: { ...who, games: undefined } };
@@ -45,6 +56,7 @@ export class Connection {
     };
     this.ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data as string) as S2C;
+      this.preview.receive(m); // before buffering: even snapshots received during city loading count
       if (m.t === 'save') saveProgress(m.id, m.p);
       // Onto the character's list of games, with the name its host gave it and whether it's private
       // (the lobby may say it before the room's welcome arrives).
@@ -90,6 +102,7 @@ export class Connection {
   }
 
   close(): void {
+    this.preview.flush();
     clearInterval(this.pingTimer);
     this.ws.onclose = null;
     this.ws.close();

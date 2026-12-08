@@ -1,6 +1,6 @@
-// The live city behind the front end's menus (docs/FRONTEND.md): Bayhaven built once
+// The live city behind the front end's menus (docs/FRONTEND.md): the last played city built once
 // (render/cityScene.ts) and shot like a film's opening: slow aerial orbits round its towers and
-// long drifts over its streets, in late-afternoon light, a dip to black between shots. Joining a
+// long drifts over its streets, at its last observed date/time, a dip to black between shots. Joining a
 // game hands the built city over (handOver), so the game starts without building it again. It's
 // built a piece at a time between the menus' own work (render/cityScene.ts cityBuild), drawn as soon
 // as everything outside is up. Collision and rooms finish behind the game's loading screen.
@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { Building } from '../../shared/world/cityTypes';
 import type { CityScene, CityView } from '../render/cityScene';
 import type { Stage } from '../render/scene';
-import { realMonth, shiftToMonth } from '../../shared/calendar';
+import { titleWorld } from './lastWorld';
 import { snowLiesIn } from '../../shared/world/weather';
 import { setSeason } from '../game/season';
 import { restartSeason, updateSeason } from '../render/seasonLook';
@@ -23,8 +23,8 @@ const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const SHOT = 13, DIP = 0.7;
 /** A long lens: the city stacks up behind its towers. */
 const FOV = 34;
-/** The clock the light is set to (minutes after midnight): late afternoon, warming as it goes. */
-const LIGHT_FROM = 16 * 60 + 40, LIGHT_RATE = 0.6;
+/** First visits alone use a slowly warming afternoon; a remembered world keeps its observed clock. */
+const LIGHT_RATE = 0.6;
 
 /** Every texture the visible scene's materials use. */
 function texturesIn(scene: THREE.Scene): Set<THREE.Texture> {
@@ -51,7 +51,8 @@ export class Backdrop {
   private raf = 0;
   private shot: Shot | null = null;
   private t = 0;
-  private clock = LIGHT_FROM;
+  private readonly preview = titleWorld();
+  private clock = this.preview.minutes;
   private last = 0;
   private towers: Building[] = [];
   private v = new THREE.Vector3();
@@ -63,17 +64,16 @@ export class Backdrop {
   private gpu: WebGL2RenderingContext | null = null;
   private fence: WebGLSync | null = null;
   private applyQuality = (): void => { this.stage?.setBackdrop(true, savedQuality() ?? 'medium'); };
-  /** The calendar day the city's shown on: the 1st of this month in the real world, the month a new
-   *  game starts in (shared/calendar.ts realMonth), with its season, trees and December's lights. */
-  private cday = shiftToMonth(0, realMonth());
+  /** The last played date, not the host computer's month. Boot installed its calendar length. */
+  private cday = this.preview.cd;
   /** In a snowy month, its fresh snow and the snow falling. */
   private snow: BackdropSnow | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private veil: HTMLElement, private opening: TitleOpening) {}
 
   /** Build the exterior once, then start the live camera. */
-  async start(seed: number): Promise<void> {
-    try { await this.run(seed); } catch (e) { this.fail(e); }
+  async start(): Promise<void> {
+    try { await this.run(this.preview.seed); } catch (e) { this.fail(e); }
   }
 
   /** The stage being drawn on, once there's a view. */
@@ -201,7 +201,8 @@ export class Backdrop {
   /** Moves the shot on by `dt` and sets the camera, light and ground for it. */
   private pose(cs: CityView, dt: number): void {
     this.t += dt;
-    this.clock += dt * LIGHT_RATE;
+    // A saved game's clock stays at its last observed time; only a first visit has the film's drift.
+    if (!this.preview.room) this.clock = (this.clock + dt * LIGHT_RATE) % 1440;
     if (this.t > SHOT) this.cut();
     const shot = this.shot!, k = this.t / SHOT;
     const cam = cs.stage.camera;
@@ -214,6 +215,8 @@ export class Backdrop {
     const f = shot.focus, r = 300;
     cs.ground.update({ x0: f.x - r, y0: f.y - r, x1: f.x + r, y1: f.y + r });
     cs.stage.fitShadow(170);
+    const season = setSeason(this.cday, this.clock);
+    cs.stage.stars.yearT = season.yearT;
     cs.stage.setTime(this.clock, f.x, f.y);
     // The sun and seasonal scenery move slowly. Refresh immediately at a cut and periodically
     // within the shot; handOver restores per-frame shadows for traffic and the player.
@@ -222,8 +225,7 @@ export class Backdrop {
     cs.water.update(dt);
     // The month's look, by the game's own hooks (game.ts frame): the trees, lawns and snow lying
     // (render/seasonLook.ts), the rinks and December's lights. In a snowy month, a fresh cover on
-    // the streets and a light snow falling (front/backdropSnow.ts). The sun keeps the film's afternoon.
-    const season = setSeason(this.cday, this.clock);
+    // the streets and a light snow falling (front/backdropSnow.ts), at the remembered time of day.
     const snowy = snowLiesIn(season.month, season.season);
     if (snowy && !this.snow) this.snow = new BackdropSnow(cs);
     this.snow?.update(dt, cs, f);

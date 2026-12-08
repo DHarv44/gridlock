@@ -64,6 +64,7 @@ const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sigh
 
 /** @type {Check[]} */
 export const CHECKS = [
+  { script: 'last-world', engine: false, covers: ['src/client/{main,lobby}.ts', 'src/client/index.html', 'src/client/front/{lastWorld,backdrop,launch}.ts', 'src/client/net/connection.ts', 'src/shared/calendar.ts', 'src/universes/index.ts'] },
   { script: 'calendar-recovery', covers: [...SERVER_TOP, 'src/shared/calendar.ts', 'scripts/calendar-fixtures.ts'] },
   { script: 'calendar-persistence', covers: [...SERVER_TOP, 'src/shared/calendar.ts', 'src/server/game/systems/startingMonth.ts', 'scripts/calendar-fixtures.ts'], weight: 3 },
   { script: 'calendar-workers', covers: [...SERVER_TOP, 'src/shared/calendar.ts', 'scripts/calendar-fixtures.ts'], weight: 3 },
