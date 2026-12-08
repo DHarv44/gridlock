@@ -66,7 +66,7 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
           cam.kick(x1 - x0, y1 - y0, k);
           eyeKick.kick(w.recoil ? Math.min(1, w.recoil.kick * EYE_JOLT) : k / 0.45); // render/eyeKick.ts
         }
-        feel?.shot(x0, y0, x1, y1, wi, hit, by);
+        feel?.shot(x0, y0, x1, y1, wi, hit, by, e[10], e[11], e[12]);
         break;
       }
       case FX.Boom: {

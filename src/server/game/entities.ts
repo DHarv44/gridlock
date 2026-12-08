@@ -135,6 +135,8 @@ export interface Ped {
   cook?: { wi: number; since: number };
   /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (shared/sim/recoil.ts). */
   steady?: boolean;
+  /** Authoritative held crouch stance on foot (shared/sim/combatStance.ts). */
+  crouched?: boolean;
   /** Players at eye level on foot (BTN.eye): the aim tipped down (rad, - up); shots follow it
    *  (shared/sim/aimRay.ts). Undefined: level, as from above. */
   aimPitch?: number;

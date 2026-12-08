@@ -432,6 +432,7 @@ export class Input {
     if (this.held('handbrake')) b |= BTN.handbrake;
     if (this.held('climb')) b |= BTN.up;
     if (this.held('jump')) b |= BTN.jump;
+    if (this.held('crouch')) b |= BTN.crouch;
     if (this.held('sprint') || this.held('gallop')) b |= BTN.sprint;
     if (this.held('descend')) b |= BTN.down;
     if (this.held('action')) b |= BTN.act; // held over a downed player: getting them up (systems/revive.ts)

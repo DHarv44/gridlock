@@ -19,7 +19,7 @@ const isPlayStation = (id: string) => !/xbox|045e/i.test(id) && /054c|dualshock|
 /** Raw button indices used to drive menus (fixed, so menus always work). */
 export const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 } as const;
 
-export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'climb' | 'descend'
+export type PadAction = 'jump' | 'sprint' | 'crouch' | 'call' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'climb' | 'descend'
   | 'fire' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'radioPrev' | 'map' | 'scores' | 'menu' | 'phone' | 'inventory'
   | 'view';
 
@@ -28,6 +28,8 @@ export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gal
  *  fixed (see padAxes). `button`: the classic layout, Custom's starting point (Default's is
  *  game/layouts.ts DEFAULT_PAD). */
 export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; group: string; button: number }[] = [
+  // No unused standard button: exposed for rebinding without replacing an existing action.
+  { id: 'crouch', label: 'Crouch (hold)', context: 'foot', group: 'On foot', button: -1 },
   { id: 'jump', label: 'Jump, climb, vault', context: 'foot', group: 'On foot', button: 0 },
   // On a stick click, sprint is click to run, until the stick's let go (game/input.ts).
   { id: 'sprint', label: 'Sprint', context: 'foot', group: 'On foot', button: 10 },

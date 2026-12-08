@@ -229,6 +229,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .crosshair em::after { transform: rotate(-45deg); }
 .crosshair em.tick { color: #fff; }
 .crosshair em.kill { color: #ff3b30; transform: scale(1.35); }
+.crosshair.headshot em.tick { border-color: #ffd166; transform: rotate(45deg) scale(1.35); }
 .crosshair.hit em.tick { animation: ch-mark 0.22s ease-out; }
 .crosshair.killed em.kill { animation: ch-mark 0.55s ease-out; }
 @keyframes ch-mark { 0% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }

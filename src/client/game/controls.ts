@@ -8,7 +8,7 @@
 import { DEFAULT_KEYS, type Layout, layoutOf, setLayout } from './layouts';
 
 export type Action =
-  | 'footUp' | 'footDown' | 'footLeft' | 'footRight' | 'jump' | 'sprint'
+  | 'footUp' | 'footDown' | 'footLeft' | 'footRight' | 'jump' | 'sprint' | 'crouch'
   | 'call'
   | 'gas' | 'brake' | 'steerLeft' | 'steerRight' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'radioPrev'
   | 'heliForward' | 'heliBack' | 'heliLeft' | 'heliRight' | 'climb' | 'descend'
@@ -32,6 +32,7 @@ export const ACTIONS: ActionDef[] = [
   A('footLeft', 'Move left', 'held', 'foot', 'On foot', ['KeyA', 'ArrowLeft']),
   A('footRight', 'Move right', 'held', 'foot', 'On foot', ['KeyD', 'ArrowRight']),
   A('jump', 'Jump, climb, vault', 'held', 'foot', 'On foot', ['Space']),
+  A('crouch', 'Crouch (hold)', 'held', 'foot', 'On foot', ['KeyC']),
   A('sprint', 'Sprint', 'held', 'foot', 'On foot', ['ShiftLeft']),
   A('call', 'Call your car / horse','edge', 'foot', 'On foot', ['KeyH']),
   A('gas', 'Accelerate', 'held', 'car', 'Car', ['KeyW', 'ArrowUp']),

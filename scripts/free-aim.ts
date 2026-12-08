@@ -153,6 +153,8 @@ const cam = new THREE.PerspectiveCamera(50, 4 / 3, 0.05, 1000);
 const from = { x: me.body.x, y: me.body.y, alt: 0, pid: me.id, ox: 0, oy: 0, oh: 0, weapon: rifle, steady: false, sight: false, cars: [] };
 for (const [view, eye] of [['first person', { x: me.body.x + 0.12, h: 1.65, y: me.body.y }], ['chase view', { x: me.body.x - 3, h: 1.9, y: me.body.y + 0.6 }]] as const) {
   for (const [what, z] of [['head', 1.75], ['knees', 0.5]] as const) {
+    // Independent geometry checks: headshot damage must not kill the fixture between views.
+    tgt.hp = 10000; tgt.dead = false; tgt.armor = 0;
     cam.position.set(eye.x, eye.h, eye.y);
     cam.lookAt(tgt.body.x, z, tgt.body.y);
     cam.updateMatrixWorld();

@@ -34,6 +34,7 @@ import { SIGHT, seenFrom } from './sightLines';
 import { revivable } from './revive';
 import { occupantDelta, occupantRow } from './occupants';
 import { moveWire } from './parkour';
+import { isRighting } from './righting';
 import { rinkIced, skatesOn } from './rinks';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -80,6 +81,7 @@ export function pedFlags(p: Ped): number {
   if (p.aimHeld || (!p.player && p.trigger)) f |= PF.sight;
   if (p.burning > 0) f |= PF.burning;
   if (p.down > 0) f |= PF.down;
+  if (p.crouched && !p.dead && !p.vehicle && p.down <= 0 && !p.move && !p.sitAt) f |= PF.crouch;
   if (p.player) f |= PF.player;
   if (p.ai && (p.ai.task === 'revive' || p.ai.task === 'extinguish') && p.ai.workT > 0) f |= PF.busy;
   if (p.player?.reviving) f |= PF.busy; // kneeling over someone down, getting them up
@@ -286,6 +288,8 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   return {
     towTruck: recoveryMarker(w,'regular'), heavyTowTruck: recoveryMarker(w,'heavy'), yardTractor: recoveryMarker(w,'tractor'),
     pid: pl.pid, vid: v?.id ?? 0,
+    ...(p && (pedFlags(p) & PF.crouch) ? { crouch: 1 as const } : {}),
+    ...(p && (p.sitAt || p.down > 0 || pl.reviving || isRighting(pl) || p.skating) ? { stanceLock: 1 as const } : {}),
     mode: pl.mode === Mode.Foot && v ? (p!.seat === 0 ? Mode.Driver : Mode.Passenger) : pl.mode,
     // [x, y, angle, vx, vy, av, alt, trailer angle, skid] — the trailer and a hit's skid for client
     // prediction (rigs; sim/physics.ts Body.skid).

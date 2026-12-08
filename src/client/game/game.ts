@@ -908,7 +908,7 @@ export class Game {
       const lerp = (u: number, v: number) => u + (v - u) * alpha;
       return { pid: y.pid, vid: y.vid, driving: y.mode === Mode.Driver, x: lerp(a.x, b.x) + p.errX, y: lerp(a.y, b.y) + p.errY,
         angle: y.mode === Mode.Driver ? a.angle + (b.angle - a.angle) * alpha : this.aimAngle, alt: lerp(a.alt, b.alt), vx: b.vx, vy: b.vy,
-        trailer: p.prevTrailer + Math.atan2(Math.sin(p.trailer - p.prevTrailer), Math.cos(p.trailer - p.prevTrailer)) * alpha };
+        crouched: p.crouched, trailer: p.prevTrailer + Math.atan2(Math.sin(p.trailer - p.prevTrailer), Math.cos(p.trailer - p.prevTrailer)) * alpha };
     }
     const ent = this.store.all.get(y.vid || y.pid);
     if (ent) return { pid: y.pid, vid: y.vid, driving: false, x: ent.x, y: ent.y, angle: ent.angle, alt: ent.alt, vx: ent.vx, vy: ent.vy };
@@ -1078,14 +1078,14 @@ export class Game {
     // Your gun's recoil climbs your view on foot, settling back (game/ownRecoil.ts); the aim goes with it.
     this.recoil.frame(dt);
     if (eyes && own && !own.vid) { eyes.pitch = (eyes.pitch ?? 0) - this.recoil.r.up; eyes.angle += this.recoil.r.side; }
-    this.cover.step(dt, leaning, own?.x ?? 0, own?.y ?? 0, upH + (own?.alt ?? 0), this.input.fpYaw, this.statics, this.predict.obstacles);
+    this.cover.step(dt, leaning, own?.x ?? 0, own?.y ?? 0, upH + (own?.alt ?? 0), this.input.fpYaw, this.statics, this.predict.obstacles, own?.crouched);
     // A weapon out on foot: the chase view over a shoulder (render/seatView.ts).
     this.seatView.armed = !sat && !own?.vid && this.armed.weapon;
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // At eye level on foot, the gun points where the view's middle is (game/freeAim.ts), before a kick moves it.
     this.freeAim.frame(this.stage.camera, eyes && own && up && !own.vid && !sat && this.seatView.inside
       ? { x: own.x, y: own.y, alt: own.alt, pid: own.pid, ox: up.x - own.x, oy: up.y - own.y, oh: upH - this.statics.groundAt(own.x, own.y), weapon: held?.[0] ?? -1,
-        steady: this.input.fp && this.input.scoped, sight: this.input.aimingNow, cars: this.predict.obstacles } : null);
+        crouched: own.crouched, steady: this.input.fp && this.input.scoped, sight: this.input.aimingNow, cars: this.predict.obstacles } : null);
     // At eye level, a shot's kick, a blast's shake, a hit's flinch (render/eyeKick.ts); and how the
     // fight's going (game/combatFeel.ts): the crosshair up whenever a gun's out.
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);

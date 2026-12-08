@@ -1,5 +1,6 @@
 // A player aiming at eye level up against a wall or a car leans out past its edge, and shoots from
 // there (shared/sim/coverLean.ts; the client's camera leans the same way: game/coverView.ts).
+import { stanceDrop } from '../../../shared/sim/combatStance';
 import { coverLean, type Lean, NO_LEAN } from '../../../shared/sim/coverLean';
 import type { Ped } from '../entities';
 import type { World } from '../world';
@@ -20,5 +21,5 @@ function blockedBy(w: World, z: number) {
 /** How `p` leans this moment (players aiming on foot only). */
 export function leanOf(w: World, p: Ped): Lean {
   if (!p.player || !p.steady || p.vehicle) return NO_LEAN;
-  return coverLean(p.body.x, p.body.y, p.aim, blockedBy(w, p.body.alt + 1.2));
+  return coverLean(p.body.x, p.body.y, p.aim, blockedBy(w, p.body.alt + 1.2 - stanceDrop(p.crouched)));
 }

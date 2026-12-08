@@ -1,5 +1,6 @@
 // Deterministic movement steps shared by the server simulation and client prediction.
 import { approach, clamp, wrapAngle } from '../math';
+import { CROUCH_PACE } from './combatStance';
 import type { VehicleSpec } from '../packs';
 import type { StaticWorld } from '../world/collision';
 import { slopeFactor } from '../world/terrain';
@@ -22,7 +23,8 @@ export const SPRINT = 1.45;
 /** Aiming at eye level (BTN.steady): this share of the pace, and no sprint. */
 export const AIM_WALK = 0.6;
 /** A player's pace on foot (server and the client's prediction alike). */
-export const footPace = (run: number, sprint: boolean, steady: boolean): number => run * (steady ? AIM_WALK : sprint ? SPRINT : 1);
+export const footPace = (run: number, sprint: boolean, steady: boolean, crouched = false): number =>
+  run * (crouched ? Math.min(CROUCH_PACE, steady ? AIM_WALK : 1) : steady ? AIM_WALK : sprint ? SPRINT : 1);
 export const HELI_MAX_ALT = 48;
 export const HELI_CLIMB = 9;
 const HELI_DRAG = 0.45;

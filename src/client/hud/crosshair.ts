@@ -79,7 +79,8 @@ export class Crosshair {
   }
 
   /** A shot of yours landed: a quick white tick; `kill` it killed them: a red X. */
-  hit(kill = false): void {
+  hit(kill = false, head = false): void {
+    this.el.classList.toggle('headshot', head && !kill);
     const c = kill ? 'killed' : 'hit';
     this.el.classList.remove(c);
     void this.el.offsetWidth; // restart its animation

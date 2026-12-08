@@ -1,5 +1,6 @@
 // Client-side prediction of the local avatar (on foot or driving) with server reconciliation.
 import { type CarMods, PEDS, PLAYER_ARCHETYPE, RINK, VEHICLES } from '../../shared/packs';
+import { crouchFor } from '../../shared/sim/combatStance';
 import { ROOF_MIN } from '../../shared/sim/roofWalk';
 import { stepSkate } from '../../shared/sim/skate';
 import { rinkAt } from '../../shared/world/rinks';
@@ -33,6 +34,8 @@ export class Predictor {
   private vid = 0;
   private ctl: Controls = emptyControls();
   active = false;
+  crouched = false;
+  private stanceLock = false;
   /** Predicted trailer heading (rigs), now and at the previous tick for interpolation. */
   trailer = 0;
   /** And how it's moving (its mass: shared/sim/trailerBody.ts). */
@@ -93,6 +96,7 @@ export class Predictor {
 
   private step(inp: InputMsg): void {
     const [, mx, my, throttle, steer, , btn] = inp;
+    this.crouched = crouchFor(btn, this.mode !== Mode.Foot || !!this.move || this.stanceLock);
     const c = this.ctl;
     c.mx = mx; c.my = my; c.throttle = throttle; c.steer = steer;
     c.handbrake = (btn & BTN.handbrake) !== 0;
@@ -145,7 +149,7 @@ export class Predictor {
       const ox = b.x, oy = b.y;
       // On a rink in skates: gliding, as the server skates you (server systems/rinks.ts, movement.ts).
       if (this.skates && b.alt <= ROOF_MIN && rinkAt(this.map.city, b.x, b.y)) stepSkate(b, c, RINK.skate, this.skates === 1, DT, this.world);
-      else stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0), DT, this.world, false);
+      else stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0, this.crouched), DT, this.world, false);
       blockBy(b, { r: PED_RADIUS }, this.obstacles);
       if (this.map.isWater(b.x, b.y) && !this.map.isWater(ox, oy)) { b.x = ox; b.y = oy; b.vx = 0; b.vy = 0; }
     }
@@ -220,6 +224,8 @@ export class Predictor {
     this.ctl.pace = you.mp; // its gallop under its saddle (shared/tack.ts), as the server rides it
     this.steerK = you.ms ?? 1;
     this.skates = you.sk ?? 0;
+    this.crouched = !!you.crouch && you.mode === Mode.Foot;
+    this.stanceLock = !!you.stanceLock || !!you.down || you.hp <= 0;
     if (!predictable) { this.active = false; this.pending.length = 0; return; }
     const [x, y, angle, vx, vy, av, alt, trailer, skid] = you.body;
     const beforeX = this.body.x, beforeY = this.body.y;

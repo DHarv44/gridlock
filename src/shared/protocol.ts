@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 89;
+export const PROTOCOL_VERSION = 90;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -31,6 +31,7 @@ export const BTN = {
   assist: 32768, // steer assist on: top-down, or every view by the setting (client game/steerAssist.ts)
   act: 65536, // the action key held (not just pressed): getting someone down up (server systems/revive.ts)
   steady: 131072, // aiming at eye level (chase or first person): a slower walk, a tighter spread (sim/physics.ts footPace)
+  crouch: 524288, // hold to crouch on foot; jump and unavailable states cancel it
   eye: 262144, // on foot at eye level (chase or first person): shots take the input's pitch (shared/sim/aimRay.ts)
 } as const;
 /** Edge-triggered buttons must not repeat when the server re-uses a stale input. */
@@ -181,7 +182,7 @@ export const REVIVE_SLOT = 9;
  *  `revivable`: someone (not a player) lying dead who can still be got up, by a medic or a player
  *  holding the action button over them (server systems/revive.ts). `across`: a driver aiming over
  *  to the far side, the gun arm reaching across the passenger's seat (shared/sim/leanOut.ts armAcross). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304, across: 8388608, cry: 16777216, grief: 33554432, candle: 67108864, skate: 134217728 } as const;
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304, across: 8388608, cry: 16777216, grief: 33554432, candle: 67108864, skate: 134217728, crouch: 268435456 } as const;
 /** `skate`: skating on a rink (server systems/rinks.ts): drawn striding and gliding (client
  *  render/skatePose.ts), on ice or a roller court by the month. */
 /** `cry`: a kid crying (server kids/kidMinds.ts): heard, quietly. `grief`: a kid down beside (or on)
@@ -212,7 +213,11 @@ export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven
 /** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
 export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 } as const;
 
-/** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?, start height?]: a shot
+/** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?, start height?, victim?, region?, damage?]: a shot
+ *  Hitscan appends the actual victim, shared/sim/hitRegions REGION, and health + armor removed.
+ *  Zero damage means no hit confirmation (friendly-fire protection, god mode). Older non-bullet
+ *  effects omit these fields. Top-down shots keep neutral body damage; they do not infer headshots.
+ *  A shot
  *  fired from (x0, y0), the gun's muzzle (shared/sim/gunHold.ts); the heights (m over the ground)
  *  where it ended and where it left the gun, when given (a gun's shot always: level, both the same).
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them),
@@ -248,6 +253,8 @@ export interface YouState {
   vid: number;
   mode: Mode;
   body: number[];          // [x, y, angle, vx, vy, av, alt, trailer angle, skid, trailer yaw rate, trailer vx, vy]
+  /** Crouched, and temporarily unable to crouch (seated, reviving, skating). */
+  crouch?: 1; stanceLock?: 1;
   hp: number;
   ar: number;
   cash: number;

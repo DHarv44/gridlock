@@ -3,6 +3,13 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 522, date: '2026-12-08', title: 'Crouch, precision hits and more dependable cover', items: [
+    'Hold C on foot to crouch. Your movement, camera, gun height and visible stance change together. Crouch can be rebound in Controls, including to a controller button.',
+    'First-person and chase-view gunfire distinguishes head, torso and limb hits. Headshots deal more damage and have a distinct hit marker; limb hits deal less. Top-down shots retain normal body damage.',
+    'Long gun barrels no longer start bullets on the far side of a wall or vehicle. Directed flame damage also respects walls and intervening vehicles.',
+    'Gun hit feedback uses the actual victim and damage confirmed by the server, rather than guessing from the nearest person. Protected players do not produce a false hit marker.',
+    'Clients and servers must update together. No world wipe or character reset is required.',
+  ] },
   { id: 521, date: '2026-12-08', title: 'A familiar world when you return', items: [
     'The splash artwork remembers the season of the last game you joined, instead of switching back to the real-world month.',
     'The title scene uses that world\'s universe, city seed, calendar and last observed time of day, including custom month lengths.',

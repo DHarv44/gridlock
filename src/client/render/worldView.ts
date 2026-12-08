@@ -1,3 +1,4 @@
+import { crouchPose } from './crouchPose';
 import { towAxle } from '../../shared/sim/wheelLift';
 // Syncs interpolated entities to meshes each frame, plus per-entity effects and night glows.
 import * as THREE from 'three';
@@ -57,7 +58,7 @@ import { showCabin, type CabinLive } from './cabinView';
 /** At eye level, lamp pools are drawn this far round you (m). */
 const POOLS = 160;
 
-export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number }
+export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number; crouched?: boolean }
 /** `me`: your own character (drawn in your colors and look, never with a name over it); `down`:
  *  waiting to be got up (server systems/revive.ts), said on their tag. */
 export interface PlayerTag { name: string; color: string; look?: CharLook; me?: boolean; down?: boolean }
@@ -368,6 +369,7 @@ export class WorldView {
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && (this.myAim || this.myFire)), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
       flags & PF.grief ? 'grief' : flags & PF.candle ? 'candle' : flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.lie ? 'lie' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : flags & PF.skate ? 'skate' : null,
       isMe ? this.myAim : !!(flags & PF.sight));
+    crouchPose(v, !(flags & (PF.dead | PF.down | PF.busy | PF.sit)) && !mv && (isMe ? !!own!.crouched : !!(flags & PF.crouch)), speed);
     // Helping a knocked-over robot up (game/righting.ts).
     const helping = righting.pose(e.id);
     if (helping) lifting(v, helping); else liftDone(v);

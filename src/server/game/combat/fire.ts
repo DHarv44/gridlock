@@ -1,31 +1,29 @@
 // Firing weapons: cooldowns, ammo and reloads; melee, hitscan, flame and projectiles.
-import { angleDiff, r2 } from '../../../shared/math';
+import { angleDiff } from '../../../shared/math';
 import { VEHICLES, WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
-import { materialOf } from '../../../shared/materials';
-import { isArmored } from '../../../shared/garage';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { ARM_HOLD, armAcross, armMuzzle, armsOut, leanMuzzle, leansOut, REAR } from '../../../shared/sim/leanOut';
-import { FX, HIT } from '../../../shared/protocol';
+import { FX } from '../../../shared/protocol';
 import { recoilCool, recoilOf } from '../../../shared/sim/recoil';
-import { bedSpot, exposed } from '../../../shared/sim/truckBed';
-import { rayCircle } from '../../../shared/world/collision';
 import { rayObb } from '../../../shared/sim/dynamic';
-import { EYE, hitBox, hitCylinder, pedTop, shotRay, wallHit } from '../../../shared/sim/aimRay';
+import { EYE } from '../../../shared/sim/aimRay';
 import { hasMuzzle, muzzleAt } from '../../../shared/sim/gunHold';
 import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
 import { onNoise } from '../ai/reactions';
-import { untouchable } from '../../../shared/kids';
 import type { Ped, Vehicle } from '../entities';
 import { crime } from '../systems/wanted';
 import type { World } from '../world';
-import { damagePed, damageVehicle, spawnFire } from './damage';
 import { lobStart, nextToHand, readyThrow } from './throwing';
 import { canTakeUp } from './driverGun';
 import { bullets } from './gunAim';
 import { leanOf } from './lean';
 import { NO_LEAN } from '../../../shared/sim/coverLean';
 import { melee, stepSwing } from './melee';
+import { hitscan, flame } from './ranged';
+import { clearMuzzle } from '../../../shared/sim/muzzleClear';
+import { stanceDrop } from '../../../shared/sim/combatStance';
+import { solidHit } from './shotObstacles';
 
 /** An NPC's missing share (1 - accuracy) aims each pull of the trigger up to this far off (rad);
  *  how their shots then stray is combat/gunAim.ts. */
@@ -159,7 +157,7 @@ export function tryFire(w: World, p: Ped): void {
       for (const b of bullets(w, p, spec, aim, pitch, !!mounted)) hitscan(w, p, origin.x, origin.y, origin.z, b.yaw, spec, index, mounted?.id ?? p.vehicle, b.pitch);
       break;
     }
-    case 'flame': flame(w, p, origin.x, origin.y, aim, spec, index); break;
+    case 'flame': flame(w, p, origin.x, origin.y, origin.z, aim, spec, index); break;
     case 'projectile':
     case 'thrown': launch(w, p, origin.x, origin.y, origin.z, aim, spec, index, held); break;
   }
@@ -204,7 +202,10 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
   // game/freeAim.ts), so it lands there unless something's between the gun and it.
   if (hasMuzzle(spec)) {
     const m = muzzleAt(spec, !!p.aimHeld || !p.player, x, y, p.body.alt, p.aim);
-    return { x: m.x, y: m.y, z: m.z - (lean.hug ? EYE.hug : 0), angle: p.aim };
+    const ground = w.statics.groundAt(p.body.x, p.body.y);
+    m.z += ground - stanceDrop(p.crouched) - (lean.hug ? EYE.hug : 0);
+    const at = clearMuzzle(x, y, m, (x0, y0, z0, dx, dy, dz) => solidHit(w, x0, y0, z0, dx, dy, dz));
+    return { x: at.x, y: at.y, z: at.z - ground, angle: p.aim };
   }
   const reach = 0.4 + spec.size * 0.6;
   // Up on a roof, from the roof (over its parapet, and walls lower than it).
@@ -214,96 +215,6 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
 export function rayVehicle(x0: number, y0: number, dx: number, dy: number, v: Vehicle): number | null {
   const b = v.body;
   return rayObb(x0, y0, dx, dy, { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2, hw: v.spec.width / 2 });
-}
-
-/** `pitch`: aimed freely at eye level (rad, + down), the shot runs up or down that way and hits only
- *  what's at the height it passes (shared/sim/aimRay.ts, the client's crosshair the same); otherwise
- *  it's level, everyone in its line at any height. */
-function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: number, spec: WeaponSpec, wIndex: number, ownVeh: number, pitch?: number): void {
-  const ray = pitch === undefined ? null : shotRay(angle, pitch, spec.range);
-  const dx = ray ? ray.dx : Math.cos(angle) * spec.range, dy = ray ? ray.dy : Math.sin(angle) * spec.range, dz = ray ? ray.dz : 0;
-  // Aimed freely, a straight line over hills: true heights, the ground's own included (aimRay.ts),
-  // from the gun's height over the ground where you stand (the client's crosshair the same).
-  const ground = (x: number, y: number) => w.statics.groundAt(x, y);
-  const z0 = ray ? z + ground(p.body.x, p.body.y) : z;
-  // From the air, aimed down past what's under the gun; on foot (a roof too), level.
-  const wallT = ray ? wallHit(w.statics, x0, y0, z0, dx, dy, dz)
-    : w.statics.raycast(x0, y0, x0 + dx, y0 + dy, p.vehicle ? (z > 4 ? z - 2 : 1.2) : z)?.t ?? null;
-  let t = wallT ?? 1;
-  let hitPed: Ped | null = null, hitVeh: Vehicle | null = null;
-  const mx = x0 + dx / 2, my = y0 + dy / 2, rr = Math.hypot(dx, dy) / 2 + 2;
-  w.pedHash.query(mx, my, rr, (o) => {
-    // (A kid isn't hit: the shot goes on past them, shared/kids.ts.)
-    if (o === p || o.dead || untouchable(o.spec)) return;
-    const down = o.down > 0, r = down ? 0.3 : 0.45, b = o.body;
-    const foot = ray ? ground(b.x, b.y) + b.alt : 0;
-    const ht = ray ? hitCylinder(x0, y0, z0, dx, dy, dz, b.x, b.y, r, foot, foot + pedTop(down))
-      : rayCircle(x0, y0, dx, dy, b.x, b.y, r)?.t ?? null;
-    if (ht !== null && ht < t) { t = ht; hitPed = o; hitVeh = null; }
-  });
-  w.vehHash.query(mx, my, rr + 8, (v) => {
-    if (v.id === ownVeh) return;
-    const b = v.body;
-    const floor = ray ? ground(b.x, b.y) + b.alt : 0;
-    const ht = ray ? hitBox(x0, y0, z0, dx, dy, dz, { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2, hw: v.spec.width / 2 }, floor, floor + v.spec.height)
-      : rayVehicle(x0, y0, dx, dy, v);
-    if (ht !== null && ht < t) { t = ht; hitVeh = v; hitPed = null; }
-  });
-  let hitType: number = wallT !== null && t === wallT ? HIT.wall : HIT.none;
-  if (hitPed) {
-    damagePed(w, hitPed, spec.damage, p.id);
-    hitType = HIT.flesh;
-  } else if (hitVeh) {
-    const v = hitVeh as Vehicle;
-    // Sparks off metal, dust off wood, blood from a horse (shared/materials.ts).
-    const mat = materialOf(v.spec);
-    hitType = mat.hit;
-    if (mat.bleeds) w.emit(FX.Blood, r2(x0 + dx * t), r2(y0 + dy * t));
-    damageVehicle(w, v, spec.damage * spec.vehicleMul, p.id, { x: x0, y: y0 }, true);
-    // The driver feels a bullet strike even when the shooter is outside hearing range.
-    const driver = w.peds.get(v.seats[0]);
-    if (!v.wrecked && driver?.ai && !driver.dead && driver.spec.behaviour === 'civilian') {
-      driver.ai.panicT = Math.max(driver.ai.panicT, 6);
-    }
-    // Bullets through glass, open tops and into a pickup's bed can reach occupants. Armor keeps
-    // them off anyone in the cab, not off those riding out in the bed.
-    const armored = isArmored(v.spec, v.mods);
-    v.seats.forEach((sid, seat) => {
-      if (armored && !bedSpot(v.spec, seat)) return;
-      const occ = sid ? w.peds.get(sid) : undefined;
-      if (occ && w.rng.chance(exposed(v.spec, seat) ? 0.6 : 0.18)) damagePed(w, occ, spec.damage * 0.7, p.id);
-    });
-  }
-  // The shooter goes along so the tracer can leave their gun as it's drawn (the hit line itself
-  // runs from its muzzle as the server holds it), and how high over the ground the shot ended and
-  // started, for the tracer when the gun isn't drawn (level: both the gun's height).
-  const x1 = x0 + dx * t, y1 = y0 + dy * t;
-  if (ray) w.emit(FX.Shot, r2(x0), r2(y0), r2(x1), r2(y1), wIndex, hitType, p.id, r2(z0 + dz * t - ground(x1, y1)), r2(z0 - ground(x0, y0)));
-  else w.emit(FX.Shot, r2(x0), r2(y0), r2(x1), r2(y1), wIndex, hitType, p.id, r2(z), r2(z));
-}
-
-function flame(w: World, p: Ped, x0: number, y0: number, aim: number, spec: WeaponSpec, wIndex: number): void {
-  const range = spec.range;
-  w.emit(FX.Shot, r2(x0), r2(y0), r2(x0 + Math.cos(aim) * range), r2(y0 + Math.sin(aim) * range), wIndex, HIT.none, p.id);
-  w.pedsNear(x0, y0, range, (o) => {
-    if (o === p || o.dead || untouchable(o.spec)) return;
-    const ang = Math.atan2(o.body.y - y0, o.body.x - x0);
-    if (Math.abs(angleDiff(aim, ang)) > spec.spread * 1.4) return;
-    o.burning = Math.max(o.burning, 3.5);
-    damagePed(w, o, spec.damage, p.id, { fire: true });
-  });
-  w.vehiclesNear(x0, y0, range + 3, (v) => {
-    if (v.id === p.vehicle) return;
-    const ang = Math.atan2(v.body.y - y0, v.body.x - x0);
-    if (Math.abs(angleDiff(aim, ang)) > spec.spread * 1.6) return;
-    damageVehicle(w, v, spec.damage * spec.vehicleMul, p.id);
-  });
-  if (w.rng.chance(0.08)) {
-    const d = range * w.rng.range(0.6, 1);
-    const wall = w.statics.raycast(x0, y0, x0 + Math.cos(aim) * d, y0 + Math.sin(aim) * d);
-    const t = wall ? wall.t * 0.9 : 1;
-    spawnFire(w, x0 + Math.cos(aim) * d * t, y0 + Math.sin(aim) * d * t, 1.8, 5, p.id);
-  }
 }
 
 /** `held`: a thrown one, how long it was readied (s; -1 thrown on the pull), off its fuse. */

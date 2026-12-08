@@ -1,6 +1,7 @@
 // Light cover, seen (shared/sim/coverLean.ts): aiming at eye level up against a wall or a car, the
 // camera comes down a little, and leans out past the edge the way your shots will (the server's
 // combat/lean.ts asks the same question of the same walls and cars).
+import { stanceDrop } from '../../shared/sim/combatStance';
 import { coverLean } from '../../shared/sim/coverLean';
 import { type Obb, rayObb } from '../../shared/sim/dynamic';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -14,11 +15,11 @@ export class CoverView {
   hug = 0;
 
   /** One frame: `aiming` at eye level on foot from (x, y) at height `z` along `aim`. */
-  step(dt: number, aiming: boolean, x: number, y: number, z: number, aim: number, statics: StaticWorld, cars: Obb[]): void {
+  step(dt: number, aiming: boolean, x: number, y: number, z: number, aim: number, statics: StaticWorld, cars: Obb[], crouched = false): void {
     let side = 0, hug = 0;
     if (aiming) {
       const lean = coverLean(x, y, aim, (x0, y0, x1, y1) =>
-        !!statics.raycast(x0, y0, x1, y1, z + 1.2) || cars.some((o) => rayObb(x0, y0, x1 - x0, y1 - y0, o) !== null));
+        !!statics.raycast(x0, y0, x1, y1, z + 1.2 - stanceDrop(crouched)) || cars.some((o) => rayObb(x0, y0, x1 - x0, y1 - y0, o) !== null));
       side = lean.side; hug = lean.hug ? 1 : 0;
     }
     const k = Math.min(1, dt * EASE);

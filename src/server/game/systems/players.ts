@@ -1,4 +1,5 @@
 // Applies player inputs (movement, weapons, vehicles) and handles death/busted/respawn.
+import { crouchFor } from '../../../shared/sim/combatStance';
 import { angleDiff, dist } from '../../../shared/math';
 import { armAcross, armsOut } from '../../../shared/sim/leanOut';
 import { PLAYER_ARCHETYPE, RULES, UNARMED, VEHICLES, type VehicleSpec, WEAPONS, weaponIndex } from '../../../shared/packs';
@@ -28,7 +29,7 @@ import type { World } from '../world';
 import { stepPedBody, turnTurret } from './movement';
 import { checkSeat, holdSeat } from './seating';
 import { downedNear, downTick, helpUp } from './revive';
-import { righting } from './righting';
+import { isRighting, righting } from './righting';
 import { footMove } from './parkour';
 import { chargePending, clearHeat, crime } from './wanted';
 import { HOLD_INPUT_TICKS, inputSteps, resetInputBudget, spendIdleInput } from './inputBudget';
@@ -121,6 +122,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   if (btn & BTN.enter && (p.vehicle || !downedNear(w, p)) && (p.vehicle || !w.useDoor(p))) toggleVehicle(w, pl, p);
   if (p.vehicle) p.sitAt = undefined;
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+  p.crouched = crouchFor(btn, !!v || !!p.sitAt || !!p.move || p.down > 0 || !!pl.reviving || isRighting(pl) || !!p.skating);
   if (btn & (BTN.next | BTN.prev)) {
     if (v && p.seat === 0 && v.spec.weapons && v.spec.weapons.length > 1) v.vw = (v.vw + 1) % v.spec.weapons.length;
     else cycleWeapon(p, btn & BTN.next ? 1 : -1, v?.spec);
@@ -167,7 +169,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     // Jump: a jump, or a climb, vault or hood slide where there's something to go over
     // (systems/parkour.ts); cars pass under you while you're off the ground.
     // Jump guarding with a melee weapon (Aim held) is a dodge (combat/meleeGuard.ts).
-    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt, (btn & BTN.aim) !== 0 && holdsMelee(p))) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady) * swingPace(p, w.time));
+    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt, (btn & BTN.aim) !== 0 && holdsMelee(p))) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady, !!p.crouched) * swingPace(p, w.time));
     // Swinging, you face where the blow's going (combat/melee.ts).
     p.body.angle = swingFacing(p, aim, w.time);
   }

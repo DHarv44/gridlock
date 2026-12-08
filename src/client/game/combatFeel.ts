@@ -7,6 +7,7 @@
 import { PEDS, UNARMED } from '../../shared/packs';
 import { untouchable } from '../../shared/kids';
 import { EK, HIT, Mode, PF, type YouState } from '../../shared/protocol';
+import { REGION } from '../../shared/sim/hitRegions';
 import { pelletSpread } from '../../shared/sim/recoil';
 import { gunStats } from '../../shared/weaponParts';
 import type { Sound } from '../audio/sound';
@@ -43,13 +44,15 @@ export class CombatFeel {
   }
 
   /** A shot (FX.Shot): from (x0, y0) to (x1, y1), `hit` what it struck (HIT), `by` the shooter. */
-  shot(x0: number, y0: number, x1: number, y1: number, wi: number, hit: number, by: number): void {
+  shot(x0: number, y0: number, x1: number, y1: number, wi: number, hit: number, by: number, victim?: number, region = REGION.none as number, damage?: number): void {
     const mine = by !== 0 && by === this.pid;
-    if (hit !== HIT.flesh) return;
-    if (!mine && Math.hypot(x1 - this.me.x, y1 - this.me.y) < AT_ME) { this.blamed(x0, y0); markFoe(by); return; }
-    const on = this.pedAt(x1, y1);
+    if (hit !== HIT.flesh || (damage !== undefined && damage <= 0)) return;
+    const on = victim ?? this.pedAt(x1, y1);
+    if (!mine && (victim !== undefined ? on === this.pid : Math.hypot(x1 - this.me.x, y1 - this.me.y) < AT_ME)) {
+      this.blamed(x0, y0); markFoe(by); return;
+    }
     if (on) this.flinch(on, x0, y0);
-    if (mine) this.landed();
+    if (mine) this.landed(region === REGION.head);
   }
 
   /** A blow landing (FX.Hit / FX.Stomp): `by` on `on`. */
@@ -106,8 +109,8 @@ export class CombatFeel {
 
   private blamed(x: number, y: number): void { this.blame = { x, y, t: performance.now() }; }
 
-  private landed(): void {
-    this.crosshair.hit();
+  private landed(head = false): void {
+    this.crosshair.hit(false, head);
     this.sound.play('hitmark');
   }
 
