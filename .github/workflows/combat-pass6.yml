@@ -1,0 +1,30 @@
+name: Combat pass 6 checks
+on:
+  push:
+    branches: [combat/pass6-input-netcode]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Export current text source
+        run: tar -czf /tmp/pass6-source.tar.gz src scripts docs README.md package.json package-lock.json tsconfig.json vite.config.ts .github
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pass6-source
+          path: /tmp/pass6-source.tar.gz
+          retention-days: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:audit
+      - run: npm run build
