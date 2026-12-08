@@ -1,0 +1,34 @@
+name: Combat foundation checks
+on:
+  push:
+    branches: ['combat/aaa-foundation']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: combat-foundation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Temporary development snapshot; removed once the combat changes are validated.
+      - name: Package development workspace
+        run: |
+          git ls-files -z '*.ts' '*.mjs' '*.json' '*.html' '*.css' '*.md' '*.yml' '*.glsl' '*.svg' > /tmp/combat-files
+          printf 'node_modules\0' >> /tmp/combat-files
+          tar --null -T /tmp/combat-files -czf /tmp/combat-workspace.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: combat-workspace
+          path: /tmp/combat-workspace.tar.gz
+          retention-days: 1
+      - run: npm run typecheck
+      - run: npm run build
