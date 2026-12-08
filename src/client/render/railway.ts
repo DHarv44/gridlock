@@ -7,6 +7,7 @@ import type { City } from '../../shared/world/cityTypes';
 import { WORLD } from '../../shared/world/worldSpec';
 import { PLATFORM_HALF, railColumns, type Railway, VIADUCT_HALF } from '../../shared/world/railgen';
 import { profileZ, type Way } from '../../shared/world/wayTypes';
+import { addStationTowerSigns } from './commercialSigns';
 import { RailFade } from './railFade';
 
 const STEP = 3;
@@ -63,21 +64,16 @@ function trackTexture(across: number, tracks: number[], aniso: number): THREE.Ca
   return tex;
 }
 
-/** A station's name on a sign board. */
-function signTexture(text: string): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 96;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#123c6b'; g.fillRect(0, 0, 512, 96);
-  g.fillStyle = '#ffffff'; g.font = 'bold 44px Bahnschrift, Segoe UI, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text.toUpperCase(), 256, 50, 490);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 export class RailwayView {
   readonly fade?: RailFade;
+  private litSigns: THREE.MeshStandardMaterial[] = [];
+
+  /** Scales elevated station lightbox brightness with night (0 day .. 1 night). */
+  setLit(night: number): void {
+    const k = 0.14 + night * 0.72;
+    for (const m of this.litSigns) m.emissiveIntensity = k;
+  }
+
   constructor(scene: THREE.Scene, city: City, isWater: (x: number, y: number) => boolean, aniso = 8) {
     const r = city.railway;
     if (!r) return;
@@ -162,13 +158,8 @@ export class RailwayView {
         const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2;
         const g = r.axis === 'h' ? { x: cx, y: r.pos + Math.sign(cy - r.pos) * PLATFORM_HALF } : { x: r.pos + Math.sign(cx - r.pos) * PLATFORM_HALF, y: cy };
         concrete.box(Math.min(cx, g.x) - 1, z0 + 0.8, Math.min(cy, g.y) - 1, Math.max(cx, g.x) + 1, z0 + 0.95, Math.max(cy, g.y) + 1);
-        // The station's name over the door.
-        const signMat = new THREE.MeshBasicMaterial({ map: signTexture(s.name), side: THREE.DoubleSide });
-        const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.75), this.fade?.material(signMat) ?? signMat);
-        sign.rotation.x = -Math.PI / 2;
-        if (r.axis === 'v') sign.rotation.z = Math.PI / 2;
-        sign.position.set(cx, z0 + 2.3, cy);
-        scene.add(sign);
+        // Framed Bayhaven L entrance marquee, street-facing fascia & roof sign.
+        addStationTowerSigns(scene, r, s, t, z0, this.fade, this.litSigns);
       }
     }
   }

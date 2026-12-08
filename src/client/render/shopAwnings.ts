@@ -18,7 +18,7 @@ import { add, QuadBuilder, scale, type V3 } from './quadBuilder';
 export function shopSign(lot: Lot): boolean {
   if (lot.service !== undefined) {
     const site = VERBS[SERVICES[lot.service].verb].site;
-    return site !== 'compound' && site !== 'clearing' && site !== 'grounds';
+    return site !== 'compound' && site !== 'clearing' && site !== 'grounds' && site !== 'forecourt';
   }
   if (lot.property !== undefined) return !!PROPERTIES[lot.property].signText;
   return lot.studio !== undefined;

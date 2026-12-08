@@ -12,8 +12,12 @@ import { studioColor } from '../../shared/world/studios';
 import { signWidth } from '../../shared/world/atms';
 import { type City, DIR_VEC, type Lot, type Place } from '../../shared/world/cityTypes';
 import { VERBS } from '../../shared/verbs';
+import { groundAt } from '../../shared/world/terrain';
 import { WORLD } from '../../shared/world/worldSpec';
+import { forSaleTopTexture, forSaleUprightTexture } from './commercialSignArt';
+import { buildForSaleFaces, buildForSaleHardware, buildForSaleTopBacking } from './commercialSigns';
 import type { ParticleLayer } from './particles';
+import { signMaterial } from './roadSignArt';
 import { ShopAwnings } from './shopAwnings';
 import { premisesSigns } from './harbourPremises';
 
@@ -75,6 +79,8 @@ export class Storefronts {
   private frames = new StorefrontBatch(boxGeo, new THREE.MeshLambertMaterial());
   private openings = new StorefrontBatch(boxGeo, new THREE.MeshBasicMaterial());
   private backings = new StorefrontBatch(boxGeo, playerFade.wrap(new THREE.MeshLambertMaterial()));
+  private saleHardware: StorefrontBatch | null = null;
+  private saleTopBacking: StorefrontBatch | null = null;
   private saleFlat: StorefrontBatch;
   private saleUpright: StorefrontBatch;
   private glows: Glow[] = [];
@@ -85,15 +91,21 @@ export class Storefronts {
   private awnings = new ShopAwnings();
 
   constructor(private scene: THREE.Scene, private city: City) {
-    const label = WORLD.modern ? signTexture('FOR SALE', '#b8261d', '#ffffff') : signTexture('FOR SALE', '#6a4a2e', '#efe6d2');
-    const saleMat = new THREE.MeshBasicMaterial({ map: label });
-    this.saleFlat = new StorefrontBatch(flatGeo, saleMat);
-    this.saleUpright = new StorefrontBatch(planeGeo, saleMat);
+    const topMat = new THREE.MeshBasicMaterial({ map: forSaleTopTexture(WORLD.modern) });
+    this.saleFlat = new StorefrontBatch(flatGeo, topMat);
+    if (WORLD.modern) {
+      const vcMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      this.saleHardware = new StorefrontBatch(buildForSaleHardware(), vcMat);
+      this.saleTopBacking = new StorefrontBatch(buildForSaleTopBacking(), vcMat);
+      this.saleUpright = new StorefrontBatch(buildForSaleFaces(), signMaterial(forSaleUprightTexture()));
+    } else {
+      this.saleUpright = new StorefrontBatch(planeGeo, topMat);
+    }
     for (const s of city.services) {
       const spec = SERVICES[s.spec];
       const t = VERBS[spec.verb];
       if (t.site === 'compound' || t.site === 'clearing' || t.site === 'grounds') continue;
-      this.front(s, city.lots[s.lot], spec.signText, spec.sign, !!t.garage);
+      this.front(s, city.lots[s.lot], spec.signText, spec.sign, !!t.garage, t.site === 'forecourt');
     }
     for (const p of city.properties) {
       const spec = PROPERTIES[p.spec];
@@ -107,16 +119,19 @@ export class Storefronts {
     this.awnings.build(scene);
     this.frames.build(scene);
     this.openings.build(scene);
-    this.flat.push(...this.backings.build(scene), ...this.saleFlat.build(scene));
-    this.upright.push(...this.saleUpright.build(scene));
+    this.saleHardware?.build(scene);
+    const topBackingMeshes = this.saleTopBacking?.build(scene) ?? [];
+    this.flat.push(...this.backings.build(scene), ...topBackingMeshes, ...this.saleFlat.build(scene));
+    const uprightSales = this.saleUpright.build(scene);
+    if (!WORLD.modern) this.upright.push(...uprightSales);
     onEyeLevel((eyes) => {
       for (const o of this.flat) o.visible = !eyes;
       for (const o of this.upright) o.visible = eyes;
     });
   }
 
-  /** Door, fascia and sign on the street side of a building. */
-  private front(place: Place, lot: Lot, text: string, color: string, garage: boolean): void {
+  /** Door, fascia and sign on the street side of a building (`forecourt`: architectural canopy drawn by GasStations). */
+  private front(place: Place, lot: Lot, text: string, color: string, garage: boolean, forecourt = false): void {
     const b = lot.building?.rect;
     if (!b || lot.front < 0) return;
     const [dx, dy] = DIR_VEC[lot.front];
@@ -149,6 +164,11 @@ export class Storefronts {
         for (const yy of [0.4, doorH - 0.5]) frame('#4a321e', wx + dx * 0.33 + (along ? o : 0), yy, wy + dy * 0.33 + (along ? 0 : o), along ? doorW / 2 - 0.2 : 0.04, 0.16, along ? 0.04 : doorW / 2 - 0.2);
       }
       frame('#4a321e', wx + dx * 0.33, 0, wy + dy * 0.33, along ? 0.1 : 0.05, doorH, along ? 0.05 : 0.1);
+    }
+    // Forecourt kiosks (gas stations) draw their own architectural canopy & tower signage (gasStorefront.ts).
+    if (forecourt && WORLD.modern) {
+      this.glows.push({ x: wx + dx * 2.4, y: wy + dy * 2.4, r: 1, g: 0.8, b: 0.5, size: 5 });
+      return;
     }
     // Fascia band along the frontage (the awning carries the color where there is one).
     const awned = WORLD.modern && !lot.building?.obb;
@@ -228,16 +248,27 @@ export class Storefronts {
     // on the side away from the ATM.
     const x = place.counter ? place.x + dx * 0.8 - (dy !== 0 ? side : 0) : edgeX - dx * 1.2 + (dy !== 0 ? side : 0);
     const y = place.counter ? place.y + dy * 0.8 - (dx !== 0 ? side : 0) : edgeY - dy * 1.2 + (dx !== 0 ? side : 0);
-    this.frames.add(lot.id, WORLD.modern ? '#e8e4da' : '#5a4026', x, 0, y, 0.12, 2.2, 0.12, 0, place.id);
-    this.saleFlat.add(lot.id, '#ffffff', x, 2.25, y, 2.6, 1, 0.95, 0, place.id);
+    const g = groundAt(x, y);
+    if (WORLD.modern && this.saleHardware && this.saleTopBacking) {
+      const turn = Math.atan2(dx, dy);
+      this.saleHardware.add(lot.id, '#ffffff', x, g, y, 1, 1, 1, turn, place.id);
+      this.saleUpright.add(lot.id, '#ffffff', x, g, y, 1, 1, 1, turn, place.id);
+      this.saleTopBacking.add(lot.id, '#ffffff', x, g, y, 1, 1, 1, 0, place.id);
+      this.saleFlat.add(lot.id, '#ffffff', x, g + 2.405, y, 2.6, 1, 0.95, 0, place.id);
+      return;
+    }
+    this.frames.add(lot.id, '#5a4026', x, g, y, 0.12, 2.2, 0.12, 0, place.id);
+    this.saleFlat.add(lot.id, '#ffffff', x, g + 2.25, y, 2.6, 1, 0.95, 0, place.id);
     for (const s of [1, -1]) {
-      this.saleUpright.add(lot.id, '#ffffff', x + s * dx * 0.07, 1.9, y + s * dy * 0.07,
+      this.saleUpright.add(lot.id, '#ffffff', x + s * dx * 0.07, g + 1.9, y + s * dy * 0.07,
         1.2, 0.45, 1, Math.atan2(s * dx, s * dy), place.id);
     }
   }
 
   setOwners(owners: Map<number, string>): void {
     this.frames.setOwners(owners);
+    this.saleHardware?.setOwners(owners);
+    this.saleTopBacking?.setOwners(owners);
     this.saleFlat.setOwners(owners);
     this.saleUpright.setOwners(owners);
   }
