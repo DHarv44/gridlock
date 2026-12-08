@@ -941,7 +941,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - The tow truck, the heavy wrecker and the yard tractor are still box models: they need Blender
     models.
 - **3v3 hockey** (planned). Two teams of three play ice hockey at a Bayhaven rink.
-- **Owned vehicle insurance delivery drops upgrades and color** (Ken, 2026-12-08; backlog, [Bug], Priority: High, Lane: Systems). Reported by DH: after blowing up an owned car and paying insurance, the delivered car does not keep player-purchased upgrades or color (sends a different color every time). Also improve phone cars app UX so owned cars always appear with clear status (needs insurance payment, impounded, or timer) instead of disappearing.
+- **Owned vehicle insurance & phone cars app** (Ken, 2026-12-08; backlog, [Bug], Priority: High, Lane: Systems). Reported by DH: when an owned car is destroyed and insurance is paid, it disappears from the phone's cars app for a long time instead of showing up immediately (or grayed out with a cooldown timer, "impounded", or "pay insurance premium" status). Additionally, when insurance delivers the car, it spawns brand new without keeping player-purchased upgrades or color (sends a different color every time).
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
