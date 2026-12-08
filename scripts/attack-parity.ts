@@ -48,6 +48,20 @@ check('holding past the fuse consumes one grenade and detonates exactly once at 
   assert.equal(me.weapons[me.wi].clip + me.weapons[me.wi].ammo, before - 1);
   me.down = 0; me.fireCd = 0; tryFire(w, me); assert.equal(me.cook, undefined, 'held input does not cook another automatically');
 });
+check('mounted projectile barrels cannot originate on the far side of an external wall', () => {
+  const vi = VEHICLES.findIndex(v => v.weapons?.some(id => WEAPONS[weaponIndex(id)].kind === 'projectile'));
+  assert.ok(vi >= 0, 'a real mounted projectile weapon is available');
+  const car = spawnVehicle(w, vi, x, y, 0);
+  car.vw = car.spec.weapons!.findIndex(id => WEAPONS[weaponIndex(id)].kind === 'projectile');
+  car.turret = 0; car.seats[0] = me.id; me.vehicle = car.id; me.seat = 0;
+  const wallX = x + car.spec.length * .2;
+  cover([{ x0: wallX, x1: wallX + .05, y0: y - 5, y1: y + 5, h: 10 }]);
+  w.rebuildHashes(); me.trigger = true; me.triggerPrev = false; tryFire(w, me);
+  assert.equal(w.projectiles.size, 1);
+  const pr = [...w.projectiles.values()][0];
+  assert.ok(pr.x < wallX && pr.x >= x, 'launch stays on the near side');
+  assert.equal(pr.launchVehicle, car.id, 'original source vehicle is captured');
+});
 check('melee reaches crouched and leaned volumes but never a different floor or intervening wall', () => {
   arm(bat); mark.body.x = x + 1.25;
   for (const crouch of [0, .5, 1]) {

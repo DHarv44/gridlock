@@ -165,7 +165,7 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
   // Own bodywork is intentionally ignored, but an external wall must not be skipped by a long
   // vehicle barrel or an arm reaching through it. Hand-held foot guns are clipped below.
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
-  if (!v || spec.kind !== 'hitscan') return m;
+  if (!v || spec.kind === 'melee') return m;
   const ground = w.statics.groundAt(p.body.x, p.body.y);
   const at = clearMuzzle(v.body.x, v.body.y, { ...m, z: m.z + ground },
     (x, y, z, dx, dy, dz) => solidHit(w, x, y, z, dx, dy, dz, v.id));
