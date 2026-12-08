@@ -1,3 +1,4 @@
+import { recordHitFrame } from '../combat/hitHistory';
 import { actionWire } from '../combat/weaponActions';
 import { packPose } from '../../../shared/sim/combatPose';
 import { poseOf } from '../combat/lean';
@@ -243,7 +244,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Build player state');
   const sn = snowWire(w, pl);
   const ch = w.choir?.wire(center);
-  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}), ...(ch ? { ch } : {}) };
+  return { t: 's', hf: recordHitFrame(w, pl, e), st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}), ...(ch ? { ch } : {}) };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */

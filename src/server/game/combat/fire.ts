@@ -153,7 +153,7 @@ export function tryFire(w: World, p: Ped): void {
       // Aimed freely at eye level, up or down as well (shared/sim/aimRay.ts); each bullet in the
       // gun's cone, with its recoil (combat/gunAim.ts).
       const fromView = !p.vehicle && p.aimPitch !== undefined;
-      const pitch = fromView ? p.aimPitch! : automaticPitch(w, p, origin, spec.range);
+      const pitch = fromView ? p.aimPitch! : automaticPitch(w, p, origin, spec.range, true);
       const report = attackReport(w, p.id, index, DAMAGE.bullet, origin);
       for (const b of bullets(w, p, spec, aim, pitch, !!mounted, fromView)) hitscan(w, p, origin.x, origin.y, origin.z, b.yaw, spec, index, mounted?.id ?? p.vehicle, b.pitch, report);
       flushReport(w, report);

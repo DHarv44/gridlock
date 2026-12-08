@@ -25,7 +25,7 @@ export class Soundtrack {
     if (muted) return;
     fetch(`/api/soundtrack?u=${encodeURIComponent(UNIVERSE.id)}`)
       .then((r) => (r.ok ? r.json() as Promise<SoundtrackListing> : { songs: [] }))
-      .then((l) => { this.songs = l.songs; })
+      .then((l) => { this.songs = Array.isArray(l?.songs) ? l.songs : []; })
       .catch(() => {});
     const done = () => {
       this.playing = false;

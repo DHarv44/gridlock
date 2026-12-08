@@ -1,6 +1,7 @@
 // Keyboard, mouse buttons and gamepad buttons mapped through rebindable actions. Edge actions latch
 // until the next sim tick consumes them; UI actions fire callbacks immediately. Analog sticks and
 // triggers are read by Steering straight from `pad`.
+import { gameActions, gameKeys, editableTarget } from './browserKeys';
 import { CrouchInput } from './crouchInput';
 import { crouchToggle } from './accessSettings';
 import { REGION, type HitRegion } from '../../shared/sim/hitRegions';
@@ -54,6 +55,9 @@ export class Input {
    *  (hud/inventory). Unset: the d-th weapon. */
   digitWish: ((d: number) => number) | null = null;
   private on = true;
+  /** Hold-Ctrl crouching requires capture; the default toggle accepts a tap outside fullscreen. */
+  keyboardCaptured: () => boolean = () => false;
+  onInputAvailability: () => void = () => {};
   /** Off while a menu, a game or a chat is over the view. In first person it lets the mouse go for
    *  it, and takes it back after, so the mouse turns your head again without a click. Also off
    *  while `paused` says so, whatever else turned it on. */
@@ -64,7 +68,8 @@ export class Input {
   set enabled(v: boolean) {
     if (v === this.on) return;
     this.on = v;
-    if (!v) this.crouchInput.reset();
+    if (!v) this.release();
+    this.onInputAvailability();
     if (!v && document.pointerLockElement) document.exitPointerLock();
     // Refused without a click when it was Esc that let it go: then a click takes it, as before.
     else if (v && this.fp && !this.wantsCursor()) this.takeMouse();
@@ -259,14 +264,14 @@ export class Input {
       return;
     }
     const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (editableTarget(target)) { if (!isDown) this.down.delete(code); return; }
     if (isDown) this.pad.active = false;
     // Esc: the menu (or back out of what's open). Where a browser does pass on the Esc that let the
     // mouse go, the menu that opened for it (lockChanged) mustn't shut straight away.
     if (isDown && code === 'Escape') { if (performance.now() - this.lostAt > LOST_ESC) this.onUi('menu'); return; }
-    const actions = this.bindings.actionsFor(code);
+    const actions = gameActions(this.bindings, code, this.keyboardCaptured(), crouchToggle());
     // Keep the browser from acting on game keys (Ctrl+R reload, Space scroll, Tab focus...).
-    if (actions.length || (e.ctrlKey && this.enabled)) e.preventDefault();
+    if (this.enabled && (actions.length || (e.ctrlKey && this.keyboardCaptured()))) e.preventDefault();
     if (isDown && !e.repeat && code.startsWith('Digit') && this.enabled) this.pickSlot(Number(code.slice(5)));
     if (e.repeat) return;
     this.press(code, isDown);
@@ -274,7 +279,7 @@ export class Input {
 
   private press(code: string, isDown: boolean): void {
     if (isDown) this.down.add(code); else this.down.delete(code);
-    for (const a of this.bindings.actionsFor(code)) {
+    for (const a of gameActions(this.bindings, code, this.keyboardCaptured(), crouchToggle())) {
       const kind = KIND.get(a);
       if (a === 'scores') { this.onUi(isDown ? 'scoreOn' : 'scoreOff'); continue; }
       if (a === 'aim') { if (isDown && this.enabled) this.startAim(); else if (!isDown) this.stopAim(); continue; }
@@ -305,7 +310,7 @@ export class Input {
     const t = this.touch;
     if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && (t.handbrake || this.driveHandbrake)) || (a === 'sprint' && t.sprint) || (a === 'action' && t.action))) return true;
     if (a === 'sprint' && this.padRun && !this.navMode) return true;
-    if (this.bindings.keys(a).some((k) => this.down.has(k))) return true;
+    if (gameKeys(this.bindings, a, this.keyboardCaptured(), crouchToggle()).some((k) => this.down.has(k))) return true;
     if (this.navMode) return false;
     if (a === 'fire' && this.triggerFires && this.pad.rt > 0.35) return true;
     return PAD_IDS.has(a) && this.pad.held(a as PadAction);
@@ -480,6 +485,7 @@ export class Input {
 
   release(): void {
     this.crouchInput.reset();
+    this.edges = 0; this.weaponWish = -1; this.padRun = false;
     if (this.hold.cancel()) this.onUi('lookEnd');
     this.mouseFireTap = false;
     this.down.clear();

@@ -1,3 +1,4 @@
+import { historicalExposure, rewindAge } from './hitHistory';
 // Ranged impacts and directed flame; fire.ts owns trigger timing, ammunition and launch origin.
 import { angleDiff, r2 } from '../../../shared/math';
 import type { WeaponSpec } from '../../../shared/packs';
@@ -26,14 +27,14 @@ export function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, ang
   const ground = (x: number, y: number) => w.statics.groundAt(x, y);
   const z0 = z + ground(p.body.x, p.body.y);
   const wallT = wallHit(w.statics, x0, y0, z0, dx, dy, dz);
-  const impact = traceShot({ x: x0, y: y0, z: z0, dx, dy, dz }, wallT, shotTargets(w, p, x0, y0, dx, dy, ownVeh));
+  const impact = traceShot({ x: x0, y: y0, z: z0, dx, dy, dz }, wallT, shotTargets(w, p, x0, y0, dx, dy, ownVeh, true));
   const { t, region } = impact;
   const distance = spec.range * t, scale = rangeDamageScale(spec, distance);
   const hitPed = impact.kind === 'ped' ? w.peds.get(impact.id) : undefined;
   const hitVeh = impact.kind === 'vehicle' ? w.vehicles.get(impact.id) : undefined;
   let victim = 0, dealt = 0;
   let hitType: number = impact.kind === 'wall' ? HIT.wall : HIT.none;
-  if (hitPed) {
+  if (hitPed && historicalExposure(w, p, hitPed, { x: x0, y: y0, z: z0 }, region)) {
     const on = hitPed as Ped, before = Math.max(0, on.hp) + on.armor;
     victim = on.id;
     damagePed(w, on, impactDamage(spec, region, distance), p.id, { attack: report, region });
@@ -66,7 +67,7 @@ export function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, ang
   // runs from its muzzle as the server holds it), and how high over the ground the shot ended and
   // started, for the tracer when the gun isn't drawn (level: both the gun's height).
   const x1 = x0 + dx * t, y1 = y0 + dy * t;
-  w.emit(FX.Shot, r2(x0), r2(y0), r2(x1), r2(y1), wIndex, hitType, p.id, r2(z0 + dz * t - ground(x1, y1)), r2(z0 - ground(x0, y0)), victim, region, r2(dealt), report.id, report.ack);
+  w.emit(FX.Shot, r2(x0), r2(y0), r2(x1), r2(y1), wIndex, hitType, p.id, r2(z0 + dz * t - ground(x1, y1)), r2(z0 - ground(x0, y0)), victim, region, r2(dealt), report.id, report.ack, rewindAge(w, p));
   if (!group) flushReport(w, report);
 }
 

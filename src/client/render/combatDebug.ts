@@ -51,7 +51,7 @@ export class CombatDebug {
       const a = groundOf(e[1], e[2]), b = groundOf(e[3], e[4]);
       this.points.set([a.x, heightAt(e[1], e[2]) + (e[9] ?? 1.2), a.y, b.x, heightAt(e[3], e[4]) + (e[8] ?? 1.2), b.y]);
       this.lineGeometry.attributes.position.needsUpdate = true; this.shotUntil = performance.now() + 1800;
-      this.result = `Server: victim ${e[10] || '—'} | ${['none', 'head', 'body', 'extremity'][e[11] ?? 0]} | damage ${e[12] ?? 0}`;
+      this.result = `Server: victim ${e[10] || '—'} | ${['none', 'head', 'body', 'extremity'][e[11] ?? 0]} | damage ${e[12] ?? 0} | rewind ${e[15] ?? 0}ms`;
     }
   }
   frame(own: OwnState | null): void {
@@ -74,7 +74,7 @@ export class CombatDebug {
     }
     for (let i = used; i < this.pool.length; i++) this.pool[i].visible = false;
     const pose = own?.pose;
-    this.hud.textContent = this.metrics + "\n" +  `COMBAT LAB / DEBUG • local poses, server impact\nGold: head  Cyan: torso  Purple: limbs\n${this.result}\nCrouch ${pose?.crouch.toFixed(2) ?? '0'} | Lean ${pose?.side.toFixed(2) ?? '0'}m\nC crouch • V head / B legs (top view) • \\ change view\nWireframes show gameplay proxies, not animated bones.`;
+    this.hud.textContent = this.metrics + "\n" +  `COMBAT LAB / DEBUG • local poses, server impact\nGold: head  Cyan: torso  Purple: limbs\n${this.result}\nCrouch ${pose?.crouch.toFixed(2) ?? '0'} | Lean ${pose?.side.toFixed(2) ?? '0'}m\nCtrl toggle crouch • C shelter • V head / B legs (top view) • \\ change view\nClick the world for mouse look • Esc menu • I inventory\nWireframes show gameplay proxies, not animated bones.`;
   }
   dispose(): void {
     this.group.removeFromParent(); this.lane.removeFromParent(); this.line.removeFromParent(); this.hud.remove();

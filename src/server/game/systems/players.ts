@@ -1,3 +1,4 @@
+import { withHitView } from '../combat/hitHistory';
 // Applies player inputs (movement, weapons, vehicles) and handles death/busted/respawn.
 import { pedTop } from '../../../shared/sim/aimRay';
 import { updateLean, coverWantsCrouch } from '../combat/lean';
@@ -111,6 +112,9 @@ export function processPlayers(w: World, dt: number): void {
 }
 
 function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): void {
+  withHitView(w, pl, inp, () => applyPlayerInput(w, pl, p, inp, dt));
+}
+function applyPlayerInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): void {
   if (p.dead) return;
   const [, mx, my, throttle, steer, aim, btn, wish, pitch] = inp;
   p.aim = aim;

@@ -57,6 +57,12 @@ const server = createServer((req, res) => {
   try {
     const u = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
     if (u.pathname === '/api/health') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, lab: true, protocol: PROTOCOL_VERSION, ...(drill ? { tactics: drill.ids } : {}) })); return; }
+    // Match the production response contracts even though the isolated lab has no music.
+    // An array here made Soundtrack.update throw every frame in the ordinary unmuted client.
+    if (u.pathname === '/api/radio') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ now: Date.now(), salt: 0, stations: {} })); return; }
+    if (u.pathname === '/api/radio/now') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ now: Date.now() })); return; }
+    if (u.pathname === '/api/soundtrack') { res.writeHead(200, { 'content-type': 'application/json' }).end('{"songs":[]}'); return; }
+    if (u.pathname === '/favicon.ico') { res.writeHead(204).end(); return; }
     if (u.pathname.startsWith('/api/')) { res.writeHead(200, { 'content-type': 'application/json' }).end('[]'); return; }
     const f = staticFile(dist, u.pathname === '/' ? '/index.html' : u.pathname);
     if (!f || !existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404).end(); return; }
@@ -94,7 +100,7 @@ sockets.on('connection', (ws, req) => {
         if (p.wi < 0) throw new Error('Lab rifle must occupy an equip slot.');
         room.items.send(player, true);
         send({ t: 'combatLab', boxes });
-        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets have 100 HP; the last lane adds 100 armor. They reset two seconds after elimination. Ctrl crouches; hold C near cover to shelter and hold Aim to peek. Left click attacks. The test inventory includes a bat and grenades. Open Inventory and double-click a stored molotov or launcher to equip it. No saved characters are loaded.' });
+        send({ t: 'msg', kind: 'info', text: 'Combat lab: eastward lanes are open, low cover, high cover, elevated, leaning, and cycling crouch. Crouch tunnel behind the start; car at the far end. Targets have 100 HP; the last lane adds 100 armor. They reset two seconds after elimination. Tap and release Ctrl to toggle crouch; click the world to capture the mouse in eye-level views. Escape opens the menu. Hold C near cover to shelter and hold Aim to peek. Left click attacks. The test inventory includes a bat and grenades. Open Inventory and double-click a stored molotov or launcher to equip it. No saved characters are loaded.' });
         if (drill) send({ t: 'msg', kind: 'info', text: 'Tactics drill: two rifle opponents east of spawn use low cover, crouch, peek and reload. Flank their walls or displace them with grenades. They reset after elimination; test players remain damage-protected. This is a controlled attack-task drill, not the full city AI.' });
         w.broadcast({ t: 'players', list: playerList(w) });
       } else if (msg.t === 'ping' && typeof msg.ts === 'number') send({ t: 'pong', ts: msg.ts, st: Math.round(w.time * 1000) });

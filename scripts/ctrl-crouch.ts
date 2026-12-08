@@ -64,7 +64,7 @@ check('custom crouch, explicit unbound choices, and Ctrl assigned elsewhere are 
 });
 check('both Ctrl keys generate crouch, never fire, across camera and vehicle contexts', () => {
   data.clear(); setLayout('keys', 'default'); setCrouchToggle(false);
-  const input = new Input(canvas);
+  const input = new Input(canvas); input.keyboardCaptured = () => true;
   const key = (code: string, down: boolean, ctrlKey = false) => {
     let prevented = false;
     const e = { code, repeat: false, target: canvas, ctrlKey, preventDefault: () => { prevented = true; } };

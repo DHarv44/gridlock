@@ -171,3 +171,9 @@ Not on the controller, on purpose:
 
 Inspect is the Action held (above), so it works on the controller too; a left click in the top view
 also inspects.
+
+### Browser-safe crouching and fullscreen capture
+
+Crouch toggles by default: tap and release Ctrl before pressing movement keys. Accessibility still offers Hold. Protected fullscreen (the on-screen button or pause-menu action) requests selective Keyboard Lock in a supporting secure-context browser. Allow its permission; only the visible **Keyboard capture on** state indicates capture. F11 alone is not this mode. Escape stays an exit, and menus/chat/focus loss release the lock. Resume capture explicitly afterward.
+
+Outside capture, the HUD offers an unused non-modifier crouch key (normally J). Hold mode uses that fallback instead of Ctrl; toggle also accepts a Ctrl tap. The saved bindings are not changed. Browser/OS shortcuts cannot all be disabled: do not hold Ctrl+W in windowed play.

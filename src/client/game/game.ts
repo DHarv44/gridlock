@@ -1,4 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
+import { KeyboardMode } from '../hud/keyboardMode';
 import { BTN, type BuyKind, type ChoirSong, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { setDaysPerMonth } from '../../shared/calendar';
@@ -203,6 +204,7 @@ export class Game {
   private touchLabel: string | null = null;
   private predict: Predictor;
   private hud = new Hud();
+  private keyboardMode: KeyboardMode;
   private onFire = new OnFire(this.hud.root);
   private inspect: Inspect;
   private performancePanel = new PerformancePanel(this.hud.root);
@@ -310,6 +312,7 @@ export class Game {
   /** The date's day (shared/calendar.ts: the game day plus the `month` cheat's shift). */
   private calendarDay = 0;
   private seq = 0;
+  private hitFrame = 0;
   private acc = 0;
   private last = performance.now();
   private running = true;
@@ -353,6 +356,7 @@ export class Game {
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.view.onAir = () => { const id = this.radio.onAirStation; return id ? RADIO.find((r) => r.id === id)?.name ?? null : null; };
     this.input = new Input(canvas);
+    this.keyboardMode = new KeyboardMode(this.input, () => this.running && !!this.you);
     // The prompt's key: the controller's action button if that's what was used last, else its key.
     this.hud.actionKey = () => (this.input.pad.active ? padButtonName(this.input.pad.buttonFor('action')) : keyName(this.input.bindings.keys('action')[0] ?? 'KeyE'));
     this.input.setFirstPerson(this.viewMode !== 'top');
@@ -735,7 +739,7 @@ export class Game {
         if (this.pane.isOpen) { uiSound('back'); this.pane.close(); break; }
         uiSound('choose');
         openMenu({ menu: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, stats: () => this.profile.crimes ?? {}, leave: () => this.leave(),
-          map: () => this.ui('map'),
+          map: () => this.ui('map'), keyboardMode: () => this.keyboardMode.request(),
           character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
           privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }), cheats: () => this.cheatsUsed,
           calendarDay: () => this.calendarDay, settings: () => this.settings, setSetting: (patch) => this.conn.send({ t: 'settings', settings: patch }) });
@@ -779,6 +783,7 @@ export class Game {
         break;
       case 'inspect': this.inspect.answer(m); break;
       case 's':
+        this.hitFrame = m.hf ?? 0;
         this.performancePanel.snapshot();
         this.store.ingest(m.st, m.e, m.k, m.names, m.oc);
         this.inspect.refresh();
@@ -962,6 +967,9 @@ export class Game {
       inp.takeWeaponWish(),
     ];
     if (aim) msg[8] = aim.pitch;
+    if (this.hitFrame && Number.isFinite(this.store.renderTime)) {
+      msg[8] ??= 0; msg[9] = Math.max(0, Math.round(this.store.renderTime)); msg[10] = this.hitFrame;
+    }
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
     this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
@@ -1008,6 +1016,7 @@ export class Game {
     this.radio.quiet = this.snotify.playing;
     this.input.inVehicle = !!this.you?.vid && this.you.mode !== Mode.Dead;
     this.input.syncPointer();
+    this.keyboardMode.update();
     this.radio.update(dt,this.you && this.you.mode !== Mode.Dead ? this.you.vid : 0, this.sound.musicLevel);
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
@@ -1541,6 +1550,7 @@ export class Game {
   }
 
   private leave(): void {
+    this.keyboardMode.dispose();
     this.performancePanel.remove();
     this.ground.far?.stopWorker();
     this.combatDebug.dispose();

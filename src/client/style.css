@@ -588,3 +588,8 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 
 .cover-hint { position: absolute; bottom: 20%; left: 50%; transform: translateX(-50%); padding: 6px 10px; background: #131920d9; color: #f7f8fa; border: 1px solid #ffffff45; border-radius: 4px; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: .04em; text-align: center; pointer-events: none; max-width: 75vw; }
 .cover-hint[hidden] { display: none; }
+
+/* Capture state remains visible in play; never a fullscreen or permission claim based on F11. */
+.keyboard-mode{position:fixed;left:50%;bottom:98px;transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:7px 11px;border-radius:6px;background:rgba(12,17,22,.92);color:#ffe1a3;font:12px/1.4 system-ui,sans-serif;pointer-events:none}
+.keyboard-mode[hidden]{display:none}.keyboard-mode[data-active="true"]{color:#c8e8d4;opacity:.85}
+.keyboard-mode button{pointer-events:auto;white-space:nowrap;padding:6px 10px;background:#dde6ee;color:#111820;border:0;border-radius:4px;cursor:pointer}.keyboard-mode button:disabled{opacity:.6;cursor:default}

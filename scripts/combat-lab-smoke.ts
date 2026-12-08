@@ -34,6 +34,10 @@ try {
   assert.deepEqual({ ok: health.ok, lab: health.lab, protocol: health.protocol }, { ok: true, lab: true, protocol: PROTOCOL_VERSION });
   if (tactics) assert.equal(health.tactics?.length, 2);
   assert.match(await fetch(`${base}/`).then(r => r.text()), /<html/i);
+  assert.deepEqual(await fetch(`${base}/api/soundtrack`).then(r => r.json()), { songs: [] });
+  const radio = await fetch(`${base}/api/radio`).then(r => r.json());
+  assert.deepEqual(radio.stations, {}); assert.ok(Number.isFinite(radio.now));
+  assert.ok(Number.isFinite((await fetch(`${base}/api/radio/now`).then(r => r.json())).now));
   console.log('PASS isolated lab starts on loopback and serves the real production client');
 
   async function connect(v = PROTOCOL_VERSION, origin = base) {

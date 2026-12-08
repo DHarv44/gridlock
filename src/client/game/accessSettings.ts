@@ -15,12 +15,14 @@ const write = (k: string, v: string | null): void => {
 
 let shake: Shake | null = null;
 let softFlashes: boolean | null = null;
+// Earlier Hold was stored as an absent key; those profiles now adopt the new Toggle default.
+// Explicit Hold choices from this version persist as 'off'.
 let toggleCrouch: boolean | null = null;
 export function crouchToggle(): boolean {
-  if (toggleCrouch === null) toggleCrouch = read('gridlock.crouchToggle') === 'on';
+  if (toggleCrouch === null) toggleCrouch = read('gridlock.crouchToggle') !== 'off';
   return toggleCrouch;
 }
-export function setCrouchToggle(on: boolean): void { toggleCrouch = on; write('gridlock.crouchToggle', on ? 'on' : null); }
+export function setCrouchToggle(on: boolean): void { toggleCrouch = on; write('gridlock.crouchToggle', on ? 'on' : 'off'); }
 
 export function cameraShake(): Shake {
   if (shake) return shake;

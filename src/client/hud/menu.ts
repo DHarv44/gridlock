@@ -20,6 +20,8 @@ export interface MenuDeps extends OnlineDeps {
   record: () => Record<string, number>; stats: () => Record<string, number>;
   /** Opens the city map (the menu closes first). */
   map: () => void;
+  /** Explicit user gesture: resume play and request fullscreen keyboard capture. */
+  keyboardMode?: () => void;
   /** What the Character page shows. */
   character: () => { name: string; cash: number; bank: number; cars: number; places: number };
 }
@@ -63,6 +65,7 @@ export function openMenu(d: MenuDeps): void {
     { name: 'Character', onClick: () => go('character') },
     { name: 'Online', onClick: () => go('online') },
     { name: 'Settings', onClick: () => go('settings', 1) },
+    ...(d.keyboardMode ? [{ name: 'Protected fullscreen / capture keyboard', onClick: () => { menu.close(); d.keyboardMode!(); } }] : []),
     { name: 'Leave game', gap: true, onClick: () => menu.ask('Leave this game?', 'Leave', d.leave, 'Stay') },
   ];
 

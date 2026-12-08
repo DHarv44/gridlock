@@ -14,6 +14,7 @@ export class RadioClock {
       try {
         const sent = Date.now(), t0 = performance.now();
         const { now } = (await (await fetch('/api/radio/now', { cache: 'no-store' })).json()) as { now: number };
+        if (!Number.isFinite(now)) continue;
         const trip = performance.now() - t0;
         if (trip < bestTrip) { bestTrip = trip; bestOffset = now - (sent + trip / 2); }
       } catch { /* try the next one */ }

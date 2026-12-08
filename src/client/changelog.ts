@@ -3,6 +3,13 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 528, date: '2026-12-08', title: 'Safer browser controls, working lab audio and bounded hit history', items: [
+    'Crouch now toggles by default: tap and release Ctrl, then move. Hold crouch remains available in Accessibility. Outside keyboard capture, a free non-modifier fallback is shown so you need not hold browser shortcut keys.',
+    'Protected fullscreen requests browser keyboard capture from a visible button or pause-menu action. Escape stays an exit; menus, typing and lost focus release capture. Unsupported or denied requests never claim protection.',
+    'The combat lab returns valid empty music listings. Missing optional music can no longer repeatedly interrupt ordinary unmuted rendering.',
+    'On-foot hitscan can test recently rendered target poses from server-issued snapshots, within a 250 ms bound. Invalid or stale stamps use current collision. Current cover, ammunition and damage rules still apply; vehicles, melee and projectiles are not rewound.',
+    'New tests exercise browser keyboard capture, rendered lab play, historical pose isolation and delayed input. Update client and server together; no save wipe is needed.',
+  ] },
   { id: 527, date: '2026-12-08', title: 'Deliberate shelter and smarter cover fighting', items: [
     'Hold C near a wall or vehicle to shelter; hold Aim to peek and release Aim to tuck back. Ctrl still crouches, and left click still attacks. There is no forced wall snap.',
     'Low cover lowers you while sheltered. Ctrl and low ceilings keep you crouched when needed. A cover cue distinguishes sheltering, peeking and a blocked aim; actual geometry still decides protection.',
