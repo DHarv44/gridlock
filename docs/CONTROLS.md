@@ -172,8 +172,10 @@ Not on the controller, on purpose:
 Inspect is the Action held (above), so it works on the controller too; a left click in the top view
 also inspects.
 
-### Browser-safe crouching and fullscreen capture
+### Fullscreen, crouching and aim assist
 
-Crouch toggles by default: tap and release Ctrl before pressing movement keys. Accessibility still offers Hold. Protected fullscreen (the on-screen button or pause-menu action) requests selective Keyboard Lock in a supporting secure-context browser. Allow its permission; only the visible **Keyboard capture on** state indicates capture. F11 alone is not this mode. Escape stays an exit, and menus/chat/focus loss release the lock. Resume capture explicitly afterward.
+Open **Settings → Graphics → Fullscreen** from the title or pause menu. In browsers that grant keyboard capture, tap **Esc** to open or close the game menu while staying fullscreen. Switch Fullscreen off in Graphics, or hold Esc to use the browser’s exit. If the setting reads **On · browser controls Esc**, the browser handles the Escape key.
 
-Outside capture, the HUD offers an unused non-modifier crouch key (normally J). Hold mode uses that fallback instead of Ctrl; toggle also accepts a Ctrl tap. The saved bindings are not changed. Browser/OS shortcuts cannot all be disabled: do not hold Ctrl+W in windowed play.
+Crouch toggles by default. Tap and release either Ctrl key before moving, then tap it again to stand. **Settings → Accessibility → Toggle crouch** switches between toggle and hold. In windowed play or without keyboard capture, Hold uses an available non-modifier binding, usually **J**. Ctrl+W can close a windowed tab.
+
+**Settings → Controls → Aim assist** defaults to **Controller and touch**, which gives mouse and keyboard manual aim. Choose **Off** for manual aim on every device or **All inputs** to enable assistance for the mouse as well.
