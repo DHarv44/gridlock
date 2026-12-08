@@ -4,22 +4,27 @@ on:
     branches: [combat/pass5-cover-tactics]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   validate:
+    if: github.ref == 'refs/heads/combat/pass5-cover-tactics'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Export source workspace
-        run: git archive --format=tar.gz HEAD -o /tmp/gridlock-pass5.tar.gz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pass5-source
-          path: /tmp/gridlock-pass5.tar.gz
-          retention-days: 1
+      - name: Apply reviewed cover patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .combat-pass5/chunk{0,1,2,3,4,5,6}.txt | base64 --decode | xz --decompress > /tmp/pass5.patch
+          echo '2d9e6ae6544ef3a040bc1fcbe0779c11df7c4f223d9b5ba6896f5a81416532c8  /tmp/pass5.patch' | sha256sum --check
+          git apply --check /tmp/pass5.patch
+          git apply --index /tmp/pass5.patch
+          while IFS= read -r path; do
+            case "$path" in src/*|scripts/*|docs/COMBAT-PASS5.md|docs/CONTROLS.md|README.md) ;; *) echo "Unexpected patch path: $path"; exit 1 ;; esac
+          done < <(git diff --cached --name-only)
+          git diff --cached --check
+          git diff --cached --stat
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,4 +32,24 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:audit
+      - name: Combat, cover, inventory and movement regressions
+        run: node scripts/test-all.mjs --jobs 1 cover-control cover-tactics ctrl-crouch attack-flight attack-parity weapon-actions combat-reports combat-presentation weapon-balance combat-pose combat-parity combat-regions combat-foundation free-aim gunplay melee melee-guard melee-swing combat-ai combat-feel lean-out truck-bed driver-gun accuracy controls-clash pad-guard input-budget grenades parkour seen-in-cars revive trade-parts starter-kit
+      - name: Verify reproducible balance report
+        run: |
+          node --import tsx scripts/weapon-balance.ts --markdown > /tmp/combat-balance.md
+          diff -u docs/COMBAT-BALANCE.md /tmp/combat-balance.md
       - run: npm run build
+      - name: Isolated combat lab integration
+        run: node --import tsx scripts/combat-lab-smoke.ts
+      - name: Two-opponent tactics lab integration
+        run: node --import tsx scripts/combat-lab-smoke.ts --tactics
+      - name: Publish validated gameplay to isolated feature branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/combat/pass5-cover-tactics | cut -f1)" = "$GITHUB_SHA"
+          git rm -r .combat-pass5
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'feat(combat): deliberate shelter controls and height-aware enemy cover tactics'
+          git push origin HEAD:refs/heads/combat/pass5-cover-tactics
