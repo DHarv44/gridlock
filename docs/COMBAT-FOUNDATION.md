@@ -63,7 +63,11 @@ node scripts/test-all.mjs --jobs 1 combat-regions combat-foundation free-aim gun
 npm run build
 ```
 
-The manifest includes both new checks. The branch-specific workflow runs this focused gate without deploying or merging. These are **18 selected suites**, not the entire repository suite. All 18 passed locally across the focused runs. Combined parallel retries stalled; the branch gate runs them sequentially and still must pass on the full checkout. A separate attempt at `help-swifty` exceeded the local command's 100-second limit before it reported a result; that suite is not claimed as validated. The righting implementation is unchanged except for an exported active-interaction query used to prevent crouch.
+The manifest includes both new checks. The branch-specific workflow runs this focused gate without deploying or merging. These are **18 selected suites**, not the entire repository suite. All 18 passed locally across focused runs and together in the sequential full-checkout GitHub gate. Combined local parallel retries had stalled; sequential execution completed successfully.
+
+**Verified CI:** [Combat foundation checks, run 48043798080](https://github.com/TlKGames/gridlock/actions/runs/48043798080), tested commit `504cbe00160031909a76c4b59fb0ad8208cab364`, completed December 8, 2026. Dependency installation, TypeScript, repository audits, **18 passed / 0 failed**, and the production build all succeeded. This validation-record update changes documentation only.
+
+The additional `help-swifty` interaction suite also passed locally when rerun sequentially (11 checks, 8.9 seconds); its earlier concurrent attempt had exceeded the local command limit. The righting implementation is unchanged except for an exported active-interaction query used to prevent crouch. This additional suite is not part of the 18-suite CI gate above.
 
 ## Manual acceptance still required
 
