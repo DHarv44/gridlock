@@ -1,0 +1,29 @@
+diff --git a/src/client/hud/keyboardMode.ts b/src/client/hud/keyboardMode.ts
+--- a/src/client/hud/keyboardMode.ts
++++ b/src/client/hud/keyboardMode.ts
+@@ -16,7 +16,7 @@
+   constructor(private input: Input, private playing: () => boolean) {
+     const keyboard = (navigator as Navigator & { keyboard?: KeyboardAPI }).keyboard;
+     this.capture = new KeyboardCapture({
+-      supported: () => !!(isSecureContext && keyboard?.lock && keyboard?.unlock && document.documentElement.requestFullscreen),
++      supported: () => !!(isSecureContext && typeof keyboard?.lock === 'function' && typeof keyboard?.unlock === 'function' && typeof document.documentElement.requestFullscreen === 'function'),
+       fullscreen: () => !!document.fullscreenElement,
+       playable: () => this.playing() && input.enabled && !input.wantsCursor() && !input.capture && !input.pad.capture
+         && !document.hidden && document.hasFocus() && !editableTarget(document.activeElement),
+diff --git a/scripts/combat-browser.py b/scripts/combat-browser.py
+--- a/scripts/combat-browser.py
++++ b/scripts/combat-browser.py
+@@ -107,6 +107,13 @@
+             # Use the visible in-game action, not direct calls to navigator.keyboard.lock().
+             if not page.evaluate('__game.input.enabled'):
+                 page.keyboard.press('Escape')
++            # The visible banner is clicked with a free pointer in top view. First/chase
++            # normally keep the pointer in the canvas; their accessible entry is the menu.
++            for _ in range(3):
++                if page.evaluate('__game.viewMode') == 'top':
++                    break
++                page.keyboard.press('Backslash')
++                page.wait_for_timeout(300)
+             page.locator('[data-keyboard-capture]').click()
+             page.wait_for_function('__game.keyboardMode.capture.active', timeout=15000)
+             page.evaluate('window.__identityBeforeCapture=__game')

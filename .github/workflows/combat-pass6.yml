@@ -21,6 +21,7 @@ jobs:
           git rm scripts/combat-browser.py
           git apply --check /tmp/pass6.patch
           git apply --index /tmp/pass6.patch
+          git apply --index .combat-pass6/fix.patch
           while IFS= read -r path; do
             case "$path" in src/*|scripts/*|docs/COMBAT-PASS6.md|docs/CONTROLS.md) ;; *) echo "Unexpected patch path: $path"; exit 1 ;; esac
           done < <(git diff --cached --name-only)
