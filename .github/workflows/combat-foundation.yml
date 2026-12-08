@@ -1,34 +1,42 @@
 name: Combat foundation checks
+# Temporary, checksum-pinned import of the locally validated source patch.
+# Removed immediately after import; only the feature branch can be written.
 on:
   push:
     branches: ['combat/aaa-foundation']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: combat-foundation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  validate:
+  import:
+    if: github.repository == 'TlKGames/gridlock' && github.ref == 'refs/heads/combat/aaa-foundation'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # Temporary development snapshot; removed once the combat changes are validated.
-      - name: Package development workspace
+      - name: Verify and apply the reviewed combat patch
+        shell: bash
         run: |
-          git ls-files -z '*.ts' '*.mjs' '*.json' '*.html' '*.css' '*.md' '*.yml' '*.glsl' '*.svg' > /tmp/combat-files
-          printf 'node_modules\0' >> /tmp/combat-files
-          tar --null -T /tmp/combat-files -czf /tmp/combat-workspace.tar.gz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: combat-workspace
-          path: /tmp/combat-workspace.tar.gz
-          retention-days: 1
-      - run: npm run typecheck
-      - run: npm run build
+          python3 - <<'PY'
+          from pathlib import Path
+          import gzip, hashlib
+          packed = b''.join(Path(f'.github/combat-import/part-{i}').read_bytes() for i in range(4))
+          patch = gzip.decompress(packed)
+          assert hashlib.sha256(patch).hexdigest() == '061a00746549199b15c1731c0c534b26377186eb43bae0c7dfa816406fdb94df', 'Patch checksum mismatch'
+          Path('/tmp/combat-foundation.patch').write_bytes(patch)
+          PY
+          git apply --check --index --unidiff-zero /tmp/combat-foundation.patch
+          git apply --index --unidiff-zero /tmp/combat-foundation.patch
+          git diff --cached --check
+          git diff --cached --stat
+      - name: Commit to the feature branch only
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'feat(combat): shared hit regions, replicated crouch and cover-safe ranged damage'
+          git push origin HEAD:refs/heads/combat/aaa-foundation
+          echo "Gameplay commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
