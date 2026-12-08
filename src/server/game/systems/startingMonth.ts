@@ -17,7 +17,12 @@ export function startInMonth(w: World, month: number): void {
   w.calendarShift -= dateOf(w.calendarDay, 0, spec).day - 1;
   if (dateOf(w.calendarDay, 0, spec).month === month) return; // the usual start already
   w.calendarShift += shiftToMonth(w.calendarDay, month, spec);
+  startCalendarWeather(w);
+}
+
+/** Initialize weather for a restored calendar without changing its day, month or clock. */
+export function startCalendarWeather(w: World): void {
   startSpell(w);
-  const d = dateOf(w.calendarDay, 0, spec);
+  const d = dateOf(w.calendarDay, 0, w.calendar);
   if (snowLiesIn(d.month, d.season)) setSnow(w, START_COVER_IN);
 }

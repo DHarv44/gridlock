@@ -41,7 +41,7 @@ import { updateCargoDoors } from './game/systems/cargoDoors';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
-import { startInMonth } from './game/systems/startingMonth';
+import { startCalendarWeather, startInMonth } from './game/systems/startingMonth';
 import { calendarDayOf, cleanDays, dateOf } from '../shared/calendar';
 import { tickRoadSnow } from './game/systems/roadSnow';
 import { tickSledYards } from './game/systems/sledYards';
@@ -102,7 +102,8 @@ import type { CharacterSave } from '../shared/packs';
 import { progressOf } from './characters';
 import { lastOf, resumeSpot, resumeVehicle } from './resume';
 import { Watchers } from './watchers';
-import { loadRoom, type RoomSave, SAVE_VERSION, type SavedProfile, staleRoom } from './persist';
+import { type RoomSave, SAVE_VERSION, type SavedProfile } from './persist';
+import { recoverRoomSave } from './roomRecovery';
 import { RoomSaver } from './roomSaver';
 import { settle } from './reset';
 import { cleanSettings } from '../shared/roomSettings';
@@ -140,6 +141,7 @@ export class Room {
   /** A change asked for a save (saveSoon). */
   private saveDue = false;
   private readonly saver: RoomSaver;
+  private readonly recoveryNotice?: string;
   /** Runs each system of the tick, so one that throws doesn't take the room down. */
   private guard?: TickGuard;
   private sampleStart = 0;
@@ -165,12 +167,12 @@ export class Room {
   emptySince = Date.now();
 
   /** `month`: a new game's starting month (1-12) and `days` how long its months are, its host's
-   *  choices; a saved game keeps its own (one saved before months had a length: its universe's). */
-  constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number) {
+   *  choices. `requireSave`: Continue/join may never silently create a replacement world. */
+  constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number, requireSave = false) {
     this.saver = new RoomSaver(code);
-    // A save from another city's layout would point property ids at the wrong buildings: skip it.
-    const loaded = loadRoom(code);
-    const save = loaded && loaded.seed === seed ? loaded : null;
+    const recovered = recoverRoomSave(code, seed, requireSave);
+    const { save, stale } = recovered;
+    this.recoveryNotice = recovered.notice;
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
     if (save) {
@@ -178,12 +180,20 @@ export class Room {
       w.settings = cleanSettings(save.settings); w.cheated = !!save.cheated;
       // Early rooms used seven-day months, even when the save omitted the length.
       w.settings.daysPerMonth = cleanDays(save.settings?.daysPerMonth) ?? cleanDays(save.daysPerMonth) ?? 7;
+    } else if (recovered.calendar) {
+      // The city's schedules start anew, but the displayed date/clock do not. Keep its calendar
+      // day in the shift instead of carrying old economy timestamps into the rebuilt world.
+      const c = recovered.calendar;
+      w.settings.daysPerMonth = c.daysPerMonth;
+      w.calendarShift = c.gameDay + c.calendarShift - w.gameDay;
+      w.gameMinutes = c.gameMinutes;
+      startCalendarWeather(w);
     } else {
       w.settings.daysPerMonth = cleanDays(days) ?? w.settings.daysPerMonth;
       if (month) startInMonth(w, month);
     }
-    // A save that can't be loaded resets the world, never what players bought (server/reset.ts).
-    const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
+    // An incompatible layout resets the city, not its calendar or purchased belongings.
+    const settled = stale ? settle(stale) : null;
     this.receivedTransfers = new Set((save ?? stale)?.receivedTransfers);
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
     this.bails = loadRefunds(save?.bails);
@@ -471,6 +481,7 @@ export class Room {
     ensureOwned(w, pl);
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers, dpm: w.calendar.daysPerMonth, cd: w.calendarDay } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
+    if (this.recoveryNotice) w.notify('warn', this.recoveryNotice, pl);
     if (w.cheated) pl.send({ t: 'cheats' } satisfies S2C); // a game where cheats were used (systems/cheats.ts)
     // Owed from a reset (server/reset.ts): into the bank, and told why (saved to their browser below);
     // what happened while they were away (game/movingOut.ts).

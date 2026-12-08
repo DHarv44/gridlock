@@ -6,7 +6,8 @@
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/tables';
 const { Room } = await import('../src/server/room');
-const { RULES, TABLES } = await import('../src/shared/packs');
+const { FRIENDS, RULES, TABLES } = await import('../src/shared/packs');
+const { friendGameOn } = await import('../src/server/game/systems/cardInvites');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -16,7 +17,7 @@ const { rmSync } = await import('node:fs');
 rmSync('data-smoke/tables', { recursive: true, force: true });
 const room = new Room('CARD', RULES.citySeed);
 room.stop();
-const msgs: { t: string; kind?: string; text?: string; v?: import('../src/shared/protocol').TableView | null; from?: string; body?: string }[] = [];
+const msgs: { t: string; kind?: string; text?: string; v?: import('../src/shared/protocol').TableView | null; from?: string; body?: string; list?: [string, string][] }[] = [];
 const pl = room.join('Gambler', { send: (d) => msgs.push(JSON.parse(d)), close: () => {} });
 if (typeof pl === 'string') throw new Error(pl);
 room.stop();
@@ -151,9 +152,38 @@ seat = ft; goTo(ft);
 ticks(70);
 send({ op: 'sit', table: ft.id, n: 100 }); ticks(1);
 check(view() === null, 'a stranger\'s yard game: not before you\'ve met them');
-room.onMessage(pl, { t: 'table', op: 'meet', table: ft.id } as never); ticks(1);
-check(msgs.some((m) => m.t === 'friends'), 'meeting them puts them in your phone');
-for (let k = 0; k < 6 && !view(); k++) { room.onMessage(pl, { t: 'dial', gang: `friend:${ft.friend}` } as never); ticks(1); send({ op: 'sit', table: ft.id, n: 100 }); ticks(2); }
+const friendKey = `friend:${ft.friend}`, friend = FRIENDS.find((f) => f.id === ft.friend)!;
+const meeting = msgs.length;
+room.onMessage(pl, { t: 'table', op: 'meet', table: ft.id } as never);
+check(pl.met.has(friendKey) && msgs.slice(meeting).some((m) => m.t === 'friends' && m.list?.some(([id]) => id === friendKey)),
+  'meeting them puts this friend in your phone');
+// Test both availability outcomes explicitly. No simulation tick runs while the call's random
+// draws are pinned; normal randomness is restored before seating, dealing or advancing the world.
+const dialWith = (roll: number) => {
+  const callRandom = w.rng.next;
+  try {
+    w.rng.next = () => roll;
+    room.onMessage(pl, { t: 'dial', gang: friendKey } as never);
+  } finally {
+    w.rng.next = callRandom;
+  }
+};
+check(!friendGameOn(w, ft.friend!), 'a newly met friend has no game open yet');
+const declined = msgs.length, cashBeforeCalls = pl.cash, bankBeforeCalls = pl.bank;
+for (let k = 0; k < 6; k++) {
+  dialWith(0.99); // every call legitimately declines, regardless of unrelated world RNG draws
+  send({ op: 'sit', table: ft.id, n: 100 });
+}
+check(msgs.slice(declined).filter((m) => m.t === 'text' && m.from === friend.name && friend.busy.includes(m.body ?? '')).length === 6,
+  'six declined invitations each report that the friend is busy');
+check(!friendGameOn(w, ft.friend!) && view() === null && pl.cash === cashBeforeCalls && pl.bank === bankBeforeCalls,
+  'declined calls do not open a table or charge a buy-in');
+// Seating and cheating require an accepted invitation, not luck within six retries.
+const accepted = msgs.length;
+dialWith(0);
+check(friendGameOn(w, ft.friend!) && msgs.slice(accepted).some((m) => m.t === 'text' && m.from === friend.name && friend.on.includes(m.body ?? '')),
+  'an accepted call opens the game and tells the player');
+ticks(1); send({ op: 'sit', table: ft.id, n: 100 }); ticks(2);
 check(!!view()?.poker, 'after a call, their game\'s on and you sit in');
 // Wait for the deal, then force only the detection roll during this peek.
 for (let i = 0; i < 90 && !view()?.cheats?.includes('peek'); i++) ticks(1);

@@ -195,7 +195,7 @@ try {
   stow(a, 'sandwich', 1, true);
   giveWeapon(ped(a), pistol, 30, true); giveWeapon(ped(a), smg, 60);
   assert(loadGear(saveGear(a.gear)).slots.backpack, 'saved and loaded');
-  const carrying = all(a).filter((t) => !G.isBought(t) && !G.isGun(t)).length;
+  const carrying = all(a).filter((t) => !G.isGun(t) && !G.isBought(t)).length;
   assert(carrying > 0);
   const { x, y } = ped(a).body;
   a.cash = 1000;
@@ -333,7 +333,17 @@ try {
     vehicles: [...(old.vehicles ?? []), oldCar(CAR, 'player:' + owner, 640, { parts: [3, 1], dents: [0.2, 0, 0.5, 0] }),
       oldCar(WRECK, 'player:' + owner, 0), oldCar(HOUSE, 'house:1', 700)],
   });
-  writeFileSync(roomFile, JSON.stringify({ ...old, version: SAVE_VERSION - 1 }));
+  // A real server-version upgrade makes both checkpoints old. Leaving the rotating backup
+  // current exercises backup recovery instead of this test's settlement/reset contract.
+  const makeOld = (saved: object) => ({ ...saved, version: SAVE_VERSION - 1 });
+  const writeOldCheckpoints = (primary: object) => {
+    writeFileSync(roomFile, JSON.stringify(makeOld(primary)));
+    const backup = JSON.parse(readFileSync(roomFile + '.bak', 'utf8'));
+    writeFileSync(roomFile + '.bak', JSON.stringify(makeOld(backup)));
+  };
+  writeOldCheckpoints(old);
+  const { loadRoom } = await import('../src/server/persist');
+  assert.equal(loadRoom('ITEM', RULES.citySeed), null, 'no current-format checkpoint bypasses settlement');
   const bumped = new Room('ITEM', RULES.citySeed), postBump = profilesOf(bumped);
   bumped.stop();
   assert(Object.keys(preBump).every((k) => postBump[k]), 'every player\'s profile outlives the bump');
@@ -389,7 +399,8 @@ try {
   reopened.persist();
   reopened.stop();
   const secondReset = JSON.parse(readFileSync(roomFile, 'utf8'));
-  writeFileSync(roomFile, JSON.stringify({ ...secondReset, version: SAVE_VERSION - 1 }));
+  writeOldCheckpoints(secondReset);
+  assert.equal(loadRoom('ITEM', RULES.citySeed), null, 'the second reset also exercises settlement');
   const rebuilt = new Room('ITEM', RULES.citySeed);
   rebuilt.stop();
   const carried = rebuilt.items.stashes.save().find(([k]) => k.startsWith(`${owner}|deposit|`));

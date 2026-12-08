@@ -17,6 +17,7 @@ import { cleanGameName } from '../shared/roomSettings';
 import { cleanDays, cleanMonth, realMonth } from '../shared/calendar';
 import { RoomAdmission, type RoomLimits } from './roomAdmission';
 import { socketConnection } from './socketSafety';
+import { missingRoomMessage, RoomRecoveryError } from './roomRecovery';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const ROOM_IDLE_MS = 10 * 60 * 1000;
@@ -130,8 +131,13 @@ export class Lobby {
     let existing = this.rooms.get(code);
     // A room whose thread died isn't kept: this join opens it afresh (from its save, if it has one).
     if (existing && 'failed' in existing && existing.failed) { this.rooms.delete(code); existing = undefined; }
-    const where = existing?.universe ?? savedUniverse(code) ?? (create ? universe : null);
-    if (!where) return { error: `No room called ${code}.` };
+    let where: string | null;
+    try { where = existing?.universe ?? savedUniverse(code) ?? (create ? universe : null); }
+    catch (err) {
+      console.error(`[server] could not read saved game ${code}:`, err);
+      return { error: `${code}'s save could not be read. Check the server's save folder and permissions; no new world was created.` };
+    }
+    if (!where) return { error: missingRoomMessage(code) };
     if (where !== universe) return { error: `${code} is a game in ${this.nameOf(where)}.`, universe: where };
     if (existing) return existing;
     if (this.universes ? !this.universes.has(universe) : universe !== UNIVERSE.id) return { error: 'This server has no such universe.' };
@@ -142,11 +148,11 @@ export class Lobby {
     if (denied) return { error: denied };
     let room: RoomHost;
     try {
-      room = this.universes ? new WorkerRoom({ code, universe, mode, month, days })
-        : new LocalRoom(code, RULES.citySeed, mode, month, days);
+      room = this.universes ? new WorkerRoom({ code, universe, mode, month, days, requireSave: !create })
+        : new LocalRoom(code, RULES.citySeed, mode, month, days, !create);
     } catch (err) {
       console.error(`[server] could not open ${code}:`, err);
-      return { error: `${code} couldn't be opened just now.` };
+      return { error: err instanceof RoomRecoveryError ? err.message : `${code} couldn't be opened just now. Its save has not been replaced.` };
     }
     this.rooms.set(code, room);
     return room;
@@ -249,10 +255,9 @@ export class Lobby {
         const mode = MODES.some((m) => m.id === msg.mode) ? msg.mode as string : undefined;
         // A brand-new game starts on the 1st of a month of its host's choosing (systems/startingMonth.ts):
         // the real month unless they picked another (a browser sends the host's; none sent, the server's).
-        // A game reopened with no save it can load (a save-version change reset it, Continue on a code
-        // that never saved) starts afresh in the real month too, never the universe's own start; one
-        // with a save keeps its own (Room only starts a month without one).
-        const got = this.getRoom(code, !!msg.create || resume, universe, mode, msg.create && !resume ? cleanMonth(msg.month) ?? realMonth() : realMonth(),
+        // Only an explicitly new game gets that default. Continue must find a live room or a
+        // recoverable save; older layouts retain their calendar through Room's recovery path.
+        const got = this.getRoom(code, fresh, universe, mode, fresh ? cleanMonth(msg.month) ?? realMonth() : undefined,
           fresh ? cleanDays(msg.settings?.daysPerMonth) ?? cleanDays(msg.days) : undefined, peer);
         if ('error' in got) { reject(got.error, got.universe); return; }
         if (fresh && charId) recordHost(code, charId);

@@ -13,6 +13,7 @@ const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
 const { roomFile } = await import('../src/server/persist');
 const { RoomSaver } = await import('../src/server/roomSaver');
+const { RoomRecoveryError } = await import('../src/server/roomRecovery');
 const { Lobby } = await import('../src/server/lobby');
 
 let failures = 0;
@@ -151,12 +152,15 @@ check(aside.length === 1 && readFileSync(inDir(aside[0]), 'utf8') === cut, `and 
 reopened.persist();
 check(readFileSync(inDir(aside[0]), 'utf8') === cut && Object.keys(savedNow().profiles).length > 0 && savedNow().gameMinutes === 600,
   'its next save writes the room as it was (players and all), the damaged file untouched');
-// Both damaged: the room starts afresh, and both are kept.
+// Both damaged: refuse to create a replacement world, keeping both files for recovery.
 writeFileSync(wf, '{"version":'); writeFileSync(wf + '.bak', '');
-const fresh = new Room('WIPE', RULES.citySeed);
-fresh.stop();
+let refused = false;
+try { new Room('WIPE', RULES.citySeed); } catch (err) { refused = err instanceof RoomRecoveryError; }
 console.error = shout;
-check(damaged().length === 3 && !existsSync(wf) && !existsSync(wf + '.bak') && fresh.world.gameMinutes !== 600, `both damaged: it starts afresh, and both are kept (${damaged().length} kept)`);
+const originals = damaged().map((name) => readFileSync(inDir(name), 'utf8'));
+check(refused && damaged().length === 3 && !existsSync(wf) && !existsSync(wf + '.bak')
+  && originals.includes('{"version":') && originals.includes('') && originals.includes(cut),
+  `both damaged: no replacement world, all original bytes kept (${damaged().length} kept)`);
 
 console.log(failures ? `${failures} check(s) failed` : 'all save checks passed');
 process.exit(failures ? 1 : 0);

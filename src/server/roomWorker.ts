@@ -16,7 +16,7 @@ port.on('message', (m: ToWorker) => (handle ? handle(m) : queue.push(m)));
 
 installUniverse(await loadUniverse(init.universe));
 const { LocalRoom } = await import('./roomHost');
-const host = new LocalRoom(init.code, RULES.citySeed, init.mode, init.month, init.days);
+const host = new LocalRoom(init.code, RULES.citySeed, init.mode, init.month, init.days, init.requireSave);
 const seats = new Map<number, unknown>();
 
 const info = () => post({ t: 'info', size: host.size, names: host.names(), tickMs: host.tickMs, emptySince: host.emptySince, cheated: host.cheated });
