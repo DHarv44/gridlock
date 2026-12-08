@@ -18,7 +18,7 @@ const BOLT = '#c6cbd0';
 const TRANSIT_CAP = '#1d7274';
 
 /** Stamps linear vertex colors onto a non-indexed geometry so merged metal parts share one batch. */
-function tinted(src: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
+export function tinted(src: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
   const g = src.index ? src.toNonIndexed() : src.clone();
   g.deleteAttribute('uv');
   const count = g.getAttribute('position').count;
@@ -30,7 +30,7 @@ function tinted(src: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
 }
 
 /** Rounded-rectangle 2D shape centered at (0, 0). */
-function roundedRect(w: number, h: number, r: number): THREE.Shape {
+export function roundedRect(w: number, h: number, r: number): THREE.Shape {
   const x = w / 2, y = h / 2, s = new THREE.Shape();
   s.moveTo(-x + r, -y);
   s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r);
@@ -54,7 +54,7 @@ function roundedFace(w: number, h: number, r: number, yCenter: number, z: number
 }
 
 /** Galvanized U-channel steel post with cast sidewalk anchor collar and top cap (base at y = 0). */
-function uChannelPost(height: number, capColor = GALV_DARK): THREE.BufferGeometry[] {
+export function uChannelPost(height: number, capColor = GALV_DARK): THREE.BufferGeometry[] {
   const shaft = height - 0.1;
   return [
     tinted(new THREE.BoxGeometry(0.12, 0.025, 0.12).translate(0, 0.0125, 0), COLLAR),
@@ -68,7 +68,7 @@ function uChannelPost(height: number, capColor = GALV_DARK): THREE.BufferGeometr
 }
 
 /** Rear clamp bracket + bolt head fastening a sign plate tightly to the front of a post. */
-function mountBracket(y: number, plateBackZ: number, postBackZ: number, strapW = 0.11): THREE.BufferGeometry[] {
+export function mountBracket(y: number, plateBackZ: number, postBackZ: number, strapW = 0.11): THREE.BufferGeometry[] {
   const depth = plateBackZ - postBackZ;
   return [
     tinted(new THREE.BoxGeometry(strapW, 0.036, depth).translate(0, y, postBackZ + depth / 2), BRACKET),
@@ -77,7 +77,7 @@ function mountBracket(y: number, plateBackZ: number, postBackZ: number, strapW =
 }
 
 /** Vertex-colors an extruded aluminum sign blank with brushed aluminum back and brighter edge rim. */
-function aluminumExtrusion(shape: THREE.Shape, yCenter: number, z0: number, depth: number, curveSegments = 3): THREE.BufferGeometry {
+export function aluminumExtrusion(shape: THREE.Shape, yCenter: number, z0: number, depth: number, curveSegments = 3): THREE.BufferGeometry {
   const plate = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments });
   plate.translate(0, yCenter, z0);
   const g = plate.index ? plate.toNonIndexed() : plate;

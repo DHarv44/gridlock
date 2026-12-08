@@ -1,4 +1,5 @@
 import { addBusStopSigns, addTowSigns } from './roadSigns';
+import { MunicipalSignsView } from './municipalSigns';
 import { feederRoute } from '../../shared/world/busRoute';
 // Static city geometry: building masses + rooftop detail, signs, containers/fences, trees, lamps.
 import * as THREE from 'three';
@@ -105,6 +106,7 @@ export class CityMeshes {
   uniforms!: BuildingUniforms;
   lamps!: LampSpot[];
   props!: StreetProps;
+  municipal!: MunicipalSignsView;
   furniture!: StreetPropsView;
   /** Yard hedges, each length flattened on its own (render/hedgeView.ts). */
   hedges!: HedgeView;
@@ -222,8 +224,12 @@ export class CityMeshes {
     const breakables = new Breakables(city);
     addTowSigns(batches, breakables.towSigns);
     addBusStopSigns(batches, feederRoute(city)?.stops ?? []);
+    this.municipal = new MunicipalSignsView(scene, city, breakables, batches);
     this.furniture = new StreetPropsView(scene, breakables, batches);
-    this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
+    this.furniture.onSignal = (k, down) => {
+      this.props.setSignalDown(k, down);
+      this.municipal.setSignalDown(k, down);
+    };
     yield;
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
     // A fishing harbor's wharf, piers, breakwater and light (render/harbourView.ts).

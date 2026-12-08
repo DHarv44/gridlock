@@ -34,6 +34,7 @@ import { SQUARES } from './squares';
 import { CAMPS } from './camps';
 import { CHEATS } from './cheats';
 import { CHATTER } from './chatter';
+import { STREET_NAMES } from './streetNames';
 import { STREET_PROPS } from './streetProps';
 import { HEDGE } from './hedge';
 import { RINK } from './rink';
@@ -123,6 +124,7 @@ export const BAYHAVEN: Universe = {
   nameParts: NAME_POOL,
   armorModel: ARMOR_MODEL,
   streetProps: STREET_PROPS,
+  streetNames: STREET_NAMES,
   hedge: HEDGE,
   rink: RINK,
   tables: TABLES,

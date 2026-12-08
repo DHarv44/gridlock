@@ -78,6 +78,7 @@ import type { Tumbleweeds } from '../render/tumbleweeds';
 import type { Gulls } from '../render/gulls';
 import type { Stage } from '../render/scene';
 import type { StreetProps } from '../render/streetProps';
+import type { MunicipalSignsView } from '../render/municipalSigns';
 import type { StreetPropsView } from '../render/breakables';
 import type { FixturesView } from '../render/fixtures';
 import type { Storefronts } from '../render/storefronts';
@@ -374,6 +375,7 @@ export class Game {
     this.throwAim = new ThrowAim(this.stage.scene, statics);
     this.freeAim = new FreeAim(statics, this.store);
     this.furniture = meshes.furniture;
+    this.municipal = meshes.municipal;
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
     hookPropHits(meshes.furniture, this.predict, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
@@ -634,6 +636,7 @@ export class Game {
   /** You've sat down at the open table (so its view going away means you were put out). */
   private tableSeated = false;
   private props: StreetProps;
+  private municipal: MunicipalSignsView;
   private furniture: StreetPropsView;
   private hedges: HedgeView;
   private fixtures: FixturesView;
@@ -1155,6 +1158,7 @@ export class Game {
     const lit = this.stage.lighting.gloom;
     this.buildingUniforms.uNight.value = night;
     signalGlows(this.props, this.store, this.fx.glow, lit, vr);
+    this.municipal.update(this.store.serverNow() / 1000, this.gameDay, this.calendarDay, forced ?? this.gameMinutes, lit, this.fx.glow);
     this.storefronts.putGlows(this.fx.glow, lit, vr);
     // Tag: a red ring pulsing under whoever's it.
     const it = this.itSpot();

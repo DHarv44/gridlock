@@ -12,7 +12,7 @@ import type { BareRides, HorseGoodSpec, TackSpec } from './tackTypes';
 import type { CarPart, GarageHeading } from './garageTypes';
 import type {
   AmbienceSpec, Behaviour, ChoirSpec, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, ReserveSpec, RinkSpec, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, HedgeSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, ReserveSpec, RinkSpec, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SkySpec, SquareSpec, CampSpec, HedgeSpec, StreetNamePool, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
@@ -74,6 +74,8 @@ export const SHOES: string[] = [];
 export const ARMOR_MODEL: WeaponPart[] = [];
 /** Street furniture vehicles can knock over (world/breakables.ts places it). */
 export const STREET_PROPS: StreetPropSpec[] = [];
+/** Municipal street-name pools for intersection & mast-arm blades (world/municipalSigns.ts). */
+export const STREET_NAMES: StreetNamePool = { arterials: [], avenues: [], streets: [] };
 /** Its yards' hedges (world/hedges.ts): `on` false, and they're only drawn. */
 /** The parks' skating rinks (RinkSpec; world/rinks.ts): `on` false, none. */
 export const RINK = { on: false } as RinkSpec & { on: boolean };
@@ -155,6 +157,9 @@ export function installUniverse(u: Universe): void {
   refill(HAIR, u.pedColors.hair); refill(SHOES, u.pedColors.shoes);
   refill(ARMOR_MODEL, u.armorModel);
   refill(STREET_PROPS, u.streetProps);
+  refill(STREET_NAMES.arterials, u.streetNames?.arterials ?? []);
+  refill(STREET_NAMES.avenues, u.streetNames?.avenues ?? []);
+  refill(STREET_NAMES.streets, u.streetNames?.streets ?? []);
   if (u.hedge) Object.assign(HEDGE, u.hedge, { on: true }); else HEDGE.on = false;
   refillObj(RINK, u.rink ? { ...u.rink, on: true } : { on: false });
   refill(FIXTURES, u.fixtures ?? []);

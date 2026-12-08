@@ -1559,6 +1559,12 @@ export interface ChoirSpec {
  * uses comes from here; the engine installs one per process (packs/index.ts installUniverse) before
  * any game code runs. Lists are in wire order: their indices go over the network and into saves.
  */
+export interface StreetNamePool {
+  arterials: string[];
+  avenues: string[];
+  streets: string[];
+}
+
 export interface Universe {
   id: string;
   name: string;
@@ -1581,6 +1587,8 @@ export interface Universe {
   modes: GameMode[];
   /** Names jobs give their marks. */
   markNames: string[];
+  /** Optional street-name pools for municipal intersection and mast-arm blades. */
+  streetNames?: StreetNamePool;
   wanted: WantedLevel[];
   crimes: Record<CrimeKind, CrimeSpec>;
   serviceCalls: { medic: ServiceCall; fire: ServiceCall };
