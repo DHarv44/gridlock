@@ -2,31 +2,18 @@ name: Combat pass 2 checks
 on:
   push:
     branches: [combat/pass2-parity]
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   validate:
-    if: github.ref == 'refs/heads/combat/pass2-parity'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Apply reviewed combat patch
-        shell: bash
-        run: |
-          set -euo pipefail
-          cat .combat-pass2/chunk{0,1,2,3,4,5}.txt | base64 --decode | xz --decompress > /tmp/pass2.patch
-          echo '52ebd36fda8e720516e1389bf390495b1e320321e19a90d05fc02dab253c9554  /tmp/pass2.patch' | sha256sum --check
-          echo 'bb740ca650114f8045f4eed47e0b43a668b4a7c25fe830e5dbe740891646644f  .combat-pass2/fix.patch' | sha256sum --check
-          git apply --check --unidiff-zero /tmp/pass2.patch
-          git apply --index --unidiff-zero /tmp/pass2.patch
-          git apply --index --unidiff-zero .combat-pass2/fix.patch
-          while IFS= read -r path; do
-            case "$path" in src/*|scripts/*|docs/COMBAT-PASS2.md) ;; *) echo "Unexpected patch path: $path"; exit 1 ;; esac
-          done < <(git diff --cached --name-only)
-          git diff --cached --check
-          git diff --cached --stat
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -34,17 +21,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:audit
-      - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: combat-pass2-dist
-          path: dist/
-          retention-days: 1
       - name: Combat and movement regressions
         run: node scripts/test-all.mjs --jobs 1 combat-pose combat-parity combat-regions combat-foundation free-aim gunplay melee melee-guard melee-swing combat-ai combat-feel lean-out truck-bed driver-gun accuracy controls-clash pad-guard input-budget grenades parkour seen-in-cars
-      - name: Publish validated gameplay to isolated feature branch
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'feat(combat): unify shot geometry and replicated stance across views'
-          git push origin HEAD:refs/heads/combat/pass2-parity
+      - run: npm run build
+      - name: Isolated combat lab integration
+        run: node --import tsx scripts/combat-lab-smoke.ts

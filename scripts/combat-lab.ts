@@ -27,7 +27,7 @@ const room = new Room('LAB2', RULES.citySeed); room.stop();
 const w = room.world, dt = 1 / TICK_HZ;
 w.peds.clear(); w.vehicles.clear(); w.gameMinutes = 720;
 w.settings.friendlyFire = true;
-const street = w.city.segs.find(s => s.axis === 'h' && s.lanes >= 2 && s.x1 - s.x0 > 180 && s.x0 > 500);
+const street = w.city.segs.find(s => s.axis === 'h' && s.lanes >= 2 && s.x1 - s.x0 > 150 && s.x0 > 500);
 if (!street) throw new Error('This city seed has no suitable lab street.');
 const x = street.x0 + 35, y = (street.y0 + street.y1) / 2;
 const boxes: Box2[] = [
