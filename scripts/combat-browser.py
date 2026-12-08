@@ -18,7 +18,7 @@ with socket.socket() as sock:
 base = f'http://127.0.0.1:{port}'
 log = (out / 'server.log').open('w')
 server = subprocess.Popen(['node', '--import', 'tsx', 'scripts/combat-lab.ts', str(port)], stdout=log, stderr=subprocess.STDOUT)
-errors, results = [], []
+errors, results, diagnostics = [], [], []
 
 def passed(label):
     print('PASS ' + label, flush=True)
@@ -48,6 +48,7 @@ try:
         browser = p.chromium.launch(headless=False, args=['--enable-unsafe-swiftshader'])
         context = browser.new_context(viewport={'width': 1280, 'height': 800})
         page = context.new_page()
+        page.on('dialog', lambda d: (errors.append('Unexpected browser dialog: ' + d.type), d.dismiss()))
         page.on('pageerror', lambda e: errors.append(e.stack or str(e)))
         page.on('console', lambda m: errors.append('console: ' + m.text) if m.type == 'error' else None)
         page.on('response', lambda r: errors.append(f'HTTP {r.status}: {r.url}') if r.status >= 400 else None)
@@ -65,16 +66,29 @@ try:
             assert not errors, '\n'.join(errors[:8])
             passed('unmuted lab finishes startup and keeps rendering without browser errors')
 
+            page.evaluate('''() => { window.__keys=[]; for (const name of ['keydown','keyup','blur','focus'])
+              window.addEventListener(name,e=>{__keys.push({type:e.type,code:e.code,target:e.target?.tagName}); if(__keys.length>40)__keys.shift();},true); }''')
+            def diagnose(label):
+                state = page.evaluate('''({mode:__game.viewMode, body:__game.you.body, seq:__game.seq,
+                  enabled:__game.input.enabled, keys:[...__game.input.down], up:__game.input.held('footUp'),
+                  bindings:__game.input.bindings.keys('footUp'), yaw:__game.input.fpYaw,
+                  active:document.activeElement?.outerHTML.slice(0,300), focus:document.hasFocus(),
+                  renders:__renders, locked:!!document.pointerLockElement, events:__keys})''')
+                diagnostics.append({'label':label,**state}); print(label,json.dumps(state),flush=True)
             modes = set()
             for _ in range(3):
                 mode = page.evaluate('__game.viewMode')
                 modes.add(mode)
                 before = page.evaluate('__game.you.body.slice(0,2)')
-                page.keyboard.down('KeyW')
-                page.wait_for_timeout(700)
-                page.keyboard.up('KeyW')
-                after = page.evaluate('__game.you.body.slice(0,2)')
-                assert sum((a-b)**2 for a,b in zip(after,before)) > .02, f'W did not move in {mode}'
+                diagnose('before '+mode)
+                page.keyboard.down('w')
+                try:
+                    diagnose('held '+mode)
+                    # Software-rendered CI frames vary; assert observed server movement instead of a fixed sleep.
+                    page.wait_for_function('(a)=>Math.hypot(__game.you.body[0]-a[0],__game.you.body[1]-a[1])>.15', arg=before, timeout=10000)
+                finally:
+                    diagnose('after '+mode)
+                    page.keyboard.up('w')
                 page.screenshot(path=str(out / f'lab-{mode}.png'))
                 page.keyboard.press('Backslash')
                 page.wait_for_timeout(300)
@@ -159,7 +173,7 @@ try:
                 (out / 'page.txt').write_text(page.locator('body').inner_text())
                 state = page.evaluate('({url:location.href,loading:document.getElementById("loading").hidden,enabled:window.__game?.input.enabled,capture:window.__game?.keyboardMode?.capture.state,you:window.__game?.you})')
                 (out / 'state.json').write_text(json.dumps(state, indent=2))
-            (out / 'results.json').write_text(json.dumps({'browser':browser.version,'passed':results,'errors':errors}, indent=2))
+            (out / 'results.json').write_text(json.dumps({'browser':browser.version,'passed':results,'errors':errors,'diagnostics':diagnostics}, indent=2))
             print('browser errors', errors[:8], flush=True)
             browser.close()
 finally:
