@@ -4,12 +4,14 @@
 // posts light the street at night while standing (`lamps`). A prop with a Blender model (packs
 // `model`, art/street.py) is drawn as that, turned to face its road; the rest as their box parts.
 import * as THREE from 'three';
-import { STREET_PROPS } from '../../shared/packs';
+import { STREET_PROPS, ZONES } from '../../shared/packs';
 import type { Breakables } from '../../shared/world/breakables';
+import { CityMap } from '../../shared/world/city';
+import type { City } from '../../shared/world/cityTypes';
 import { groundAt } from '../../shared/world/terrain';
 import { byTile, TILE, UNIT } from './instancing';
 import { lampHeadMaterial } from './lampLight';
-import { propPieces, stopSign } from './propParts';
+import { propPieces, stopSign, streetVertexColored } from './propParts';
 import { signalPoleMeshes } from './signalPole';
 import type { BatchSlot, TileBatches } from './tileBatches';
 
@@ -44,11 +46,24 @@ export class StreetPropsView {
 
   /** Builds `batches` (render/tileBatches.ts) with the props in it, after what's already asked for a
    *  place there (render/signalHeads.ts: a traffic light's heads go in its post's tile). */
-  constructor(scene: THREE.Scene, readonly props: Breakables, readonly batches: TileBatches) {
+  constructor(scene: THREE.Scene, readonly props: Breakables, readonly batches: TileBatches, city?: City) {
     // Lamp heads are their own boxes, to glow at night (lampLight.ts).
     const kind = (part: (typeof STREET_PROPS)[number]['parts'][number]) => (part.lamp && part.shape === 'box' ? 'head' : part.shape);
-    // A modeled prop's pieces (propParts.ts), shared by the kinds drawn with the same model.
-    const piecesOf = (k: number) => { const id = STREET_PROPS[k].model; return id ? propPieces(id) : undefined; };
+    const map = city ? new CityMap(city) : undefined;
+    // Zone-aware weathered/overflowing trash-can variants (higher grime rate in projects/barrio/industrial).
+    const modelIdOf = (k: number, i: number, x: number, y: number): string | undefined => {
+      const id = STREET_PROPS[k].model;
+      if (id !== 'bin' && id !== 'alley_bin') return id;
+      const roll = ((i * 2654435761) >>> 0) % 100;
+      const zone = map ? ZONES[map.zoneAt(x, y)] : undefined;
+      const gritty = !!zone && ((zone.homePrice ?? 300) < 260 || !!zone.warehouses || zone.layout === 'compound');
+      if (id === 'bin') {
+        const dirtyChance = gritty ? 80 : zone?.busy ? 50 : 25;
+        return roll < dirtyChance ? 'bin_dirty' : 'bin';
+      }
+      if (gritty) return roll < 65 ? 'alley_bin_dirty' : roll < 85 ? 'alley_bin' : 'alley_cart';
+      return roll < 35 ? 'alley_cart' : roll < 68 ? 'alley_bin' : 'alley_bin_dirty';
+    };
     const stop = props.list.some((p) => STREET_PROPS[p.kind].parts.some((pt) => pt.shape === 'stopFace')) ? stopSign() : undefined;
     const sigGeo = props.list.some((p) => p.signal !== undefined) ? signalPoleMeshes() : undefined;
     const unit = { cyl: UNIT.cyl(8), box: UNIT.box() };
@@ -57,7 +72,9 @@ export class StreetPropsView {
     const low = (g: THREE.BufferGeometry) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).max.y < 3;
     const small: number[] = [];
     for (let i = 0; i < props.list.length; i++) {
-      const p = props.list[i], slots: Slot[] = [], pieces = piecesOf(p.kind);
+      const p = props.list[i], slots: Slot[] = [];
+      const mid = modelIdOf(p.kind, i, p.x, p.y);
+      const pieces = mid ? propPieces(mid) : undefined;
       // Its +x out toward the road.
       if (p.signal !== undefined && sigGeo) {
         const turn = Math.atan2(-p.oy, p.ox);
@@ -66,7 +83,8 @@ export class StreetPropsView {
           { at: batches.add(p.x, p.y, 'solid', sigGeo.arm), turn, sx: (p.reach ?? 3) + 0.08 },
         );
       } else if (pieces) for (const pc of pieces) {
-        const at = batches.add(p.x, p.y, pc.material === lampHeadMaterial ? 'lamp' : 'solid', pc.geometry);
+        const mat = pc.material !== streetVertexColored && pc.material !== lampHeadMaterial ? pc.material : undefined;
+        const at = batches.add(p.x, p.y, pc.material === lampHeadMaterial ? 'lamp' : 'solid', pc.geometry, mat);
         slots.push({ at, turn: Math.atan2(-p.oy, p.ox) });
       } else for (const part of STREET_PROPS[p.kind].parts) {
         const k = kind(part);
