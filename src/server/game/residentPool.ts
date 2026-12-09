@@ -130,23 +130,31 @@ export class ResidentPool {
   /** A resident who'd be about here now: at home or work near (x, y), or passing on their way.
    *  `travelling`: those on their way count at the end they're making for (the L's riders). */
   nearby(x: number, y: number, eligible?: (r: Resident) => boolean, travelling = false): Resident | undefined {
+    const candidates = this.nearbyCandidates(x, y, eligible, travelling);
+    return candidates.length ? this.w.rng.pick(candidates) : undefined;
+  }
+
+  /** Valid for one synchronous selection only. A bind, a vehicle claim or a
+   *  change of game time can all change the result. */
+  nearbyCandidates(x: number, y: number, eligible?: (r: Resident) => boolean, travelling = false): Resident[] {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
     const candidates: Resident[] = [];
     // (A camp's people are brought out by campLife.ts.)
     const free = (r: Resident) => !staffAt(r, this.w.gameMinutes) && !r.deceased && outAlone(r) && !homeless(r) && r.occupiedLot === undefined && !this.walking.has(r) &&
-      !this.w.peds.has(this.active.get(r.id) ?? 0) && (!eligible || eligible(r));
+      !this.w.peds.has(this.active.get(r.id) ?? 0);
     const minutes = this.w.gameMinutes;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       for (const { resident, lot } of this.cells.get(key(cx + dx, cy + dy)) ?? []) {
         // Someone on their way isn't at either end yet (transit.ts).
-        if (free(resident) && scheduledLot(this.census, resident, minutes) === lot && (travelling || !onTheWay(this.w.city, this.census, resident, minutes))) candidates.push(resident);
+        if (free(resident) && scheduledLot(this.census, resident, minutes) === lot && (travelling || !onTheWay(this.w.city, this.census, resident, minutes)) &&
+            (!eligible || eligible(resident))) candidates.push(resident);
       }
     }
     // Commuters passing through on foot, by bus or the L (those with a car drive it: householdParking).
     const passing: Resident[] = [];
     this.transit.passing(x, y, minutes, passing);
-    for (const r of passing) if (free(r) && !this.w.registry.owned('house:' + r.household)?.size) candidates.push(r);
-    return candidates.length ? this.w.rng.pick(candidates) : undefined;
+    for (const r of passing) if (free(r) && !this.w.registry.owned('house:' + r.household)?.size && (!eligible || eligible(r))) candidates.push(r);
+    return candidates;
   }
 
   checkpoint(ped: Ped): void {

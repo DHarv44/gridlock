@@ -192,6 +192,23 @@ export class Room {
   private readonly phaseTimes: Record<string, number> = {};
   private readonly logLateTicks = process.env.GRIDLOCK_LOG_LATE_TICKS === '1';
   private readonly lateTicks: { tick: number; ms: number; phases: Record<string, number> }[] = [];
+  // Track intervals only inside Population. Installing the step hook for
+  // the whole tick would also time every AI task for every NPC.
+  private latePopulation: Record<string, [number, number]> = {};
+  private populationStep = '';
+  private populationStarted = 0;
+  private heaviestStep = '';
+  private heaviestStepMs = 0;
+  private readonly tracePopulation = (_subject: string | number, next: string): void => {
+    const now = performance.now();
+    const dt = now - this.populationStarted;
+    if (this.populationStep && dt > this.heaviestStepMs) {
+      this.heaviestStepMs = dt;
+      this.heaviestStep = this.populationStep;
+    }
+    this.populationStep = next;
+    this.populationStarted = now;
+  };
   private largestPhase = '';
   private largestMs = 0;
   private markPhase = (name: string): void => {
@@ -1109,6 +1126,7 @@ export class Room {
     this.lastSnapshotAt = -Infinity;
     this.overBudget = 0;
     this.lateByPhase = {};
+    this.latePopulation = {};
     this.peakGc = this.peakGap = this.peakQueue = 0;
     try { this.cpuClock?.(); } catch { this.cpuClock = undefined; }
     this.worstCpu = undefined;
@@ -1153,11 +1171,16 @@ export class Room {
       const t0 = performance.now();
       const cpuStart = this.cpuClock?.();
       this.phaseStart = t0;
-      this.largestMs = 0;
+      this.largestMs = this.heaviestStepMs = 0;
       this.tick(this.markPhase);
       const elapsed = performance.now() - t0;
       if (elapsed > TICK_BUDGET_MS) {
         this.overBudget++;
+        if (this.largestPhase === 'Population' && this.heaviestStepMs > 0) {
+          const step = this.latePopulation[this.heaviestStep] ??= [0, 0];
+          step[0]++;
+          step[1] = Math.max(step[1], Math.round(this.heaviestStepMs * 10) / 10);
+        }
         const row = this.lateByPhase[this.largestPhase] ??= [0, 0, 0, 0];
         row[0]++;
         if (this.largestMs > TICK_BUDGET_MS) row[1]++;
@@ -1185,7 +1208,7 @@ export class Room {
       for (const record of this.lateTicks) console.log('LATE ' + JSON.stringify({ room: this.code, ...record }));
       this.lateTicks.length = 0;
       const perf = { t: 'perf', room: {
-        budget: { ticks: this.sampleTicks, late: this.overBudget, byPhase: this.lateByPhase },
+        budget: { ticks: this.sampleTicks, late: this.overBudget, byPhase: this.lateByPhase, population: this.latePopulation },
         tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
         meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
         cpuMs: this.sampleTicks ? this.worstCpu : undefined,
@@ -1200,6 +1223,7 @@ export class Room {
       this.peakGc = this.peakGap = this.peakQueue = 0;
       this.overBudget = 0;
       this.lateByPhase = {};
+      this.latePopulation = {};
       this.sampleStart = end;
       this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     }
@@ -1266,7 +1290,18 @@ export class Room {
     if (this.acc < 3 * TICK_MS || this.populationElapsed >= 3 * DT) {
       const elapsed = this.populationElapsed;
       this.populationElapsed = 0;
-      g.run('Population', () => this.pop.update(elapsed));
+      const trace = mark === this.markPhase && !w.traceStep;
+      if (trace) {
+        w.traceStep = this.tracePopulation;
+        this.tracePopulation('room', 'Population setup');
+      }
+      try { g.run('Population', () => this.pop.update(elapsed)); }
+      finally {
+        if (trace) {
+          this.tracePopulation('room', '');
+          w.traceStep = undefined;
+        }
+      }
     }
     mark?.('Population');
     g.run('Economy', () => this.econ.update());

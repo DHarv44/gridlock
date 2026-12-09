@@ -103,6 +103,7 @@ export class PerformancePanel {
     }
     const age = this.lastSnapshot ? Math.round(Math.max(0, now - this.lastSnapshot)) + ' ms ago' : 'waiting';
     const fps = this.frames * 1000 / elapsed;
+    const population = Object.entries(slowest?.budget?.population ?? {}).sort((a, b) => b[1][1] - a[1][1])[0];
     this.panel.textContent = [
       `${fps.toFixed(fps < 10 ? 1 : 0)} FPS · ${(elapsed / this.frames).toFixed(1)} ms/frame · 1m worst ${Math.round(worstFrame)} ms`,
       `Browser JS heap  ${heap === undefined ? 'unavailable' : heap + ' MiB · peak ' + this.peakHeap + ' MiB'}`,
@@ -110,6 +111,8 @@ export class PerformancePanel {
       `Network  ${Math.round(this.snapshots * 1000 / elapsed)}/${TICK_HZ / SNAP_EVERY} snapshots/s · last ${age} · ping ${ping ? Math.round(ping) + ' ms' : '…'}`,
       room ? `Room  ${room.tickHz}/${TICK_HZ} ticks/s · ${room.meanMs.toFixed(1)} ms/tick · 1m worst ${slowest?.worstMs ?? 0} ms` : 'Room  waiting for sample',
       ...(room?.budget ? [`Room ticks over ${TICK_BUDGET_MS} ms  ${room.budget.late} / ${room.budget.ticks} in last sample`] : []),
+      ...(population && slowest?.worstPhase?.name === 'Population'
+        ? [`Population peak in that sample  ${population[0]} · ${population[1][1]} ms`] : []),
       ...(room && slowest?.worstPhase && slowest.worstMs > TICK_BUDGET_MS
         ? [`Slowest tick  ${slowest.worstPhase.name} took ${slowest.worstPhase.ms} ms of ${slowest.worstMs} ms${slowest.cpuMs === undefined ? '' : ` · CPU ${slowest.cpuMs} ms`}`] : []),
       ...(room ? [`Room JS heap  ${room.heapMiB} MiB · ${room.peds} people · ${room.vehicles} vehicles${room.backlogMs === undefined ? '' : ` · backlog ${room.backlogMs} ms`}`] : []),

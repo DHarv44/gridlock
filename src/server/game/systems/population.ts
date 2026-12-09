@@ -3,6 +3,7 @@ import { impoundAt } from '../../../shared/world/impound';
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
 // the fixed vehicles/guards at services. Despawns what nobody can see.
 import { TICK_HZ } from '../../../shared/protocol';
+import { aiNow } from '../determinism';
 import { Rng } from '../../../shared/rng';
 import { approachingBusStops, planBusTrip } from './buses';
 import { parkingFits } from '../ai/parking';
@@ -86,6 +87,7 @@ export class Population {
   // Player ids, never stale positions or player references across ticks.
   private ambientQueue: number[] = [];
   private pedQueue: number[] = [];
+  private trafficRetries: { id: number; left: number }[] = [];
   private restoringParked: boolean;
 
   private parking?: HouseholdParking;
@@ -230,6 +232,10 @@ export class Population {
       this.residents?.updateHouseholdParking();
       if (this.ambientQueue.length) this.fillNext(true);
       else if (this.pedQueue.length) this.fillPedestrians(this.pedQueue.shift()!);
+      else if (this.trafficRetries.length) {
+        const { id, left } = this.trafficRetries.shift()!;
+        this.fillTraffic(id, left);
+      }
       return;
     }
     this.timer = 0.5;
@@ -261,6 +267,8 @@ export class Population {
     this.kids?.update();
     // Fill one district at a time instead of doing every player's spawn searches on
     // the registry/parking tick. Large time steps still complete a whole pass.
+    // A new district pass recomputes every target, superseding unfinished requests.
+    this.trafficRetries.length = 0;
     this.pedQueue.length = 0;
     this.ambientQueue = [...this.w.players.keys()];
     if (dt * this.ambientQueue.length >= 0.5 || this.ambientQueue.length === 1) {
@@ -280,7 +288,7 @@ export class Population {
         this.timer > (this.ambientQueue.length * 2 + this.pedQueue.length + 1) / TICK_HZ) {
       this.pedQueue.push(id);
     } else this.fillPedestrians(id);
-    this.fillTraffic(id);
+    this.fillTraffic(id, split ? 4 : undefined);
   }
 
   private fillPedestrians(id: number): void {
@@ -299,14 +307,15 @@ export class Population {
     keepUnit(this.w, pos.x, pos.y, pl);
   }
 
-  private fillTraffic(id: number): void {
+  private fillTraffic(id: number, attempts?: number): void {
     const pl = this.w.players.get(id);
     const p = pl && this.w.peds.get(pl.pid);
     if (!pl || !p) return;
     const at = this.w.pedPos(p), pos = groundOf(at.x, at.y);
-    this.w.traceStep?.(pl.pid, 'Ambient traffic');
+    this.w.traceStep?.(pl.pid, attempts !== undefined && attempts < 4 ? 'Ambient traffic retry' : 'Ambient traffic');
     const car = p.vehicle ? this.w.vehicles.get(p.vehicle) : undefined;
-    this.traffic(pos.x, pos.y, trafficAhead(pos, car?.body ?? p.body));
+    const retry = this.traffic(pos.x, pos.y, trafficAhead(pos, car?.body ?? p.body), attempts);
+    if (retry) this.trafficRetries.push({ id, left: retry });
   }
 
   /** Who's within `r` (m) of (x, y), or of `also` (a fast driver's point ahead: streamIn.ts). */
@@ -387,7 +396,7 @@ export class Population {
   /** `ahead`: driving fast, the point down the road they're headed for (streamIn.ts): the traffic's
    *  made round there, out of their sight, and faster; counted with what's round them against the
    *  player's share, and passing through (nobody from round there on their way to park). */
-  private traffic(x: number, y: number, ahead?: Point): void {
+  private traffic(x: number, y: number, ahead?: Point, attempts?: number): number | undefined {
     const w = this.w;
     const zi = w.map.zoneAt(x, y);
     if (zi < 0) return;
@@ -396,7 +405,12 @@ export class Population {
     const at = ahead ?? { x, y };
     const have = this.countNear(x, y, 180, ahead).cars;
     const cap = Math.min(RULES.carCap, RULES.carCapPerPlayer * w.players.size);
-    for (let k = 0; k < Math.min(ahead ? 4 : 2, want - have) && this.totals().cars < cap; k++) {
+    const count = Math.min(ahead ? 4 : 2, Math.ceil(want - have), attempts ?? Infinity);
+    const until = attempts === undefined ? Infinity : aiNow() + 3;
+    for (let k = 0; k < count && this.totals().cars < cap; k++) {
+      // Finish the current spawn atomically. Under load give the other
+      // districts their turns before searching again at a fresh position.
+      if (k && attempts !== undefined && aiNow() >= until) return count - k;
       const s = ahead ? laneSpawn(w, at.x, at.y, 0, RULES.spawnRadius[1], undefined, RULES.spawnRadius[0])
         : laneSpawn(w, x, y, RULES.spawnRadius[0] + 10, RULES.spawnRadius[1]);
       if (!s) continue;
@@ -417,12 +431,16 @@ export class Population {
       const civil = !roleCrew(type) && PEDS[driver].behaviour === 'civilian';
       // A resident in their own car: what their household runs to (or their trade's), if they have one.
       let resident: Resident | undefined, own: string | null | undefined;
-      for (let tries = 0; civil && this.residents && !ahead && tries < 3; tries++) {
-        resident = this.residents.nearby(s.x, s.y, r => !w.registry.owned('house:' + r.household)?.size);
-        if (!resident) break;
-        own = this.residents.householdCar(resident, w.rng, parkable);
-        if (own !== null) break; // undefined: no professions here, any of the zone's cars will do
-        resident = undefined;
+      if (civil && this.residents && !ahead) {
+        // Rejected car choices don't change eligibility. Keep the same draws
+        // and ordering without scanning the neighborhood up to three times.
+        const candidates = this.residents.nearbyCandidates(s.x, s.y, r => !w.registry.owned('house:' + r.household)?.size);
+        for (let tries = 0; candidates.length && tries < 3; tries++) {
+          resident = w.rng.pick(candidates);
+          own = this.residents.householdCar(resident, w.rng, parkable);
+          if (own !== null) break; // undefined: any of the zone's cars will do
+          resident = undefined;
+        }
       }
       if (this.residents && civil && !resident && !ahead) continue;
       if (own && sp.movement === 'wheels') { type = vehicleIndex(own); sp = VEHICLES[type]; }
