@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 523, date: '2026-12-08', title: 'Grand downtown holiday light bridges & candy-cane poles', items: [
+    'Upgraded December over-street holiday bridges to six full-span illuminated truss designs: warm-gold icicle curtains, ice-blue & violet starburst arches, Santa & golden jingle bells, emerald leaping reindeer & baubles, snowman & crimson velvet ribbon, and star-curtain cascades.',
+    'Anchored every over-street light bridge cleanly into flanking building walls—or onto tall red-and-white striped candy-cane holiday support poles wherever a curb is open—eliminating floating light cables.',
+    'Cantilevered all street-lamp and traffic-light holiday motifs cleanly to the side of each pole on twin steel mounting brackets so decorations never clip through the pole shaft.',
+  ] },
   { id: 522, date: '2026-12-08', title: 'New Bayhaven signage, lighting & holiday streets', items: [
     'Rebuilt Gas & Go stations with dark basalt and crimson-amber canopies, illuminated corner price pylons, multi-grade fuel pumps, and a twin-spire storefront entrance.',
     'Upgraded For Sale signs to colonial wooden hanging-arm posts and added illuminated Bayhaven L elevated station entrance marquees.',
