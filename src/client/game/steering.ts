@@ -100,9 +100,13 @@ export class Steering {
       if (!tank && spec && !flies(spec)) aim = withinArc(spec, heading, aim, back);
       this.facing = aim;
       if (mode !== Mode.Driver) return { mx: 0, my: 0, throttle: 0, steer: 0, aim };
-      // Touch: the thumb points where to go, as on foot (game/pointDrive.ts).
+      // Touch: the thumb points where to go, as on foot (game/pointDrive.ts). Top-down that's a
+      // direction on the map; out of your eyes and in the chase view it's the camera's way (up is
+      // ahead, right turns right), and pulling back brakes and backs up rather than spinning round.
       if (input.driveStick && spec) {
-        const d = this.point.step(input.driveStick, heading, from.vx ?? 0, from.vy ?? 0, spec, dt);
+        const s = input.driveStick, f = heading + (input.fp ? this.held ?? 0 : 0), c = Math.cos(f), n = Math.sin(f);
+        const stick = input.fp ? { x: -c * s.y - n * s.x, y: -n * s.y + c * s.x } : s;
+        const d = this.point.step(stick, heading, from.vx ?? 0, from.vy ?? 0, spec, dt, !input.fp);
         input.driveHandbrake = d.handbrake;
         return { mx: 0, my: 0, throttle: d.throttle, steer: d.steer, aim };
       }

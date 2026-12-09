@@ -3,6 +3,13 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 548, date: '2026-12-09', title: 'Playing on a phone in first person and third person', items: [
+    'Drag your right thumb across the screen to look around, the way you would with a mouse. It no longer fires.',
+    'A fire button shows on the right. Tap it for one shot, hold it to keep firing, and drag it to keep looking while you shoot.',
+    'Driving in third person or first person, your left thumb works from the camera: push up to drive ahead, left or right to turn, and pull back to brake and then reverse.',
+    'A camera button in the top row switches between top-down, first person and third person, like the \\ key.',
+    'The crosshair shows on a phone in first person and third person.',
+  ] },
   { id: 547, date: '2026-12-09', title: 'Lighter saves', items: [
     'Games save less often when little has changed, and each save is about a third smaller, so busy servers stay smoother.',
     'Buying, selling and goods from a deleted game are still saved right away.',

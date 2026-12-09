@@ -30,6 +30,9 @@ const AIM_DEAD = 6;
 /** First person: how far a pixel of mouse turns your head (rad), and how far up or down it goes
  *  (nearly straight, as far as a gun aims: shared/sim/aimRay.ts). */
 const FP_MOUSE = 0.0025, FP_PITCH = AIM_PITCH;
+/** A thumb dragged across the screen to look round (rad per CSS px): about half a turn for a
+ *  swipe across a phone held sideways, scaled by the look sensitivity like the mouse. */
+const TOUCH_LOOK = 0.0048;
 /** The left trigger pulled this far is Aim held, on foot. */
 const PAD_AIM = 0.3;
 /** An Esc this soon (ms) after the browser took the mouse back is the same press. */
@@ -247,6 +250,14 @@ export class Input {
     lock.style.cursor = free ? 'default' : 'none';
   }
 
+  /** A thumb dragging to look in first person or the chase view (CSS px across, down): turns your
+   *  head the way the mouse does, so the seat and chase cameras follow it too (game/touch.ts). */
+  touchLook(dx: number, dy: number): void {
+    if (!this.fp || !this.enabled) return;
+    const k = TOUCH_LOOK * mouseLook(this.scoped);
+    this.turnHead(dx * k, dy * k * lookUpDown());
+  }
+
   /** Turns your head in first person (rad across, rad down). */
   turnHead(dx: number, dy: number): void {
     this.fpYaw += dx;
@@ -423,7 +434,9 @@ export class Input {
     this.driveStick = null;
     if (!t?.active || this.pad.active) return;
     const pad = this.pad;
-    pad.rx = t.rx; pad.ry = t.ry;
+    // Top-down the right thumb points where to aim (the right stick's way); out of your eyes and
+    // in the chase view it drags to look instead (touchLook), like a mouse, never as a stick.
+    pad.rx = this.fp ? 0 : t.rx; pad.ry = this.fp ? 0 : t.ry;
     if (this.triggerFires) { pad.lx = t.lx; pad.ly = t.ly; return; } // on foot
     // In a vehicle the thumb points where to go, as on foot (game/steering.ts drives toward it).
     this.driveStick = { x: t.lx, y: t.ly };

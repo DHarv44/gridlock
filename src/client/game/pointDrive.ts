@@ -55,7 +55,9 @@ export class PointDrive {
 
   /** `stick`: screen direction (length 0..1 = push). `heading`: the vehicle's angle; `vx, vy` its
    *  velocity; `dt` the tick. */
-  step(stick: { x: number; y: number }, heading: number, vx: number, vy: number, spec: VehicleSpec, dt = 1 / 30): DriveOut {
+  /** `spin`: pointing behind on the move is a handbrake turn (top-down); false behind the car
+   *  (first person, the chase view), where pulling back brakes and then backs up. */
+  step(stick: { x: number; y: number }, heading: number, vx: number, vy: number, spec: VehicleSpec, dt = 1 / 30, spin = true): DriveOut {
     const vf = vx * Math.cos(heading) + vy * Math.sin(heading);
     const speed = Math.hypot(vx, vy);
     const push = Math.min(1, Math.hypot(stick.x, stick.y));
@@ -93,7 +95,7 @@ export class PointDrive {
       if (off < REVERSE_OFF) this.mode = 'drive';
     } else if (off > BEHIND) {
       if (vf < SPIN_MIN) this.mode = 'reverse';
-      else if (handbrakeTurns(spec)) { this.mode = 'spin'; this.spinDir = Math.sign(err) || 1; }
+      else if (spin && handbrakeTurns(spec)) { this.mode = 'spin'; this.spinDir = Math.sign(err) || 1; }
     }
 
     // Wheels locked, steering hard toward the thumb's side (the side picked when the turn began,
