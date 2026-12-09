@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 547, date: '2026-12-09', title: 'Lighter saves', items: [
+    'Games save less often when little has changed, and each save is about a third smaller, so busy servers stay smoother.',
+    'Buying, selling and goods from a deleted game are still saved right away.',
+  ] },
   { id: 546, date: '2026-12-09', title: 'Steadier servers', items: [
     'Deleting a saved game no longer makes everyone else on the server stutter for a moment.',
     'Joining right after an update always picks up your character exactly as you left it on the server before.',
