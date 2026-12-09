@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 549, date: '2026-12-09', title: 'Calmer phone driving in first person and third person', items: [
+    'Behind the car, your left thumb works like a steering stick: push up for gas, pull down to brake and then back up.',
+    'Small thumb slips barely turn the wheel now. Push all the way over for a hard turn.',
+    'Steering eases off at speed. Top-down driving is unchanged.',
+  ] },
   { id: 548, date: '2026-12-09', title: 'Playing on a phone in first person and third person', items: [
     'Drag your right thumb across the screen to look around, the way you would with a mouse. It no longer fires.',
     'A fire button shows on the right. Tap it for one shot, hold it to keep firing, and drag it to keep looking while you shoot.',
