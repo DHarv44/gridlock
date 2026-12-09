@@ -19,13 +19,17 @@ export interface Holding {
 const MAX_EACH = 40;
 
 /** Every character's holdings in the save. */
-export function holdingsOf(save: Partial<RoomSave>): Holding[] {
+export interface Ownership extends Holding { ref: string }
+
+export function holdingsOf(save: Partial<RoomSave>, ownership?: Ownership[]): Holding[] {
   const out: Holding[] = [], count = new Map<string, number>();
-  settle(save, '', (key, kind, name, value) => {
+  settle(save, '', (key, kind, name, value, ref) => {
     if (!key.startsWith(CHARACTER)) return; // (a guest's, in the checks: nobody to show it to)
     const character = key.slice(CHARACTER.length), n = (count.get(character) ?? 0) + 1;
     count.set(character, n);
-    if (n <= MAX_EACH) out.push({ character, kind, name: name.slice(0, 80), value: Math.max(0, Math.round(value)) });
+    const holding = { character, kind, name: name.slice(0, 80), value: Math.max(0, Math.round(value)) };
+    if (ref !== undefined) ownership?.push({ ...holding, ref: String(ref) });
+    if (n <= MAX_EACH) out.push(holding);
   });
   return out;
 }

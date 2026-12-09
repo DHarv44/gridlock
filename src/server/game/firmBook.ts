@@ -19,7 +19,7 @@ const NEARBY = 25;
 
 export class FirmBook {
   /** A player's firms changed (bought, sold, staff quit): resend their list and profile, save. */
-  onChange: (pl: Player) => void = () => {};
+  onChange: (pl: Player, ownership?: boolean) => void = () => {};
   private hour = -1;
 
   constructor(private w: World, private census: Census, private playerName: (key: string) => string) {}
@@ -106,9 +106,9 @@ export class FirmBook {
     if (!f) return;
     const from = this.ownerOf(f);
     f.player = to; delete f.ledger;
-    if (from) this.onChange(from);
+    if (from) this.onChange(from, true);
     const now = this.ownerOf(f);
-    if (now) this.onChange(now);
+    if (now) this.onChange(now, true);
   }
 
   private buyable(f: Firm): boolean { return !f.player && !f.owner.startsWith('gang:'); }
@@ -125,7 +125,7 @@ export class FirmBook {
     pl.bank -= fromBank; pl.cash -= price - fromBank;
     f.player = pl.ownerKey;
     textTo(pl, 'Payroll', `${f.name} is yours: ${staff.length} staff on the books. Wages are paid and takings banked at midnight while you're in town.`);
-    this.onChange(pl);
+    this.onChange(pl, true);
     return null;
   }
 
@@ -143,7 +143,7 @@ export class FirmBook {
     f.owner = 'company';
     pl.bank += paid;
     this.w.notify('money', `Sold ${f.name}: +${$(paid)} to the bank`, pl);
-    this.onChange(pl);
+    this.onChange(pl, true);
     return null;
   }
 }

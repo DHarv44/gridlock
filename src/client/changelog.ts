@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 541, date: '2026-12-09', title: 'Smoother multiplayer saves', items: [
+    'Busy cities spread save work across ticks. When the server falls behind, it can skip sending outdated views of the street.',
+    'When you leave a hosted game, your character and the world save together before you rejoin.',
+    'The performance panel shows socket ping, queued data and how long the server spends sending updates.',
+  ] },
   { id: 540, date: '2026-12-08', title: 'Less work on busy server ticks', items: [
     'Parking and tow trucks can plan difficult turns over several ticks. Multiplayer rooms also spread resident updates and character refreshes across ticks.',
     'Small messages such as ping replies skip compression. The performance panel shows how long messages waited for the room to process them.',

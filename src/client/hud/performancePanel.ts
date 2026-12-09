@@ -111,6 +111,7 @@ export class PerformancePanel {
       ...(room && slowest?.worstPhase && slowest.worstMs >= 1000 / TICK_HZ
         ? [`Slowest tick  ${slowest.worstPhase.name} took ${slowest.worstPhase.ms} ms of ${slowest.worstMs} ms${slowest.cpuMs === undefined ? '' : ` · CPU ${slowest.cpuMs} ms`}`] : []),
       ...(room ? [`Room JS heap  ${room.heapMiB} MiB · ${room.peds} people · ${room.vehicles} vehicles`] : []),
+      ...(room?.transport ? [`Socket RTT ${room.transport.heartbeatMs ?? '…'} ms · outbound wait ${room.transport.workerWaitMs} ms · queued ${Math.ceil(room.transport.queuedBytes / 1024)} KiB · send compressed/plain ${room.transport.deflateSendMs}/${room.transport.plainSendMs} ms`] : []),
       ...(room?.gcMs !== undefined ? [`Room 1m peaks  GC ${peakGc} ms · timer gap ${peakGap} ms${room.queueMs === undefined ? '' : ` · message wait ${peakQueue} ms`}`] : []),
       ...(room?.net?.length ? ['Players (last 2 s)', ...room.net.map(netLine)] : []),
     ].join('\n');

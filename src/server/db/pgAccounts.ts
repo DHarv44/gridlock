@@ -144,7 +144,7 @@ export async function editCharacter(db: Pool, account: string, id: string, edit:
 
 export async function deleteCharacter(db: Pool, account: string, id: string): Promise<boolean> {
   const r = await db.query('UPDATE characters SET deleted_at = now(), held_by = NULL WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL', [id, account]);
-  if (r.rowCount === 1) await db.query('DELETE FROM character_holdings WHERE character_id = $1', [id]);
+  if (r.rowCount === 1) await db.query('WITH cleared AS (DELETE FROM world_ownership WHERE character_id = $1) DELETE FROM character_holdings WHERE character_id = $1', [id]);
   return r.rowCount === 1;
 }
 
@@ -154,6 +154,7 @@ export async function resetCharacter(db: Pool, id: string, fresh: CharacterSave)
   await db.tx(async (q) => {
     await q(`UPDATE characters SET ${SET} WHERE id = $1`, [id, ...values(toRow(fresh))]);
     await q('DELETE FROM character_holdings WHERE character_id = $1', [id]);
+    await q('DELETE FROM world_ownership WHERE character_id = $1', [id]);
   });
 }
 

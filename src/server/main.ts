@@ -105,7 +105,7 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
 const wss = new WebSocketServer({
   server, path: '/ws', maxPayload: 64 * 1024,
   // Snapshots are repetitive JSON; deflate cuts them several-fold.
-  perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: false },
+  perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 1 }, serverNoContextTakeover: false },
 });
 // Use the actual peer, never a spoofable forwarded header. Proxies may share a rate allowance.
 wss.on('connection', (ws, req) => lobby.attach(ws, req.socket.remoteAddress ?? 'unknown'));

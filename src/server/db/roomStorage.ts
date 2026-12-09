@@ -12,7 +12,7 @@ import type { CharacterFate, CharacterWrite, SavePart, SaveSlot, SaveTexts, Worl
 import { characterKey, queueWrite, worldKey } from './writeQueue';
 
 /** What a world save carries besides the world: settled in the same transaction. */
-export type SaveExtras = Pick<WorldSave, 'rotate' | 'characters' | 'handovers' | 'mode' | 'cheated' | 'version' | 'holdings'>;
+export type SaveExtras = Pick<WorldSave, 'rotate' | 'characters' | 'handovers' | 'mode' | 'cheated' | 'version' | 'holdings' | 'ownership'>;
 
 /** A world save handed over a piece at a time (roomSaver.ts), then ended with what it settles. */
 export interface SaveSink<T = SaveExtras> {
@@ -35,6 +35,8 @@ export function textSink<T>(keep: (texts: SaveTexts, extras: T) => Promise<void>
 }
 
 export interface RoomStorage {
+  /** The live save worker derives ownership from the frozen parts. */
+  indexesSave?: boolean;
   /** Opens the world's next save: its parts' text written into it a piece at a time, then ended with
    *  what it settles. Saves are kept in the order they're opened. */
   saveSink(): SaveSink;

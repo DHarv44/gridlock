@@ -72,9 +72,9 @@ export class LocalRoom implements RoomHost {
     else this.room.onMessage(seat as Player, msg);
   }
 
-  leave(seat: Seat): void {
+  leave(seat: Seat): void | Promise<void> {
     if (isWatcher(seat)) this.room.watchers.remove(seat);
-    else this.room.leave(seat as Player);
+    else return this.room.leave(seat as Player);
   }
 
   /** (A save that fails leaves it running: the lobby keeps it and tries again.) */

@@ -3,7 +3,7 @@
 import type { CharacterProgress } from '../../shared/packs';
 import type { Fate, HardRules } from '../../shared/hardcore';
 import type { Handover } from '../handovers';
-import type { Holding } from '../holdings';
+import type { Holding, Ownership } from '../holdings';
 
 /** A world save's parts, kept apart (docs/ACCOUNTS-DB.md "World saves in parts"): the world itself
  *  (economy, places, players' profiles), its people (the census: residents, households, firms: the
@@ -83,6 +83,7 @@ export interface WorldSave {
   handovers: string[];
   /** What each character holds in this world (server/holdings.ts), kept beside the save to show. */
   holdings?: Holding[];
+  ownership?: Ownership[];
   mode?: string;
   cheated?: boolean;
 }

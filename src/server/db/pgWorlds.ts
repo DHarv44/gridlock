@@ -71,6 +71,18 @@ export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promi
     }
     // The characters whose progress changed, with the world that holds the rest of what they did.
     for (const c of s.characters) await writeCharacterIn(q, c);
+    // Commit the full (uncapped) ledger, balances and world as one generation.
+    // Never apply an ownership row to a different or recovered previous save.
+    if (s.ownership) {
+      const entries = s.ownership;
+      await q('DELETE FROM world_ownership WHERE world_code = $1', [s.code]);
+      if (entries.length) {
+        await q(`INSERT INTO world_ownership (world_code, kind, ref, character_id, name, settlement_value, generation)
+          SELECT $1, e.*, $7 FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::bigint[]) AS e`,
+          [s.code, entries.map(e => e.kind), entries.map(e => e.ref), entries.map(e => e.character),
+            entries.map(e => e.name), entries.map(e => e.value), generation]);
+      }
+    }
     // What everyone holds here, as of this save (server/holdings.ts).
     if (s.holdings) {
       await q('DELETE FROM character_holdings WHERE world_code = $1', [s.code]);
@@ -114,6 +126,7 @@ export async function deleteWorld(db: Pool, instance: string, code: string, name
     await q(`UPDATE worlds SET deleted_at = $2, name = $3, held_by = NULL, held_until = NULL WHERE code = $1`, [code, now, name]);
     await q('DELETE FROM world_saves WHERE world_code = $1', [code]);
     await q('DELETE FROM character_holdings WHERE world_code = $1', [code]);
+    await q('DELETE FROM world_ownership WHERE world_code = $1', [code]);
     await q(`UPDATE handovers SET claimed_by_world = NULL, claimed_at = NULL WHERE claimed_by_world = $1 AND applied_generation IS NULL`, [code]);
     return null;
   });

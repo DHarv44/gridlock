@@ -16,7 +16,7 @@ async function bounded<T>(p: Promise<T>): Promise<T> {
 
 const server = createServer((_req, res) => res.end('ok'));
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024,
-  perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: false } });
+  perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 1 }, serverNoContextTakeover: false } });
 wss.on('connection', (ws) => {
   const conn = socketConnection(ws);
   ws.on('message', (raw) => conn.send(String(raw)));
@@ -34,6 +34,15 @@ const connect = async () => {
 };
 try {
   const healthy = await connect();
+  const peer = [...wss.clients][0];
+  const pong = bounded(once(peer, 'pong'));
+  peer.ping(String(performance.now()));
+  await pong;
+  const perf = bounded(once(healthy, 'message'));
+  healthy.send(JSON.stringify({ t: 'perf', room: { tickHz: 30 } }));
+  const sample = JSON.parse(String((await perf)[0])).room;
+  assert.equal(sample.tickHz, 30);
+  assert.ok(sample.transport.heartbeatMs >= 0 && sample.transport.queuedBytes >= 0);
   const oversized = await connect();
   const oversizedClosed = bounded(once(oversized, 'close'));
   oversized.send('x'.repeat(70 * 1024));

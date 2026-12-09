@@ -22,7 +22,7 @@ export type ToWorker =
 export type FromWorker =
   | { t: 'ready' }
   | { t: 'joined'; cid: number; error?: string }
-  | { t: 'send'; cid: number; data: string }
+  | { t: 'send'; cid: number; data: string; sentAt: number }
   | { t: 'drop'; cid: number }
   /** A player's gone (what they left with posted before this). */
   | { t: 'left'; cid: number }
@@ -135,7 +135,7 @@ export class WorkerRoom implements RoomHost {
 
   /** Players leaving, until the room's handed over what they leave with (the 'left' after it). */
   private leaving = new Map<number, () => void>();
-  /** Resolves once the room has handed the store what they left with (their write is queued). */
+  /** A hosted character may rejoin once the departure checkpoint commits. */
   leave(seat: Seat): Promise<void> {
     this.conns.delete(seat as number);
     if (this.exited) return Promise.resolve();
@@ -172,7 +172,7 @@ export class WorkerRoom implements RoomHost {
         done?.(m.error ? { error: m.error } : { seat: m.cid });
         break;
       }
-      case 'send': this.conns.get(m.cid)?.send(m.data); break;
+      case 'send': this.conns.get(m.cid)?.send(m.data, performance.now() - m.sentAt); break;
       case 'drop': this.conns.get(m.cid)?.close(); break;
       // (After their 'keep' writes, which this thread has queued by now: messages come in order.)
       case 'left': this.leaving.get(m.cid)?.(); this.leaving.delete(m.cid); break;

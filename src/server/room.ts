@@ -111,11 +111,12 @@ import { type RoomSave, SAVE_VERSION, type SavedProfile } from './persist';
 import { recoverRoomSave } from './roomRecovery';
 import { RoomSaver } from './roomSaver';
 import { settle } from './reset';
-import { holdingsOf } from './holdings';
+import { trackCensus } from './censusSnapshot';
+import { holdingsOf, type Ownership } from './holdings';
 import { cleanSettings } from '../shared/roomSettings';
 
 export interface Conn {
-  send(data: string): void;
+  send(data: string, workerMs?: number): void;
   close(): void;
 }
 
@@ -160,6 +161,8 @@ export class Room {
   private saveT = 0;
   /** A change asked for a save (saveSoon). */
   private saveDue = false;
+  private urgentSave = false;
+  private departures = new Map<CharacterWrite, () => void>();
   private readonly saver: RoomSaver<SaveExtras>;
   private readonly recoveryNotice?: string;
   /** When players were last told saving is down (Room.warnUnsaved). */
@@ -207,7 +210,11 @@ export class Room {
     this.saver = new RoomSaver(code, () => this.storage.saveSink(), (extras) => {
       this.rotate = true;
       for (const id of extras.handovers) this.recorded.delete(id);
-      for (const c of extras.characters) if (this.dirty.get(c.id) === c) this.dirty.delete(c.id);
+      for (const c of extras.characters) {
+        if (this.dirty.get(c.id) === c) this.dirty.delete(c.id);
+        this.departures.get(c)?.();
+        this.departures.delete(c);
+      }
     });
     const recovered = recoverRoomSave(code, seed, env.saves, requireSave);
     const { save, stale } = recovered;
@@ -218,6 +225,7 @@ export class Room {
     parkingIndex(w);
     sightGrid(w);
     this.census = save?.census ?? createCensus(w.city, seed);
+    trackCensus(this.census);
     if (save) {
       w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0;
       w.settings = cleanSettings(save.settings); w.cheated = !!save.cheated;
@@ -245,12 +253,12 @@ export class Room {
     this.deals = new SellowDeals(w, () => this.market, save?.deals);
     this.deals.onChange = (keys) => {
       for (const p of w.players.values()) if (keys.includes(p.ownerKey)) { this.sendSellow(p); this.sendProfile(p); this.sendSave(p); }
-      this.saveSoon();
+      this.checkpoint();
     };
     this.pop = new Population(w, this.census, true);
     if (this.pop.residents) {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);
-      this.housing.onChange = () => this.saveSoon();
+      this.housing.onChange = ownership => ownership ? this.checkpoint() : this.saveSoon();
       this.rentals = new Rentals(w, this.census, this.housing, (key, amount) => this.deals.credit(key, amount),
         (key, body) => this.movingOut.text(key, RULES.listings.name, body));
       this.rentals.onChange = (keys) => this.deals.onChange(keys);
@@ -271,14 +279,17 @@ export class Room {
     if (this.housing) this.housing.onVacate = (key, h) => this.movingOut.vacate(key, `${key}|h${h.id}`, h.lot,
       `your home ${homeArea(w.city, h.lot)}`);
     this.zoos = new ZooBook(w, save?.zoos, (key) => this.ownerName(key));
-    this.zoos.onChange = (pl) => { if (pl) this.sendSave(pl); };
+    this.zoos.onChange = (pl) => { if (pl) { this.sendSave(pl); this.checkpoint(); } };
     this.squareMarkets = new SquareMarkets(w);
     this.feelings = new Feelings(w, this.census);
     w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
     w.onRevived = (body, by) => this.feelings.revived(body, by);
     this.feelings.speak = (pl, o, why) => bondLine(w, pl, o, why);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
-    this.firms.onChange = (pl) => { this.sendProfile(pl); this.sendSave(pl); this.saveSoon(); };
+    this.firms.onChange = (pl, ownership) => {
+      this.sendProfile(pl); this.sendSave(pl);
+      if (ownership) this.checkpoint(); else this.saveSoon();
+    };
     this.dispatch = new Dispatch(w);
     this.econ = new Economy(w);
     this.missions = new Missions(w);
@@ -290,7 +301,7 @@ export class Room {
     this.business.wagesAt = (lot, minute) => counterWages(this.census, lot, minute);
     // Services players can own (a ranch): bought at the counter, a till, staff paid at midnight.
     this.owned = new OwnedServices(w, save?.owned, (key) => this.ownerName(key));
-    this.owned.onChange = (pl) => { if (pl) this.sendSave(pl); this.owned.sendAll(); this.saveSoon(); };
+    this.owned.onChange = (pl) => { if (pl) this.sendSave(pl); this.owned.sendAll(); if (pl) this.checkpoint(); else this.saveSoon(); };
     this.econ.owned = this.owned;
     this.vaults = new Vaults(w);
     this.vaults.onChange = () => w.broadcast({ t: 'gates', open: this.vaults.open() } satisfies S2C);
@@ -323,7 +334,7 @@ export class Room {
     for (const [id, amount] of save?.safes ?? []) this.business.safes.set(id, amount);
     this.rounds = new Rounds(save?.mode ?? mode);
     for (const [id, name] of save?.owners ?? []) this.econ.owners.set(id, name);
-    this.econ.onChange = () => { this.sendOwners(); this.saveSoon(); for (const pl of w.players.values()) this.sendProfile(pl); };
+    this.econ.onChange = () => { this.sendOwners(); this.checkpoint(); for (const pl of w.players.values()) this.sendProfile(pl); };
     this.clearStartedOver(new Set([...Object.keys(this.profiles), ...this.econ.owners.values()]));
     w.onKill = (killer, victim) => {
       this.missions.onKill(killer, victim);
@@ -360,7 +371,7 @@ export class Room {
       w.notify('kill', `${pl.name} got ${jail.days} day${jail.days === 1 ? '' : 's'}`);
       w.notify('warn', `${jail.days} day${jail.days === 1 ? '' : 's'} inside. ${outLine(jail.until)}. Your things are held at the desk.`, pl);
     };
-    w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); };
+    w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); this.checkpoint(); };
     w.onGear = (pl) => this.items.gave(pl);
     w.earn = (pl, amount) => { pl.cash += amount; pl.earned += amount; };
     w.earnToBank = (pl, amount) => { pl.bank += amount; pl.earned += amount; };
@@ -579,7 +590,7 @@ export class Room {
     return { x: n.x, y: n.y };
   }
 
-  leave(pl: Player): void {
+  leave(pl: Player): void | Promise<void> {
     const w = this.world;
     this.tables.leave(pl); // cashed out first, so it's saved
     this.barGames.leave(pl);
@@ -591,10 +602,14 @@ export class Room {
     if (pl.down && body) wasted(w, pl, body);
     if (pl.mode === Mode.Dead) this.endLife(pl);
     this.storeProfile(pl);
-    // What they leave with, to the store's copy now (in order with the rest of theirs: a join waits for
-    // it), not with the next world save; and that save soon.
+    // In a hosted room keep the character leased until their balance and the world
+    // it bought things in have committed together. Retain the write on failure.
     const left = pl.character && this.dirty.get(pl.character.id);
-    if (left) { this.dirty.delete(left.id); this.storage.character(left); }
+    let committed: Promise<void> | undefined;
+    if (left && this.storage.indexesSave && !pl.gone) {
+      committed = new Promise(resolve => this.departures.set(left, resolve));
+      this.checkpoint();
+    } else if (left) { this.dirty.delete(left.id); this.storage.character(left); }
     this.saveSoon();
     this.items.forget(pl);
     this.missions.drop(pl);
@@ -619,6 +634,7 @@ export class Room {
       this.stop(); // the lobby keeps this room and retries persistence before closing it
     }
     else this.saveSoon();
+    return committed;
   }
 
   onMessage(pl: Player, msg: C2S): void {
@@ -857,7 +873,7 @@ export class Room {
           : RENT_OPS.includes(msg.op) ? (key.startsWith('home:') && this.rentals ? this.rentals.act(pl, msg.op as RentOp, Number(key.slice(5)), msg.amount) : 'Only homes are rented.') : null;
         // Failed, the list is fresh again (someone may have bought it first); bought, it opens on yours.
         if (err) { pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C); this.sendSellow(pl); break; }
-        if (msg.op === 'buy' || msg.op === 'sell') { this.sendProfile(pl); this.sendSave(pl); }
+        if (msg.op === 'buy' || msg.op === 'sell') { this.sendProfile(pl); this.sendSave(pl); this.checkpoint(); }
         this.sendSellow(pl, msg.op === 'buy' ? boughtKey(market, pl, key) : undefined);
         break;
       }
@@ -1028,7 +1044,7 @@ export class Room {
       if (pl.down && body) wasted(w, pl, body);
       if (pl.mode === Mode.Dead) this.endLife(pl);
     }
-    this.saveDue = false;
+    this.urgentSave = this.saveDue = false;
     const save = this.capture();
     return this.saver.now(save, this.extras(save), mark);
   }
@@ -1036,7 +1052,9 @@ export class Room {
   /** What a save settles besides the world, as of now (db/roomStorage.ts), and what everyone holds
    *  in it (server/holdings.ts: a few ms, once a save). */
   private extras(save: RoomSave): SaveExtras {
-    return { version: SAVE_VERSION, rotate: this.rotate, characters: [...this.dirty.values()], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated, holdings: holdingsOf(save) };
+    const ownership: Ownership[] = [];
+    const index = this.storage.indexesSave ? {} : { holdings: holdingsOf(save, ownership), ownership };
+    return { version: SAVE_VERSION, rotate: this.rotate, characters: [...this.dirty.values()], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated, ...index };
   }
 
   /** A character's fate changed (server/fate.ts): held on them, and handed to the store. */
@@ -1068,6 +1086,7 @@ export class Room {
 
   /** Something worth keeping changed: saved within a few seconds, off the tick (roomSaver.ts), with
    *  any other changes by then in the same save. */
+  private checkpoint(): void { this.urgentSave = this.saveDue = true; }
   saveSoon(): void { this.saveDue = true; }
 
   /** All the room keeps, as it is now. */
@@ -1260,7 +1279,10 @@ export class Room {
     if (this.tickCount % TICK_HZ === 0) g.run('Rounds check', () => this.rounds.check(w));
     g.run('Rounds', () => this.rounds.tick(w, DT));
     mark?.('Activities');
-    if (this.tickCount % SNAP_EVERY === 0) {
+    // When catching up, build only the newest snapshot. Keep events and delta
+    // baselines intact until then, and guarantee progress under sustained load.
+    if (this.tickCount % SNAP_EVERY === 0 &&
+        (this.acc < SNAP_EVERY * TICK_MS || this.tickCount % (3 * SNAP_EVERY) === 0)) {
       let bytes = 0;
       // One player's snapshot that throws doesn't hold back everyone else's.
       for (const pl of w.players.values()) g.run('Snapshot', () => {
@@ -1287,11 +1309,11 @@ export class Room {
     // Inside the guard, so a throw while capturing or encoding skips this save, not the room.
     g.run('Save', () => {
       // Prefer a light tick between snapshots. Bound the delay even under sustained load.
-      const due = this.saveDue ? 5 : 30;
+      const due = this.saver.failingSince ? 5 : this.urgentSave ? 0 : this.saveDue ? 5 : 30;
       const spent = performance.now() - tickStart;
       if (!this.saver.busy && this.saveT > due && (this.saveT >= due + 0.3 ||
           (this.tickCount % SNAP_EVERY !== 0 && spent < TICK_MS * 0.5))) {
-        this.saveT = 0; this.saveDue = false;
+        this.saveT = 0; this.urgentSave = this.saveDue = false;
         const save = this.capture();
         this.saver.begin(save, this.extras(save), mark);
       } else this.saver.step(spent > TICK_MS * 0.8 ? 0.5 : SAVE_SLICE_MS, mark); // (not on the tick it was captured on)

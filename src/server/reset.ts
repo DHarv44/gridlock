@@ -60,7 +60,7 @@ function boughtThings(t: Thing): Thing[] {
 
 /** What a player holds in a world, as settling finds it (server/holdings.ts): its kind, its name, and
  *  what it's worth (what it would refund; 0 for cars and things, which are carried, not refunded). */
-export type Own = (key: string, kind: 'property' | 'home' | 'firm' | 'zoo' | 'business' | 'car' | 'things', name: string, value: number) => void;
+export type Own = (key: string, kind: 'property' | 'home' | 'firm' | 'zoo' | 'business' | 'car' | 'things', name: string, value: number, ref?: number | string) => void;
 
 /** `why` opens each note: the city changed, or the game was deleted (server/deleteGame.ts). `own`
  *  hears of each thing a player holds as it's settled. */
@@ -93,7 +93,7 @@ export function settle(old: Partial<RoomSave>, why = 'The city changed', own: Ow
   const safes = new Map(old.safes ?? []);
   for (const [id, key, price, name] of old.owners ?? []) {
     const paid = price ?? DEAREST_PROPERTY, safe = safes.get(id) ?? 0;
-    own(key, 'property', name ?? 'A property', paid + safe);
+    own(key, 'property', name ?? 'A property', paid + safe, id);
     refund(key, paid + safe, `${why}: ${name ?? 'your property'} was refunded ${$(paid)}${safe ? `, and its safe's ${$(safe)}` : ''}, into your bank.`);
   }
   // Homes off the housing market: what was paid (the dearest listed then, if the save didn't keep it).
@@ -101,7 +101,7 @@ export function settle(old: Partial<RoomSave>, why = 'The city changed', own: Ow
   const listed = Math.max(0, ...(census?.households ?? []).map((h) => h.sale?.price ?? 0)) || DEAREST_PROPERTY;
   for (const h of census?.households ?? []) {
     if (!h.owner || h.gone) continue;
-    own(h.owner, 'home', `Home, unit ${h.unit}`, h.paid ?? listed);
+    own(h.owner, 'home', `Home, unit ${h.unit}`, h.paid ?? listed, h.id);
     refund(h.owner, h.paid ?? listed, `${why}: your home (unit ${h.unit}) was refunded ${$(h.paid ?? listed)} into your bank.`);
   }
   // Firms bought from their owners: what they'd fetch at the old payroll.
@@ -111,7 +111,7 @@ export function settle(old: Partial<RoomSave>, why = 'The city changed', own: Ow
     for (const f of census.firms) {
       if (!f.player) continue;
       const paid = firmPrice(f, staff.get(f.id) ?? []);
-      own(f.player, 'firm', f.name, paid);
+      own(f.player, 'firm', f.name, paid, f.id);
       refund(f.player, paid, `${why}: ${f.name} was refunded ${$(paid)} into your bank.`);
     }
   }
@@ -120,7 +120,7 @@ export function settle(old: Partial<RoomSave>, why = 'The city changed', own: Ow
     if (!z.owner) continue;
     const animals = (z.pens ?? []).reduce((s, [animal, count]) => s + animalPrice(animal) * count, 0);
     const stands = (z.stands ?? []).reduce((s, id) => s + standPrice(id), 0);
-    own(z.owner, 'zoo', 'Zoo', DEAREST_ZOO + animals + stands + z.till);
+    own(z.owner, 'zoo', 'Zoo', DEAREST_ZOO + animals + stands + z.till, z.k);
     refund(z.owner, DEAREST_ZOO + animals + stands + z.till, `${why}: your zoo was refunded ${$(DEAREST_ZOO)}${animals ? `, its animals ${$(animals)}` : ''}${stands ? `, its stands ${$(stands)}` : ''}${z.till ? `, its till ${$(z.till)}` : ''}, into your bank.`);
   }
 
@@ -129,7 +129,7 @@ export function settle(old: Partial<RoomSave>, why = 'The city changed', own: Ow
   for (const o of old.owned ?? []) {
     if (!o?.owner) continue;
     const till = Math.max(0, o.till ?? 0);
-    own(o.owner, 'business', 'A business', DEAREST_OWNED + till);
+    own(o.owner, 'business', 'A business', DEAREST_OWNED + till, o.place);
     refund(o.owner, DEAREST_OWNED + till, `${why}: your business was refunded ${$(DEAREST_OWNED)}${till ? `, its till ${$(till)}` : ''}, into your bank.`);
   }
 
@@ -167,7 +167,7 @@ export function settle(old: Partial<RoomSave>, why = 'The city changed', own: Ow
   const names = new Map<string, [string[], string[]]>();
   for (const r of vehicles) {
     const key = r.owner.slice('player:'.length), spec = VEHICLES.find((v) => v.id === r.model)!;
-    own(key, 'car', spec.name, 0);
+    own(key, 'car', spec.name, 0, r.vin);
     const lists = names.get(key) ?? names.set(key, [[], []]).get(key)!;
     lists[spec.comesWhenCalled ? 1 : 0].push(spec.name);
   }

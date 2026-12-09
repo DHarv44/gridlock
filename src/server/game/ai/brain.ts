@@ -40,6 +40,10 @@ function canWaitAtRest(p: Ped, v: Vehicle): boolean {
     v.burning < 0 && v.spec.movement === 'wheels' && v.body.vx * v.body.vx + v.body.vy * v.body.vy < 0.06 ** 2;
 }
 
+// Keep steering between routine decisions. Never defer the same walker twice
+// in a row, and always run perception, emergencies and scheduled journeys.
+const deferredWalk = new WeakSet<Ped>();
+
 export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
   const deadline = aiNow() + STOPPED_DRIVER_BUDGET_MS;
   let queue = stoppedDriverQueues.get(w);
@@ -97,6 +101,12 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
       continue;
     }
     queue.delete(p);
+    if (!deferredWalk.delete(p) && !p.vehicle && !p.commute && !p.busTrip && !p.railTrip &&
+        !p.duty && !p.ownRng && !p.trigger && !ai.squad && !ai.crew && ai.panicT <= 0 &&
+        ai.task === 'wander' && p.spec.behaviour === 'civilian' && aiNow() >= deadline) {
+      deferredWalk.add(p);
+      continue;
+    }
     if (p.vehicle) vehicleTask(w, p, dt);
     else footTask(w, p, dt);
     if (walkStart !== undefined) traceWalk!(p, walkStart, performance.now());

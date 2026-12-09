@@ -414,3 +414,11 @@ Branch `claude/accounts-db-4f5434`, from `testing`; handoff notes in `docs/wip/`
   start-overs and joins answer "Saving is down, try again shortly." Shutdown keeps retrying the final
   saves every 5 s until Railway stops the process.
 - `/api/health` answers 503 while the database can't be reached.
+
+### Hosted save checkpoints (migration 0004)
+
+The room takes a point-in-time view of the census, retaining pre-change rows while the incremental encoder runs. A separate worker compresses each part and derives both the Games summary and the uncapped index of individually identified assets from that same snapshot. The worker has no database connection.
+
+PostgreSQL replaces the world's `world_ownership` rows in the transaction that saves world parts, balances and handovers. The index covers properties, homes, firms, zoos, businesses and registered cars. Existing games populate it on their next save. Recovery still reads the saved world, including when falling back to the previous generation. Never overlay a newer index on an older save.
+
+A hosted departure waits for its character write to commit with the world before rejoining. Ownership changes request an early checkpoint. A server crash before commit can still lose progress since the last successful save. No character conversion or world reset is required.

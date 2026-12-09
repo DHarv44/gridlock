@@ -59,7 +59,7 @@ export interface Street { live(r: Resident): unknown; rehome(r: Resident, newcom
 
 export class HousingMarket {
   /** Listings or player homes changed: tell the players, save. */
-  onChange: () => void = () => {};
+  onChange: (ownership?: boolean) => void = () => {};
   /** A player no longer lives in a home (sold it, moved out, evicted): what they kept there goes to
    *  their safe deposit box (game/movingOut.ts). */
   onVacate: (key: string, h: Household) => void = () => {};
@@ -252,7 +252,7 @@ export class HousingMarket {
     const from = h.owner;
     h.owner = to; h.paid = paid;
     if (from && from !== to) this.onVacate(from, h);
-    this.onChange();
+    this.onChange(true);
   }
 
   /** The homes a player owns. */
@@ -276,7 +276,7 @@ export class HousingMarket {
     const district = DISTRICTS[city.blocks[city.lots[h.lot].block]?.district]?.name ?? 'the city';
     this.w.notify('money', `Bought ${flat ? flatLabel(flat) : `a house in ${district}`}: -$${price.toLocaleString('en-US')}`, pl);
     textTo(pl, RULES.listings.name, `${flat ? flatLabel(flat) : `Your house in ${district}`} is yours. Its front door is pinned on your map, and its listing can take you there.`);
-    this.onChange();
+    this.onChange(true);
     return null;
   }
 
@@ -288,7 +288,7 @@ export class HousingMarket {
       if (!h.tenant) h.sale = { price: this.asking(h), since: this.now() };
       this.onVacate(key, h);
     }
-    this.onChange();
+    this.onChange(true);
   }
 
   /** A player sells their home to the market: paid into the bank now, and it's listed for a family. */
@@ -302,7 +302,7 @@ export class HousingMarket {
     this.onVacate(pl.ownerKey, h);
     pl.bank += paid;
     this.w.notify('money', `Sold your home: +$${paid.toLocaleString('en-US')} to the bank`, pl);
-    this.onChange();
+    this.onChange(true);
     return null;
   }
 }

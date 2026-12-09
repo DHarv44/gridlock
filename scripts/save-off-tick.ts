@@ -101,13 +101,20 @@ const census = room.census!;
 const home = census.households.find((h) => !h.gone)!, someone = census.residents.find((r) => !r.deceased)!;
 home.tenant = { key: 'moment', rent: 40, owed: 120 };
 someone.feelings = { moment: 10 };
+someone.history = ['before'];
+someone.savedBy = ['first'];
 const moment = saverFor('MOMENT');
 moment.begin((room as unknown as { capture(): RoomSave }).capture(), {});
+someone.history.push('after');
+delete someone.savedBy;
 home.tenant.owed = 0; someone.feelings.moment = 90; // paid up, and pleased, on the ticks after
 while (moment.busy) { moment.step(4); await wait(5); }
 const kept = JSON.parse(written.get('MOMENT')!);
 check(kept.census.households[home.id - 1].tenant?.owed === 120 && kept.census.residents[census.residents.indexOf(someone)].feelings?.moment === 10,
   'changes made while a save is encoded aren\'t in it (rent owed, feelings as they were)');
+const oldResident = kept.census.residents[census.residents.indexOf(someone)];
+check(oldResident.history.join() === 'before' && oldResident.savedBy.join() === 'first',
+  'nested array edits and deleted fields preserve the captured row');
 delete home.tenant;
 
 // 6. A save the store refuses is reported (a save made now rejects, one off the tick is logged), the

@@ -143,7 +143,7 @@ export class Lobby {
       if (ws.readyState !== ws.OPEN) return;
       if (!alive) { ws.terminate(); return; }
       alive = false;
-      try { ws.ping(); } catch { ws.terminate(); }
+      try { ws.ping(String(performance.now())); } catch { ws.terminate(); }
     }, 15_000);
     // A message that isn't an object with a string `t` (`null`, a number) is dropped; one that
     // throws anyway is logged and dropped, and the server and the socket carry on.

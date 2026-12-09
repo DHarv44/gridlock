@@ -8,6 +8,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { WebSocket } from 'ws';
 import { PROTOCOL_VERSION } from '../src/shared/protocol';
+import { saveWorld } from '../src/server/db/pgWorlds';
 import { Pool } from '../src/server/db/pool';
 import { netHi } from './players';
 
@@ -51,6 +52,20 @@ async function hello(port: number, room: string, how: object): Promise<{ ws: Web
 try {
   const one = await serve(5296);
   check(/migrated: 0001_init\.sql/.test(one.log()), 'the first server brings the schema up to date');
+  const item = { kind: 'car' as const, ref: 'VIN1', character: 'buyer', name: 'Car', value: 0 };
+  const sample = { code: 'QZZX', universe: 'bayhaven', version: 20, rotate: true,
+    body: { json: '{}' }, characters: [], handovers: [], ownership: [item] };
+  await saveWorld(db, 'probe', sample);
+  let duplicateRefused = false;
+  try { await saveWorld(db, 'probe', { ...sample, ownership: [item, item] }); }
+  catch (err) { duplicateRefused = (err as { code?: string }).code === '23505'; }
+  const ledger = () => db.query(`SELECT o.character_id, o.generation FROM world_ownership o
+    JOIN worlds w ON w.code = o.world_code AND w.generation = o.generation WHERE w.code = 'QZZX'`);
+  const rows = (await ledger()).rows;
+  check(duplicateRefused && rows.length === 1 && rows[0].character_id === 'buyer' && Number(rows[0].generation) === 1,
+    'duplicate ownership rolls back the entire new generation');
+  await saveWorld(db, 'probe', { ...sample, ownership: [] });
+  check(!(await ledger()).rows.length, 'selling the last car clears the ownership index');
   const first = await hello(5296, '', { create: true });
   const code = (first.got.find((m) => m.t === 'welcome') as { room?: string } | undefined)?.room ?? '';
   check(!!code, `a game is started (${code})`);
