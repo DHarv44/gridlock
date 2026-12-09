@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 532, date: '2026-12-08', title: 'Two more Christmas songs', items: [
+    'Holiday FM: "Christmas With The Devil" by Black Sermon, also on 97.1 The Eagle, and "Credit Card Christmas" by Lil Leased, also on 101.5 Radio Bayhaven. Both play only in December.',
+  ] },
   { id: 531, date: '2026-12-08', title: 'Grand downtown holiday light bridges & candy-cane poles', items: [
     'Upgraded December over-street holiday bridges to six full-span illuminated truss designs: warm-gold icicle curtains, ice-blue & violet starburst arches, Santa & golden jingle bells, emerald leaping reindeer & baubles, snowman & crimson velvet ribbon, and star-curtain cascades.',
     'Anchored every over-street light bridge cleanly into flanking building walls—or onto tall red-and-white striped candy-cane holiday support poles wherever a curb is open—eliminating floating light cables.',
