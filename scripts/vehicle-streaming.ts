@@ -156,6 +156,27 @@ console.log('Nearby parked vehicle wins the final streaming slot.');
 }
 console.log('Riderless motorcycles clear the travel lane after unloading, waiting for a bay and reopening a save.');
 
+// A city with no open bays must not make a single despawn search the entire map.
+{
+  const scene = new World(1337), x = 396.53, y = 1233.65;
+  scene.registry.setCensus(createCensus(scene.city, scene.seed));
+  const bike = spawnVehicle(scene, vehicleIndex('streetbike'), x, y, 0, 0, { owner: 'house:1' });
+  const driver = spawnPed(scene, pedIndex('civilian'), x, y);
+  bike.authorizedDriver = driver.id;
+  seatPed(scene, driver, bike, 0);
+  const reg = scene.registry.get(bike)!;
+  const full = mock.method(scene.registry, 'availableParking', () => undefined);
+  removeVehicle(scene, bike, true, true);
+  assert.equal(full.mock.callCount(), 0, 'unload does no bay search');
+  scene.registry.advanceParking();
+  assert(full.mock.callCount() > 0 && full.mock.callCount() <= 32, 'bounded parking slice');
+  scene.registry.update(() => true);
+  assert(!scene.registry.liveVehicle(bike.vin), 'pending motorcycles stay off the road');
+  full.mock.restore();
+  for (let i = 0; i < 300 && !reg.slot; i++) scene.registry.advanceParking();
+  assert(reg.slot && scene.registry.atSlot(reg.slot)?.vin === bike.vin, 'resumed search parks the original VIN');
+}
+
 // At normal simulation speed the two districts get separate ticks in the same pass.
 {
   let frame = 0;

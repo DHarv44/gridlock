@@ -52,7 +52,17 @@ export function parkingIndex(w: World) {
 /** Try nearby spaces closest first. If none qualifies, retain the citywide
  *  fallback and resolve equal distances in the original map order. */
 export function nearestParking(w: World, x: number, y: number, accepts: (spot: ParkSpot, id: number) => boolean) {
+  const search = parkingSteps(w, x, y, accepts);
+  let step = search.next();
+  while (!step.done) step = search.next();
+  return step.value;
+}
+
+/** A live offscreen trip can yield between small sets of candidate bays.
+ *  Direct callers and save recovery can still run the same search to completion. */
+export function* parkingSteps(w: World, x: number, y: number, accepts: (spot: ParkSpot, id: number) => boolean): Generator<void, number> {
   const spots = w.city.parking;
+  let checks = 0;
   // Nearest first, in widening rings (a car let go near a player finds every bay round it too near
   // them to take), then the rest of the city: the same bay a scan of every one would find.
   let inner = -1, radius2 = 0;
@@ -65,7 +75,10 @@ export function nearestParking(w: World, x: number, y: number, accepts: (spot: P
       if (distance <= radius2 && distance > inner) near.push({ id, distance });
     });
     near.sort((a, b) => a.distance - b.distance || a.id - b.id);
-    for (const { id } of near) if (accepts(spots[id], id)) return id;
+    for (const { id } of near) {
+      if (accepts(spots[id], id)) return id;
+      if (++checks % 8 === 0) yield;
+    }
     inner = radius2;
   }
 
@@ -73,9 +86,9 @@ export function nearestParking(w: World, x: number, y: number, accepts: (spot: P
   for (let id = 0; id < spots.length; id++) {
     const spot = spots[id];
     const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
-    if (distance > radius2 && distance < best && accepts(spot, id)) {
-      found = id;
-      best = distance;
+    if (distance > radius2 && distance < best) {
+      if (accepts(spot, id)) { found = id; best = distance; }
+      if (++checks % 8 === 0) yield;
     }
   }
   return found;

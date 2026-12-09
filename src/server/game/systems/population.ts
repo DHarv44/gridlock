@@ -83,6 +83,7 @@ export class Population {
   private baySlot: string[];
   private bayBare: Uint8Array;
   private timer = 0;
+  private cleanup?: { cars: number[]; people: number[]; car: number; person: number };
   private routinesDue = false;
   private stationDue = false;
   // Player ids, never stale positions or player references across ticks.
@@ -216,8 +217,15 @@ export class Population {
   }
 
   update(dt: number): void {
+    // The room combines up to three steps under load. Keep the limits then too.
+    const sliced = dt <= 3 / TICK_HZ + 1e-6;
+    this.w.registry.advanceParking();
     this.timer -= dt;
     if (this.timer > 0) {
+      if (this.cleanup) {
+        this.w.traceStep?.('population', 'Vehicle cleanup');
+        this.despawn(new Watch(this.w), sliced);
+      }
       if (this.restoringParked) {
         this.w.traceStep?.('population', 'Restore parked vehicles');
         this.parked(new Watch(this.w));
@@ -248,9 +256,9 @@ export class Population {
     this.timer = 0.5;
     const watch = new Watch(this.w);
     this.w.traceStep?.('population', 'Despawn');
-    this.despawn(watch);
+    this.despawn(watch, sliced);
     this.w.traceStep?.('population', 'Vehicle registry');
-    this.w.registry.update((x, y) => watch.wants(x, y, RULES.spawnRadius[1]) && !watch.behind(x, y));
+    this.w.registry.update((x, y) => watch.wants(x, y, RULES.spawnRadius[1]) && !watch.behind(x, y), sliced);
     // The first person in a room also incurs all the district work. Only
     // defer when there is space in the pass for a turn per district.
     this.routinesDue = this.w.players.size > 0 && dt * (this.w.players.size + 1) < 0.5;
@@ -686,9 +694,14 @@ export class Population {
     }
   }
 
-  private despawn(watch: Watch): void {
+  private despawn(watch: Watch, sliced: boolean): void {
     const w = this.w;
-    const approaching = approachingBusStops(w);
+    // Snapshot IDs only. Recheck live positions, passengers, observers and
+    // ownership on the tick that actually removes each entity.
+    const sweep = this.cleanup ??= { cars: [...w.vehicles.keys()], people: [...w.peds.keys()], car: 0, person: 0 };
+    let remaining = sliced ? 64 : Infinity;
+    const until = sliced ? aiNow() + 1.5 : Infinity;
+    const yieldNow = () => remaining-- <= 0 || (sliced && remaining % 8 === 0 && aiNow() >= until);
     const far2 = RULES.despawnRadius * RULES.despawnRadius;
     // Past the despawn radius (of the players, and the point ahead of a fast one), cleared once no
     // player can see it down the street (at eye level a straight road shows a long way,
@@ -697,7 +710,12 @@ export class Population {
     // driver's left behind, out of sight, goes sooner: the road ahead is filled instead.
     const gone = (v: { body: { x: number; y: number }; seats: number[] }) => watch.behind(v.body.x, v.body.y) ||
       (watch.near2(v.body.x, v.body.y) > far2 && !watch.seen(v.body.x, v.body.y, v.seats[0] ? SIGHT : LET_GO));
-    for (const v of w.vehicles.values()) {
+    while (sweep.car < sweep.cars.length) {
+      if (yieldNow()) return;
+      const v = w.vehicles.get(sweep.cars[sweep.car++]);
+      if (!v) continue;
+      // Parked bays and fixed posts have their own streaming passes.
+      if ((v.spot >= 0 || v.spot === -2) && !(v.wrecked && v.wreckT > 25)) continue;
       if (v.owner || v.persistent) continue;
       if (v.seats.some((s) => s && w.peds.get(s)?.player)) continue;
       const near = w.nearestPlayerDist2(v.body.x, v.body.y);
@@ -708,9 +726,14 @@ export class Population {
       const wreckGone = v.wrecked && v.wreckT > 25 && unseen();
       // Abandoned or hopelessly stuck cars on the street clear once nobody's looking.
       const stalled = !wreckGone && v.spot < 0 && v.spot !== -2 && v.idleT > 25 && unseen();
-      if (wreckGone || stalled || (v.spot < 0 && v.spot !== -2 && gone(v))) removeVehicle(w, v, true);
+      if (wreckGone || stalled || (v.spot < 0 && v.spot !== -2 && gone(v))) removeVehicle(w, v, true, sliced);
     }
-    for (const p of w.peds.values()) {
+    w.traceStep?.('population', 'Pedestrian cleanup');
+    const approaching = approachingBusStops(w);
+    while (sweep.person < sweep.people.length) {
+      if (yieldNow()) return;
+      const p = w.peds.get(sweep.people[sweep.person++]);
+      if (!p) continue;
       if (p.player || p.persistent || p.vehicle) continue;
       if (!p.dead && p.collectingVin) {
         const pickup = w.registry.find(p.collectingVin);
@@ -723,5 +746,6 @@ export class Population {
         removePed(w, p);
       }
     }
+    this.cleanup = undefined;
   }
 }
