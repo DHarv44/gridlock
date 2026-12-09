@@ -42,8 +42,8 @@ export function loadCharacters(): CharacterSave[] {
   }
 }
 
-function store(list: CharacterSave[]): void {
-  try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* full or blocked: nothing we can do */ }
+function store(list: CharacterSave[]): boolean {
+  try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; }
 }
 
 /** The server's copy of a character into this browser's (lobby/serverCharacters.ts): its list of
@@ -59,9 +59,9 @@ export function cacheCharacter(c: CharacterSave, fresh = false): void {
 
 /** This universe's characters as the server has them (plus any waiting on a new name); other
  *  universes' stay as they are, and each keeps its list of games. */
-export function replaceCharacters(next: CharacterSave[]): void {
+export function replaceCharacters(next: CharacterSave[]): boolean {
   const all = loadAll(), games = new Map(all.map((c) => [c.id, c.games] as const));
-  store([...all.filter((c) => c.universe !== UNIVERSE.id),
+  return store([...all.filter((c) => c.universe !== UNIVERSE.id),
     ...next.map((c) => { const g = games.get(c.id); return g ? { ...c, games: g } : c; })]);
 }
 

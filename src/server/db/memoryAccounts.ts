@@ -2,6 +2,7 @@
 // rows as Postgres (characterRows.ts).
 import type { CharacterSave } from '../../shared/packs';
 import type { Fate } from '../../shared/hardcore';
+import { MAX_CHARACTERS } from '../../shared/packs';
 import { NAME_TAKEN, RECOVERY_LOCK_MS, RECOVERY_TRIES, type Account, type AccountStore, type CharacterEdit, type Claim, type RecoveryRecord } from './accountTypes';
 import { fromRow, toRow, withProgress, type CharacterRow } from './characterRows';
 import { hashOf, newAccountId, newKey, newLogin } from './keys';
@@ -15,7 +16,8 @@ export class MemoryAccounts implements AccountStore {
   private keys = new Map<string, string>();
   private rows = new Map<string, Held>();
 
-  constructor(private fateOf: (id: string, universe: string) => Fate) {}
+  constructor(private fateOf: (id: string, universe: string) => Fate,
+    private resetHoldings: (id: string, universe: string, at: number) => void) {}
 
   async createAccount(): Promise<{ id: string; key: string; login: string }> {
     const id = newAccountId(), key = newKey();
@@ -41,9 +43,9 @@ export class MemoryAccounts implements AccountStore {
     return a ? { account: a.id, hash: a.hash, lockedUntil: a.lockedUntil } : null;
   }
 
-  async recoveryTried(account: string, right: boolean): Promise<string | null> {
+  async recoveryTried(account: string, right: boolean, expected: string | null): Promise<string | null> {
     const a = this.accounts.get(account);
-    if (!a) return null;
+    if (!a || a.hash !== expected || a.lockedUntil > Date.now() || (right && !expected)) return null;
     if (!right) {
       if (++a.failures >= RECOVERY_TRIES) { a.failures = 0; a.lockedUntil = Date.now() + RECOVERY_LOCK_MS; }
       return null;
@@ -64,12 +66,19 @@ export class MemoryAccounts implements AccountStore {
     return h && h.account === account && !h.deleted ? fromRow(h.row, this.fateOf(id, h.row.universe)) : null;
   }
 
+  private full(account: string, universe: string): boolean {
+    let count = 0;
+    for (const h of this.rows.values()) if (h.account === account && !h.deleted && h.row.universe === universe && ++count >= MAX_CHARACTERS) return true;
+    return false;
+  }
+
   private nameTaken(universe: string, name: string, self: string): boolean {
     const n = name.toLowerCase();
     return [...this.rows.values()].some((h) => !h.deleted && h.row.id !== self && h.row.universe === universe && h.row.name.toLowerCase() === n);
   }
 
   async createCharacter(account: string, c: CharacterSave): Promise<CharacterSave | string> {
+    if (this.full(account, c.universe)) return 'Character limit reached.';
     if (this.rows.has(c.id)) return 'That character already exists.';
     if (this.nameTaken(c.universe, c.name, c.id)) return NAME_TAKEN;
     this.rows.set(c.id, { row: toRow(c), account });
@@ -79,6 +88,7 @@ export class MemoryAccounts implements AccountStore {
   async claimCharacter(account: string, c: CharacterSave): Promise<Claim> {
     const h = this.rows.get(c.id);
     if (h) return h.account === account && !h.deleted ? 'mine' : 'taken';
+    if (this.full(account, c.universe)) return 'full';
     if (this.nameTaken(c.universe, c.name, c.id)) return 'name';
     this.rows.set(c.id, { row: toRow(c), account });
     return 'claimed';
@@ -102,9 +112,12 @@ export class MemoryAccounts implements AccountStore {
     return true;
   }
 
-  async resetCharacter(id: string, fresh: CharacterSave): Promise<void> {
+  async resetCharacter(id: string, fresh: CharacterSave, at: number): Promise<void> {
     const h = this.rows.get(id);
-    if (h) h.row = toRow(fresh);
+    if (!h || h.deleted) throw new Error('Character disappeared during reset');
+    const row = toRow(fresh);
+    this.resetHoldings(id, fresh.universe, at);
+    h.row = row;
   }
 
   async writeCharacter(w: CharacterWrite): Promise<void> { this.writeSync(w); }

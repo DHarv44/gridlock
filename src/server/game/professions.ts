@@ -38,8 +38,20 @@ export function professionsAt(city: City, lotId: number): ProfessionSpec[] {
   return list;
 }
 
-export const professionOf = (r: Resident): ProfessionSpec | undefined =>
-  r.profession === undefined ? undefined : PROFESSIONS.find(p => p.id === r.profession);
+// Census-wide scans ask about the same few professions thousands of times.
+// Validate the index against the current pack, which can change in tests.
+const professionIndex = new Map<string, number>();
+export function professionOf(r: Resident): ProfessionSpec | undefined {
+  const id = r.profession;
+  if (id === undefined) return;
+  let index = professionIndex.get(id);
+  if (index === undefined || PROFESSIONS[index]?.id !== id) {
+    index = PROFESSIONS.findIndex(p => p.id === id);
+    if (index < 0) return;
+    professionIndex.set(id, index);
+  }
+  return PROFESSIONS[index];
+}
 
 /** What a resident is, in a word or two: their job's title (and their second job's), else their
  *  profession's (Retired). */

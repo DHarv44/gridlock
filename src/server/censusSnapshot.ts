@@ -12,12 +12,13 @@ interface Tracker {
   raw: WeakMap<object, object>;
   households: Map<number, number[]>;
   indexed: number;
+  indexedHomes: number;
 }
 const trackers = new WeakMap<Census, Tracker>();
 
 export function trackCensus(census: Census): void {
   if (trackers.has(census)) return;
-  const tracker: Tracker = { active: new Set(), cached: new WeakMap(), raw: new WeakMap(), households: new Map(), indexed: census.residents.length };
+  const tracker: Tracker = { active: new Set(), cached: new WeakMap(), raw: new WeakMap(), households: new Map(), indexed: census.residents.length, indexedHomes: census.households.length };
   trackers.set(census, tracker);
   function track<T extends object>(row: T, encode: (o: object) => string, index = -1): T {
     const seen = new WeakMap<object, object>();
@@ -27,6 +28,10 @@ export function trackCensus(census: Census): void {
       }
       tracker.cached.delete(row);
     };
+    // The resident codec omits both transient plans. Updating a waypoint
+    // cannot change a save, so avoid tracking or invalidating it.
+    const transient = (target: object, key: PropertyKey) =>
+      index >= 0 && target === row && (key === 'walk' || key === 'outings');
     function wrap(value: unknown): unknown {
       if (!value || typeof value !== 'object') return value;
       const known = seen.get(value);
@@ -35,6 +40,7 @@ export function trackCensus(census: Census): void {
       seen.set(value, proxy);
       seen.set(proxy, proxy);
       for (const key of Object.keys(value)) {
+        if (transient(value, key)) continue;
         const child = Reflect.get(value, key);
         if (child && typeof child === 'object') Reflect.set(value, key, wrap(child));
       }
@@ -42,6 +48,7 @@ export function trackCensus(census: Census): void {
     }
     const handler: ProxyHandler<object> = {
       set(target, key, next) {
+        if (transient(target, key)) return Reflect.set(target, key, next);
         if (Reflect.get(target, key) === next && Object.hasOwn(target, key)) return true;
         before();
         const member = index >= 0 && key === 'household' && target === row;
@@ -51,6 +58,7 @@ export function trackCensus(census: Census): void {
         return changed;
       },
       deleteProperty(target, key) {
+        if (transient(target, key)) return Reflect.deleteProperty(target, key);
         if (Object.hasOwn(target, key)) before();
         const member = index >= 0 && key === 'household' && target === row;
         const old = member ? Reflect.get(target, key) : undefined;
@@ -114,9 +122,15 @@ export function snapshotCensus(census: Census) {
   tracker.active.add(frame);
   return {
     rows<T extends object>(list: T[], copy: (row: T) => T): object[] {
-      return list.map(row => tracker.raw.get(row) ?? copy(row));
+      // The tracked prefix is append-only. Slice it now and resolve the
+      // proxies during incremental encoding, off the capture tick.
+      const rows = list.slice();
+      const first = Object.is(list, census.residents) ? tracker.indexed : tracker.indexedHomes;
+      for (let i = first; i < rows.length; i++) rows[i] = copy(rows[i]);
+      return rows;
     },
     encode(row: object, resident: boolean): string {
+      row = tracker.raw.get(row) ?? row;
       const known = frame.get(row) ?? tracker.cached.get(row);
       if (known !== undefined) return known;
       const text = resident ? encodeResident(row) : JSON.stringify(row);

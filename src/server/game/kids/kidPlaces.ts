@@ -69,7 +69,7 @@ export function seedCare(w: World, census: Census): void {
   for (let k = 0; k < CARE_KIDS; k++) {
     const gender = rng.chance(0.5) ? 'male' : 'female';
     const name = `${rng.pick(NAME_PARTS[gender])} ${rng.pick(NAME_PARTS.last)}`;
-    const r: Resident = { id: ++id, household: h.id, job: null, age: rng.int(KID_AGES[0], KID_AGES[1]), role: 'child', identity: { name, gender } };
+    const r: Resident = { id: ++id, household: h.id, job: null, age: rng.int(KID_AGES[0], KID_AGES[1]), role: 'child', haunt: null, outings: null, identity: { name, gender } };
     settleProfession(r, child);
     remember(r, `lives at ${h.surname}`, w.gameDay);
     census.residents.push(r);

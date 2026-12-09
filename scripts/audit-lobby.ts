@@ -80,6 +80,13 @@ try {
   friend.say(hello('Friend', firstRoom, false));
   assert.equal((await friendWelcome).room, firstRoom);
   assert.equal(lobby.stats().rooms, 2);
+  await answered();
+  // One synchronous burst gives no worker acknowledgements a chance to arrive.
+  for (let i = 0; i < 257; i++) friend.say({ t: 'ping', ts: i });
+  await answered();
+  assert.equal(friend.readyState, 3, 'an overflowing sender is disconnected');
+  assert.equal(first.readyState, first.OPEN, 'its neighbour stays connected');
+  console.log('PASS bounded worker input backlog per connection');
   console.log('PASS real worker startup/capacity limits, retry, and existing-room admission at capacity');
 } finally {
   for (const s of sockets) s.close();

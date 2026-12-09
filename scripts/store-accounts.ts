@@ -38,12 +38,13 @@ export async function accountContract(s: Store, name: string, raw: Raw): Promise
   assert.equal(rec.account, a.id);
   assert.ok(await recoveryMatches(code.toLowerCase(), rec.hash), 'a code matches however it\'s typed');
   assert.ok(!await recoveryMatches(newRecoveryCode(), rec.hash));
-  const key2 = (await s.recoveryTried(a.id, true))!;
+  assert.equal(await s.recoveryTried(a.id, true, 'stale'), null, 'a rotated code cannot issue a new key');
+  const key2 = (await s.recoveryTried(a.id, true, rec.hash))!;
   assert.equal((await s.accountFor(key2))!.id, a.id, 'a recovery gives this browser a key');
   assert.equal((await s.accountFor(a.key))!.id, a.id, 'and the old key still works');
-  for (let i = 0; i < RECOVERY_TRIES - 1; i++) assert.equal(await s.recoveryTried(b.id, false), null);
+  for (let i = 0; i < RECOVERY_TRIES - 1; i++) assert.equal(await s.recoveryTried(b.id, false, null), null);
   assert.equal((await s.recoveryOf(b.login))!.lockedUntil, 0, 'not locked before the last try');
-  await s.recoveryTried(b.id, false);
+  await s.recoveryTried(b.id, false, null);
   assert.ok((await s.recoveryOf(b.login))!.lockedUntil > Date.now(), `${RECOVERY_TRIES} wrong codes lock it`);
   assert.equal(await s.recoveryOf('GL-NONE-XXXX'), null);
   console.log(`${name}: accounts, keys and recovery codes`);
@@ -108,5 +109,14 @@ export async function accountContract(s: Store, name: string, raw: Raw): Promise
   assert.ok(kept.gear?.held?.some((t) => t.i === 'retired_item'), 'a thing the game dropped is kept aside, not lost');
   await s.writeCharacter({ id: pat.id, universe: U, progress });
   assert.equal((await raw.read(pat.id)).gear?.held?.length, 1, 'and kept once, however many saves later');
+  await s.resetCharacter(pat.id, fresh(pat.name, { id: pat.id }), 12345);
+  assert.equal((await s.joinPass(pat.id, U, world)).startOverAt, 12345);
+  assert.equal((await s.ownedCharacter(a.id, pat.id))!.cash, RULES.startCash);
+  const mixed = await s.createAccount();
+  await Promise.all(Array.from({ length: 8 }, (_, i) => {
+    const c = fresh(`Mixed${tag}${i}`);
+    return i % 2 ? s.claimCharacter(mixed.id, c) : s.createCharacter(mixed.id, c);
+  }));
+  assert.equal((await s.characters(mixed.id, U)).length, 5);
   console.log(`${name}: world saves write characters; garages by model id; unknown ids carried`);
 }

@@ -6,7 +6,8 @@ import type { Fate } from '../../shared/hardcore';
 import { NAME_TAKEN, RECOVERY_LOCK_MS, RECOVERY_TRIES, type Account, type CharacterEdit, type Claim, type RecoveryRecord } from './accountTypes';
 import { fromRow, toRow, type CharacterRow } from './characterRows';
 import { hashOf, newAccountId, newKey, newLogin } from './keys';
-import type { Pool } from './pool';
+import { MAX_CHARACTERS } from '../../shared/packs';
+import type { Query, Pool } from './pool';
 
 const nameClash = (err: unknown) => (err as { code?: string; constraint?: string })?.code === '23505' && (err as { constraint?: string }).constraint === 'characters_name';
 const ms = (v: unknown) => (v instanceof Date ? v.getTime() : Number(v) || 0);
@@ -67,20 +68,22 @@ export async function recoveryOf(db: Pool, login: string): Promise<RecoveryRecor
   return r ? { account: r.id, hash: r.recovery_hash ?? null, lockedUntil: ms(r.recovery_locked_until) } : null;
 }
 
-export async function recoveryTried(db: Pool, account: string, right: boolean): Promise<string | null> {
+export async function recoveryTried(db: Pool, account: string, right: boolean, expected: string | null): Promise<string | null> {
   if (!right) {
     await db.query(`UPDATE accounts SET
         recovery_locked_until = CASE WHEN recovery_failures + 1 >= $2 THEN now() + make_interval(secs => $3) ELSE recovery_locked_until END,
         recovery_failures = CASE WHEN recovery_failures + 1 >= $2 THEN 0 ELSE recovery_failures + 1 END
-      WHERE id = $1`, [account, RECOVERY_TRIES, RECOVERY_LOCK_MS / 1000]);
+      WHERE id = $1 AND recovery_hash IS NOT DISTINCT FROM $4 AND (recovery_locked_until IS NULL OR recovery_locked_until <= now())`, [account, RECOVERY_TRIES, RECOVERY_LOCK_MS / 1000, expected]);
     return null;
   }
   const key = newKey();
-  await db.tx(async (q) => {
-    await q('UPDATE accounts SET recovery_failures = 0, last_seen_at = now() WHERE id = $1', [account]);
+  return db.tx(async (q) => {
+    const valid = await q(`UPDATE accounts SET recovery_failures = 0, last_seen_at = now()
+      WHERE id = $1 AND recovery_hash = $2 AND (recovery_locked_until IS NULL OR recovery_locked_until <= now())`, [account, expected]);
+    if (!valid.rowCount) return null;
     await q('INSERT INTO account_keys (key_hash, account_id) VALUES ($1, $2)', [hashOf(key), account]);
+    return key;
   });
-  return key;
 }
 
 export async function characters(db: Pool, account: string, universe: string): Promise<CharacterSave[]> {
@@ -93,15 +96,24 @@ export async function ownedCharacter(db: Pool, account: string, id: string): Pro
   return r ? gameOf(r) : null;
 }
 
+// Serialize both entry points on the same account before counting its active roster.
+async function full(q: Query, account: string, universe: string): Promise<boolean> {
+  await q('SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE', [account]);
+  const r = await q('SELECT count(*) AS n FROM characters WHERE account_id = $1 AND universe = $2 AND deleted_at IS NULL', [account, universe]);
+  return Number(r.rows[0].n) >= MAX_CHARACTERS;
+}
+
 export async function createCharacter(db: Pool, account: string, c: CharacterSave): Promise<CharacterSave | string> {
   const row = toRow(c);
   try {
     const made = await db.tx(async (q) => {
+      if (await full(q, account, c.universe)) return 'full';
       const r = await q('INSERT INTO characters (id, universe, account_id) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING', [c.id, c.universe, account]);
       if (!r.rowCount) return false;
       await q(`UPDATE characters SET ${SET} WHERE id = $1`, [c.id, ...values(row)]);
       return true;
     });
+    if (made === 'full') return 'Character limit reached.';
     if (!made) return 'That character already exists.';
   } catch (err) {
     if (nameClash(err)) return NAME_TAKEN;
@@ -114,9 +126,11 @@ export async function claimCharacter(db: Pool, account: string, c: CharacterSave
   const row = toRow(c);
   try {
     return await db.tx(async (q) => {
+      const atLimit = await full(q, account, c.universe);
       const have = (await q('SELECT account_id, deleted_at FROM characters WHERE id = $1 FOR NO KEY UPDATE', [c.id])).rows[0];
       if (have?.account_id) return have.account_id === account && !have.deleted_at ? 'mine' : 'taken';
       if (have?.deleted_at) return 'taken';
+      if (atLimit) return 'full';
       // New, or a bare row a world made first (its fate, its goods): theirs now, as their browser had it.
       if (!have) await q('INSERT INTO characters (id, universe) VALUES ($1, $2)', [c.id, c.universe]);
       await q(`UPDATE characters SET ${SET}, account_id = $17 WHERE id = $1`, [c.id, ...values(row), account]);
@@ -152,9 +166,11 @@ export async function deleteCharacter(db: Pool, account: string, id: string): Pr
 
 /** Started over: everything earned and bought goes, the summary of what they held in each game too
  *  (each world clears up after them as it next opens: server/startOver.ts). */
-export async function resetCharacter(db: Pool, id: string, fresh: CharacterSave): Promise<void> {
+export async function resetCharacter(db: Pool, id: string, fresh: CharacterSave, at: number): Promise<void> {
   await db.tx(async (q) => {
-    await q(`UPDATE characters SET ${SET} WHERE id = $1`, [id, ...values(toRow(fresh))]);
+    const updated = await q(`UPDATE characters SET ${SET}, start_over_at = GREATEST(start_over_at, $17)
+      WHERE id = $1 AND deleted_at IS NULL`, [id, ...values(toRow(fresh)), at]);
+    if (!updated.rowCount) throw new Error('Character disappeared during reset');
     await q('DELETE FROM character_holdings WHERE character_id = $1', [id]);
     await q('DELETE FROM world_ownership WHERE character_id = $1', [id]);
   });

@@ -54,7 +54,8 @@ export class Batch {
     const ext = this.geo.boundingBox!.getSize(new THREE.Vector3());
     // A tile's small pieces apart from its big ones: they stop drawing far off (detailReach.ts).
     const small = (it: Inst) => isSmall(ext.x * it.sx, ext.y * it.sy, ext.z * it.sz);
-    const groups = [...byTile(this.items, (it) => [it.x, it.z]).values()].flatMap((g) => {
+    // Use larger cells for static batches only. LOD groups retain their own tile boundaries.
+    const groups = [...byTile(this.items, (it) => [it.x, it.z], TILE * 1.5).values()].flatMap((g) => {
       const few = g.filter(small);
       return few.length === g.length || !few.length ? [g] : [few, g.filter((it) => !small(it))];
     });

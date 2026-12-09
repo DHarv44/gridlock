@@ -1,5 +1,6 @@
 // Persistent room residents. Unit numbers are logical addresses even in buildings without interiors.
 // Households are families (families.ts) and jobs are professions (professions.ts).
+import { residentView } from '../censusSnapshot';
 import { PROPERTIES, RULES, SERVICES, ZONES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { Building, City } from '../../shared/world/cityTypes';
@@ -205,7 +206,10 @@ export function createCensus(city: City, seed: number): Census {
 /** The workplaces' unfilled jobs, a lot id per opening (newcomers, school leavers). */
 export function openJobSlots(census: Census): number[] {
   const workers = new Map<number, number>();
-  for (const r of census.residents) if (r.job && !r.deceased) workers.set(r.job.lot, (workers.get(r.job.lot) ?? 0) + 1);
+  for (const r of census.residents) {
+    const { job, deceased } = residentView(census, r);
+    if (job && !deceased) workers.set(job.lot, (workers.get(job.lot) ?? 0) + 1);
+  }
   const slots: number[] = [];
   for (const a of census.addresses) for (let n = workers.get(a.lot) ?? 0; n < a.jobs; n++) slots.push(a.lot);
   return slots;

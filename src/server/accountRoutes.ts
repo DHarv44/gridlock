@@ -2,7 +2,7 @@
 // first time it asks (POST /api/account), and every other call carries its key (http.ts). Characters
 // live here; the browser keeps a copy to show them quickly. Claiming brings a browser's characters
 // from before accounts into its account, as they were.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, RULES, type CharacterSave } from '../shared/packs';
 import { cleanRules, hasRules } from '../shared/hardcore';
@@ -16,14 +16,8 @@ import { freshRecovery, recoveryRoute } from './recoveryRoutes';
 const BAD_NAME = 'Names need 2–16 letters or digits.';
 /** New accounts a peer may make in ten minutes (a page reload makes none: the key's kept). */
 const ACCOUNTS_PER_PEER = 10;
-const made = new Map<string, number[]>();
-const tooMany = (peer: string, now = Date.now()) => {
-  const recent = (made.get(peer) ?? []).filter((t) => now - t < 600_000);
-  made.set(peer, recent);
-  if (recent.length >= ACCOUNTS_PER_PEER) return true;
-  recent.push(now);
-  return false;
-};
+import { peerWindow } from './peerWindow';
+const tooMany = peerWindow(ACCOUNTS_PER_PEER, 600_000);
 
 export interface AccountRouteDeps { store: Store; playing(id: string): boolean; universes: ReadonlySet<string> }
 
@@ -62,7 +56,7 @@ export function accountRoute(req: IncomingMessage, res: ServerResponse, url: URL
     const body = (await readJson(req, p === '/api/characters/claim' ? 2_000_000 : 16_384)) as Record<string, unknown> | null;
     if (!body || typeof body !== 'object') { answer(res, 400, { error: 'That request could not be read.' }); return; }
     if (p === '/api/characters') { await create(res, d, account.id, body); return; }
-    if (p === '/api/characters/claim') { await claim(res, d, account.id, body); return; }
+    if (p === '/api/characters/claim') { await claim(res, d, account.id, account.login, body); return; }
     const id = String(body.id ?? '').replace(/[^\w-]/g, '').slice(0, 40);
     const c = id ? await d.store.ownedCharacter(account.id, id) : null;
     if (!c) { answer(res, 404, { error: 'That character is no longer available.' }); return; }
@@ -90,16 +84,31 @@ async function create(res: ServerResponse, d: AccountRouteDeps, account: string,
   if (typeof out === 'string') answer(res, 409, { error: out }); else answer(res, 200, { character: out });
 }
 
+export const importDigest = (login: string, raw: unknown) =>
+  createHash('sha256').update(JSON.stringify([login, raw])).digest('hex');
+
 /** A browser's characters into its account, as they are; each answered (claimed, already theirs, a
  *  name someone has, another account's). */
-async function claim(res: ServerResponse, d: AccountRouteDeps, account: string, b: Record<string, unknown>): Promise<void> {
+async function claim(res: ServerResponse, d: AccountRouteDeps, account: string, login: string, b: Record<string, unknown>): Promise<void> {
   if (process.env.CLAIMS_CLOSED === '1') { answer(res, 410, { error: 'Bringing in characters from before accounts has ended.' }); return; }
   const list = Array.isArray(b.characters) ? b.characters.slice(0, MAX_CHARACTERS * 2) : [];
   const results: { id: string; result: Claim | 'bad' }[] = [];
   for (const raw of list) {
+    // Browser storage cannot prove ownership or balances. Only import an exact
+    // operator-reviewed record, scoped to this login. Never accept a client hash.
     const c = sanitizeCharacter(raw);
     const id = String((raw as { id?: unknown })?.id ?? '');
     if (!c || !d.universes.has(c.universe)) { results.push({ id, result: 'bad' }); continue; }
+    if (await d.store.ownedCharacter(account, c.id)) { results.push({ id: c.id, result: 'mine' }); continue; }
+    if (c.universe === 'bayhaven' && !process.env.GRIDLOCK_APPROVED_IMPORTS?.split(',').includes(importDigest(login, raw))) {
+      results.push({ id: c.id, result: 'pending' });
+      continue;
+    }
+    if (list.length === 1 && typeof b.rename === 'string') {
+      const name = cleanName(b.rename);
+      if (!name) { results.push({ id, result: 'bad' }); continue; }
+      c.name = name;
+    }
     // (Never later than now: a browser's clock ahead would hold off the server's writes, which are
     // kept only when newer: CharacterWrite.at.)
     results.push({ id: c.id, result: await d.store.claimCharacter(account, { ...c, games: undefined, lastPlayed: Math.min(Number(c.lastPlayed) || 0, Date.now()) }) });

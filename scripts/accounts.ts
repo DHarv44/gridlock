@@ -6,7 +6,7 @@
 // `npx tsx scripts/accounts.ts`
 import { createServer } from 'node:http';
 import { UNIVERSE } from '../src/shared/packs';
-import { accountRoute } from '../src/server/accountRoutes';
+import { accountRoute, importDigest } from '../src/server/accountRoutes';
 import { MemoryStore } from '../src/server/db/memoryStore';
 import { RECOVERY_TRIES } from '../src/server/db/accountTypes';
 import { character } from './players';
@@ -55,16 +55,22 @@ playing.delete(id);
 const c = await call('/api/account', '', {});
 const rich = character('Rich', { cash: 9_000_000, lastPlayed: Date.now() + 86_400_000 });
 const clash = character('Ann');
+check((await call('/api/characters/claim', c.key, { characters: [rich] })).results[0].result === 'pending', 'unverified wealth is held for review');
+process.env.GRIDLOCK_APPROVED_IMPORTS = [rich, clash].map(x => importDigest(c.login, x)).join(',');
+check((await call('/api/characters/claim', c.key, { characters: [{ ...rich, cash: 1 }] })).results[0].result === 'pending', 'approval binds the complete record');
 const claimed = await call('/api/characters/claim', c.key, { characters: [rich, clash] });
 const result = (cid: string) => (claimed.results as { id: string; result: string }[]).find((r) => r.id === cid)?.result;
 check(result(rich.id) === 'claimed' && result(clash.id) === 'name', `claimed as it is; a name someone has waits for a new one (${result(clash.id)})`);
 const richNow = (await call(`/api/characters?universe=${UNIVERSE.id}`, c.key)).characters?.find((x: { id: string }) => x.id === rich.id);
 check(richNow?.cash === 9_000_000 && richNow.lastPlayed <= Date.now(), 'its cash as it was (no cap), and never played later than now');
-check((await call('/api/characters/claim', c.key, { characters: [{ ...clash, name: 'Ann Two' }] })).results?.[0]?.result === 'claimed', 'renamed, it\'s claimed');
-check((await call('/api/characters/claim', b.key, { characters: [rich] })).results?.[0]?.result === 'taken', 'another account claiming the same character gets nothing');
+check((await call('/api/characters/claim', c.key, { characters: [clash], rename: 'Ann Two' })).results?.[0]?.result === 'claimed', 'renamed, it\'s claimed');
+check((await call('/api/characters/claim', b.key, { characters: [rich] })).results?.[0]?.result === 'pending', 'another account claiming the same character gets nothing');
 process.env.CLAIMS_CLOSED = '1';
 check((await call('/api/characters/claim', c.key, { characters: [character('Late')] })).status === 410, 'once claims close, none');
 delete process.env.CLAIMS_CLOSED;
+delete process.env.GRIDLOCK_APPROVED_IMPORTS;
+const attempts = await Promise.all(Array.from({length: 7}, (_, i) => make(c.key, 'Extra' + i)));
+check(attempts.filter(r => r.status === 200).length === 3, 'concurrent requests respect the five-character limit');
 
 // 4. Getting an account back.
 const back = await call('/api/account/recover', '', { login: a.login, code: a.code });

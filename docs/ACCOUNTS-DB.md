@@ -320,11 +320,21 @@ Branch `claude/accounts-db-4f5434`, from `testing`; handoff notes in `docs/wip/`
   and deleting a game check the account owns the character (`http.ts accountOf`). The browser's
   copy is a cache (`lobby/characterStore.ts`), refreshed from the server (`lobby/serverCharacters.ts`)
   and kept with each one's list of games (browser only).
-- **Claiming:** the first visit after accounts sends the browser's characters to `/claim`, which
-  takes each in as it is (no cash cap): `claimed`, `mine` (already this account's), `name` (another
-  character has the name: it waits in the browser, marked, until the player picks a new one, and is
-  claimed under that), or `taken` (another account's: dropped from this browser). A forged claim is
-  possible until claims close: `CLAIMS_CLOSED=1` turns `/claim` off once players have come across.
+- **Bayhaven imports** require host approval for unknown local records. Existing server characters
+  keep their authoritative progress. Creation and imports share five slots per account in Bayhaven.
+  Closed, declined and excess entries stay in browser storage for retry. Keep the original browser
+  data until the character appears on the server. Setting `CLAIMS_CLOSED=1` disables all claims.
+  1. Save the value of `gridlock.pending.v1.bayhaven.GL-XXXX-XXXX` from the game's browser local
+     storage as a JSON file, substituting the player's public login. Share only the relevant array
+     entry inside an array with the trusted host. Never send an account key or recovery code.
+  2. Verify the login, character ID, ownership, inventory and progress against trusted records.
+     The browser copy alone proves none of these. Preserve JSON property order.
+  3. Run `node --import tsx scripts/review-import.ts GL-XXXX-XXXX pending.json character-id`.
+     Add the printed digest to the server's comma-separated `GRIDLOCK_APPROVED_IMPORTS` variable.
+     Restart with claims open and have the player refresh. Only the reviewed record and login match.
+     A name conflict allows a new display name. Local games and the claim marker are excluded.
+  4. Confirm the character on the server, remove that approval and restart. Unconfirmed records
+     remain in the browser and retry on sync. Never clear site data while an import is pending.
 - **The Account area** (main menu → Account, `front/screens/account.ts`, forms in
   `front/accountForm.ts`): the login; New recovery code (held: the old one stops working; the new
   one is shown once); Get an account back (sign in with login and code; the page reloads as that

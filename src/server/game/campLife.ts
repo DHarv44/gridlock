@@ -1,3 +1,4 @@
+import { residentView } from '../censusSnapshot';
 // Life in the homeless camps (world/camps.ts): their people are census residents of no fixed
 // address (campCensus.ts), each with a spot in a camp. Some stay in camp all day; the rest go out
 // in the morning, drift around the streets (the bums of a zone's `drifters`: loitering, wandering,
@@ -59,7 +60,8 @@ export class CampLife {
     this.people = [];
     this.campOf.clear();
     for (const r of this.census.residents) {
-      const camp = !r.deceased && homeless(r) ? byLot.get(this.census.households[r.household - 1].lot) : undefined;
+      const view = residentView(this.census, r);
+      const camp = !view.deceased && homeless(view) ? byLot.get(this.census.households[view.household - 1].lot) : undefined;
       if (!camp) continue;
       this.people.push(r);
       this.campOf.set(r, camp);
