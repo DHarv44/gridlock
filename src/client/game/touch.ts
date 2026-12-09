@@ -4,12 +4,13 @@
 // looks in first person and the chase view. Top-down, the right half aims where you drag and fires
 // while you hold (a quick tap fires once); out of your eyes and in the chase view it drags to look
 // round, like a mouse, and a fire button shows (game/touchFire.ts). In a car a still hold on the
-// right is the handbrake. Everything else is a tap on what's already there:
+// right is the handbrake, except at the wheel in the chase view, where the thumbs split the work:
+// the left is gas and brake (up and down only), the right a stick that steers (pulled down, the
+// handbrake). Everything else is a tap on what's already there:
 // the radar opens the map, the weapon readout switches weapons, and a single action chip appears
 // only when there's something to do (get in, get out, a door, someone to talk to). A faint ring
-// marks a thumb only while it's down. It feeds the controller path (Input merges it into the pad's
-// sticks, or Input.driveStick in a vehicle), so keyboard, mouse and controller play are untouched; it switches itself
-// off the moment a key, the mouse or a controller is used, and back on at the next touch.
+// marks a thumb only while it's down. It feeds the controller path (Input.mergeTouch), so keyboard,
+// mouse and controller play are untouched; a key, the mouse or a controller switches it off.
 
 import './touch.css';
 import { EK } from '../../shared/protocol';
@@ -64,6 +65,8 @@ export interface TouchHooks {
   look(dx: number, dy: number): void;
   /** The next camera view (\ on a keyboard). */
   switchView(): void;
+  /** At the wheel in the chase view: the left thumb is gas and brake, the right steers. */
+  splitDrive(): boolean;
 }
 
 // Icons are drawn, not typed: a symbol font may not have ❚❚ (Android shows a box).
@@ -88,6 +91,9 @@ export class TouchControls {
   lx = 0; ly = 0; rx = 0; ry = 0;
   fire = false;
   handbrake = false;
+  /** Split driving (hooks.splitDrive): the right thumb across, -1..1. */
+  split = false;
+  steer = 0;
   sprint = false;
   /** A finger on the action chip (held: getting a downed player up, systems/revive.ts). */
   action = false;
@@ -201,7 +207,7 @@ export class TouchControls {
       const th = this.left?.id === t.identifier ? this.left : this.right?.id === t.identifier ? this.right : null;
       if (!th) continue;
       // Out of your eyes or in the chase view the right thumb looks round, by how far it moved.
-      if (th === this.right && this.hooks.looking()) this.hooks.look(t.clientX - th.x, t.clientY - th.y);
+      if (th === this.right && this.hooks.looking() && !this.split) this.hooks.look(t.clientX - th.x, t.clientY - th.y);
       th.x = t.clientX; th.y = t.clientY;
       const d = Math.hypot(th.x - th.ox, th.y - th.oy);
       if (d > AIM_MIN) th.moved = true;
@@ -245,8 +251,10 @@ export class TouchControls {
   private compute(): void {
     const car = this.hooks.inVehicle();
     const l = this.left, r = this.right;
+    this.split = car && this.hooks.splitDrive();
     if (l) {
-      let dx = (l.x - l.ox) / R, dy = (l.y - l.oy) / R;
+      // Split driving reads only up and down on the left, so a thumb drifting sideways keeps full gas.
+      let dx = this.split ? 0 : (l.x - l.ox) / R, dy = (l.y - l.oy) / R;
       const m = Math.hypot(dx, dy);
       this.sprint = m > 1.15; // on foot a run; on a horse a gallop
       if (m < DEAD) dx = dy = 0;
@@ -263,6 +271,14 @@ export class TouchControls {
     } else this.rx = this.ry = 0;
     this.fire = aiming || (looking && this.fireBtn.held);
     this.handbrake = car && !!r && !r.moved;
+    // Split driving: the right thumb steers by how far across it is, and pulled well down is the
+    // handbrake (a thumb resting on it only holds the wheel straight).
+    this.steer = 0;
+    if (this.split) {
+      const sx = r ? Math.max(-1, Math.min(1, (r.x - r.ox) / R)) : 0;
+      this.steer = Math.abs(sx) < DEAD ? 0 : sx;
+      this.handbrake = !!r && (r.y - r.oy) / R > 0.6;
+    }
     this.draw(this.rings.left, l);
     this.draw(this.rings.right, r);
   }

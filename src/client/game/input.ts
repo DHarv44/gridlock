@@ -438,8 +438,9 @@ export class Input {
     // in the chase view it drags to look instead (touchLook), like a mouse, never as a stick.
     pad.rx = this.fp ? 0 : t.rx; pad.ry = this.fp ? 0 : t.ry;
     if (this.triggerFires) { pad.lx = t.lx; pad.ly = t.ly; return; } // on foot
-    // In a vehicle the thumb points where to go, as on foot (game/steering.ts drives toward it).
-    this.driveStick = { x: t.lx, y: t.ly };
+    // In a vehicle the thumb points where to go, as on foot (game/steering.ts drives toward it);
+    // split at the wheel in the chase view, the left thumb is gas and brake and the right steers.
+    this.driveStick = t.split ? { x: t.steer, y: t.ly } : { x: t.lx, y: t.ly };
   }
 
   /** Takes up the weapon in slot `d` (1-5: its number key, or a click on the hotbar). */
