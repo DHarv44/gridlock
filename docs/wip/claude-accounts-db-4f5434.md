@@ -29,12 +29,24 @@ Spec: docs/ACCOUNTS-DB.md (kept current as the work lands).
   leaving writes at once under the character's queue, every write carries `at` (older skipped), a
   takeover join waits for the old game's 'left' and the write, then re-reads.
 
+- Step 4 (Account area): main menu → Account (`front/screens/account.ts`, forms in
+  `front/accountForm.ts`); a new account's code shown once over the main menu; a claim waiting on a
+  name is renamed through the creator. Tried in the browser on the local database: code saved,
+  wrong code refused, right code recovers (new key, same account, old key still good), a cached
+  cash edit is replaced by the server's copy on load.
+- Step 5: no file persistence left; the browser's handover receipts removed (refunds settle once in
+  the store).
+- Step 6: SAVE_VERSION 20, PROTOCOL_VERSION 96, changelog #535 (after merging origin/testing).
+- Checks: `scripts/accounts.ts` (HTTP routes) added; `start-over` goes through accounts.
+
 ## Next
-- Step 4: client Account area on the main menu: login + code shown once in a save-as-password form,
-  "make a new code", recover form, the warning that a lost code can't be recovered; keep the first
-  POST /api/account's code to show once. Rename flow for claims waiting on a name (`claim: 'name'`).
-- Step 5: whatever fate/start-over/handover file remnants are left.
-- Step 6: SAVE_VERSION (19) and PROTOCOL_VERSION (95, the hello changed) bumps, changelog entry.
+- Milestone: merge origin/testing again, then into `testing` on the user's go-ahead, after
+  `DATABASE_URL` is set on Gridlock Testing. Then try it there: accounts, claims, recovery, a world
+  saved and reloaded across a redeploy, deleting a game handing refunds, cars and items over.
+- `src/server/lobby.ts` is 345 lines (341 before this branch, 398 at its peak): could still lose
+  the hello handler to its own file.
+- The craps receipt still rides in the browser's progress; it's unused by the server since cash is
+  server-held (left alone: not this release's).
 
 ## Railway (Gridlock Testing project), before this reaches testing
 - Game service variable: `DATABASE_URL = ${{Postgres.DATABASE_URL}}` (the project's Postgres
