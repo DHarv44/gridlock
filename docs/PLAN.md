@@ -945,6 +945,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Body looting for equipment (backpacks, rigs, body armor)** (Ken, 2026-12-08; backlog, [Idea], Priority: Med, Lane: Gameplay). Add a way to loot bodies to take equipped gear such as backpacks, rigs, body armor, etc., similar to Arma 3, Tarkov, and other looter shooters.
 - **Storefront assets TLC & rework** (Ken, 2026-12-08; backlog, [Idea], Priority: Med, Lane: Art). Redo and give TLC to all storefront assets across the city (gun shop, pawn shops, 24-hour stores, etc.).
 - **City graffiti TLC & gang-oriented rework** (Ken, 2026-12-08; backlog, [Idea], Priority: Med, Lane: Art). Redo and give TLC to all graffiti assets in the city, making them gang-oriented to reflect Bayhaven's gang territories.
+- **Mount corner street signs on top of stop signs** (Ken, 2026-12-08; backlog, [Idea], Priority: Low, Lane: Art). Move corner street-name signs onto the top of stop sign poles (like in real life) to save sidewalk space and reduce pole clutter.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
