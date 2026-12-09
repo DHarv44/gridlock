@@ -1,4 +1,5 @@
 // Client entity store: snapshot buffers and interpolation at a delayed render time.
+import { blendPose, rowPose, type CombatPose, PED_ALT } from '../../shared/sim/combatPose';
 import { lerp, lerpAngle } from '../../shared/math';
 import { EK, INTERP_DELAY_MS, SNAP_EVERY, TICK_HZ } from '../../shared/protocol';
 
@@ -13,6 +14,7 @@ export interface ViewEntity {
   vx: number; vy: number;
   data: number[];            // latest raw data
   npcName?: string;
+  pose?: CombatPose;
   /** A vehicle's people in their seats (server systems/occupants.ts): per seat ped (0: empty),
    *  archetype, resident. */
   occ?: number[];
@@ -134,7 +136,7 @@ const SAMPLES = 8;
 
 /** Index of x/y/angle fields per entity kind. */
 const LAYOUT: Record<number, { x: number; y: number; a: number; alt?: number; turret?: number; trailer?: number }> = {
-  [EK.Ped]: { x: 3, y: 4, a: 5 },
+  [EK.Ped]: { x: 3, y: 4, a: 5, alt: PED_ALT },
   [EK.Veh]: { x: 3, y: 4, a: 5, alt: 8, turret: 9, trailer: 11 },
   [EK.Proj]: { x: 3, y: 4, a: 5, alt: 6 },
   [EK.Pickup]: { x: 3, y: 4, a: -1 },
@@ -157,7 +159,7 @@ function place(e: ViewEntity, rt: number, dt: number): void {
   e.x += ex; e.y += ey;
 }
 
-function interpolate(e: ViewEntity, rt: number): void {
+export function interpolate(e: ViewEntity, rt: number): void {
   const L = LAYOUT[e.kind];
   const s = e.samples;
   let a = s[0], b = s[0];
@@ -171,6 +173,7 @@ function interpolate(e: ViewEntity, rt: number): void {
   // Between the street and a viaduct's strip (or an elevator's floors: world/levels.ts) there's no
   // in-between: take one side or the other.
   if (Math.abs(b.d[L.x] - a.d[L.x]) > 1000) t = t < 0.5 ? 0 : 1;
+  if (e.kind === EK.Ped) e.pose = blendPose(rowPose(a.d), rowPose(b.d), t);
   const ox = e.x, oy = e.y;
   // Past the newest snapshot (a late one): carry on at the speed the last two gave, a little way,
   // rather than stopping dead and jumping on when it lands.
@@ -182,7 +185,7 @@ function interpolate(e: ViewEntity, rt: number): void {
       const ahead = Math.min(rt - last.t, GLIDE_MS);
       e.x = last.d[L.x] + vx * ahead; e.y = last.d[L.y] + vy * ahead;
       e.angle = last.d[L.a];
-      if (L.alt !== undefined) e.alt = last.d[L.alt];
+      if (L.alt !== undefined) e.alt = last.d[L.alt] ?? 0;
       if (L.turret !== undefined) e.turret = last.d[L.turret];
       if (L.trailer !== undefined) e.trailer = last.d[L.trailer] ?? last.d[L.a];
       e.vx = vx * 1000; e.vy = vy * 1000;
@@ -192,7 +195,7 @@ function interpolate(e: ViewEntity, rt: number): void {
   e.x = lerp(a.d[L.x], b.d[L.x], t);
   e.y = lerp(a.d[L.y], b.d[L.y], t);
   if (L.a >= 0) e.angle = lerpAngle(a.d[L.a], b.d[L.a], t);
-  if (L.alt !== undefined) e.alt = lerp(a.d[L.alt], b.d[L.alt], t);
+  if (L.alt !== undefined) e.alt = lerp(a.d[L.alt] ?? 0, b.d[L.alt] ?? 0, t);
   if (L.turret !== undefined) e.turret = lerpAngle(a.d[L.turret], b.d[L.turret], t);
   if (L.trailer !== undefined) e.trailer = lerpAngle(a.d[L.trailer] ?? a.d[L.a], b.d[L.trailer] ?? b.d[L.a], t);
   if (span > 0 && Math.abs(b.d[L.x] - a.d[L.x]) > 1000) {

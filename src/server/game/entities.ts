@@ -106,6 +106,7 @@ export interface Ped {
   guardWish?: boolean;
   guardOffT?: number;
   burning: number;          // seconds left on fire
+  burnOwner?: number;       // ped who last ignited this fire
   weapons: HeldWeapon[];
   wi: number;
   /** The weapon (WEAPONS index) held getting in at the wheel, swapped for a one-handed one there,
@@ -115,6 +116,9 @@ export interface Ped {
    *  armAcross, kept with its swap's slack; undefined out of the seat or not aiming). */
   armAcross?: boolean;
   fireCd: number; reloadT: number;
+  weaponAction?: import('./combat/weaponActions').OwnedAction;
+  weaponSeen?: HeldWeapon;
+  outcomeFinalized?: boolean;
   /** How far their gun's climbed and drifted with recoil, and how hot sustained fire has it
    *  (shared/sim/recoil.ts). */
   recoil?: import('../../shared/sim/recoil').Recoil;
@@ -132,11 +136,21 @@ export interface Ped {
    *  the trigger's held, the weapon (`wi`) being readied and since when (world time), its fuse
    *  running all the while (combat/throwing.ts). */
   throwAt?: number;
-  cook?: { wi: number; since: number };
+  cook?: { wi: number; since: number; owner: HeldWeapon };
   /** Players: aiming at eye level (BTN.steady): walking slower with a tighter spread (shared/sim/recoil.ts). */
   steady?: boolean;
+  /** Authoritative held crouch stance on foot (shared/sim/combatStance.ts). */
+  crouched?: boolean;
+  crouchAmount?: number;
+  coverSide?: number;
+  coverHug?: number;
+  coverState?: import('../../shared/sim/coverIntent').CoverState;
+  /** AI's next stance request, cleared when its attack task ends. */
+  coverCrouch?: boolean;
+  aimRegion?: 1 | 2 | 3;
   /** Players at eye level on foot (BTN.eye): the aim tipped down (rad, - up); shots follow it
    *  (shared/sim/aimRay.ts). Undefined: level, as from above. */
+  manualAim?: boolean;
   aimPitch?: number;
   busTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   railTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
@@ -295,6 +309,8 @@ export interface Projectile {
   angle: number;
   life: number;
   fuse: number;
+  /** Source vehicle captured at launch, never inferred from the owner after a seat change. */
+  launchVehicle?: number;
 }
 
 export interface Pickup {
@@ -322,7 +338,7 @@ export interface Pickup {
 export interface Fire {
   id: number;
   kind: 'fire';
-  x: number; y: number; r: number;
+  x: number; y: number; r: number; z?: number;
   life: number;
   owner: number;
 }

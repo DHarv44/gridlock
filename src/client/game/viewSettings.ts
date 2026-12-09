@@ -17,10 +17,11 @@ export const FOV_MIN = 60, FOV_MAX = 110;
 /** Sensitivities as percentages of the game's own. */
 export const SENS_MIN = 20, SENS_MAX = 300;
 
-export interface ViewPrefs { fov: number; look: number; aim: number; pad: number; invert: boolean }
+export type AimAssistMode = 'off' | 'controller' | 'all';
+export interface ViewPrefs { aimAssist: AimAssistMode; fov: number; look: number; aim: number; pad: number; invert: boolean }
 type Sens = 'look' | 'aim' | 'pad';
 
-const DEFAULTS: ViewPrefs = { fov: BASE_FOV, look: 100, aim: 100, pad: 100, invert: false };
+const DEFAULTS: ViewPrefs = { aimAssist: 'controller', fov: BASE_FOV, look: 100, aim: 100, pad: 100, invert: false };
 const clampTo = (v: unknown, lo: number, hi: number, def: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def);
 
 let prefs: ViewPrefs | null = null;
@@ -33,6 +34,7 @@ export function viewPrefs(): ViewPrefs {
     fov: clampTo(raw?.fov, FOV_MIN, FOV_MAX, DEFAULTS.fov),
     look: clampTo(raw?.look, SENS_MIN, SENS_MAX, 100), aim: clampTo(raw?.aim, SENS_MIN, SENS_MAX, 100), pad: clampTo(raw?.pad, SENS_MIN, SENS_MAX, 100),
     invert: raw?.invert === true,
+    aimAssist: raw?.aimAssist === 'off' || raw?.aimAssist === 'all' ? raw.aimAssist : 'controller',
   };
 }
 
@@ -41,6 +43,8 @@ function save(p: ViewPrefs): void {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private window */ }
 }
 
+export const aimAssistMode = () => viewPrefs().aimAssist;
+export const setAimAssistMode = (aimAssist: AimAssistMode): void => save({ ...viewPrefs(), aimAssist });
 export function setFov(deg: number): void { save({ ...viewPrefs(), fov: clampTo(deg, FOV_MIN, FOV_MAX, BASE_FOV) }); }
 export function setSens(which: Sens, pct: number): void { save({ ...viewPrefs(), [which]: clampTo(Math.round(pct), SENS_MIN, SENS_MAX, 100) }); }
 export function setInvert(on: boolean): void { save({ ...viewPrefs(), invert: on }); }

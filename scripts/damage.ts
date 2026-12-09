@@ -4,7 +4,7 @@
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/damage';
 const { Room } = await import('../src/server/room');
-const { RULES, vehicleIndex, weaponIndex } = await import('../src/shared/packs');
+const { RULES, vehicleIndex } = await import('../src/shared/packs');
 const { spawnVehicle } = await import('../src/server/game/factory');
 const { damageVehicle, damageLevels, explode, sideFacing, wallCrash } = await import('../src/server/game/combat/damage');
 const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
@@ -21,7 +21,10 @@ if (typeof pl === 'string') throw new Error(pl);
 room.stop();
 const w = room.world;
 const me = w.peds.get(pl.pid)!;
-void weaponIndex;
+const street = w.city.segs.find(s => s.axis === 'h' && s.lanes >= 2 && s.x1 - s.x0 > 150);
+if (!street) throw new Error('Missing open street for damage checks');
+me.body.x = street.x0 + 30;
+me.body.y = (street.y0 + street.y1) / 2;
 
 const car = (angle = 0): Vehicle => spawnVehicle(w, vehicleIndex('sedan'), me.body.x + 10, me.body.y, angle);
 
@@ -41,7 +44,7 @@ check(damageLevels(b).slice(1).every((l) => l === 0), 'the other sides stay clea
 
 // A blast off its right side.
 const c = car(0);
-room.tick(); // enters it in the spatial index the blast searches
+w.rebuildHashes(); // Index the stationary fixtures without moving overlapping vehicles.
 c.dents = [0, 0, 0, 0];
 explode(w, c.body.x, c.body.y + 4, 7, 60, 0);
 const cl = damageLevels(c);

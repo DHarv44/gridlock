@@ -5,12 +5,13 @@ import { RULES } from '../../../shared/packs';
 import { flies, floats } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { FX } from '../../../shared/protocol';
+import { pedTop } from '../../../shared/sim/aimRay';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { exposed } from '../../../shared/sim/truckBed';
 import { obbVsCircle } from '../../../shared/world/collision';
 import { bump, bumpMasses, type Hit, obbVsObb } from '../../../shared/sim/dynamic';
 import { tunedSpec } from '../../../shared/sim/tuning';
-import { damagePed, damageVehicle } from '../combat/damage';
+import { damagePed, damageVehicle, protectedPlayer } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
 import { untouchable } from '../../../shared/kids';
@@ -24,10 +25,13 @@ export function resolveContacts(w: World): void {
   for (const a of w.vehicles.values()) {
     if (a.towedBy && !a.liftedEnd) continue;
     const A = a.body;
+    const floor = w.statics.groundAt(A.x, A.y) + A.alt;
+    const roof = floor + a.spec.height;
     const reach = a.spec.length / 2 + 7;
     w.vehHash.query(A.x, A.y, reach, (b) => {
       if ((b.towedBy && !b.liftedEnd) || b.towedBy === a.id || a.towedBy === b.id || b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
-      if (flying(a) && Math.abs(a.body.alt - b.body.alt) > 4) return;
+      const otherFloor = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
+      if (otherFloor >= roof || floor >= otherFloor + b.spec.height) return;
       const h = obbVsObb(contactBox(a,b), contactBox(b,a));
       if (h) vehicleHit(w, a, b, h);
     });
@@ -39,7 +43,10 @@ export function resolveContacts(w: World): void {
       if (p.vehicle || p.jumpT > 0) return; // hopping peds clear the car
       if (Math.abs(p.body.x - A.x) > pedestrianReach || Math.abs(p.body.y - A.y) > pedestrianReach) return;
       const h = obbVsCircle(A.x, A.y, c, s, hl, hw, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
-      if (!h || afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return;
+      if (!h) return;
+      const foot = w.statics.groundAt(p.body.x, p.body.y) + p.body.alt;
+      if (foot >= roof || foot + pedTop(p.down > 0 || p.dead) <= floor) return;
+      if (afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return;
       // h pushes the vehicle; the ped goes the other way. Only the car's own speed toward the
       // ped counts: running into a parked car must not floor you.
       const rel = A.vx * -h.nx + A.vy * -h.ny;
@@ -49,6 +56,7 @@ export function resolveContacts(w: World): void {
       if (untouchable(p.spec)) { p.body.vx -= h.nx * 2; p.body.vy -= h.ny * 2; return; }
       if (rel > (p.player ? 7 : 5)) {
         const driver = a.seats[0];
+        if (protectedPlayer(w, p, driver)) return;
         p.body.vx = A.vx * 0.8 - h.nx * rel * 0.3; p.body.vy = A.vy * 0.8 - h.ny * rel * 0.3;
         p.down = Math.max(p.down, 1.2);
         damagePed(w, p, rel * rel * 0.32 * clamp(a.spec.mass / 1400, 0.4, 3), driver, { vehicle: true });
@@ -102,7 +110,7 @@ function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
     for (const v of [a, b]) {
       v.seats.forEach((sid, seat) => {
         const occ = sid ? w.peds.get(sid) : undefined;
-        if (occ && impact > 14) damagePed(w, occ, (impact - 14) * (exposed(v.spec, seat) ? 6 : 1.5), 0, { vehicle: true });
+        if (occ && impact > 14) damagePed(w, occ, (impact - 14) * (exposed(v.spec, seat) ? 6 : 1.5), v === a ? db : da, { vehicle: true });
       });
     }
   }

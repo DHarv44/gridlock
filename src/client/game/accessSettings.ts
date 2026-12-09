@@ -15,6 +15,14 @@ const write = (k: string, v: string | null): void => {
 
 let shake: Shake | null = null;
 let softFlashes: boolean | null = null;
+// Earlier Hold was stored as an absent key; those profiles now adopt the new Toggle default.
+// Explicit Hold choices from this version persist as 'off'.
+let toggleCrouch: boolean | null = null;
+export function crouchToggle(): boolean {
+  if (toggleCrouch === null) toggleCrouch = read('gridlock.crouchToggle') !== 'off';
+  return toggleCrouch;
+}
+export function setCrouchToggle(on: boolean): void { toggleCrouch = on; write('gridlock.crouchToggle', on ? 'on' : 'off'); }
 
 export function cameraShake(): Shake {
   if (shake) return shake;
@@ -33,3 +41,12 @@ export function softLightning(): boolean {
 export function setSoftLightning(on: boolean): void { softFlashes = on; write(FLASH_KEY, on ? 'soft' : null); }
 /** What a lightning flash's brightness is multiplied by. */
 export const flashScale = (): number => (softLightning() ? 0.25 : 1);
+
+let damageFlash: Shake | null = null;
+export function damageFlashes(): Shake {
+  if (damageFlash) return damageFlash;
+  const v = read('gridlock.damageFlash');
+  return damageFlash = v === 'off' || v === 'reduced' ? v : 'full';
+}
+export function setDamageFlashes(s: Shake): void { damageFlash = s; write('gridlock.damageFlash', s === 'full' ? null : s); }
+export const damageFlashScale = (): number => SHAKE_SCALE[damageFlashes()];

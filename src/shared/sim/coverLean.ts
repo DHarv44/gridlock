@@ -7,7 +7,7 @@
 export type Blocked = (x0: number, y0: number, x1: number, y1: number) => boolean;
 
 /** `hug`: up against something; `side`: leaning out this far (m) to your right (+) or left (-). */
-export interface Lean { hug: boolean; side: number }
+export interface Lean { hug: boolean | number; side: number }
 
 /** Something this near (m) ahead along the aim is hugged. */
 export const HUG_REACH = 0.9;

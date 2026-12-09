@@ -48,7 +48,7 @@ const ARMED_SIDE = 0.85;
  *  vehicles and solid things (on foot, at street level). */
 export interface SeatSpot {
   x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number };
-  eye?: number; pitch?: number; back?: number; smooth?: boolean;
+  eye?: number; pitch?: number; back?: number; ceiling?: number; smooth?: boolean;
   fwd?: number; side?: number; turn?: number; clear?: boolean;
   /** The lens: under 1 sees wider than the game's own (a driver's seat, to take in the road past the dash). */
   wide?: number;
@@ -146,6 +146,10 @@ export class SeatView {
     else this.reach = -1;
     // Looking up from behind, the camera comes in under your head rather than into the ground.
     if (chase && dy > 0) back = Math.min(back, Math.max(MIN_BACK, ((this.spot.eye ?? EYE_H) - FLOOR_GAP) / dy));
+    if (chase && dy < 0 && this.spot.ceiling !== undefined) {
+      const headroom = this.spot.ceiling - FLOOR_GAP - (this.spot.eye ?? EYE_H) + HUG_DROP * this.lean.hug;
+      back = Math.min(back, Math.max(0, headroom / -dy));
+    }
     // Your right is a quarter turn clockwise from the way you face (y runs south).
     this.eye.set(
       x + Math.cos(head) * fwd - dx * back - Math.sin(head) * side,

@@ -1,6 +1,10 @@
 // Keyboard, mouse buttons and gamepad buttons mapped through rebindable actions. Edge actions latch
 // until the next sim tick consumes them; UI actions fire callbacks immediately. Analog sticks and
 // triggers are read by Steering straight from `pad`.
+import { gameActions, gameKeys, editableTarget } from './browserKeys';
+import { CrouchInput } from './crouchInput';
+import { crouchToggle } from './accessSettings';
+import { REGION, type HitRegion } from '../../shared/sim/hitRegions';
 import { BTN } from '../../shared/protocol';
 import { AIM_PITCH } from '../../shared/sim/aimRay';
 import { ActionHold } from './actionHold';
@@ -11,7 +15,7 @@ import { PadLook } from './padLook';
 import { type FindTarget, PadAim } from './padAim';
 import { assistEveryView } from './steerAssist';
 import { fromTouch, type TouchControls } from './touch';
-import { lookUpDown, mouseLook, padLookScale } from './viewSettings';
+import { aimAssistMode, lookUpDown, mouseLook, padLookScale } from './viewSettings';
 
 /** `look` / `lookEnd`: the action held, and let go after (game/actionHold.ts). */
 export type UiAction = 'action' | 'look' | 'lookEnd' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view' | 'shoulder';
@@ -43,12 +47,17 @@ export class Input {
   private navRepeat = -1;
   private down = new Set<string>();
   private edges = 0;
+  private crouchInput = new CrouchInput();
+  crouchAvailable = true;
   private pressed = new Set<Action>(); // held actions pressed since the last tick (taps shorter than a tick)
   weaponWish = -1;
   /** Which of your weapons number key `d` (1-9, 0) picks, -1 none: the inventory's slots
    *  (hud/inventory). Unset: the d-th weapon. */
   digitWish: ((d: number) => number) | null = null;
   private on = true;
+  /** Hold-Ctrl crouching requires capture; the default toggle accepts a tap outside fullscreen. */
+  keyboardCaptured: () => boolean = () => false;
+  onInputAvailability: () => void = () => {};
   /** Off while a menu, a game or a chat is over the view. In first person it lets the mouse go for
    *  it, and takes it back after, so the mouse turns your head again without a click. Also off
    *  while `paused` says so, whatever else turned it on. */
@@ -59,6 +68,8 @@ export class Input {
   set enabled(v: boolean) {
     if (v === this.on) return;
     this.on = v;
+    if (!v) this.release();
+    this.onInputAvailability();
     if (!v && document.pointerLockElement) document.exitPointerLock();
     // Refused without a click when it was Esc that let it go: then a click takes it, as before.
     else if (v && this.fp && !this.wantsCursor()) this.takeMouse();
@@ -78,6 +89,10 @@ export class Input {
   private freed = false;
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
+  get aimHelp(): boolean {
+    const mode = aimAssistMode();
+    return mode === 'all' || mode === 'controller' && (this.pad.active || !!this.touch?.active);
+  }
   /** Set by the game each frame: on foot in the top view with a gun out, which fires only while
    *  aiming (Aim held, or the right stick pointing): no hip fire from above. */
   fireNeedsAim = false;
@@ -156,15 +171,13 @@ export class Input {
       }
       // From above a click inspects what's under the pointer (Aim held: it fires). At eye level (first
       // person, the chase view) a click is always the fire button: from the hip, or aimed.
-      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2') && !this.fp) {
+      if (e.target === canvas && e.button === 0 && !this.scoped && !this.fp && !this.bindings.actionsFor('Mouse0').includes('aim')) {
         if (this.enabled && !this.navMode) this.onInspect(e.clientX, e.clientY);
         return;
       }
-      if (e.target === canvas) this.press(`Mouse${e.button}`, true);
+      if (e.target === canvas) { this.pad.active = false; this.press(`Mouse${e.button}`, true); }
     });
     window.addEventListener('mouseup', (e) => {
-      // From above, letting go of Aim stops the fire it allowed; at eye level fire's its own.
-      if (e.button === 2 && !this.fp) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
       this.press(`Mouse${e.button}`, false);
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -253,14 +266,17 @@ export class Input {
       return;
     }
     const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (editableTarget(target)) { if (!isDown) this.down.delete(code); return; }
     if (isDown) this.pad.active = false;
     // Esc: the menu (or back out of what's open). Where a browser does pass on the Esc that let the
     // mouse go, the menu that opened for it (lockChanged) mustn't shut straight away.
-    if (isDown && code === 'Escape') { if (performance.now() - this.lostAt > LOST_ESC) this.onUi('menu'); return; }
-    const actions = this.bindings.actionsFor(code);
+    if (isDown && code === 'Escape') {
+      if (!e.repeat && performance.now() - this.lostAt > LOST_ESC) this.onUi('menu');
+      return;
+    }
+    const actions = gameActions(this.bindings, code, this.keyboardCaptured(), crouchToggle());
     // Keep the browser from acting on game keys (Ctrl+R reload, Space scroll, Tab focus...).
-    if (actions.length || (e.ctrlKey && this.enabled)) e.preventDefault();
+    if (this.enabled && (actions.length || (e.ctrlKey && this.keyboardCaptured()))) e.preventDefault();
     if (isDown && !e.repeat && code.startsWith('Digit') && this.enabled) this.pickSlot(Number(code.slice(5)));
     if (e.repeat) return;
     this.press(code, isDown);
@@ -268,10 +284,17 @@ export class Input {
 
   private press(code: string, isDown: boolean): void {
     if (isDown) this.down.add(code); else this.down.delete(code);
-    for (const a of this.bindings.actionsFor(code)) {
+    for (const a of gameActions(this.bindings, code, this.keyboardCaptured(), crouchToggle())) {
       const kind = KIND.get(a);
       if (a === 'scores') { this.onUi(isDown ? 'scoreOn' : 'scoreOff'); continue; }
-      if (a === 'aim') { if (isDown && this.enabled) this.startAim(); else if (!isDown) this.stopAim(); continue; }
+      if (a === 'aim') {
+        if (isDown && this.enabled) this.startAim();
+        else if (!this.held('aim')) {
+          this.stopAim();
+          if (!this.fp && !this.scoped) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
+        }
+        continue;
+      }
       if (!isDown) continue;
       if (a === 'action' && this.pressAction()) continue;
       if (kind === 'ui') { this.onUi(a as UiAction); continue; }
@@ -299,7 +322,7 @@ export class Input {
     const t = this.touch;
     if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && (t.handbrake || this.driveHandbrake)) || (a === 'sprint' && t.sprint) || (a === 'action' && t.action))) return true;
     if (a === 'sprint' && this.padRun && !this.navMode) return true;
-    if (this.bindings.keys(a).some((k) => this.down.has(k))) return true;
+    if (gameKeys(this.bindings, a, this.keyboardCaptured(), crouchToggle()).some((k) => this.down.has(k))) return true;
     if (this.navMode) return false;
     if (a === 'fire' && this.triggerFires && this.pad.rt > 0.35) return true;
     return PAD_IDS.has(a) && this.pad.held(a as PadAction);
@@ -376,7 +399,7 @@ export class Input {
       const [dx, dy] = this.padLook.step(dt, pad.rx, pad.ry, this.scoped), k = padLookScale(this.scoped);
       // Aim help on foot, aiming or firing: slower over someone, a gentle snap as Aim comes up
       // (game/padAim.ts).
-      const helped = pad.active && !this.inVehicle && !!this.findTarget && (this.scoped || this.held('fire'));
+      const helped = this.aimHelp && pad.active && !this.inVehicle && !!this.findTarget && (this.scoped || this.held('fire'));
       const help = this.padAim.step(this.fpYaw, helped && this.scoped, helped ? this.findTarget : null);
       this.fpYaw += help.snap;
       if (dx || dy) this.turnHead(dx * k * help.slow, dy * k * help.slow * lookUpDown());
@@ -426,21 +449,31 @@ export class Input {
 
   /** Buttons for this tick (held + latched edges); clears the latches. */
   takeButtons(): number {
-    let b = this.edges;
+    let b = this.edges | (this.aimHelp ? 0 : BTN.manualAim);
     this.edges = 0;
     if (this.held('fire') && !this.fireBlocked) b |= BTN.fire;
     if (this.held('handbrake')) b |= BTN.handbrake;
     if (this.held('climb')) b |= BTN.up;
     if (this.held('jump')) b |= BTN.jump;
+    if (this.enabled && !this.inVehicle && this.crouchAvailable && this.held('coverHold')) b |= BTN.cover;
+    if (this.crouchInput.sample(this.held('crouch'), crouchToggle(), this.enabled && !this.inVehicle && this.crouchAvailable && !(b & BTN.jump))) b |= BTN.crouch;
+    const region = this.precisionRegion();
+    if (region === REGION.head) b |= BTN.preciseHead;
+    if (region === REGION.extremity) b |= BTN.preciseLegs;
     if (this.held('sprint') || this.held('gallop')) b |= BTN.sprint;
     if (this.held('descend')) b |= BTN.down;
     if (this.held('action')) b |= BTN.act; // held over a downed player: getting them up (systems/revive.ts)
     if (this.aimingNow && this.enabled) b |= BTN.aim;
-    if (this.fp && this.scoped) b |= BTN.steady; // aiming at eye level: a slower walk, a steadier gun
+    if (!this.inVehicle && this.aimingNow && this.enabled) b |= BTN.steady; // deliberate aiming in every view: a slower walk, a steadier gun
     if (!this.fp || assistEveryView()) b |= BTN.assist;
     this.mouseFireTap = false;
     this.pressed.clear();
     return this.enabled ? b : b & ~BTN.fire;
+  }
+
+  precisionRegion(): HitRegion {
+    return !this.fp && !this.inVehicle && this.enabled ? this.held('precisionLegs') ? REGION.extremity
+      : this.held('precisionHead') ? REGION.head : REGION.body : REGION.body;
   }
 
   /** Queues a get-in/get-out for the next sim tick (the action key decides when). */
@@ -463,6 +496,8 @@ export class Input {
   holdCue(): number { return this.hold.cue(performance.now()); }
 
   release(): void {
+    this.crouchInput.reset();
+    this.edges = 0; this.weaponWish = -1; this.padRun = false;
     if (this.hold.cancel()) this.onUi('lookEnd');
     this.mouseFireTap = false;
     this.down.clear();

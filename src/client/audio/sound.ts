@@ -31,6 +31,12 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
    *  fuller), and a hit you take (a dull thump). */
   hitmark: { file: 'pool_clack', gain: 0.2, vary: 0.05, rate: 1.7, gap: 0.05 },
   killmark: { file: 'pool_clack', gain: 0.32, rate: 1.05 },
+  headmark: { file: 'pool_clack', gain: 0.25, rate: 2.0, gap: 0.04 },
+  armormark: { file: 'pool_clack', gain: 0.2, rate: 1.3, gap: 0.04 },
+  breakmark: { file: 'pool_clack', gain: 0.3, rate: 0.8, gap: 0.04 },
+  downmark: { file: 'pool_clack', gain: 0.26, rate: 1.2, gap: 0.04 },
+  reloadstart: { file: 'pool_clack', gain: 0.1, rate: 0.65, gap: 0.1 },
+  reloadload: { file: 'pool_clack', gain: 0.13, rate: 1.1, gap: 0.1 },
   hurt: { file: 'punch', gain: 0.42, vary: 0.08, rate: 0.82, gap: 0.12 },
   swing: { file: 'swing', gain: 0.3, vary: 0.1 },
   throw: { file: 'swing', gain: 0.3, vary: 0.12 },

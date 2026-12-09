@@ -1,5 +1,6 @@
 // Deterministic movement steps shared by the server simulation and client prediction.
 import { approach, clamp, wrapAngle } from '../math';
+import { CROUCH_PACE } from './combatStance';
 import type { VehicleSpec } from '../packs';
 import type { StaticWorld } from '../world/collision';
 import { slopeFactor } from '../world/terrain';
@@ -22,7 +23,8 @@ export const SPRINT = 1.45;
 /** Aiming at eye level (BTN.steady): this share of the pace, and no sprint. */
 export const AIM_WALK = 0.6;
 /** A player's pace on foot (server and the client's prediction alike). */
-export const footPace = (run: number, sprint: boolean, steady: boolean): number => run * (steady ? AIM_WALK : sprint ? SPRINT : 1);
+export const footPace = (run: number, sprint: boolean, steady: boolean, crouched = false): number =>
+  run * (crouched ? Math.min(CROUCH_PACE, steady ? AIM_WALK : 1) : steady ? AIM_WALK : sprint ? SPRINT : 1);
 export const HELI_MAX_ALT = 48;
 export const HELI_CLIMB = 9;
 const HELI_DRAG = 0.45;
@@ -66,6 +68,8 @@ export interface Controls {
   up: boolean; down: boolean;
   /** A mount's gallop under its saddle (× its breed's; shared/tack.ts howItRides), absent: as bred. */
   pace?: number;
+  /** Standing/crouched body clearance, when a player is on foot. */
+  height?: number;
 }
 
 export const emptyControls = (): Controls => ({ mx: 0, my: 0, throttle: 0, steer: 0, handbrake: false, sprint: false, up: false, down: false });
@@ -110,6 +114,9 @@ export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world:
   const px = b.x, py = b.y;
   if (b.alt > ROOF_MIN) { b.x += b.vx * dt; b.y += b.vy * dt; } // up on a roof: no ground under you
   else moveOnGround(b, dt, world);
+  if (c.height !== undefined && world.headroomAt(b.x, b.y, b.alt, PED_RADIUS) < c.height) {
+    b.x = px; b.y = py; b.vx = b.vy = 0;
+  }
   const hit = world.resolveCircle(b, PED_RADIUS, b.alt, true);
   // Round the turn of a stairwell's half-landing, onto the next floor's flight (world/stairs.ts).
   if (b.alt <= ROOF_MIN) crossLanding(world.stairs, b, px, py);

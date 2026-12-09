@@ -96,8 +96,9 @@ check(!!sent && Math.abs(sent.jail.until - Date.now() - 5 * GAME_DAY_MS) < 5000,
 const inCell = () => { const p = w.peds.get(jp.pid)!; return cellOf(p.body.x, p.body.y); };
 const here = inCell();
 check(!!here && SERVICES[w.city.interiors[here.k].place.spec].verb === 'jail', 'they\'re in a cell of the county jail');
-const uniform = uniformLook(ownLook, SERVICES[w.city.interiors[here?.k ?? 0].place.spec].jail?.uniform);
-check(JSON.stringify(jp.look) === JSON.stringify(uniform) && CHARACTER_LOOKS.topColor[jp.look!.topColor] === '#d9661b', 'in the orange uniform');
+const kit = SERVICES[w.city.interiors[here!.k].place.spec].jail!.uniform;
+const uniform = uniformLook(ownLook, kit);
+check(JSON.stringify(jp.look) === JSON.stringify(uniform) && CHARACTER_LOOKS.topColor[jp.look!.topColor] === kit?.topColor, 'wearing the receiving facility\'s uniform');
 const held = saveGear(jp.gear);
 check(!Object.keys(held.slots ?? {}).length && !(held.pockets ?? []).flat().length && w.peds.get(jp.pid)!.weapons.every((h) => h.w === UNARMED), 'with nothing on them, bare hands');
 for (let i = 0; i < 300; i++) room.tick(); // they can't walk out (the cells are locked: scripts/jail.ts); still there after a while

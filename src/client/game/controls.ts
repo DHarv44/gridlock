@@ -6,14 +6,15 @@
 // keys below and is only ever changed by you).
 
 import { DEFAULT_KEYS, type Layout, layoutOf, setLayout } from './layouts';
+import { migrateCombatBindings, COMBAT_KEYS_VERSION } from './combatBindings';
 
 export type Action =
-  | 'footUp' | 'footDown' | 'footLeft' | 'footRight' | 'jump' | 'sprint'
-  | 'call'
+  | 'footUp' | 'footDown' | 'footLeft' | 'footRight' | 'jump' | 'sprint' | 'crouch'
+  | 'coverHold' | 'call'
   | 'gas' | 'brake' | 'steerLeft' | 'steerRight' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'radioPrev'
   | 'heliForward' | 'heliBack' | 'heliLeft' | 'heliRight' | 'climb' | 'descend'
   | 'turretLeft' | 'turretRight'
-  | 'fire' | 'aim' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'shoulder'
+  | 'precisionHead' | 'precisionLegs' | 'fire' | 'aim' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'shoulder'
   | 'action' | 'radio' | 'chat' | 'map' | 'scores' | 'phone' | 'inventory' | 'view';
 
 export type ActionKind = 'held' | 'edge' | 'ui';
@@ -32,6 +33,10 @@ export const ACTIONS: ActionDef[] = [
   A('footLeft', 'Move left', 'held', 'foot', 'On foot', ['KeyA', 'ArrowLeft']),
   A('footRight', 'Move right', 'held', 'foot', 'On foot', ['KeyD', 'ArrowRight']),
   A('jump', 'Jump, climb, vault', 'held', 'foot', 'On foot', ['Space']),
+  A('crouch', 'Crouch', 'held', 'foot', 'On foot', ['ControlLeft', 'ControlRight']),
+  A('coverHold', 'Shelter (hold; Aim to peek)', 'held', 'foot', 'Weapons', ['KeyC']),
+  A('precisionHead', 'Top view: aim at head (hold)', 'held', 'foot', 'Weapons', ['KeyV']),
+  A('precisionLegs', 'Top view: aim at legs (hold)', 'held', 'foot', 'Weapons', ['KeyB']),
   A('sprint', 'Sprint', 'held', 'foot', 'On foot', ['ShiftLeft']),
   A('call', 'Call your car / horse','edge', 'foot', 'On foot', ['KeyH']),
   A('gas', 'Accelerate', 'held', 'car', 'Car', ['KeyW', 'ArrowUp']),
@@ -50,7 +55,7 @@ export const ACTIONS: ActionDef[] = [
   A('descend', 'Descend', 'held', 'air', 'Helicopter', ['ShiftLeft']),
   A('turretLeft', 'Turret left', 'held', 'tank', 'Tank', ['BracketLeft']),
   A('turretRight', 'Turret right', 'held', 'tank', 'Tank', ['BracketRight']),
-  A('fire', 'Fire / swing', 'held', 'any', 'Weapons', ['Mouse0', 'ControlLeft']),
+  A('fire', 'Fire / swing', 'held', 'any', 'Weapons', ['Mouse0']),
   A('aim', 'Aim (hold: crosshair, zoom in)', 'held', 'any', 'Weapons', ['Mouse2']),
   // Everywhere: in a vehicle too (a driver fires one-handed), so nothing in a car shares its key.
   A('reload', 'Reload', 'edge', 'any', 'Weapons', ['KeyR']),
@@ -139,10 +144,12 @@ export class Bindings {
       const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, string[]> | null;
       if (saved) {
         offReload(saved);
-        for (const a of ACTIONS) if (Array.isArray(saved[a.id])) this.map.set(a.id, saved[a.id].slice(0, MAX_KEYS));
+        const migrated = migrateCombatBindings(saved, ACTIONS);
+        for (const a of ACTIONS) if (Array.isArray(saved[a.id])) this.map.set(a.id, saved[a.id].filter(k => typeof k === 'string').slice(0, MAX_KEYS));
         // An action added since they saved gets its classic keys, minus any they've given to
         // something that could clash.
         for (const a of ACTIONS) if (!Array.isArray(saved[a.id])) this.map.set(a.id, this.slotsIn('custom', a.id).map((k) => (this.clashes(a.id, k) ? '' : k)));
+        if (migrated) this.save();
       }
     } catch { /* corrupt or unavailable storage: defaults */ }
     this.index();
@@ -220,7 +227,7 @@ export class Bindings {
 
   private save(): void {
     this.index();
-    try { localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(this.map))); } catch { /* ignore */ }
+    try { localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(this.map), [COMBAT_KEYS_VERSION]: ['1'] })); } catch { /* ignore */ }
   }
 
   /** Key → actions, for the layout in use. */

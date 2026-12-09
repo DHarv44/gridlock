@@ -9,7 +9,7 @@ import { onRoof, ROOF_MIN } from '../../shared/sim/roofWalk';
 import { flies } from '../../shared/sim/kinds';
 import { cabSeats, seatCount } from '../../shared/sim/truckBed';
 import type { Ai, HeldWeapon, Ped, Vehicle } from './entities';
-import { giveGun } from './items/gearGuns';
+import { giveGun, readyThrowable } from './items/gearGuns';
 import { sitWith, standWith } from './combat/driverGun';
 import { loose } from './determinism';
 import type { World } from './world';
@@ -56,6 +56,7 @@ export function giveWeapon(p: Ped, wi: number, ammo: number, bought = false): nu
   const have = p.weapons.findIndex((h) => h.w === wi);
   if (have >= 0) {
     p.weapons[have].ammo += ammo;
+    readyThrowable(p.weapons[have]);
     if (bought) p.weapons[have].bought = true;
     return have;
   }

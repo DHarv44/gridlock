@@ -26,13 +26,32 @@ export function shotRay(yaw: number, pitch: number, range: number): { dx: number
  *  or the ground; null when clear. `z0` is a true height (over the ground at its foot plus that
  *  ground's own height: `groundAt`), so the ray's a straight line over hills as well. */
 export function wallHit(s: StaticWorld, x0: number, y0: number, z0: number, dx: number, dy: number, dz: number): number | null {
-  return s.terrain ? hillHit(s, x0, y0, z0, dx, dy, dz) : flatHit(s, x0, y0, z0, dx, dy, dz);
+  if (s.terrain) return hillHit(s, x0, y0, z0, dx, dy, dz);
+  const hit = flatHit(s, x0, y0, z0, dx, dy, dz);
+  if (Math.abs(dz) < 1e-9) return hit;
+  // Thin raised solids can be crossed vertically between the stepped height probes. Trace their
+  // complete volumes, including undersides and tops; unlike roofs, placed beams are not floorAt.
+  let first = hit;
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 24));
+  for (let k = 0; k < n; k++) {
+    if (first !== null && first < k / n) break;
+    const ax = x0 + dx * k / n, ay = y0 + dy * k / n;
+    const bx = x0 + dx * (k + 1) / n, by = y0 + dy * (k + 1) / n;
+    s.near(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), b => {
+      if (b.z0 === undefined) return;
+      const box = b.o ? { x: b.o.cx, y: b.o.cy, angle: Math.atan2(b.o.uy, b.o.ux), hl: b.o.hl, hw: b.o.hw }
+        : { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, angle: 0, hl: (b.x1 - b.x0) / 2, hw: (b.y1 - b.y0) / 2 };
+      const t = hitBox(x0, y0, z0, dx, dy, dz, box, b.z0, b.h);
+      if (t !== null && (first === null || t < first)) first = t;
+    });
+  }
+  return first;
 }
 
 /** On level ground. A level ray is the plain raycast; a tipped one is tested a short piece at a
  *  time at its lowest height in that piece (what's lower than that, it passes over). */
 function flatHit(s: StaticWorld, x0: number, y0: number, z0: number, dx: number, dy: number, dz: number): number | null {
-  if (Math.abs(dz) < 0.02) return s.raycast(x0, y0, x0 + dx, y0 + dy, Math.max(0.05, z0))?.t ?? null;
+  if (Math.abs(dz) < 0.02) return s.raycast(x0, y0, x0 + dx, y0 + dy, Math.max(0.05, z0), true, 0)?.t ?? null;
   // Down into the ground.
   const ground = dz < 0 ? z0 / -dz : Infinity;
   const end = Math.min(1, ground);
@@ -40,17 +59,17 @@ function flatHit(s: StaticWorld, x0: number, y0: number, z0: number, dx: number,
   const n = Math.max(1, Math.ceil((Math.hypot(dx, dy) * end) / PIECE));
   // Nothing taller than its lowest point: no wall in the way (the usual case, quickly). Aimed down,
   // the roofs under it still count (the one you stand on, one lower down).
-  const first = s.raycast(x0, y0, x0 + dx * end, y0 + dy * end, zAt(dz < 0 ? end : 0));
+  const first = s.raycast(x0, y0, x0 + dx * end, y0 + dy * end, zAt(dz < 0 ? end : 0), true, 0);
   const k0 = first ? Math.floor(first.t * n) : n;
   for (let k = dz < 0 ? 0 : k0; k < n; k++) {
     const ta = (k / n) * end, tb = ((k + 1) / n) * end;
     if (k >= k0) {
-      const h = s.raycast(x0 + dx * ta, y0 + dy * ta, x0 + dx * tb, y0 + dy * tb, zAt(dz < 0 ? tb : ta));
+      const h = s.raycast(x0 + dx * ta, y0 + dy * ta, x0 + dx * tb, y0 + dy * tb, zAt(dz < 0 ? tb : ta), true, 0);
       if (h) return ta + h.t * (tb - ta);
     }
     if (dz < 0) {
       const floor = s.floorAt(x0 + dx * tb, y0 + dy * tb);
-      if (floor > 0 && z0 + dz * tb < floor) return Math.max(ta, (floor - z0) / dz);
+      if (floor > 0 && z0 + dz * ta >= floor && z0 + dz * tb < floor) return Math.max(ta, (floor - z0) / dz);
     }
   }
   return ground <= 1 ? ground : null;
@@ -72,16 +91,16 @@ function hillHit(s: StaticWorld, x0: number, y0: number, z0: number, dx: number,
   }
   const m = at.length - 1;
   // Nothing taller than its lowest point: no wall in the way (quickly); roofs under it still count.
-  const first = s.raycast(x0, y0, x0 + dx * end, y0 + dy * end, Math.max(0.05, Math.min(...at)));
+  const first = s.raycast(x0, y0, x0 + dx * end, y0 + dy * end, Math.max(0.05, Math.min(...at)), true, 0);
   const k0 = first ? Math.max(0, Math.floor(first.t * end * n) - 1) : m;
   for (let k = 0; k < m; k++) {
     const ta = k / n, tb = Math.min(end, (k + 1) / n), la = at[k], lb = at[k + 1];
     if (k >= k0) {
-      const h = s.raycast(x0 + dx * ta, y0 + dy * ta, x0 + dx * tb, y0 + dy * tb, Math.max(0.05, Math.min(la, lb)));
+      const h = s.raycast(x0 + dx * ta, y0 + dy * ta, x0 + dx * tb, y0 + dy * tb, Math.max(0.05, Math.min(la, lb)), true, 0);
       if (h) return ta + h.t * (tb - ta);
     }
     const floor = s.floorAt(x0 + dx * tb, y0 + dy * tb);
-    if (floor > 0 && lb < floor) return la > lb ? ta + ((tb - ta) * Math.max(0, la - floor)) / (la - lb) : ta;
+    if (floor > 0 && la >= floor && lb < floor) return la > lb ? ta + ((tb - ta) * Math.max(0, la - floor)) / (la - lb) : ta;
   }
   return end < 1 ? end : null;
 }

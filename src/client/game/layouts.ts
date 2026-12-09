@@ -16,7 +16,7 @@ const STORE = 'gridlock.layout.v1';
 /** The AAA layout for keyboard and mouse: what each action is on (two slots). */
 export const DEFAULT_KEYS: Record<Action, string[]> = {
   footUp: ['KeyW', 'ArrowUp'], footDown: ['KeyS', 'ArrowDown'], footLeft: ['KeyA', 'ArrowLeft'], footRight: ['KeyD', 'ArrowRight'],
-  jump: ['Space'], sprint: ['ShiftLeft'], call: ['KeyH'],
+  coverHold: ['KeyC'], precisionHead: ['KeyV'], precisionLegs: ['KeyB'], jump: ['Space'], crouch: ['ControlLeft', 'ControlRight'], sprint: ['ShiftLeft'], call: ['KeyH'],
   gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], steerLeft: ['KeyA', 'ArrowLeft'], steerRight: ['KeyD', 'ArrowRight'],
   handbrake: ['Space'], horn: ['KeyH'], gallop: ['ShiftLeft'], hitch: ['KeyG'],
   // Radio: Q, with . and , for next and previous.
@@ -25,7 +25,7 @@ export const DEFAULT_KEYS: Record<Action, string[]> = {
   climb: ['Space'], descend: ['ShiftLeft'],
   // The mouse points the turret; these nudge it.
   turretLeft: ['BracketLeft'], turretRight: ['BracketRight'],
-  fire: ['Mouse0', 'ControlLeft'], aim: ['Mouse2'], reload: ['KeyR'], prevWeapon: ['KeyZ'], nextWeapon: ['KeyX'], shoulder: ['KeyQ'],
+  fire: ['Mouse0'], aim: ['Mouse2'], reload: ['KeyR'], prevWeapon: ['KeyZ'], nextWeapon: ['KeyX'], shoulder: ['KeyQ'],
   action: ['KeyF', 'KeyE'], chat: ['KeyT', 'Enter'], map: ['KeyM'], scores: ['Tab'], phone: ['KeyP'], inventory: ['KeyI'],
   view: ['Backslash'],
 };
@@ -38,7 +38,7 @@ export const DEFAULT_PAD: Record<PadAction, number> = {
   // your car; the touchpad hitches. B reloads everywhere (a driver or pilot fires one-handed), so
   // the radio is D-pad down in a vehicle (taken from Scores: game/input.ts) and descending is X.
   // Every car button's taken, so the previous station is left for Custom.
-  jump: 2, sprint: 10, call: 0, reload: 1, view: 11,
+  coverHold: -1, precisionHead: -1, precisionLegs: -1, jump: 2, crouch: -1, sprint: 10, call: 0, reload: 1, view: 11,
   handbrake: 0, horn: 10, gallop: 2, hitch: 17, radio: 13, radioPrev: -1,
   climb: 0, descend: 2,
   fire: 5, prevWeapon: 14, nextWeapon: 15,

@@ -110,8 +110,8 @@ export class Effects {
     this.decals.spawn({ x: x + rnd(-0.4, 0.4), y: y + rnd(-0.4, 0.4), z: g + 0.04, size: rnd(0.6, 1.3), max: 40, r: 0.35, g: 0.01, b: 0.01, a: 0.85, rot: rnd(0, 6) });
   }
 
-  explosion(x: number, y: number, radius: number): void {
-    const g = groundAt(x, y);
+  explosion(x: number, y: number, radius: number, height = 0): void {
+    const g = groundAt(x, y) + height;
     const big = radius > 3;
     for (let k = 0; k < (big ? 26 : 8); k++) {
       const a = rnd(0, Math.PI * 2), s = rnd(2, big ? 14 : 5);
@@ -123,8 +123,8 @@ export class Effects {
       this.alpha.spawn({ x, y, z: g + rnd(1, 4), vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 2, size: rnd(2, 4), grow: 4, max: rnd(1.8, 3.2), r: 0.13, g: 0.12, b: 0.11, a: 0.75, drag: 1.2 });
     }
     this.add.spawn({ x, y, z: g + 1, size: radius * 3.5, max: 0.18, r: 1, g: 0.9, b: 0.7, a: 1 });
-    if (big) this.decals.spawn({ x, y, z: g + 0.03, size: radius * 1.4, max: 60, r: 0.05, g: 0.05, b: 0.05, a: 0.75 });
-    if (big) blastExtras(this.blastFire, this.blastSmoke, x, y, g, radius);
+    if (big && height < 0.1) this.decals.spawn({ x, y, z: g + 0.03, size: radius * 1.4, max: 60, r: 0.05, g: 0.05, b: 0.05, a: 0.75 });
+    if (big && height < 0.1) blastExtras(this.blastFire, this.blastSmoke, x, y, g, radius);
     this.flash(x, y, g + 6, big ? 60 : 15, big ? 0.5 : 0.25);
   }
 
@@ -210,9 +210,9 @@ export class Effects {
     this.alpha.spawn({ x: x + rnd(-0.4, 0.4), y: y + rnd(-0.4, 0.4), z: groundAt(x, y) + z, vx: rnd(0.3, 1.1), vy: rnd(-0.4, 0.4), vz: rnd(1.2, 2), size: rnd(1, 1.6), grow: 1.6, max: rnd(3, 4.5), r: 0.86, g: 0.86, b: 0.84, a: 0.42, drag: 0.35 });
   }
 
-  fire(x: number, y: number, r: number): void {
-    this.add.spawn({ x: x + rnd(-r, r) * 0.6, y: y + rnd(-r, r) * 0.6, z: groundAt(x, y) + rnd(0.4, 1.5), vz: 2.5, vx: rnd(-0.5, 0.5), vy: rnd(-0.5, 0.5), size: rnd(0.8, 1.6) * Math.max(0.6, r / 2), grow: -0.6, max: rnd(0.35, 0.6), r: 1, g: rnd(0.4, 0.65), b: 0.12, a: 0.95 });
-    if (Math.random() < 0.2) this.smoke(x, y, 2.5, 1);
+  fire(x: number, y: number, r: number, height = 0): void {
+    this.add.spawn({ x: x + rnd(-r, r) * 0.6, y: y + rnd(-r, r) * 0.6, z: groundAt(x, y) + height + rnd(0.4, 1.5), vz: 2.5, vx: rnd(-0.5, 0.5), vy: rnd(-0.5, 0.5), size: rnd(0.8, 1.6) * Math.max(0.6, r / 2), grow: -0.6, max: rnd(0.35, 0.6), r: 1, g: rnd(0.4, 0.65), b: 0.12, a: 0.95 });
+    if (Math.random() < 0.2) this.smoke(x, y, height + 2.5, 1);
   }
 
   /** A stretch of tire mark from one wheel position to the next: laid end to end they make an

@@ -343,6 +343,10 @@ export interface WeaponSpec {
   spread: number;          // radians (a gun with `recoil`: its pellets' spread; melee: its arc)
   /** A gun's kick and cone (left out: the engine makes one from `spread`, no kick). */
   recoil?: WeaponRecoil;
+  /** Equip seconds and fraction of a magazine reload when rounds transfer. Defaults preserve old packs. */
+  handling?: { equip: number; loadAt: number };
+  /** Hitscan: full-damage meters, damage share at max range, and regional multipliers. Armor stays global. */
+  ballistics?: { fullDamage: number; minimum: number; head: number; limb: number };
   pellets?: number;
   auto: boolean;
   clip: number;            // 0 = no ammo (melee)

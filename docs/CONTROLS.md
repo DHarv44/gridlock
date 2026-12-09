@@ -44,7 +44,9 @@ Space/Shift, F/E, R, Tab, M, T and the mouse are already where players expect th
 | Helicopter | Forward / back / turn | W S A D / arrows | same |
 | | Climb / descend | Space / Left Shift | same |
 | Tank | Turret left / right (the mouse also points it) | [ / ] | same (was , / .) |
-| Weapons | Fire / swing | Left click, Left Ctrl | same |
+| Weapons | Fire / swing | Left click | same |
+| On foot | Crouch (hold or Accessibility toggle) | Left Ctrl, Right Ctrl | same |
+| On foot | Shelter near cover (hold; Aim to peek) | C | same |
 | | Aim (hold) | Right click | same |
 | | Reload | R | same |
 | | Previous / next weapon | Z / X | same |
@@ -169,3 +171,11 @@ Not on the controller, on purpose:
 
 Inspect is the Action held (above), so it works on the controller too; a left click in the top view
 also inspects.
+
+### Fullscreen, crouching and aim assist
+
+Open **Settings → Graphics → Fullscreen** from the title or pause menu. In browsers that grant keyboard capture, tap **Esc** to open or close the game menu while staying fullscreen. Switch Fullscreen off in Graphics, or hold Esc to use the browser’s exit. If the setting reads **On · browser controls Esc**, the browser handles the Escape key.
+
+Crouch toggles by default. Tap and release either Ctrl key before moving, then tap it again to stand. **Settings → Accessibility → Toggle crouch** switches between toggle and hold. In windowed play or without keyboard capture, Hold uses an available non-modifier binding, usually **J**. Ctrl+W can close a windowed tab.
+
+**Settings → Controls → Aim assist** defaults to **Controller and touch**, which gives mouse and keyboard manual aim. Choose **Off** for manual aim on every device or **All inputs** to enable assistance for the mouse as well.

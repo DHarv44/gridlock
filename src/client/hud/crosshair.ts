@@ -10,6 +10,7 @@
 // is the mouse pointer: up whenever the mouse moves, resting (hidden) once it's been still a moment.
 // Holding the action button fills a small ring at it, until the info card shows (game/actionHold.ts).
 import * as THREE from 'three';
+import type { Confirmation } from '../game/combatFeedback';
 import type { Input } from '../game/input';
 
 /** The crosshair (and the spot it marks) stays this far (px) inside the screen's edges. */
@@ -38,6 +39,9 @@ const RING = 100;
 export class Crosshair {
   private el = document.createElement('div');
   private label = document.createElement('span');
+  private confirmation = document.createElement('small');
+  private actionText = document.createElement('small');
+  private impactPip = document.createElement('div');
   private ring: SVGCircleElement;
   private v = new THREE.Vector3();
   private shown = false;
@@ -61,11 +65,24 @@ export class Crosshair {
       + '<svg class="reload" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/></svg>';
     this.ring = this.el.querySelector('.reload circle')!;
     this.el.appendChild(this.label);
+    this.confirmation.className = 'combat-confirm'; this.el.appendChild(this.confirmation);
+    this.actionText.className = 'weapon-action'; this.el.appendChild(this.actionText);
     parent.appendChild(this.el);
+    this.impactPip.className = 'combat-impact-pip'; parent.appendChild(this.impactPip);
     this.cue.className = 'hold-cue';
     this.cue.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/></svg>';
     this.cueRing = this.cue.querySelector('circle')!;
     parent.appendChild(this.cue);
+  }
+
+  /** Physical landing point, separate from the top-down aiming cursor. Spread can still miss. */
+  impact(camera: THREE.Camera, p: { x: number; y: number; h: number } | null, label: string): void {
+    if (p) this.v.set(p.x, p.h, p.y).project(camera);
+    const show = !!p && this.v.z > -1 && this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
+    this.impactPip.style.display = show ? 'block' : 'none';
+    if (!show) return;
+    this.impactPip.textContent = label;
+    this.impactPip.style.transform = `translate(${(this.v.x * .5 + .5) * window.innerWidth}px,${(-this.v.y * .5 + .5) * window.innerHeight}px)`;
   }
 
   /** The hold's ring at the spot, filled as far as the hold has gone (hidden when there's none). */
@@ -79,12 +96,21 @@ export class Crosshair {
   }
 
   /** A shot of yours landed: a quick white tick; `kill` it killed them: a red X. */
-  hit(kill = false): void {
+  hit(kill = false, head = false): void {
+    this.el.classList.toggle('headshot', head && !kill);
     const c = kill ? 'killed' : 'hit';
-    this.el.classList.remove(c);
+    // Both selectors drive the shared confirmation label; leaving either on prevents a restart.
+    this.el.classList.remove('hit', 'killed');
     void this.el.offsetWidth; // restart its animation
     this.el.classList.add(c);
   }
+
+  confirm(kind: Confirmation): void {
+    this.confirmation.textContent = { hit: '', head: 'HEADSHOT', armor: 'ARMOR', break: 'ARMOR BREAK', down: 'DOWNED', kill: 'ELIMINATED' }[kind];
+    this.el.dataset.confirm = kind;
+    this.hit(kind === 'kill', kind === 'head');
+  }
+  action(text: string): void { if (this.actionText.textContent !== text) this.actionText.textContent = text; }
 
   /** How far the arms stand off the middle: `spread` the shot's cone now (rad), opened up by
    *  sustained fire and moving (shared/sim/recoil.ts). */
@@ -114,7 +140,8 @@ export class Crosshair {
     }
     const p = input.crosshair();
     // Zoomed in, the spot the mouse marks sits 1 / scope times further out from you.
-    const x = input.anchorX + (p.x - input.anchorX) / scope, y = input.anchorY + (p.y - input.anchorY) / scope;
+    const zoom = top && input.mouseActive && !input.aimHelp ? 1 : scope;
+    const x = input.anchorX + (p.x - input.anchorX) / zoom, y = input.anchorY + (p.y - input.anchorY) / zoom;
     this.spot.x = x; this.spot.y = y;
     this.holding(input);
     const moved = top && input.mouseActive && performance.now() - input.mouseMovedAt < REST_MS;
@@ -138,8 +165,10 @@ export class Crosshair {
       show &&= this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
     }
     const on = !!p && this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
-    const x = on ? (this.v.x * 0.5 + 0.5) * window.innerWidth : window.innerWidth / 2;
-    const y = on ? (-this.v.y * 0.5 + 0.5) * window.innerHeight : window.innerHeight / 2;
+    const center = !input.aimHelp && !input.inVehicle;
+    if (center) show = !!p && input.enabled && (this.armed || this.wanted(input));
+    const x = on && !center ? (this.v.x * 0.5 + 0.5) * window.innerWidth : window.innerWidth / 2;
+    const y = on && !center ? (-this.v.y * 0.5 + 0.5) * window.innerHeight : window.innerHeight / 2;
     this.spot.x = x; this.spot.y = y;
     this.holding(input);
     if (!this.state(show, input.scoped, blocked)) return;

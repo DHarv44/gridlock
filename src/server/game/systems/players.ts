@@ -1,4 +1,8 @@
+import { withHitView } from '../combat/hitHistory';
 // Applies player inputs (movement, weapons, vehicles) and handles death/busted/respawn.
+import { pedTop } from '../../../shared/sim/aimRay';
+import { updateLean, coverWantsCrouch } from '../combat/lean';
+import { crouchFor, stepCrouch, stanceDrop, stanceOf, HEAD_GAP } from '../../../shared/sim/combatStance';
 import { angleDiff, dist } from '../../../shared/math';
 import { armAcross, armsOut } from '../../../shared/sim/leanOut';
 import { PLAYER_ARCHETYPE, RULES, UNARMED, VEHICLES, type VehicleSpec, WEAPONS, weaponIndex } from '../../../shared/packs';
@@ -21,6 +25,7 @@ import { holdsKey } from '../items/gear';
 import { reload, tickWeapon, tryFire } from '../combat/fire';
 import { swingFacing, swingPace } from '../combat/melee';
 import { holdsMelee } from '../combat/meleeGuard';
+import { equipWeapon } from '../combat/weaponActions';
 import { canTakeUp } from '../combat/driverGun';
 import type { Ped, Player, Vehicle } from '../entities';
 import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from '../factory';
@@ -28,7 +33,7 @@ import type { World } from '../world';
 import { stepPedBody, turnTurret } from './movement';
 import { checkSeat, holdSeat } from './seating';
 import { downedNear, downTick, helpUp } from './revive';
-import { righting } from './righting';
+import { isRighting, righting } from './righting';
 import { footMove } from './parkour';
 import { chargePending, clearHeat, crime } from './wanted';
 import { HOLD_INPUT_TICKS, inputSteps, resetInputBudget, spendIdleInput } from './inputBudget';
@@ -72,23 +77,26 @@ export function processPlayers(w: World, dt: number): void {
     // on a guess is a jump on the player's screen when the next snapshot lands. So when the inputs
     // run dry for a moment (a long frame in the browser, a late packet) the player just waits for
     // them; delayed inputs catch up at most two a tick within earned server time. A player gone
-    // quiet for longer (a hidden tab, a frozen browser) lets go of the controls: their car coasts to
-    // a stop (or they stand), so when they're back the snap to where the server has them is the
-    // short roll, not a drive they never made. Only in the air do they carry on with their last
-    // input (letting go there would stall a plane), still without the trigger.
+    // quiet for longer coasts or stops walking. Their requested crouch and an accepted cook
+    // survive the stall. An aircraft keeps its flight controls to avoid stalling.
     const count = inputSteps(pl, dt);
     if (count === 0) {
       pl.starved = (pl.starved ?? 0) + 1;
-      if (pl.starved <= HOLD_TICKS) pl.held = (pl.held ?? 0) + 1;
-      else {
+      if (pl.starved <= HOLD_TICKS) {
+        pl.held = (pl.held ?? 0) + 1;
+        if (p.cook) tryFire(w, p); // An accepted fuse keeps server time while movement waits.
+      } else {
         pl.stale = (pl.stale ?? 0) + 1;
         spendIdleInput(pl, dt);
         const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
         const [seq, mx, my, throttle, steer, aim, btn] = pl.last;
+        const stance = btn & (BTN.crouch | BTN.manualAim);
+        const cooking = p.cook ? BTN.fire : 0;
         const stale: InputMsg = v && flies(v.spec)
           ? [seq, mx, my, throttle, steer, aim, btn & ~EDGE_BUTTONS & ~BTN.fire, -1]
-          : [seq, 0, 0, 0, 0, aim, 0, -1];
+          : [seq, 0, 0, p.cook ? throttle : 0, 0, aim, stance | cooking, -1];
         applyInput(w, pl, p, stale, dt);
+        p.triggerPrev = !!(btn & BTN.fire); // Only a real release rearms a trigger.
       }
     } else {
       pl.starved = 0;
@@ -107,13 +115,18 @@ export function processPlayers(w: World, dt: number): void {
 }
 
 function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): void {
+  withHitView(w, pl, inp, () => applyPlayerInput(w, pl, p, inp, dt));
+}
+function applyPlayerInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): void {
   if (p.dead) return;
   const [, mx, my, throttle, steer, aim, btn, wish, pitch] = inp;
   p.aim = aim;
-  // At eye level on foot your shots go up or down where you aim (combat/fire.ts); from above, level.
+  p.manualAim = !!(btn & BTN.manualAim);
+  // Eye-level views supply pitch; top-down chooses height before recoil using shared physical targets.
   p.aimPitch = btn & BTN.eye ? pitch ?? 0 : undefined;
   p.aimHeld = (btn & BTN.aim) !== 0;
   p.steady = (btn & BTN.steady) !== 0;
+  p.aimRegion = btn & BTN.preciseLegs ? 3 : btn & BTN.preciseHead ? 1 : 2;
   p.trigger = (btn & BTN.fire) !== 0;
   pl.actHeld = (btn & BTN.act) !== 0;
   // The action key: a door in front of you on foot (systems/doorways.ts), else in or out of a car;
@@ -121,6 +134,13 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   if (btn & BTN.enter && (p.vehicle || !downedNear(w, p)) && (p.vehicle || !w.useDoor(p))) toggleVehicle(w, pl, p);
   if (p.vehicle) p.sitAt = undefined;
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+  const stanceLock = !!v || !!p.sitAt || !!p.move || p.down > 0 || !!pl.reviving || isRighting(pl) || !!p.skating;
+  let coverAvailable = !stanceLock && !holdsMelee(p) && WEAPONS[p.weapons[p.wi]?.w]?.kind !== 'thrown';
+  const canStand = w.statics.headroomAt(p.body.x, p.body.y, p.body.alt) >= pedTop(false) + HEAD_GAP;
+  p.crouchAmount = stanceLock ? 0 : stepCrouch(stanceOf(p), crouchFor(btn) || coverWantsCrouch(w, p, btn, coverAvailable), dt, canStand);
+  p.crouched = p.crouchAmount > 1e-6;
+  p.ctl.height = stanceLock ? undefined : pedTop(false) - stanceDrop(p.crouchAmount) + HEAD_GAP;
+  if (stanceLock) { p.coverSide = 0; p.coverHug = 0; p.coverState = 0; }
   if (btn & (BTN.next | BTN.prev)) {
     if (v && p.seat === 0 && v.spec.weapons && v.spec.weapons.length > 1) v.vw = (v.vw + 1) % v.spec.weapons.length;
     else cycleWeapon(p, btn & BTN.next ? 1 : -1, v?.spec);
@@ -167,10 +187,13 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     // Jump: a jump, or a climb, vault or hood slide where there's something to go over
     // (systems/parkour.ts); cars pass under you while you're off the ground.
     // Jump guarding with a melee weapon (Aim held) is a dodge (combat/meleeGuard.ts).
-    if (!footMove(w, p, (btn & BTN.jump) !== 0, mx, my, aim, dt, (btn & BTN.aim) !== 0 && holdsMelee(p))) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady) * swingPace(p, w.time));
+    if (!footMove(w, p, (btn & BTN.jump) !== 0 && canStand && !p.crouched, mx, my, aim, dt, (btn & BTN.aim) !== 0 && holdsMelee(p))) stepPedBody(w, p, dt, footPace(p.spec.runSpeed, (btn & BTN.sprint) !== 0, !!p.steady, !!p.crouched) * swingPace(p, w.time));
     // Swinging, you face where the blow's going (combat/melee.ts).
     p.body.angle = swingFacing(p, aim, w.time);
   }
+  coverAvailable &&= !holdsMelee(p) && WEAPONS[p.weapons[p.wi]?.w]?.kind !== 'thrown';
+  updateLean(w, p, dt, !!p.steady && !stanceLock && !holdsMelee(p), coverAvailable ? btn : btn & ~BTN.cover);
+  if (!coverAvailable) p.coverState = 0;
   tickWeapon(p, dt);
   tryFire(w, p);
 }
@@ -189,8 +212,7 @@ function cycleWeapon(p: Ped, dir: number, spec?: VehicleSpec): void {
 /** Changing weapon: one's lowered and the other raised before it fires (the client shows it). */
 export const RAISE_S = 0.25;
 function takeUp(p: Ped, i: number): void {
-  p.wi = i; p.reloadT = 0;
-  p.fireCd = Math.max(p.fireCd, RAISE_S);
+  equipWeapon(p, i);
 }
 
 function nearestVehicle(w: World, p: Ped): Vehicle | null {

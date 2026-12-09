@@ -1,10 +1,14 @@
+import { recordHitFrame } from '../combat/hitHistory';
+import { actionWire } from '../combat/weaponActions';
+import { packPose } from '../../../shared/sim/combatPose';
+import { poseOf } from '../combat/lean';
 import { recoveryMarker } from './towing';
 import { busPositions, otherBusPassengers } from './buses';
 import { trainPositions, fellowPassengers } from './trains';
 import { worksPositions } from './roadCrew';
 // Per-player snapshots with interest management.
 import { r2 } from '../../../shared/math';
-import { GANGS, RULES, TACK } from '../../../shared/packs';
+import { GANGS, RULES, TACK, WEAPONS } from '../../../shared/packs';
 import { tackCode } from '../../../shared/tack';
 import { lookCode, plain } from '../../../shared/garage';
 import { tackYou } from './tackStore';
@@ -34,6 +38,7 @@ import { SIGHT, seenFrom } from './sightLines';
 import { revivable } from './revive';
 import { occupantDelta, occupantRow } from './occupants';
 import { moveWire } from './parkour';
+import { isRighting } from './righting';
 import { rinkIced, skatesOn } from './rinks';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -80,6 +85,7 @@ export function pedFlags(p: Ped): number {
   if (p.aimHeld || (!p.player && p.trigger)) f |= PF.sight;
   if (p.burning > 0) f |= PF.burning;
   if (p.down > 0) f |= PF.down;
+  if (p.crouched && !p.dead && !p.vehicle && p.down <= 0 && !p.move && !p.sitAt) f |= PF.crouch;
   if (p.player) f |= PF.player;
   if (p.ai && (p.ai.task === 'revive' || p.ai.task === 'extinguish') && p.ai.workT > 0) f |= PF.busy;
   if (p.player?.reviving) f |= PF.busy; // kneeling over someone down, getting them up
@@ -173,7 +179,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     }
     if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
     const worn = p.player ? wornCode(p.player) : 0;
-    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, reviveWork(p), p.resident?.id ?? 0, healthPct(p), ...pedTail(p, worn)]);
+    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, reviveWork(p), p.resident?.id ?? 0, healthPct(p), packPose(poseOf(p)), a2(p.body.alt), ...pedTail(p, worn)]);
   };
   const streetReach = open ? Math.max(R, SIGHT) : R;
   w.pedHash.query(center.x, center.y, below.f === 0 ? streetReach : R, addPed);
@@ -218,7 +224,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
       if (!leaning && !(saddles && seat < saddles.length)) return;
       if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
       const f = arm ? (armOut ? pedFlags(p) | PF.aim : pedFlags(p) & ~PF.aim) : pedFlags(p);
-      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), f, heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
+      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), f, heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), packPose(poseOf(p)), a2(v.body.alt), ...pedTail(p, 0)]);
     });
   }
   w.traceStep?.(pl.pid, 'Collect other entities and effects');
@@ -229,16 +235,16 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     if (near(pk.x, pk.y)) e.push([pk.id, EK.Pickup, pk.type, r2(pk.x), r2(pk.y), pk.weapon]);
   }
   for (const f of w.fires.values()) {
-    if (near(f.x, f.y)) e.push([f.id, EK.Fire, r2(f.x), r2(f.y), a2(f.r)]);
+    if (near(f.x, f.y)) e.push([f.id, EK.Fire, r2(f.x), r2(f.y), a2(f.r), r2(f.z ?? 0)]);
   }
-  const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || near(ev[1], ev[2], R2 * 1.3));
+  const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || ((ev[0] === FX.Damage || ev[0] === FX.Outcome) && (ev[4] === pl.pid || ev[5] === pl.pid)) || near(ev[1], ev[2], R2 * 1.3));
   w.traceStep?.(pl.pid, 'Compare entity changes');
   const oc = occupantDelta(pl, occ, full);
   const { changed, kept } = delta(pl, e);
   w.traceStep?.(pl.pid, 'Build player state');
   const sn = snowWire(w, pl);
   const ch = w.choir?.wire(center);
-  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}), ...(ch ? { ch } : {}) };
+  return { t: 's', hf: recordHitFrame(w, pl, e), st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}), ...(ch ? { ch } : {}) };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */
@@ -285,7 +291,11 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const b = v && p!.seat === 0 ? v.body : p?.body;
   return {
     towTruck: recoveryMarker(w,'regular'), heavyTowTruck: recoveryMarker(w,'heavy'), yardTractor: recoveryMarker(w,'tractor'),
-    pid: pl.pid, vid: v?.id ?? 0,
+    pid: pl.pid, vid: v?.id ?? 0, wa: actionWire(p), cv: p?.coverState ?? 0,
+    ...(p?.cook ? { cook: [p.cook.wi, a2(w.time - p.cook.since), WEAPONS[p.weapons[p.wi]?.w]?.projectile?.fuse ?? 0] as [number, number, number] } : {}),
+    ...(p ? { pose: [poseOf(p).crouch, poseOf(p).side, poseOf(p).hug] as [number, number, number] } : {}),
+    ...(p && (pedFlags(p) & PF.crouch) ? { crouch: 1 as const } : {}),
+    ...(p && (p.sitAt || p.down > 0 || pl.reviving || isRighting(pl) || p.skating) ? { stanceLock: 1 as const } : {}),
     mode: pl.mode === Mode.Foot && v ? (p!.seat === 0 ? Mode.Driver : Mode.Passenger) : pl.mode,
     // [x, y, angle, vx, vy, av, alt, trailer angle, skid] — the trailer and a hit's skid for client
     // prediction (rigs; sim/physics.ts Body.skid).

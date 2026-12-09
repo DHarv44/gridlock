@@ -89,7 +89,6 @@ export class TouchControls {
   private phone: HTMLElement;
   private chat: HTMLElement;
   private pauseClose = false;
-  private fullscreenAsked = false;
   private layer: HTMLElement;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, private hooks: TouchHooks) {
@@ -191,12 +190,11 @@ export class TouchControls {
 
   private end(e: TouchEvent): void {
     e.preventDefault();
-    // Fullscreen needs a user gesture, and a browser counts a finger lifting, not landing.
-    if (e.type === 'touchend') this.askFullscreen();
+    if (e.type === 'touchend') this.hintPortrait();
     for (const t of Array.from(e.changedTouches)) {
       if (this.left?.id === t.identifier) this.left = null;
       else if (this.right?.id === t.identifier) {
-        // A quick tap on the right fires once on foot (auto-aim picks the target).
+        // A quick tap on the right fires once on foot.
         const r = this.right;
         if (!r.moved && e.timeStamp - r.t0 < TAP_MS && !this.hooks.inVehicle()) this.hooks.tapFire();
         this.right = null;
@@ -248,15 +246,6 @@ export class TouchControls {
     const m = Math.hypot(dx, dy);
     if (m > R) { dx *= R / m; dy *= R / m; }
     (ring.firstChild as HTMLElement).style.transform = `translate(${dx}px, ${dy}px)`;
-  }
-
-  /** On phones that allow it (not iPhone Safari), the first touch in play goes full screen. */
-  private askFullscreen(): void {
-    this.hintPortrait();
-    if (this.fullscreenAsked) return;
-    this.fullscreenAsked = true;
-    const d = document.documentElement as HTMLElement & { requestFullscreen?: (o?: FullscreenOptions) => Promise<void> };
-    if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* not allowed */ });
   }
 
   /** Once per visit, playing upright: a note that sideways shows more of the city. Portrait stays

@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 89;
+export const PROTOCOL_VERSION = 95;
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -30,15 +30,21 @@ export const BTN = {
   hitch: 16384, // hitch or unhitch a trailer or wagon (systems/hitching.ts)
   assist: 32768, // steer assist on: top-down, or every view by the setting (client game/steerAssist.ts)
   act: 65536, // the action key held (not just pressed): getting someone down up (server systems/revive.ts)
-  steady: 131072, // aiming at eye level (chase or first person): a slower walk, a tighter spread (sim/physics.ts footPace)
+  steady: 131072, // deliberate on-foot aiming in every view: a slower walk, a tighter spread (sim/physics.ts footPace)
+  preciseHead: 1048576, // top-down precision: aim at the head, never a promised hit
+  manualAim: 8388608, // player opted out of automatic target selection
+  preciseLegs: 2097152, // top-down precision: aim at the legs
+  cover: 4194304, // hold deliberate shelter; Aim peeks, Sprint/Jump disengage
+  crouch: 524288, // hold to crouch on foot; jump and unavailable states cancel it
   eye: 262144, // on foot at eye level (chase or first person): shots take the input's pitch (shared/sim/aimRay.ts)
 } as const;
 /** Edge-triggered buttons must not repeat when the server re-uses a stale input. */
 export const EDGE_BUTTONS = BTN.enter | BTN.interact | BTN.reload | BTN.next | BTN.prev | BTN.call | BTN.hitch | BTN.horn;
 
 /** [seq, mx, my, throttle, steer, aim, buttons, weaponWish, pitch]: `pitch` the aim tipped down (rad,
- *  - up), used with BTN.eye; absent, level. */
-export type InputMsg = [number, number, number, number, number, number, number, number, number?];
+ *  - up), used with BTN.eye; otherwise the server selects target height before spread. Optional tail: rendered server time
+ *  in ms and a server-issued hit-frame reference. Invalid/stale history falls back to current poses. */
+export type InputMsg = [number, number, number, number, number, number, number, number, number?, number?, number?];
 
 /** `deposit` / `withdraw`: id is dollars or 'all'; place is a bank's service id, or -1 - an ATM's id. */
 /** `collect` / `payoff`: your business's safe, a crew at its door; `meet`: id is a gang, at your club. */
@@ -165,6 +171,7 @@ export type TalkVia = 'payphone' | 'cell' | 'face';
 /** A buy's `place` for a deposit made in the phone's Bank app, anywhere. */
 export const PHONE_BANK = -1_000_000;
 export const EK = { Ped: 0, Veh: 1, Proj: 2, Pickup: 3, Fire: 4 } as const;
+/** Ped rows have combat pose at [12], altitude at [13], optional worn gear at [14] and gun parts from [15]. */
 /** A player's ped row ends with what they wear that shows, when they wear any: the rig's ITEMS
  *  index + 1, plus the backpack's index + 1 times this (server snapshot wornCode). */
 export const WORN_PACK = 1024;
@@ -181,7 +188,7 @@ export const REVIVE_SLOT = 9;
  *  `revivable`: someone (not a player) lying dead who can still be got up, by a medic or a player
  *  holding the action button over them (server systems/revive.ts). `across`: a driver aiming over
  *  to the far side, the gun arm reaching across the passenger's seat (shared/sim/leanOut.ts armAcross). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304, across: 8388608, cry: 16777216, grief: 33554432, candle: 67108864, skate: 134217728 } as const;
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536, awake: 131072, lie: 262144, sight: 524288, revivable: 1048576, wheel: 2097152, stretcher: 4194304, across: 8388608, cry: 16777216, grief: 33554432, candle: 67108864, skate: 134217728, crouch: 268435456 } as const;
 /** `skate`: skating on a rink (server systems/rinks.ts): drawn striding and gliding (client
  *  render/skatePose.ts), on ice or a roller court by the month. */
 /** `cry`: a kid crying (server kids/kidMinds.ts): heard, quietly. `grief`: a kid down beside (or on)
@@ -212,7 +219,11 @@ export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven
 /** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
 export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 } as const;
 
-/** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?, start height?]: a shot
+/** Shot: [0, x0, y0, x1, y1, weapon index, HIT, shooter ped, end height?, start height?, victim?, region?, damage?]: a shot
+ *  Hitscan appends the actual victim, shared/sim/hitRegions REGION, and health + armor removed.
+ *  Zero damage means no hit confirmation (friendly-fire protection, god mode). Older non-bullet
+ *  effects omit these fields. Top-down shots keep neutral body damage; they do not infer headshots.
+ *  A shot
  *  fired from (x0, y0), the gun's muzzle (shared/sim/gunHold.ts); the heights (m over the ground)
  *  where it ended and where it left the gun, when given (a gun's shot always: level, both the same).
  *  Hit: [8, attacker ped, victim ped, weapon index, finisher (1: a combo's last blow, floors them),
@@ -221,8 +232,10 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
  *  someone lying on the ground. Swing: [3, ped, weapon index, heavy, wind-up, active, recovery (ms,
  *  from now), side (1, or -1 mirrored)]: a melee swing starting (server combat/melee.ts); sent again
  *  with heavy 1 when the trigger's held into a heavy one, its wind-up what's left of it. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13 } as const;
-/** Boom: [1, x, y, radius, kind (BOOM)]: something blowing up (server combat/damage.ts explode, a
+/** Throw/launch: [7, ped, weapon, muzzle x, muzzle y, height, yaw]. Weapon kind selects arm throw or launcher recoil. */
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10, Lift: 11, Move: 12, Blowout: 13, Damage: 14, Outcome: 15 } as const;
+/** Damage and Outcome payloads are defined in shared/combatEvents.ts; Shot appends attack ID [13] and input ack [14]. */
+/** Boom: [1, x, y, radius, kind (BOOM), height over terrain?]: something blowing up (server combat/damage.ts explode, a
  *  fire bomb bursting in systems/projectiles.ts). How it sounds goes by its kind: a `blast` (a car
  *  going up, a rocket, a shell) the deep boom; a `fire` bomb glass smashing and the fire catching;
  *  a `sharp` charge (a grenade, thrown or launched) a crack. Water's only ever FX.Splash. */
@@ -244,10 +257,20 @@ export const Mode = { Foot: 0, Driver: 1, Passenger: 2, Dead: 3, Busted: 4 } as 
 export type Mode = (typeof Mode)[keyof typeof Mode];
 
 export interface YouState {
+  /** Held throwable: [inventory slot, elapsed fuse time, total fuse]; absent until accepted. */
+  cook?: [number, number, number];
+  /** Authoritative action phase and elapsed time; rounds transfer at the shared reload load point. */
+  wa?: import('./sim/weaponAction').ActionWire;
   pid: number;
+  /** Authoritative pose at the acknowledged input: crouch fraction, lateral lean (m), hug fraction. */
+  pose?: [number, number, number];
+  /** Deliberate cover cue (not invulnerability): tucked, peeking, or muzzle blocked. */
+  cv?: import('./sim/coverIntent').CoverState;
   vid: number;
   mode: Mode;
   body: number[];          // [x, y, angle, vx, vy, av, alt, trailer angle, skid, trailer yaw rate, trailer vx, vy]
+  /** Crouched, and temporarily unable to crouch (seated, reviving, skating). */
+  crouch?: 1; stanceLock?: 1;
   hp: number;
   ar: number;
   cash: number;
@@ -409,7 +432,7 @@ export type S2C =
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. gd: the
    *  game day; cd: the calendar day (shared/calendar.ts: gd plus the `month` cheat's shift). sn:
    *  the snow on the streets when it's changed (shared/sim/snow.ts RoadSnow.wire). */
-  | { t: 's'; st: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; sn?: number[]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][];
+  | { t: 's'; st: number; hf?: number; ack: number; gt: number; gd?: number; cd?: number; wx?: [number, number, number]; sn?: number[]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][];
       /** Who sits in a vehicle, when it changes (server systems/occupants.ts): [vehicle, then per seat
        *  ped (0: empty), archetype, resident]. */
       oc?: number[][];
@@ -465,8 +488,9 @@ export type S2C =
   | { t: 'voicemail'; from: string; parts: [string, string, number][] }
   /** Vault doors standing open (interior indexes; world/interiors.ts). */
   | { t: 'gates'; open: number[] }
-  /** Everything put down in rooms (shared/placing.ts): the whole list, sent on joining and whenever it
-   *  changes; `mine` marks yours. */
+  /** Only emitted by the isolated loopback combat-lab script; no client command enables it. */
+  | { t: 'combatLab'; boxes: import('./world/shapes').Box2[] }
+  /** Everything put down in rooms: sent on joining and whenever it changes; mine marks yours. */
   | { t: 'placed'; list: import('./placing').Placed[] }
   /** A zoo's office: how it stands (shared/zoo/view.ts), grounds `g`. */
   | { t: 'zoo'; g: number; v: import('./zoo/view').ZooView }

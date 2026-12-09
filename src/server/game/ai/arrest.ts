@@ -1,6 +1,9 @@
 // The police making an arrest on foot: up to a wanted player, cuffing them once they're still (or
 // dragging them out of a stopped car first). Wanted enough to be shot at, or pointing a gun at the
 // officer, it's a fight instead (tasks.ts attack, ai/combat.ts).
+import { angleDiff } from '../../../shared/math';
+import { solidHit } from '../combat/shotObstacles';
+import { stanceDrop, stanceOf } from '../../../shared/sim/combatStance';
 import { WEAPONS } from '../../../shared/packs';
 import { Mode } from '../../../shared/protocol';
 import type { Ped } from '../entities';
@@ -13,9 +16,17 @@ import { moveToward, setTask } from './tasks';
 const DRAWN_ON = 25;
 
 /** On foot with a gun up (aiming or firing). */
-function drawsOn(t: Ped): boolean {
+function drawsOn(w: World, t: Ped, officer: Ped): boolean {
   const h = t.weapons[t.wi];
-  return !t.vehicle && !!h && (!!t.aimHeld || t.trigger) && WEAPONS[h.w].kind !== 'melee';
+  if (t.vehicle || !h || !(t.aimHeld || t.trigger) || WEAPONS[h.w].kind === 'melee') return false;
+  const dx = officer.body.x - t.body.x, dy = officer.body.y - t.body.y;
+  const d = Math.hypot(dx, dy);
+  const tolerance = Math.PI / 12 + Math.atan2(0.35, d);
+  if (Math.abs(angleDiff(t.aim, Math.atan2(dy, dx))) > tolerance) return false;
+  const eye = (p: Ped) => w.statics.groundAt(p.body.x, p.body.y) + p.body.alt + 1.5 - stanceDrop(stanceOf(p));
+  const z = eye(t), dz = eye(officer) - z;
+  if (t.aimPitch !== undefined && Math.abs(t.aimPitch + Math.atan2(dz, d)) > tolerance) return false;
+  return Math.hypot(d, dz) < DRAWN_ON && solidHit(w, t.body.x, t.body.y, z, dx, dy, dz) === null;
 }
 
 export function arrest(w: World, p: Ped, dt: number): boolean {
@@ -27,7 +38,7 @@ export function arrest(w: World, p: Ped, dt: number): boolean {
   const { d, sameFloor } = reachDist(p.body.x, p.body.y, pos.x, pos.y);
   p.trigger = false;
   if (d > 100) return true;
-  if (pl.lethal || (drawsOn(t) && d < DRAWN_ON)) { setTask(p, 'attack', t.id); return false; }
+  if (pl.lethal || (sameFloor && d < DRAWN_ON && drawsOn(w, t, p))) { setTask(p, 'attack', t.id); return false; }
   const reach = t.vehicle ? (w.vehicles.get(t.vehicle)?.spec.width ?? 2) / 2 + 1.6 : 1.5;
   if (d > reach || !sameFloor || w.statics.raycast(p.body.x, p.body.y, pos.x, pos.y, 1.2)) { moveToward(w, p, pos.x, pos.y, p.spec.runSpeed, dt); return false; }
   p.ctl.mx = 0; p.ctl.my = 0;

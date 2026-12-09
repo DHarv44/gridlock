@@ -3,6 +3,62 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 530, date: '2026-12-08', title: 'Combat, co-op and rescue fixes', items: [
+    'Restocked throwables come straight to hand. Brief input stalls preserve crouch and held throws, and a lit grenade still runs down its fuse.',
+    'Friendly fire protection now covers crash injuries, melee reactions and blast knockdown. Vehicle contacts, wreck blasts, flame and rescues respect height and cover.',
+    'Rocket pods aim down toward open ground again. Top-down firing honors your Aim binding, burning damage keeps its source, and officers react to a visible weapon pointed their way.',
+    'Dallas 1930 can start with its period vehicle roster.',
+    'Fullscreen is under Settings → Graphics. Tap Esc to use the menu in supported browsers, or hold Esc to exit. Aim assist is under Controls and defaults to controller and touch.',
+    'Chase aim now tilts freely indoors. Hand-thrown grenades, Molotovs, dynamite and lamp oil have 50% more maximum throwing range.',
+  ] },
+  { id: 529, date: '2026-12-08', title: 'Safer browser controls, working lab audio and bounded hit history', items: [
+    'Crouch now toggles by default: tap and release Ctrl, then move. Hold crouch remains available in Accessibility. Outside keyboard capture, a free non-modifier fallback is shown so you need not hold browser shortcut keys.',
+    'Protected fullscreen requests browser keyboard capture from a visible button or pause-menu action. Escape stays an exit; menus, typing and lost focus release capture. Unsupported or denied requests never claim protection.',
+    'The combat lab returns valid empty music listings. Missing optional music can no longer repeatedly interrupt ordinary unmuted rendering.',
+    'On-foot hitscan can test recently rendered target poses from server-issued snapshots, within a 250 ms bound. Invalid or stale stamps use current collision. Current cover, ammunition and damage rules still apply; vehicles, melee and projectiles are not rewound.',
+    'New tests exercise browser keyboard capture, rendered lab play, historical pose isolation and delayed input. Update client and server together; no save wipe is needed.',
+  ] },
+  { id: 528, date: '2026-12-08', title: 'Deliberate shelter and smarter cover fighting', items: [
+    'Hold C near a wall or vehicle to shelter; hold Aim to peek and release Aim to tuck back. Ctrl still crouches, and left click still attacks. There is no forced wall snap.',
+    'Low cover lowers you while sheltered. Ctrl and low ceilings keep you crouched when needed. A cover cue distinguishes sheltering, peeking and a blocked aim; actual geometry still decides protection.',
+    'Sheltering without Aim prevents blind firing, ammunition loss and predicted recoil. Sprint, jump, turning away or moving clear disengages the deliberate cover intent.',
+    'NPC shooters choose reachable cover that screens their head and body, reserve separate firing spaces, crouch during reloads and retreat after recent hits. Flanking, moving cars and fire can invalidate their shelter.',
+    'The isolated combat lab has an optional --tactics drill with two opponents using real attack, reload and movement code. No saved characters are loaded.',
+    'Client and server must update together. No save wipe is required.',
+  ] },
+  { id: 527, date: '2026-12-08', title: 'Ctrl crouch and more dependable close combat', items: [
+    'Left or Right Ctrl crouches; Ctrl no longer fires by default. Left click attacks. Old Ctrl-fire/C-crouch layouts migrate without resetting unrelated custom bindings.',
+    'Thrown previews and the server share a crouch-aware release point and flight through walls, ceilings, roofs and cars. The fuse follows the accepted server cook.',
+    'Launchers aim up and down in first-person and chase views. Fast straight projectiles sweep their full path, and their previews show the nominal impact. Rockets now expire at their configured range.',
+    'Melee and stomps respect stance height, walls and vehicle bodywork. Replacing the held weapon or entering a vehicle cancels the swing.',
+    'Projectile blasts and molotov fires respect elevation and cover. Elevated effects appear at their actual height. The local combat lab now supplies melee, throwables and launchers.',
+    'Client and server must update together. No save wipe is required.',
+  ] },
+  { id: 526, date: '2026-12-08', title: 'Hit confirmation refresh', items: [
+    'Headshot, armor and elimination labels now restart cleanly when the next hit arrives, including after a confirmed elimination.',
+  ] },
+  { id: 525, date: '2026-12-08', title: 'Deliberate weapon handling and confirmed combat feedback', items: [
+    'Reloads belong to the gun being loaded. Rounds transfer once at the load point; switching or entering a vehicle cancels the action without moving ammunition into another gun.',
+    'A fresh trigger press can cancel an early reload when rounds remain. After loading, finish chambering before firing. A shared action display shows readying, reloading and chambering.',
+    'Hits, armor breaks, downs and eliminations now use server-confirmed events. Shotgun pellets produce one firing sound and one strongest confirmation per attack, not a burst of duplicate feedback.',
+    'Pistols, rifles and pump shotguns have individual draw times, hit-region tuning and range falloff. The pump shotgun has a tighter close-range pattern. These are initial balance settings for playtesting.',
+    'Accessibility offers reduced or disabled damage flashes. The combat lab now has resetting 100-health targets, an armored lane and live damage/timing counters.',
+    'Client and server must update together. No save wipe is required.',
+  ] },
+  { id: 524, date: '2026-12-08', title: 'Shared cover, smoother crouch and top-view precision', items: [
+    'Firearm bullets now use height-aware collision in every view, including NPC and vehicle guns. Crouching behind cover no longer depends on the attacker\'s camera.',
+    'Top-down fire aims at center mass. Hold V for head height or B for legs; real impacts, recoil and cover still decide the hit. A labeled marker previews the nominal impact while aiming.',
+    'Crouch and cover lean blend through a shared body pose. Peeking exposes the matching hit regions, and low ceilings prevent standing through them.',
+    'Accessibility now offers toggle crouch. Crouch and precision actions are rebindable; existing controller buttons are preserved.',
+    'A separate local combat lab provides repeatable targets, cover and hit-volume debugging without loading saved characters. Client and server must update together; no save wipe is required.',
+  ] },
+  { id: 523, date: '2026-12-08', title: 'Crouch, precision hits and more dependable cover', items: [
+    'Hold C on foot to crouch. Your movement, camera, gun height and visible stance change together. Crouch can be rebound in Controls, including to a controller button.',
+    'First-person and chase-view gunfire distinguishes head, torso and limb hits. Headshots deal more damage and have a distinct hit marker; limb hits deal less. Top-down shots retain normal body damage.',
+    'Long gun barrels no longer start bullets on the far side of a wall or vehicle. Directed flame damage also respects walls and intervening vehicles.',
+    'Gun hit feedback uses the actual victim and damage confirmed by the server, rather than guessing from the nearest person. Protected players do not produce a false hit marker.',
+    'Clients and servers must update together. No world wipe or character reset is required.',
+  ] },
   { id: 522, date: '2026-12-08', title: 'New Bayhaven signage, lighting & holiday streets', items: [
     'Rebuilt Gas & Go stations with dark basalt and crimson-amber canopies, illuminated corner price pylons, multi-grade fuel pumps, and a twin-spire storefront entrance.',
     'Upgraded For Sale signs to colonial wooden hanging-arm posts and added illuminated Bayhaven L elevated station entrance marquees.',

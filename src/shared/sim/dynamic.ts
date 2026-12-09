@@ -9,7 +9,7 @@ import type { Body } from './physics';
 /** A vehicle's footprint: center, heading, half length and half width (`id`: which vehicle);
  *  `vx`/`vy`/`heft`: how it's moving and its weight, for a bump (the client's obstacles); `h`: how
  *  tall (a hood to slide across, sim/parkour.ts). */
-export interface Obb { x: number; y: number; angle: number; hl: number; hw: number; id?: number; vx?: number; vy?: number; heft?: Heft; h?: number }
+export interface Obb { x: number; y: number; angle: number; hl: number; hw: number; id?: number; vx?: number; vy?: number; heft?: Heft; h?: number; alt?: number }
 export interface Hit { nx: number; ny: number; depth: number }
 
 /** How far (0..1) along the segment (x0, y0) + (dx, dy) it first meets box `o`, or null. */
