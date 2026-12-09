@@ -106,7 +106,9 @@ export function storedHorse(w: World, pl: Player, model?: string): Vehicle | und
   const r = [...w.registry.owned('player:' + pl.ownerKey) ?? []].find((x) => x.stored && !x.taken && !x.holder && x.impoundBay === undefined && (!model || x.model === model) &&
     !!VEHICLES.find((s) => s.id === x.model)?.comesWhenCalled && !(x.boxedIn && liveBox(w, x.boxedIn)));
   const at = w.pedPos(p);
-  const s = r && laneSpawn(w, at.x, at.y, FETCH[0], FETCH[1], at);
+  // A single random lane search can miss every clear road in a busy block.
+  let s = r && laneSpawn(w, at.x, at.y, FETCH[0], FETCH[1], at);
+  for (let retry = 0; r && !s && retry < 4; retry++) s = laneSpawn(w, at.x, at.y, FETCH[0], FETCH[1], at);
   if (!r || !s) return;
   w.registry.clearParking(r);
   Object.assign(r, { at: { x: s.x, y: s.y }, angle: s.angle });

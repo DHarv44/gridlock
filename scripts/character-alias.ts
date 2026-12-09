@@ -68,6 +68,6 @@ await store.writeCharacter({ id: a.id, universe: UNIVERSE.id, progress: { ...fir
 assert.equal((await card()).identity?.changes, 4, 'a late save must not roll back a rename');
 assert.equal((await card()).name, 'Swift');
 assert.equal((await store.ownedCharacter(account, b.id))?.identity, undefined);
-await store.resetCharacter(a.id, startedOver(await card()) as CharacterSave);
+await store.resetCharacter(a.id, startedOver(await card()) as CharacterSave, Date.now());
 assert.deepEqual((await card()).identity, { changes: 4, namesAt: {} }, 'a fresh story starts with a fresh employment record');
 console.log('Verified character IDs, unique names, case-only edits, firing before and after a rename, rejoining, late saves and starting over.');

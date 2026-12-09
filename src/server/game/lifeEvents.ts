@@ -1,3 +1,4 @@
+import { householdResidents, residentView } from '../censusSnapshot';
 // Family life (PLAN M3). A year passes every RULES.yearDays game days: everyone's a year older,
 // school leavers look for work, sixty-five-year-olds retire, the old may die, and young couples may
 // have a baby. A death ripples through the family: the household gets a new head, children left
@@ -10,7 +11,7 @@ import { canWork, openJobSlots } from './census';
 import { ADULT, RETIRE } from './families';
 import { assignFamilyNames } from './familyNames';
 import { remember } from './feelings';
-import { relation, relatives } from './kinship';
+import { kinIndex, relation, relatives } from './kinship';
 import { assignJobs, idleLife, settleProfession } from './professions';
 import { careLot, newHome } from './kids/kidPlaces';
 import { setTravelTimes } from './transit';
@@ -26,7 +27,7 @@ export class LifeEvents {
     census.year ??= Math.floor(w.gameDay / RULES.yearDays);
   }
 
-  private members(h: number): Resident[] { return this.census.residents.filter(r => r.household === h && !r.deceased); }
+  private members(h: number): Resident[] { return householdResidents(this.census, h).filter(r => !r.deceased); }
 
   /** Once a game hour: deaths are mourned; when the year turns, everyone ages. */
   update(): void {
@@ -79,35 +80,41 @@ export class LifeEvents {
 
   private newYear(rng: Rng): void {
     const day = this.w.gameDay, hired: Resident[] = [];
-    for (const r of [...this.census.residents]) {
-      if (r.deceased || r.age === undefined || this.census.households[r.household - 1].gone) continue;
-      r.age++;
-      if (r.age === ADULT && canWork(r)) hired.push(r);
-      if (r.age === RETIRE && r.job && !r.job.role) { r.job = null; settleProfession(r, PROFESSIONS.find(p => p.life === 'retired')); }
+    // Build once for all deaths. Preserve census order for family memories.
+    const family = kinIndex(this.census);
+    for (const r of this.census.residents) {
+      const view = residentView(this.census, r);
+      if (view.deceased || view.age === undefined || this.census.households[view.household - 1].gone) continue;
+      const age = r.age = view.age + 1;
+      if (age === ADULT && canWork(r)) hired.push(r);
+      if (age === RETIRE && r.job && !r.job.role) { r.job = null; settleProfession(r, PROFESSIONS.find(p => p.life === 'retired')); }
       // Old age: a little likelier every year.
-      if (r.age >= RULES.oldAge && !this.street.live(r) && rng.chance((r.age - RULES.oldAge + 1) * RULES.oldAgeRisk)) {
+      if (age >= RULES.oldAge && !this.street.live(r) && rng.chance((r.age - RULES.oldAge + 1) * RULES.oldAgeRisk)) {
         r.deceased = true;
         remember(r, `died, aged ${r.age}`, day);
-        for (const { r: kin } of relatives(this.census, r)) if (!kin.deceased) remember(kin, `${relation(this.census, kin, r) ?? 'relative'} ${r.identity?.name ?? ''} died, aged ${r.age}`, day);
+        for (const { r: kin } of relatives(this.census, r, family)) if (!kin.deceased) remember(kin, `${relation(this.census, kin, r) ?? 'relative'} ${r.identity?.name ?? ''} died, aged ${r.age}`, day);
       }
     }
     // School leavers look for work; whoever's left idle gets their stage of life.
     if (hired.length) {
       assignJobs(rng, this.w.city, hired, openJobSlots(this.census));
-      setTravelTimes(this.w.city, this.census);
+      setTravelTimes(this.w.city, this.census, hired);
       for (const r of hired) if (r.job) this.street.hired(r); else settleProfession(r, PROFESSIONS.find(p => p.life === idleLife(r)));
     }
-    if (this.births(rng)) assignFamilyNames(this.census, this.w.seed);
+    const before = this.census.residents.length;
+    if (this.births(rng)) assignFamilyNames(this.census, this.w.seed, this.census.residents.slice(before));
   }
 
   /** Young couples may have a baby. True if any did. */
   private births(rng: Rng): boolean {
-    let id = this.census.residents.reduce((m, r) => Math.max(m, r.id), 0), born = false;
+    let id = 0, born = false;
     const couples = new Map<number, Resident[]>();
     for (const r of this.census.residents) {
-      if (r.deceased || (r.role !== 'head' && r.role !== 'partner')) continue;
-      const c = couples.get(r.household);
-      if (c) c.push(r); else couples.set(r.household, [r]);
+      const view = residentView(this.census, r);
+      id = Math.max(id, view.id);
+      if (view.deceased || (view.role !== 'head' && view.role !== 'partner')) continue;
+      const c = couples.get(view.household);
+      if (c) c.push(r); else couples.set(view.household, [r]);
     }
     for (const [h, pair] of couples) {
       if (pair.length !== 2 || this.census.households[h - 1].gone || pair.some(p => (p.age ?? 30) < 20 || (p.age ?? 30) > 42)) continue;

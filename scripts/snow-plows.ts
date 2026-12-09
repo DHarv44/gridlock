@@ -38,12 +38,13 @@ deterministic();
 const K = (k: string) => WEATHER_KINDS.indexOf(k as (typeof WEATHER_KINDS)[number]);
 
 function newRoom(code: string) {
-  const room = new Room(code, RULES.citySeed);
+  const room = new Room(code, RULES.citySeed, undefined, 1);
   room.stop();
+  setSnow(room.world, 0); // Measure accumulation from bare roads before initial dispatch.
   const pl = room.join('Watcher', { send: () => {}, close: () => {} });
   if (typeof pl === 'string') throw new Error(pl);
   const w = room.world;
-  w.calendarShift += shiftToMonth(w.calendarDay, 1, calendarSpec()); // January
+  // Start in January before the initial fleet dispatch. A later calendar jump leaves summer sweepers out.
   const ticks = (n: number) => { for (let k = 0; k < n; k++) { pl.queue.push([0, 0, 0, 0, 0, 0, 0, -1]); room.tick(); } };
   const tick = (seconds: number, each?: () => void) => {
     for (let s = 0; s < seconds; s++) { ticks(30); each?.(); }

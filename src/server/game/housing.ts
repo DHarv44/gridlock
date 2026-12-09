@@ -1,3 +1,4 @@
+import { householdResidents } from '../censusSnapshot';
 // The housing market (PLAN M5). When nobody's left living in a home (they died, or moved out) it goes
 // up for sale, priced by its district and size. A family buys it after a while: someone leaving a
 // shared apartment or their parents' home, or newcomers to the city with their own jobs. A city keeps a
@@ -136,10 +137,15 @@ export class HousingMarket {
     const target = Math.ceil(homes.length * RULES.homeVacancy), quiet = listed <= target;
     let changed = false;
     if (quiet) for (let n = RULES.homeMoveOutPerHour; n > 0; n--) if (rng.chance(Math.min(1, n))) changed = this.moveOut(rng, now) || changed;
+    // Multiple listings can sell together. Keep eligible residents in census
+    // order for this pass, dropping each one as soon as they move.
+    let candidates: Resident[] | undefined;
+    const leavers = () => candidates ??= this.census.residents.filter(r => (r.role === 'roommate' || r.role === 'child') &&
+      !this.busy(r) && !this.census.households[r.household - 1].gone);
     for (const h of homes) {
       const on = h.sale ?? h.let;
       if (on) {
-        if (now - on.since >= RULES.homeListedHours * 60 && rng.chance(quiet ? RULES.homeSaleQuietPerHour : RULES.homeSalePerHour)) changed = this.moveIn(h, rng) || changed;
+        if (now - on.since >= RULES.homeListedHours * 60 && rng.chance(quiet ? RULES.homeSaleQuietPerHour : RULES.homeSalePerHour)) changed = this.moveIn(h, rng, leavers) || changed;
       } else if (living.has(h.id)) delete h.emptySince;
       else if (h.emptySince === undefined) h.emptySince = now;
       else if (now - h.emptySince >= RULES.homeVacantHours * 60) {
@@ -160,11 +166,10 @@ export class HousingMarket {
   }
 
   /** Someone buys the home and moves in: true if anyone could. */
-  private moveIn(h: Household, rng: Rng): boolean {
+  private moveIn(h: Household, rng: Rng, candidates: () => Resident[]): boolean {
     const price = h.sale?.price ?? this.asking(h), means = meansFor(price);
     // Leaving home: a roommate, or a grown child, who can afford it.
-    const leavers = this.census.residents.filter(r => (r.role === 'roommate' || r.role === 'child') && !this.busy(r) &&
-      !this.census.households[r.household - 1].gone && (professionOf(r)?.means ?? 0) >= means);
+    const leavers = candidates().filter(r => r.role !== 'head' && (professionOf(r)?.means ?? 0) >= means);
     if (leavers.length && rng.chance(0.5)) {
       const r = rng.pick(leavers), old = this.census.households[r.household - 1];
       const fresh = this.takeOver(h);
@@ -185,6 +190,7 @@ export class HousingMarket {
       identity: { name: '', gender: m.gender } }));
     this.census.residents.push(...members);
     this.settle(members, members);
+    for (const r of members) if ((r.role === 'roommate' || r.role === 'child') && !this.busy(r)) candidates().push(r);
     fresh.means = Math.max(means, ...members.map(r => professionOf(r)?.means ?? 0));
     assignFamilyNames(this.census, this.w.seed, members);
     return true;
@@ -213,7 +219,7 @@ export class HousingMarket {
     r.role = 'head';
     delete r.haunt; delete r.outings;
     // Their camp spot's record goes with them (nobody else lives in it).
-    if (!this.census.residents.some((o) => o.household === old.id && !o.deceased)) old.gone = true;
+    if (!householdResidents(this.census, old.id).some(o => !o.deceased)) old.gone = true;
     // (New to the street's indexes at work as well as home.)
     this.settle([r], [r]);
     this.onChange();
@@ -226,7 +232,7 @@ export class HousingMarket {
     for (let tries = 0; tries < 20; tries++) {
       const h = rng.pick(this.census.households);
       if (!this.market(h) || h.sale || h.let) continue;
-      const members = this.census.residents.filter(r => r.household === h.id && !r.deceased);
+      const members = householdResidents(this.census, h.id).filter(r => !r.deceased);
       if (!members.length || members.some(r => outAlone(r) && this.busy(r))) continue;
       for (const r of members) { r.deceased = true; r.moved = true; r.mourned = true; }
       this.list(h, now);

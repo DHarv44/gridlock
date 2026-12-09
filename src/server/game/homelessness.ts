@@ -6,6 +6,7 @@
 // one the camps can't take, moves out of town. Their home goes on the market. The other way: each
 // day someone of working age in a camp may find work (a job opening: RULES.homeless.hiredPerDay)
 // and, with a listed home they can afford, moves out of the camp into it.
+import { residentView } from '../censusSnapshot';
 import { CAMPS, PROFESSIONS, RULES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { CampLife } from './campLife';
@@ -49,10 +50,22 @@ export class Homelessness {
   /** Households with nobody earning fall behind; those too far behind are evicted. True if any were. */
   rent(rng: Rng): boolean {
     let evicted = false;
-    for (const [id, people] of this.members()) {
+    // Preserve first-resident order for seeded eviction rolls. Earning homes
+    // need no member list. Retain tracked references for any actual move.
+    const families = new Map<number, Resident[] | null>();
+    for (const r of this.census.residents) {
+      const view = residentView(this.census, r);
+      if (view.deceased) continue;
+      const id = view.household, family = families.get(id);
+      if (family === null) continue;
+      if (earns(view)) families.set(id, null);
+      else if (family) family.push(r);
+      else families.set(id, [r]);
+    }
+    for (const [id, people] of families) {
       const h = this.census.households[id - 1];
       if (!this.housing.market(h)) continue;
-      if (people.some(earns)) { delete h.behind; continue; }
+      if (!people) { if (h.behind !== undefined) delete h.behind; continue; }
       if (!rng.chance(RULES.homeless.behindPerDay)) continue;
       h.behind = (h.behind ?? 0) + 1;
       // Not while any of them is out in the street (they're turned out when they're next home).
@@ -129,15 +142,19 @@ export class Homelessness {
   /** Someone in a camp finds work and a home. True if anyone did. */
   hire(rng: Rng): boolean {
     let moved = false;
+    let openings: number[] | undefined;
     for (const r of this.camps.residents()) {
       const age = r.age ?? ADULT;
       if (age < ADULT || age >= RETIRE || this.housing.busy(r) || !rng.chance(RULES.homeless.hiredPerDay)) continue;
-      const slots = openJobSlots(this.census);
+      // Shuffle a copy. Failed placements leave the original vacancy order intact.
+      const slots = (openings ??= openJobSlots(this.census)).slice();
       if (!slots.length) break;
       const was = professionOf(r);
       assignJobs(rng, this.w.city, [r], slots);
       if (r.job && this.housing.takeHome(r, rng)) {
         remember(r, 'found work and a place to live', this.w.gameDay);
+        const filled = openings.indexOf(r.job.lot);
+        if (filled >= 0) openings.splice(filled, 1);
         moved = true;
         continue;
       }

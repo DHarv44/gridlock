@@ -4,7 +4,6 @@
 import type { ItemSpec } from '../../shared/packs/types';
 import { AIRPORT_FOOD } from './airportFood';
 import { GUN_PARTS } from './gunParts';
-import { ITEM_MODELS } from './itemModels';
 
 const SNACKS = ['verb:gas', 'property:corner_store'];
 
@@ -18,7 +17,7 @@ const CELLS: Record<string, [number, number]> = {
 };
 
 /** Each item picks up its picture and space by id. */
-const I = (it: ItemSpec): ItemSpec => ({ ...it, model: ITEM_MODELS[it.id], ...(CELLS[it.id] ? { cells: CELLS[it.id] } : {}) });
+const I = (it: ItemSpec): ItemSpec => ({ ...it, ...(CELLS[it.id] ? { cells: CELLS[it.id] } : {}) });
 
 export const ITEMS: ItemSpec[] = ([
   // Food: a little health back.

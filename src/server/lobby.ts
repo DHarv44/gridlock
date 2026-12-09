@@ -137,6 +137,8 @@ export class Lobby {
     };
     // A connection that vanished (a VPN switched off, a laptop shut) sends nothing, not even a close:
     // the browser answers pings by itself, so one that misses a ping is gone.
+    const handshake = setTimeout(() => { if (seat === null) ws.terminate(); }, 60_000);
+    handshake.unref();
     let alive = true;
     ws.on('pong', () => { alive = true; });
     const heartbeat = setInterval(() => {
@@ -253,6 +255,7 @@ export class Lobby {
       if (fresh && msg.settings && this.games.isHost(code, member)) host.onMessage(seat, { t: 'settings', settings: msg.settings });
     };
     ws.on('close', () => {
+      clearTimeout(handshake);
       clearInterval(heartbeat);
       closed = true;
       const id = charId;

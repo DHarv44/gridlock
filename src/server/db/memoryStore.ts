@@ -36,14 +36,14 @@ export class MemoryStore implements Store {
   accountFor(key: string) { return this.accounts.accountFor(key); }
   setRecovery(account: string, hash: string) { return this.accounts.setRecovery(account, hash); }
   recoveryOf(login: string) { return this.accounts.recoveryOf(login); }
-  recoveryTried(account: string, right: boolean) { return this.accounts.recoveryTried(account, right); }
+  recoveryTried(account: string, right: boolean, expected: string | null) { return this.accounts.recoveryTried(account, right, expected); }
   characters(account: string, universe: string) { return this.accounts.characters(account, universe); }
   ownedCharacter(account: string, id: string) { return this.accounts.ownedCharacter(account, id); }
   createCharacter(account: string, c: CharacterSave) { return this.accounts.createCharacter(account, c); }
   claimCharacter(account: string, c: CharacterSave) { return this.accounts.claimCharacter(account, c); }
   editCharacter(account: string, id: string, edit: CharacterEdit) { return this.accounts.editCharacter(account, id, edit); }
   deleteCharacter(account: string, id: string) { this.dropHoldings(id); return this.accounts.deleteCharacter(account, id); }
-  resetCharacter(id: string, fresh: CharacterSave) { this.dropHoldings(id); return this.accounts.resetCharacter(id, fresh); }
+  resetCharacter(id: string, fresh: CharacterSave, at: number) { void this.markStartedOver(id, fresh.universe, at); this.dropHoldings(id); return this.accounts.resetCharacter(id, fresh, at); }
 
   // ---- What characters hold in each world (server/holdings.ts) ----
   private kept = new Map<string, Holding[]>();

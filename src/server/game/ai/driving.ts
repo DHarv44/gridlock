@@ -1,3 +1,4 @@
+import { manoeuvre } from './wreckerManoeuvre';
 import { wheelLiftLength } from './wheelLift';
 import { followTowPass, towPass } from './towPass';
 // NPC driving: lane-following traffic with lights, and routed/direct pursuit driving.
@@ -1064,6 +1065,13 @@ function planDriveRoute(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   if (tow) {
     // A stationary obstruction can justify circling the block. Drivers
     // waiting their turn at a signal should not make a street expensive.
+    const avoided = blockedReturns.get(d);
+    if (avoided) for (const [node, { blocker, until }] of avoided) {
+      if (opts.returning && until > w.time && w.vehicles.get(blocker.id) === blocker &&
+          Math.abs(blocker.body.x - node.x) <= node.wv / 2 && Math.abs(blocker.body.y - node.y) <= node.wh / 2) {
+        for (const id of node.segs) delays.set(id, 2000);
+      } else avoided.delete(node);
+    }
     const blockedNodes = new Set<number>();
     for (const other of w.vehicles.values()) {
       if (other === v || other.towedBy === v.id || other === opts.pickup || !occupiesRoad(other) ||
@@ -1115,6 +1123,7 @@ function towCrossing(w: World, v: Vehicle, d: DriveState, seg: Segment, entry: L
   const outgoing = next === undefined ? w.map.nearestSegment(tx, ty).seg : segBetween(w, node.id, next);
   if (!outgoing || outgoing === seg || !node.segs.includes(outgoing.id)) return;
   const exit = laneOf(w, outgoing, outgoing.a === node.id ? 1 : -1, 0);
+  if (load && outgoing.axis !== seg.axis) { exit.sx -= exit.hy * 0.55; exit.sy += exit.hx * 0.55; }
   const start = { x: exit.sx, y: exit.sy };
   const path = outgoing.axis === seg.axis ? [start] : cornerPoints(entry, exit);
   // The cab can be on the new block while the trailing axle is still turning.
@@ -1125,15 +1134,18 @@ function towCrossing(w: World, v: Vehicle, d: DriveState, seg: Segment, entry: L
 
 // Keep a detour until the original pickup or drop-off street is reached.
 // The service still owns the original pickup and its reserved impound bay.
-interface TowDiversion { car: Vehicle; tx: number; ty: number; destination: Segment }
+interface TowDiversion { car: Vehicle | undefined; tx: number; ty: number; destination: Segment }
 const towDiversions = new WeakMap<DriveState, TowDiversion>();
+const blockedReturns = new WeakMap<DriveState, Map<RoadNode, {blocker: Vehicle; until: number}>>();
+const loadedPass = new WeakMap<Vehicle, { x: number; y: number; angle: number; load: Vehicle; until: number }>();
+const returnTurns = new WeakMap<DriveState, { x: number; y: number; angle: number; until: number }>();
 const towWaits = new WeakMap<DriveState, { node: RoadNode; blocker: Vehicle; since: number; seen: number }>();
 
 function divertFlatbed(w: World, v: Vehicle, d: DriveState, entry: LanePoints, incoming: Segment,
     blocked: Segment, goal: DriveGoal, tx: number, ty: number) {
   const pickup = goal.pickup ?? (v.spec.id === 'towtruck' ? goal.load : undefined);
   const blocker = d.blocker && w.vehicles.get(d.blocker);
-  if (!pickup || v.wheelLoad || !blocker || blocker === pickup || Math.hypot(blocker.body.vx, blocker.body.vy) > 0.5) return;
+  if ((!pickup && !goal.returning) || v.wheelLoad || !blocker || blocker === pickup || Math.hypot(blocker.body.vx, blocker.body.vy) > 0.5) return;
   const node = entry.to;
   // An occupied car waiting upstream of its own stop line is just waiting in line.
   if (blocker.seats[0] && (Math.abs(blocker.body.x-node.x) > node.wv/2+1 ||
@@ -1164,7 +1176,30 @@ function divertFlatbed(w: World, v: Vehicle, d: DriveState, entry: LanePoints, i
     if (exit.to.id !== goal.avoidNode && exitClear(w, v, node, {x: exit.sx, y: exit.sy}) &&
         !obstructedTurn(w, v, node, cornerPoints(entry, exit), true)) exits.add(id);
   }
-  if (!exits.size) return;
+  if (!exits.size) {
+    // A stopped bus can occupy every path through the box. Turn an empty
+    // returning truck around on its own block, checking each arc for traffic.
+    if (goal.returning && !goal.load && !goal.pickup && w.map.onRoad(v.body.x, v.body.y)) {
+      const back = laneOf(w, incoming, incoming.a === node.id ? 1 : -1, 0);
+      const room = Math.hypot(back.ex - back.sx, back.ey - back.sy);
+      if (room > 22) {
+        const avoid = blockedReturns.get(d) ?? new Map();
+        avoid.set(node, { blocker, until: w.time + 180 });
+        blockedReturns.set(d, avoid);
+        // If the other end is also blocked, use a slow, collision-checked
+        // right turn around the outside of the stationary obstruction.
+        const trapped = avoid.has(back.to);
+        const side = trapped && node.segs.map(id => w.city.segs[id])
+          .map(road => laneOf(w, road, road.a === node.id ? 1 : -1, 0))
+          .find(exit => exit.hy * entry.hx - exit.hx * entry.hy > 0 &&
+            !avoid.has(exit.to) && exitClear(w, v, node, {x: exit.sx, y: exit.sy}));
+        const out = side || back, advance = side ? 6 : 14;
+        returnTurns.set(d, { x: out.sx + out.hx * advance, y: out.sy + out.hy * advance,
+          angle: Math.atan2(out.hy, out.hx), until: w.time + 25 });
+      }
+    }
+    return;
+  }
   const route = findRoute(w, node.id, end, goal.avoidNode, road =>
     (road.a === node.id || road.b === node.id) && !exits.has(road.id) ? Infinity : 0);
   if (route.length < 2) return;
@@ -1242,7 +1277,14 @@ function towTrafficStop(w: World, v: Vehicle, d: DriveState, dt: number, goal: D
   // Keep the loaded escape search alive while both bodies still fit before the line.
   if (goal.load && v.wheelLoad === goal.load.id && followingBlocker && other && !queued &&
       !lead.ped && lead.still && bumper > wheelLiftLength(v, goal.load) + 3) {
-    if (clearTowRoad(w, v, goal.load, tx, ty, dt, true)) {
+    // Use the articulated path search at a parked obstruction. Steering the
+    // cab alone can fold the load across the road while reversing.
+    const advance = wheelLiftLength(v, goal.load) + other.spec.length + 5;
+    if (!other.seats[0] && bumper > advance + 2 && speed < 0.35) {
+      const along = distance - advance;
+      loadedPass.set(v, { x: lane.ex - along * lane.hx, y: lane.ey - along * lane.hy,
+        angle: Math.atan2(lane.hy, lane.hx), load: goal.load, until: w.time + 25 });
+    } else if (clearTowRoad(w, v, goal.load, tx, ty, dt, true)) {
       d.why = v.ctl.handbrake ? 'tow recovery waiting for space' : 'tow recovery';
       return true;
     }
@@ -1266,6 +1308,28 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     d.sampledAt = w.time;
     d.why = 'following tow route';
     d.blocker = undefined;
+  }
+  const passing = loadedPass.get(v);
+  if (passing) {
+    if (opts.load === passing.load && v.wheelLoad === passing.load.id && w.time < passing.until) {
+      d.why = 'clearing parked obstruction';
+      if (!manoeuvre(w, v, passing, dt, { car: passing.load })) return dist;
+    }
+    loadedPass.delete(v);
+    resetTowRecovery(v);
+    d.routeT = 0;
+  }
+  const turn = returnTurns.get(d);
+  if (turn) {
+    if (opts.returning && !opts.load && !opts.pickup && !v.wheelLoad && w.time < turn.until) {
+      d.why = 'turning back from blocked junction';
+      if (!manoeuvre(w, v, turn, dt)) return dist;
+    }
+    returnTurns.delete(d);
+    towCorners.delete(d);
+    towDiversions.delete(d);
+    d.route.length = 0;
+    d.routeT = 0;
   }
   let diversion = v.recoveryDriver ? towDiversions.get(d) : undefined;
   if (diversion && (diversion.car !== (opts.pickup ?? opts.load) || diversion.tx !== tx || diversion.ty !== ty ||
@@ -1356,6 +1420,8 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
       if (front >= -1 && front <= 14 && aligned > 0.85 &&
           Math.abs((P.y-entry.ey)*entry.hx - (P.x-entry.ex)*entry.hy) < LANE_W) {
         const exit = laneOf(w, outgoing, outgoing.a === node.id ? 1 : -1, 0);
+        // Leave the lifted end room to straighten beside opposing traffic.
+        if (v.wheelLoad) { exit.sx -= exit.hy * 0.55; exit.sy += exit.hx * 0.55; }
         const pts = cornerPoints(entry, exit);
         pts.push({x: exit.sx + exit.hx*12, y: exit.sy + exit.hy*12});
         corner = {pts, entry, exit, tx, ty, progressAt: w.time, progressX: P.x, progressY: P.y};
@@ -1366,7 +1432,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   if (corner) {
     const {exit, pts} = corner;
     const along = (P.x-exit.sx)*exit.hx + (P.y-exit.sy)*exit.hy;
-    if (along < 4) {
+    if (along < (v.wheelLoad ? 12 : 4)) {
       while (pts.length > 1) {
         const a = pts[0], next = pts[1];
         if ((P.x-a.x)*(next.x-a.x) + (P.y-a.y)*(next.y-a.y) < 0) break;

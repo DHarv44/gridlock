@@ -14,9 +14,12 @@ const indexes = new WeakMap<Census, Names>();
 
 export function assignFamilyNames(census: Census, seed: number, arriving?: Resident[]): void {
   const prior = indexes.get(census);
-  const incremental = arriving && prior && prior.residents === census.residents.length - arriving.length &&
-    arriving.every((r, i) => r === census.residents[prior.residents + i] && r.household === census.households.length &&
-      !r.identity?.name) && prior.households < census.households.length;
+  const appended = arriving && prior && prior.residents === census.residents.length - arriving.length &&
+    arriving.every((r, i) => r === census.residents[prior.residents + i] && !r.identity?.name);
+  const births = appended && prior.households === census.households.length &&
+    arriving.every(r => r.role === 'child' && census.households[r.household - 1].surname);
+  const incremental = births || (appended && prior.households < census.households.length &&
+    arriving.every(r => r.household === census.households.length));
   const members = new Map<number, Resident[]>();
   const used = incremental ? prior.used : new Set<string>();
   const frequency = incremental ? prior.frequency : new Map<string, number>();
@@ -35,8 +38,9 @@ export function assignFamilyNames(census: Census, seed: number, arriving?: Resid
   const rng = new Rng(seed ^ 0x5355524e);
   const surnameUse = incremental ? prior.surnameUse : new Map<string, number>();
   const countSurname = (s: string) => surnameUse.set(s, (surnameUse.get(s) ?? 0) + 1);
-  const homes = incremental ? census.households.slice(prior.households) : census.households;
-  for (const h of homes) if (h.surname) countSurname(h.surname);
+  const homes = births ? [...members.keys()].sort((a, b) => a - b).map(id => census.households[id - 1])
+    : incremental ? census.households.slice(prior.households) : census.households;
+  if (!births) for (const h of homes) if (h.surname) countSurname(h.surname);
   const temporary: string[] = [];
   const target = Math.ceil(census.households.length / NAME_PARTS.last.length);
   for (const h of homes) {
@@ -87,7 +91,7 @@ export function assignFamilyNames(census: Census, seed: number, arriving?: Resid
   for (const s of temporary) surnameUse.set(s, surnameUse.get(s)! - 1);
   if (!incremental) {
     surnameUse.clear();
-    for (const h of homes) if (h.surname) countSurname(h.surname);
+    if (!births) for (const h of homes) if (h.surname) countSurname(h.surname);
   }
   indexes.set(census, { used, frequency, surnameUse, residents: census.residents.length, households: census.households.length });
 }

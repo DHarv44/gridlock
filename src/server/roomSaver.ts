@@ -29,12 +29,13 @@ const BATCH = 16, CHUNK = 1 << 15;
 // field directly into a stable shape. Requiring every key here also makes an
 // added save field a compile error until its snapshot semantics are specified.
 type Snapshot<T> = Record<keyof T, unknown>;
+// Walks and outings are reconstructed on load. Avoid copying transient paths on the capture tick.
 function residentNow(r: Resident): Resident {
   return {
     id: r.id, household: r.household, identity: r.identity && { ...r.identity }, age: r.age, role: r.role,
     surname: r.surname, profession: r.profession, commuteVin: r.commuteVin, pickupVin: r.pickupVin,
-    occupiedLot: r.occupiedLot, ward: r.ward, walk: r.walk && { ...r.walk }, archetype: r.archetype,
-    deceased: r.deceased, moved: r.moved, haunt: r.haunt && { ...r.haunt }, outings: r.outings?.map(o => ({ ...o })) ?? r.outings,
+    occupiedLot: r.occupiedLot, ward: r.ward, walk: undefined, archetype: r.archetype,
+    deceased: r.deceased, moved: r.moved, haunt: r.haunt && { ...r.haunt }, outings: undefined,
     feelings: r.feelings && { ...r.feelings }, met: r.met?.slice(), savedBy: r.savedBy?.slice(),
     killedBy: r.killedBy?.slice(), spent: r.spent && { ...r.spent }, history: r.history?.slice(),
     mourned: r.mourned, job: r.job && { ...r.job }, side: r.side && { ...r.side },
