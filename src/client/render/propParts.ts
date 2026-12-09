@@ -5,14 +5,43 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { lampHeadMaterial } from './lampLight';
 import { streetModel } from './models';
 import { buildStopSign } from './roadSigns';
+import { mailboxFrontTexture, mailboxSideTexture, newsKioskAtlas } from './streetPropArt';
 
 /** A street model (art/street.py) as few draws as it can be: its fixed pieces in one geometry, their
  *  colors in its vertices, and each lamp lens apart (lampLight.ts lights it at night). Instanced per
  *  map tile, a lamp's four materials were four draws in every tile. */
 export interface PropPiece { geometry: THREE.BufferGeometry; material: THREE.Material }
 
-const vertexColored = new THREE.MeshLambertMaterial({ vertexColors: true });
+export const streetVertexColored = new THREE.MeshLambertMaterial({ vertexColors: true });
 const merged = new Map<string, PropPiece[] | undefined>();
+
+function decalMat(map: THREE.Texture, alphaTest = 0): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ map, roughness: 0.45, metalness: 0.08, ...(alphaTest ? { alphaTest } : {}) });
+}
+
+function extraDecals(id: string): PropPiece[] {
+  if (id === 'mailbox') {
+    const sides = mergeGeometries([
+      new THREE.PlaneGeometry(0.42, 0.44).translate(0, 0.63, 0.261),
+      new THREE.PlaneGeometry(0.42, 0.44).rotateY(Math.PI).translate(0, 0.63, -0.261),
+    ])!;
+    const front = new THREE.PlaneGeometry(0.36, 0.34).rotateY(-Math.PI / 2).translate(-0.264, 0.50, 0);
+    return [
+      { geometry: sides, material: decalMat(mailboxSideTexture(), 0.25) },
+      { geometry: front, material: decalMat(mailboxFrontTexture(), 0.25) },
+    ];
+  }
+  if (id === 'newsbox') {
+    const atlas = newsKioskAtlas();
+    const [u0, v0, du, dv] = atlas.uvOf(0); // Classic Red "THE BAYHAVEN BUGLE"
+    const g = new THREE.PlaneGeometry(0.42, 0.78);
+    const uv = g.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * du, v0 + uv.getY(i) * dv);
+    g.rotateY(-Math.PI / 2).translate(-0.257, 0.51, 0);
+    return [{ geometry: g, material: decalMat(atlas.texture) }];
+  }
+  return [];
+}
 
 export function propPieces(id: string): PropPiece[] | undefined {
   if (merged.has(id)) return merged.get(id);
@@ -33,8 +62,9 @@ export function propPieces(id: string): PropPiece[] | undefined {
       return g;
     });
     out = [
-      ...(geos.length ? [{ geometry: mergeGeometries(geos)!, material: vertexColored }] : []),
+      ...(geos.length ? [{ geometry: mergeGeometries(geos)!, material: streetVertexColored }] : []),
       ...model.parts.filter((pt) => pt.role === 'lamp').map((pt) => ({ geometry: pt.geometry, material: lampHeadMaterial })),
+      ...extraDecals(id),
     ];
   }
   merged.set(id, out);

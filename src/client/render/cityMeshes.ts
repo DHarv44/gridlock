@@ -225,7 +225,7 @@ export class CityMeshes {
     addTowSigns(batches, breakables.towSigns);
     addBusStopSigns(batches, feederRoute(city)?.stops ?? []);
     this.municipal = new MunicipalSignsView(scene, city, breakables, batches);
-    this.furniture = new StreetPropsView(scene, breakables, batches);
+    this.furniture = new StreetPropsView(scene, breakables, batches, city);
     this.furniture.onSignal = (k, down) => {
       this.props.setSignalDown(k, down);
       this.municipal.setSignalDown(k, down);

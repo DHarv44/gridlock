@@ -35,11 +35,11 @@ export const STREET_PROPS: StreetPropSpec[] = [
   },
   {
     id: 'newsbox', name: 'Newspaper box', radius: 0.28, knockSpeed: 2, carDamage: 4, slow: 0.95, along: 'kerb', perBlock: [0, 1], busyOnly: true, model: 'newsbox',
-    parts: [{ shape: 'box', w: 0.5, h: 1.1, color: '#2a4f9a' }],
+    parts: [{ shape: 'box', w: 0.5, h: 1.1, color: '#b8241e' }],
   },
   {
     id: 'mailbox', name: 'Mailbox', radius: 0.26, knockSpeed: 3, carDamage: 6, slow: 0.93, along: 'kerb', perBlock: [0, 1], busyOnly: true, model: 'mailbox',
-    parts: [{ shape: 'box', w: 0.45, h: 1.0, color: '#b0302a' }],
+    parts: [{ shape: 'box', w: 0.45, h: 1.0, color: '#1e427d' }],
   },
   {
     id: 'stop', name: 'Stop sign', along: 'stop', radius: 0.1, knockSpeed: 3, carDamage: 6, slow: 0.95,
@@ -59,8 +59,8 @@ export const STREET_PROPS: StreetPropSpec[] = [
     ],
   },
   {
-    id: 'alley_bin', name: 'Trash can', along: 'alley', perLot: [0, 2], radius: 0.32, knockSpeed: 2, carDamage: 3, slow: 0.96, model: 'bin',
-    parts: [{ shape: 'cyl', w: 0.6, h: 0.95, color: '#3a3f3a' }],
+    id: 'alley_bin', name: 'Trash can', along: 'alley', perLot: [0, 2], radius: 0.32, knockSpeed: 2, carDamage: 3, slow: 0.96, model: 'alley_bin',
+    parts: [{ shape: 'cyl', w: 0.6, h: 0.95, color: '#8c9094' }],
   },
   {
     // A bare bulb in a cage over the back door: a dim pool of light at night.
