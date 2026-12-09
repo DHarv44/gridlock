@@ -84,6 +84,7 @@ export class Population {
   private bayBare: Uint8Array;
   private timer = 0;
   private routinesDue = false;
+  private stationDue = false;
   // Player ids, never stale positions or player references across ticks.
   private ambientQueue: number[] = [];
   private pedQueue: number[] = [];
@@ -223,7 +224,11 @@ export class Population {
       }
       if (this.routinesDue) {
         this.routinesDue = false;
-        this.routines(dt);
+        this.routines(dt, true);
+        return;
+      }
+      if (this.stationDue && !this.ambientQueue.length) {
+        this.stationTraffic();
         return;
       }
       this.w.traceStep?.('population', 'Continue resident sweeps');
@@ -244,9 +249,9 @@ export class Population {
     this.despawn(watch);
     this.w.traceStep?.('population', 'Vehicle registry');
     this.w.registry.update((x, y) => watch.wants(x, y, RULES.spawnRadius[1]) && !watch.behind(x, y));
-    // On live multiplayer ticks separate district maintenance from resident
-    // work. Keep coarse simulation steps and single-player passes together.
-    this.routinesDue = this.w.players.size > 1 && dt * (this.w.players.size + 1) < 0.5;
+    // The first person in a room also incurs all the district work. Only
+    // defer when there is space in the pass for a turn per district.
+    this.routinesDue = this.w.players.size > 0 && dt * (this.w.players.size + 1) < 0.5;
     if (!this.routinesDue) this.routines(dt);
     this.w.traceStep?.('population', 'Stream parked vehicles');
     this.parked(watch);
@@ -254,13 +259,22 @@ export class Population {
     this.fixedSpawns();
   }
 
-  private routines(dt: number): void {
+  private stationTraffic(): void {
+    this.stationDue = false;
+    this.w.traceStep?.('population', 'Station traffic');
+    this.residents?.stationTraffic();
+  }
+
+  private routines(dt: number, split = false): void {
     this.w.traceStep?.('population', 'Resident routines');
     this.residents?.update(RESIDENT_SLICE_MS);
     this.w.traceStep?.('population', 'Resume walks');
     this.residents?.resumeWalks(RESIDENT_SLICE_MS);
-    this.w.traceStep?.('population', 'Station traffic');
-    this.residents?.stationTraffic();
+    // Run station searches on their own turn after district traffic. A
+    // switch to coarse steps must not starve a previously queued search.
+    if (!this.stationDue && split && this.timer > (2 * this.w.players.size + 1) * dt) {
+      this.stationDue = true;
+    } else this.stationTraffic();
     this.w.traceStep?.('population', 'Camp life');
     this.camps?.update();
     this.w.traceStep?.('population', 'Kids');
@@ -271,7 +285,7 @@ export class Population {
     this.trafficRetries.length = 0;
     this.pedQueue.length = 0;
     this.ambientQueue = [...this.w.players.keys()];
-    if (dt * this.ambientQueue.length >= 0.5 || this.ambientQueue.length === 1) {
+    if (dt * this.ambientQueue.length >= 0.5 || (!split && this.ambientQueue.length === 1)) {
       while (this.ambientQueue.length) this.fillNext();
     }
     this.w.traceStep?.('population', 'Rovers on their rounds');
@@ -284,8 +298,7 @@ export class Population {
     if (id === undefined) return;
     // Keep traffic on its original cadence. If the half-second pass has
     // enough ticks, fill the sidewalks after all districts have traffic.
-    if (split && this.w.players.size > 1 &&
-        this.timer > (this.ambientQueue.length * 2 + this.pedQueue.length + 1) / TICK_HZ) {
+    if (split && this.timer > (this.ambientQueue.length * 2 + this.pedQueue.length + 1) / TICK_HZ) {
       this.pedQueue.push(id);
     } else this.fillPedestrians(id);
     this.fillTraffic(id, split ? 4 : undefined);

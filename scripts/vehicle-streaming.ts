@@ -170,3 +170,23 @@ console.log('Riderless motorcycles clear the travel lane after unloading, waitin
   assert.deepEqual(fills.map(([id]) => id), [walker.id, rider.id]);
   assert(fills[0][1] < fills[1][1], 'ambient traffic searches are spread across ticks');
 }
+
+// A newly opened room has only its first player. Parking, resident work,
+// street traffic, transit and sidewalk searches must still be separate.
+{
+  w.players.delete(rider.id);
+  const first = new Population(w);
+  const ops = ['Despawn', 'Resident routines', 'Ambient traffic', 'Station traffic', 'Ambient pedestrians'];
+  const frames = new Map<string, number>();
+  let frame = 0;
+  w.traceStep = (_, op) => { if (ops.includes(op)) frames.set(op, frame); };
+  for (; frame < 10; frame++) {
+    w.time += 1 / 30;
+    w.rebuildHashes();
+    first.update(1 / 30);
+  }
+  w.traceStep = undefined;
+  assert.equal(frames.size, ops.length);
+  assert.equal(new Set(frames.values()).size, ops.length, 'the first player also gets staggered searches');
+  console.log('First-player traffic, walkers, stations and resident work use separate ticks.');
+}

@@ -82,7 +82,10 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     const ok = store.healthy();
     res.writeHead(ok ? 200 : 503, { 'content-type': 'application/json' });
     // Memory in use (MB): what an always-on host bills for.
-    res.end(JSON.stringify({ ok, store: store.kind, memMB: Math.round(process.memoryUsage().rss / 1e6), ...lobby.stats() }));
+    // The client bundle can be identical across server-only deployments.
+    const revision = process.env.RAILWAY_GIT_COMMIT_SHA;
+    const build = revision && /^[0-9a-f]{40}$/i.test(revision) ? revision.slice(0, 12) : 'unknown';
+    res.end(JSON.stringify({ ok, build, store: store.kind, memMB: Math.round(process.memoryUsage().rss / 1e6), ...lobby.stats() }));
     return;
   }
   let file = staticFile(DIST, url.pathname);
