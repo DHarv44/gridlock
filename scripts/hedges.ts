@@ -4,7 +4,7 @@
 // speed, with only a scratch; a bike loses more than a car. Everyone is told what's flattened, and it
 // grows back over the game days. Walkers go round a hedge when there's a way. Shared physics runs
 // the same twice over. `npx tsx scripts/hedges.ts`
-export {};
+import { deepStrictEqual } from 'node:assert';
 process.env.GRIDLOCK_DATA = 'data-smoke/hedges';
 const { Room } = await import('../src/server/room');
 const { HEDGE, PEDS, RULES, vehicleIndex, VEHICLES, pedIndex } = await import('../src/shared/packs');
@@ -153,6 +153,31 @@ if (side) {
     if (w.statics.hedges.densityAt(p.body.x, p.body.y, PED_RADIUS) > 0.5) inHedge += DT;
   }
   check(t < 30 && inHedge < 0.5, `a walker goes round the hedge's end rather than through (${t.toFixed(1)} s, ${inHedge.toFixed(2)} s in it)`);
+}
+
+// Compare both contact results and corrected positions against the full bucket search.
+{
+  const { MAP_W, MAP_H } = await import('../src/shared/world/cityTypes');
+  const { Rng } = await import('../src/shared/rng');
+  const probe = () => {
+    const rng = new Rng(538);
+    return Array.from({ length: 10000 }, (_, i) => {
+      const x = i % 4 ? rng.range(-2, MAP_W + 2) : 32 * rng.int(0, Math.floor(MAP_W / 32)) - 0.1;
+      const y = rng.range(-2, MAP_H + 2);
+      const p = { x, y }, car = { x, y, angle: rng.range(0, Math.PI) };
+      return [world.resolveCircle(p, PED_RADIUS, 0, !!(i % 2)), p, world.resolveObb(car, 2.4, 1), car];
+    });
+  };
+  const actual = probe();
+  // Force the detailed path even in cells the street bitmap says are clear.
+  const candidates = world.placed.hasCandidates;
+  world.placed.hasCandidates = () => true;
+  try { deepStrictEqual(actual, probe()); } finally { world.placed.hasCandidates = candidates; }
+  const x = hx, y = H.y0 - 3;
+  world.placed.set([{ x0: x - 0.1, x1: x + 0.1, y0: y - 0.1, y1: y + 0.1, h: 2 }]);
+  check(!!world.resolveCircle({ x, y }, PED_RADIUS), 'newly placed furniture blocks a clear spot');
+  world.placed.set([]);
+  check(!world.resolveCircle({ x, y }, PED_RADIUS), 'removing furniture clears the spot again');
 }
 
 console.log(failures ? `${failures} check(s) failed` : 'all hedge checks passed');

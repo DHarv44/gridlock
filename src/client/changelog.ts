@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 538, date: '2026-12-08', title: 'Smoother multiplayer traffic', items: [
+    'Busy games can handle your inputs between catch-up ticks. Nearby traffic and pedestrians fill in over several ticks when players are spread across town.',
+    'Reduced the work the server does at once when saving a city.',
+  ] },
   { id: 537, date: '2026-12-08', title: 'Smoother games while they save', items: [
     'Fixed a stall every time a game saved (about every half minute): everyone\'s ping jumped and players were pulled back a few feet. Saving is spread out over many moments again.',
   ] },

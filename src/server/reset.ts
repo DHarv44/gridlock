@@ -105,7 +105,8 @@ export function settle(old: Partial<RoomSave>, why = 'The city changed', own: Ow
     refund(h.owner, h.paid ?? listed, `${why}: your home (unit ${h.unit}) was refunded ${$(h.paid ?? listed)} into your bank.`);
   }
   // Firms bought from their owners: what they'd fetch at the old payroll.
-  if (census?.firms) {
+  // Reconstructing the payroll scans every resident. Only a player-owned firm needs a valuation.
+  if (census?.firms?.some(f => f.player)) {
     const staff = staffOf(census);
     for (const f of census.firms) {
       if (!f.player) continue;

@@ -120,8 +120,9 @@ export interface Conn {
  *  room's performance, roster and snapshot beats. */
 export interface Watcher { watcher: true; conn: Conn }
 
+const TICK_MS = 1000 / TICK_HZ;
 /** Milliseconds a tick spends encoding a save under way (roomSaver.ts). */
-const SAVE_SLICE_MS = 4;
+const SAVE_SLICE_MS = 2;
 
 export class Room {
   readonly world: World;
@@ -149,7 +150,7 @@ export class Room {
   private bails: Refund[] = [];
   /** The inmates list everyone was last sent (systems/bail.ts), to send it again when it changes. */
   private insideSig = '[]';
-  private loop: ReturnType<typeof setInterval> | null = null;
+  private loop: ReturnType<typeof setTimeout> | null = null;
   private tickCount = 0;
   private acc = 0;
   private lastT = 0;
@@ -1056,23 +1057,33 @@ export class Room {
     this.sampleStart = this.lastT;
     this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     this.acc = 0;
-    this.loop = setInterval(() => this.frame(), 1000 / TICK_HZ / 2);
+    this.loop = setTimeout(this.runFrame, TICK_MS);
   }
 
   stop(): void {
-    if (this.loop) clearInterval(this.loop);
+    if (this.loop) clearTimeout(this.loop);
     this.loop = null;
   }
+
+  // One fixed step per event-loop turn. Let inputs, pings and completed writes through
+  // between overdue ticks. Schedule against the original clock, including time spent in tick().
+  private readonly runFrame = (): void => {
+    const timer = this.loop;
+    try { this.frame(); } finally {
+      if (timer && this.loop === timer) {
+        const remaining = TICK_MS - this.acc - (performance.now() - this.lastT);
+        this.loop = setTimeout(this.runFrame, Math.max(0, Math.ceil(remaining)));
+      }
+    }
+  };
 
   private frame(): void {
     const now = performance.now();
     this.acc += now - this.lastT;
     this.lastT = now;
-    const step = 1000 / TICK_HZ;
-    let n = 0;
-    while (this.acc >= step && n < 4) {
+    const step = TICK_MS;
+    if (this.acc >= step) {
       this.acc -= step;
-      n++;
       const t0 = performance.now();
       this.phaseStart = t0;
       this.largestMs = 0;
@@ -1113,6 +1124,7 @@ export class Room {
   }
 
   tick(mark?: (phase: string) => void, traceWalk?: TraceWalk): void {
+    const tickStart = performance.now();
     const w = this.world;
     // Each system on its own: one that throws is logged and the tick goes on (systems/tickGuard.ts).
     const g = (this.guard ??= new TickGuard(this.code, w));
@@ -1227,11 +1239,15 @@ export class Room {
     this.saveT += DT;
     // Inside the guard, so a throw while capturing or encoding skips this save, not the room.
     g.run('Save', () => {
-      if (!this.saver.busy && (this.saveT > 30 || (this.saveDue && this.saveT > 5))) {
+      // Prefer a light tick between snapshots. Bound the delay even under sustained load.
+      const due = this.saveDue ? 5 : 30;
+      const spent = performance.now() - tickStart;
+      if (!this.saver.busy && this.saveT > due && (this.saveT >= due + 0.3 ||
+          (this.tickCount % SNAP_EVERY !== 0 && spent < TICK_MS * 0.5))) {
         this.saveT = 0; this.saveDue = false;
         const save = this.capture();
         this.saver.begin(save, this.extras(save), mark);
-      } else this.saver.step(SAVE_SLICE_MS, mark); // (not on the tick it was captured on)
+      } else this.saver.step(spent > TICK_MS * 0.8 ? 0.5 : SAVE_SLICE_MS, mark); // (not on the tick it was captured on)
       this.warnUnsaved();
     });
     // Characters' browsers get their progress every few seconds (a closed tab loses at most that).

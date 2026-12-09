@@ -18,7 +18,7 @@ import type { World } from '../world';
 import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/world/gangTurf';
 import { laneSpawn, pedSpawn } from './spawnPoints';
 import { inSight, SIGHT } from './sightLines';
-import { HOLD_S, LET_GO, LOAD_IN, npcObserved, type Point, Watch } from './streamIn';
+import { HOLD_S, LET_GO, LOAD_IN, npcObserved, trafficAhead, type Point, Watch } from './streamIn';
 import { vacatePost } from './vacatePost';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking, parkable } from '../householdParking';
@@ -81,6 +81,8 @@ export class Population {
   private baySlot: string[];
   private bayBare: Uint8Array;
   private timer = 0;
+  // Player ids, never stale positions or player references across ticks.
+  private ambientQueue: number[] = [];
   private restoringParked: boolean;
 
   private parking?: HouseholdParking;
@@ -218,6 +220,7 @@ export class Population {
       this.residents?.continueSweeps(RESIDENT_SLICE_MS);
       this.w.traceStep?.('population', 'Household parking');
       this.residents?.updateHouseholdParking();
+      this.fillNext();
       return;
     }
     this.timer = 0.5;
@@ -236,20 +239,11 @@ export class Population {
     this.camps?.update();
     this.w.traceStep?.('population', 'Kids');
     this.kids?.update();
-    for (const pl of this.w.players.values()) {
-      const p = this.w.peds.get(pl.pid);
-      if (!p) continue;
-      const pos = groundOf(this.w.pedPos(p).x, this.w.pedPos(p).y); // upstairs: the street below
-      this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
-      this.ambientPeds(pos.x, pos.y);
-      // A zone's bums: the camps' people who're out, or (no camp within reach) people of nowhere.
-      this.camps?.keep(pos.x, pos.y);
-      this.kids?.keep(pos.x, pos.y);
-      if (!this.camps?.reaches(pos.x, pos.y)) keepDrifters(this.w, pos.x, pos.y);
-      keepRovers(this.w, pos.x, pos.y);
-      keepUnit(this.w, pos.x, pos.y, pl);
-      this.w.traceStep?.(pl.pid, 'Ambient traffic');
-      this.traffic(pos.x, pos.y, watch.ahead.get(pl.pid));
+    // Fill one district at a time instead of doing every player's spawn searches on
+    // the registry/parking tick. Large time steps still complete a whole pass.
+    this.ambientQueue = [...this.w.players.keys()];
+    if (dt * this.ambientQueue.length >= 0.5 || this.ambientQueue.length === 1) {
+      while (this.ambientQueue.length) this.fillNext();
     }
     this.w.traceStep?.('population', 'Rovers on their rounds');
     runRovers(this.w);
@@ -258,6 +252,27 @@ export class Population {
     this.parked(watch);
     this.w.traceStep?.('population', 'Fixed spawns');
     this.fixedSpawns();
+  }
+
+  private fillNext(): void {
+    const id = this.ambientQueue.shift();
+    if (id === undefined) return;
+    const pl = this.w.players.get(id);
+    if (!pl) return;
+    const p = this.w.peds.get(pl.pid);
+    if (!p) return;
+    const at = this.w.pedPos(p), pos = groundOf(at.x, at.y); // upstairs: the street below
+    this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
+    this.ambientPeds(pos.x, pos.y);
+    // A zone's bums: the camps' people who're out, or (no camp within reach) people of nowhere.
+    this.camps?.keep(pos.x, pos.y);
+    this.kids?.keep(pos.x, pos.y);
+    if (!this.camps?.reaches(pos.x, pos.y)) keepDrifters(this.w, pos.x, pos.y);
+    keepRovers(this.w, pos.x, pos.y);
+    keepUnit(this.w, pos.x, pos.y, pl);
+    this.w.traceStep?.(pl.pid, 'Ambient traffic');
+    const car = p.vehicle ? this.w.vehicles.get(p.vehicle) : undefined;
+    this.traffic(pos.x, pos.y, trafficAhead(pos, car?.body ?? p.body));
   }
 
   /** Who's within `r` (m) of (x, y), or of `also` (a fast driver's point ahead: streamIn.ts). */

@@ -32,6 +32,9 @@ export { type Box2, type Hit, type RayHit, obbVsAabb, obbVsCircle, rayAabb, rayC
 export interface Circle2 { x: number; y: number; r: number; h: number }
 
 const CELL = 24;
+// Conservative street-level occupancy: one bit per square metre. Empty streets can
+// skip the 24 m buckets of buildings and fittings on both sides of a road.
+const WORDS = Math.ceil(MAP_W / 32);
 /** A road bridge's parapet, outside the deck's edge (m): as drawn, with its cap's overhang. */
 const BRIDGE_RAIL = 0.35;
 // The grid covers the map and, east of it, the strips upper floors live in (world/levels.ts).
@@ -66,6 +69,7 @@ export class StaticWorld {
   private withDoors = false;
   private boxCells: number[][] = Array.from({ length: NX * N }, () => []);
   private circleCells: number[][] = Array.from({ length: NX * N }, () => []);
+  private readonly occupied = new Uint32Array(WORDS * Math.ceil(MAP_H));
   private stamp: Uint32Array;
   private stampC: Uint32Array;
   private q = 1;
@@ -228,13 +232,38 @@ export class StaticWorld {
     return [cellX(x0), cellY(y0), cellX(x1), cellY(y1)];
   }
 
+  private cover(x0: number, y0: number, x1: number, y1: number): void {
+    const left = Math.max(0, Math.floor(x0)), right = Math.min(MAP_W - 1, Math.floor(x1));
+    if (left > right) return;
+    const first = left >>> 5, last = right >>> 5;
+    for (let j = Math.max(0, Math.floor(y0)); j <= y1 && j < MAP_H; j++) {
+      for (let i = first; i <= last; i++) {
+        this.occupied[j * WORDS + i] |= (i === first ? -1 << (left & 31) : -1) &
+          (i === last ? 0xffffffff >>> (31 - (right & 31)) : -1);
+      }
+    }
+  }
+
+  // Only reject a whole pose before its first contact. Corrections can push it into
+  // other shapes, so subsequent contacts still use the original order and bounds.
+  private vacant(x0: number, y0: number, x1: number, y1: number): boolean {
+    if (x0 < 0 || y0 < 0 || x1 >= MAP_W || y1 >= MAP_H) return false;
+    const word = x0 >>> 5;
+    if (word !== x1 >>> 5) return false;
+    const mask = (-1 << (x0 & 31)) & (0xffffffff >>> (31 - (x1 & 31)));
+    for (let y = Math.floor(y0); y <= y1; y++) if (this.occupied[y * WORDS + word] & mask) return false;
+    return !this.placed.hasCandidates(x0, y0, x1, y1);
+  }
+
   private addBox(b: Box2): void {
+    this.cover(b.x0, b.y0, b.x1, b.y1);
     const id = this.boxes.push(b) - 1;
     const [i0, j0, i1, j1] = StaticWorld.cellRange(b.x0, b.y0, b.x1, b.y1);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.boxCells[j * NX + i].push(id);
   }
 
   private addCircle(c: Circle2): void {
+    this.cover(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r);
     const id = this.circles.push(c) - 1;
     const [i0, j0, i1, j1] = StaticWorld.cellRange(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.circleCells[j * NX + i].push(id);
@@ -279,6 +308,7 @@ export class StaticWorld {
   /** Pushes a circle out of static geometry taller than z (`doors`: shut doors too, for someone
    *  walking; a probe for a way through leaves them out). Mutates p; returns the last hit or null. */
   resolveCircle(p: { x: number; y: number }, r: number, z = 0, doors = false): Hit | null {
+    if (this.vacant(p.x - r, p.y - r, p.x + r, p.y + r)) return null;
     let hit: Hit | null = null;
     this.withDoors = doors;
     this.near(p.x - r, p.y - r, p.x + r, p.y + r, (b) => {
@@ -327,6 +357,7 @@ export class StaticWorld {
     let worst: Hit | null = null;
     const c = Math.cos(o.angle), s = Math.sin(o.angle);
     const ex = Math.abs(c) * hl + Math.abs(s) * hw, ey = Math.abs(s) * hl + Math.abs(c) * hw;
+    if (this.vacant(o.x - ex, o.y - ey, o.x + ex, o.y + ey)) return null;
     for (let pass = 0; pass < 2; pass++) {
       this.near(o.x - ex - 1, o.y - ey - 1, o.x + ex + 1, o.y + ey + 1, (b) => {
         // Bounds first (a turned building's rect is its bounds, so the early out holds for it too).

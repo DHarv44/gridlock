@@ -155,3 +155,18 @@ console.log('Nearby parked vehicle wins the final streaming slot.');
   assert(!scene.registry.find(gone.vin) && !scene.registry.liveVehicle(gone.vin), 'removing an occupied bike cannot register it again');
 }
 console.log('Riderless motorcycles clear the travel lane after unloading, waiting for a bay and reopening a save.');
+
+// At normal simulation speed the two districts get separate ticks in the same pass.
+{
+  let frame = 0;
+  const fills: [number | string, number][] = [];
+  w.traceStep = (id, op) => { if (op === 'Ambient traffic') fills.push([id, frame]); };
+  for (; frame < 20; frame++) {
+    w.time += 1 / 30;
+    w.rebuildHashes();
+    population.update(1 / 30);
+  }
+  w.traceStep = undefined;
+  assert.deepEqual(fills.map(([id]) => id), [walker.id, rider.id]);
+  assert(fills[0][1] < fills[1][1], 'ambient traffic searches are spread across ticks');
+}
