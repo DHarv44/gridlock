@@ -191,11 +191,11 @@ export class Room {
   constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number, requireSave = false, env: RoomEnv = localEnv(code)) {
     this.storage = env.storage;
     this.startOvers = { ...env.startOvers };
-    this.saver = new RoomSaver(code, (json, extras) => this.storage.saveWorld(json, extras).then(() => {
+    this.saver = new RoomSaver(code, () => this.storage.saveSink(), (extras) => {
       this.rotate = true;
       for (const id of extras.handovers) this.recorded.delete(id);
       for (const c of extras.characters) if (this.dirty.get(c.id) === c) this.dirty.delete(c.id);
-    }));
+    });
     const recovered = recoverRoomSave(code, seed, env.saves, requireSave);
     const { save, stale } = recovered;
     this.rotate = recovered.rotate;
@@ -1081,11 +1081,8 @@ export class Room {
       if (this.logLateTicks && elapsed > step) {
         this.lateTicks.push({ tick: this.tickCount, ms: elapsed, phases: { ...this.phaseTimes, Tail: t0 + elapsed - this.phaseStart } });
       }
-      if (this.phaseTimes['Save capture'] !== undefined) {
-        delete this.phaseTimes['Save capture'];
-        delete this.phaseTimes['Save encoding'];
-        delete this.phaseTimes['Save write'];
-      }
+      // (Every phase cleared: one a tick didn't run, like a save's, mustn't show in the next late one.)
+      for (const k in this.phaseTimes) delete this.phaseTimes[k];
       this.tickMs = this.tickMs * 0.95 + elapsed * 0.05;
       this.sampleTicks++;
       this.sampleMs += elapsed;

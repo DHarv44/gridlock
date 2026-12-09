@@ -6,9 +6,10 @@
 //   rent owed, a resident's feelings and money spent, a car's dents), so the save is of one moment
 //   (the rent paid out of a player's bank beside the rent owed); everything else encoded there and
 //   then;
-// - over the ticks after, those lists are encoded a few milliseconds at a time (`step`), and the
-//   text is handed to the room's storage (db/roomStorage.ts), which compresses it off the tick and
-//   keeps it with what it settles (`extras`, captured on the same tick).
+// - over the ticks after, those lists are encoded a few milliseconds at a time (`step`), then the
+//   text is written to the room's storage (db/roomStorage.ts SaveSink) a piece at a time, the same
+//   few milliseconds a tick, which compresses it as it comes and keeps it with what it settles
+//   (`extras`, captured on the same tick). The whole save is never one text on any tick.
 // The save comes in parts (db/types.ts SAVE_PARTS): the world, its people, its vehicles, each its own
 // text, kept apart by the store and read back as one.
 // A save made now (`now`: a room closing, a script) is handed over at once. The store keeps a room's
@@ -17,12 +18,14 @@ import { randomUUID } from 'node:crypto';
 import type { Census, Household, Resident } from './game/census';
 import type { Registration } from './game/vehicleRegistry';
 import type { RoomSave } from './persist';
-import type { SavePart, SaveTexts } from './db/types';
+import type { SavePart } from './db/types';
+import type { SaveSink } from './db/roomStorage';
 
 type Mark = (phase: string) => void;
 
-/** Elements encoded per check of the clock; characters joined into a piece at a go. */
-const BATCH = 64, CHUNK = 1 << 18;
+/** Elements encoded per check of the clock; characters in a piece written at a go (a fraction of a
+ *  millisecond to turn into bytes). */
+const BATCH = 64, CHUNK = 1 << 16;
 
 /** Copies of a resident and a household as they are now, with what play changes inside them
  *  copied too: a resident's feelings, money spent on them, who they've met, their history and job;
@@ -64,6 +67,9 @@ interface Job<T> {
   /** Which list, and how far into it. */
   at: number; i: number;
   extras: T;
+  /** Once it's all encoded: where it's being written, and the pieces still to write. */
+  sink?: SaveSink<T>;
+  pieces?: Generator<[SavePart, string]>;
 }
 
 export class RoomSaver<T> {
@@ -73,8 +79,9 @@ export class RoomSaver<T> {
   lastSaved = Date.now();
   failingSince = 0;
 
-  /** `write`: hands the save's parts' text and what it settles to the store, resolving once it's kept. */
-  constructor(private code: string, private write: (texts: SaveTexts, extras: T) => Promise<void>) {}
+  /** `open`: the store's next save, written into a piece at a time (db/roomStorage.ts SaveSink);
+   *  `kept`: told once a save is kept, with what it settled. */
+  constructor(private code: string, private open: () => SaveSink<T>, private kept: (extras: T) => void = () => {}) {}
 
   /** A save is being encoded or written. */
   get busy(): boolean { return !!this.job || this.writes > 0; }
@@ -85,7 +92,9 @@ export class RoomSaver<T> {
     mark?.('Save capture');
   }
 
-  /** Encodes for up to `ms` milliseconds; when the save's all encoded, hands it over (not waiting for
+  /** Encodes for up to `ms` milliseconds; once the save's all encoded, writes it to the store a piece
+   *  at a time, the same few milliseconds a tick (never the whole save on one tick: joining it into
+   *  one text there took 130 ms and more a tick on the test server), then ends it (not waiting for
    *  the store). */
   step(ms: number, mark?: Mark): void {
     const job = this.job;
@@ -94,31 +103,42 @@ export class RoomSaver<T> {
     while (job.at < job.lists.length && performance.now() < until) this.encode(job, BATCH);
     mark?.('Save encoding');
     if (job.at < job.lists.length) return;
-    this.job = null;
-    void this.hand(job).catch((err) => console.warn(`[persist] could not save ${this.code}:`, err));
+    job.sink ??= this.open();
+    job.pieces ??= this.pieces(job);
+    while (performance.now() < until) {
+      const next = job.pieces.next();
+      if (next.done) {
+        this.job = null;
+        void this.finish(job, job.sink).catch((err) => console.warn(`[persist] could not save ${this.code}:`, err));
+        break;
+      }
+      job.sink.write(next.value[0], next.value[1]);
+    }
     mark?.('Save write');
   }
 
   /** Saves `save` now, on this tick: what a room does as it closes. A save under way is dropped.
    *  Resolves once it's kept; rejects if it couldn't be. */
   now(save: RoomSave, extras: T, mark?: Mark): Promise<void> {
+    this.job?.sink?.abort();
     const job = this.capture(save, extras);
     this.job = null;
     while (job.at < job.lists.length) this.encode(job, Infinity);
     mark?.('Save encoding');
-    const done = this.hand(job);
+    const sink = this.open();
+    for (const [part, piece] of this.pieces(job)) sink.write(part, piece);
+    const done = this.finish(job, sink);
     mark?.('Save write');
     return done;
   }
 
-  private async hand(job: Job<T>): Promise<void> {
+  private async finish(job: Job<T>, sink: SaveSink<T>): Promise<void> {
     this.writes++;
     try {
-      const texts = { world: '{}' } as SaveTexts;
-      for (const d of job.docs) texts[d.part] = [...this.chunks(job, d)].join('');
-      await this.write(texts, job.extras);
+      await sink.end(job.extras);
       this.lastSaved = Date.now();
       this.failingSince = 0;
+      this.kept(job.extras);
     } catch (err) {
       this.failingSince ||= Date.now();
       throw err;
@@ -155,6 +175,11 @@ export class RoomSaver<T> {
     const end = Math.min(list.length, job.i + n);
     for (; job.i < end; job.i++) out.push(JSON.stringify(list[job.i]) ?? 'null');
     if (job.i >= list.length) { job.at++; job.i = 0; }
+  }
+
+  /** Every part, a piece at a time, in order. */
+  private *pieces(job: Job<T>): Generator<[SavePart, string]> {
+    for (const d of job.docs) for (const piece of this.chunks(job, d)) yield [d.part, piece];
   }
 
   /** One part encoded, a piece of about CHUNK characters at a time. */

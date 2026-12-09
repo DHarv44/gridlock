@@ -1,7 +1,8 @@
 // A world save's bytes: gzip at level 1 (a 5 MB save to about 0.9 MB in some 20 ms; docs/ACCOUNTS-DB.md
-// "Performance"), made on Node's background threads (async zlib), never on a room's tick. A save comes
-// in parts (types.ts SAVE_PARTS), each compressed and kept on its own, and read back as one.
-import { gunzipSync, gzip, gzipSync } from 'node:zlib';
+// "Performance"), made on Node's background threads (async zlib), never on a room's tick: a room's
+// save is streamed into it a piece at a time (gzipStream). A save comes in parts (types.ts
+// SAVE_PARTS), each compressed and kept on its own, and read back as one.
+import { createGzip, type Gzip, gunzipSync, gzip, gzipSync } from 'node:zlib';
 import { promisify } from 'node:util';
 import { SAVE_PARTS, type SaveBody, type SavePart, type SaveTexts } from './types';
 
@@ -34,8 +35,11 @@ export async function compress(json: string): Promise<Uint8Array> {
   return new Uint8Array(await gzipAsync(json, { level: LEVEL }));
 }
 
+/** A save's parts compressed, with their texts' sizes. */
+export interface Compressed { parts: Partial<Record<SavePart, Uint8Array>>; raw: Partial<Record<SavePart, number>> }
+
 /** Each part compressed, off the calling thread, with its text size. */
-export async function compressParts(t: SaveTexts): Promise<{ parts: Partial<Record<SavePart, Uint8Array>>; raw: Partial<Record<SavePart, number>> }> {
+export async function compressParts(t: SaveTexts): Promise<Compressed> {
   const parts: Partial<Record<SavePart, Uint8Array>> = {}, raw: Partial<Record<SavePart, number>> = {};
   await Promise.all(SAVE_PARTS.map(async (p) => {
     const text = t[p];
@@ -44,6 +48,41 @@ export async function compressParts(t: SaveTexts): Promise<{ parts: Partial<Reco
     raw[p] = Buffer.byteLength(text);
   }));
   return { parts, raw };
+}
+
+/** A save's parts gzipped as they're written, a piece at a time (a room's thread: roomWorker.ts).
+ *  Each piece is turned into bytes as it comes and compressed on Node's background threads, so the
+ *  whole save is never one string or one buffer on the room's thread: building it at once took a
+ *  tick of 130 ms and more on the test server. */
+export function gzipStream(): { write(part: SavePart, piece: string): void; end(): Promise<Compressed>; abort(): void } {
+  const open = new Map<SavePart, { z: Gzip; out: Buffer[]; raw: number; done: Promise<void> }>();
+  const of = (part: SavePart) => {
+    let s = open.get(part);
+    if (!s) {
+      const z = createGzip({ level: LEVEL }), out: Buffer[] = [];
+      z.on('data', (b: Buffer) => out.push(b));
+      const done = new Promise<void>((resolve, reject) => { z.once('end', resolve); z.once('error', reject); });
+      open.set(part, s = { z, out, raw: 0, done });
+    }
+    return s;
+  };
+  return {
+    write(part, piece) {
+      const s = of(part), b = Buffer.from(piece, 'utf8');
+      s.raw += b.length;
+      s.z.write(b);
+    },
+    async end() {
+      for (const s of open.values()) s.z.end();
+      await Promise.all([...open.values()].map((s) => s.done));
+      const out: Compressed = { parts: {}, raw: {} };
+      // (Copied into buffers of their own: they're transferred to the main thread, and a small one
+      // could sit in Node's shared pool.)
+      for (const [p, s] of open) { out.parts[p] = new Uint8Array(Buffer.concat(s.out)); out.raw[p] = s.raw; }
+      return out;
+    },
+    abort() { for (const s of open.values()) s.z.destroy(); },
+  };
 }
 
 /** What a store keeps for a save: a row per part (`all`: one whole save, from before parts or in

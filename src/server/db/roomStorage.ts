@@ -1,5 +1,6 @@
 // How a room keeps things: what it hands the store, wherever it runs. A room in its own thread posts
-// them to the main thread (roomWorker.ts: its saves gzipped there first, off the tick); a room in
+// them to the main thread (roomWorker.ts: its saves streamed through gzip there first, a piece per
+// tick, never whole on one); a room in
 // this thread (the checks) calls the store directly (directStorage). Rooms never wait on a store
 // except for a save, and never read one: the lobby reads what they need before they open or seat
 // anyone (RoomEnv, JoinPass).
@@ -7,15 +8,36 @@ import { UNIVERSE } from '../../shared/packs';
 import { memoryStore } from './memoryStore';
 import type { Store } from './store';
 import { joinParts } from './saveBody';
-import type { CharacterFate, CharacterWrite, SaveSlot, SaveTexts, WorldSave } from './types';
+import type { CharacterFate, CharacterWrite, SavePart, SaveSlot, SaveTexts, WorldSave } from './types';
 import { characterKey, queueWrite, worldKey } from './writeQueue';
 
 /** What a world save carries besides the world: settled in the same transaction. */
 export type SaveExtras = Pick<WorldSave, 'rotate' | 'characters' | 'handovers' | 'mode' | 'cheated' | 'version' | 'holdings'>;
 
+/** A world save handed over a piece at a time (roomSaver.ts), then ended with what it settles. */
+export interface SaveSink<T = SaveExtras> {
+  write(part: SavePart, piece: string): void;
+  /** No more pieces: resolves once it's kept, rejects if it couldn't be. */
+  end(extras: T): Promise<void>;
+  /** Dropped (a save made now took its place): nothing of it is kept. */
+  abort(): void;
+}
+
+/** A sink that keeps the pieces as text, handing over each part's whole text at the end (a room in
+ *  this thread: the checks). */
+export function textSink<T>(keep: (texts: SaveTexts, extras: T) => Promise<void>): SaveSink<T> {
+  const pieces: Partial<Record<SavePart, string[]>> = {};
+  return {
+    write: (part, piece) => { (pieces[part] ??= []).push(piece); },
+    end: (extras) => keep(Object.fromEntries(Object.entries(pieces).map(([p, l]) => [p, l!.join('')])) as SaveTexts, extras),
+    abort: () => {},
+  };
+}
+
 export interface RoomStorage {
-  /** The world's save (its parts' text), with what it settles; resolves once it's kept. */
-  saveWorld(texts: SaveTexts, extras: SaveExtras): Promise<void>;
+  /** Opens the world's next save: its parts' text written into it a piece at a time, then ended with
+   *  what it settles. Saves are kept in the order they're opened. */
+  saveSink(): SaveSink;
   /** A character's progress (as they leave), kept in order with the rest of theirs. */
   character(write: CharacterWrite): void;
   fate(id: string, fate: CharacterFate): void;
@@ -32,7 +54,8 @@ export interface RoomEnv {
 
 /** A room in this thread keeping things in `store` itself (in order: writeQueue.ts). */
 export function directStorage(store: Store, code: string): RoomStorage {
-  return keeper(store, code, UNIVERSE.id, (texts: SaveTexts) => ({ body: { json: joinParts(texts) } }));
+  const k = keeper(store, code, UNIVERSE.id, (texts: SaveTexts) => ({ body: { json: joinParts(texts) } }));
+  return { saveSink: () => textSink(k.saveWorld), character: k.character, fate: k.fate, startedOver: k.startedOver };
 }
 
 /** What keeps a room's things in the store, on the main thread: its saves in order, each character's

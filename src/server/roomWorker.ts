@@ -1,13 +1,14 @@
 // A room's own thread (started by workerRoom.ts): installs the room's universe first, then loads the
 // game (whose modules read the packs as they load) and runs the room. Messages that arrive while
 // it's loading wait in a queue. What the room keeps goes to the main thread, which holds the store:
-// a save gzipped here first (async zlib, off the tick) and its bytes transferred, not copied.
+// a save streamed through gzip here first (async zlib, a piece per tick) and its bytes transferred,
+// not copied.
 import { parentPort, workerData } from 'node:worker_threads';
 import { installUniverse, RULES } from '../shared/packs';
 import { loadUniverse } from '../universes';
 import type { FromWorker, ToWorker, WorkerRoomInit } from './workerRoom';
 import type { RoomStorage } from './db/roomStorage';
-import { compressParts } from './db/saveBody';
+import { gzipStream } from './db/saveBody';
 
 const init = workerData as WorkerRoomInit;
 const port = parentPort!;
@@ -28,22 +29,27 @@ port.on('message', (m: ToWorker) => {
   if (handle) handle(m); else queue.push(m);
 });
 
-/** The last save handed over: each is compressed at once but handed over after the one before it, so
- *  the main thread keeps them in the order they were made (a newer one is never written over). */
+/** The last save opened: each is streamed through gzip as it's written (a piece per tick: no tick
+ *  ever holds the whole save) but handed over after the one before it, so the main thread keeps them
+ *  in the order they were made (a newer one is never written over). */
 let handed: Promise<void> = Promise.resolve();
 const storage: RoomStorage = {
-  saveWorld(texts, extras) {
-    const gz = compressParts(texts);
+  saveSink() {
+    const z = gzipStream();
     let release!: () => void;
     const before = handed;
     handed = new Promise<void>((done) => { release = done; });
-    return before.then(() => gz).then(({ parts, raw }) => {
-      const rid = nextRid++;
-      const kept = new Promise<void>((resolve, reject) => waiting.set(rid, { resolve, reject }));
-      post({ t: 'store', rid, parts, raw, extras }, Object.values(parts).map((u) => u!.buffer as ArrayBuffer));
-      release();
-      return kept;
-    }, (err) => { release(); throw err; });
+    return {
+      write: (part, piece) => z.write(part, piece),
+      abort: () => { z.abort(); release(); },
+      end: (extras) => before.then(() => z.end()).then(({ parts, raw }) => {
+        const rid = nextRid++;
+        const kept = new Promise<void>((resolve, reject) => waiting.set(rid, { resolve, reject }));
+        post({ t: 'store', rid, parts, raw, extras }, Object.values(parts).map((u) => u!.buffer as ArrayBuffer));
+        release();
+        return kept;
+      }, (err) => { release(); throw err; }),
+    };
   },
   character: (write) => post({ t: 'keep', op: 'character', write }),
   fate: (id, fate) => post({ t: 'keep', op: 'fate', id, fate }),

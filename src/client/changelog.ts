@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 537, date: '2026-12-08', title: 'Smoother games while they save', items: [
+    'Fixed a stall every time a game saved (about every half minute): everyone\'s ping jumped and players were pulled back a few feet. Saving is spread out over many moments again.',
+  ] },
   { id: 536, date: '2026-12-08', title: 'Accounts: your characters are kept on the server', items: [
     'Your characters, with their cash, cars, gear and record, are now kept on the server in an account. There is no sign-up: this browser makes one the first time you visit.',
     'Characters you already had in this browser come across as they are. If another player got to a name first, pick a new one for that character in Characters.',

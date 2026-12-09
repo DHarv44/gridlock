@@ -46,6 +46,12 @@ Spec: docs/ACCOUNTS-DB.md (kept current as the work lands).
   - What you own in each game (migration 0003 `character_holdings`, `server/holdings.ts`, the
     `own` callback on `reset.ts settle`), `GET /api/characters/holdings`, Games' "Yours here".
   - Checks: store contract (holdings, parts), pg-server (parts, character leases), accounts (route).
+- Step 8 (testing lagged, 2026-12-08): a live trace on testing showed "Save write" ticks of
+  131–139 ms every autosave (the whole save joined into one text and handed to gzip on one tick).
+  Now streamed: `RoomStorage.saveSink()`, roomSaver.ts writes 64 KB pieces within its 4 ms slice,
+  the room's thread gzips them as they come (`saveBody.ts gzipStream`). Locally the worst save
+  tick went from 5–8 ms to the 4 ms cap, same bytes stored. Also: the late-tick log no longer
+  carries a save's phases into later ticks (`room.ts frame`). Changelog #537.
 
 ## Next
 - Milestone: merge origin/testing again, then into `testing` on the user's go-ahead, after

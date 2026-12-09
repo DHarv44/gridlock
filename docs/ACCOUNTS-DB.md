@@ -389,9 +389,15 @@ Branch `claude/accounts-db-4f5434`, from `testing`; handoff notes in `docs/wip/`
 - The lobby (main thread) owns the store. Before a room's thread starts it reads the world's saves
   (current and previous slot, gzip bytes) and the start-over times of everyone who played there, and
   hands them to the thread (`WorkerRoomInit`). Rooms never read storage themselves.
-- A room's save is encoded over ticks as before (roomSaver.ts), gzipped with async zlib in the room's
-  thread, and transferred (zero-copy) to the main thread, which writes it in one transaction with the
-  characters that changed since the last save and the handovers the world has taken in.
+- A room's save is encoded over ticks as before (roomSaver.ts), then written a 64 KB piece at a time
+  (within the same 4 ms a tick) into a gzip stream per part in the room's thread (`saveBody.ts
+  gzipStream`, async zlib), and transferred (zero-copy) to the main thread, which writes it in one
+  transaction with the characters that changed since the last save and the handovers the world has
+  taken in.
+- The whole save is never one string or buffer on a tick. The first testing release joined it into
+  one text and handed that to gzip on a single tick: 6–9 ms on a PC, but 130–140 ms ticks ("Save
+  write") on the test server every autosave, which everyone felt as ping spikes and rubber-banding
+  (the room runs up to four late ticks back to back to catch up, so snapshots and pongs bunch up).
 - `Room.join` does no I/O: the lobby loads the character, its fate, start-over time and unclaimed
   handovers first (`JoinPass`), in one transaction, and the room seats them from that.
 - Deaths, sentences, check-outs and start-overs from inside a room go to the main thread as ordered
