@@ -43,8 +43,8 @@ Spec: docs/ACCOUNTS-DB.md (kept current as the work lands).
 - Milestone: merge origin/testing again, then into `testing` on the user's go-ahead, after
   `DATABASE_URL` is set on Gridlock Testing. Then try it there: accounts, claims, recovery, a world
   saved and reloaded across a redeploy, deleting a game handing refunds, cars and items over.
-- `src/server/lobby.ts` is 345 lines (341 before this branch, 398 at its peak): could still lose
-  the hello handler to its own file.
+- `src/server/lobby.ts` is 296 lines: rooms being opened moved to `roomOpener.ts` (one opening per
+  code, admission), the monitor's watch to `lobbyWatch.ts`, the world's opening to `worldOpening.ts`.
 - The craps receipt still rides in the browser's progress; it's unused by the server since cash is
   server-held (left alone: not this release's).
 

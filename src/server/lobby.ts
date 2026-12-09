@@ -3,14 +3,13 @@
 // with that universe installed (workerRoom.ts); headless scripts host them in-process (roomHost.ts).
 import type { WebSocket } from 'ws';
 import { watchRoom } from './lobbyWatch';
-import { DEFAULT_RULES } from '../shared/packs/defaults';
-import { type CharacterSave, MODES, RULES, UNIVERSE, type Universe } from '../shared/packs';
+import { type CharacterSave, MODES, type Universe } from '../shared/packs';
 import { characterFor } from './lobbyJoin';
 import { type C2S, PROTOCOL_VERSION, type RoomListing, type S2C } from '../shared/protocol';
 import { settleForDelete } from './deleteGame';
 import type { Conn } from './room';
 import type { RoomHost, Seat } from './roomHost';
-import { WorkerRoom } from './workerRoom';
+import { RoomOpener } from './roomOpener';
 import type { Store } from './db/store';
 import { memoryStore } from './db/memoryStore';
 import { SAVING_DOWN, type JoinPass } from './db/types';
@@ -18,10 +17,9 @@ import { characterKey, writesDone } from './db/writeQueue';
 import { GameDirectory, type Member } from './gameDirectory';
 import { cleanGameName } from '../shared/roomSettings';
 import { cleanDays, cleanMonth, realMonth } from '../shared/calendar';
-import { RoomAdmission, type RoomLimits } from './roomAdmission';
+import type { RoomLimits } from './roomAdmission';
 import { socketConnection } from './socketSafety';
-import { missingRoomMessage } from './roomRecovery';
-import { newCode, openWorld } from './worldOpening';
+import { newCode } from './worldOpening';
 
 const ROOM_IDLE_MS = 10 * 60 * 1000;
 
@@ -37,7 +35,6 @@ export interface LobbyOptions {
 
 export class Lobby {
   private rooms = new Map<string, RoomHost>();
-  private admission: RoomAdmission;
   /** Which games are public, their modes and slots, and their hosts. */
   private games = new GameDirectory();
   /** Character ids currently in (or joining) a game, one game at a time each, and how to drop that
@@ -52,30 +49,19 @@ export class Lobby {
     this.leaving.set(id, p);
     void p.then(() => { if (this.leaving.get(id) === p) this.leaving.delete(id); });
   }
-  private universes: Map<string, Universe> | null;
-  /** Games being deleted right now: nobody joins them. */
   private shuttingDown = false;
   private closing = new Map<string, Promise<void>>();
+  /** Games being deleted right now: nobody joins them. */
   private deleting = new Set<string>();
-  /** Games being opened right now (their saves read, their thread starting): one opening each. */
-  private opening = new Map<string, Promise<RoomHost | { error: string; universe?: string }>>();
-  /** Openings let through admission and not yet running: they hold a room's place meanwhile. */
-  private admitted = new Set<string>();
+  /** Rooms being opened (roomOpener.ts). */
+  private opener: RoomOpener;
   readonly store: Store;
 
   constructor(opts: LobbyOptions = {}) {
     this.store = opts.store ?? memoryStore();
-    this.universes = opts.universes ?? null;
-    this.admission = new RoomAdmission(opts.limits);
+    this.opener = new RoomOpener(this.rooms, this.store, opts.universes ?? null, opts.limits);
     setInterval(() => this.reap(), 60 * 1000).unref();
   }
-
-  private maxPlayers(universe: string): number {
-    const u = this.universes?.get(universe);
-    return u ? u.rules.maxPlayers ?? DEFAULT_RULES.maxPlayers : RULES.maxPlayers;
-  }
-
-  private nameOf = (universe: string): string => this.universes?.get(universe)?.name ?? (universe === UNIVERSE.id ? UNIVERSE.name : universe);
 
   /** Whether a character is in (or joining) a game right now. */
   playing(id: string): boolean { return this.active.has(id); }
@@ -89,7 +75,7 @@ export class Lobby {
    *  game is closed (and saved) first. Null when it's done; or why not. */
   async deleteGame(code: string, id: string, name: string): Promise<string | null> {
     if (this.deleting.has(code)) return 'That game is being deleted.';
-    if (this.closing.has(code) || this.opening.has(code)) return 'That game is saving. Try again shortly.';
+    if (this.closing.has(code) || this.opener.busy(code)) return 'That game is saving. Try again shortly.';
     const r = this.rooms.get(code);
     if (r && r.size > 0) return `${r.size === 1 ? 'Someone is' : `${r.size} players are`} in it right now. It can be deleted once everyone has left.`;
     this.deleting.add(code);
@@ -108,43 +94,7 @@ export class Lobby {
     return { rooms: rooms.length, players: rooms.reduce((a, r) => a + r.size, 0), tickMs: rooms.map((r) => Math.round(r.tickMs * 100) / 100) };
   }
 
-  private newCode(): Promise<string> { return newCode(this.store, (c) => this.rooms.has(c) || this.opening.has(c)); }
-
-  /** The room under `code` for a page running `universe`: running, reopened from its save, or new
-   *  (`host`: who starts it). One opening at a time per code. */
-  private getRoom(code: string, create: boolean, universe: string, host: string | null, mode?: string, month?: number, days?: number, peer = 'unknown'): Promise<RoomHost | { error: string; universe?: string }> {
-    const existing = this.rooms.get(code);
-    // A room whose thread died isn't kept: this join opens it afresh (from its save, if it has one).
-    if (existing && 'failed' in existing && existing.failed) this.rooms.delete(code);
-    else if (existing) return Promise.resolve(existing.universe === universe ? existing : { error: `${code} is a game in ${this.nameOf(existing.universe)}.`, universe: existing.universe });
-    const pending = this.opening.get(code);
-    if (pending) return pending;
-    const opening = this.openRoom(code, create, universe, host, mode, month, days, peer).finally(() => this.opening.delete(code));
-    this.opening.set(code, opening);
-    return opening;
-  }
-
-  private async openRoom(code: string, create: boolean, universe: string, host: string | null, mode?: string, month?: number, days?: number, peer = 'unknown'): Promise<RoomHost | { error: string; universe?: string }> {
-    const rec = await this.store.world(code);
-    if (rec?.deleted) return { error: 'That game was deleted by its host.' };
-    const where = rec?.universe ?? (create ? universe : null);
-    if (!where) return { error: missingRoomMessage(code) };
-    if (where !== universe) return { error: `${code} is a game in ${this.nameOf(where)}.`, universe: where };
-    if (this.universes ? !this.universes.has(universe) : universe !== UNIVERSE.id) return { error: 'This server has no such universe.' };
-    // Check before allocating a world. Idle and closing rooms still consume capacity; joining
-    // an existing room above does not spend a new-room allowance, even when the server is full.
-    // Others admitted and still opening (waiting on the store) count as rooms, and as starting ones.
-    const admitted = this.admitted.size;
-    const starting = [...this.rooms.values()].filter((r) => r instanceof WorkerRoom && r.starting).length + admitted;
-    const denied = this.admission.admit(peer, this.rooms.size + admitted, starting);
-    if (denied) return { error: denied };
-    this.admitted.add(code);
-    try {
-      const room = await openWorld(this.store, this.universes, { code, rec, universe, host, mode, month, days });
-      if (!('error' in room)) this.rooms.set(code, room);
-      return room;
-    } finally { this.admitted.delete(code); }
-  }
+  private newCode(): Promise<string> { return newCode(this.store, (c) => this.rooms.has(c) || this.opener.busy(c)); }
 
   /** What the room needs to seat this character, read (and its handovers claimed) before the join
    *  reaches it, once their last game's writes have landed. */
@@ -263,19 +213,19 @@ export class Lobby {
       if (this.closing.has(code)) { reject('That game is saving. Try again shortly.'); return; }
       if (this.deleting.has(code)) { reject('That game was deleted by its host.'); return; }
       // A brand-new game's host is whoever started it.
-      const fresh = !!msg.create && !resume && !this.rooms.has(code) && !this.opening.has(code) && !await this.store.codeTaken(code);
+      const fresh = !!msg.create && !resume && !this.rooms.has(code) && !this.opener.busy(code) && !await this.store.codeTaken(code);
       // Only a mode there is (every member keeps it with their list of games): anything else, none.
       const mode = MODES.some((m) => m.id === msg.mode) ? msg.mode as string : undefined;
       // A brand-new game starts on the 1st of a month of its host's choosing (systems/startingMonth.ts):
       // the real month unless they picked another (a browser sends the host's; none sent, the server's).
       // Only an explicitly new game gets that default. Continue must find a live room or a
       // recoverable save; older layouts retain their calendar through Room's recovery path.
-      const got = await this.getRoom(code, fresh, universe, charId, mode, fresh ? cleanMonth(msg.month) ?? realMonth() : undefined,
-        fresh ? cleanDays(msg.settings?.daysPerMonth) ?? cleanDays(msg.days) : undefined, peer);
+      const got = await this.opener.get({ code, create: fresh, universe, host: charId, mode, month: fresh ? cleanMonth(msg.month) ?? realMonth() : undefined,
+        days: fresh ? cleanDays(msg.settings?.daysPerMonth) ?? cleanDays(msg.days) : undefined, peer });
       if (closed) return;
       if ('error' in got) { reject(got.error, got.universe); return; }
       const host = got;
-      const max = this.maxPlayers(universe);
+      const max = this.opener.maxPlayers(universe);
         this.games.open(code, {
           // Started or continued, a game's listed unless its host said private (a Continue says what
           // it was last time); opened by someone joining with its code, it's theirs to share.
@@ -291,7 +241,8 @@ export class Lobby {
       room = host;
       const res = await host.join(name, conn, char, pass);
       if ('error' in res) { reject(res.error); return; }
-      if (closed) { host.leave(res.seat); return; }
+      // (Gone meanwhile: out again, and their next join waits for what they left with.)
+      if (closed) { this.left(char.id, host.leave(res.seat)); return; }
       seat = res.seat;
       member = { name, send };
       joined = code;
