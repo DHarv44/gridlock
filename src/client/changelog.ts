@@ -3,6 +3,12 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 535, date: '2026-12-08', title: 'Bayhaven Transit bus shelters, payphones, ATMs & alley dumpsters', items: [
+    'Replaced random street shelters with Bayhaven Transit coastal-teal steel-and-glass bus shelters at every busy feeder bus stop (complete with backlit route map & schedule cabinets, overhead lighting, cedar benches, and top-down roof branding) plus wooden transit benches at rural stops, and fixed bus stop sign mounting clamps.',
+    'Upgraded curbside gang payphone kiosks with brushed-aluminum frames, tinted glazed privacy wings, backlit PHONE canopy signage, stainless keypad faceplates, yellow phone directories, and sculpted handsets.',
+    'Rebuilt wall-mounted sidewalk ATMs as flush Bayhaven Trust 24HR enclosures with overhanging privacy hoods, glowing screens, angled PIN pads, green card-reader bezels, and illuminated ATM canopies.',
+    'Replaced box alley dumpsters with wheeled commercial front-load steel dumpsters featuring split ribbed flip-lids, forklift pockets, Bayhaven Waste caution decals, and zone-weighted rusty overflowing variants.',
+  ] },
   { id: 534, date: '2026-12-08', title: 'Dear Santa', items: [
     'Holiday FM: "Dear Santa" by The Moon Five, also on Funk in the Trunk. It plays only in December.',
   ] },
