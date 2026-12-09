@@ -33,6 +33,8 @@ export class PgStore implements Store {
   async close(): Promise<void> {
     if (this.beat) clearInterval(this.beat);
     await this.db.query('UPDATE worlds SET held_by = NULL, held_until = NULL WHERE held_by = $1', [this.instance]).catch(() => {});
+    // (Every room's final save is in by now, with their characters: let them go too.)
+    await this.db.query('UPDATE characters SET held_by = NULL, held_until = NULL WHERE held_by = $1', [this.instance]).catch(() => {});
     await this.db.close();
   }
 
@@ -46,6 +48,9 @@ export class PgStore implements Store {
   startOversIn(code: string): Promise<Record<string, number>> { return W.startOversIn(this.db, code); }
   leaseWorld(code: string): Promise<boolean> { return W.leaseWorld(this.db, this.instance, code); }
   releaseWorld(code: string): Promise<void> { return W.releaseWorld(this.db, this.instance, code); }
+  holdCharacter(id: string): Promise<boolean> { return C.holdCharacter(this.db, this.instance, id); }
+  holdings(id: string) { return C.holdings(this.db, id); }
+  releaseCharacter(id: string): Promise<void> { return C.releaseCharacter(this.db, this.instance, id); }
 
   createAccount() { return A.createAccount(this.db); }
   accountFor(key: string) { return A.accountFor(this.db, key); }

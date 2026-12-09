@@ -4,7 +4,7 @@
 import type { WebSocket } from 'ws';
 import { watchRoom } from './lobbyWatch';
 import { type CharacterSave, MODES, type Universe } from '../shared/packs';
-import { characterFor } from './lobbyJoin';
+import { characterFor, Departures } from './lobbyJoin';
 import { type C2S, PROTOCOL_VERSION, type RoomListing, type S2C } from '../shared/protocol';
 import { settleForDelete } from './deleteGame';
 import type { Conn } from './room';
@@ -40,15 +40,8 @@ export class Lobby {
   /** Character ids currently in (or joining) a game, one game at a time each, and how to drop that
    *  connection: joining again takes the character over (the old line went dead, or another tab). */
   private active = new Map<string, () => void>();
-  /** Characters on their way out of a game: settled (what they left with handed to the store) when
-   *  it resolves. Their next join waits for it (lobbyJoin.ts). */
-  private leaving = new Map<string, Promise<void>>();
-  private left(id: string | null, done: void | Promise<void>): void {
-    if (!id || !done) return;
-    const p = done.catch(() => {});
-    this.leaving.set(id, p);
-    void p.then(() => { if (this.leaving.get(id) === p) this.leaving.delete(id); });
-  }
+  /** Characters on their way out of a game, and letting other servers have them (lobbyJoin.ts). */
+  private out: Departures;
   private shuttingDown = false;
   private closing = new Map<string, Promise<void>>();
   /** Games being deleted right now: nobody joins them. */
@@ -60,6 +53,7 @@ export class Lobby {
   constructor(opts: LobbyOptions = {}) {
     this.store = opts.store ?? memoryStore();
     this.opener = new RoomOpener(this.rooms, this.store, opts.universes ?? null, opts.limits);
+    this.out = new Departures(this.store, (id) => this.active.has(id));
     setInterval(() => this.reap(), 60 * 1000).unref();
   }
 
@@ -107,7 +101,7 @@ export class Lobby {
     const conn: Conn = socketConnection(ws);
     let room: RoomHost | null = null;
     let seat: Seat | null = null;
-    let charId: string | null = null;
+    let charId: string | null = null, charUniverse = '';
     let closed = false;
     /** This player in their game's list (games.ts: who's host), and that game's code. */
     let member: Member | null = null;
@@ -116,7 +110,12 @@ export class Lobby {
     const send = (m: S2C) => conn.send(JSON.stringify(m));
     /** Lets the character go (only if it's still this connection's: a takeover moved it on). */
     const release = () => {
-      if (charId && this.active.get(charId) === drop) this.active.delete(charId);
+      if (charId && this.active.get(charId) === drop) {
+        this.active.delete(charId);
+        // (After this turn: a leave started right after this (drop, close) is waited for too.)
+        const id = charId, u = charUniverse;
+        queueMicrotask(() => this.out.letGo(id, u));
+      }
       charId = null;
     };
     const reject = (reason: string, universe?: string) => {
@@ -131,7 +130,7 @@ export class Lobby {
       const id = charId;
       release();
       unlist();
-      if (room && seat !== null) this.left(id, room.leave(seat));
+      if (room && seat !== null) this.out.left(id, room.leave(seat));
       room = null;
       seat = null;
       ws.terminate();
@@ -178,10 +177,12 @@ export class Lobby {
           if (closed) return undefined;
           this.active.get(id)?.(); // in a game on another connection: out of it
           charId = id;
+          charUniverse = universe;
           this.active.set(id, drop);
-          return this.leaving.get(id);
+          return this.out.pending(id);
         }).then((who) => {
-          if (closed) return;
+          // (Gone while the store answered: it may have taken the character for this server just now.)
+          if (closed) { if (!('error' in who)) this.out.letGo(who.char.id, universe); return; }
           if ('error' in who) { reject(who.error); return; }
           return enter(msg, universe, who.char);
         }).catch((err) => {
@@ -242,7 +243,7 @@ export class Lobby {
       const res = await host.join(name, conn, char, pass);
       if ('error' in res) { reject(res.error); return; }
       // (Gone meanwhile: out again, and their next join waits for what they left with.)
-      if (closed) { this.left(char.id, host.leave(res.seat)); return; }
+      if (closed) { this.out.left(char.id, host.leave(res.seat)); return; }
       seat = res.seat;
       member = { name, send };
       joined = code;
@@ -256,7 +257,7 @@ export class Lobby {
       const id = charId;
       release();
       unlist();
-      if (room && seat !== null) this.left(id, room.leave(seat));
+      if (room && seat !== null) this.out.left(id, room.leave(seat));
       room = null;
       seat = null;
     });

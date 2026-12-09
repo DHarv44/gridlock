@@ -3,9 +3,9 @@
 // mode, who can join, how many, its server settings).
 import { MODES, type PlayedGame, RULES, UNIVERSE } from '../../../shared/packs';
 import type { RoomListing } from '../../../shared/protocol';
-import { ago, age, card, type Front, list, type NewGame } from '../context';
+import { ago, age, card, el, type Front, list, type NewGame } from '../context';
 import type { Row, Screen } from '../menu';
-import { LiveRooms } from '../rooms';
+import { fetchHoldings, type Held, heldLines, LiveRooms } from '../rooms';
 import { cleanGameName, cleanSettings, defaultSettings, GAME_NAME_MAX, gameName, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
 import { gamesOf } from '../../lobby/characterStore';
 import { checkGames, gameListScreen } from './gameList';
@@ -45,6 +45,9 @@ export function gamesScreen(f: Front): Screen {
   live.tick();
   // Games their hosts deleted come off the list (server/deleteGame.ts).
   if (who) void checkGames(who).then(() => f.menu.refresh());
+  // What they hold in each (server/holdings.ts), as of each game's last save.
+  let held: Record<string, Held[]> = {};
+  if (who) void fetchHoldings(who.id).then((h) => { if (h) { held = h; f.menu.refresh(); } });
   const set = (patch: Partial<NewGame>) => { Object.assign(g, patch); savePrefs(g); };
   // (None chosen: the real month, on the host's clock. The game starts on its 1st either way.)
   const startMonth = () => g.month ?? realMonth();
@@ -62,11 +65,14 @@ export function gamesScreen(f: Front): Screen {
       sub: `Last played ${ago(x.at)} · ${now}`,
       off: !!r && r.players >= r.max,
       act: () => f.join(x.code, true),
-      detail: () => card(name, [
-        `${mode ? `${mode} · ` : ''}code ${x.code}`,
-        `Last played ${ago(x.at)} · first ${day(x.first)}`,
-        r && r.players ? `Going ${age(r.since)} · hosted by ${r.host}` : 'Everyone has left. Going back opens it again, private, with you in it.',
-      ], r && r.players ? list(r.names) : null),
+      detail: () => {
+        const mineHere = heldLines(held[x.code] ?? []);
+        return card(name, [
+          `${mode ? `${mode} · ` : ''}code ${x.code}`,
+          `Last played ${ago(x.at)} · first ${day(x.first)}`,
+          r && r.players ? `Going ${age(r.since)} · hosted by ${r.host}` : 'Everyone has left. Going back opens it again, private, with you in it.',
+        ], r && r.players ? list(r.names) : null, ...(mineHere.length ? [el('h4', '', 'Yours here'), list(mineHere)] : []));
+      },
     };
   };
 

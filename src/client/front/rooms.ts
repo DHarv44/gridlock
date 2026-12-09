@@ -2,6 +2,7 @@
 // (Multiplayer), and the character's own games (Games › Your games; the list of which each
 // character keeps: lobby/characterStore.ts gamesOf).
 import type { RoomListing } from '../../shared/protocol';
+import { api } from '../lobby/account';
 
 /** Public games, or (with codes) those games whether public or not; [] when the server can't be reached. */
 export async function fetchRooms(codes?: string[]): Promise<RoomListing[]> {
@@ -20,6 +21,27 @@ export async function fetchAbout(id: string, codes: string[]): Promise<{ hosted:
     const r = await fetch(`/api/games/about?id=${encodeURIComponent(id)}&codes=${encodeURIComponent(codes.join(','))}`);
     return r.ok ? (await r.json()) as { hosted: string[]; gone: string[] } : null;
   } catch { return null; }
+}
+
+/** One thing a character holds in a game (server/holdings.ts). */
+export interface Held { kind: string; name: string; value: number }
+
+/** What the character holds in each of its games, by code, as of each one's last save; null when
+ *  the server can't say. */
+export async function fetchHoldings(id: string): Promise<Record<string, Held[]> | null> {
+  const r = await api<{ games?: Record<string, Held[]> }>(`/api/characters/holdings?id=${encodeURIComponent(id)}`);
+  return r.games ?? null;
+}
+
+/** What's held in a game as lines to show: places first, dearest first, then cars and things. */
+export function heldLines(held: Held[]): string[] {
+  const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+  const cars = held.filter((h) => h.kind === 'car').map((h) => h.name);
+  return [
+    ...held.filter((h) => h.kind !== 'car' && h.kind !== 'things').map((h) => (h.value ? `${h.name} (${money(h.value)})` : h.name)),
+    ...(cars.length ? [`${cars.length === 1 ? 'A car' : `${cars.length} cars`}: ${cars.join(', ')}`] : []),
+    ...held.filter((h) => h.kind === 'things').map((h) => h.name),
+  ];
 }
 
 /** Asks the server to delete a game its host started: null when it's gone, or why not. */

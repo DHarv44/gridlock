@@ -9,6 +9,32 @@ import { characterKey, writesDone } from './db/writeQueue';
 
 export type Hello = { key?: unknown; charId?: unknown };
 
+/** Characters on their way out of a game here, and letting other servers have them once they're out
+ *  of every game here and what they left with is written (store.holdCharacter). */
+export class Departures {
+  /** Settled (what they left with handed to the store) when it resolves: their next join waits. */
+  private leaving = new Map<string, Promise<void>>();
+  /** `playing`: whether the character's in (or joining) a game here right now. */
+  constructor(private store: Store, private playing: (id: string) => boolean) {}
+
+  pending(id: string): Promise<void> | undefined { return this.leaving.get(id); }
+
+  /** The character's leaving a game (`done`: the room's handed over what they left with). */
+  left(id: string | null, done: void | Promise<void>): void {
+    if (!id || !done) return;
+    const p = done.catch(() => {});
+    this.leaving.set(id, p);
+    void p.then(() => { if (this.leaving.get(id) === p) this.leaving.delete(id); });
+  }
+
+  /** Lets other servers have the character, once its writes are in: not if it's joined again here. */
+  letGo(id: string, universe: string): void {
+    void (this.leaving.get(id) ?? Promise.resolve()).then(() => writesDone(characterKey(universe, id)))
+      .then(() => (this.playing(id) ? undefined : this.store.releaseCharacter(id)))
+      .catch((err) => console.warn(`[lobby] letting ${id} go:`, err));
+  }
+}
+
 /** The character the hello plays as, or why it can't join. `claim(id)`, once it's theirs: the lobby
  *  takes the character for this connection (a game it's still in lets it go) and gives back the
  *  game it's leaving, if any, settling what it left with. Then it's read again, as that left it (so
@@ -29,6 +55,10 @@ export async function characterFor(store: Store, msg: Hello, universe: string,
     if (leaving) {
       await leaving;
       await writesDone(characterKey(universe, id));
+    }
+    // One server at a time (a deploy's overlap): the one before may still be saving them.
+    if (!await store.holdCharacter(id)) return { error: 'That character is still being saved by the server before this one. Try again in a few seconds.' };
+    if (leaving) {
       char = await store.ownedCharacter(account.id, id);
       if (!char) return { error: 'That character is no longer available.' };
     }

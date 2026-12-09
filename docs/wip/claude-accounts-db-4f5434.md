@@ -38,12 +38,26 @@ Spec: docs/ACCOUNTS-DB.md (kept current as the work lands).
   the store).
 - Step 6: SAVE_VERSION 20, PROTOCOL_VERSION 96, changelog #536 (renumbered: testing's art batch took #535).
 - Checks: `scripts/accounts.ts` (HTTP routes) added; `start-over` goes through accounts.
+- Step 7 (after the first testing merge; the user asked for what was missed and split files):
+  - World saves in parts (world, npcs, vehicles; migration 0002): each gzipped in the room's
+    thread, one row each, joined back on read (`saveBody.ts`). Older whole saves (`all`) still read.
+  - Character leases (`characters.held_by`): a join holds the character, another server's join is
+    turned away, `lobbyJoin.ts Departures` lets it go once they're out and written.
+  - What you own in each game (migration 0003 `character_holdings`, `server/holdings.ts`, the
+    `own` callback on `reset.ts settle`), `GET /api/characters/holdings`, Games' "Yours here".
+  - Checks: store contract (holdings, parts), pg-server (parts, character leases), accounts (route).
+- Step 8 (testing lagged, 2026-12-08): a live trace on testing showed "Save write" ticks of
+  131–139 ms every autosave (the whole save joined into one text and handed to gzip on one tick).
+  Now streamed: `RoomStorage.saveSink()`, roomSaver.ts writes 64 KB pieces within its 4 ms slice,
+  the room's thread gzips them as they come (`saveBody.ts gzipStream`). Locally the worst save
+  tick went from 5–8 ms to the 4 ms cap, same bytes stored. Also: the late-tick log no longer
+  carries a save's phases into later ticks (`room.ts frame`). Changelog #537.
 
 ## Next
 - Milestone: merge origin/testing again, then into `testing` on the user's go-ahead, after
   `DATABASE_URL` is set on Gridlock Testing. Then try it there: accounts, claims, recovery, a world
   saved and reloaded across a redeploy, deleting a game handing refunds, cars and items over.
-- `src/server/lobby.ts` is 296 lines: rooms being opened moved to `roomOpener.ts` (one opening per
+- `src/server/lobby.ts` is 297 lines: rooms being opened moved to `roomOpener.ts` (one opening per
   code, admission), the monitor's watch to `lobbyWatch.ts`, the world's opening to `worldOpening.ts`.
 - The craps receipt still rides in the browser's progress; it's unused by the server since cash is
   server-held (left alone: not this release's).

@@ -50,6 +50,13 @@ export function accountRoute(req: IncomingMessage, res: ServerResponse, url: URL
       answer(res, 200, { characters: await d.store.characters(account.id, universe) });
       return;
     }
+    if (p === '/api/characters/holdings' && !post) {
+      // What one of theirs holds in each of its games (server/holdings.ts), theirs only.
+      const id = String(url.searchParams.get('id') ?? '').replace(/[^\w-]/g, '').slice(0, 40);
+      if (!id || !await d.store.ownedCharacter(account.id, id)) { answer(res, 404, { error: 'No such character.' }); return; }
+      answer(res, 200, { games: await d.store.holdings(id) });
+      return;
+    }
     if (!post) { answer(res, 405, { error: 'POST only.' }); return; }
     const body = (await readJson(req, p === '/api/characters/claim' ? 2_000_000 : 16_384)) as Record<string, unknown> | null;
     if (!body || typeof body !== 'object') { answer(res, 400, { error: 'That request could not be read.' }); return; }

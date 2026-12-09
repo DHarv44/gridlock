@@ -78,9 +78,14 @@ world save's transaction, read-only. Not in v1.
   - created_at, saved_at, deleted_at, generation, cheated
   - held_by, held_until (lease)
 - **world_saves**
-  - world_code, slot (current or previous), generation, save_version
+  - world_code, slot (current or previous), part (world, npcs or vehicles; `all` for a whole save
+    from before parts), generation, save_version; pk (world_code, slot, part)
   - gzip bytea with STORAGE EXTERNAL (already compressed, so Postgres doesn't compress it again)
   - raw_size, saved_at
+- **character_holdings** (migration 0003)
+  - world_code, character_id, kind (property, home, firm, zoo, business, car, things), name, value
+  - What each character holds in each world, rewritten in each world save's transaction from that
+    save (server/holdings.ts). Only for showing: the save stays the one source of truth.
 - **handovers**
   - id, character_id, from_world
   - refund, notes, stashes, vehicles
@@ -351,15 +356,48 @@ Branch `claude/accounts-db-4f5434`, from `testing`; handoff notes in `docs/wip/`
   10 s, lapsing 45 s after a server dies. Another server's Continue waits ("still being saved by the
   server before this one"); its saves and deletes are refused while the lease is live.
 - Shutdown saves every room, then lets go of every lease (a deploy's new server opens them at once).
+- A character is held the same way (`characters.held_by`, `held_until`, renewed by the same
+  heartbeat): a join takes it (`store.holdCharacter`), and another server's join is turned away
+  ("still being saved by the server before this one") while it's live. The lobby lets it go once
+  the character is out of every game on this server and what they left with is written
+  (`lobbyJoin.ts Departures`); shutdown lets every one go.
+
+### World saves in parts (NPCs and vehicles)
+
+- NPCs live in the world save: the census (residents, households, firms) and every vehicle on the
+  map, parked cars and households' cars included. They are about 80% of a save (a fresh Bayhaven:
+  npcs 2.8 MB raw / 0.5 MB gzipped, vehicles 0.5 MB / 0.1 MB, the rest of the world 8 KB / 3 KB).
+- So a save is stored in three parts, one row each: `world` (everything else), `npcs` (the census)
+  and `vehicles`. RoomSaver encodes each over ticks, the room's thread gzips each, and they're
+  written in one transaction. Reading joins them back into one save (`saveBody.ts saveText`), so
+  nothing that reads a save changed. A save from before parts (`part = 'all'`) still reads.
+- NPCs aren't rows of their own: they're simulated per world and only matter inside it, and the
+  save is already one write a game. Parts keep the door open to saving the world part more often
+  than the NPCs later.
+
+### What you own in each game
+
+- Each world save also writes a summary of what each character holds there (`server/holdings.ts`:
+  places, homes, firms, zoos, businesses with what they'd refund; cars and bought things), found the
+  way settling a deleted game finds them (`reset.ts settle`'s `own` callback), a few ms a save.
+- `GET /api/characters/holdings?id=` (the account's own characters only) answers it by game; Games
+  shows it under each game's card ("Yours here"). Deleting a game, a character or starting over
+  drops their rows.
 
 ### Rooms and the store
 
 - The lobby (main thread) owns the store. Before a room's thread starts it reads the world's saves
   (current and previous slot, gzip bytes) and the start-over times of everyone who played there, and
   hands them to the thread (`WorkerRoomInit`). Rooms never read storage themselves.
-- A room's save is encoded over ticks as before (roomSaver.ts), gzipped with async zlib in the room's
-  thread, and transferred (zero-copy) to the main thread, which writes it in one transaction with the
-  characters that changed since the last save and the handovers the world has taken in.
+- A room's save is encoded over ticks as before (roomSaver.ts), then written a 64 KB piece at a time
+  (within the same 4 ms a tick) into a gzip stream per part in the room's thread (`saveBody.ts
+  gzipStream`, async zlib), and transferred (zero-copy) to the main thread, which writes it in one
+  transaction with the characters that changed since the last save and the handovers the world has
+  taken in.
+- The whole save is never one string or buffer on a tick. The first testing release joined it into
+  one text and handed that to gzip on a single tick: 6–9 ms on a PC, but 130–140 ms ticks ("Save
+  write") on the test server every autosave, which everyone felt as ping spikes and rubber-banding
+  (the room runs up to four late ticks back to back to catch up, so snapshots and pongs bunch up).
 - `Room.join` does no I/O: the lobby loads the character, its fate, start-over time and unclaimed
   handovers first (`JoinPass`), in one transaction, and the room seats them from that.
 - Deaths, sentences, check-outs and start-overs from inside a room go to the main thread as ordered

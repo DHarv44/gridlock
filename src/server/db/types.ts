@@ -3,10 +3,20 @@
 import type { CharacterProgress } from '../../shared/packs';
 import type { Fate, HardRules } from '../../shared/hardcore';
 import type { Handover } from '../handovers';
+import type { Holding } from '../holdings';
 
-/** A world save as stored: gzip bytes (a room's thread compresses its own), or JSON text (a room in
- *  this thread, the checks: nothing to gain from compressing in memory). */
-export type SaveBody = { gz: Uint8Array } | { json: string };
+/** A world save's parts, kept apart (docs/ACCOUNTS-DB.md "World saves in parts"): the world itself
+ *  (economy, places, players' profiles), its people (the census: residents, households, firms: the
+ *  bulk of it) and its vehicles. One save is one moment: its parts are written together. */
+export const SAVE_PARTS = ['world', 'npcs', 'vehicles'] as const;
+export type SavePart = (typeof SAVE_PARTS)[number];
+/** A save's parts as text (the world's always there; the others when the world has them). */
+export type SaveTexts = { world: string } & Partial<Record<SavePart, string>>;
+
+/** A world save as stored: its parts as gzip bytes (a room's thread compresses its own), a whole
+ *  save's gzip bytes (from before parts), or JSON text (a room in this thread, the checks: nothing
+ *  to gain from compressing in memory). */
+export type SaveBody = { gz: Uint8Array } | { json: string } | { parts: Partial<Record<SavePart, Uint8Array>> };
 
 /** The current save and the one before it (kept as the last good one, today's `.bak`). */
 export interface SaveSlot { slot: 'current' | 'previous'; body: SaveBody }
@@ -64,14 +74,21 @@ export interface WorldSave {
   universe: string;
   version: number;
   body: SaveBody;
+  /** Each part's text size (for the store's books: what the NPCs cost, say). */
+  raw?: Partial<Record<SavePart, number>>;
   /** The current save was read back whole (or written by this room): keep it as the previous one. A
    *  damaged current save is written over, never kept as the fallback. */
   rotate: boolean;
   characters: CharacterWrite[];
   handovers: string[];
+  /** What each character holds in this world (server/holdings.ts), kept beside the save to show. */
+  holdings?: Holding[];
   mode?: string;
   cheated?: boolean;
 }
+
+/** A character's holdings by game code (server/holdings.ts), as shown in Games. */
+export type GameHoldings = Record<string, Pick<Holding, 'kind' | 'name' | 'value'>[]>;
 
 /** How deleting a game settles its save into handovers (server/deleteGame.ts). */
 export type Settle = (save: Record<string, unknown> | null) => { error: string } | Map<string, Handover>;

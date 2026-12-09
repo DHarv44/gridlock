@@ -10,7 +10,8 @@ const { RULES, UNIVERSE } = await import('../src/shared/packs');
 const { RoomSaver } = await import('../src/server/roomSaver');
 const { RoomRecoveryError } = await import('../src/server/roomRecovery');
 const { Lobby } = await import('../src/server/lobby');
-const { localEnv } = await import('../src/server/db/roomStorage');
+const { localEnv, textSink } = await import('../src/server/db/roomStorage');
+const { joinParts } = await import('../src/server/db/saveBody');
 const { slotText, store } = await import('./saveStore');
 type RoomSave = import('../src/server/persist').RoomSave;
 type RoomEnv = import('../src/server/db/roomStorage').RoomEnv;
@@ -23,7 +24,7 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 let handed = 0;
 const counted = (code: string): RoomEnv => {
   const env = localEnv(code);
-  return { ...env, storage: { ...env.storage, saveWorld: (json, extras) => { handed++; return env.storage.saveWorld(json, extras); } } };
+  return { ...env, storage: { ...env.storage, saveSink: () => { const s = env.storage.saveSink(); return { ...s, end: (extras) => { handed++; return s.end(extras); } }; } } };
 };
 const room = new Room('SAVES', RULES.citySeed, undefined, undefined, undefined, false, counted('SAVES'));
 room.stop();
@@ -58,7 +59,7 @@ check(Object.keys(later).sort().join() === Object.keys(first).sort().join() && O
 // Taken on the same tick, a save made off the tick and one made at once are the same, to the byte.
 const captured = () => (room as unknown as { capture(): RoomSave }).capture();
 const written = new Map<string, string>();
-const saverFor = (code: string) => new RoomSaver<object>(code, async (json) => { written.set(code, json); });
+const saverFor = (code: string) => new RoomSaver<object>(code, () => textSink(async (texts) => { written.set(code, joinParts(texts)); }));
 const slow = saverFor('SLOW'), fast = saverFor('FAST');
 slow.begin(captured(), {});
 await fast.now(captured(), {});
@@ -107,7 +108,7 @@ delete home.tenant;
 let failed = 0, down = true;
 const warn = console.warn;
 console.warn = () => { failed++; };
-const failing = new RoomSaver<object>('BROKEN', async () => { if (down) throw new Error('the database is down'); });
+const failing = new RoomSaver<object>('BROKEN', () => textSink(async () => { if (down) throw new Error('the database is down'); }));
 const save = (room as unknown as { capture(): RoomSave }).capture();
 let threw = false;
 try { await failing.now(save, {}); } catch { threw = true; }

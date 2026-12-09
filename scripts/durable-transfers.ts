@@ -13,7 +13,7 @@ import { Room } from '../src/server/room';
 import { WorkerRoom } from '../src/server/workerRoom';
 import { MemoryStore } from '../src/server/db/memoryStore';
 import { directStorage, type RoomEnv } from '../src/server/db/roomStorage';
-import { gzBytes, saveText } from '../src/server/db/saveBody';
+import { saveText } from '../src/server/db/saveBody';
 import type { WorldSave } from '../src/server/db/types';
 
 /** A memory store that fails the next call of each method named in `fail`, or every call while `down`. */
@@ -133,7 +133,7 @@ console.log('A failed deletion keeps the live room until its latest places and s
 
 // 6. A game in its own thread: a failed final save is reported, and the same room saves on retry.
 put('REAL', base);
-const worker = new WorkerRoom({ code: 'REAL', universe: UNIVERSE.id, startOvers: {}, saves: store.savesSync('REAL').map((s) => ({ slot: s.slot, gz: gzBytes(s.body) })) }, store);
+const worker = new WorkerRoom({ code: 'REAL', universe: UNIVERSE.id, startOvers: {}, saves: store.savesSync('REAL') }, store);
 const result = await worker.join('Guest', { send() {}, close() {} }, undefined);
 assert.ok('seat' in result);
 store.down = true; // (the join's own save, still under way in the thread, fails too)

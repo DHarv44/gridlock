@@ -2,8 +2,8 @@
 // and start-over time and claims the deleted games' goods for the world it's joining, in one
 // transaction; each refund is paid once, whichever world claims it.
 import type { Pool } from './pool';
-import { ensureCharacter } from './pgWorlds';
-import type { CharacterFate, JoinPass, Parcel } from './types';
+import { ensureCharacter, LEASE_SECONDS } from './pgWorlds';
+import type { CharacterFate, GameHoldings, JoinPass, Parcel } from './types';
 
 export async function joinPass(db: Pool, character: string, universe: string, code: string): Promise<JoinPass> {
   return db.tx(async (q) => {
@@ -38,4 +38,26 @@ export async function setFate(db: Pool, character: string, universe: string, f: 
 export async function markStartedOver(db: Pool, character: string, universe: string, at: number): Promise<void> {
   await db.query(`INSERT INTO characters (id, universe, start_over_at) VALUES ($1, $2, $3)
     ON CONFLICT (id) DO UPDATE SET start_over_at = GREATEST(characters.start_over_at, EXCLUDED.start_over_at), updated_at = now()`, [character, universe, at]);
+}
+
+/** What the character holds in each game (server/holdings.ts), by game, as of each one's last save. */
+export async function holdings(db: Pool, id: string): Promise<GameHoldings> {
+  const rows = (await db.query(`SELECT h.world_code, h.kind, h.name, h.value FROM character_holdings h JOIN worlds w ON w.code = h.world_code
+    WHERE h.character_id = $1 AND w.deleted_at IS NULL ORDER BY h.world_code, h.value DESC`, [id])).rows;
+  const out: GameHoldings = {};
+  for (const r of rows) (out[r.world_code] ??= []).push({ kind: r.kind, name: r.name, value: Number(r.value) });
+  return out;
+}
+
+// ---- Character leases: one server at a time has a character in a game (a deploy's overlap) ----
+
+/** Takes the character for `instance` (free, already its own, or lapsed: a server that died). */
+export async function holdCharacter(db: Pool, instance: string, id: string): Promise<boolean> {
+  const r = await db.query(`UPDATE characters SET held_by = $2, held_until = now() + make_interval(secs => $3)
+    WHERE id = $1 AND deleted_at IS NULL AND (held_by IS NULL OR held_by = $2 OR held_until < now())`, [id, instance, LEASE_SECONDS]);
+  return r.rowCount === 1;
+}
+
+export async function releaseCharacter(db: Pool, instance: string, id: string): Promise<void> {
+  await db.query('UPDATE characters SET held_by = NULL, held_until = NULL WHERE id = $1 AND held_by = $2', [id, instance]);
 }
