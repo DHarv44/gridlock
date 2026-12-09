@@ -3,6 +3,13 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 553, date: '2026-12-09', title: 'Bayhaven character saves and tow trucks', items: [
+    'Bringing in a character from before accounts? Your host now needs to approve the import. This browser keeps a backup while you wait, so keep your site data until the character appears on your account.',
+    'If the server stops during Start Over, your progress and property now reset together or both stay as they were.',
+    'Heavy wreckers have more room to turn with a load and can steer around parked cars. Empty tow trucks can turn back when a blocked intersection cuts off the way home.',
+    'Calling a horse from a stored trailer now tries more places to bring out the horse you picked.',
+    'Bayhaven does less work when families move, change jobs or grow older. Saving a busy city also spreads more of the work across updates.',
+  ] },
   { id: 552, date: '2026-12-09', title: 'Third-person phone steering is a stick again', items: [
     'The steering wheel is gone. Driving in third person, slide your right thumb left or right to steer, and pull it down for the handbrake.',
   ] },
