@@ -16,14 +16,15 @@ const RELEASE_BRAKE = 0.6;
 
 const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
 
-/** `stick`: the thumb on screen (x right, y down; length 0..1); `vf` the vehicle's forward speed. */
-export function analogDrive(stick: { x: number; y: number }, vf: number, spec: VehicleSpec): { throttle: number; steer: number } {
+/** `stick`: the thumb on screen (x right, y down; length 0..1); `vf` the vehicle's forward speed.
+ *  `wheel`: x is a steering wheel's turn (game/touchWheel.ts), which steers as turned, no curve. */
+export function analogDrive(stick: { x: number; y: number; wheel?: boolean }, vf: number, spec: VehicleSpec): { throttle: number; steer: number } {
   if (!stick.x && !stick.y) {
     if (flies(spec)) return { throttle: 0, steer: 0 };
     return { throttle: vf > 0.5 ? -RELEASE_BRAKE : vf < -0.5 ? RELEASE_BRAKE : 0, steer: 0 };
   }
   const fast = Math.min(1, Math.abs(vf) / Math.max(1, spec.maxSpeed));
   const across = clamp1(stick.x);
-  const steer = Math.sign(across) * Math.abs(across) ** CURVE * (1 - (1 - AT_SPEED) * fast);
+  const steer = Math.sign(across) * Math.abs(across) ** (stick.wheel ? 1 : CURVE) * (1 - (1 - AT_SPEED) * fast);
   return { throttle: clamp1(-stick.y), steer };
 }
