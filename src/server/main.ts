@@ -1,4 +1,5 @@
 // HTTP + WebSocket entry point. Serves the built client from dist/ and the game on /ws.
+import './env';
 import { existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, resolve } from 'node:path';
