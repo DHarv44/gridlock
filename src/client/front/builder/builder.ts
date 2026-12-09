@@ -3,7 +3,7 @@
 // a new character's hardcore rules, and create (or save, editing a look). Ctrl+Z / Ctrl+Y undo and redo. Leaving with changes asks.
 import { CHARACTER_LOOKS, type CharacterSave, cleanLook, cleanVoice, COLOUR_KEYS, type LookKey, PLAYER_VOICES } from '../../../shared/packs';
 import { HARD_RULES, type HardRules } from '../../../shared/hardcore';
-import { createCharacter, updateLook } from '../../lobby/characterStore';
+import { createCharacter, editCharacter } from '../../lobby/serverCharacters';
 import { card, type Front } from '../context';
 import type { Row, Screen } from '../menu';
 import { type Draft, History, newDraft, rollLook, rollName } from './draft';
@@ -40,18 +40,24 @@ export function builderScreen(f: Front, edit?: CharacterSave): Screen {
   const summary = (keys: LookKey[]) => keys.filter((k) => !COLOUR_KEYS.has(k) && !nothing(k, h.draft.look[k]))
     .map((k) => CHARACTER_LOOKS[k][h.draft.look[k]]).join(' · ') || 'None';
 
-  const finish = () => {
-    const d = h.draft;
-    if (edit) {
-      const error = updateLook(edit.id, d.look, d.voice, d.name);
-      if (error) { f.error(error); return; }
-      dirty = false; f.select(edit.id); f.menu.pop(); return;
-    }
-    const c = createCharacter(d.name, d.look, d.voice, rules);
-    if (typeof c === 'string') { f.error(c); return; }
-    dirty = false;
-    f.select(c.id);
-    f.menu.pop();
+  // Made or changed on the server (lobby/serverCharacters.ts); one press at a time.
+  let saving = false;
+  const finish = async () => {
+    if (saving) return;
+    saving = true;
+    try {
+      const d = h.draft;
+      if (edit) {
+        const error = await editCharacter(edit.id, d.look, d.voice, d.name);
+        if (error) { f.error(error); return; }
+        dirty = false; f.select(edit.id); f.menu.pop(); return;
+      }
+      const c = await createCharacter(d.name, d.look, d.voice, rules);
+      if (typeof c === 'string') { f.error(c); return; }
+      dirty = false;
+      f.select(c.id);
+      f.menu.pop();
+    } finally { saving = false; }
   };
 
   const confirm: Screen = {

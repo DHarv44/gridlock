@@ -6,7 +6,7 @@ import { enqueueInputs } from './game/systems/inputBudget';
 import { MAP_H, onMap } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
-import { depositHandover, transfersFor } from './handovers';
+import { depositHandover } from './handovers';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
 import { Story } from './game/story/story';
@@ -63,7 +63,9 @@ import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/syste
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
 import { giveUp, wasted } from './game/systems/revive';
 import { admit, endLife, sendDown, strikeOff } from './fate';
-import { clearHoldings, startedOverAt } from './startOver';
+import { clearHoldings } from './startOver';
+import { localEnv, type RoomEnv, type RoomStorage, type SaveExtras } from './db/roomStorage';
+import type { CharacterFate, CharacterWrite, JoinPass } from './db/types';
 import { checkOut } from './checkOut';
 import { gateOf, jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
 import { bailFor, outLine } from '../shared/hardcore';
@@ -126,8 +128,21 @@ export class Room {
   private pop: Population;
   private dispatch: Dispatch;
   readonly econ: Economy;
-  private receivedTransfers: Set<string>;
-  private transferSaveDue = false;
+  /** Where this room keeps things (db/roomStorage.ts), and whether its first save keeps the current
+   *  one as the previous (it was read back whole). */
+  private readonly storage: RoomStorage;
+  private rotate: boolean;
+  /** When characters who've played here last started over (the store's, as the room opened, and as
+   *  each joins). */
+  private startOvers: Record<string, number>;
+  /** Deleted games' goods taken in here and not yet in a kept save (the store marks them recorded
+   *  with the save that holds them). */
+  private recorded = new Set<string>();
+  /** Characters whose progress changed since the last kept save: written in that save's transaction
+   *  (the server's copy of the character), dropped from here once it's kept. */
+  private dirty = new Map<string, CharacterWrite>();
+  /** When each player joined (their play time: sendSave). */
+  private since = new WeakMap<Player, number>();
   private profiles: Record<string, SavedProfile>;
   /** Bail paid in full, owed back when the sentence would have ended (systems/bail.ts). */
   private bails: Refund[] = [];
@@ -140,8 +155,10 @@ export class Room {
   private saveT = 0;
   /** A change asked for a save (saveSoon). */
   private saveDue = false;
-  private readonly saver: RoomSaver;
+  private readonly saver: RoomSaver<SaveExtras>;
   private readonly recoveryNotice?: string;
+  /** When players were last told saving is down (Room.warnUnsaved). */
+  private unsavedWarned = 0;
   /** Runs each system of the tick, so one that throws doesn't take the room down. */
   private guard?: TickGuard;
   private sampleStart = 0;
@@ -167,11 +184,20 @@ export class Room {
   emptySince = Date.now();
 
   /** `month`: a new game's starting month (1-12) and `days` how long its months are, its host's
-   *  choices. `requireSave`: Continue/join may never silently create a replacement world. */
-  constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number, requireSave = false) {
-    this.saver = new RoomSaver(code);
-    const recovered = recoverRoomSave(code, seed, requireSave);
+   *  choices. `requireSave`: Continue/join may never silently create a replacement world. `env`: its
+   *  saves and books as the lobby read them from the store, and where it keeps things (made without
+   *  one, by a check: the process's memory store, read now). */
+  constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number, requireSave = false, env: RoomEnv = localEnv(code)) {
+    this.storage = env.storage;
+    this.startOvers = { ...env.startOvers };
+    this.saver = new RoomSaver(code, (json, extras) => this.storage.saveWorld(json, extras).then(() => {
+      this.rotate = true;
+      for (const id of extras.handovers) this.recorded.delete(id);
+      for (const c of extras.characters) if (this.dirty.get(c.id) === c) this.dirty.delete(c.id);
+    }));
+    const recovered = recoverRoomSave(code, seed, env.saves, requireSave);
     const { save, stale } = recovered;
+    this.rotate = recovered.rotate;
     this.recoveryNotice = recovered.notice;
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
@@ -194,7 +220,6 @@ export class Room {
     }
     // An incompatible layout resets the city, not its calendar or purchased belongings.
     const settled = stale ? settle(stale) : null;
-    this.receivedTransfers = new Set((save ?? stale)?.receivedTransfers);
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
     this.bails = loadRefunds(save?.bails);
     w.registry.load(save?.vehicles ?? settled?.vehicles ?? []);
@@ -295,18 +320,21 @@ export class Room {
     // One Life (server/fate.ts): the memorial to their browser, and they're out of the game.
     // Jail Time: the sentence to their browser, and they're out of the game until it's served.
     w.outOfPlay = (pl) => {
-      const dead = pl.mode === Mode.Dead ? endLife(w, pl) : null;
-      if (!dead) return false;
+      const end = pl.mode === Mode.Dead ? endLife(w, pl) : null;
+      if (!end) return false;
+      this.keepFate(pl, end.keep);
       this.storeProfile(pl);
-      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { dead } } satisfies S2C);
+      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { dead: end.memorial } } satisfies S2C);
       w.notify('kill', `${pl.name} is gone for good`);
       pl.close?.();
       return true;
     };
     // Jail Time: the sentence on their card, and they're walked into a cell (systems/jail.ts).
     w.afterBust = (pl, p) => {
-      const jail = sendDown(w, pl);
-      if (!jail) return;
+      const down = sendDown(w, pl);
+      if (!down) return;
+      const { jail } = down;
+      this.keepFate(pl, down.keep);
       lockUp(w, pl, p, jail.jail!, jail.cell!, jail.until);
       pl.jailed!.bail = bailFor(jail) ?? undefined;
       this.items.send(pl, true);
@@ -392,8 +420,10 @@ export class Room {
     return [...this.world.players.values()].map((p) => p.name);
   }
 
-  /** Joins a guest (name only) or a saved character, whose progress follows them between rooms. */
-  join(name: string, conn: Conn, character?: CharacterSave): Player | string {
+  /** Seats a character, whose progress follows them between rooms, from what the lobby read for them
+   *  (`pass`: their fate, start-over time and deleted games' goods; none, a check's: nothing on
+   *  record). No I/O here. A name alone seats an unsaved player: the checks' (the lobby never does). */
+  join(name: string, conn: Conn, character?: CharacterSave, pass: JoinPass = { fate: {}, startOverAt: 0, handovers: [], refund: 0 }): Player | string {
     const w = this.world;
     if (character) {
       if ([...w.players.values()].some(p => p.character?.id === character.id)) return 'That character is already playing in this room.';
@@ -402,18 +432,10 @@ export class Room {
     if (w.players.size >= RULES.maxPlayers) return 'Room is full.';
     if ([...w.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'That name is already playing in this room.';
     // Dead (One Life) or inside (Jail Time): not playable (server/fate.ts).
-    const fate = character ? admit(character) : null;
+    const fate = character ? admit(character, pass.fate) : null;
     if (fate?.refuse) return fate.refuse;
-    const legacyName = (character?.originalName ?? name).toLowerCase();
-    const key = character ? `character:${character.id}` : `guest:${legacyName}`;
-    // Older rooms recorded only a display name. Bind that entry once on the first matching join.
-    if (this.profiles[legacyName]) {
-      this.profiles[key] ??= this.profiles[legacyName];
-      delete this.profiles[legacyName];
-    }
-    for (const [id, owner] of this.econ.owners) {
-      if (owner === legacyName) this.econ.owners.set(id, key);
-    }
+    const key = character ? `character:${character.id}` : `guest:${name.toLowerCase()}`;
+    if (character && pass.startOverAt) this.startOvers[character.id] = pass.startOverAt;
     this.clearStartedOver([key]);
     const roomProf = this.profiles[key];
     const c = character;
@@ -430,33 +452,21 @@ export class Room {
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
       tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}), ...(prof.mods ? { mods: prof.mods.map((e) => ({ ...e })) } : {}),
-      ...(character ? { character: { id: character.id, identity: character.identity }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
+      ...(character ? { character: { id: character.id, identity: character.identity, played: character.played ?? 0 }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now(), kept: fate!.kept } } : {}),
       close: () => conn.close(),
     };
+    if (fate?.keep) this.storage.fate(character!.id, fate.keep);
+    // Deleted games' goods (server/handovers.ts): into this world, recorded with its next save (the
+    // store hands them in again if it never lands); the refunds into the bank.
     const transferNotes: string[] = [];
-    if (character && pl.character) {
-      const wallet = new Set(character.handoverReceipts);
-      try {
-        for (const { receipt, parcel, deposit, refund } of transfersFor(character.id, this.code, startedOverAt(character.id), wallet, this.receivedTransfers)) {
-          const fresh = deposit && !this.receivedTransfers.has(receipt);
-          if (fresh) {
-            depositHandover(w, this.items.stashes, key, parcel);
-            this.receivedTransfers.add(receipt);
-            this.transferSaveDue = true;
-          }
-          pl.bank += refund;
-          if (fresh || refund) transferNotes.push(...parcel.notes);
-        }
-        if (this.transferSaveDue) {
-          this.saver.now(this.capture());
-          this.transferSaveDue = false;
-        }
-      } catch (err) {
-        console.error(`[room ${this.code}] could not complete a transfer:`, err);
-        return 'Your transfer could not be saved. Please try joining again.';
-      }
-      if (wallet.size) pl.character.handoverReceipts = [...wallet];
+    for (const parcel of character ? pass.handovers : []) {
+      if (this.recorded.has(parcel.id)) continue;
+      depositHandover(w, this.items.stashes, key, parcel);
+      this.recorded.add(parcel.id);
+      transferNotes.push(...parcel.notes);
     }
+    pl.bank += character ? pass.refund : 0;
+    if (pass.handovers.length) this.saveSoon();
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
     // Jail Time: still inside, back in their cell; out while away, at the gate of the jail they were held at.
     const resume = fate?.release || fate?.jail ? null : resumeSpot(w, character?.last);
@@ -476,7 +486,7 @@ export class Room {
         // Where they're held now, on their card (the charge sheet names the jail; out of its gate).
         fate.fate = { jail: { ...j, jail: k, cell: pl.jailed!.cell, at: j.at ?? gateOf(w.city.interiors[k]) } };
       }
-      else { strikeOff(character!.id); fate.fate = {}; } // nowhere in this town to keep them
+      else { this.strikeOff(pl); fate.fate = {}; } // nowhere in this town to keep them
     }
     ensureOwned(w, pl);
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers, dpm: w.calendar.daysPerMonth, cd: w.calendarDay } satisfies S2C);
@@ -550,8 +560,14 @@ export class Room {
     // dead under One Life, they're gone for good, as if they'd waited for the respawn (server/fate.ts).
     const body = w.peds.get(pl.pid);
     if (pl.down && body) wasted(w, pl, body);
-    if (pl.mode === Mode.Dead) endLife(w, pl);
+    if (pl.mode === Mode.Dead) this.endLife(pl);
     this.storeProfile(pl);
+    // What they leave with, to the store's copy now (in order with the rest of theirs: a join waits for
+    // it), not with the next world save; and that save soon.
+    this.sendSave(pl);
+    const left = pl.character && this.dirty.get(pl.character.id);
+    if (left) { this.dirty.delete(left.id); this.storage.character(left); }
+    this.saveSoon();
     this.items.forget(pl);
     this.missions.drop(pl);
     this.story.drop(pl);
@@ -571,7 +587,7 @@ export class Room {
     // The last one out: saved now, as the room stops ticking (no autosave to come).
     if (!w.players.size) {
       this.emptySince = Date.now();
-      try { this.persist(); } catch (err) { console.error(`[room ${this.code}] final save failed:`, err); }
+      void this.persist().catch((err) => console.error(`[room ${this.code}] final save failed:`, err));
       this.stop(); // the lobby keeps this room and retries persistence before closing it
     }
     else this.saveSoon();
@@ -742,8 +758,11 @@ export class Room {
       case 'bail': this.bail(pl, Number(msg.who), msg.bond === true, typeof msg.place === 'number' ? msg.place : undefined); break;
       case 'checkOut': {
         // Done for good (server/checkOut.ts): their browser deletes the card, and they're out.
-        const err = checkOut(pl);
-        if (err) { this.world.notify('warn', err, pl); break; }
+        const out = checkOut(pl);
+        if (typeof out === 'string') { this.world.notify('warn', out, pl); break; }
+        this.keepFate(pl, out.keep);
+        this.storage.startedOver(pl.character!.id, pl.gone!);
+        this.startOvers[pl.character!.id] = pl.gone!;
         pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { gone: { at: pl.gone! } } } satisfies S2C);
         this.world.notify('info', `${pl.name} checked out.`);
         pl.close?.();
@@ -882,7 +901,7 @@ export class Room {
   private clearStartedOver(keys: Iterable<string>): void {
     let any = false;
     for (const key of keys) {
-      const at = key.startsWith('character:') ? startedOverAt(key.slice('character:'.length)) : 0;
+      const at = key.startsWith('character:') ? this.startOvers[key.slice('character:'.length)] ?? 0 : 0;
       if (at <= (this.profiles[key]?.reset ?? 0)) continue;
       clearHoldings({ world: this.world, census: this.census, profiles: this.profiles, econ: this.econ, business: this.business, housing: this.housing,
         rentals: this.rentals, firms: this.firms, zoos: this.zoos, owned: this.owned, deals: this.deals, crews: this.crews, placements: this.placements,
@@ -925,7 +944,7 @@ export class Room {
    *  gate, the sentence off their card. */
   private release(pl: Player, line: string): void {
     letOut(this.world, pl);
-    strikeOff(pl.character!.id);
+    this.strikeOff(pl);
     this.items.send(pl, true);
     this.sendSave(pl);
     pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: {} } satisfies S2C);
@@ -943,8 +962,15 @@ export class Room {
     this.sendProfile(payer);
   }
 
+  /** Their progress to their browser's copy, and marked for the store's (the next save writes it). */
   private sendSave(pl: Player): void {
-    if (pl.character) pl.send({ t: 'save', id: pl.character.id, p: { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) } } satisfies S2C);
+    if (!pl.character) return;
+    const p = { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) };
+    // Play time: theirs as they joined (the first save is sent as they join) and their time here since.
+    const since = this.since.get(pl) ?? this.since.set(pl, Date.now()).get(pl)!;
+    const played = (pl.character.played ?? 0) + (Date.now() - since) / 1000;
+    this.dirty.set(pl.character.id, { id: pl.character.id, universe: UNIVERSE.id, progress: p, played, at: Date.now() });
+    pl.send({ t: 'save', id: pl.character.id, p } satisfies S2C);
   }
 
   /** A player's connection report (with their ping, every couple of seconds): kept with the ticks the
@@ -964,7 +990,7 @@ export class Room {
 
   /** Saves the room now, on this tick (a room closing, the last player leaving, a script). In play,
    *  a change asks for one with `saveSoon`. */
-  persist(mark?: (phase: string) => void): void {
+  persist(mark?: (phase: string) => void): Promise<void> {
     // Closing (a redeploy, the room shutting) with someone down or WASTED: settled as if they'd left
     // (leave()), so nobody's kept with all they had, or alive under One Life, by a save mid-window.
     // (The every-30-s saves leave them be: they're still in play.)
@@ -972,10 +998,42 @@ export class Room {
     for (const pl of w.players.values()) {
       const body = w.peds.get(pl.pid);
       if (pl.down && body) wasted(w, pl, body);
-      if (pl.mode === Mode.Dead) endLife(w, pl);
+      if (pl.mode === Mode.Dead) this.endLife(pl);
     }
-    this.saver.now(this.capture(), mark);
     this.saveDue = false;
+    return this.saver.now(this.capture(), this.extras(), mark);
+  }
+
+  /** What a save settles besides the world, as of now (db/roomStorage.ts). */
+  private extras(): SaveExtras {
+    return { version: SAVE_VERSION, rotate: this.rotate, characters: [...this.dirty.values()], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated };
+  }
+
+  /** A character's fate changed (server/fate.ts): held on them, and handed to the store. */
+  private keepFate(pl: Player, f: CharacterFate): void {
+    if (!pl.character || !pl.hard) return;
+    pl.hard.kept = f;
+    this.storage.fate(pl.character.id, f);
+  }
+
+  private strikeOff(pl: Player): void {
+    const f = strikeOff(pl.hard?.kept ?? {});
+    if (f) this.keepFate(pl, f);
+  }
+
+  /** Dead under One Life: made final, if it isn't already. */
+  private endLife(pl: Player): void {
+    const end = endLife(this.world, pl);
+    if (end) this.keepFate(pl, end.keep);
+  }
+
+  /** Saving has failed for a few minutes (the database is down): the players here are told, every
+   *  few minutes while it lasts. */
+  private warnUnsaved(): void {
+    const since = this.saver.failingSince, now = Date.now();
+    if (!since || now - since < 180_000 || now - this.unsavedWarned < 180_000) return;
+    this.unsavedWarned = now;
+    this.world.notify('warn', 'Saving is down for now. The game keeps going; your progress is saved once it\'s back.');
   }
 
   /** Something worth keeping changed: saved within a few seconds, off the tick (roomSaver.ts), with
@@ -986,7 +1044,7 @@ export class Room {
   private capture(): RoomSave {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    return { ...(this.receivedTransfers.size ? { receivedTransfers: [...this.receivedTransfers] } : {}), vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
+    return { vehicles:this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
   }
 
   start(): void {
@@ -1171,8 +1229,9 @@ export class Room {
     g.run('Save', () => {
       if (!this.saver.busy && (this.saveT > 30 || (this.saveDue && this.saveT > 5))) {
         this.saveT = 0; this.saveDue = false;
-        this.saver.begin(this.capture(), mark);
+        this.saver.begin(this.capture(), this.extras(), mark);
       } else this.saver.step(SAVE_SLICE_MS, mark); // (not on the tick it was captured on)
+      this.warnUnsaved();
     });
     // Characters' browsers get their progress every few seconds (a closed tab loses at most that).
     if (this.tickCount % (TICK_HZ * 4) === 0) for (const pl of w.players.values()) g.run('Character save', () => this.sendSave(pl));

@@ -23,7 +23,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // ---- The real server.
 let log = '';
 const server = spawn(process.execPath, ['--import', 'tsx', 'src/server/main.ts'], {
-  env: { ...process.env, GRIDLOCK_PORT: String(PORT), GRIDLOCK_DATA: dir }, stdio: ['ignore', 'pipe', 'pipe'] });
+  env: { ...process.env, GRIDLOCK_PORT: String(PORT), GRIDLOCK_DATA: dir, GRIDLOCK_STORE: process.env.DATABASE_URL ? '' : 'memory' }, stdio: ['ignore', 'pipe', 'pipe'] });
 server.stdout.on('data', (d) => { log += String(d); });
 server.stderr.on('data', (d) => { log += String(d); });
 let exited: number | null = null;
@@ -54,7 +54,9 @@ for (const bad of ['null', '5', '"hello"', 'true', '[]', '{}', '{"t":5}']) ws.se
 await sleep(300);
 check(exited === null && ws.readyState === ws.OPEN, 'null, numbers, strings, lists and t-less objects: the server and the socket carry on');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
-ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: 'bayhaven', name: 'Edge', room: '', create: true }));
+const { netHi } = await import('./players');
+const edge = await netHi(`http://127.0.0.1:${PORT}`, 'Edge');
+ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: 'bayhaven', room: '', create: true, key: edge.key, charId: edge.charId }));
 for (let k = 0; k < 240 && !got.some((m) => m.t === 'welcome'); k++) await sleep(250);
 check(got.some((m) => m.t === 'welcome'), 'and a hello after them still gets in');
 for (const i of [5, 'x', null, { length: 3 }, Array.from({ length: 1500 }, () => [0, 0, 0, 0, 0, 0, 0, -1])]) ws.send(JSON.stringify({ t: 'in', i }));

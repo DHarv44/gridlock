@@ -87,14 +87,41 @@ jobs:
       - run: npm ci
       # Runs each check once and keeps going; a failure is annotated from this run (logs need a sign-in).
       - run: node scripts/test-all.mjs ${{ matrix.checks }}
+  # The store's contract on a real Postgres (scripts/store.ts; docs/ACCOUNTS-DB.md): a throwaway
+  # database in a service container, never a deployed one.
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gridlock
+          POSTGRES_PASSWORD: gridlock
+          POSTGRES_DB: gridlock
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U gridlock" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/store.ts && npx tsx scripts/pg-server.ts
+        env:
+          DATABASE_URL: postgres://gridlock:gridlock@localhost:5432/gridlock
   # One result for the whole run: green when the build passed and every chosen check did (or none was needed).
   done:
-    needs: [plan, build, test]
+    needs: [plan, build, test, postgres]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - env:
-          RESULTS: ${{ needs.plan.result }} ${{ needs.build.result }} ${{ needs.test.result }}
+          RESULTS: ${{ needs.plan.result }} ${{ needs.build.result }} ${{ needs.test.result }} ${{ needs.postgres.result }}
         run: |
-          echo "plan, build, checks: $RESULTS"
+          echo "plan, build, checks, postgres: $RESULTS"
           for r in $RESULTS; do case "$r" in success|skipped) ;; *) exit 1 ;; esac; done

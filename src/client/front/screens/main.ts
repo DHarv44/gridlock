@@ -1,11 +1,12 @@
 // The front end's first screen (docs/FRONTEND.md): an invite link's game at the top, then Continue
-// (when the character has a game to go back to), Games, Multiplayer, Characters, Settings, What's new, Roadmap. Until there's a
+// (when the character has a game to go back to), Games, Multiplayer, Characters, Account, Settings, What's new, Roadmap. Until there's a
 // character, only Characters.
 import { NEWS } from '../../changelog';
 import { MODES } from '../../../shared/packs';
 import { ago, card, type Front } from '../context';
 import { gamesOf } from '../../lobby/characterStore';
 import type { Screen } from '../menu';
+import { accountScreen } from './account';
 import { charactersScreen } from './characters';
 import { gamesScreen } from './games';
 import { multiplayerScreen } from './multiplayer';
@@ -57,6 +58,11 @@ export function mainScreen(f: Front): Screen {
           label: 'Characters', sub: c ? `Playing as ${c.name}` : f.characters().length ? 'Nobody free to play: make someone new' : 'Make your first character',
           act: () => (c || f.characters().length ? f.menu.push(charactersScreen(f)) : f.newCharacter()),
           detail: () => card('Characters', ['Up to five characters, each with their own cash, cars, record and respect.']),
+        },
+        {
+          label: 'Account', sub: 'Your login and recovery code',
+          act: () => f.menu.push(accountScreen(f)),
+          detail: () => card('Account', ['Your characters are kept on the server, in this browser\'s account.', 'Its recovery code gets them back on another browser. Lose the code and the account can\'t be recovered.']),
         },
         {
           label: 'Settings', sub: 'Audio, graphics and controls',

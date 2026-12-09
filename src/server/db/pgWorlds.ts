@@ -1,0 +1,138 @@
+// Worlds in Postgres (pgStore.ts): their records, the two save slots, deleting a game in one
+// transaction, and the world leases that keep two servers (a deploy's overlap) off one world.
+import { randomUUID } from 'node:crypto';
+import { parseSave } from '../persist';
+import { writeCharacterIn } from './pgAccounts';
+import type { Pool, Query } from './pool';
+import { gzBytes, saveText } from './saveBody';
+import { StoreRefusal, type SaveSlot, type Settle, type WorldRecord, type WorldSave } from './types';
+
+/** How long a lease lasts without a heartbeat (a server that died lets go this long after). */
+export const LEASE_SECONDS = 45;
+const HELD_ELSEWHERE = `held_by IS NOT NULL AND held_by <> $2 AND held_until > now()`;
+
+const record = (r: Record<string, unknown>): WorldRecord => ({
+  code: r.code as string, universe: r.universe as string, host: (r.host_character_id as string | null) ?? null,
+  ...(r.name ? { name: r.name as string } : {}), ...(r.deleted_at ? { deleted: r.deleted_at as number } : {}),
+  saved: r.saved_at !== null && !r.deleted_at, ...(r.save_version !== null ? { saveVersion: r.save_version as number } : {}),
+});
+
+export async function world(db: Pool, code: string): Promise<WorldRecord | null> {
+  const r = (await db.query('SELECT * FROM worlds WHERE code = $1', [code])).rows[0];
+  return r ? record(r) : null;
+}
+
+export async function codeTaken(db: Pool, code: string): Promise<boolean> {
+  return (await db.query('SELECT 1 FROM worlds WHERE code = $1', [code])).rowCount! > 0;
+}
+
+export async function createWorld(db: Pool, code: string, universe: string, host: string | null): Promise<boolean> {
+  const r = await db.query('INSERT INTO worlds (code, universe, host_character_id) VALUES ($1, $2, $3) ON CONFLICT (code) DO NOTHING', [code, universe, host]);
+  return r.rowCount === 1;
+}
+
+export async function loadSaves(db: Pool, code: string): Promise<SaveSlot[]> {
+  const rows = (await db.query('SELECT slot, body FROM world_saves WHERE world_code = $1 ORDER BY slot', [code])).rows;
+  // A fresh copy: the driver's buffer may share its memory, and the lobby transfers these to a thread.
+  return rows.map((r) => ({ slot: r.slot, body: { gz: new Uint8Array(r.body as Buffer) } }));
+}
+
+/** The save and what it settles, at once; refused if another server holds the world or it's gone. */
+export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promise<void> {
+  const gz = gzBytes(s.body), raw = 'json' in s.body ? Buffer.byteLength(s.body.json) : 0;
+  await db.tx(async (q) => {
+    const w = (await q(`SELECT generation, deleted_at, held_by, held_until > now() AS live FROM worlds WHERE code = $1 FOR UPDATE`, [s.code])).rows[0];
+    if (!w) await q('INSERT INTO worlds (code, universe) VALUES ($1, $2)', [s.code, s.universe]);
+    else if (w.deleted_at) throw new StoreRefusal(`${s.code} was deleted.`);
+    else if (w.held_by && w.held_by !== instance && w.live) throw new StoreRefusal(`${s.code} is open on another server.`);
+    const generation = (w?.generation ?? 0) + 1;
+    if (s.rotate) {
+      await q(`DELETE FROM world_saves WHERE world_code = $1 AND slot = 'previous'`, [s.code]);
+      await q(`UPDATE world_saves SET slot = 'previous' WHERE world_code = $1 AND slot = 'current'`, [s.code]);
+    } else await q(`DELETE FROM world_saves WHERE world_code = $1 AND slot = 'current'`, [s.code]);
+    await q(`INSERT INTO world_saves (world_code, slot, generation, save_version, body, raw_size) VALUES ($1, 'current', $2, $3, $4, $5)`,
+      [s.code, generation, s.version, Buffer.from(gz.buffer, gz.byteOffset, gz.byteLength), raw]);
+    await q(`UPDATE worlds SET generation = $2, saved_at = now(), save_version = $3, mode = COALESCE($4, mode), cheated = cheated OR $5 WHERE code = $1`,
+      [s.code, generation, s.version, s.mode ?? null, !!s.cheated]);
+    if (s.handovers.length) {
+      await q(`UPDATE handovers SET applied_generation = $2 WHERE id = ANY($3) AND claimed_by_world = $1 AND applied_generation IS NULL`,
+        [s.code, generation, s.handovers]);
+    }
+    // The characters whose progress changed, with the world that holds the rest of what they did.
+    for (const c of s.characters) await writeCharacterIn(q, c);
+  });
+}
+
+/** The latest readable save (current, else previous), parsed. */
+async function latest(q: Query, code: string): Promise<Record<string, unknown> | null> {
+  const rows = (await q(`SELECT slot, body FROM world_saves WHERE world_code = $1 ORDER BY slot`, [code])).rows;
+  for (const slot of ['current', 'previous']) {
+    const r = rows.find((x) => x.slot === slot);
+    const data = r && parseSave(saveText({ gz: r.body as Buffer }));
+    if (data) return data as unknown as Record<string, unknown>;
+  }
+  return null;
+}
+
+/** One transaction: the latest save settled into handovers, the world marked deleted, its saves
+ *  dropped, and goods it claimed but never recorded freed for the next game. */
+export async function deleteWorld(db: Pool, instance: string, code: string, name: string, settle: Settle): Promise<string | null> {
+  return db.tx(async (q) => {
+    const w = (await q(`SELECT universe, deleted_at, (${HELD_ELSEWHERE}) AS elsewhere FROM worlds WHERE code = $1 FOR UPDATE`, [code, instance])).rows[0];
+    if (w?.deleted_at) { await q('DELETE FROM world_saves WHERE world_code = $1', [code]); return null; }
+    if (w?.elsewhere) return 'That game is open on another server. Try again shortly.';
+    const save = w && await latest(q, code);
+    if (!w || !save) return 'That game isn\'t saved on this server.';
+    const settled = settle(save);
+    if ('error' in settled) return settled.error as string;
+    const now = Date.now();
+    for (const [id, h] of settled) {
+      await ensureCharacter(q, id, w.universe);
+      await q(`INSERT INTO handovers (id, character_id, from_world, refund, notes, stashes, vehicles, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [randomUUID(), id, code, h.refund, JSON.stringify(h.notes), JSON.stringify(h.stashes), JSON.stringify(h.vehicles), now]);
+    }
+    await q(`UPDATE worlds SET deleted_at = $2, name = $3, held_by = NULL, held_until = NULL WHERE code = $1`, [code, now, name]);
+    await q('DELETE FROM world_saves WHERE world_code = $1', [code]);
+    await q(`UPDATE handovers SET claimed_by_world = NULL, claimed_at = NULL WHERE claimed_by_world = $1 AND applied_generation IS NULL`, [code]);
+    return null;
+  });
+}
+
+export async function aboutGames(db: Pool, character: string, codes: string[]): Promise<{ hosted: string[]; gone: string[] }> {
+  if (!codes.length) return { hosted: [], gone: [] };
+  const rows = (await db.query('SELECT code, host_character_id, deleted_at FROM worlds WHERE code = ANY($1)', [codes])).rows;
+  return {
+    hosted: rows.filter((r) => !r.deleted_at && r.host_character_id === character).map((r) => r.code),
+    gone: rows.filter((r) => r.deleted_at).map((r) => r.code),
+  };
+}
+
+export async function startOversIn(db: Pool, code: string): Promise<Record<string, number>> {
+  const rows = (await db.query(`SELECT c.id, c.start_over_at FROM character_games g JOIN characters c ON c.id = g.character_id
+    WHERE g.world_code = $1 AND c.start_over_at > 0`, [code])).rows;
+  return Object.fromEntries(rows.map((r) => [r.id, r.start_over_at]));
+}
+
+/** A character's row, made bare if it isn't there yet (a world keeping its fate or goods before the
+ *  character's claimed into an account). */
+export async function ensureCharacter(q: Query, id: string, universe: string): Promise<void> {
+  await q('INSERT INTO characters (id, universe) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [id, universe]);
+}
+
+// ---- Leases ----
+
+export async function leaseWorld(db: Pool, instance: string, code: string): Promise<boolean> {
+  const r = await db.query(`UPDATE worlds SET held_by = $2, held_until = now() + make_interval(secs => $3)
+    WHERE code = $1 AND NOT (${HELD_ELSEWHERE}) RETURNING code`, [code, instance, LEASE_SECONDS]);
+  if (r.rowCount) return true;
+  return !(await codeTaken(db, code)); // (no world yet: nothing to hold)
+}
+
+export async function releaseWorld(db: Pool, instance: string, code: string): Promise<void> {
+  await db.query('UPDATE worlds SET held_by = NULL, held_until = NULL WHERE code = $1 AND held_by = $2', [code, instance]);
+}
+
+/** Keeps every lease this server holds alive (run every few seconds). */
+export async function heartbeat(db: Pool, instance: string): Promise<void> {
+  await db.query(`UPDATE worlds SET held_until = now() + make_interval(secs => $2) WHERE held_by = $1`, [instance, LEASE_SECONDS]);
+}

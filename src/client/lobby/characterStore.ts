@@ -1,8 +1,9 @@
-// The player's characters, kept in this browser's local storage: looks, cash, cars, record,
-// respect. Taken along when joining a game; the server sends progress back to save here. Each is
-// tagged with its universe (UNIVERSE.id); only this universe's characters are listed.
-import { STORY, type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, type PlayedGame, RULES, UNIVERSE } from '../../shared/packs';
-import { cleanRules, type Fate, type HardRules, hasRules, inheritance } from '../../shared/hardcore';
+// This browser's copy of the player's characters (local storage): the server keeps the real ones
+// (lobby/serverCharacters.ts refreshes this from it, and a game's progress updates it as you play), so
+// it shows them at once and keeps each one's list of games. Editing it changes nothing on the server.
+// Each is tagged with its universe (UNIVERSE.id); only this universe's characters are listed.
+import { type CharacterProgress, type CharacterSave, cleanLook, cleanVoice, type PlayedGame, UNIVERSE } from '../../shared/packs';
+import { cleanRules, type Fate, type HardRules, hasRules } from '../../shared/hardcore';
 import { carryOver, CHARACTER_KEY, mergeProgress } from './characterPersistence';
 
 // v3: the builder's looks (body, clothes, facial hair, accessories). Characters are kept when the
@@ -45,70 +46,31 @@ function store(list: CharacterSave[]): void {
   try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* full or blocked: nothing we can do */ }
 }
 
-/** Makes a new character, or returns why it can't. */
-export function createCharacter(rawName: string, look: unknown, voice?: string, rules?: HardRules): CharacterSave | string {
-  const name = cleanName(rawName);
-  if (!name) return 'Names need 2–16 letters or digits.';
-  const list = loadCharacters();
-  if (list.length >= MAX_CHARACTERS) return `You already have ${MAX_CHARACTERS} characters. Delete one first.`;
-  if (list.some((c) => c.name.toLowerCase() === name.toLowerCase())) return 'You already have a character with that name.';
-  const now = Date.now();
-  const id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const c: CharacterSave = { id, universe: UNIVERSE.id, name, look: cleanLook(look), voice: cleanVoice(voice), created: now, lastPlayed: now, cash: RULES.startCash, bank: 0, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} };
-  if (hasRules(rules)) c.rules = cleanRules(rules);
-  // What the last One Life character to fall leaves the next one made (nothing yet: shared/hardcore.ts
-  // inheritance; a real one would also need marking as passed on, so it's only had once).
-  const fallen = list.map((x) => x.fate?.dead).filter((m) => !!m).sort((a, b) => b.at - a.at)[0];
-  if (fallen) Object.assign(c, inheritance(fallen));
-  store([c, ...loadAll()]);
-  return c;
-}
-
-/** Edit one saved identity in place. Record the old name only the first time it changes
- *  after a marked mission, including for characters who finished it on an older build. */
-export function updateLook(id: string, look: unknown, voice?: string, rawName?: string): string | undefined {
+/** The server's copy of a character into this browser's (lobby/serverCharacters.ts): its list of
+ *  games stays (kept only here), unless `fresh` (started over: none played yet). */
+export function cacheCharacter(c: CharacterSave, fresh = false): void {
   const list = loadAll();
-  const c = list.find((x) => x.id === id);
-  if (!c) return 'That character is no longer available.';
-  const name = rawName === undefined ? c.name : cleanName(rawName);
-  if (!name) return 'Names need 2–16 letters or digits.';
-  if (name.toLowerCase() !== c.name.toLowerCase()) {
-    if (list.some(other => other.id !== id && other.universe === c.universe && other.name.toLowerCase() === name.toLowerCase())) {
-      return 'You already have a character with that name.';
-    }
-    c.originalName ??= c.name;
-    const identity = c.identity ??= { changes: 0, namesAt: {} };
-    for (const m of STORY) {
-      if (m.rememberName && c.met?.includes(`story:${m.id}`)) identity.namesAt[m.id] ??= c.name;
-    }
-    identity.changes++;
-  }
-  c.name = name;
-  c.look = cleanLook(look);
-  c.voice = cleanVoice(voice);
+  const i = list.findIndex((x) => x.id === c.id);
+  const games = fresh ? undefined : list[i]?.games;
+  const next = { ...c, ...(games ? { games } : {}) };
+  if (i >= 0) list[i] = next; else list.unshift(next);
   store(list);
 }
 
-/** A character started over (the server's agreed: lobby.ts startOver): their name, look, voice,
- *  hardcore rules, when they were made and their play time stay; everything else is as a new
- *  character's (no games played, nobody's phoned them). */
-export function startOverCharacter(id: string): void {
-  const list = loadAll();
-  const i = list.findIndex((c) => c.id === id);
-  if (i < 0) return;
-  const { universe, name, originalName, look, voice, created, lastPlayed, played, days, lastDay, rules, fate } = list[i];
-  const identity = list[i].identity;
-  list[i] = { id, universe, name, originalName, look, voice, created, lastPlayed, played, days, lastDay, rules, fate,
-    ...(identity ? { identity: { changes: identity.changes, namesAt: {} } } : {}),
-    cash: RULES.startCash, bank: 0, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} };
-  store(list);
+/** This universe's characters as the server has them (plus any waiting on a new name); other
+ *  universes' stay as they are, and each keeps its list of games. */
+export function replaceCharacters(next: CharacterSave[]): void {
+  const all = loadAll(), games = new Map(all.map((c) => [c.id, c.games] as const));
+  store([...all.filter((c) => c.universe !== UNIVERSE.id),
+    ...next.map((c) => { const g = games.get(c.id); return g ? { ...c, games: g } : c; })]);
 }
 
-export function deleteCharacter(id: string): void {
+export function dropCharacter(id: string): void {
   store(loadAll().filter((c) => c.id !== id));
 }
 
-/** Time in a game (seconds) onto a character's play time; today counted among the days they've played. */
+/** Time in a game (seconds) onto this browser's copy of a character's play time, to show it as it
+ *  grows; the server counts its own (the room's), which replaces this the next time it's loaded. */
 export function addPlayTime(id: string, secs: number): void {
   const list = loadAll();
   const c = list.find((x) => x.id === id);

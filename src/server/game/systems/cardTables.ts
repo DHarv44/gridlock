@@ -6,7 +6,6 @@
 // (systems/cardAway.ts); otherwise, or away too long, you're cashed out.
 import { counterClosed } from '../../../shared/shopHours';
 import { randomUUID } from 'node:crypto';
-import { recordCrapsWallet } from '../../persist';
 import { FRIENDS, PEDS, pedWith, PROPERTIES, RULES, SERVICES, TABLES } from '../../../shared/packs';
 import type { TableSpec } from '../../../shared/packs/types';
 import type { S2C, TableView } from '../../../shared/protocol';
@@ -130,16 +129,9 @@ export class CardTables {
     const cp = s?.checkpoint;
     if (!cp || !pl.character) return;
     const cash = pl.cash + (s.crapsPayout ?? 0);
-    if (cash !== cp.cash || pl.bank !== cp.bank) {
-      try {
-        recordCrapsWallet(pl.character.id, { receipt: cp.receipt, cash, bank: pl.bank });
-      } catch (err) {
-        console.warn('Could not save the craps wallet', err);
-        return;
-      }
-      cp.cash = cash;
-      cp.bank = pl.bank;
-    }
+    // (The wallet itself is the character's, kept by the server with the rest of them.)
+    cp.cash = cash;
+    cp.bank = pl.bank;
     return cp.receipt;
   }
 

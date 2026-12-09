@@ -8,9 +8,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 // Each group constructs several complete Bayhaven worlds. Run the groups in fresh processes
 // so the test also fits the default Node heap on a developer laptop.
@@ -22,11 +19,11 @@ if (!group) {
   }
   process.exit(0);
 }
-const dir = mkdtempSync(join(tmpdir(), 'gridlock-month-'));
-process.env.GRIDLOCK_DATA = dir;
 const { Room } = await import('../src/server/room');
 const { Lobby } = await import('../src/server/lobby');
-const { loadRoom, roomFile, SAVE_VERSION } = await import('../src/server/persist');
+const { SAVE_VERSION } = await import('../src/server/persist');
+const { loadRoom, saveRoom, slotText } = await import('./saveStore');
+const { hi } = await import('./players');
 const { calendarDayOf, calendarFor, calendarSpec, dateOf, realMonth, seasonOf, setDaysPerMonth } = await import('../src/shared/calendar');
 const { climateOdds } = await import('../src/server/game/systems/weather');
 const { WEATHER_KINDS } = await import('../src/shared/world/weather');
@@ -100,7 +97,7 @@ try {
   const create = async (who: string, code: string, month: unknown, days?: unknown, got?: FakeWs['got'], keep?: FakeWs, settings?: object) => {
     const ws = keep ?? new FakeWs();
     lobby.attach(ws as never);
-    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: who, room: code, create: true, month, days, settings }));
+    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi(who), room: code, create: true, month, days, settings }));
     await new Promise((r) => setTimeout(r, 50));
     expectWelcome(ws, code);
     const room = rooms.get(code)?.room;
@@ -134,20 +131,20 @@ try {
     // Joining someone's game with a month: theirs stands.
     const ws = new FakeWs();
     lobby.attach(ws as never);
-    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Visitor', room: 'MDEC', create: false, month: 6 }));
+    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi('Visitor'), room: 'MDEC', create: false, month: 6 }));
     await new Promise((r) => setTimeout(r, 50));
     expectWelcome(ws, 'MDEC');
     check(monthOf(dec!.world) === 12, 'joining a game never changes its month');
     ws.emit('close'); firstHost.emit('close'); rooms.delete('MDEC');
     // A layout rebuild retains the saved date, not the real-world month. Missing games fail closed.
     const savedDay = calendarDayOf(2027, 5, 17, calendarFor(0));
-    writeFileSync(roomFile('MOLD'), JSON.stringify({ version: SAVE_VERSION - 1, universe: UNIVERSE.id,
+    saveRoom('MOLD', { version: SAVE_VERSION - 1, universe: UNIVERSE.id,
       seed: RULES.citySeed, gameMinutes: 875, gameDay: 37, calendarShift: savedDay - 37,
-      settings: { daysPerMonth: 0 }, owners: [], profiles: {} }));
+      settings: { daysPerMonth: 0 } as never, owners: [], profiles: {} });
     for (const code of ['MOLD', 'MNEW']) {
       const back = new FakeWs();
       lobby.attach(back as never);
-      back.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: `Back${code}`, room: code, resume: true }));
+      back.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi(`Back${code}`), room: code, resume: true }));
       await new Promise((r) => setTimeout(r, 50));
       if (code === 'MNEW') {
         check(back.got.some(m => m.t === 'reject') && !rooms.has(code), 'Continue with no save refuses to create a replacement world');
@@ -181,20 +178,20 @@ try {
       setDaysPerMonth(welcome?.dpm);
       check(dateOf(w.calendarDay).month === 12 && dateOf(w.calendarDay).day === 1, 'the page\'s calendar reads the same date');
       setDaysPerMonth(undefined);
-      g14.persist();
+      await g14.persist();
       check(loadRoom('MDFN')?.settings?.daysPerMonth === 14, 'the month\'s length is saved with the game');
-      const legacy = JSON.parse(readFileSync(roomFile('MDFN'), 'utf8'));
+      const legacy = JSON.parse(slotText('MDFN', 'current')!);
       delete legacy.settings.daysPerMonth;
       legacy.daysPerMonth = 14;
-      writeFileSync(roomFile('MDFN'), JSON.stringify(legacy));
+      saveRoom('MDFN', legacy);
       const back = new Room('MDFN', RULES.citySeed, undefined, 3, 30);
       back.stop();
       check(back.world.calendar.daysPerMonth === 14 && dateOf(back.world.calendarDay, 0, back.world.calendar).month === 12, 'reopened, it keeps its own (a length sent then is ignored)');
       // A game saved before month lengths were recorded used seven days.
-      const save = JSON.parse(readFileSync(roomFile('MDFN'), 'utf8'));
+      const save = JSON.parse(slotText('MDFN', 'current')!);
       delete save.daysPerMonth;
       delete save.settings.daysPerMonth;
-      writeFileSync(roomFile('MDFN'), JSON.stringify(save));
+      saveRoom('MDFN', save);
       const old = new Room('MDFN', RULES.citySeed);
       old.stop();
       check(old.world.calendar.daysPerMonth === 7, 'a room saved before month settings keeps its seven-day calendar');
@@ -212,10 +209,12 @@ try {
     if (!actual) throw Error('Missing room');
     const world = actual.world;
     world.gameDay += 30;
-    const savedMinutes = world.gameMinutes, beforeDay = world.gameDay;
     lobby.attach(guest as never);
-    guest.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Guest', room: 'MCAL' }));
+    guest.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi('Visitor MCAL'), room: 'MCAL' }));
+    await new Promise((r) => setTimeout(r, 50));
     expectWelcome(guest, 'MCAL');
+    actual.stop(); // (the lobby's join starts it ticking again)
+    const savedMinutes = world.gameMinutes, beforeDay = world.gameDay;
     const welcome = guest.got.find(m => m.t === 'welcome') as { cd?: number; dpm?: number } | undefined;
     check(welcome?.cd === world.calendarDay && welcome?.dpm === world.calendar.daysPerMonth,
       'a joining player gets the current room date and calendar with the welcome, before loading the city');
@@ -228,11 +227,11 @@ try {
     const latest = guest.got.filter(m => m.t === 'settings').at(-1) as { cd?: number; settings?: { daysPerMonth?: number } } | undefined;
     check(latest?.settings?.daysPerMonth === 14 && latest.cd === world.calendarDay, 'other players receive the new calendar and matching day together');
     host.emit('message', JSON.stringify({ t: 'settings', settings: { daysPerMonth: 9 } }));
-    actual.persist();
+    await actual.persist();
     check(loadRoom('MCAL')?.settings?.daysPerMonth === 9 && dateOf(world.calendarDay, 0, world.calendar).day === 9,
       'a custom nine-day length is applied to the live room and saved');
     host.emit('message', JSON.stringify({ t: 'settings', settings: { daysPerMonth: 0 } }));
-    actual.persist();
+    await actual.persist();
     const reopenedActual = new Room('MCAL', RULES.citySeed, undefined, 6, 7);
     reopenedActual.stop();
     check(reopenedActual.world.calendar.daysPerMonth === 0 && dateOf(reopenedActual.world.calendarDay, 0, reopenedActual.world.calendar).day === 9,
@@ -242,9 +241,7 @@ try {
     const odd = await create('Odd days', 'MDXX', 6, 32);
     check(odd?.world.calendar.daysPerMonth === calendarSpec().daysPerMonth, 'a length that isn\'t offered: the universe\'s');
   }
-} finally {
-  rmSync(dir, { recursive: true, force: true });
-}
+} finally { /* nothing on disk */ }
 
 console.log(failures ? `${failures} check(s) failed` : 'all starting month checks passed');
 process.exit(failures ? 1 : 0);

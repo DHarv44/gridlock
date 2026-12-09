@@ -3,13 +3,14 @@
 // One player stands downtown. Each game hour is jumped to just short of the next one and 30 ticks run
 // across it, so a day takes 720 ticks instead of 43,200. Reports the worst tick of each kind of hour,
 // the systems behind it, and how the census, the heap and the save file grow with the days.
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const DAYS = Number(process.argv[2] ?? 16);
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-days-'));
 process.env.GRIDLOCK_DATA = dir;
+const { slotText } = await import('./saveStore');
 const { Rng } = await import('../src/shared/rng');
 const rng = new Rng(1337);
 Math.random = () => rng.next();
@@ -58,7 +59,7 @@ const size = () => {
   const c = (room as unknown as { census: { residents: { deceased?: boolean }[]; households: unknown[] } }).census;
   room.persist();
   global.gc?.();
-  return `residents ${c.residents.length} (living ${c.residents.filter((r) => !r.deceased).length}),households ${c.households.length},save ${(statSync(join(dir, 'room-DAYS.json')).size / 1024).toFixed(0)} KiB,heap ${(process.memoryUsage().heapUsed / 1048576).toFixed(0)} MiB`;
+  return `residents ${c.residents.length} (living ${c.residents.filter((r) => !r.deceased).length}),households ${c.households.length},save ${(Buffer.byteLength(slotText('DAYS', 'current') ?? '') / 1024).toFixed(0)} KiB,heap ${(process.memoryUsage().heapUsed / 1048576).toFixed(0)} MiB`;
 };
 
 console.log(`start,day ${w.gameDay},${size()}`);

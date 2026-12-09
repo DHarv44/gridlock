@@ -47,13 +47,18 @@ const sockets: Socket[] = [];
 const attach = (peer: string) => {
   const s = new Socket(); sockets.push(s); lobby.attach(s as unknown as WebSocket, peer); return s;
 };
-const hello = (name: string, room = '', create = true) => ({ t: 'hello', v: PROTOCOL_VERSION, universe: 'bayhaven', name, room, create });
+const { hi } = await import('./players');
+const hello = (name: string, room = '', create = true) => ({ t: 'hello', v: PROTOCOL_VERSION, universe: 'bayhaven', room, create, ...hi(name) });
+/** The lobby reads the store before it answers a hello: a moment for that. */
+const answered = () => new Promise((done) => setTimeout(done, 100));
 try {
   const first = attach('peer-a'), second = attach('peer-b');
   const firstWelcome = first.welcome();
   first.say(hello('First'));
+  await answered();
   assert.equal(lobby.stats().rooms, 1);
   second.say(hello('Second'));
+  await answered();
   assert.match(String(second.got.find((m) => m.t === 'reject')?.reason), /starting other games/);
   assert.equal(lobby.stats().rooms, 1, 'startup denial creates no second worker');
   const firstRoom = String((await firstWelcome).room);
@@ -66,6 +71,7 @@ try {
 
   const blocked = attach('peer-c');
   blocked.say(hello('Third'));
+  await answered();
   assert.match(String(blocked.got.find((m) => m.t === 'reject')?.reason), /capacity/);
   assert.equal(lobby.stats().rooms, 2, 'capacity denial creates no third worker');
 

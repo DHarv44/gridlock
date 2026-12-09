@@ -20,7 +20,9 @@ change that breaks saves bumps SAVE_VERSION and wipes worlds (characters, cash, 
 always carry over, no save migrations); new ideas go to PLAN.md unless the user says "now"; American
 English everywhere; files stay under about 300 lines.
 
-Run it: `npm install`, `npm run dev` (see README). Checks: `npm run typecheck`, `npm run build`,
+Run it: `npm install`, then with Docker Desktop running `npm run db` (a local Postgres in Docker,
+one database per checkout; the server won't start without it), then `npm run dev` (see README and
+docs/ACCOUNTS-DB.md "Running locally"). Checks: `npm run typecheck`, `npm run build`,
 `npm run test:changed` (the checks a change since origin/staging needs) or `node scripts/test-all.mjs
 --jobs 8 <check names>`. GitHub's matrix CI is the gate for main. PROTOCOL_VERSION is in
 shared/protocol.ts, SAVE_VERSION in server/persist.ts.

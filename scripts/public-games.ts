@@ -7,12 +7,10 @@
 // "Cheats used" on the list, still so when it's continued.
 // `npx tsx scripts/public-games.ts`
 export {};
-import { rmSync } from 'node:fs';
-process.env.GRIDLOCK_DATA = 'data-smoke/public-games';
-rmSync('data-smoke/public-games', { recursive: true, force: true });
 const { Lobby } = await import('../src/server/lobby');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
 const { UNIVERSE } = await import('../src/shared/packs');
+const { hi } = await import('./players');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -34,35 +32,37 @@ const lobby = new Lobby({ limits: { maxRooms: 8, maxStartingRooms: 2, opensPerMi
 const rooms = (lobby as unknown as { rooms: Map<string, Hosted> }).rooms;
 const listed = (code: string) => lobby.list().some((r) => r.code === code && r.public);
 /** A player in the game: says hello their way, and what they've heard since. */
-const enter = (id: string, name: string, extra: object) => {
+const enter = async (id: string, name: string, extra: object) => {
   const s = socket();
   lobby.attach(s.ws as never);
-  s.say({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name, char: character(id, name), room: '', create: false, ...extra });
+  s.say({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi(character(id, name)), room: '', create: false, ...extra });
+  for (let k = 0; k < 200 && !s.got.some((m) => m.t === 'welcome' || m.t === 'reject'); k++) await new Promise((r) => setTimeout(r, 10));
   return s;
 };
 const lastPrivacy = (s: ReturnType<typeof socket>) => [...s.got].reverse().find((m) => m.t === 'privacy');
 const notices = (s: ReturnType<typeof socket>) => s.got.filter((m) => m.t === 'msg').map((m) => String(m.text));
 /** Everyone gone and the server lets the room go (as after ten idle minutes, or a restart). */
-const closeDown = (code: string, ...who: ReturnType<typeof socket>[]) => {
+const closeDown = async (code: string, ...who: ReturnType<typeof socket>[]) => {
   for (const s of who) s.hangUp();
   const r = rooms.get(code);
   r?.room.stop();
   if (r) r.room.emptySince = 0;
   (lobby as unknown as { reap(): void }).reap();
+  for (let k = 0; k < 200 && rooms.has(code); k++) await new Promise((done) => setTimeout(done, 10));
 };
 
 // 1. Ana starts a game as the front end does (public unless she picked private): listed at once.
-const ana = enter('ana1', 'Ana', { create: true, public: true });
+const ana = await enter('ana1', 'Ana', { create: true, public: true });
 const code = [...rooms.keys()][0];
 check(!!code && listed(code) && lastPrivacy(ana)?.public === true && lastPrivacy(ana)?.host === true, `Ana's new game ${code} is public and listed in Multiplayer`);
 // (A client that says nothing either way: public too.)
-const quiet = enter('cy1', 'Cy', { create: true });
+const quiet = await enter('cy1', 'Cy', { create: true });
 const quietCode = [...rooms.keys()].find((c) => c !== code)!;
 check(listed(quietCode), 'a new game with no choice sent is public too');
-closeDown(quietCode, quiet);
+await closeDown(quietCode, quiet);
 
 // 2. Bo finds it on the list and joins: he's told it's public, and he isn't the host.
-const bo = enter('bo1', 'Bo', { room: code });
+const bo = await enter('bo1', 'Bo', { room: code });
 const listing = lobby.list().find((r) => r.code === code);
 check(!bo.got.some((m) => m.t === 'reject') && listing?.players === 2 && lastPrivacy(bo)?.public === true && lastPrivacy(bo)?.host === false,
   `Bo joins from the list (${listing?.players} playing, host ${listing?.host})`);
@@ -90,36 +90,35 @@ check(listed(code) && notices(bo).some((n) => n.startsWith('Ana made this game p
 // 6. Everyone leaves: an empty game isn't listed.
 ana.hangUp(); bo.hangUp();
 check(!listed(code), 'everyone gone, it drops off the list');
-closeDown(code);
+await closeDown(code);
 check(!rooms.has(code), 'and the server lets it go');
 
 // 7. Ana continues it (Continue: resume): back, public and listed.
-const ana2 = enter('ana1', 'Ana', { room: code, resume: true, public: true });
+const ana2 = await enter('ana1', 'Ana', { room: code, resume: true, public: true });
 check(!ana2.got.some((m) => m.t === 'reject') && listed(code) && lastPrivacy(ana2)?.public === true, 'continued, the game comes back public and listed');
 check(cheatsShown() && ana2.got.some((m) => m.t === 'cheats'), 'still marked for cheats used, on the list and to Ana');
 // (An older page that sends nothing either way: public too.)
-closeDown(code, ana2);
-const ana3 = enter('ana1', 'Ana', { room: code, resume: true });
+await closeDown(code, ana2);
+const ana3 = await enter('ana1', 'Ana', { room: code, resume: true });
 check(listed(code), 'continued with no choice sent, still public');
 
 // 8. Made private, then continued: her browser remembers it was private, so it comes back private.
 ana3.say({ t: 'privacy', public: false });
-closeDown(code, ana3);
-const ana4 = enter('ana1', 'Ana', { room: code, resume: true, public: false });
+await closeDown(code, ana3);
+const ana4 = await enter('ana1', 'Ana', { room: code, resume: true, public: false });
 check(!listed(code) && lastPrivacy(ana4)?.public === false, 'continued after she made it private: still private');
-closeDown(code, ana4);
+await closeDown(code, ana4);
 
 // 9. Bo opens it again with its code (not his to list): it isn't listed.
-const bo2 = enter('bo1', 'Bo', { room: code });
+const bo2 = await enter('bo1', 'Bo', { room: code });
 check(!bo2.got.some((m) => m.t === 'reject') && !listed(code) && lastPrivacy(bo2)?.host === true, 'reopened by a member with its code: not listed');
-closeDown(code, bo2);
+await closeDown(code, bo2);
 
 // 10. A game started private isn't listed.
-const dee = enter('dee1', 'Dee', { create: true, public: false });
+const dee = await enter('dee1', 'Dee', { create: true, public: false });
 const deeCode = [...rooms.keys()].find((c) => c !== code && c !== quietCode)!;
 check(!!deeCode && !listed(deeCode) && lastPrivacy(dee)?.public === false, 'a game started private is not listed');
-closeDown(deeCode, dee);
+await closeDown(deeCode, dee);
 
 console.log(failures ? `${failures} public-games check(s) FAILED` : 'all public-games checks passed');
-rmSync('data-smoke/public-games', { recursive: true, force: true });
 process.exit(failures ? 1 : 0);

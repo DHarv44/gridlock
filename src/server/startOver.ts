@@ -1,12 +1,13 @@
 // Starting a character over (docs/RESET-CHARACTER.md): their name, look, voice and hardcore rules
 // stay; everything they'd earned and bought goes, in every game (the one exception to "bought is
 // owned": it's the player's own choice). The browser clears what it keeps (lobby/characterStore.ts
-// startOver). The server records when, in a file of the character's own (as server/fate.ts keeps
-// theirs), and each game clears what the character held in it from before then, the next time the
-// game opens or they come into it (Room.clearStartedOver): their places go back on the market, unpaid
-// (the same places server/reset.ts settles when a world starts over, without the refunds).
+// startOver). The store records when (db/store.ts markStartedOver), and each game clears what the
+// character held in it from before then, the next time the game opens or they come into it
+// (Room.clearStartedOver): their places go back on the market, unpaid (the same places
+// server/reset.ts settles when a world starts over, without the refunds).
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { RULES } from '../shared/packs';
+import { type CharacterSave, RULES } from '../shared/packs';
+import { accountOf, answer, guarded, readJson } from './http';
 import { inside, lockedBy } from '../shared/hardcore';
 import type { Census } from './game/census';
 import { removeVehicle } from './game/factory';
@@ -24,35 +25,19 @@ import type { Crews } from './game/systems/crews';
 import type { Economy } from './game/systems/economy';
 import type { World } from './game/world';
 import type { ZooBook } from './game/zoo/zooBook';
-import { fateOf } from './fate';
-import { mkdirSync, renameSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { characterPath, readCharacterFile, type SavedProfile, writeDurably } from './persist';
-
-const KIND = 'reset';
-
-/** When the character was last started over (epoch ms; 0: never). */
-export const startedOverAt = (id: string): number => readCharacterFile<{ at?: number }>(KIND, id)?.at ?? 0;
+import type { SavedProfile } from './persist';
+import type { Store } from './db/store';
 
 /** Starts a character of `universe` over, from now; or why not: One Life has ended them, or they're
- *  serving time (Jail Time). Their rules stay as they are. */
-export function startOver(id: string, universe: string, now = Date.now()): string | null {
-  const fate = fateOf(id, universe);
+ *  serving time (Jail Time). Their rules stay as they are. Recorded in the store before the browser's
+ *  told (and clears its copy). */
+export async function startOver(store: Store, id: string, universe: string, now = Date.now()): Promise<string | null> {
+  const fate = await store.fate(id, universe);
   if (lockedBy(fate) === 'dead') return 'They\'re dead, and One Life is for good.';
   if (lockedBy(fate) === 'gone') return 'They checked out. They\'re done for good.';
   if (inside(fate, now)) return 'They\'re serving time. They can start over once they\'re out.';
-  markStartedOver(id, universe, now);
+  await store.markStartedOver(id, universe, now);
   return null;
-}
-
-/** Records that everything the character held, in every game, goes from `now` (a start over, or
- *  checking out: server/checkOut.ts). On the disk itself before the browser's told (and clears its
- *  copy): a crash right after can't lose it (persist.ts writeDurably). */
-export function markStartedOver(id: string, universe: string, now: number): void {
-  const path = characterPath(KIND, id, universe), tmp = `${path}.${process.pid}.${now}.tmp`;
-  mkdirSync(dirname(path), { recursive: true });
-  writeDurably(tmp, JSON.stringify({ at: now }));
-  renameSync(tmp, path);
 }
 
 /** What a game holds for its players (the room's books). */
@@ -93,25 +78,31 @@ export function clearHoldings(r: Holdings, key: string, at: number): void {
 
 /** POST /api/start-over `{ id, universe }` (the Characters screen): 200 `{ ok }`, or `{ error }`
  *  saying why not (in a game right now: the game would save the old progress back over it). */
-export function startOverRoute(req: IncomingMessage, res: ServerResponse, url: URL, playing: (id: string) => boolean, universes: ReadonlySet<string>): boolean {
+export function startOverRoute(req: IncomingMessage, res: ServerResponse, url: URL, store: Store, playing: (id: string) => boolean, universes: ReadonlySet<string>): boolean {
   if (url.pathname !== '/api/start-over') return false;
-  const answer = (code: number, body: object) => {
-    res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(body));
-  };
-  if (req.method !== 'POST') { answer(405, { error: 'POST only.' }); return true; }
-  let body = '';
-  req.setEncoding('utf8');
-  req.on('data', (d: string) => { body += d; if (body.length > 1024) req.destroy(); });
-  req.on('end', () => {
-    let m: { id?: unknown; universe?: unknown };
-    try { m = JSON.parse(body); } catch { answer(400, { error: 'No such character.' }); return; }
-    // (Cleaned as the lobby cleans a joining character's id: server/characters.ts.)
+  if (req.method !== 'POST') { answer(res, 405, { error: 'POST only.' }); return true; }
+  guarded(res, 'starting over', async () => {
+    // Only the account that owns the character (http.ts accountOf: the browser's key).
+    const account = await accountOf(req, res, store);
+    if (!account) return;
+    const m = (await readJson(req, 1024)) as { id?: unknown; universe?: unknown } | null;
     const id = String(m?.id ?? '').replace(/[^\w-]/g, '').slice(0, 40), universe = String(m?.universe ?? '');
-    if (!id || !universes.has(universe)) { answer(400, { error: 'No such character.' }); return; }
-    if (playing(id)) { answer(409, { error: 'They\'re in a game right now. Leave it first.' }); return; }
-    const why = startOver(id, universe);
-    answer(why ? 409 : 200, why ? { error: why } : { ok: true });
+    const c = id && universes.has(universe) ? await store.ownedCharacter(account.id, id) : null;
+    if (!c || c.universe !== universe) { answer(res, 404, { error: 'No such character.' }); return; }
+    if (playing(id)) { answer(res, 409, { error: 'They\'re in a game right now. Leave it first.' }); return; }
+    const now = Date.now();
+    const why = await startOver(store, id, universe, now);
+    if (why) { answer(res, 409, { error: why }); return; }
+    await store.resetCharacter(id, startedOver(c));
+    answer(res, 200, { ok: true, character: await store.ownedCharacter(account.id, id) });
   });
   return true;
+}
+
+/** The character as starting over leaves them: who they are stays, what they'd earned goes. */
+export function startedOver(c: CharacterSave): CharacterSave {
+  const { id, universe, name, originalName, look, voice, created, lastPlayed, played, days, lastDay, rules, fate, identity } = c;
+  return { id, universe, name, originalName, look, voice, created, lastPlayed, played, days, lastDay, rules, fate,
+    ...(identity ? { identity: { changes: identity.changes, namesAt: {} } } : {}),
+    cash: RULES.startCash, bank: 0, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} };
 }

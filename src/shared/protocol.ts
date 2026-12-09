@@ -1,5 +1,5 @@
 // Wire protocol (JSON over WebSocket). Hot-path messages use compact arrays.
-import type { CharacterProgress, CharacterSave, CharLook } from './packs/characters';
+import type { CharacterProgress, CharLook } from './packs/characters';
 import type { RoomSettings } from './roomSettings';
 import type { StoryMarker, StoryPanel } from './story/types';
 
@@ -15,7 +15,7 @@ export type Inmate = [id: number, name: string, bail: number, until: number];
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 95;
+export const PROTOCOL_VERSION = 96; // 96: a hello carries the account key and a character id
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -78,7 +78,10 @@ export type C2S =
   | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number }
   /** `char`: the player's character from their browser; without it `name` plays an unsaved guest. */
   /** `universe`: the one this page runs (a new room is made in it; a room in another is refused). */
-  | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean;
+  | { t: 'hello'; v: number; universe: string; room: string; create: boolean; mode?: string; resume?: boolean;
+    /** Who's joining: this browser's account key (client lobby/account.ts) and one of its characters
+     *  by id; the server plays its own copy (server/lobbyJoin.ts). No character, no join. */
+    key?: string; charId?: string;
     /** A new game: listed for anyone to join (the default) or only by its code; how many can play. */
     public?: boolean; slots?: number;
     /** The name a new game is listed under (shared/roomSettings.ts cleanGameName), or a reopened

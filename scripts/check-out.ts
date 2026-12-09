@@ -5,17 +5,13 @@
 // started over; every other game clears up after them the next time it opens.
 // `npx tsx scripts/check-out.ts`
 export {};
-import { rmSync } from 'node:fs';
-const DATA = 'data-smoke/check-out';
-process.env.GRIDLOCK_DATA = DATA;
-rmSync(DATA, { recursive: true, force: true });
 const { sanitizeCharacter } = await import('../src/server/characters');
 const { Room } = await import('../src/server/room');
 const { Mode } = await import('../src/shared/protocol');
 const { RULES, UNIVERSE } = await import('../src/shared/packs');
 const { bust } = await import('../src/server/game/systems/players');
-const { fateOf } = await import('../src/server/fate');
-const { startOver, startedOverAt } = await import('../src/server/startOver');
+const { startOver } = await import('../src/server/startOver');
+const { fateOf, passFor, settled, startedOverAt, store } = await import('./saveStore');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -53,6 +49,7 @@ a.pl.close = () => { closed = true; };
 b.sent.length = 0;
 room.onMessage(a.pl, { t: 'checkOut' });
 tick(2);
+await settled();
 const fate = a.sent.find((m) => m.t === 'fate' && (m.fate as { gone?: unknown })?.gone);
 check(!!fate, 'her browser is told she\'s gone (it deletes the card)');
 check(closed, 'and her connection is closed');
@@ -72,9 +69,9 @@ check(!lines(b.sent).some((t) => t.includes('left')), 'no "left" line after it')
 check(a.pl.deaths === deaths0 && (p?.deaths ?? 0) === 0 && b.pl.frags === frags0, 'no death counted, nobody credited');
 
 // Gone for good.
-const back = room.join('x', { send: () => {}, close: () => {} }, make('outA', 'Alice Price'));
+const back = room.join('x', { send: () => {}, close: () => {} }, make('outA', 'Alice Price'), passFor('outA', 'CHKOUT'));
 check(typeof back === 'string' && back.includes('checked out'), `turned away at the door: "${typeof back === 'string' ? back : 'let in'}"`);
-check((startOver('outA', UNIVERSE.id) ?? '').includes('checked out'), 'and can\'t be started over');
+check(((await startOver(store, 'outA', UNIVERSE.id)) ?? '').includes('checked out'), 'and can\'t be started over');
 
 console.log(failures ? `${failures} FAILED` : 'all ok');
 process.exit(failures ? 1 : 0);
