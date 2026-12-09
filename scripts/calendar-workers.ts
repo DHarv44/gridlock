@@ -32,7 +32,7 @@ for (const kind of ['normal', 'version', 'seed', 'backup'] as const) {
   assert.equal(kept.length, 2, 'the current save and the one before it');
   for (const s of kept) {
     if (s.slot === 'previous' && kind !== 'normal') continue; // (the old world, or the old backup, as it was)
-    assert.ok('gz' in s.body, 'a worker room hands over gzip bytes');
+    assert.ok('parts' in s.body && !!s.body.parts.world && !!s.body.parts.npcs && !!s.body.parts.vehicles, 'a worker room hands over its save in parts, gzipped: the world, its NPCs and its vehicles');
     const disk = JSON.parse(saveText(s.body));
     assert.equal(disk.gameDay + disk.calendarShift, expected); assert.equal(disk.settings.daysPerMonth, first.dpm);
     assert.ok(disk.gameMinutes >= 875 && disk.gameMinutes < 876, 'clock not reset to morning');

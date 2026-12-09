@@ -108,6 +108,7 @@ import { type RoomSave, SAVE_VERSION, type SavedProfile } from './persist';
 import { recoverRoomSave } from './roomRecovery';
 import { RoomSaver } from './roomSaver';
 import { settle } from './reset';
+import { holdingsOf } from './holdings';
 import { cleanSettings } from '../shared/roomSettings';
 
 export interface Conn {
@@ -1001,12 +1002,14 @@ export class Room {
       if (pl.mode === Mode.Dead) this.endLife(pl);
     }
     this.saveDue = false;
-    return this.saver.now(this.capture(), this.extras(), mark);
+    const save = this.capture();
+    return this.saver.now(save, this.extras(save), mark);
   }
 
-  /** What a save settles besides the world, as of now (db/roomStorage.ts). */
-  private extras(): SaveExtras {
-    return { version: SAVE_VERSION, rotate: this.rotate, characters: [...this.dirty.values()], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated };
+  /** What a save settles besides the world, as of now (db/roomStorage.ts), and what everyone holds
+   *  in it (server/holdings.ts: a few ms, once a save). */
+  private extras(save: RoomSave): SaveExtras {
+    return { version: SAVE_VERSION, rotate: this.rotate, characters: [...this.dirty.values()], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated, holdings: holdingsOf(save) };
   }
 
   /** A character's fate changed (server/fate.ts): held on them, and handed to the store. */
@@ -1229,7 +1232,8 @@ export class Room {
     g.run('Save', () => {
       if (!this.saver.busy && (this.saveT > 30 || (this.saveDue && this.saveT > 5))) {
         this.saveT = 0; this.saveDue = false;
-        this.saver.begin(this.capture(), this.extras(), mark);
+        const save = this.capture();
+        this.saver.begin(save, this.extras(save), mark);
       } else this.saver.step(SAVE_SLICE_MS, mark); // (not on the tick it was captured on)
       this.warnUnsaved();
     });

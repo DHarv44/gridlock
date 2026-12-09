@@ -3,7 +3,6 @@
 // started (in its own thread with its universe, or in this one for the checks).
 import { RULES, type Universe } from '../shared/packs';
 import { directStorage } from './db/roomStorage';
-import { gzBytes } from './db/saveBody';
 import type { Store } from './db/store';
 import type { WorldRecord } from './db/types';
 import { LocalRoom, type RoomHost } from './roomHost';
@@ -32,7 +31,7 @@ export async function openWorld(store: Store, universes: Map<string, Universe> |
   try {
     const [saves, startOvers] = await Promise.all([store.loadSaves(code), store.startOversIn(code)]);
     return universes
-      ? new WorkerRoom({ code, universe, mode, month, days, requireSave: !fresh, startOvers, saves: saves.map((s) => ({ slot: s.slot, gz: gzBytes(s.body) })) }, store)
+      ? new WorkerRoom({ code, universe, mode, month, days, requireSave: !fresh, startOvers, saves }, store)
       : new LocalRoom(code, RULES.citySeed, mode, month, days, !fresh, { saves, startOvers, storage: directStorage(store, code) });
   } catch (err) {
     void store.releaseWorld(code).catch(() => {});

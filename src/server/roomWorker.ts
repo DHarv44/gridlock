@@ -7,7 +7,7 @@ import { installUniverse, RULES } from '../shared/packs';
 import { loadUniverse } from '../universes';
 import type { FromWorker, ToWorker, WorkerRoomInit } from './workerRoom';
 import type { RoomStorage } from './db/roomStorage';
-import { compress } from './db/saveBody';
+import { compressParts } from './db/saveBody';
 
 const init = workerData as WorkerRoomInit;
 const port = parentPort!;
@@ -32,15 +32,15 @@ port.on('message', (m: ToWorker) => {
  *  the main thread keeps them in the order they were made (a newer one is never written over). */
 let handed: Promise<void> = Promise.resolve();
 const storage: RoomStorage = {
-  saveWorld(json, extras) {
-    const gz = compress(json);
+  saveWorld(texts, extras) {
+    const gz = compressParts(texts);
     let release!: () => void;
     const before = handed;
     handed = new Promise<void>((done) => { release = done; });
-    return before.then(() => gz).then((bytes) => {
+    return before.then(() => gz).then(({ parts, raw }) => {
       const rid = nextRid++;
       const kept = new Promise<void>((resolve, reject) => waiting.set(rid, { resolve, reject }));
-      post({ t: 'store', rid, gz: bytes, extras }, [bytes.buffer as ArrayBuffer]);
+      post({ t: 'store', rid, parts, raw, extras }, Object.values(parts).map((u) => u!.buffer as ArrayBuffer));
       release();
       return kept;
     }, (err) => { release(); throw err; });
@@ -53,7 +53,7 @@ const storage: RoomStorage = {
 installUniverse(await loadUniverse(init.universe));
 const { LocalRoom } = await import('./roomHost');
 const host = new LocalRoom(init.code, RULES.citySeed, init.mode, init.month, init.days, init.requireSave,
-  { saves: init.saves.map((s) => ({ slot: s.slot, body: { gz: new Uint8Array(s.gz) } })), startOvers: init.startOvers, storage });
+  { saves: init.saves, startOvers: init.startOvers, storage });
 const seats = new Map<number, unknown>();
 
 const info = () => post({ t: 'info', size: host.size, names: host.names(), tickMs: host.tickMs, emptySince: host.emptySince, cheated: host.cheated });

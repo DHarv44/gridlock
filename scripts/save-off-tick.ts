@@ -11,6 +11,7 @@ const { RoomSaver } = await import('../src/server/roomSaver');
 const { RoomRecoveryError } = await import('../src/server/roomRecovery');
 const { Lobby } = await import('../src/server/lobby');
 const { localEnv } = await import('../src/server/db/roomStorage');
+const { joinParts } = await import('../src/server/db/saveBody');
 const { slotText, store } = await import('./saveStore');
 type RoomSave = import('../src/server/persist').RoomSave;
 type RoomEnv = import('../src/server/db/roomStorage').RoomEnv;
@@ -58,7 +59,7 @@ check(Object.keys(later).sort().join() === Object.keys(first).sort().join() && O
 // Taken on the same tick, a save made off the tick and one made at once are the same, to the byte.
 const captured = () => (room as unknown as { capture(): RoomSave }).capture();
 const written = new Map<string, string>();
-const saverFor = (code: string) => new RoomSaver<object>(code, async (json) => { written.set(code, json); });
+const saverFor = (code: string) => new RoomSaver<object>(code, async (texts) => { written.set(code, joinParts(texts)); });
 const slow = saverFor('SLOW'), fast = saverFor('FAST');
 slow.begin(captured(), {});
 await fast.now(captured(), {});

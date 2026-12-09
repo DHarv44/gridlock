@@ -55,16 +55,32 @@ try {
   const code = (first.got.find((m) => m.t === 'welcome') as { room?: string } | undefined)?.room ?? '';
   check(!!code, `a game is started (${code})`);
   first.ws.close();
-  let saved: { length: number } | undefined;
-  for (let k = 0; k < 120 && !saved; k++) { await sleep(250); saved = (await db.query(`SELECT length(body) AS length FROM world_saves WHERE world_code = $1 AND slot = 'current'`, [code])).rows[0]; }
-  check(!!saved && saved.length > 1000, `its last player gone, it's saved in Postgres (${saved ? Math.round(saved.length / 1024) : 0} KB gzipped)`);
+  let saved: { part: string; length: number; raw: number }[] = [];
+  for (let k = 0; k < 120 && !saved.length; k++) {
+    await sleep(250);
+    saved = (await db.query(`SELECT part, length(body) AS length, raw_size AS raw FROM world_saves WHERE world_code = $1 AND slot = 'current' ORDER BY part`, [code])).rows;
+  }
+  const kb = (n: number) => `${Math.round(n / 1024)} KB`;
+  check(saved.map((p) => p.part).join() === 'npcs,vehicles,world' && saved.every((p) => p.length > 100),
+    `its last player gone, it's saved in Postgres in parts (${saved.map((p) => `${p.part} ${kb(p.length)} of ${kb(p.raw)}`).join(', ')})`);
   const w = (await db.query('SELECT host_character_id, held_by FROM worlds WHERE code = $1', [code])).rows[0];
   check(w?.host_character_id === pat?.charId && !!w.held_by, 'with its host recorded, and held by the first server');
   const kept = (await db.query('SELECT name, account_id, played_seconds FROM characters WHERE id = $1', [pat?.charId])).rows[0];
   check(kept?.name === 'Postgres Pat' && !!kept.account_id, 'the character is kept in Postgres, in its account');
 
-  // A deploy: the new server comes up while the old one still holds the game.
+  // A deploy: the new server comes up while the old one still runs.
   await serve(5297);
+  // One character, one server: Pat in a game on the old one can't play on the new one meanwhile.
+  const busy = await hello(5296, '', { create: true });
+  const elsewhere = await hello(5297, '', { create: true });
+  const no = elsewhere.got.find((m) => m.t === 'reject') as { reason?: string } | undefined;
+  check(busy.got.some((m) => m.t === 'welcome') && /still being saved/.test(no?.reason ?? ''), `while Pat plays on the old server, the new one won't take them (${no?.reason})`);
+  elsewhere.ws.close();
+  busy.ws.close();
+  let free = false;
+  for (let k = 0; k < 120 && !free; k++) { await sleep(250); free = !(await db.query('SELECT held_by FROM characters WHERE id = $1', [pat?.charId])).rows[0]?.held_by; }
+  check(free, 'once they leave and what they left with is kept, the old server lets them go');
+  // The old one still holds the first game.
   const early = await hello(5297, code, { resume: true });
   const refused = early.got.find((m) => m.t === 'reject') as { reason?: string } | undefined;
   check(!!refused && /still being saved/.test(refused.reason ?? ''), `the new server waits for the old one to let go (${refused?.reason})`);

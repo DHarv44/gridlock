@@ -6,15 +6,16 @@
 import { UNIVERSE } from '../../shared/packs';
 import { memoryStore } from './memoryStore';
 import type { Store } from './store';
-import type { CharacterFate, CharacterWrite, SaveSlot, WorldSave } from './types';
+import { joinParts } from './saveBody';
+import type { CharacterFate, CharacterWrite, SaveSlot, SaveTexts, WorldSave } from './types';
 import { characterKey, queueWrite, worldKey } from './writeQueue';
 
 /** What a world save carries besides the world: settled in the same transaction. */
-export type SaveExtras = Pick<WorldSave, 'rotate' | 'characters' | 'handovers' | 'mode' | 'cheated' | 'version'>;
+export type SaveExtras = Pick<WorldSave, 'rotate' | 'characters' | 'handovers' | 'mode' | 'cheated' | 'version' | 'holdings'>;
 
 export interface RoomStorage {
-  /** The world's save (its text), with what it settles; resolves once it's kept. */
-  saveWorld(json: string, extras: SaveExtras): Promise<void>;
+  /** The world's save (its parts' text), with what it settles; resolves once it's kept. */
+  saveWorld(texts: SaveTexts, extras: SaveExtras): Promise<void>;
   /** A character's progress (as they leave), kept in order with the rest of theirs. */
   character(write: CharacterWrite): void;
   fate(id: string, fate: CharacterFate): void;
@@ -31,12 +32,12 @@ export interface RoomEnv {
 
 /** A room in this thread keeping things in `store` itself (in order: writeQueue.ts). */
 export function directStorage(store: Store, code: string): RoomStorage {
-  return keeper(store, code, UNIVERSE.id, (json) => ({ json }));
+  return keeper(store, code, UNIVERSE.id, (texts: SaveTexts) => ({ body: { json: joinParts(texts) } }));
 }
 
 /** What keeps a room's things in the store, on the main thread: its saves in order, each character's
  *  writes in order (a join waits for them: writeQueue.ts). `body`: the save as the store takes it. */
-export function keeper<B>(store: Store, code: string, universe: string, body: (b: B) => WorldSave['body']): {
+export function keeper<B>(store: Store, code: string, universe: string, body: (b: B) => Pick<WorldSave, 'body' | 'raw'>): {
   saveWorld(b: B, extras: SaveExtras): Promise<void>; character(w: CharacterWrite): void; fate(id: string, f: CharacterFate): void; startedOver(id: string, at: number): void;
 } {
   // The memory store keeps everything the moment it's called, so calls land in the order they're made
@@ -49,7 +50,7 @@ export function keeper<B>(store: Store, code: string, universe: string, body: (b
   };
   const ofCharacter = (id: string, what: string, write: () => Promise<void>) => void inOrder(characterKey(universe, id), what, write).catch(() => {});
   return {
-    saveWorld: (b, extras) => inOrder(worldKey(code), `saving ${code}`, () => store.saveWorld({ code, universe, body: body(b), ...extras })),
+    saveWorld: (b, extras) => inOrder(worldKey(code), `saving ${code}`, () => store.saveWorld({ code, universe, ...body(b), ...extras })),
     character: (w) => ofCharacter(w.id, 'keeping a character', () => store.writeCharacter(w)),
     fate: (id, f) => ofCharacter(id, 'keeping a fate', () => store.setFate(id, universe, f)),
     startedOver: (id, at) => ofCharacter(id, 'keeping a start-over', () => store.markStartedOver(id, universe, at)),

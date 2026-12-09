@@ -9,8 +9,9 @@ import { randomBytes } from 'node:crypto';
 import { RULES, UNIVERSE } from '../src/shared/packs';
 import { SAVE_VERSION, parseSave, type RoomSave } from '../src/server/persist';
 import { settleForDelete } from '../src/server/deleteGame';
+import { holdingsOf } from '../src/server/holdings';
 import { MemoryStore } from '../src/server/db/memoryStore';
-import { saveText } from '../src/server/db/saveBody';
+import { compressParts, saveText } from '../src/server/db/saveBody';
 import type { Store } from '../src/server/db/store';
 import type { WorldSave } from '../src/server/db/types';
 import { accountContract } from './store-accounts';
@@ -66,6 +67,17 @@ async function contract(s: Store, name: string): Promise<void> {
   const freed = await s.joinPass(bob, U, W('ELSE'));
   assert.deepEqual([freed.handovers.length, freed.refund], [1, 0], 'freed for the next world, the refund already paid');
   console.log(`${name}: deleting a game, its goods claimed, recorded and freed, refunds once`);
+
+  // What each character holds in a game, kept with each save; gone with the game.
+  const hold = { ...base, owners: [[1, `character:${ann}`, 1500, 'House'], [2, `character:${bob}`, 2300, 'Shop']] } as RoomSave;
+  await s.saveWorld(save(W('H'), hold, { holdings: holdingsOf(hold) }));
+  assert.deepEqual(await s.holdings(ann), { [W('H')]: [{ kind: 'property', name: 'House', value: 1500 }] });
+  await s.saveWorld(save(W('H'), base, { holdings: holdingsOf(base) }));
+  assert.deepEqual(await s.holdings(ann), {}, 'rewritten with each save');
+  await s.saveWorld(save(W('H'), hold, { holdings: holdingsOf(hold) }));
+  await s.deleteWorld(W('H'), 'Hold Town', settleForDelete('Hold Town'));
+  assert.deepEqual([await s.holdings(ann), await s.holdings(bob)], [{}, {}], 'gone with the game');
+  console.log(`${name}: what each character holds in each game`);
 
   // Fate and start-overs.
   assert.deepEqual(await s.fate(`nobody${id}`, U), {});
@@ -126,7 +138,15 @@ if (process.env.DATABASE_URL) {
     // A save's bytes are stored gzipped, out of line.
     const st = (await a.db.query(`SELECT attstorage FROM pg_attribute WHERE attrelid = 'world_saves'::regclass AND attname = 'body'`)).rows[0];
     assert.equal(st.attstorage, 'e');
-    console.log('postgres: leases between two servers, saves kept gzipped out of line');
+    // In parts (world, npcs, vehicles), gzipped each, read back as one save.
+    const texts = { world: JSON.stringify({ ...base, gameMinutes: 42 }), npcs: '{"census":{"residents":[]}}', vehicles: '{"vehicles":[]}' };
+    const z = await compressParts(texts);
+    await a.saveWorld(save('LEAS', {}, { body: { parts: z.parts }, raw: z.raw }));
+    const parts = (await a.db.query(`SELECT part FROM world_saves WHERE world_code = 'LEAS' AND slot = 'current' ORDER BY part`)).rows.map((r) => r.part);
+    assert.deepEqual(parts, ['npcs', 'vehicles', 'world']);
+    assert.equal(await minutes(a, 'LEAS', 'current'), 42);
+    assert.equal(await minutes(a, 'LEAS', 'previous'), 1, 'the whole save before it kept as the previous');
+    console.log('postgres: leases between two servers, saves kept gzipped out of line, in parts');
     await a.close(); await b.close();
 
     // A database that's down: health says so, and boot gives up only when told to.

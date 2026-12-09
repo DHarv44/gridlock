@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { parseSave } from '../persist';
 import { writeCharacterIn } from './pgAccounts';
 import type { Pool, Query } from './pool';
-import { gzBytes, saveText } from './saveBody';
+import { bodyOf, saveText, storedParts } from './saveBody';
 import { StoreRefusal, type SaveSlot, type Settle, type WorldRecord, type WorldSave } from './types';
 
 /** How long a lease lasts without a heartbeat (a server that died lets go this long after). */
@@ -32,14 +32,23 @@ export async function createWorld(db: Pool, code: string, universe: string, host
 }
 
 export async function loadSaves(db: Pool, code: string): Promise<SaveSlot[]> {
-  const rows = (await db.query('SELECT slot, body FROM world_saves WHERE world_code = $1 ORDER BY slot', [code])).rows;
-  // A fresh copy: the driver's buffer may share its memory, and the lobby transfers these to a thread.
-  return rows.map((r) => ({ slot: r.slot, body: { gz: new Uint8Array(r.body as Buffer) } }));
+  return slotsOf((await db.query('SELECT slot, part, body FROM world_saves WHERE world_code = $1', [code])).rows);
+}
+
+/** Each slot's save from its rows (a slot missing its world part is left out: unreadable). */
+function slotsOf(rows: { slot: string; part: string; body: Buffer }[]): SaveSlot[] {
+  const out: SaveSlot[] = [];
+  for (const slot of ['current', 'previous'] as const) {
+    // A fresh copy: the driver's buffer may share its memory, and the lobby transfers these to a thread.
+    const body = bodyOf(rows.filter((r) => r.slot === slot).map((r) => ({ part: r.part, body: new Uint8Array(r.body) })));
+    if (body) out.push({ slot, body });
+  }
+  return out;
 }
 
 /** The save and what it settles, at once; refused if another server holds the world or it's gone. */
 export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promise<void> {
-  const gz = gzBytes(s.body), raw = 'json' in s.body ? Buffer.byteLength(s.body.json) : 0;
+  const parts = storedParts(s.body, s.raw);
   await db.tx(async (q) => {
     const w = (await q(`SELECT generation, deleted_at, held_by, held_until > now() AS live FROM worlds WHERE code = $1 FOR UPDATE`, [s.code])).rows[0];
     if (!w) await q('INSERT INTO worlds (code, universe) VALUES ($1, $2)', [s.code, s.universe]);
@@ -50,8 +59,10 @@ export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promi
       await q(`DELETE FROM world_saves WHERE world_code = $1 AND slot = 'previous'`, [s.code]);
       await q(`UPDATE world_saves SET slot = 'previous' WHERE world_code = $1 AND slot = 'current'`, [s.code]);
     } else await q(`DELETE FROM world_saves WHERE world_code = $1 AND slot = 'current'`, [s.code]);
-    await q(`INSERT INTO world_saves (world_code, slot, generation, save_version, body, raw_size) VALUES ($1, 'current', $2, $3, $4, $5)`,
-      [s.code, generation, s.version, Buffer.from(gz.buffer, gz.byteOffset, gz.byteLength), raw]);
+    for (const p of parts) {
+      await q(`INSERT INTO world_saves (world_code, slot, part, generation, save_version, body, raw_size) VALUES ($1, 'current', $2, $3, $4, $5, $6)`,
+        [s.code, p.part, generation, s.version, Buffer.from(p.gz.buffer, p.gz.byteOffset, p.gz.byteLength), p.raw]);
+    }
     await q(`UPDATE worlds SET generation = $2, saved_at = now(), save_version = $3, mode = COALESCE($4, mode), cheated = cheated OR $5 WHERE code = $1`,
       [s.code, generation, s.version, s.mode ?? null, !!s.cheated]);
     if (s.handovers.length) {
@@ -60,16 +71,25 @@ export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promi
     }
     // The characters whose progress changed, with the world that holds the rest of what they did.
     for (const c of s.characters) await writeCharacterIn(q, c);
+    // What everyone holds here, as of this save (server/holdings.ts).
+    if (s.holdings) {
+      await q('DELETE FROM character_holdings WHERE world_code = $1', [s.code]);
+      const h = s.holdings;
+      if (h.length) {
+        await q(`INSERT INTO character_holdings (world_code, character_id, kind, name, value)
+          SELECT $1, * FROM unnest($2::text[], $3::text[], $4::text[], $5::bigint[])`,
+        [s.code, h.map((x) => x.character), h.map((x) => x.kind), h.map((x) => x.name), h.map((x) => x.value)]);
+      }
+    }
   });
 }
 
 /** The latest readable save (current, else previous), parsed. */
 async function latest(q: Query, code: string): Promise<Record<string, unknown> | null> {
-  const rows = (await q(`SELECT slot, body FROM world_saves WHERE world_code = $1 ORDER BY slot`, [code])).rows;
-  for (const slot of ['current', 'previous']) {
-    const r = rows.find((x) => x.slot === slot);
-    const data = r && parseSave(saveText({ gz: r.body as Buffer }));
-    if (data) return data as unknown as Record<string, unknown>;
+  for (const s of slotsOf((await q(`SELECT slot, part, body FROM world_saves WHERE world_code = $1`, [code])).rows)) {
+    let data: unknown = null;
+    try { data = parseSave(saveText(s.body)); } catch { data = null; } // (a damaged one: the slot before)
+    if (data) return data as Record<string, unknown>;
   }
   return null;
 }
@@ -93,6 +113,7 @@ export async function deleteWorld(db: Pool, instance: string, code: string, name
     }
     await q(`UPDATE worlds SET deleted_at = $2, name = $3, held_by = NULL, held_until = NULL WHERE code = $1`, [code, now, name]);
     await q('DELETE FROM world_saves WHERE world_code = $1', [code]);
+    await q('DELETE FROM character_holdings WHERE world_code = $1', [code]);
     await q(`UPDATE handovers SET claimed_by_world = NULL, claimed_at = NULL WHERE claimed_by_world = $1 AND applied_generation IS NULL`, [code]);
     return null;
   });
@@ -135,4 +156,5 @@ export async function releaseWorld(db: Pool, instance: string, code: string): Pr
 /** Keeps every lease this server holds alive (run every few seconds). */
 export async function heartbeat(db: Pool, instance: string): Promise<void> {
   await db.query(`UPDATE worlds SET held_until = now() + make_interval(secs => $2) WHERE held_by = $1`, [instance, LEASE_SECONDS]);
+  await db.query(`UPDATE characters SET held_until = now() + make_interval(secs => $2) WHERE held_by = $1`, [instance, LEASE_SECONDS]);
 }

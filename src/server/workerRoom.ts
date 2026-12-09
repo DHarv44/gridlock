@@ -7,7 +7,8 @@ import type { Conn } from './room';
 import type { JoinResult, RoomHost, Seat } from './roomHost';
 import { keeper, type SaveExtras } from './db/roomStorage';
 import type { Store } from './db/store';
-import type { CharacterFate, CharacterWrite, JoinPass } from './db/types';
+import type { CharacterFate, CharacterWrite, JoinPass, SavePart, SaveSlot, WorldSave } from './db/types';
+import { copied } from './db/saveBody';
 
 /** Main thread → worker. */
 export type ToWorker =
@@ -29,7 +30,7 @@ export type FromWorker =
   | { t: 'closeFailed'; error: string }
   | { t: 'closed' }
   /** A save to keep (gzip bytes, transferred), answered with 'stored'. */
-  | { t: 'store'; rid: number; gz: Uint8Array; extras: SaveExtras }
+  | { t: 'store'; rid: number; parts: Partial<Record<SavePart, Uint8Array>>; raw: Partial<Record<SavePart, number>>; extras: SaveExtras }
   /** Something to keep, in order, unanswered. */
   | { t: 'keep'; op: 'character'; write: CharacterWrite }
   | { t: 'keep'; op: 'fate'; id: string; fate: CharacterFate }
@@ -39,8 +40,9 @@ export interface WorkerRoomInit {
   code: string; universe: string; mode?: string; month?: number; days?: number;
   /** Recheck inside the worker: a save may have disappeared since the lobby inspected it. */
   requireSave?: boolean;
-  /** Its saves (gzip bytes, transferred) and who has started over, read by the lobby from the store. */
-  saves: { slot: 'current' | 'previous'; gz: Uint8Array }[];
+  /** Its saves (as stored: parts' gzip bytes, transferred) and who has started over, read by the
+   *  lobby from the store. */
+  saves: SaveSlot[];
   startOvers: Record<string, number>;
 }
 
@@ -61,15 +63,17 @@ export class WorkerRoom implements RoomHost {
   private pending = new Map<number, (r: JoinResult) => void>();
   private nextCid = 1;
 
-  private keep: ReturnType<typeof keeper<Uint8Array>>;
+  private keep: ReturnType<typeof keeper<Pick<WorldSave, 'body' | 'raw'>>>;
 
   constructor(init: WorkerRoomInit, store: Store) {
     this.code = init.code;
     this.universe = init.universe;
-    this.keep = keeper(store, init.code, init.universe, (gz: Uint8Array) => ({ gz }));
+    this.keep = keeper(store, init.code, init.universe, (b: Pick<WorldSave, 'body' | 'raw'>) => b);
+    // The saves go over as copies (the store's own stay whole), their bytes moved, not cloned.
+    const saves = init.saves.map((s) => ({ slot: s.slot, ...copied(s.body) }));
     // A plain .mjs entry with no inherited flags: it loads TypeScript itself (roomWorker.mjs).
-    this.worker = new Worker(new URL('./roomWorker.mjs', import.meta.url), { workerData: init, execArgv: [],
-      transferList: init.saves.map((s) => s.gz.buffer as ArrayBuffer) });
+    this.worker = new Worker(new URL('./roomWorker.mjs', import.meta.url), { workerData: { ...init, saves: saves.map((s) => ({ slot: s.slot, body: s.body })) },
+      execArgv: [], transferList: saves.flatMap((s) => s.buffers) });
     this.worker.on('message', (m: FromWorker) => this.receive(m));
     this.worker.on('error', (err) => this.fail(err));
     this.worker.on('exit', (code) => {
@@ -175,7 +179,7 @@ export class WorkerRoom implements RoomHost {
       case 'info': this.occupied = m.size; this.list = m.names; this.tickMs = m.tickMs; this.emptySince = m.emptySince; this.cheated = m.cheated; break;
       case 'closeFailed': this.closeWaiter?.reject(new Error(m.error)); break;
       case 'closed': this.saved = true; void this.worker.terminate(); break;
-      case 'store': this.keep.saveWorld(m.gz, m.extras).then(() => this.post({ t: 'stored', rid: m.rid }),
+      case 'store': this.keep.saveWorld({ body: { parts: m.parts }, raw: m.raw }, m.extras).then(() => this.post({ t: 'stored', rid: m.rid }),
         (err) => this.post({ t: 'stored', rid: m.rid, error: String((err as Error)?.message ?? err) })); break;
       case 'keep':
         if (m.op === 'character') this.keep.character(m.write);

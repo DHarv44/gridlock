@@ -2,7 +2,7 @@
 // (the live servers: pgStore.ts) and memory (the checks, and local play without a database:
 // memoryStore.ts). Only the main thread holds a store; rooms' threads ask through it (roomStorage.ts).
 import type { AccountStore } from './accountTypes';
-import type { CharacterFate, JoinPass, SaveSlot, Settle, WorldRecord, WorldSave } from './types';
+import type { CharacterFate, GameHoldings, JoinPass, SaveSlot, Settle, WorldRecord, WorldSave } from './types';
 
 /** Accounts and their characters: accountTypes.ts. */
 export interface Store extends AccountStore {
@@ -35,6 +35,12 @@ export interface Store extends AccountStore {
   /** Takes the world for this server; false while another server holds it. */
   leaseWorld(code: string): Promise<boolean>;
   releaseWorld(code: string): Promise<void>;
+  /** Takes the character for this server while it's in a game here; false while another server has
+   *  it (a deploy's old one still saving it). Let go once what it left with is written. */
+  holdCharacter(id: string): Promise<boolean>;
+  /** What the character holds in each of its games still going, as of each one's last save. */
+  holdings(id: string): Promise<GameHoldings>;
+  releaseCharacter(id: string): Promise<void>;
 
   // ---- Characters' fate and start-over ----
   /** Everything a room needs to seat the character in this world, read and claimed in one go:

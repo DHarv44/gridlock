@@ -9,7 +9,8 @@ import type { CharacterEdit } from './accountTypes';
 import { MemoryAccounts } from './memoryAccounts';
 import { saveText } from './saveBody';
 import type { Store } from './store';
-import type { CharacterFate, CharacterWrite, JoinPass, Parcel, SaveSlot, Settle, WorldRecord, WorldSave } from './types';
+import type { CharacterFate, CharacterWrite, GameHoldings, JoinPass, Parcel, SaveSlot, Settle, WorldRecord, WorldSave } from './types';
+import type { Holding } from '../holdings';
 
 interface World { record: WorldRecord; saves: SaveSlot[]; lease?: string; generation: number; members: Set<string> }
 interface Side { fate: CharacterFate; startOverAt: number }
@@ -41,8 +42,21 @@ export class MemoryStore implements Store {
   createCharacter(account: string, c: CharacterSave) { return this.accounts.createCharacter(account, c); }
   claimCharacter(account: string, c: CharacterSave) { return this.accounts.claimCharacter(account, c); }
   editCharacter(account: string, id: string, edit: CharacterEdit) { return this.accounts.editCharacter(account, id, edit); }
-  deleteCharacter(account: string, id: string) { return this.accounts.deleteCharacter(account, id); }
-  resetCharacter(id: string, fresh: CharacterSave) { return this.accounts.resetCharacter(id, fresh); }
+  deleteCharacter(account: string, id: string) { this.dropHoldings(id); return this.accounts.deleteCharacter(account, id); }
+  resetCharacter(id: string, fresh: CharacterSave) { this.dropHoldings(id); return this.accounts.resetCharacter(id, fresh); }
+
+  // ---- What characters hold in each world (server/holdings.ts) ----
+  private kept = new Map<string, Holding[]>();
+  private dropHoldings(id: string): void { for (const [code, h] of this.kept) this.kept.set(code, h.filter((x) => x.character !== id)); }
+  async holdings(id: string): Promise<GameHoldings> {
+    const out: GameHoldings = {};
+    for (const [code, h] of this.kept) {
+      if (this.worlds.get(code)?.record.deleted) continue;
+      const mine = h.filter((x) => x.character === id).sort((a, b) => b.value - a.value);
+      if (mine.length) out[code] = mine.map(({ kind, name, value }) => ({ kind, name, value }));
+    }
+    return out;
+  }
   writeCharacter(w: CharacterWrite) { return this.accounts.writeCharacter(w); }
 
   // ---- Worlds ----
@@ -99,6 +113,15 @@ export class MemoryStore implements Store {
     const w = this.worlds.get(code);
     if (w?.lease === this.instance) w.lease = undefined;
   }
+  /** Which server has each character in a game (the checks play two servers on one store). */
+  readonly held = new Map<string, string>();
+  async holdCharacter(id: string): Promise<boolean> {
+    const by = this.held.get(id);
+    if (by && by !== this.instance) return false;
+    this.held.set(id, this.instance);
+    return true;
+  }
+  async releaseCharacter(id: string): Promise<void> { if (this.held.get(id) === this.instance) this.held.delete(id); }
 
   // ---- Characters' fate and start-over ----
   async joinPass(character: string, universe: string, code: string): Promise<JoinPass> { return this.joinPassSync(character, universe, code); }
@@ -122,6 +145,7 @@ export class MemoryStore implements Store {
     if (w.lease && w.lease !== this.instance) throw new Error(`${s.code} is held by another server`);
     const current = w.saves.find((x) => x.slot === 'current');
     w.saves = [{ slot: 'current', body: s.body }, ...(s.rotate && current ? [{ slot: 'previous' as const, body: current.body }] : w.saves.filter((x) => x.slot === 'previous'))];
+    if (s.holdings) this.kept.set(s.code, s.holdings);
     w.record = { ...w.record, saved: true, saveVersion: s.version };
     w.generation++;
     for (const c of s.characters) { w.members.add(sideKey(c.universe, c.id)); this.accounts.writeSync(c); }

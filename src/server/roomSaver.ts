@@ -9,12 +9,15 @@
 // - over the ticks after, those lists are encoded a few milliseconds at a time (`step`), and the
 //   text is handed to the room's storage (db/roomStorage.ts), which compresses it off the tick and
 //   keeps it with what it settles (`extras`, captured on the same tick).
+// The save comes in parts (db/types.ts SAVE_PARTS): the world, its people, its vehicles, each its own
+// text, kept apart by the store and read back as one.
 // A save made now (`now`: a room closing, a script) is handed over at once. The store keeps a room's
 // saves in the order they're handed over, so one begun later always lands last.
 import { randomUUID } from 'node:crypto';
 import type { Census, Household, Resident } from './game/census';
 import type { Registration } from './game/vehicleRegistry';
 import type { RoomSave } from './persist';
+import type { SavePart, SaveTexts } from './db/types';
 
 type Mark = (phase: string) => void;
 
@@ -50,9 +53,12 @@ const recordNow = (v: Registration): Registration => {
   return c;
 };
 
+/** One part of the save (db/types.ts SAVE_PARTS): its text around its lists still to fill in,
+ *  pieces[0], list 0, pieces[1], list 1, ...; its lists are the job's `from` to `from + n`. */
+interface Doc { part: SavePart; pieces: string[]; from: number; n: number }
+
 interface Job<T> {
-  /** The encoded save around the lists still to fill in: pieces[0], list 0, pieces[1], list 1, ... */
-  pieces: string[];
+  docs: Doc[];
   lists: unknown[][];
   out: string[][];
   /** Which list, and how far into it. */
@@ -67,8 +73,8 @@ export class RoomSaver<T> {
   lastSaved = Date.now();
   failingSince = 0;
 
-  /** `write`: hands the save's text and what it settles to the store, resolving once it's kept. */
-  constructor(private code: string, private write: (json: string, extras: T) => Promise<void>) {}
+  /** `write`: hands the save's parts' text and what it settles to the store, resolving once it's kept. */
+  constructor(private code: string, private write: (texts: SaveTexts, extras: T) => Promise<void>) {}
 
   /** A save is being encoded or written. */
   get busy(): boolean { return !!this.job || this.writes > 0; }
@@ -108,7 +114,9 @@ export class RoomSaver<T> {
   private async hand(job: Job<T>): Promise<void> {
     this.writes++;
     try {
-      await this.write([...this.chunks(job)].join(''), job.extras);
+      const texts = { world: '{}' } as SaveTexts;
+      for (const d of job.docs) texts[d.part] = [...this.chunks(job, d)].join('');
+      await this.write(texts, job.extras);
       this.lastSaved = Date.now();
       this.failingSince = 0;
     } catch (err) {
@@ -119,22 +127,26 @@ export class RoomSaver<T> {
     }
   }
 
-  /** The save with its big lists set aside (copied as they are now) and the rest encoded. */
+  /** The save in its parts, their big lists set aside (copied as they are now) and the rest encoded:
+   *  the world (without its people and vehicles), the census (NPCs), the vehicle registry. */
   private capture(save: RoomSave, extras: T): Job<T> {
-    const census: Census | undefined = save.census, lists: unknown[][] = [], holes: string[] = [];
-    const aside = (list: unknown[]) => { lists.push(list); holes.push('\u0001' + randomUUID()); return holes[holes.length - 1]; };
-    const head = JSON.stringify({
-      ...save,
-      ...(save.vehicles ? { vehicles: aside(save.vehicles.map(recordNow)) } : {}),
-      ...(census ? { census: { ...census, residents: aside(census.residents.map(residentNow)), households: aside(census.households.map(householdNow)) } } : {}),
-    });
-    // Cut where each list goes, in the order they come in the text.
-    const at = holes.map((h, k) => ({ k, s: JSON.stringify(h), p: head.indexOf(JSON.stringify(h)) })).sort((a, b) => a.p - b.p);
-    const pieces: string[] = [];
-    let from = 0;
-    for (const { s, p } of at) { pieces.push(head.slice(from, p)); from = p + s.length; }
-    pieces.push(head.slice(from));
-    return { pieces, lists: at.map(({ k }) => lists[k]), out: lists.map(() => []), at: 0, i: 0, extras };
+    const census: Census | undefined = save.census, docs: Doc[] = [], lists: unknown[][] = [];
+    /** One part: encoded with holes where its lists go, then cut there, in the order they come. */
+    const part = (name: SavePart, make: (aside: (list: unknown[]) => string) => unknown) => {
+      const mine: unknown[][] = [], holes: string[] = [];
+      const head = JSON.stringify(make((list) => { mine.push(list); holes.push('\u0001' + randomUUID()); return holes[holes.length - 1]; }));
+      const at = holes.map((h, k) => ({ k, s: JSON.stringify(h), p: head.indexOf(JSON.stringify(h)) })).sort((a, b) => a.p - b.p);
+      const pieces: string[] = [];
+      let from = 0;
+      for (const { s, p } of at) { pieces.push(head.slice(from, p)); from = p + s.length; }
+      pieces.push(head.slice(from));
+      docs.push({ part: name, pieces, from: lists.length, n: at.length });
+      for (const { k } of at) lists.push(mine[k]);
+    };
+    part('world', () => ({ ...save, census: undefined, vehicles: undefined }));
+    if (census) part('npcs', (aside) => ({ ...census, residents: aside(census.residents.map(residentNow)), households: aside(census.households.map(householdNow)) }));
+    if (save.vehicles) part('vehicles', (aside) => aside(save.vehicles!.map(recordNow)));
+    return { docs, lists, out: lists.map(() => []), at: 0, i: 0, extras };
   }
 
   /** Encodes up to `n` more elements. */
@@ -145,17 +157,17 @@ export class RoomSaver<T> {
     if (job.i >= list.length) { job.at++; job.i = 0; }
   }
 
-  /** The encoded save, a piece of about CHUNK characters at a time. */
-  private *chunks(job: Job<T>): Generator<string> {
-    let s = job.pieces[0];
-    for (let k = 0; k < job.lists.length; k++) {
+  /** One part encoded, a piece of about CHUNK characters at a time. */
+  private *chunks(job: Job<T>, d: Doc): Generator<string> {
+    let s = d.pieces[0];
+    for (let k = 0; k < d.n; k++) {
       s += '[';
-      const out = job.out[k];
+      const out = job.out[d.from + k];
       for (let i = 0; i < out.length; i++) {
         s += i ? ',' + out[i] : out[i];
         if (s.length >= CHUNK) { yield s; s = ''; }
       }
-      s += ']' + job.pieces[k + 1];
+      s += ']' + d.pieces[k + 1];
     }
     yield s;
   }
