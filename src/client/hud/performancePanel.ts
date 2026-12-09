@@ -111,6 +111,7 @@ export class PerformancePanel {
       `Network  ${Math.round(this.snapshots * 1000 / elapsed)}/${TICK_HZ / SNAP_EVERY} snapshots/s · last ${age} · ping ${ping ? Math.round(ping) + ' ms' : '…'}`,
       room ? `Room  ${room.tickHz}/${TICK_HZ} ticks/s · ${room.meanMs.toFixed(1)} ms/tick · 1m worst ${slowest?.worstMs ?? 0} ms` : 'Room  waiting for sample',
       ...(room?.budget ? [`Room ticks over ${TICK_BUDGET_MS} ms  ${room.budget.late} / ${room.budget.ticks} in last sample`] : []),
+      ...(room?.budget?.extraSnapshots ? [`Overdue updates sent between regular ticks  ${room.budget.extraSnapshots}`] : []),
       ...(population && slowest?.worstPhase?.name === 'Population'
         ? [`Population peak in that sample  ${population[0]} · ${population[1][1]} ms`] : []),
       ...(room && slowest?.worstPhase && slowest.worstMs > TICK_BUDGET_MS

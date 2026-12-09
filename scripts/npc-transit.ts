@@ -9,7 +9,7 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-transit-'));
 process.env.GRIDLOCK_DATA = dir;
 const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
-const { onTheWay } = await import('../src/server/game/transit');
+const { onTheWay, TransitIndex } = await import('../src/server/game/transit');
 const { scheduledLot } = await import('../src/server/game/census');
 try {
   const room = new Room('TRNS', RULES.citySeed);
@@ -37,5 +37,27 @@ try {
   const mid = at(minute)!;
   const pool = (room as unknown as { pop: { residents: { nearby(x: number, y: number, e?: (c: typeof r) => boolean): typeof r | undefined } } }).pop.residents;
   assert.equal(pool.nearby(mid.x, mid.y, c => c === r), r, 'met on their way');
+  // A 6 PM to 2 AM shift should still be at work at 1 AM. Check both
+  // sides of midnight, a change of shift and a new departure hour.
+  const night = { ...r, job: { ...job, start: 1080, duration: 480, travelMinutes: 40 } };
+  const few = { ...census, residents: [night] };
+  const index = new TransitIndex(w.city, few);
+  const travelling = (minutes: number) => {
+    const pos = onTheWay(w.city, few, night, minutes);
+    if (!pos) return false;
+    const passing: typeof few.residents = [];
+    index.passing(pos.x, pos.y, minutes, passing);
+    assert.ok(passing.includes(night), 'every active trip can be found at its position');
+    return true;
+  };
+  assert.equal(travelling(60), false);
+  assert.equal(travelling(120), true);
+  assert.equal(travelling(159.9), true);
+  assert.equal(travelling(160), false);
+  night.job.start = 20;
+  index.add(night);
+  assert.equal(travelling(1439), true);
+  assert.equal(travelling(0), true);
+  assert.equal(travelling(20), false);
   console.log(`${commuters.length} commuters; leaving in time, met on the way and home after the shift passed.`);
 } finally { rmSync(dir, { recursive: true, force: true }); }

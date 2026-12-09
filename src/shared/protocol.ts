@@ -396,6 +396,8 @@ export interface RoomPerformance {
   /** For every late tick, group by the single longest phase. Tuple values are
    *  count, phase alone over budget, max phase ms and max whole tick ms. */
   budget?: { ticks: number; late: number; byPhase: Record<string, [number, number, number, number]>;
+    /** Overdue updates sent between normal snapshot ticks in this window. */
+    extraSnapshots?: number;
     /** Within population-led misses, largest interval count and peak ms. */
     population?: Record<string, [number, number]> };
   /** Peak GC pause and interval between room timer callbacks, in milliseconds. */
