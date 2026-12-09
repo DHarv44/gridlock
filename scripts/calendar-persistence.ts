@@ -55,8 +55,8 @@ try {
       await original.persist();
     } else if (group === 'backup') {
       store.putSync('DATE', UNIVERSE.id, JSON.stringify(save), SAVE_VERSION);
-      store.putSync('DATE', UNIVERSE.id, JSON.stringify({ ...save, version: SAVE_VERSION - 1, gameDay: 99 }));
-    } else store.putSync('DATE', UNIVERSE.id, JSON.stringify({ ...save, ...(group === 'version' ? { version: SAVE_VERSION - 1 } : { seed: RULES.citySeed + 1 }) }));
+      store.putSync('DATE', UNIVERSE.id, JSON.stringify({ ...save, version: 19 /* last incompatible layout */, gameDay: 99 }));
+    } else store.putSync('DATE', UNIVERSE.id, JSON.stringify({ ...save, ...(group === 'version' ? { version: 19 /* last incompatible layout */ } : { seed: RULES.citySeed + 1 }) }));
     const s = await enter('DATE', { month: 12, days: 1, settings: { daysPerMonth: 1 } });
     const welcome = s.got.find((m) => m.t === 'welcome'); assert.ok(welcome, JSON.stringify(s.got));
     const room = rooms.get('DATE')!.room; room.stop();

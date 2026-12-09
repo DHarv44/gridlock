@@ -2,25 +2,28 @@
 // write barriers once, before any system gets those references. Reads go straight
 // through to the records. An in-flight save only copies a row if it changes
 // before the incremental encoder reaches it.
+import { encodeResident } from './residentCodec';
 import type { Census } from './game/census';
 
 type Frame = Map<object, string>;
 interface Tracker {
   active: Set<Frame>;
+  cached: WeakMap<object, string>;
   raw: WeakMap<object, object>;
 }
 const trackers = new WeakMap<Census, Tracker>();
 
 export function trackCensus(census: Census): void {
   if (trackers.has(census)) return;
-  const tracker: Tracker = { active: new Set(), raw: new WeakMap() };
+  const tracker: Tracker = { active: new Set(), cached: new WeakMap(), raw: new WeakMap() };
   trackers.set(census, tracker);
-  function track<T extends object>(row: T): T {
+  function track<T extends object>(row: T, encode: (o: object) => string): T {
     const seen = new WeakMap<object, object>();
     const before = () => {
       for (const frame of tracker.active) {
-        if (!frame.has(row)) frame.set(row, JSON.stringify(row));
+        if (!frame.has(row)) frame.set(row, tracker.cached.get(row) ?? encode(row));
       }
+      tracker.cached.delete(row);
     };
     function wrap(value: unknown): unknown {
       if (!value || typeof value !== 'object') return value;
@@ -52,8 +55,8 @@ export function trackCensus(census: Census): void {
   }
   // Keep the arrays themselves ordinary arrays for tight loops. New arrivals
   // can have aliases outside the census and take the eager snapshot path.
-  census.residents = census.residents.map(track);
-  census.households = census.households.map(track);
+  census.residents = census.residents.map(r => track(r, encodeResident));
+  census.households = census.households.map(h => track(h, JSON.stringify));
 }
 
 export function snapshotCensus(census: Census) {
@@ -65,8 +68,12 @@ export function snapshotCensus(census: Census) {
     rows<T extends object>(list: T[], copy: (row: T) => T): object[] {
       return list.map(row => tracker.raw.get(row) ?? copy(row));
     },
-    encode(row: object): string {
-      return frame.get(row) ?? JSON.stringify(row);
+    encode(row: object, resident: boolean): string {
+      const known = frame.get(row) ?? tracker.cached.get(row);
+      if (known !== undefined) return known;
+      const text = resident ? encodeResident(row) : JSON.stringify(row);
+      tracker.cached.set(row, text);
+      return text;
     },
     close() { tracker.active.delete(frame); frame.clear(); },
   };

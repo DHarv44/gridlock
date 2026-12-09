@@ -296,7 +296,6 @@ import type { Player } from '../src/server/game/entities';
   // over, but nobody's things do. Their cash, cars and gear (bought guns and all) come back; only
   // property, whose ids belong to the old layout, is left behind.
   again.persist();
-  const { SAVE_VERSION } = await import('../src/server/persist');
   const old = JSON.parse(slotText('ITEM', 'current')!);
   const profilesOf = (r: unknown) => (r as { profiles: Record<string, { cash: number; garage: number[]; gear?: unknown; owned: number[]; notes?: string[] }> }).profiles;
   const preBump = profilesOf(again);
@@ -330,7 +329,7 @@ import type { Player } from '../src/server/game/entities';
   });
   // A real server-version upgrade makes both checkpoints old. Leaving the rotating backup
   // current exercises backup recovery instead of this test's settlement/reset contract.
-  const makeOld = (saved: object) => ({ ...saved, version: SAVE_VERSION - 1 });
+  const makeOld = (saved: object) => ({ ...saved, version: 19 /* last incompatible city layout */ });
   const writeOldCheckpoints = (primary: object) => {
     const backup = JSON.parse(slotText('ITEM', 'previous')!);
     saveRoom('ITEM', makeOld(backup));

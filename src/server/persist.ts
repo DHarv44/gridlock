@@ -2,6 +2,7 @@
 // and the rest of the world. A room belongs to one universe (UNIVERSE.id); saves from another, or from
 // an older save version, aren't loaded as they are. Where saves are kept is the store's business
 // (db/store.ts: Postgres on the live servers, memory in the checks); this file is only their shape.
+import { expandResident } from './residentCodec';
 import type { Census } from './game/census';
 import { savedCalendar } from './savedCalendar';
 import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
@@ -19,9 +20,11 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  plots kept for places to come, world/farms.ts, reserves.ts; v18: the schools, the children's
  *  home and the public works yard, which took lots and moved the places after them, 2026-12-06;
  *  v19: the speedway on its reserved plot, world/circuit.ts, 2026-12-06; v20: worlds kept in
- *  Postgres with server-held characters, docs/ACCOUNTS-DB.md, 2026-12-08); older saves are left
+ *  Postgres with server-held characters, docs/ACCOUNTS-DB.md, 2026-12-08); pre-v20 saves are left
  *  unread (what players bought is settled into their profiles: server/reset.ts). */
-export const SAVE_VERSION = 20;
+// v21 changes only the disk spelling of common resident fields. Upgrade
+// v20 in memory before the city-layout checks, without resetting the world.
+export const SAVE_VERSION = 21;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
   /** A horse owner's spare tack and grooming kit (server systems/tackStore.ts). */
@@ -92,6 +95,10 @@ export function parseSave(text: string): Partial<RoomSave> | null {
     if (!data || !Number.isFinite(data.seed) || !Number.isFinite(data.gameMinutes)
         || !Array.isArray(data.owners) || !data.profiles || typeof data.profiles !== 'object'
         || Array.isArray(data.profiles)) return null;
+    if (data.version === 20) data.version = SAVE_VERSION;
+    else if (data.version === 21 && data.census?.residents) {
+      data.census.residents = data.census.residents.map(expandResident);
+    }
     return data;
   } catch { return null; }
 }

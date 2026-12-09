@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { STREET_PROPS, ZONES } from '../../shared/packs';
 import type { Breakables } from '../../shared/world/breakables';
 import { CityMap } from '../../shared/world/city';
-import type { City } from '../../shared/world/cityTypes';
 import { groundAt } from '../../shared/world/terrain';
 import { byTile, TILE, UNIT } from './instancing';
 import { lampHeadMaterial } from './lampLight';
@@ -46,10 +45,9 @@ export class StreetPropsView {
 
   /** Builds `batches` (render/tileBatches.ts) with the props in it, after what's already asked for a
    *  place there (render/signalHeads.ts: a traffic light's heads go in its post's tile). */
-  constructor(scene: THREE.Scene, readonly props: Breakables, readonly batches: TileBatches, city?: City) {
+  constructor(scene: THREE.Scene, readonly props: Breakables, readonly batches: TileBatches, map?: CityMap) {
     // Lamp heads are their own boxes, to glow at night (lampLight.ts).
     const kind = (part: (typeof STREET_PROPS)[number]['parts'][number]) => (part.lamp && part.shape === 'box' ? 'head' : part.shape);
-    const map = city ? new CityMap(city) : undefined;
     // Zone-aware weathered/overflowing trash-can & dumpster variants (higher grime in gritty zones).
     const modelIdOf = (k: number, i: number, x: number, y: number): string | undefined => {
       const id = STREET_PROPS[k].model;
@@ -96,6 +94,14 @@ export class StreetPropsView {
           // The face, a picture on the front, and a plain metal back.
           slots.push({ part, at: batches.add(p.x, p.y, 'solid', stop!.face, stop!.material) }, { part, at: batches.add(p.x, p.y, 'solid', stop!.back), back: true });
         } else slots.push({ part, at: batches.add(p.x, p.y, k === 'head' ? 'lamp' : 'solid', k === 'cyl' ? unit.cyl : unit.box) });
+      }
+      if (pieces?.length && pieces.every(pc => low(pc.geometry)) && p.signal === undefined &&
+          STREET_PROPS[p.kind].parts.length && STREET_PROPS[p.kind].parts.every(part => !part.lamp && (part.shape === 'box' || part.shape === 'cyl'))) {
+        const simple = STREET_PROPS[p.kind].parts.map(part => ({
+          part, at: batches.add(p.x, p.y, 'solid', part.shape === 'cyl' ? unit.cyl : unit.box),
+        }));
+        batches.lod(p.x, p.y, slots.map(s => s.at), simple.map(s => s.at));
+        slots.push(...simple);
       }
       this.slots[i] = slots;
       if (pieces?.length && pieces.every(pc => low(pc.geometry))) small.push(i);
@@ -145,6 +151,7 @@ export class StreetPropsView {
   private cull(eye: THREE.Vector3): void {
     if (this.seenFrom.distanceToSquared(this.v2.set(eye.x, eye.z)) < 64) return;
     this.seenFrom.copy(this.v2);
+    this.batches.updateDetail(eye.x, eye.z);
     for (const t of this.reach) t.mesh.visible = Math.hypot(t.x - eye.x, t.z - eye.z) - t.r < t.far;
   }
   private v2 = new THREE.Vector2();

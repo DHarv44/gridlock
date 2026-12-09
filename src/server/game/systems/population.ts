@@ -87,7 +87,7 @@ export class Population {
   private stationDue = false;
   // Player ids, never stale positions or player references across ticks.
   private ambientQueue: number[] = [];
-  private pedQueue: number[] = [];
+  private pedQueue: { id: number; left: number }[] = [];
   private trafficRetries: { id: number; left: number }[] = [];
   private restoringParked: boolean;
 
@@ -236,8 +236,10 @@ export class Population {
       this.w.traceStep?.('population', 'Household parking');
       this.residents?.updateHouseholdParking();
       if (this.ambientQueue.length) this.fillNext(true);
-      else if (this.pedQueue.length) this.fillPedestrians(this.pedQueue.shift()!);
-      else if (this.trafficRetries.length) {
+      else if (this.pedQueue.length) {
+        const { id, left } = this.pedQueue.shift()!;
+        this.fillPedestrians(id, left);
+      } else if (this.trafficRetries.length) {
         const { id, left } = this.trafficRetries.shift()!;
         this.fillTraffic(id, left);
       }
@@ -299,19 +301,23 @@ export class Population {
     // Keep traffic on its original cadence. If the half-second pass has
     // enough ticks, fill the sidewalks after all districts have traffic.
     if (split && this.timer > (this.ambientQueue.length * 2 + this.pedQueue.length + 1) / TICK_HZ) {
-      this.pedQueue.push(id);
-    } else this.fillPedestrians(id);
+      this.pedQueue.push({ id, left: 3 });
+    } else this.fillPedestrians(id, split ? 3 : undefined);
     this.fillTraffic(id, split ? 4 : undefined);
   }
 
-  private fillPedestrians(id: number): void {
+  private fillPedestrians(id: number, attempts?: number): void {
     const pl = this.w.players.get(id);
     if (!pl) return;
     const p = this.w.peds.get(pl.pid);
     if (!p) return;
     const at = this.w.pedPos(p), pos = groundOf(at.x, at.y); // upstairs: the street below
     this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
-    this.ambientPeds(pos.x, pos.y);
+    const retry = this.ambientPeds(pos.x, pos.y, attempts);
+    if (retry) this.pedQueue.push({ id, left: retry });
+    // Services run once per district, even when sidewalk searches need another turn.
+    if (attempts !== undefined && attempts < 3) return;
+    this.w.traceStep?.(pl.pid, 'District services');
     // A zone's bums: the camps' people who're out, or (no camp within reach) people of nowhere.
     this.camps?.keep(pos.x, pos.y);
     this.kids?.keep(pos.x, pos.y);
@@ -360,14 +366,18 @@ export class Population {
     return { peds: this.w.peds.size, cars };
   }
 
-  private ambientPeds(x: number, y: number): void {
+  private ambientPeds(x: number, y: number, attempts?: number): number | undefined {
     const w = this.w;
     const zi = w.map.zoneAt(x, y);
     if (zi < 0) return;
     const z = ZONES[zi];
     const want = Math.min(RULES.pedCapPerPlayer, Math.max(4, z.pedDensity * 4.5));
     const have = this.countNear(x, y, 170).peds;
-    for (let k = 0; k < Math.min(3, want - have) && roomToWalk(w); k++) {
+    const count = Math.min(attempts ?? 3, Math.ceil(want - have));
+    const until = aiNow() + RESIDENT_SLICE_MS;
+    for (let k = 0; k < count && roomToWalk(w); k++) {
+      // Finish one group atomically, then yield expensive candidate searches.
+      if (k && attempts !== undefined && aiNow() >= until) return count - k;
       const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
       if (!s) continue;
       const arch = pedIndex(w.rng.weighted(pedPool(s.block.zone, s.block.district)).id);

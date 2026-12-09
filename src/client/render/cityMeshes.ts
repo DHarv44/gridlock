@@ -1,3 +1,8 @@
+import { addAtms } from './atms';
+import { addPhoneKiosks } from './booths';
+import { gangSpots } from '../../shared/world/gangSpots';
+import { atmsOf } from '../../shared/world/atms';
+import { CityMap } from '../../shared/world/city';
 import { addBusShelters } from './busShelter';
 import { addBusStopSigns, addTowSigns } from './roadSigns';
 import { MunicipalSignsView } from './municipalSigns';
@@ -119,7 +124,7 @@ export class CityMeshes {
   readonly graffitiSpots: (GraffitiSpot & { gang: string })[] = [];
 
   /** Builds it all now, or (`later`) nothing yet: the builder runs steps() a piece at a time. */
-  constructor(private scene: THREE.Scene, private city: City, later = false) {
+  constructor(private scene: THREE.Scene, private city: City, later = false, private cityMap = new CityMap(city)) {
     if (!later) for (const _ of this.steps()) { /* all now */ }
   }
 
@@ -225,9 +230,11 @@ export class CityMeshes {
     const breakables = new Breakables(city);
     addTowSigns(batches, breakables.towSigns);
     addBusStopSigns(batches, feederRoute(city)?.stops ?? []);
-    addBusShelters(batches, city);
+    addBusShelters(batches, city, this.cityMap);
+    addAtms(batches, atmsOf(city));
+    addPhoneKiosks(batches, gangSpots(city).booths);
     this.municipal = new MunicipalSignsView(scene, city, breakables, batches);
-    this.furniture = new StreetPropsView(scene, breakables, batches, city);
+    this.furniture = new StreetPropsView(scene, breakables, batches, this.cityMap);
     this.furniture.onSignal = (k, down) => {
       this.props.setSignalDown(k, down);
       this.municipal.setSignalDown(k, down);

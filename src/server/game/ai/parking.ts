@@ -133,17 +133,20 @@ function parkingBoxes(spec: VehicleSpec, pose: Pose, trailerAngle: number) {
 
 export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: { vin: string }, loader?: { vin: string }, includeUnloaded = false, trailerAngle = pose.angle): boolean {
   const boxes = parkingBoxes(spec, pose, trailerAngle);
+  const length = parkedLength(spec);
   for (const box of boxes) {
     if (w.statics.resolveObb({...box},box.hl,box.hw)) return false;
   }
   for (const other of w.vehicles.values()) {
     if (other.vin === self?.vin || other.vin === loader?.vin || other.body.alt > 2) continue;
-    // This loop can visit every car for each attempted bay. Avoid a pair array per car.
+    // Reject distant cars before building their oriented boxes. A reserved
+    // target can still be nearby even if the vehicle itself is across town.
+    const reach = (length + parkedLength(other.spec) + 4) * 1.5;
     for (let i = 0; i < 2; i++) {
       const at = i === 0 ? other.body : other.parkingTarget;
-      if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > (parkedLength(spec)+parkedLength(other.spec)+4)*1.5) continue;
+      if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > reach) continue;
       const obstacles = vehicleBoxes(other.spec, at, at === other.body ? other.trailer : at.angle);
-      if (boxes.some(a => obstacles.some(b => obbVsObb(a,b)))) return false;
+      for (const a of boxes) for (const b of obstacles) if (obbVsObb(a, b)) return false;
     }
   }
   // A garage request can arrive before nearby parked vehicles stream into the room.
@@ -274,9 +277,11 @@ export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
   const b = v.body;
   const current = v.parkingTarget;
   let traffic: ReturnType<typeof curbTraffic> | undefined;
+  let blocked: Pose | undefined;
   if (current?.lot === goal.lot && Math.hypot(current.x - b.x, current.y - b.y) <= CURB_APPROACH_RADIUS) {
     traffic = curbTraffic(w, v);
     if (clearParkingApproach(w, v, current, traffic.local)) return current;
+    blocked = current;
   }
   const { seg } = w.map.nearestSegment(b.x, b.y);
   if (!seg.parking) return;
@@ -302,6 +307,9 @@ export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
     if (index < 0) continue;
     traffic ??= curbTraffic(w, v);
     const pose = w.registry.availableParking(v.spec, index, v.vin, traffic.claims);
+    // Retrying the rejected reservation in this same decision would repeat
+    // the entire swept collision test against exactly the same obstacles.
+    if (pose && blocked && pose.x === blocked.x && pose.y === blocked.y && pose.angle === blocked.angle) continue;
     if (pose && Math.hypot(pose.x - b.x, pose.y - b.y) <= CURB_APPROACH_RADIUS && clearParkingApproach(w,v,pose,traffic.local)) return {...pose,lot:goal.lot};
   }
 }

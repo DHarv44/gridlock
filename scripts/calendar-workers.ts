@@ -23,7 +23,7 @@ for (const kind of ['normal', 'version', 'seed', 'backup'] as const) {
   const save = fixture(kind === 'seed' ? 14 : 0);
   if (kind === 'backup') store.putSync('DATE', UNIVERSE.id, JSON.stringify(save), SAVE_VERSION);
   store.putSync('DATE', UNIVERSE.id, JSON.stringify({ ...save,
-    ...(kind === 'version' || kind === 'backup' ? { version: SAVE_VERSION - 1 } : {}),
+    ...(kind === 'version' || kind === 'backup' ? { version: 19 /* last incompatible city layout */ } : {}),
     ...(kind === 'seed' ? { seed: RULES.citySeed + 1 } : {}),
   }));
   const first = await openRoom(store), expected = save.gameDay! + save.calendarShift!;

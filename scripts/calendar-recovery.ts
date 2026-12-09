@@ -23,7 +23,7 @@ test('compatible current wins over a damaged previous, and keeps it as the previ
   assert.deepEqual(out.save, save); assert.equal(out.rotate, true);
 });
 for (const kind of ['version', 'seed'] as const) test(`${kind} reset retains calendar`, () => {
-  const save = { ...fixture(14), ...(kind === 'version' ? { version: SAVE_VERSION - 1 } : { seed: RULES.citySeed + 1 }) };
+  const save = { ...fixture(14), ...(kind === 'version' ? { version: 19 /* last incompatible layout */ } : { seed: RULES.citySeed + 1 }) };
   const out = recover(slots(save));
   assert.equal(out.save, null); assert.deepEqual(out.stale, save); assert.deepEqual(out.calendar, savedCalendar({ ...save, version: SAVE_VERSION }));
   assert.equal(out.rotate, true, 'the old world is kept as the previous save');
@@ -31,7 +31,7 @@ for (const kind of ['version', 'seed'] as const) test(`${kind} reset retains cal
 for (const kind of ['absent', 'damaged', 'version', 'seed', 'calendar'] as const) test(`compatible previous behind ${kind} current`, () => {
   const backup = fixture(14);
   const current = kind === 'absent' ? undefined : kind === 'damaged' ? '{bad'
-    : kind === 'version' ? { ...fixture(), version: SAVE_VERSION - 1 }
+    : kind === 'version' ? { ...fixture(), version: 19 /* last incompatible layout */ }
     : kind === 'seed' ? { ...fixture(), seed: RULES.citySeed + 1 } : { ...fixture(), calendarShift: null };
   const out = recover(current === undefined ? [{ slot: 'previous', body: { json: JSON.stringify(backup) } }] : slots(current, backup));
   assert.deepEqual(out.save, backup);
@@ -40,7 +40,7 @@ for (const kind of ['absent', 'damaged', 'version', 'seed', 'calendar'] as const
   assert.match(out.notice ?? '', /backup/);
 });
 test('invalid current calendar can use an older previous save for settlement', () => {
-  const backup = { ...fixture(), version: SAVE_VERSION - 1 };
+  const backup = { ...fixture(), version: 19 /* last incompatible layout */ };
   assert.deepEqual(recover(slots({ ...fixture(), gameDay: -1 }, backup)).stale, backup);
 });
 for (const kind of ['missing', 'both-damaged', 'bad-clock', 'other-universe', 'future-version'] as const) test(`refuse ${kind}`, () => {

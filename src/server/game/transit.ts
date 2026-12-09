@@ -62,10 +62,11 @@ function tripHours(start: number, duration: number): number {
   return mask;
 }
 
-interface Trip { person: Resident; hours: number }
+interface Trip { person: Resident; hours: number; checked: number; nearby: boolean }
 
 /** Commuters by the 120 m cells their trip crosses, to find who's passing a spot right now. */
 export class TransitIndex {
+  private query = 0;
   private cells = new Map<string, Trip[]>();
   private trips = new WeakMap<Resident, Trip>();
 
@@ -81,7 +82,7 @@ export class TransitIndex {
     // A new job or a new home reindexes this route. Older cell entries
     // share the new hours and still check the live position as before.
     let trip = this.trips.get(r);
-    if (!trip) this.trips.set(r, trip = { person: r, hours: 0 });
+    if (!trip) this.trips.set(r, trip = { person: r, hours: 0, checked: 0, nearby: false });
     const lead = job.travelMinutes;
     trip.hours = tripHours(job.start - lead, lead) | tripHours(job.start + job.duration, lead);
     const a = centre(this.city, home), b = centre(this.city, job.lot);
@@ -100,13 +101,19 @@ export class TransitIndex {
   /** Residents traveling through the 3×3 cells around (x, y) right now. */
   passing(x: number, y: number, minutes: number, out: Resident[]): void {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+    const query = ++this.query;
     const hour = 1 << ((Math.floor(minutes / 60) % 24 + 24) % 24);
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       for (const trip of this.cells.get(key(cx + dx, cy + dy)) ?? []) {
         if (!(trip.hours & hour)) continue;
-        const r = trip.person;
-        const at = onTheWay(this.city, this.census, r, minutes);
-        if (at && Math.abs(Math.floor(at.x / CELL) - cx) <= 1 && Math.abs(Math.floor(at.y / CELL) - cy) <= 1) out.push(r);
+        // A route may cross all nine cells. Preserve candidate order and
+        // weighting, but read the live schedule only once per search.
+        if (trip.checked !== query) {
+          trip.checked = query;
+          const at = onTheWay(this.city, this.census, trip.person, minutes);
+          trip.nearby = !!at && Math.abs(Math.floor(at.x / CELL) - cx) <= 1 && Math.abs(Math.floor(at.y / CELL) - cy) <= 1;
+        }
+        if (trip.nearby) out.push(trip.person);
       }
     }
   }

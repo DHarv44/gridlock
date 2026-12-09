@@ -64,7 +64,7 @@ try {
   console.log('PASS full-bail + offer refunds: deletion retry, paid once, claimed by one game');
 
   // The world-version reset uses the same settlement, without handing the bail back a second time.
-  saveRoom('RSET', { ...save, version: SAVE_VERSION - 1 as never });
+  saveRoom('RSET', { ...save, version: 19 /* last incompatible city layout */ as never });
   const room = new Room('RSET', RULES.citySeed); room.stop();
   try {
     const c = sanitizeCharacter({ id: 'settlement', name: 'Settlement', universe: UNIVERSE.id, bank: 100 })!;

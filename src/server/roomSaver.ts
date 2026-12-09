@@ -9,6 +9,7 @@
 // text, kept apart by the store and read back as one.
 // A save made now (`now`: a room closing, a script) is handed over at once. The store keeps a room's
 // saves in the order they're handed over, so one begun later always lands last.
+import { encodeResident } from './residentCodec';
 import { snapshotCensus } from './censusSnapshot';
 import { randomUUID } from 'node:crypto';
 import type { Census, Household, Resident } from './game/census';
@@ -193,7 +194,8 @@ export class RoomSaver<T> {
     const frame = census ? snapshotCensus(census) : undefined;
     try {
       if (census) part('npcs', (aside) => ({
-        ...census,
+        // Fix the list order independently of the source object's key order.
+        ...Object.fromEntries(Object.entries(census).filter(([k]) => k !== 'residents' && k !== 'households')),
         residents: aside(frame?.rows(census.residents, residentNow) ?? census.residents.map(residentNow)),
         households: aside(frame?.rows(census.households, householdNow) ?? census.households.map(householdNow)),
       }));
@@ -209,7 +211,13 @@ export class RoomSaver<T> {
   private encode(job: Job<T>, n: number): void {
     const list = job.lists[job.at], out = job.out[job.at];
     const end = Math.min(list.length, job.i + n);
-    for (; job.i < end; job.i++) out.push(job.frame?.encode(list[job.i] as object) ?? JSON.stringify(list[job.i]) ?? 'null');
+    const npcs = job.docs.find(d => d.part === 'npcs');
+    const resident = npcs?.from === job.at;
+    for (; job.i < end; job.i++) {
+      const row = list[job.i] as object;
+      out.push(npcs && job.at >= npcs.from && job.at < npcs.from + npcs.n && job.frame
+        ? job.frame.encode(row, resident) : resident ? encodeResident(row) : JSON.stringify(row) ?? 'null');
+    }
     if (job.i >= list.length) { job.at++; job.i = 0; }
   }
 

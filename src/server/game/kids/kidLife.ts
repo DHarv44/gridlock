@@ -39,6 +39,9 @@ export class KidLife implements KidsOut {
   /** Residents out now (a ped each). */
   private out = new Set<Resident>();
   private homes: Home[] = [];
+  // Buildings and schools stay put. Membership is still refreshed every game hour.
+  private schoolByLot = new Map<number, number>();
+  private pupils: Resident[][] = [];
   /** School-age kids by household, and those living at the children's home (as of the hour). */
   private byHouse = new Map<number, Resident[]>();
   private inCare: Resident[] = [];
@@ -82,13 +85,24 @@ export class KidLife implements KidsOut {
     this.homes = [];
     this.byHouse = byHouse;
     const care = careLot(this.w);
-    this.inCare = [...byHouse].filter(([id]) => this.census.households[id - 1].lot === care).flatMap(([, kids]) => kids);
+    this.inCare = [];
+    this.pupils = schools.map(() => []);
     for (const [id, kids] of byHouse) {
       const h = this.census.households[id - 1];
-      if (h.gone || h.lot === care) continue;
+      if (h.lot === care) { this.inCare.push(...kids); continue; }
+      if (h.gone) continue;
       const r = this.w.city.lots[h.lot].rect, x = (r.x0 + r.x1) / 2, y = (r.y0 + r.y1) / 2;
-      let school = -1, sd = Infinity;
-      schools.forEach((s, i) => { const d = dist(s.x, s.y, x, y); if (d < sd) { sd = d; school = i; } });
+      let school = this.schoolByLot.get(h.lot);
+      if (school === undefined) {
+        school = -1;
+        let sd = Infinity;
+        for (let i = 0; i < schools.length; i++) {
+          const d = dist(schools[i].x, schools[i].y, x, y);
+          if (d < sd) { sd = d; school = i; }
+        }
+        this.schoolByLot.set(h.lot, school);
+      }
+      if (school >= 0) this.pupils[school].push(...kids);
       this.homes.push({ id, lot: h.lot, x, y, kids, school });
     }
   }
@@ -163,7 +177,7 @@ export class KidLife implements KidsOut {
     const schools = placesOf(w, 'school'), care = placesOf(w, 'childrens_home')[0];
     if (recess(w)) {
       schools.forEach((s, i) => {
-        if (dist(s.x, s.y, x, y) < RANGE) this.fill(s, AT_SCHOOL, this.homes.filter((h) => h.school === i).flatMap((h) => h.kids), 6);
+        if (dist(s.x, s.y, x, y) < RANGE) this.fill(s, AT_SCHOOL, this.pupils[i], 6);
       });
       return;
     }
@@ -180,7 +194,7 @@ export class KidLife implements KidsOut {
     if (near >= MOST) return;
     // Playing in front of home, a share of families at a time.
     for (const h of this.homes) {
-      if (dist(h.x, h.y, x, y) > RANGE || hash(h.id * 31 + slot + w.gameDay * 17) % 1000 >= OUT_FRONT * 1000) continue;
+      if ((h.x - x) ** 2 + (h.y - y) ** 2 > RANGE ** 2 || hash(h.id * 31 + slot + w.gameDay * 17) % 1000 >= OUT_FRONT * 1000) continue;
       const kid = h.kids.find((r) => !this.out.has(r));
       if (!kid) continue;
       const lot = w.city.lots[h.lot], b = lot.building?.rect, r = lot.rect;
@@ -197,7 +211,12 @@ export class KidLife implements KidsOut {
     for (const lot of this.parks) {
       const cx = (lot.rect.x0 + lot.rect.x1) / 2, cy = (lot.rect.y0 + lot.rect.y1) / 2;
       if (dist(cx, cy, x, y) > RANGE || this.countAt(cx, cy, 25) >= AT_PARK) continue;
-      const kid = this.homes.filter((h) => dist(h.x, h.y, cx, cy) < 500).flatMap((h) => h.kids).find((r) => !this.out.has(r));
+      let kid: Resident | undefined;
+      for (const home of this.homes) {
+        if ((home.x - cx) ** 2 + (home.y - cy) ** 2 >= 500 ** 2) continue;
+        kid = home.kids.find(r => !this.out.has(r));
+        if (kid) break;
+      }
       if (kid && this.spawnAt(kid, { x: cx, y: cy, r: Math.min(8, (lot.rect.x1 - lot.rect.x0) / 3) }, this.census.households[kid.household - 1].lot)) return;
     }
   }

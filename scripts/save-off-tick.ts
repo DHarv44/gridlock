@@ -4,7 +4,8 @@
 // change hooks (the hourly housing and ranch books) no longer save on the tick they fire on. And a
 // damaged save never wipes a room (roomRecovery.ts): it opens from the previous one.
 // `npx tsx scripts/save-off-tick.ts`
-export {};
+import assert from 'node:assert/strict';
+import { parseSave, SAVE_VERSION } from '../src/server/persist';
 const { Room } = await import('../src/server/room');
 const { RULES, UNIVERSE } = await import('../src/shared/packs');
 const { RoomSaver } = await import('../src/server/roomSaver');
@@ -74,6 +75,12 @@ while (slow.busy) { slow.step(4); await wait(5); }
 const a = written.get('SLOW')!, b = written.get('FAST')!, same = JSON.parse(a);
 check(a === b, `the same save as one written at once (${same.census.residents.length} residents, ${same.census.households.length} households, ${same.vehicles.length} vehicles, ${(a.length / 1e6).toFixed(1)} MB)`);
 
+const legacy = JSON.stringify({ ...captured(), version: 20 });
+const migrated = parseSave(legacy)!;
+assert.equal(migrated.version, SAVE_VERSION);
+assert.deepEqual(migrated.census, JSON.parse(legacy).census);
+assert.deepEqual(parseSave(a)!.census, migrated.census);
+
 // 2. No tick does the whole save: the worst while one is under way, against one made at once (each
 // the best of three, so a garbage collection landing on a tick doesn't decide it).
 let whole = Infinity, worst = one.worst;
@@ -116,6 +123,10 @@ const oldResident = kept.census.residents[census.residents.indexOf(someone)];
 check(oldResident.history.join() === 'before' && oldResident.savedBy.join() === 'first',
   'nested array edits and deleted fields preserve the captured row');
 delete home.tenant;
+await moment.now(captured(), {});
+const latest = parseSave(written.get('MOMENT')!)!.census!;
+assert.deepEqual(latest.residents[census.residents.indexOf(someone)], JSON.parse(JSON.stringify(someone)));
+assert.equal(latest.households[home.id - 1].tenant, undefined);
 
 // 6. A save the store refuses is reported (a save made now rejects, one off the tick is logged), the
 // room remembers since when, and the next save that lands clears it.

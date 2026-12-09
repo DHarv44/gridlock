@@ -21,7 +21,6 @@ if (!group) {
 }
 const { Room } = await import('../src/server/room');
 const { Lobby } = await import('../src/server/lobby');
-const { SAVE_VERSION } = await import('../src/server/persist');
 const { loadRoom, saveRoom, slotText } = await import('./saveStore');
 const { hi } = await import('./players');
 const { calendarDayOf, calendarFor, calendarSpec, dateOf, realMonth, seasonOf, setDaysPerMonth } = await import('../src/shared/calendar');
@@ -138,7 +137,7 @@ try {
     ws.emit('close'); firstHost.emit('close'); rooms.delete('MDEC');
     // A layout rebuild retains the saved date, not the real-world month. Missing games fail closed.
     const savedDay = calendarDayOf(2027, 5, 17, calendarFor(0));
-    saveRoom('MOLD', { version: SAVE_VERSION - 1, universe: UNIVERSE.id,
+    saveRoom('MOLD', { version: 19 /* last incompatible city layout */, universe: UNIVERSE.id,
       seed: RULES.citySeed, gameMinutes: 875, gameDay: 37, calendarShift: savedDay - 37,
       settings: { daysPerMonth: 0 } as never, owners: [], profiles: {} });
     for (const code of ['MOLD', 'MNEW']) {

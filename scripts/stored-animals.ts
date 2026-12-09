@@ -9,7 +9,6 @@ export {};
 const { saveRoom, slotText } = await import('./saveStore');
 const { Room } = await import('../src/server/room');
 const { RULES, VEHICLES, vehicleIndex } = await import('../src/shared/packs');
-const { SAVE_VERSION } = await import('../src/server/persist');
 const { callMount } = await import('../src/server/game/systems/mounts');
 const { callCar, carComing } = await import('../src/server/game/systems/carDelivery');
 const { deterministic } = await import('../src/server/game/determinism');
@@ -37,8 +36,8 @@ Object.assign(old, {
     reg(V.cab, 'dually'), reg(V.goose, 'goose_rig_trailer')],
 });
 // (both slots from the old version, as after a real upgrade)
-saveRoom('STBL', { ...old, version: SAVE_VERSION - 1 });
-saveRoom('STBL', { ...old, version: SAVE_VERSION - 1 });
+saveRoom('STBL', { ...old, version: 19 /* last incompatible city layout */ });
+saveRoom('STBL', { ...old, version: 19 /* last incompatible city layout */ });
 
 // The city restarts: all five kept in storage, the boxed horse still in its (stored) trailer.
 const room = new Room('STBL', RULES.citySeed);
