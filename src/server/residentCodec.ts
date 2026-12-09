@@ -22,8 +22,12 @@ function translate(row: object, dict: Dictionary): Record<string, unknown> {
   return out;
 }
 
+/** A resident as saved. Not their walk under way (on load they're where their day has them) nor their
+ *  outings (planned again from who they are, where they live and work: game/outings.ts setOutings):
+ *  together about a third of a save, and redrawn all the time. */
 export function encodeResident(row: object): string {
   const out = translate(row, keys);
+  delete out.walk; delete out.o;
   for (const key of ['j', 'side']) if (out[key]) out[key] = translate(out[key] as object, job);
   if (out.i) out.i = translate(out.i as object, identity);
   return JSON.stringify(out);

@@ -129,6 +129,8 @@ const TICK_MS = 1000 / TICK_HZ;
 const SAVE_SLICE_MS = 2;
 /** How often a save keeps the one before it as the backup (each time, a whole save rewritten). */
 const BACKUP_EVERY_MS = 3_600_000;
+/** Seconds after the last save that a change asking for one (saveSoon) is saved. */
+const SOON_S = 20;
 
 export class Room {
   readonly world: World;
@@ -528,7 +530,7 @@ export class Room {
       transferNotes.push(...parcel.notes);
     }
     pl.bank += character ? pass.refund : 0;
-    if (pass.handovers.length) this.saveSoon();
+    if (pass.handovers.length) this.checkpoint(); // (recorded at once: the store hands them in again till then)
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
     // Jail Time: still inside, back in their cell; out while away, at the gate of the jail they were held at.
     const resume = fate?.release || fate?.jail ? null : resumeSpot(w, character?.last);
@@ -1403,7 +1405,10 @@ export class Room {
     // Inside the guard, so a throw while capturing or encoding skips this save, not the room.
     g.run('Save', () => {
       // Prefer a light tick between snapshots. Bound the delay even under sustained load.
-      const due = this.saver.failingSince ? 5 : this.urgentSave ? 0 : this.saveDue ? 5 : 30;
+      // A change that asked (saveSoon) waits till 20 s after the last save: one save for a burst of
+      // changes, not one every few seconds (each writes the whole world). Urgent ones (checkpoint)
+      // go at once.
+      const due = this.saver.failingSince ? 5 : this.urgentSave ? 0 : this.saveDue ? SOON_S : 30;
       const spent = performance.now() - tickStart;
       // Avoid starting a routine checkpoint in the middle of recovery.
       const recovering = this.acc >= 3 * TICK_MS && !this.urgentSave && this.saveT < due + 2;
