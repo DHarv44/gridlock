@@ -52,7 +52,7 @@ const offTick = async () => {
   const before = handed;
   room.saveSoon();
   let worst = 0, ticks = 0;
-  for (; ticks < 30 * 12 && handed === before; ticks++) {
+  for (; ticks < 30 * 26 && handed === before; ticks++) { // (asked for: within 20 s of the last save, room.ts SOON_S)
     spent = 0; last = performance.now();
     room.tick(mark);
     worst = Math.max(worst, spent);
@@ -79,7 +79,13 @@ const legacy = JSON.stringify({ ...captured(), version: 20 });
 const migrated = parseSave(legacy)!;
 assert.equal(migrated.version, SAVE_VERSION);
 assert.deepEqual(migrated.census, JSON.parse(legacy).census);
-assert.deepEqual(parseSave(a)!.census, migrated.census);
+// (Residents' walks and outings aren't saved: re-planned on load, residentCodec.ts.)
+// Resident by resident, so a difference reads as one, not a diff of megabytes.
+const saved = parseSave(a)!.census!, held = migrated.census!;
+assert.ok(saved.residents.every((r) => r.walk === undefined && r.outings === undefined), 'no walks or outings in a save');
+assert.equal(saved.residents.length, held.residents.length);
+saved.residents.forEach((r, i) => { const { walk: _w, outings: _o, ...k } = held.residents[i]; assert.deepEqual(r, k, `resident ${i}`); });
+assert.deepEqual({ ...saved, residents: [] }, { ...held, residents: [] });
 assert.deepEqual(parseSave(a)!.vehicles, migrated.vehicles);
 const flagged = captured();
 const car = flagged.vehicles![0] = { ...flagged.vehicles![0] };
@@ -137,7 +143,8 @@ check(oldResident.history.join() === 'before' && oldResident.savedBy.join() === 
 delete home.tenant;
 await moment.now(captured(), {});
 const latest = parseSave(written.get('MOMENT')!)!.census!;
-assert.deepEqual(latest.residents[census.residents.indexOf(someone)], JSON.parse(JSON.stringify(someone)));
+const { walk: _walk, outings: _outings, ...unplanned } = JSON.parse(JSON.stringify(someone)); // (not saved)
+assert.deepEqual(latest.residents[census.residents.indexOf(someone)], unplanned);
 assert.equal(latest.households[home.id - 1].tenant, undefined);
 
 // 6. A save the store refuses is reported (a save made now rejects, one off the tick is logged), the
