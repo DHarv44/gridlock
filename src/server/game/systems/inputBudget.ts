@@ -21,13 +21,15 @@ export function enqueueInputs(pl: Player, raw: unknown): void {
   if (!Array.isArray(raw)) return;
   const b = budget(pl), clamp = (v: number) => Math.max(-1, Math.min(1, v));
   for (const row of raw.slice(-MAX_QUEUE)) {
-    if (!Array.isArray(row) || (row.length !== 8 && row.length !== 9)
+    if (!Array.isArray(row) || (row.length !== 8 && row.length !== 9 && row.length !== 11)
       || !row.every((v) => typeof v === 'number' && Number.isFinite(v))) continue;
     const i = row as InputMsg, seq = i[0];
     if (!Number.isSafeInteger(seq) || seq <= Math.max(b.received, pl.ack)) continue;
     b.received = seq;
-    pl.queue.push([seq, clamp(i[1]), clamp(i[2]), clamp(i[3]), clamp(i[4]), i[5], i[6] | 0, i[7] | 0,
-      Math.max(-AIM_PITCH, Math.min(AIM_PITCH, i[8] ?? 0))]);
+    const clean: InputMsg = [seq, clamp(i[1]), clamp(i[2]), clamp(i[3]), clamp(i[4]), i[5], i[6] | 0, i[7] | 0,
+      Math.max(-AIM_PITCH, Math.min(AIM_PITCH, i[8] ?? 0))];
+    if (i.length === 11 && Number.isSafeInteger(i[9]) && Number.isSafeInteger(i[10])) { clean[9] = i[9]; clean[10] = i[10]; }
+    pl.queue.push(clean);
   }
   if (pl.queue.length > MAX_QUEUE) pl.queue.splice(0, pl.queue.length - MAX_QUEUE);
 }

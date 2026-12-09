@@ -25,6 +25,7 @@ import { inObb } from './mapTypes';
 import { cliff, grade, groundZ, type Terrain, terrainHit } from './terrain';
 import { type CircuitSite, circuitSpec, toCircuit } from './circuit';
 import { ovalBank } from './circuitTrack';
+import { HeadClearance } from './headClearance';
 
 /** `gate` on a Box2: a box that can open (a vault door: its interior's index); open gates are passed through. */
 export { type Box2, type Hit, type RayHit, obbVsAabb, obbVsCircle, rayAabb, rayCircle } from './shapes';
@@ -48,6 +49,7 @@ const PERCH_MAX = 2.3, PERCH_SIDE = 0.9;
 const SEA_MARGIN = 0;
 
 export class StaticWorld {
+  private readonly overhead: HeadClearance;
   readonly boxes: Box2[] = [];
   readonly circles: Circle2[] = [];
   /** Gates standing open right now (interior indexes): the server sets them, clients mirror it. */
@@ -74,6 +76,7 @@ export class StaticWorld {
   private readonly circuits: CircuitSite[];
 
   constructor(city: City) {
+    this.overhead = new HeadClearance(city);
     this.terrain = city.terrain;
     this.circuits = city.circuits ?? [];
     this.shore = waterfront(city);
@@ -238,7 +241,7 @@ export class StaticWorld {
   }
 
   /** Calls fn for each box/circle overlapping the query rect (each once). */
-  near(x0: number, y0: number, x1: number, y1: number, box: (b: Box2) => void, circle?: (c: Circle2) => void): void {
+  near(x0: number, y0: number, x1: number, y1: number, box: (b: Box2) => void, circle?: (c: Circle2) => void, doors = this.withDoors): void {
     const q = ++this.q;
     const [i0, j0, i1, j1] = StaticWorld.cellRange(x0, y0, x1, y1);
     for (let j = j0; j <= j1; j++) {
@@ -248,7 +251,7 @@ export class StaticWorld {
           this.stamp[id] = q;
           const b = this.boxes[id];
           if (b.gate !== undefined && this.openGates.has(b.gate)) continue; // an open vault door
-          if (b.door !== undefined && (!this.withDoors || this.doors.swing[b.door])) continue;
+          if (b.door !== undefined && (!doors || this.doors.swing[b.door])) continue;
           box(b);
         }
         if (!circle) continue;
@@ -260,6 +263,17 @@ export class StaticWorld {
       }
     }
     this.placed.near(x0, y0, x1, y1, box);
+  }
+
+  /** Clearance above a cylinder's feet, including ceilings and the undersides of raised boxes. */
+  headroomAt(x: number, y: number, foot: number, r = 0.35): number {
+    let top = this.overhead.above(x, y, foot, r);
+    this.near(x - r, y - r, x + r, y + r, (b) => {
+      if (b.z0 === undefined || b.z0 <= foot) return;
+      const dx = x - Math.max(b.x0, Math.min(b.x1, x)), dy = y - Math.max(b.y0, Math.min(b.y1, y));
+      if (b.o ? !!circleVsObb2(x, y, r, b.o) : dx * dx + dy * dy <= r * r) top = Math.min(top, b.z0);
+    }, () => {});
+    return top - foot;
   }
 
   /** Pushes a circle out of static geometry taller than z (`doors`: shut doors too, for someone
@@ -336,9 +350,9 @@ export class StaticWorld {
   /** First static hit along a segment at height z above the ground at each end (t: the fraction
    *  along it): a box or circle taller than z, or a rise of ground between the ends. A shut door
    *  stops it (sight, bullets) unless `doors` is false (a probe for a way through). */
-  raycast(x0: number, y0: number, x1: number, y1: number, z = 1.2, doors = true): RayHit | null {
+  raycast(x0: number, y0: number, x1: number, y1: number, z = 1.2, doors = true, raisedGap = 0.5): RayHit | null {
     this.withDoors = doors;
-    const hit = this.raycastFlat(x0, y0, x1, y1, z);
+    const hit = this.raycastFlat(x0, y0, x1, y1, z, raisedGap);
     this.withDoors = false;
     const g = terrainHit(this.terrain, x0, y0, x1, y1, z, hit ? hit.t : 1);
     if (g === null) return hit;
@@ -346,7 +360,7 @@ export class StaticWorld {
     return { t: g, nx: -(x1 - x0) / len, ny: -(y1 - y0) / len };
   }
 
-  private raycastFlat(x0: number, y0: number, x1: number, y1: number, z: number): RayHit | null {
+  private raycastFlat(x0: number, y0: number, x1: number, y1: number, z: number, raisedGap: number): RayHit | null {
     const dx = x1 - x0, dy = y1 - y0;
     const out: { best: RayHit | null } = { best: null };
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / CELL));
@@ -355,7 +369,7 @@ export class StaticWorld {
       if (out.best && out.best.t < ta) break;
       const ax = x0 + dx * ta, ay = y0 + dy * ta, bx = x0 + dx * tb, by = y0 + dy * tb;
       this.near(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), (b) => {
-        if (clearOf(b, z)) return;
+        if (b.h <= z || b.z0 !== undefined && z < b.z0 - raisedGap) return;
         const h = b.o ? rayObb2(x0, y0, dx, dy, b.o) : rayAabb(x0, y0, dx, dy, b);
         if (h && (!out.best || h.t < out.best.t)) out.best = h;
       }, (c) => {

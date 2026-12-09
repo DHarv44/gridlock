@@ -1,5 +1,9 @@
 // Client-side prediction of the local avatar (on foot or driving) with server reconciliation.
 import { type CarMods, PEDS, PLAYER_ARCHETYPE, RINK, VEHICLES } from '../../shared/packs';
+import { crouchFor, stepCrouch, stanceDrop, HEAD_GAP } from '../../shared/sim/combatStance';
+import { pedTop, hitBox, wallHit } from '../../shared/sim/aimRay';
+import { type CombatPose, NEUTRAL_POSE } from '../../shared/sim/combatPose';
+import { stepCover, coverKind, shelterRequested, shelterCrouch, type CoverState } from '../../shared/sim/coverIntent';
 import { ROOF_MIN } from '../../shared/sim/roofWalk';
 import { stepSkate } from '../../shared/sim/skate';
 import { rinkAt } from '../../shared/world/rinks';
@@ -33,6 +37,11 @@ export class Predictor {
   private vid = 0;
   private ctl: Controls = emptyControls();
   active = false;
+  crouched = false;
+  pose: CombatPose = { ...NEUTRAL_POSE };
+  prevPose: CombatPose = { ...NEUTRAL_POSE };
+  private canStand = true;
+  private stanceLock = false;
   /** Predicted trailer heading (rigs), now and at the previous tick for interpolation. */
   trailer = 0;
   /** And how it's moving (its mass: shared/sim/trailerBody.ts). */
@@ -49,6 +58,8 @@ export class Predictor {
   obstacles: Obb[] = [];
   /** A melee weapon (fists too) in hand: jump with Aim held is a dodge (set each tick by the game). */
   melee = false;
+  thrown = false;
+  coverState: CoverState = 0;
   /** A scratch body standing in for the vehicle you bump. */
   private other: Body = newBody(0, 0);
   /** Hits your car has just given other vehicles (kickOffsets); only live ticks add them. */
@@ -93,6 +104,12 @@ export class Predictor {
 
   private step(inp: InputMsg): void {
     const [, mx, my, throttle, steer, , btn] = inp;
+    const locked = this.mode !== Mode.Foot || !!this.move || this.stanceLock;
+    this.canStand = this.world.headroomAt(this.body.x, this.body.y, this.body.alt) >= pedTop(false) + HEAD_GAP;
+    this.pose.crouch = locked ? 0 : stepCrouch(this.pose.crouch, crouchFor(btn) || (shelterRequested(btn, !locked && !this.melee && !this.thrown) && shelterCrouch(btn, coverKind(this.body.x, this.body.y, this.body.alt, inp[5], this.solidLine))), DT, this.canStand);
+    this.crouched = this.pose.crouch > 1e-6;
+    this.ctl.height = locked ? undefined : pedTop(false) - stanceDrop(this.pose.crouch) + HEAD_GAP;
+    if (locked) this.pose = { ...NEUTRAL_POSE };
     const c = this.ctl;
     c.mx = mx; c.my = my; c.throttle = throttle; c.steer = steer;
     c.handbrake = (btn & BTN.handbrake) !== 0;
@@ -118,6 +135,7 @@ export class Predictor {
         if (o.id === this.vid || !o.heft) continue;
         const h = obbVsObb({ x: b.x, y: b.y, angle: b.angle, hl: spec.length / 2, hw: spec.width / 2 }, o);
         if (!h) continue;
+        if (!this.overlapsHeight(o, spec.height)) continue;
         const other = this.other;
         other.x = o.x; other.y = o.y; other.angle = o.angle; other.vx = o.vx ?? 0; other.vy = o.vy ?? 0; other.av = 0;
         bump(b, spec, other, o.heft, h, floats(spec));
@@ -145,16 +163,37 @@ export class Predictor {
       const ox = b.x, oy = b.y;
       // On a rink in skates: gliding, as the server skates you (server systems/rinks.ts, movement.ts).
       if (this.skates && b.alt <= ROOF_MIN && rinkAt(this.map.city, b.x, b.y)) stepSkate(b, c, RINK.skate, this.skates === 1, DT, this.world);
-      else stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0), DT, this.world, false);
-      blockBy(b, { r: PED_RADIUS }, this.obstacles);
+      else stepFoot(b, c, footPace(PEDS[PLAYER_ARCHETYPE].runSpeed, c.sprint, (btn & BTN.steady) !== 0, this.crouched), DT, this.world, false);
+      blockBy(b, { r: PED_RADIUS }, this.obstacles.filter(o => this.overlapsHeight(o, c.height ?? pedTop(false))));
       if (this.map.isWater(b.x, b.y) && !this.map.isWater(ox, oy)) { b.x = ox; b.y = oy; b.vx = 0; b.vy = 0; }
     }
+    this.leanStep(inp);
   }
+
+  private overlapsHeight(o: Obb, height: number): boolean {
+    const b = this.body, foot = this.world.groundAt(b.x, b.y) + b.alt;
+    const other = this.world.groundAt(o.x, o.y) + (o.alt ?? 0);
+    return foot < other + (o.h ?? 2) && other < foot + height;
+  }
+
+  private leanStep(inp: InputMsg): void {
+    const b = this.body;
+    const buttons = this.thrown ? inp[6] & ~BTN.cover : inp[6];
+    const out = stepCover(this.pose, DT, buttons, this.mode === Mode.Foot && !this.move && !this.stanceLock && !this.melee,
+      b.x, b.y, b.alt, inp[5], this.solidLine);
+    this.pose = out.pose; this.coverState = out.state;
+  }
+  private solidLine = (x: number, y: number, z: number, bx: number, by: number): boolean => {
+    const ground = this.world.groundAt(x, y), dx = bx - x, dy = by - y;
+    if (wallHit(this.world, x, y, z + ground, dx, dy, 0) !== null) return true;
+    return this.obstacles.some(o => { const bottom = this.world.groundAt(o.x, o.y) + (o.alt ?? 0);
+      return hitBox(x, y, z + ground, dx, dy, 0, o, bottom, bottom + (o.h ?? 2)) !== null; });
+  };
 
   /** On foot, the jump button (shared/sim/parkour.ts, as the server's systems/parkour.ts runs it): on
    *  with a move under way, or into one on a fresh press. True while one is (no walking this tick). */
   private footMove(inp: InputMsg): boolean {
-    const jump = (inp[6] & BTN.jump) !== 0;
+    const jump = (inp[6] & BTN.jump) !== 0 && this.canStand && !this.crouched;
     if (!jump) this.held = false;
     if (!this.move) {
       if (!jump || this.held) return false;
@@ -178,6 +217,7 @@ export class Predictor {
     if (!this.active) return;
     copyBody(this.prev, this.body);
     this.prevTrailer = this.trailer;
+    this.prevPose = { ...this.pose };
     this.pending.push({ seq: inp[0], inp, held: this.held });
     if (this.pending.length > 90) this.pending.shift();
     this.live = true;
@@ -220,6 +260,11 @@ export class Predictor {
     this.ctl.pace = you.mp; // its gallop under its saddle (shared/tack.ts), as the server rides it
     this.steerK = you.ms ?? 1;
     this.skates = you.sk ?? 0;
+    this.coverState = you.cv ?? 0;
+    this.crouched = !!you.crouch && you.mode === Mode.Foot;
+    this.pose = you.mode !== Mode.Foot ? { ...NEUTRAL_POSE } : you.pose
+      ? { crouch: you.pose[0], side: you.pose[1], hug: you.pose[2] } : { ...NEUTRAL_POSE, crouch: Number(this.crouched) };
+    this.stanceLock = !!you.stanceLock || !!you.down || you.hp <= 0;
     if (!predictable) { this.active = false; this.pending.length = 0; return; }
     const [x, y, angle, vx, vy, av, alt, trailer, skid] = you.body;
     const beforeX = this.body.x, beforeY = this.body.y;
@@ -239,6 +284,7 @@ export class Predictor {
       this.active = true;
       copyBody(this.prev, b);
       this.prevTrailer = this.trailer;
+      this.prevPose = { ...this.pose };
       this.errX = 0; this.errY = 0;
       return;
     }

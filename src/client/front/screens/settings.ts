@@ -3,6 +3,7 @@
 // page lists its settings (◂ ▸ change one, the panel beside it says what it does) and ends with
 // Restore defaults, held; Controls adds the keyboard and controller bindings, HUD the compass
 // markers.
+import { fullscreenText } from '../../game/fullscreen';
 import { compassPrefs } from '../../game/compassSettings';
 import { compassMarkers, PAGES, pageSettings, restorePage, type Setting, type SettingsPage } from '../../game/settingsRegistry';
 import { card, type Front, list } from '../context';
@@ -38,8 +39,13 @@ function markersScreen(f: Front): Screen {
 }
 
 function pageScreen(f: Front, page: SettingsPage, title: string): Screen {
+  let lastFullscreen = fullscreenText();
   return {
     title,
+    tick: () => {
+      if (page !== 'graphics' || lastFullscreen === fullscreenText()) return false;
+      lastFullscreen = fullscreenText(); return true;
+    },
     rows(): Row[] {
       const rows: Row[] = [];
       for (const s of pageSettings(page)) {

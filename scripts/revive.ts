@@ -147,7 +147,13 @@ if (wet) {
   run(6);
 } else check(false, 'some water to drown in');
 
-// 8. A medic at hand gets them up, for the hospital fee.
+// 8. An assigned medic at hand gets them up, for the hospital fee. Isolate the treatment/pose
+// clock from ambient traffic and incidental collisions after the long full-city scenarios above.
+// Dispatch/pathfinding belongs to scripts/medics.ts; this case calls the real treatment task.
+const clear = w.city.segs.map(s => ({ x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 }))
+  .find(p => !w.map.isWater(p.x, p.y) && !w.statics.raycast(p.x, p.y, p.x + 1, p.y, 1.2));
+if (!clear) throw new Error('No clear treatment fixture.');
+Object.assign(body(A).body, { ...clear, alt: 0, vx: 0, vy: 0 });
 body(B).body.x = body(A).body.x + 3; body(B).body.y = body(A).body.y; // somewhere dry, by Bob
 Object.assign(body(A).body, { x: body(B).body.x - 3, y: body(B).body.y });
 A.cash = 1000;
@@ -155,11 +161,12 @@ const d3 = A.deaths;
 killPed(w, body(A), null);
 const medic = spawnPed(w, pedIndex('paramedic'), body(A).body.x + 0.8, body(A).body.y);
 setTask(medic, 'revive', body(A).id);
-run(1.6);
+const treat = (seconds: number) => { for (let i = 0; i < seconds * TICK_HZ; i++) revive(w, medic, 1 / TICK_HZ); };
+treat(1.6);
 // A medic shows the same: kneeling, facing them, as far through.
 const mw = reviveWork(medic), faces = Math.abs(Math.atan2(body(A).body.y - medic.body.y, body(A).body.x - medic.body.x) - medic.body.angle) < 0.05;
 check(A.mode === Mode.Foot || (!!(pedFlags(medic) & PF.busy) && mw > 1 && faces), `the medic kneels at them, facing them, ${mw - 1}% through`);
-run(1.6);
+treat(1.6);
 for (let i = 0; i < 4 * TICK_HZ && A.mode === Mode.Dead; i++) revive(w, medic, 1 / TICK_HZ);
 check(A.mode === Mode.Foot && A.deaths === d3 && A.cash === 1000 - RULES.hospitalFee, `a medic got them up, for the fee ($${A.cash})`);
 

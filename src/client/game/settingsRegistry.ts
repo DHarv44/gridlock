@@ -8,8 +8,10 @@ import { RADIO_DEFAULT_ABOUT, RADIO_DEFAULT_LABEL, radioDefaultName, resetRadioD
 import { savedVolume, saveVolume, type Sound, VOLUME, type VolumeKind } from '../audio/sound';
 import { PERFORMANCE_KEY, type PerformancePanel } from '../hud/performancePanel';
 import type { Quality } from '../render/scene';
-import { cameraShake, setCameraShake, setSoftLightning, SHAKES, softLightning } from './accessSettings';
+import { damageFlashes, setDamageFlashes, crouchToggle, setCrouchToggle, cameraShake, setCameraShake, setSoftLightning, SHAKES, softLightning } from './accessSettings';
 import { CHASE_ZOOM, type CameraZoom, TOP_ZOOM } from './cameraZoom';
+import { fullscreenOn, fullscreenText, setFullscreen } from './fullscreen';
+import { aimAssistMode, setAimAssistMode } from './viewSettings';
 import { compassPrefs, compassRows, resetCompass, setCompassOn } from './compassSettings';
 import { MIRROR_ABOUT, MIRROR_LABEL, mirrorReflections, setMirrorReflections } from './mirrorSettings';
 import { setUnitSystem, unitSystem } from './units';
@@ -83,6 +85,9 @@ export function allSettings(h: SettingsHost = {}): Setting[] {
   const quality = () => (h.quality ? h.quality.choice : savedQuality());
   const setQuality = (q: Quality | null) => { if (h.quality) h.quality.choose(q); else saveQuality(q); };
   return [
+    toggle('accessibility', { id: 'crouchToggle', label: 'Toggle crouch',
+      about: 'Press Crouch once to stay low, and again to stand when there is room. Off: hold Crouch. Menus, jumping and vehicles clear the toggle.',
+      get: crouchToggle, set: setCrouchToggle, reset: () => setCrouchToggle(false) }),
     toggle('gameplay', { id: 'steerAssist', label: 'Steer assist in every view', about: STEER_ASSIST_ABOUT,
       get: assistEveryView, set: setAssistEveryView, reset: () => setAssistEveryView(false) }),
 
@@ -91,12 +96,17 @@ export function allSettings(h: SettingsHost = {}): Setting[] {
     zoom('chaseZoom', 'Chase camera distance', CHASE_ZOOM),
     zoom('topZoom', 'Top camera height', TOP_ZOOM),
 
+    select('controls', { id: 'aimAssist', label: 'Aim assist', about: 'Turn toward nearby targets when aiming or firing. Choose which input devices receive help.',
+      ...choices([['off', 'Off'], ['controller', 'Controller and touch'], ['all', 'All inputs']], aimAssistMode, setAimAssistMode),
+      reset: () => setAimAssistMode('controller') }),
     sensitivity('look', 'Mouse look'),
     sensitivity('aim', 'Aiming'),
     sensitivity('pad', 'Controller look'),
     toggle('controls', { id: 'view.invert', label: 'Invert up and down', about: VIEW_ABOUT.invert,
       get: () => viewPrefs().invert, set: setInvert, reset: () => setInvert(false) }),
 
+    select('graphics', { id: 'fullscreen', label: 'Fullscreen', about: 'Tap Esc for the game menu. With keyboard permission, hold Esc to leave fullscreen.',
+      text: fullscreenText, step: () => { void setFullscreen(!fullscreenOn()); }, reset: () => { void setFullscreen(false); } }),
     select('graphics', { id: 'quality', label: 'Quality',
       about: 'Auto starts high and steps down by itself if frames run slow. High, Medium and Low stay where you put them.',
       ...choices(QUALITIES, quality, setQuality), reset: () => setQuality(null) }),
@@ -120,6 +130,8 @@ export function allSettings(h: SettingsHost = {}): Setting[] {
 
     select('accessibility', { id: 'shake', label: 'Camera shake', about: 'How much blasts and hits shake the camera.',
       ...choices(SHAKES, cameraShake, setCameraShake), reset: () => setCameraShake('full') }),
+    select('accessibility', { id: 'damageFlashes', label: 'Damage flashes', about: 'Reduce or disable hit flashes without hiding the incoming-damage direction.',
+      ...choices(SHAKES, damageFlashes, setDamageFlashes), reset: () => setDamageFlashes('full') }),
     select('accessibility', { id: 'lightning', label: 'Lightning flashes', about: 'Softened: a storm\'s lightning glows instead of flickering brightly.',
       ...choices([[false, 'Full'], [true, 'Softened']], softLightning, setSoftLightning), reset: () => setSoftLightning(false) }),
   ];

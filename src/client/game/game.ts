@@ -1,4 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
+import { KeyboardMode } from '../hud/keyboardMode';
 import { BTN, type BuyKind, type ChoirSong, EK, type GearView, HEDGE_STEPS, type InputMsg, LIFT_CLOSE, Mode, PF, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { setDaysPerMonth } from '../../shared/calendar';
@@ -96,6 +97,8 @@ import { ShotLag } from './shotLag';
 import { ThrowAim } from './throwAim';
 import { righting } from './righting';
 import { eyeDip, moves } from './moves';
+import { CombatDebug } from '../render/combatDebug';
+import { blendPose } from '../../shared/sim/combatPose';
 import { FreeAim } from './freeAim';
 import { Inspect } from './inspect';
 import { OwnRecoil } from './ownRecoil';
@@ -163,6 +166,7 @@ import type { HedgeView } from '../render/hedgeView';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
 import { CoverView } from './coverView';
+import { CoverHint } from '../hud/coverHint';
 import { eyeKick } from '../render/eyeKick';
 import { CombatFeel } from './combatFeel';
 
@@ -201,6 +205,7 @@ export class Game {
   private touchLabel: string | null = null;
   private predict: Predictor;
   private hud = new Hud();
+  private keyboardMode: KeyboardMode;
   private onFire = new OnFire(this.hud.root);
   private inspect: Inspect;
   private performancePanel = new PerformancePanel(this.hud.root);
@@ -259,6 +264,7 @@ export class Game {
   /** Each street's snow for the shaders (render/roadSnowMap.ts). */
   private roadSnow: RoadSnowMap;
   private crosshair: Crosshair;
+  private coverHint: CoverHint;
   /** Hits landing and taken, the spread and the reload ring (game/combatFeel.ts); what you hold. */
   private feel: CombatFeel;
   /** Others' shots, drawn when the world's drawn at the moment they fired (game/shotLag.ts). */
@@ -307,6 +313,7 @@ export class Game {
   /** The date's day (shared/calendar.ts: the game day plus the `month` cheat's shift). */
   private calendarDay = 0;
   private seq = 0;
+  private hitFrame = 0;
   private acc = 0;
   private last = performance.now();
   private running = true;
@@ -350,6 +357,7 @@ export class Game {
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.view.onAir = () => { const id = this.radio.onAirStation; return id ? RADIO.find((r) => r.id === id)?.name ?? null : null; };
     this.input = new Input(canvas);
+    this.keyboardMode = new KeyboardMode(this.input, () => this.running && !!this.you);
     // The prompt's key: the controller's action button if that's what was used last, else its key.
     this.hud.actionKey = () => (this.input.pad.active ? padButtonName(this.input.pad.buttonFor('action')) : keyName(this.input.bindings.keys('action')[0] ?? 'KeyE'));
     this.input.setFirstPerson(this.viewMode !== 'top');
@@ -372,8 +380,9 @@ export class Game {
       return !!you && you.mode === Mode.Foot && !you.down && !this.downNear && !this.builder.active && !this.pane.isOpen;
     };
     this.predict = new Predictor(statics, this.map);
-    this.throwAim = new ThrowAim(this.stage.scene, statics);
+    this.throwAim = new ThrowAim(this.stage.scene, statics, this.store);
     this.freeAim = new FreeAim(statics, this.store);
+    this.combatDebug = new CombatDebug(this.stage.scene, statics, this.store);
     this.furniture = meshes.furniture;
     this.municipal = meshes.municipal;
     this.fixtures = meshes.fixtures;
@@ -408,6 +417,7 @@ export class Game {
     this.seats = new SeatPrompt(city, this.store);
     this.weather = new WeatherView(this.stage.scene);
     this.crosshair = new Crosshair(this.hud.root);
+    this.coverHint = new CoverHint(this.hud.root);
     this.feel = new CombatFeel(this.hud.root, this.store, this.sound, this.crosshair);
     this.feel.flinch = (pid, x, y) => this.view.flinch(pid, x, y);
     // A call on your cell: the handset shows who's on the line while they talk.
@@ -776,6 +786,7 @@ export class Game {
         break;
       case 'inspect': this.inspect.answer(m); break;
       case 's':
+        this.hitFrame = m.hf ?? 0;
         this.performancePanel.snapshot();
         this.store.ingest(m.st, m.e, m.k, m.names, m.oc);
         this.inspect.refresh();
@@ -792,13 +803,13 @@ export class Game {
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
         this.feel.pid = m.you.pid;
+        this.combatDebug.receive(m.fx, m.you.pid);
         routeFx(m.fx, this.fx, this.sound, this.store, this.cam, this.view, m.you.pid, (pid) => this.muzzle(pid, m.you.pid), this.feel, (e) => this.shotLag.hold(m.st, e));
         this.fpWeapon.events(m.fx, m.you.pid);
         this.view.shots(m.fx);
         break;
       case 'players':
         this.players = m.list; this.jobs.players = m.list;
-        this.feel.name = m.list.find((p) => p.id === this.myId)?.name ?? '';
         break;
       case 'props': this.furniture.setDown(m.down); break;
       case 'hedges': this.hedges.setFlat(m.flat, HEDGE_STEPS); break;
@@ -827,6 +838,7 @@ export class Game {
         this.interiors.setVaults(m.open);
         break;
       case 'doors': this.statics.doors.mirror(m.open); break;
+      case 'combatLab': this.statics.placed.set(m.boxes, 'combatLab'); this.combatDebug.setLab(m.boxes); break;
       case 'placed': this.placed.set(m.list); this.statics.placed.set(solidBoxes(m.list)); break;
       case 'zoo': setZoo(m.g, m.v); this.statics.placed.set(standBoxes(this.map.city), 'zoo'); break;
       case 'owned': setOwned(m.list); break;
@@ -894,7 +906,6 @@ export class Game {
         else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); this.popCash(m.text); }
         else if (m.kind === 'warn') this.hud.notify(m.text, 'warn');
         else {
-          if (m.kind === 'kill') this.feel.notice(m.text);
           this.hud.feedLine(m.text, m.kind);
         }
         break;
@@ -911,10 +922,10 @@ export class Game {
       const lerp = (u: number, v: number) => u + (v - u) * alpha;
       return { pid: y.pid, vid: y.vid, driving: y.mode === Mode.Driver, x: lerp(a.x, b.x) + p.errX, y: lerp(a.y, b.y) + p.errY,
         angle: y.mode === Mode.Driver ? a.angle + (b.angle - a.angle) * alpha : this.aimAngle, alt: lerp(a.alt, b.alt), vx: b.vx, vy: b.vy,
-        trailer: p.prevTrailer + Math.atan2(Math.sin(p.trailer - p.prevTrailer), Math.cos(p.trailer - p.prevTrailer)) * alpha };
+        crouched: p.crouched, pose: blendPose(p.prevPose, p.pose, alpha), trailer: p.prevTrailer + Math.atan2(Math.sin(p.trailer - p.prevTrailer), Math.cos(p.trailer - p.prevTrailer)) * alpha };
     }
     const ent = this.store.all.get(y.vid || y.pid);
-    if (ent) return { pid: y.pid, vid: y.vid, driving: false, x: ent.x, y: ent.y, angle: ent.angle, alt: ent.alt, vx: ent.vx, vy: ent.vy };
+    if (ent) return { pid: y.pid, vid: y.vid, driving: false, x: ent.x, y: ent.y, angle: ent.angle, alt: ent.alt, vx: ent.vx, vy: ent.vy, pose: ent.pose };
     return { pid: y.pid, vid: y.vid, driving: false, x: y.body[0], y: y.body[1], angle: y.body[2], alt: y.body[6], vx: 0, vy: 0 };
   }
 
@@ -925,6 +936,7 @@ export class Game {
   private steering = new Steering();
   private throwAim: ThrowAim;
   private freeAim: FreeAim;
+  private combatDebug: CombatDebug;
   /** Kids crying and screaming nearby (game/kidCries.ts). */
   private kidCries?: KidCries;
   /** Your own gun's climb at eye level, shot by shot (game/ownRecoil.ts). */
@@ -941,7 +953,7 @@ export class Game {
     // At eye level on foot with a gun, it points where the view's middle is, up or down too (or onto
     // whoever the pad's aim help turned you to): game/freeAim.ts.
     const free = this.you.mode === Mode.Foot && !robot ? this.freeAim.aim : null;
-    const aim = free && c.aim !== inp.fpYaw ? this.freeAim.assisted(c.aim) ?? free : free;
+    const aim = free && inp.aimHelp && c.aim !== inp.fpYaw ? this.freeAim.assisted(c.aim) ?? free : free;
     if (aim) c.aim = aim.yaw;
     if (robot) {
       const dx = robot.x - own.x, dy = robot.y - own.y, d = Math.hypot(dx, dy), step = d > LIFT_CLOSE;
@@ -950,6 +962,7 @@ export class Game {
     }
     this.aimAngle = c.aim;
     // On foot the gas slot carries how far you're aiming a throw, a share of its range (game/throwAim.ts).
+    inp.crouchAvailable = this.you.mode === Mode.Foot && !this.you.stanceLock && !this.you.down && this.you.hp > 0;
     const msg: InputMsg = [
       ++this.seq, c.mx, c.my, this.you.mode === Mode.Foot ? this.throwAim.share : c.throttle, c.steer,
       Math.round(c.aim * 1000) / 1000,
@@ -957,11 +970,15 @@ export class Game {
       inp.takeWeaponWish(),
     ];
     if (aim) msg[8] = aim.pitch;
-    this.recoil.tick(STEP, this.you, msg[6], !!aim);
+    if (this.hitFrame && Number.isFinite(this.store.renderTime)) {
+      msg[8] ??= 0; msg[9] = Math.max(0, Math.round(this.store.renderTime)); msg[10] = this.hitFrame;
+    }
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
     this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
     this.predict.apply(msg);
+    this.recoil.tick(STEP, this.you, msg[6], !!aim, this.predict.coverState);
+    if (msg[6] & BTN.fire) this.feel.telemetry.input(msg[0]);
     this.conn.send({ t: 'in', i: [msg] });
     this.net.input();
   }
@@ -985,6 +1002,7 @@ export class Game {
     // From above, on foot, a gun fires only aimed: no hip fire in the top view (game/input.ts held).
     const inHand = this.you?.w[this.you.wi], kind = inHand ? WEAPONS[inHand[0]]?.kind : undefined;
     this.input.fireNeedsAim = this.viewMode === 'top' && this.you?.mode === Mode.Foot && (kind === 'hitscan' || kind === 'projectile' || kind === 'flame');
+    this.predict.thrown = kind === 'thrown';
     this.predict.melee = kind === 'melee'; // jump with Aim held is a dodge (server combat/meleeGuard.ts)
     this.builder.padTick(); // every frame: the HUD's update, which moves the ghost, runs every other one
     this.acc += dt;
@@ -1001,6 +1019,7 @@ export class Game {
     this.radio.quiet = this.snotify.playing;
     this.input.inVehicle = !!this.you?.vid && this.you.mode !== Mode.Dead;
     this.input.syncPointer();
+    this.keyboardMode.update();
     this.radio.update(dt,this.you && this.you.mode !== Mode.Dead ? this.you.vid : 0, this.sound.musicLevel);
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
@@ -1077,18 +1096,25 @@ export class Game {
       if (eyes.back === undefined) eyes.pitch = (eyes.pitch ?? 0) - ride.p;
     }
     // Aiming at eye level up against a wall or a car: hug it, lean out past its edge (game/coverView.ts).
-    const leaning = !!eyes && !!own && !own.vid && this.input.fp && this.input.scoped;
+    const leaning = !!eyes && !!own && !own.vid;
     // Your gun's recoil climbs your view on foot, settling back (game/ownRecoil.ts); the aim goes with it.
+    this.coverHint.update(this.predict.active ? this.predict.coverState : this.you?.cv ?? 0, this.input.enabled && this.you?.mode === Mode.Foot);
     this.recoil.frame(dt);
     if (eyes && own && !own.vid) { eyes.pitch = (eyes.pitch ?? 0) - this.recoil.r.up; eyes.angle += this.recoil.r.side; }
-    this.cover.step(dt, leaning, own?.x ?? 0, own?.y ?? 0, upH + (own?.alt ?? 0), this.input.fpYaw, this.statics, this.predict.obstacles);
+    this.cover.side = leaning ? own?.pose?.side ?? 0 : 0;
+    this.cover.hug = leaning ? own?.pose?.hug ?? 0 : 0;
     // A weapon out on foot: the chase view over a shoulder (render/seatView.ts).
     this.seatView.armed = !sat && !own?.vid && this.armed.weapon;
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // At eye level on foot, the gun points where the view's middle is (game/freeAim.ts), before a kick moves it.
     this.freeAim.frame(this.stage.camera, eyes && own && up && !own.vid && !sat && this.seatView.inside
       ? { x: own.x, y: own.y, alt: own.alt, pid: own.pid, ox: up.x - own.x, oy: up.y - own.y, oh: upH - this.statics.groundAt(own.x, own.y), weapon: held?.[0] ?? -1,
-        steady: this.input.fp && this.input.scoped, sight: this.input.aimingNow, cars: this.predict.obstacles } : null);
+        crouched: own.crouched, pose: own.pose, steady: this.input.fp && this.input.scoped, sight: this.input.aimingNow, cars: this.predict.obstacles } : null);
+    if (this.viewMode === 'top' && own && up && !own.vid && !sat) this.freeAim.planar({
+      x: own.x, y: own.y, alt: own.alt, pid: own.pid, ox: up.x - own.x, oy: up.y - own.y,
+      oh: upH - this.statics.groundAt(own.x, own.y), weapon: held?.[0] ?? -1, pose: own.pose,
+      steady: this.input.aimingNow, sight: this.input.aimingNow, cars: this.predict.obstacles,
+    }, this.aimAngle, this.input.precisionRegion(), this.input.aimHelp);
     // At eye level, a shot's kick, a blast's shake, a hit's flinch (render/eyeKick.ts); and how the
     // fight's going (game/combatFeel.ts): the crosshair up whenever a gun's out.
     eyeKick.apply(this.stage.camera, dt, this.seatView.k);
@@ -1220,6 +1246,8 @@ export class Game {
     this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel * (rink?.level ?? 1), this.snotify.playing);
     const lead = this.choirNow ? this.store.all.get(this.choirNow.lead) : undefined;
     this.choirSongs.update(dt, this.choirNow, lead ?? null, disp, this.sound.musicLevel);
+    this.combatDebug.metrics = this.feel.telemetry.summary();
+    this.combatDebug.frame(own);
     this.stage.render();
     if (this.loadingScreen && this.you && own) {
       this.loadingScreen.hidden = true;
@@ -1232,6 +1260,8 @@ export class Game {
     this.raceHud.update();
     // Aim held: a crosshair out the way you're aiming. In first person or behind you on foot, it
     // marks where a shot lands (game/freeAim.ts), without a gun 30 m out.
+    this.crosshair.impact(this.stage.camera, this.input.enabled && this.input.aimingNow ? this.freeAim.top : null,
+      this.input.precisionRegion() === 1 ? 'HEAD' : this.input.precisionRegion() === 3 ? 'LEGS' : 'BODY');
     const lands = this.freeAim.aim;
     if (lands && own && !own.vid) this.crosshair.ahead(this.stage.camera, lands, this.input);
     else if (eyes && own && up && !own.vid) {
@@ -1274,7 +1304,7 @@ export class Game {
     const you = this.you, held = you?.w[you.wi], ent = you ? this.store.all.get(you.pid) : undefined;
     if (!you || you.mode === Mode.Dead || !ent) return null;
     const me = this.players.find((p) => p.id === this.myId);
-    return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, speed: Math.hypot(own.vx, own.vy),
+    return { wi: held?.[0] ?? -1, parts: held && held.length > 4 ? held.slice(4) : [], rl: you.rl, wa: you.wa, speed: Math.hypot(own.vx, own.vy),
       yaw: this.input.fpYaw, pitch: this.input.fpPitch, aim: this.input.scoped, fire: this.input.held('fire'), optic: this.seatView.optic,
       revive: you.rv ? you.rv[1] : -1,
       who: { id: ent.data[10] || ent.id, arch: ent.data[2], color: me?.color ?? null, look: me?.look }, move: moves.at(own.pid, true) };
@@ -1525,8 +1555,10 @@ export class Game {
   }
 
   private leave(): void {
+    this.keyboardMode.dispose();
     this.performancePanel.remove();
     this.ground.far?.stopWorker();
+    this.combatDebug.dispose();
     this.view.dispose();
     this.inspect.remove();
     this.running = false;

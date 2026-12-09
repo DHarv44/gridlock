@@ -3,6 +3,7 @@
 // the top-down view. On foot in either, the mouse (or the right stick) turns you and W/A/S/D walk the
 // way you look (game/input.ts, steering.ts); in a vehicle you sit at the driver's eyes and turn your
 // head (game/carEye.ts). Where the camera goes is render/seatView.ts.
+import { stanceDrop } from '../../shared/sim/combatStance';
 import type { VehicleSpec } from '../../shared/packs';
 import type { OwnState } from '../render/worldView';
 import type { SeatSpot } from '../render/seatView';
@@ -63,9 +64,9 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
     const s = riding ? sway.step(riding, own.angle, own.vx, own.vy) : sway;
     return { ...base, angle: own.angle, eye: e.z - (riding ? afloat(riding) : 0), fwd: e.x - SEAT_BACK + s.fwd, side: e.y + s.side, turn: look.yaw, pitch: look.pitch + s.pitch };
   }
-  // Behind you indoors, looking down swings the camera up only until it's under the ceiling: the look
-  // stops there, so the camera never goes into the floor above.
+  // The chase boom shortens against the ceiling while the player's look stays free.
   const back = CHASE_FOOT * zoom;
-  if (chase) input.fpPitch = Math.min(input.fpPitch, ceilingPitch(ceil, CHASE_FOOT_H, back));
-  return { ...base, angle: input.fpYaw, pitch: input.fpPitch, ...(chase ? { eye: CHASE_FOOT_H, back } : { eye: EYE_FOOT, clear: !room }) };
+  const eye = (chase ? CHASE_FOOT_H : EYE_FOOT) - stanceDrop(own.pose?.crouch ?? own.crouched);
+  const clearance = ceil ?? room?.wallH;
+  return { ...base, angle: input.fpYaw, pitch: input.fpPitch, eye, ...(chase ? { back, ceiling: clearance } : { clear: !room }) };
 }

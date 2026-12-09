@@ -9,17 +9,20 @@ import { GUARD, HEAVY, HEAVY_HOLD, REACT, reactionOf, swingOf, swingPhase, swing
 import { WEAPONS, type WeaponSpec } from '../../../shared/packs';
 import { FX } from '../../../shared/protocol';
 import { MOVE } from '../../../shared/sim/parkour';
-import type { Ped } from '../entities';
+import type { Ped, HeldWeapon } from '../entities';
 import type { World } from '../world';
-import { damagePed, damageVehicle } from './damage';
-import { rayVehicle } from './fire';
+import { damagePed, damageVehicle, protectedPlayer } from './damage';
+import { meleeOrigin, meleeCenter, meleeClear } from './meleeContact';
+import { wallHit } from '../../../shared/sim/aimRay';
+import { traceShot } from '../../../shared/sim/combatTrace';
+import { shotTargets } from './shotTargets';
 import { dodging, guarding, meetGuard, softLock } from './meleeGuard';
 import { untouchable } from '../../../shared/kids';
 
 /** A swing under way on a ped. `dir`: the way it's aimed (locked once the arc starts); `side`: 1, or
  *  -1 mirrored (fists alternate); `k`: how far through the arc it's swept; `hit`: who it's landed on;
  *  `stopped`: it's met someone it doesn't carry through (or a car), and sweeps no further. */
-export interface SwingState { wi: number; t0: number; heavy: boolean; decided: boolean; wantHeavy: boolean; dir: number; side: number; k: number; hit: number[]; car: boolean; stopped: boolean }
+export interface SwingState { owner: HeldWeapon; wi: number; t0: number; heavy: boolean; decided: boolean; wantHeavy: boolean; dir: number; side: number; k: number; hit: number[]; car: boolean; stopped: boolean }
 
 /** Blows on the same person closer together than this (s) count toward a combo. */
 const COMBO_GAP = 1.5;
@@ -40,6 +43,7 @@ const PACE = { windUp: 0.75, heavyWindUp: 0.45, active: 0.5, recovery: 0.65 } as
 
 /** Starts a blow with weapon `wi` (`spec`: as held): a stomp on someone lying in front of fists, else the swing. */
 export function melee(w: World, p: Ped, spec: WeaponSpec, aim: number, wi: number): void {
+  if (p.vehicle || p.dead || p.down > 0) return;
   const s = swingOf(WEAPONS[wi]);
   // Someone lying in front of you (fists): a boot comes down on them instead of a punch.
   if (spec.stomp) {
@@ -47,7 +51,7 @@ export function melee(w: World, p: Ped, spec: WeaponSpec, aim: number, wi: numbe
     if (down) {
       down.down = Math.max(down.down, STOMP_HOLD);
       w.emit(FX.Stomp, p.id, down.id);
-      damagePed(w, down, spec.stomp, p.id, { melee: true });
+      damagePed(w, down, spec.stomp, p.id, { melee: true, weapon: wi });
       p.fireCd = s.windUp + s.active + s.recovery;
       return;
     }
@@ -56,7 +60,7 @@ export function melee(w: World, p: Ped, spec: WeaponSpec, aim: number, wi: numbe
   const side = spec.hold === 'fist' ? -(p.lastSide ?? -1) : 1;
   p.lastSide = side;
   // An NPC's heavy swing is its own choice (ai/tasks.ts sets `heavyWish`), not a held trigger.
-  p.swing = { wi, t0: w.time, heavy: false, decided: false, wantHeavy: !!p.heavyWish, dir: p.player ? softLock(w, p, aim, s.reach) : aim, side, k: 0, hit: [], car: false, stopped: false };
+  p.swing = { owner: p.weapons[p.wi], wi, t0: w.time, heavy: false, decided: false, wantHeavy: !!p.heavyWish, dir: p.player ? softLock(w, p, aim, s.reach) : aim, side, k: 0, hit: [], car: false, stopped: false };
   emitSwing(w, p, wi, false, 0);
 }
 
@@ -73,7 +77,7 @@ export function stepSwing(w: World, p: Ped): boolean {
   const spec = WEAPONS[sw.wi], s = swingOf(spec);
   const at = w.time - sw.t0;
   // Rocked, floored or killed before the blow's under way: it never comes. A dodge gives it up.
-  if (p.dead || p.down > 0 || ((p.stagger ?? 0) > 0 && at < swingTimes(s, sw.heavy).windUp) || p.weapons[p.wi]?.w !== sw.wi || p.move?.k === MOVE.dodge) {
+  if (p.vehicle || sw.owner !== p.weapons[p.wi] || p.dead || p.down > 0 || ((p.stagger ?? 0) > 0 && at < swingTimes(s, sw.heavy).windUp) || p.weapons[p.wi]?.w !== sw.wi || p.move?.k === MOVE.dodge) {
     p.swing = undefined;
     return false;
   }
@@ -104,15 +108,16 @@ function sweep(w: World, p: Ped, spec: WeaponSpec, sw: SwingState, k: number): v
   const a0 = arcAt(spec, sw, sw.k), a1 = arcAt(spec, sw, k);
   const lo = Math.min(a0, a1), hi = Math.max(a0, a1);
   const found: { o: Ped; along: number }[] = [];
-  w.pedsNear(p.body.x, p.body.y, reach + BODY_R + 0.2, (o) => {
-    if (o === p || o.dead || untouchable(o.spec) || (o.vehicle && o.vehicle === p.vehicle) || sw.hit.includes(o.id) || dodging(o)) return;
-    const dx = o.body.x - p.body.x, dy = o.body.y - p.body.y, d = Math.hypot(dx, dy);
+  w.pedsNear(p.body.x, p.body.y, reach + BODY_R + 1.5, (o) => {
+    if (o === p || o.dead || untouchable(o.spec) || (o.vehicle && o.vehicle === p.vehicle) || protectedPlayer(w, o, p.id) || sw.hit.includes(o.id) || dodging(o)) return;
+    const at = meleeCenter(w, o), from = meleeOrigin(w, p);
+    const dx = at.x - from.x, dy = at.y - from.y, d = Math.hypot(dx, dy);
     if (d - BODY_R > reach || Math.abs(o.body.alt - p.body.alt) > 1.2) return;
     const rel = angleDiff(sw.dir, Math.atan2(dy, dx)), tol = Math.atan2(BODY_R, Math.max(d, BODY_R));
     // Pressed up against you, anyone in front's in the way of it.
     const close = d < 0.55 && Math.abs(rel) < Math.PI / 2;
     if (!close && (rel + tol < lo || rel - tol > hi)) return;
-    if (w.statics.raycast(p.body.x, p.body.y, o.body.x, o.body.y, 1.1)) return;
+    if (!meleeClear(w, p, o)) return;
     found.push({ o, along: Math.abs(rel - a0) });
   });
   found.sort((a, b) => a.along - b.along);
@@ -124,13 +129,12 @@ function sweep(w: World, p: Ped, spec: WeaponSpec, sw: SwingState, k: number): v
   // A car in the way, where it comes through the middle (once a swing).
   if (!sw.stopped && !sw.car && lo <= 0 && hi >= 0) {
     sw.car = true;
-    const dx = Math.cos(sw.dir) * reach, dy = Math.sin(sw.dir) * reach;
-    w.vehiclesNear(p.body.x, p.body.y, reach + 3, (v) => {
-      if (v.id === p.vehicle || sw.stopped) return;
-      if (rayVehicle(p.body.x, p.body.y, dx, dy, v) === null) return;
-      damageVehicle(w, v, spec.damage * spec.vehicleMul * (sw.heavy ? HEAVY.damage : 1), p.id, p.body);
-      if (!s.cleave && !sw.hit.length) sw.stopped = true;
-    });
+    const from = meleeOrigin(w, p), dx = Math.cos(sw.dir) * reach, dy = Math.sin(sw.dir) * reach;
+    const r = { ...from, dx, dy, dz: 0 };
+    const hit = traceShot(r, wallHit(w.statics, r.x, r.y, r.z, dx, dy, 0),
+      shotTargets(w, p, r.x, r.y, dx, dy, p.vehicle).filter(t => t.kind === 'vehicle'));
+    const v = hit.kind === 'vehicle' ? w.vehicles.get(hit.id) : undefined;
+    if (v) { damageVehicle(w, v, spec.damage * spec.vehicleMul * (sw.heavy ? HEAVY.damage : 1), p.id, p.body); sw.stopped = true; }
   }
   sw.k = k;
 }
@@ -146,7 +150,7 @@ function landBlow(w: World, p: Ped, o: Ped, spec: WeaponSpec, sw: SwingState, fi
     o.body.vx = Math.cos(away); o.body.vy = Math.sin(away);
     p.stagger = Math.max(p.stagger ?? 0, GUARD.recoil);
     w.emit(FX.Hit, p.id, o.id, sw.wi, 0, REACT.blocked, 0);
-    damagePed(w, o, spec.damage * GUARD.chip * (first ? 1 : CLEAVE), p.id, { melee: true });
+    damagePed(w, o, spec.damage * GUARD.chip * (first ? 1 : CLEAVE), p.id, { melee: true, weapon: sw.wi });
     return;
   }
   // Three in a row on the same person is a finisher: it floors them, harder and further.
@@ -163,14 +167,14 @@ function landBlow(w: World, p: Ped, o: Ped, spec: WeaponSpec, sw: SwingState, fi
   o.stagger = Math.max(o.stagger ?? 0, reel);
   if (react === REACT.down) { o.down = Math.max(o.down, sw.heavy ? 1.4 : 1.0); c.hits = 0; }
   w.emit(FX.Hit, p.id, o.id, sw.wi, finisher ? 1 : 0, react, sw.heavy ? 1 : 0);
-  damagePed(w, o, spec.damage * (sw.heavy ? HEAVY.damage : 1) * (finisher ? FINISH_DAMAGE : 1) * (first ? 1 : CLEAVE) * (guard === 'break' ? GUARD.breakDamage : 1), p.id, { melee: true });
+  damagePed(w, o, spec.damage * (sw.heavy ? HEAVY.damage : 1) * (finisher ? FINISH_DAMAGE : 1) * (first ? 1 : CLEAVE) * (guard === 'break' ? GUARD.breakDamage : 1), p.id, { melee: true, weapon: sw.wi });
 }
 
 /** Someone lying within reach in front (for a stomp). */
 function nearestDown(w: World, p: Ped, reach: number, aim: number): Ped | null {
   let best: Ped | null = null, bd = Infinity;
   w.pedsNear(p.body.x, p.body.y, reach + BODY_R, (o) => {
-    if (o === p || o.dead || o.down <= 0 || untouchable(o.spec)) return;
+    if (o === p || o.dead || o.down <= 0 || untouchable(o.spec) || protectedPlayer(w, o, p.id) || !meleeClear(w, p, o, true)) return;
     const d = Math.hypot(o.body.x - p.body.x, o.body.y - p.body.y);
     if (d >= bd || Math.abs(angleDiff(aim, Math.atan2(o.body.y - p.body.y, o.body.x - p.body.x))) > 0.9) return;
     best = o; bd = d;

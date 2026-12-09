@@ -125,7 +125,7 @@ export class VenueMusic {
     try {
       const list = (await (await fetch(`/api/radio?u=${encodeURIComponent(UNIVERSE.id)}`)).json()) as RadioListing;
       await this.clock.sync();
-      this.stations = list.stations;
+      this.stations = list?.stations && typeof list.stations === 'object' ? list.stations : {};
     } catch { /* offline: no music */ }
     this.loading = false;
   }

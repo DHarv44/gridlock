@@ -2,6 +2,8 @@
 // round the middle of the screen pointing the way it came from, for about a second (turning, the
 // arc keeps pointing at where it came from). The steady red edge when badly hurt is hud/hud.ts.
 
+import { damageFlashScale } from '../game/accessSettings';
+
 /** The flash: its strength for a hit of no damage and per point of damage, and how fast it fades (1/s). */
 const FLASH_MIN = 0.3, FLASH_PER = 1 / 40, FLASH_FADE = 2;
 /** An arc shows this long (s), the most at once. */
@@ -40,7 +42,7 @@ export class HurtEdge {
    *  (north up the screen). */
   update(dt: number, me: { x: number; y: number } | null, facing: number | null): void {
     this.k = Math.max(0, this.k - dt * FLASH_FADE);
-    this.flash.style.opacity = this.k.toFixed(3);
+    this.flash.style.opacity = (this.k * damageFlashScale()).toFixed(3);
     for (const a of this.arcs) {
       if (a.t <= 0) continue;
       a.t = Math.max(0, a.t - dt);

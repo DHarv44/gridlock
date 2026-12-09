@@ -21,6 +21,8 @@ export interface LobBody { x: number; y: number; z: number; vx: number; vy: numb
 /** What the flight needs of the world (shared/world/collision.ts StaticWorld): the first wall along a
  *  segment at height z, and the ground's height. */
 export interface LobWorld {
+  /** Absolute-height point sweep; supplies surface normals for roofs, ceilings and vehicle bounces. */
+  sweep?(r: import('./combatTrace').ShotLine): import('./flightTrace').FlightHit | null;
   raycast(x0: number, y0: number, x1: number, y1: number, z?: number): { t: number; nx: number; ny: number } | null;
   groundAt(x: number, y: number): number;
 }
@@ -31,13 +33,13 @@ export function throwDistance(asked: number, range: number): number {
 }
 
 /** The velocity that lands a throw from the hand `dist` m away along `angle` on level ground. */
-export function launchLob(angle: number, dist: number, range: number): { vx: number; vy: number; vz: number } {
+export function launchLob(angle: number, dist: number, range: number, height = HAND_Z): { vx: number; vy: number; vz: number } {
   const d = throwDistance(dist, range);
   const k = range > MIN_THROW ? (d - MIN_THROW) / (range - MIN_THROW) : 1;
   const th = STEEP + (FLAT - STEEP) * k;
   const c = Math.cos(th), t = Math.tan(th);
   // z(x) = HAND_Z + x·tanθ − g·x² / (2v²cos²θ) = 0 at x = d.
-  const v = Math.sqrt((GRAVITY * d * d) / (2 * c * c * (d * t + HAND_Z)));
+  const v = Math.sqrt((GRAVITY * d * d) / (2 * c * c * (d * t + Math.max(0, height))));
   const h = v * c;
   return { vx: Math.cos(angle) * h, vy: Math.sin(angle) * h, vz: v * Math.sin(th) };
 }
@@ -52,6 +54,8 @@ export function handAt(x: number, y: number, angle: number): { x: number; y: num
  *  throw down a slope carries on and one up it lands short. Says what it struck this step, if
  *  anything: a wall, or the ground coming down (a molotov breaks on either). */
 export function stepLob(b: LobBody, dt: number, world: LobWorld): 'wall' | 'ground' | null {
+  if (!Number.isFinite(dt) || dt <= 0) return null;
+  if (world.sweep) return sweptLob(b, dt, world);
   b.vz -= GRAVITY * dt;
   const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
   let nz = b.z + b.vz * dt + world.groundAt(b.x, b.y) - world.groundAt(nx, ny);
@@ -87,4 +91,32 @@ export function stepLob(b: LobBody, dt: number, world: LobWorld): 'wall' | 'grou
     b.vx *= k; b.vy *= k;
   }
   return struck;
+}
+
+/** The same semi-implicit gravity and damping as the original lob, with swept 3-D contacts. */
+function sweptLob(b: LobBody, dt: number, world: LobWorld): 'wall' | 'ground' | null {
+  b.vz -= GRAVITY * dt;
+  const r = { x: b.x, y: b.y, z: b.z + world.groundAt(b.x, b.y), dx: b.vx * dt, dy: b.vy * dt, dz: b.vz * dt };
+  const hit = world.sweep!(r), t = hit?.t ?? 1;
+  b.x += r.dx * t; b.y += r.dy * t;
+  let z = r.z + r.dz * t;
+  if (hit) {
+    // A tiny outward offset prevents the next segment starting inside a closed volume.
+    b.x += hit.nx * 0.002; b.y += hit.ny * 0.002; z += hit.nz * 0.002;
+    if (hit.nz > 0.5) {
+      if (b.vz < -LAND) { b.vz = -b.vz * BOUNCE; b.vx *= KEEP; b.vy *= KEEP; if (b.vz < 1) b.vz = 0; }
+      else b.vz = 0;
+      if (!b.vz) { const speed = Math.hypot(b.vx, b.vy), k = speed ? Math.max(0, speed - ROLL * dt) / speed : 0; b.vx *= k; b.vy *= k; }
+    } else {
+      const into = b.vx * hit.nx + b.vy * hit.ny + b.vz * hit.nz;
+      if (into < 0) {
+        b.vx = (b.vx - into * hit.nx) * WALL_SLIDE - into * WALL_BOUNCE * hit.nx;
+        b.vy = (b.vy - into * hit.ny) * WALL_SLIDE - into * WALL_BOUNCE * hit.ny;
+        b.vz = (b.vz - into * hit.nz) * WALL_SLIDE - into * WALL_BOUNCE * hit.nz;
+      }
+    }
+  }
+  b.z = Math.max(0, z - world.groundAt(b.x, b.y));
+  if (hit?.nz === 1 && b.z < 0.003) b.z = 0;
+  return hit ? hit.nz > 0.5 ? 'ground' : 'wall' : null;
 }

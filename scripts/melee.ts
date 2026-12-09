@@ -103,6 +103,10 @@ check(hits <= 7, `a civilian goes down for good in ${hits} punches (was 12)`);
   const car = spawnVehicle(w, vehicleIndex('sedan'), me.body.x + 20, me.body.y, 0);
   seatPed(w, me, car, 0);
   me.wi = me.weapons.findIndex((h) => h.w === weaponIndex('pistol'));
+  // Finish drawing the sidearm before measuring the seat's firing arc, not its equip lock.
+  const { equipWeapon } = await import('../src/server/game/combat/weaponActions');
+  const { tickWeapon } = await import('../src/server/game/combat/fire');
+  equipWeapon(me, me.wi); tickWeapon(me, me.weaponAction!.duration);
   const shoot = (aim: number) => {
     const pistol = me.weapons[me.wi];
     const before = pistol.ammo + pistol.clip;

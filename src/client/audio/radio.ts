@@ -129,6 +129,7 @@ export class Radio {
   private async load(): Promise<void> {
     try {
       const list = (await (await fetch(`/api/radio?u=${encodeURIComponent(UNIVERSE.id)}`)).json()) as RadioListing;
+      if (!list?.stations || typeof list.stations !== 'object') return;
       this.all = list.stations;
       setListing(this.all);
       this.stations = seasonal(this.all, this.month = currentSeason().month);

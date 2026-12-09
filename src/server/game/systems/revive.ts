@@ -10,11 +10,13 @@
 // Anyone else killed lies where they fell until the body's taken away (systems/population.ts), and
 // while nobody's got them up yet (needsMedic) a player can, the same way, or a medic (ai/tasks.ts):
 // reviveNpc for both. A resident remembers who saved them (feelings.ts, through World.onRevived).
-import { dist } from '../../../shared/math';
+import { solidHit } from '../combat/shotObstacles';
 import { RULES } from '../../../shared/packs';
 import { Mode } from '../../../shared/protocol';
 import { aPed, deathDrops, WASTED_S } from '../combat/damage';
 import { needsMedic, reachable } from '../ai/medicalScene';
+import { OUTCOME } from '../../../shared/combatEvents';
+import { attackReport, reportOutcome, flushReport } from '../combat/reports';
 import { setTask } from '../ai/tasks';
 import type { Ped, Player } from '../entities';
 import type { World } from '../world';
@@ -24,6 +26,8 @@ const HIT_BREAKS = 0.25;
 
 /** WASTED: what a death costs, then the respawn countdown. */
 export function wasted(w: World, pl: Player, p: Ped): void {
+  if (!p.dead || p.outcomeFinalized) return; // repeated finalization never awards feedback or credit twice
+  p.outcomeFinalized = true;
   const by = pl.downBy ?? null;
   pl.down = 0;
   pl.downBy = undefined;
@@ -35,6 +39,8 @@ export function wasted(w: World, pl: Player, p: Ped): void {
   w.onWasted(pl);
   // The kill goes to whoever put them down last (frags, the round's score, a job's target): once a life.
   w.onKill(by, p);
+  // Credit follows the same player after an attacker respawned; do not address a vanished ped.
+  const report = attackReport(w, by?.player?.pid ?? by?.id ?? 0); reportOutcome(report, p, OUTCOME.eliminated); flushReport(w, report);
 }
 
 /** Up again where they lay, with what they had (`fee`: a medic's doing, paid as at the hospital). */
@@ -73,8 +79,15 @@ export function downedNear(w: World, p: Ped): Ped | null {
   let best: Ped | null = null, bd = RULES.revive.reach;
   const near = (q: Ped) => {
     if (q === p) return;
-    const d = dist(p.body.x, p.body.y, q.body.x, q.body.y);
-    if (d <= bd) { bd = d; best = q; }
+    const dx = q.body.x - p.body.x, dy = q.body.y - p.body.y;
+    if (Math.hypot(dx, dy) > bd) return;
+    const foot = w.statics.groundAt(p.body.x, p.body.y) + p.body.alt;
+    const dz = w.statics.groundAt(q.body.x, q.body.y) + q.body.alt - foot;
+    const d = Math.hypot(dx, dy, dz);
+    // Reach from the helper's hands to the casualty's torso.
+    if (d <= bd && solidHit(w, p.body.x, p.body.y, foot + 1, dx, dy, dz - 0.7) === null) {
+      bd = d; best = q;
+    }
   };
   for (const o of w.players.values()) {
     const q = o.down ? w.peds.get(o.pid) : undefined;

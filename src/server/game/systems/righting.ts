@@ -23,6 +23,9 @@ const SPARE = 0.5;
 
 /** Who's helping which robot up, since when. */
 const lifts = new WeakMap<Player, { robot: number; start: number }>();
+/** Whether this player is in the helping interaction (stance prediction and snapshots). */
+export const isRighting = (pl: Player): boolean => lifts.has(pl);
+
 /** Till when each robot being helped up is someone's (the helper gone, it's free again after). */
 const held = new WeakMap<Ped, number>();
 

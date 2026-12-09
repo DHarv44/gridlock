@@ -2,10 +2,11 @@
 // flight the server flies: shared/sim/lob.ts), and a ring on the ground where it'll go off, as wide
 // as the blast and red when you're inside it. A fused one's ring has the fuse running down inside it.
 import * as THREE from 'three';
-import { handAt, HAND_Z, type LobBody, type LobWorld, launchLob, stepLob } from '../../shared/sim/lob';
+import { type LobBody, type LobWorld, stepLob } from '../../shared/sim/lob';
 import { groundAt } from '../../shared/world/terrain';
+import { throwRelease, type ThrowFrom } from '../../shared/sim/throwRelease';
 
-const DOTS = 90, STEP = 1 / 30, EVERY = 2, SEG = 64, LIFT = 0.06;
+const DOTS = 125, STEP = 1 / 30, EVERY = 2, SEG = 64, LIFT = 0.06;
 const SAFE = new THREE.Color('#f4f1e8'), DANGER = new THREE.Color('#ff3b30'), FUSE = new THREE.Color('#ffb02e');
 
 /** A round dot with a dark rim, tinted by the material's color (white path, red when you're inside). */
@@ -21,8 +22,8 @@ function dotTexture(): THREE.Texture {
   return (dotTex = new THREE.CanvasTexture(c));
 }
 
-export interface ThrowShot {
-  x: number; y: number; angle: number; dist: number; range: number;
+export interface ThrowShot extends ThrowFrom {
+  dist: number; range: number;
   /** Blast radius (m). */
   radius: number;
   /** How big the path's dots are (m): bigger seen from high up. */
@@ -56,15 +57,15 @@ export class ThrowPreview {
 
   /** Flies the throw `s` and draws it; `you` where you stand (inside the ring, it goes red). */
   show(s: ThrowShot, world: LobWorld, you: { x: number; y: number }): void {
-    const b = this.body, hand = handAt(s.x, s.y, s.angle);
-    const from = world.raycast(s.x, s.y, hand.x, hand.y, HAND_Z) ? s : hand;
-    Object.assign(b, { x: from.x, y: from.y, z: HAND_Z }, launchLob(s.angle, s.dist, s.range));
+    const b = this.body;
+    Object.assign(b, throwRelease(s, s.dist, s.range, world, !!s.fuse && s.left <= 0));
     const pos = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute;
     let n = 0, t = 0;
     const end = s.fuse ? s.left : 8;
     for (let k = 0; t < end && n < DOTS; k++) {
-      const struck = stepLob(b, STEP, world);
-      t += STEP;
+      const dt = Math.min(STEP, end - t);
+      const struck = stepLob(b, dt, world);
+      t += dt;
       if (k % EVERY === 0) pos.setXYZ(n++, b.x, groundAt(b.x, b.y) + b.z + LIFT, b.y);
       if (struck && s.breaks) break;
       if (!s.fuse && b.z === 0 && b.vx === 0 && b.vy === 0) break;
@@ -77,20 +78,20 @@ export class ThrowPreview {
     dm.color.copy(color);
     dm.size = s.dot;
     (this.ring.material as THREE.LineBasicMaterial).color.copy(color);
-    this.circle(this.ring, b.x, b.y, s.radius, 1, false);
+    this.circle(this.ring, b.x, b.y, s.radius, 1, false, b.z);
     this.dots.visible = this.ring.visible = true;
     this.fuse.visible = s.fuse > 0;
-    if (s.fuse > 0) this.circle(this.fuse, b.x, b.y, s.radius * 0.85, Math.max(0, s.left / s.fuse), true);
+    if (s.fuse > 0) this.circle(this.fuse, b.x, b.y, s.radius * 0.85, Math.max(0, s.left / s.fuse), true, b.z);
   }
 
   /** A ring (or the share `part` of one, from the top, clockwise) of radius r round (x, y), on the ground. */
-  private circle(o: THREE.Line, x: number, y: number, r: number, part: number, open: boolean): void {
+  private circle(o: THREE.Line, x: number, y: number, r: number, part: number, open: boolean, height = 0): void {
     const pos = o.geometry.getAttribute('position') as THREE.BufferAttribute;
     const n = open ? Math.max(2, Math.round(SEG * part) + 1) : SEG;
     for (let k = 0; k < n; k++) {
       const a = -Math.PI / 2 + (k / (open ? SEG : n)) * Math.PI * 2;
       const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
-      pos.setXYZ(k, px, groundAt(px, py) + LIFT, py);
+      pos.setXYZ(k, px, groundAt(px, py) + height + LIFT, py);
     }
     pos.needsUpdate = true;
     o.geometry.setDrawRange(0, n);

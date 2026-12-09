@@ -229,6 +229,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .crosshair em::after { transform: rotate(-45deg); }
 .crosshair em.tick { color: #fff; }
 .crosshair em.kill { color: #ff3b30; transform: scale(1.35); }
+.crosshair.headshot em.tick { border-color: #ffd166; transform: rotate(45deg) scale(1.35); }
 .crosshair.hit em.tick { animation: ch-mark 0.22s ease-out; }
 .crosshair.killed em.kill { animation: ch-mark 0.55s ease-out; }
 @keyframes ch-mark { 0% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
@@ -572,3 +573,18 @@ button.danger { background: #8a2420; border-color: #8a2420; }
   padding: .45rem .7rem; border-radius: .3rem; background: rgba(18, 21, 26, .92);
   color: #eef4f8; font: 12px/1.4 monospace; pointer-events: none;
 }
+
+.combat-impact-pip { display:none; position:fixed; left:0; top:0; z-index:12; pointer-events:none; font:10px monospace; color:#fff; text-shadow:0 1px 3px #000; padding-left:9px; }
+.combat-impact-pip::before { content:""; position:absolute; left:-3px; top:-3px; width:6px; height:6px; border:1px solid currentColor; border-radius:50%; }
+
+.combat-debug { position:fixed; top:8px; left:8px; z-index:120; margin:0; padding:10px; background:#111d; color:#fff; font:12px/1.6 monospace; pointer-events:none; white-space:pre-wrap; }
+
+/* Structured combat outcomes: text and shapes remain readable without color discrimination. */
+.crosshair .combat-confirm { position:absolute; top:22px; left:50%; transform:translateX(-50%); white-space:nowrap; font:700 10px sans-serif; opacity:0; text-shadow:0 1px 3px #000; }
+.crosshair.hit .combat-confirm, .crosshair.killed .combat-confirm { animation:combat-confirm 0.8s ease-out; }
+.crosshair[data-confirm="armor"] .tick, .crosshair[data-confirm="break"] .tick { border-color:#80caff; }
+.crosshair .weapon-action { position:absolute; top:39px; left:50%; transform:translateX(-50%); white-space:nowrap; font:11px sans-serif; text-shadow:0 1px 3px #000; }
+@keyframes combat-confirm { 0%,45% { opacity:1; } 100% { opacity:0; } }
+
+.cover-hint { position: absolute; bottom: 20%; left: 50%; transform: translateX(-50%); padding: 6px 10px; background: #131920d9; color: #f7f8fa; border: 1px solid #ffffff45; border-radius: 4px; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: .04em; text-align: center; pointer-events: none; max-width: 75vw; }
+.cover-hint[hidden] { display: none; }

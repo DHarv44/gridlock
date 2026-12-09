@@ -95,12 +95,15 @@ function fire(yaw: number, pitch: number): number[] {
 /** The pitch from the gun to the true height `z` over someone `d` m away. */
 const pitchTo = (d: number, z: number) => Math.atan2(gunZ() - z, d - reach);
 const top = pedTop(false);
+// With a side-held gun, the barrel must converge on the target's center.
+const footYaw = (yaw: number) => yaw - Math.asin(held.y / 15);
 
 // 1. Uphill: their chest, a meter over their head, their feet.
 standAt(A); put(B);
 check(fire(yawUp, pitchTo(15, g(B.x, B.y) + 1.2))[6] === HIT.flesh, 'up the slope at their chest: a hit');
 check(fire(yawUp, pitchTo(15, g(B.x, B.y) + top + 1))[6] !== HIT.flesh, 'up the slope a meter over their head: a miss');
-check(fire(yawUp, pitchTo(15, g(B.x, B.y) + 0.3))[6] === HIT.flesh, 'up the slope at their feet: a hit');
+check(fire(footYaw(yawUp), pitchTo(15, g(B.x, B.y) + 0.3))[6] === HIT.flesh, 'up the slope at their feet: a hit');
+check(fire(footYaw(yawUp) + 0.045, pitchTo(15, g(B.x, B.y) + 0.3))[6] !== HIT.flesh, 'up the slope beside their feet: a miss');
 // Where the old shot (heights over the ground under it) would have gone: aimed at their chest as if
 // the hill weren't there, the straight line passes under the rise and into the hill.
 check(fire(yawUp, pitchTo(15, g(A.x, A.y) + 1.2))[6] !== HIT.flesh, 'aimed level at chest height as if on the flat: into the hill, not them');
@@ -110,7 +113,7 @@ standAt(B); put(A);
 const yawDown = yawUp + Math.PI;
 check(fire(yawDown, pitchTo(15, g(A.x, A.y) + 1.2))[6] === HIT.flesh, 'down the slope at their chest: a hit');
 check(fire(yawDown, pitchTo(15, g(A.x, A.y) + top + 1))[6] !== HIT.flesh, 'down the slope a meter over their head: a miss');
-check(fire(yawDown, pitchTo(15, g(A.x, A.y) + 0.3))[6] === HIT.flesh, 'down the slope at their feet: a hit');
+check(fire(footYaw(yawDown), pitchTo(15, g(A.x, A.y) + 0.3))[6] === HIT.flesh, 'down the slope at their feet: a hit');
 
 // 3. Level up the hill: into the ground where it rises to your eyes' height.
 standAt(A); if (target) { w.peds.delete((target as Ped).id); target = null; }

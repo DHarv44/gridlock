@@ -20,12 +20,12 @@ export interface Bullet { yaw: number; pitch?: number }
 
 /** The bullets of one pull of the trigger, `aim` the way it's aimed (`pitch` at eye level);
  *  `mounted` a vehicle's own gun (no recoil of the shooter's). Adds the shot's recoil after. */
-export function bullets(w: World, p: Ped, spec: GunStats, aim: number, pitch: number | undefined, mounted: boolean): Bullet[] {
+export function bullets(w: World, p: Ped, spec: GunStats, aim: number, pitch: number | undefined, mounted: boolean, pitchInView = pitch !== undefined): Bullet[] {
   const rc = recoilOf(spec);
   const r = p.recoil ??= newRecoil();
   const miss = p.player ? 0 : 1 - p.spec.accuracy;
   // At eye level a player's view climbed with each shot, and the aim they sent with it.
-  const inAim = p.player && pitch !== undefined;
+  const inAim = p.player && pitchInView;
   const felt = mounted || inAim ? 0 : p.player ? 1 : 1 - NPC_PULL * p.spec.accuracy;
   const aimed = !!(p.aimHeld || p.steady);
   const cone = (mounted ? spec.spread : spreadCone(r, rc, Math.hypot(p.body.vx, p.body.vy), p.spec.runSpeed, aimed)) * (1 + NPC_SPREAD * miss)

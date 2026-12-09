@@ -13,7 +13,7 @@ const { Mode, TICK_HZ } = await import('../src/shared/protocol');
 const { giveWeapon, spawnPed } = await import('../src/server/game/factory');
 const { tickWeapon, tryFire } = await import('../src/server/game/combat/fire');
 const { bullets } = await import('../src/server/game/combat/gunAim');
-const { RAISE_S } = await import('../src/server/game/systems/players');
+const { equipWeapon, cancelWeaponAction } = await import('../src/server/game/combat/weaponActions');
 const { EYE } = await import('../src/shared/sim/aimRay');
 const { newRecoil, recoilCool, recoilOf, recoilShot, spreadCone } = await import('../src/shared/sim/recoil');
 const { gunStats } = await import('../src/shared/weaponParts');
@@ -44,7 +44,7 @@ const RANGE = 20;
 me.body.x = x - RANGE / 2; me.body.y = y; me.body.vx = me.body.vy = 0; me.body.alt = 0;
 const target = spawnPed(w, pedIndex('civilian'), x + RANGE / 2, y, 0, false);
 const pistol = weaponIndex('pistol'), smg = weaponIndex('smg'), shotgun = weaponIndex('shotgun'), rifle = weaponIndex('rifle');
-const hold = (wi: number) => { me.weapons = []; me.wi = giveWeapon(me, wi, 999); me.reloadT = 0; me.fireCd = 0; };
+const hold = (wi: number) => { cancelWeaponAction(me); me.weaponSeen = undefined; me.weapons = []; me.wi = giveWeapon(me, wi, 999); me.reloadT = 0; me.fireCd = 0; };
 w.rebuildHashes();
 
 // 1. At eye level, aimed and still, the first shot of every burst lands on the crosshair (the
@@ -153,7 +153,7 @@ const burst = (wi: number, shots: number, gap: number, eye: boolean, aimed = tru
 {
   const TICKS = TICK_HZ;
   const serverShots = (wi: number, pull: (k: number) => boolean, clip?: number) => {
-    hold(wi); me.aimPitch = 0; me.recoil = newRecoil(); me.fireCd = RAISE_S;
+    hold(wi); me.aimPitch = 0; me.recoil = newRecoil(); equipWeapon(me, me.wi);
     const h = me.weapons[me.wi];
     if (clip !== undefined) h.clip = clip;
     const start = h.clip;

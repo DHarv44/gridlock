@@ -20,6 +20,7 @@ import { gurneyRun, startGurney, wantsGurney } from './gurney';
 export function setTask(p: Ped, task: TaskName, target = 0, tx = 0, ty = 0): void {
   const ai = p.ai!;
   resetFootRoute(p);
+  p.coverCrouch = false;
   ai.task = task; ai.t = 0; ai.target = target; ai.tx = tx; ai.ty = ty; ai.workT = 0; ai.fight = undefined;
   // Called off a gurney run: the gurney's let go (whoever's on it is left where they are: ai/gurney.ts).
   if (ai.gurney) { ai.gurney = undefined; p.wheeling = false; }

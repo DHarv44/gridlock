@@ -14,6 +14,8 @@ const { FX } = await import('../src/shared/protocol');
 const { HEAVY, REACT, swingOf, swingTimes } = await import('../src/shared/meleeSwing');
 const { giveWeapon, spawnPed } = await import('../src/server/game/factory');
 const { swingPace } = await import('../src/server/game/combat/melee');
+const { equipWeapon } = await import('../src/server/game/combat/weaponActions');
+const { tickWeapon } = await import('../src/server/game/combat/fire');
 type Ped = import('../src/server/game/entities').Ped;
 
 let failures = 0;
@@ -34,7 +36,12 @@ const fx: number[][] = [];
 const emit = w.emit.bind(w);
 w.emit = (...e: number[]) => { fx.push(e); emit(...e); };
 
-const hold = (id: string) => { me.wi = me.weapons.findIndex((h) => h.w === weaponIndex(id)); if (me.wi < 0) me.wi = giveWeapon(me, weaponIndex(id), 0); };
+const hold = (id: string) => {
+  me.wi = me.weapons.findIndex((h) => h.w === weaponIndex(id));
+  if (me.wi < 0) me.wi = giveWeapon(me, weaponIndex(id), 0);
+  // These assertions time the swing from a ready weapon; draw timing has its own action tests.
+  equipWeapon(me, me.wi); tickWeapon(me, me.weaponAction!.duration);
+};
 /** A mark standing at `d` m from you, `rel` rad off your aim (+ to the left), that takes it. */
 const marks: Ped[] = [];
 function mark(d: number, rel = 0): Ped {

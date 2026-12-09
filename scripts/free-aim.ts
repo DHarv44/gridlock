@@ -82,10 +82,10 @@ put(6, 5);
 check(fire(0, pitchTo(6, 1.3))[6] !== HIT.flesh, 'lying down, a shot at standing chest height passes over');
 check(fire(0, pitchTo(6, 0.3))[6] === HIT.flesh, 'aimed down at them lying there: a hit');
 
-// 3. The top-down view's level shot is as it was: everyone in its line, whatever their height.
+// 3. Top-down selects center mass, then uses the same height-aware physical trace.
 put(12);
 s = fire(0, undefined);
-check(s[6] === HIT.flesh && s[8] === s[9] && Math.abs(s[9] - GUN_H) < 0.01, 'top-down, level: a hit, level at the gun\'s height');
+check(s[6] === HIT.flesh && s[8] > 0.76 && s[8] < 1.6 && Math.abs(s[9] - GUN_H) < 0.01, 'top-down: body-height impact from the physical muzzle');
 
 // 3b. A car between your gun and them, its roof under your eyes but over the gun: aimed from the
 // gun at their chest past it, the car takes the shot (from your eyes it would have gone over).
@@ -153,6 +153,8 @@ const cam = new THREE.PerspectiveCamera(50, 4 / 3, 0.05, 1000);
 const from = { x: me.body.x, y: me.body.y, alt: 0, pid: me.id, ox: 0, oy: 0, oh: 0, weapon: rifle, steady: false, sight: false, cars: [] };
 for (const [view, eye] of [['first person', { x: me.body.x + 0.12, h: 1.65, y: me.body.y }], ['chase view', { x: me.body.x - 3, h: 1.9, y: me.body.y + 0.6 }]] as const) {
   for (const [what, z] of [['head', 1.75], ['knees', 0.5]] as const) {
+    // Independent geometry checks: headshot damage must not kill the fixture between views.
+    tgt.hp = 10000; tgt.dead = false; tgt.armor = 0;
     cam.position.set(eye.x, eye.h, eye.y);
     cam.lookAt(tgt.body.x, z, tgt.body.y);
     cam.updateMatrixWorld();

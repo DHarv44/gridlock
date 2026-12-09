@@ -44,6 +44,7 @@ export class Snotify {
   private async load(): Promise<void> {
     let list: RadioListing;
     try { list = (await (await fetch(`/api/radio?u=${encodeURIComponent(UNIVERSE.id)}`)).json()) as RadioListing; } catch { return; }
+    if (!list?.stations || typeof list.stations !== 'object') return;
     for (const st of RADIO) {
       for (const t of list.stations[st.id]?.songs ?? []) {
         const key = songKey(st.id, t.file);

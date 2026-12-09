@@ -16,7 +16,7 @@ const { setTask } = await import('../src/server/game/ai/tasks');
 const { MAX_SHOOTERS } = await import('../src/server/game/ai/combat');
 const { addHeat } = await import('../src/server/game/systems/wanted');
 const { newRecoil, recoilOf, spreadCone } = await import('../src/shared/sim/recoil');
-const { leanOf } = await import('../src/server/game/combat/lean');
+const { leanOf, updateLean } = await import('../src/server/game/combat/lean');
 const { deterministic } = await import('../src/server/game/determinism');
 type Ped = import('../src/server/game/entities').Ped;
 
@@ -171,10 +171,12 @@ const run = (s: number, each: (t: number) => void = () => {}) => {
   me.aim = 0;
   run(DT); // (into the vehicle lookup, which each tick rebuilds)
   me.steady = true;
+  for (let i = 0; i < 10; i++) updateLean(w, me, DT, true);
   const lean = leanOf(w, me);
-  check(lean.hug && lean.side > 0, `against the car you hug it and lean out right (${lean.side} m)`);
+  check(!!lean.hug && lean.side > 0, `against the car you hug it and lean out right (${lean.side} m)`);
   me.steady = false;
-  check(!leanOf(w, me).hug, 'not aiming: no hug');
+  for (let i = 0; i < 10; i++) updateLean(w, me, DT, false);
+  check(!leanOf(w, me).hug, 'not aiming: the shared lean settles back');
   w.vehicles.delete(car.id);
 }
 

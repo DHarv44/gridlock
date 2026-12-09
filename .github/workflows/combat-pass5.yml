@@ -1,0 +1,35 @@
+name: Combat pass 5 checks
+on:
+  push:
+    branches: [combat/pass5-cover-tactics]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:audit
+      - name: Combat, cover, inventory and movement regressions
+        run: node scripts/test-all.mjs --jobs 1 cover-control cover-tactics ctrl-crouch attack-flight attack-parity weapon-actions combat-reports combat-presentation weapon-balance combat-pose combat-parity combat-regions combat-foundation free-aim gunplay melee melee-guard melee-swing combat-ai combat-feel lean-out truck-bed driver-gun accuracy controls-clash pad-guard input-budget grenades parkour seen-in-cars revive trade-parts starter-kit
+      - name: Civilian and allied NPC regressions
+        run: node scripts/test-all.mjs --jobs 1 npc-allies npc-walking npc-interactions witnesses
+      - name: Verify reproducible balance report
+        run: |
+          node --import tsx scripts/weapon-balance.ts --markdown > /tmp/combat-balance.md
+          diff -u docs/COMBAT-BALANCE.md /tmp/combat-balance.md
+      - run: npm run build
+      - name: Isolated combat lab integration
+        run: node --import tsx scripts/combat-lab-smoke.ts
+      - name: Two-opponent tactics lab integration
+        run: node --import tsx scripts/combat-lab-smoke.ts --tactics

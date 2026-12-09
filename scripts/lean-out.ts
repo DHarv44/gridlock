@@ -37,6 +37,18 @@ const arch = PEDS.findIndex((p) => !p.rover);
 if (type < 0 || gun < 0) { console.log('no closed car or no drive-by gun here: nothing to check'); process.exit(0); }
 console.log(`a closed car (${VEHICLES[type].id}) and a drive-by gun (${WEAPONS[gun].id})`);
 const spec = VEHICLES[type];
+// Window placement is tested in a verified clear lane. The old join-point offset put the car
+// halfway through a generated building wall, which correctly clips the new physical muzzle.
+const radius = Math.max(spec.length, spec.width) / 2 + 2;
+const spot = w.city.segs.map(s => ({ x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 })).find(({ x, y }) => {
+  let blocked = false;
+  w.statics.near(x - radius, y - radius, x + radius, y + radius,
+    b => { if (b.x0 <= x + radius && b.x1 >= x - radius && b.y0 <= y + radius && b.y1 >= y - radius) blocked = true; },
+    c => { if (Math.hypot(c.x - x, c.y - y) < radius + c.r) blocked = true; });
+  return !blocked && [...w.vehicles.values()].every(o => Math.hypot(o.body.x - x, o.body.y - y) > radius + 8);
+});
+if (!spot) throw new Error('No clear vehicle lean-out fixture location.');
+me.body.x = spot.x - 6; me.body.y = spot.y; me.body.alt = 0;
 const v = spawnVehicle(w, type, me.body.x + 6, me.body.y, 0);
 const driver = spawnPed(w, arch, v.body.x, v.body.y, 0, false);
 const back = spawnPed(w, arch, v.body.x, v.body.y, 0, false);
