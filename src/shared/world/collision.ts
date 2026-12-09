@@ -264,7 +264,17 @@ export class StaticWorld {
   private vacant(x0: number, y0: number, x1: number, y1: number): boolean {
     if (x0 < 0 || y0 < 0 || x1 >= MAP_W || y1 >= MAP_H) return false;
     const word = x0 >>> 5;
-    if (word !== x1 >>> 5) return false;
+    // A car straddling a 32 m word boundary can still be in empty space.
+    const last = x1 >>> 5;
+    if (word !== last) {
+      if (last !== word + 1) return false;
+      const left = -1 << (x0 & 31), right = 0xffffffff >>> (31 - (x1 & 31));
+      for (let y = Math.floor(y0); y <= y1; y++) {
+        const i = y * WORDS + word;
+        if ((this.occupied[i] & left) || (this.occupied[i + 1] & right)) return false;
+      }
+      return !this.placed.hasCandidates(x0, y0, x1, y1);
+    }
     const mask = (-1 << (x0 & 31)) & (0xffffffff >>> (31 - (x1 & 31)));
     for (let y = Math.floor(y0); y <= y1; y++) if (this.occupied[y * WORDS + word] & mask) return false;
     return !this.placed.hasCandidates(x0, y0, x1, y1);
@@ -292,7 +302,7 @@ export class StaticWorld {
   /** Calls fn for each box/circle overlapping the query rect (each once). */
   near(x0: number, y0: number, x1: number, y1: number, box: (b: Box2) => void, circle?: (c: Circle2) => void, doors = this.withDoors): void {
     const q = ++this.q;
-    const [i0, j0, i1, j1] = StaticWorld.cellRange(x0, y0, x1, y1);
+    const i0 = cellX(x0), j0 = cellY(y0), i1 = cellX(x1), j1 = cellY(y1);
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
         for (const id of this.boxCells[j * NX + i] ?? EMPTY_CELL) {
@@ -329,10 +339,14 @@ export class StaticWorld {
    *  walking; a probe for a way through leaves them out). Mutates p; returns the last hit or null. */
   resolveCircle(p: { x: number; y: number }, r: number, z = 0, doors = false): Hit | null {
     if (this.vacant(p.x - r, p.y - r, p.x + r, p.y + r)) return null;
+    return this.separateCircle(p, r, z, doors);
+  }
+
+  private separateCircle(p: { x: number; y: number }, r: number, z: number, doors: boolean): Hit | null {
     let hit: Hit | null = null;
     this.withDoors = doors;
     this.near(p.x - r, p.y - r, p.x + r, p.y + r, (b) => {
-      if (clearOf(b, z)) return;
+      if (p.x + r < b.x0 || p.x - r > b.x1 || p.y + r < b.y0 || p.y - r > b.y1 || clearOf(b, z)) return;
       if (b.o) {
         const h = circleVsObb2(p.x, p.y, r, b.o);
         if (h) { p.x += h.nx * h.depth; p.y += h.ny * h.depth; hit = h; }
@@ -374,10 +388,15 @@ export class StaticWorld {
    * Mutates o; returns the deepest contact normal (pointing away from the obstacle).
    */
   resolveObb(o: { x: number; y: number; angle: number }, hl: number, hw: number, z = 0): Hit | null {
-    let worst: Hit | null = null;
     const c = Math.cos(o.angle), s = Math.sin(o.angle);
     const ex = Math.abs(c) * hl + Math.abs(s) * hw, ey = Math.abs(s) * hl + Math.abs(c) * hw;
     if (this.vacant(o.x - ex, o.y - ey, o.x + ex, o.y + ey)) return null;
+    return this.separateBox(o, hl, hw, z, c, s, ex, ey);
+  }
+
+  private separateBox(o: { x: number; y: number }, hl: number, hw: number, z: number,
+      c: number, s: number, ex: number, ey: number): Hit | null {
+    let worst: Hit | null = null;
     for (let pass = 0; pass < 2; pass++) {
       this.near(o.x - ex - 1, o.y - ey - 1, o.x + ex + 1, o.y + ey + 1, (b) => {
         // Bounds first (a turned building's rect is its bounds, so the early out holds for it too).

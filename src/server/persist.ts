@@ -99,6 +99,13 @@ export function parseSave(text: string): Partial<RoomSave> | null {
     else if (data.version === 21 && data.census?.residents) {
       data.census.residents = data.census.residents.map(expandResident);
     }
+    if (data.version === SAVE_VERSION && Array.isArray(data.vehicles)) {
+      for (const r of data.vehicles) {
+        r.taken ??= false;
+        r.reported ??= false;
+        r.disguised ??= false;
+      }
+    }
     return data;
   } catch { return null; }
 }

@@ -540,23 +540,46 @@ export class VehicleRegistry {
   }
   /** `wants`: whether a car left at (x, y) is shown now (population.ts: round the players and ahead
    *  of a fast one, and down the street they see). */
+  // A live map iterator skips deleted VINs. Read position, ownership, parking
+  // and visibility anew when each record gets its turn, even after a long tick.
+  private scan?: IterableIterator<Registration>;
+  private retried = false;
+  get scanning(): boolean { return !!this.scan; }
+
   update(wants = (x: number, y: number) => this.w.nearestPlayerDist2(x, y) < RULES.spawnRadius[1] ** 2, deferParking = false): void {
+    if (!deferParking || !this.scan) { this.scan = undefined; this.retried = false; }
+    this.advanceScan(wants, deferParking);
+    for (const p of this.w.peds.values()) this.checkSpot(p);
+  }
+
+  advanceScan(wants: (x: number, y: number) => boolean, deferParking = true): void {
     const owners = new Map([...this.w.players.values()].map(pl => ['player:' + pl.ownerKey, pl.id]));
-    let retried = false;
-    for (const r of this.records.values()) {
+
+    const until = deferParking ? aiNow() + 1.25 : Infinity;
+    const records = this.scan ??= this.records.values();
+    let count = 0, tested = 0;
+    for (;;) {
+      // A time limit alone allows hundreds of expensive visibility checks
+      // between clock reads. Check after each placement and each short batch.
+      if (deferParking && (count >= 768 || tested >= 3 ||
+          (count && (count % 32 === 0 || tested) && aiNow() >= until))) return;
+      const next = records.next();
+      if (next.done) { this.scan = undefined; return; }
+      const r = next.value;
+      count++;
       const v = this.live.get(r.vin);
       if (v && r.owner.startsWith('player:')) v.owner = owners.get(r.owner) ?? 0;
       if (r.stored || r.slot || v || this.pendingParking.has(r) || !wants(r.at.x, r.at.y)) continue;
       const retry = this.parkingRetry.get(r);
       if (retry !== undefined) {
-        if (!retried && this.w.time >= retry) {
-          retried = true;
+        if (!this.retried && this.w.time >= retry) {
+          this.retried = true;
           this.parkReturningTraffic(r, vehicle(r.model), deferParking);
         }
         if (r.slot || this.pendingParking.has(r) || this.parkingRetry.has(r)) continue;
       }
+      tested++;
       this.showIfClear(r);
     }
-    for (const p of this.w.peds.values()) this.checkSpot(p);
   }
 }

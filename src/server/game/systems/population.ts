@@ -222,6 +222,11 @@ export class Population {
     this.w.registry.advanceParking();
     this.timer -= dt;
     if (this.timer > 0) {
+      if (this.w.registry.scanning) {
+        this.w.traceStep?.('population', 'Continue vehicle registry');
+        const watch = new Watch(this.w);
+        this.w.registry.advanceScan((x, y) => watch.wants(x, y, RULES.spawnRadius[1]) && !watch.behind(x, y), sliced);
+      }
       if (this.cleanup) {
         this.w.traceStep?.('population', 'Vehicle cleanup');
         this.despawn(new Watch(this.w), sliced);

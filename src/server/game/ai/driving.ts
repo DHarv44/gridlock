@@ -189,19 +189,27 @@ function laneAim(P: { x: number; y: number }, d: Pick<DriveState, 'pts'>, look: 
 }
 
 // Prepare a driver's short preview once for all the vehicles near that path.
+interface LaneSegment { x: number; y: number; dx: number; dy: number; length: number; walked: number }
+const previews = new WeakMap<Vehicle, { segments: LaneSegment[]; count: number }>();
+
 function lanePreview(v: Vehicle, points: readonly { x: number; y: number }[], look: number) {
-  const segments = [];
+  // Clearance consumes this scratch space synchronously before the next decision.
+  let preview = previews.get(v);
+  if (!preview) previews.set(v, preview = { segments: [], count: 0 });
+  preview.count = 0;
   let { x, y } = groundOf(v.body.x, v.body.y);
   let walked = 0;
   for (const pt of points) {
     const dx = pt.x-x, dy = pt.y-y, length = Math.hypot(dx,dy);
     if (length < 0.01) continue;
-    segments.push({ x, y, dx, dy, length, walked });
+    const i = preview.count++, seg = preview.segments[i];
+    if (!seg) preview.segments.push({ x, y, dx, dy, length, walked });
+    else { seg.x = x; seg.y = y; seg.dx = dx; seg.dy = dy; seg.length = length; seg.walked = walked; }
     walked += length;
     if (walked > look) break;
     x = pt.x; y = pt.y;
   }
-  return segments;
+  return preview;
 }
 
 /** Follow the upcoming bend when looking for traffic. Projecting a straight line
@@ -211,7 +219,8 @@ function laneGap(v: Vehicle, o: Vehicle, preview: ReturnType<typeof lanePreview>
   const hl = o.spec.length / 2 + 0.12, hw = o.spec.width / 2 + (v.spec.width / 2 + 0.12);
   const box = { x0: -hl, x1: hl, y0: -hw, y1: hw, h: 0 };
   const obstacle = groundOf(o.body.x, o.body.y);
-  for (const { x, y, dx, dy, length, walked } of preview) {
+  for (let i = 0; i < preview.count; i++) {
+    const { x, y, dx, dy, length, walked } = preview.segments[i];
     const rx = x-obstacle.x, ry = y-obstacle.y;
     // Even a rotated obstacle fits inside this conservative square.
     const reach = hl + hw;

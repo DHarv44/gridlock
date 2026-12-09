@@ -50,10 +50,14 @@ function householdNow(h: Household): Household {
   } satisfies Snapshot<Household>;
 }
 
-function recordNow(v: Registration): Registration {
+// An absent theft flag is false on disk. Keep true flags explicit and leave
+// ownership, VIN and both positions intact for older readers and the indexer.
+function recordNow(v: Registration) {
+  const at = { x: v.at.x, y: v.at.y };
   return {
-    vin: v.vin, model: v.model, color: v.color, hp: v.hp, angle: v.angle, at: { ...v.at }, owner: v.owner,
-    parked: { ...v.parked }, taken: v.taken, reported: v.reported, disguised: v.disguised, stored: v.stored,
+    vin: v.vin, model: v.model, color: v.color, hp: v.hp, angle: v.angle, at, owner: v.owner,
+    parked: v.parked.x === at.x && v.parked.y === at.y ? at : { x: v.parked.x, y: v.parked.y },
+    taken: v.taken || undefined, reported: v.reported || undefined, disguised: v.disguised || undefined, stored: v.stored,
     slot: v.slot, parkingSpaces: v.parkingSpaces?.slice(), parkedLot: v.parkedLot,
     towReservation: v.towReservation, impoundBay: v.impoundBay, freight: v.freight && { ...v.freight },
     trailerAngle: v.trailerAngle, trailerBay: v.trailerBay, recoveryMate: v.recoveryMate,

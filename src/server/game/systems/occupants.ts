@@ -8,13 +8,13 @@ import type { World } from '../world';
 
 /** [vehicle, then for each seat up to the last one taken: ped, archetype, resident (0: none)], ped 0
  *  for an empty seat. Just [vehicle] once it's empty. */
-export function occupantRow(w: World, v: Vehicle): number[] {
-  const row = [v.id];
+export function occupantRow(w: World, v: Vehicle, previous?: number[]): number[] {
   const saddles = v.spec.saddles?.length ?? 0;
   // Empty rear seats dominate the fleet. Omit their triples before allocating.
   let last = v.seats.length - 1;
   while (last >= saddles && (!v.seats[last] || !w.peds.has(v.seats[last]))) last--;
-  if (last < saddles) return row;
+  if (last < saddles) return previous?.length === 1 && previous[0] === v.id ? previous : [v.id];
+  const row = [v.id];
   for (let seat = 0; seat <= last; seat++) {
     const pid = v.seats[seat];
     const p = pid && seat >= saddles ? w.peds.get(pid) : undefined;

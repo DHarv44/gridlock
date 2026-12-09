@@ -38,6 +38,11 @@ for (const id of [car.id, walker.id]) {
   assert.equal(a.sent.get(id), b.sent.get(id));
 }
 const prior = a.sent.get(car.id)!;
+buildSnapshot(w, a, new SnapshotRows());
+assert.equal(a.sent.get(car.id), prior, 'stationary car reuses the unchanged wire row');
+car.siren = !car.siren;
+buildSnapshot(w, b, new SnapshotRows());
+assert.notEqual(b.sent.get(car.id)![7], prior[7], 'stationary flag changes still reach clients');
 car.body.x += 2;
 buildSnapshot(w, b, new SnapshotRows());
 assert.notEqual(prior[3], b.sent.get(car.id)![3]);

@@ -211,3 +211,25 @@ console.log('Riderless motorcycles clear the travel lane after unloading, waitin
   assert.equal(new Set(frames.values()).size, ops.length, 'the first player also gets staggered searches');
   console.log('First-player traffic, walkers, stations and resident work use separate ticks.');
 }
+
+// A resume must consult the current registration and observer, never the
+// previous slice's decision. In particular, a deleted VIN stays gone.
+{
+  const scene = new World(1337), registry = scene.registry;
+  const records = Array.from({ length: 12 }, (_, i) => {
+    const car = spawnVehicle(scene, vehicleIndex('sedan'), 400 + 10 * i, 1200, 0, 0, { owner: 'player:test' });
+    const r = registry.get(car)!;
+    removeVehicle(scene, car, true);
+    return r;
+  });
+  const tried: string[] = [];
+  const show = mock.method(registry, 'showIfClear', (r: typeof records[number]) => { tried.push(r.vin); });
+  registry.update(() => true, true);
+  assert(registry.scanning && tried.length > 0 && tried.length <= 3);
+  registry.forget(records[5]);
+  records[6].stored = true;
+  for (let i = 0; i < 15 && registry.scanning; i++) registry.advanceScan(x => x !== records[7].at.x);
+  assert(!registry.scanning);
+  assert.deepEqual(tried, records.filter((_, i) => i < 5 || i > 7).map(r => r.vin));
+  show.mock.restore();
+}

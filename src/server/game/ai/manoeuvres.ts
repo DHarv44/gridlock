@@ -143,14 +143,17 @@ function projectedTraffic(nearby: Traffic, t: number): Obb[] {
 function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e: Maneuver, nearby: Traffic, elapsed = 0) {
   const b = { ...from }, ctl = emptyControls();
   ctl.steer = move.steer;
+  // Transient poses never escape this rollout. A candidate tests up to eight steps.
+  const ours = { x: 0, y: 0, angle: 0, hl: v.spec.length / 2 + 0.12, hw: v.spec.width / 2 + 0.08 };
   for (let i = 1; i <= steps; i++) {
-    const previous = { x: b.x, y: b.y, angle: b.angle };
+    const prevX = b.x, prevY = b.y, prevAngle = b.angle;
     ctl.throttle = throttle(b, move.speed);
     if (stepVehicle(b, v.spec, ctl, 0.1, w.statics, true) || w.map.isWater(b.x, b.y)) {
       e.rejectedBy = 'terrain';
       return;
     }
-    const ours = { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2 + 0.12, hw: v.spec.width / 2 + 0.08 };
+    ours.x = b.x; ours.y = b.y; ours.angle = b.angle;
+    ours.hl = v.spec.length / 2 + 0.12; ours.hw = v.spec.width / 2 + 0.08;
     if (e.approachLane) {
       const lane = e.approachLane;
       const toLine = (lane.ex-b.x)*lane.hx + (lane.ey-b.y)*lane.hy;
@@ -165,7 +168,8 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
       const useTyres = e.driveway || e.curbMerge || e.curbAllowance !== undefined;
       const axle = useTyres ? v.spec.length * 0.35 : ours.hl;
       const track = useTyres ? v.spec.width * 0.46 : ours.hw;
-      for (const end of [-axle, axle]) for (const side of [-track, track]) {
+      for (let corner = 0; corner < 4; corner++) {
+        const end = corner & 2 ? axle : -axle, side = corner & 1 ? track : -track;
         const x = b.x + c * end - s * side, y = b.y + s * end + c * side;
         if (w.map.onRoad(x, y)) continue;
         const gate = e.driveway;
@@ -180,8 +184,8 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
           const depth = Math.min(x-r.x0, r.x1-x, y-r.y0, r.y1-y);
           if (depth >= 0 && depth <= e.curbAllowance) continue;
         }
-        const pc = Math.cos(previous.angle), ps = Math.sin(previous.angle);
-        const px = previous.x + pc * end - ps * side, py = previous.y + ps * end + pc * side;
+        const pc = Math.cos(prevAngle), ps = Math.sin(prevAngle);
+        const px = prevX + pc * end - ps * side, py = prevY + ps * end + pc * side;
         const r = block.rect;
         // A truck starting wholly on the forecourt needs turning room.
         // Keep the maneuver on its original block and the receiving road.
@@ -203,7 +207,7 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
       // The winch carries the load centered 1.5 m behind the truck center.
       ours.hl = Math.max(ours.hl, 1.5 + e.load.spec.length/2);
       ours.hw = Math.max(ours.hw, e.load.spec.width/2);
-      if (w.statics.resolveObb({ ...b }, ours.hl, ours.hw)) {
+      if (w.statics.resolveObb({ x: b.x, y: b.y, angle: b.angle }, ours.hl, ours.hw)) {
         e.rejectedBy = 'terrain';
         return;
       }
@@ -214,7 +218,7 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
       if (!hit) continue;
       if (obstacle.id === undefined) { e.rejectedBy = 'pedestrian'; return; }
       // If bumpers already touch, allow only movement that separates them.
-      const before = obbVsObb({ ...ours, ...previous }, obstacle);
+      const before = obbVsObb({ x: prevX, y: prevY, angle: prevAngle, hl: ours.hl, hw: ours.hw }, obstacle);
       if (!before || hit.depth >= before.depth) {
         e.rejectedBy = obstacle.id;
         return;

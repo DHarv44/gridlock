@@ -214,18 +214,32 @@ export function buildSnapshot(w: World, pl: Player, shared?: SnapshotRows): S2C 
     const known = shared?.cars.get(v.id);
     if (known) e.push(known);
     else {
-      const dmg = packedDamage(v);
-      e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, lookCode(v.spec, v.mods),
-        // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
-        ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
-      shared?.cars.set(v.id, e[e.length - 1]);
+      const x = r2(v.body.x), y = r2(v.body.y), angle = a2(v.body.angle);
+      const flags = vehFlags(w, v), alt = a2(v.body.alt), turret = a2(v.turret);
+      const dmg = packedDamage(v), trailer = v.spec.trailer ? a2(v.trailer) : 0, look = lookCode(v.spec, v.mods);
+      const old = pl.sent.get(v.id);
+      const tack = v.tack && TACK.length && v.spec.comesWhenCalled;
+      // Reuse immutable, unchanged wire rows (mostly parked vehicles).
+      // Compare every field. Optional tails always take the full path.
+      let row: number[];
+      if (!v.forkReach && !tack && old?.length === 14 && old[1] === EK.Veh && old[2] === v.type &&
+          old[3] === x && old[4] === y && old[5] === angle && old[6] === v.color && old[7] === flags &&
+          old[8] === alt && old[9] === turret && old[10] === dmg && old[11] === trailer &&
+          old[12] === driverId && old[13] === look) row = old;
+      else {
+        row = [v.id, EK.Veh, v.type, x, y, angle, v.color, flags, alt, turret, dmg, trailer, driverId, look];
+        if (v.forkReach) row.push(a2(v.forkReach), a2(v.forkHeight ?? 0));
+        else if (tack && v.tack) row.push(tackCode(v.tack));
+      }
+      e.push(row);
+      shared?.cars.set(v.id, row);
     }
     // Who's in its seats (systems/occupants.ts). Riders on saddles (bikes, open-top cars, horses) are
     // sent as peds carrying the vehicle and the seat they're on. So is a passenger leaning out to shoot,
     // or a driver with an arm out of the window (shared/sim/leanOut.ts), from any vehicle, facing where
     // they aim, and for a moment after they stop, so they're seen coming back in (the client draws a
     // seated rider sent as a ped as that ped, not in the seat as well: render/seated.ts).
-    const seats = shared?.seats.get(v.id) ?? occupantRow(w, v);
+    const seats = shared?.seats.get(v.id) ?? occupantRow(w, v, pl.sentOcc?.get(v.id));
     if (!known) shared?.seats.set(v.id, seats);
     occ.push(seats);
     if (seats.length === 1 && !v.spec.saddles?.length) continue;
@@ -272,7 +286,7 @@ function delta(pl: Player, all: number[][]): { changed: number[][]; kept: number
   for (const d of all) {
     const previous = pl.sent.get(d[0]);
     next.set(d[0], d);
-    if (!full && previous && sameRow(previous, d)) kept.push(d[0]);
+    if (!full && previous && (previous === d || sameRow(previous, d))) kept.push(d[0]);
     else changed.push(d);
   }
   pl.sent = next;

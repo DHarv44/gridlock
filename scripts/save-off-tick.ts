@@ -80,6 +80,18 @@ const migrated = parseSave(legacy)!;
 assert.equal(migrated.version, SAVE_VERSION);
 assert.deepEqual(migrated.census, JSON.parse(legacy).census);
 assert.deepEqual(parseSave(a)!.census, migrated.census);
+assert.deepEqual(parseSave(a)!.vehicles, migrated.vehicles);
+const flagged = captured();
+const car = flagged.vehicles![0] = { ...flagged.vehicles![0] };
+car.taken = car.reported = true;
+car.disguised = false;
+await saverFor('FLAGS').now(flagged, {});
+const savedFlags = written.get('FLAGS')!;
+assert.equal(JSON.parse(savedFlags).vehicles[0].disguised, undefined);
+const restoredCar = parseSave(savedFlags)!.vehicles![0];
+assert(restoredCar.taken && restoredCar.reported && restoredCar.disguised === false);
+assert.notEqual(restoredCar.at, restoredCar.parked);
+
 
 // 2. No tick does the whole save: the worst while one is under way, against one made at once (each
 // the best of three, so a garbage collection landing on a tick doesn't decide it).

@@ -54,6 +54,8 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
 
 function decide(w: World, dt: number, traceWalk?: TraceWalk): void {
   const deadline = aiNow() + STOPPED_DRIVER_BUDGET_MS;
+  const tick = Math.round(w.time * TICK_HZ);
+  const stagger = dt <= 1 / TICK_HZ + 1e-6 && w.players.size > 0;
   let queue = stoppedDriverQueues.get(w);
   if (!queue) stoppedDriverQueues.set(w, queue = new Map());
   let giveOldestTurn = queue.size > 0;
@@ -102,6 +104,15 @@ function decide(w: World, dt: number, traceWalk?: TraceWalk): void {
     }
     w.traceStep?.(p.id, (p.vehicle ? 'Vehicle task ' : 'Foot task ') + ai.task);
     if (p.commute && (p.vehicle || ai.task !== 'wander')) interruptCommute(p);
+    // Distant civilians holding at a signal or in a queue can wait one
+    // extra frame. Never skip a moving driver, an emergency or an approach.
+    if (stagger && service && (tick + p.id) % 2 === 0 && ai.task === 'drive' &&
+        (ai.drive?.why === 'light' || ai.drive?.why === 'car') && p.seat === 0 &&
+        service.ctl.handbrake && !service.ctl.throttle && !service.wrecked && service.burning < 0 &&
+        !service.publicService && !service.serviceGoal && !service.spec.hitch && !service.spec.fifthWheel &&
+        !p.duty && !p.ownRng && !ai.crew && !ai.squad && ai.panicT <= 0 && p.spec.behaviour === 'civilian' &&
+        service.body.vx ** 2 + service.body.vy ** 2 < 0.0036 &&
+        w.nearestPlayerDist2(service.body.x, service.body.y) > 75 ** 2) continue;
     if (service && canWaitAtRest(p, service) && (queue.size > 0 || aiNow() >= deadline)) {
       queue.set(p, service);
       service.ctl.throttle = service.ctl.steer = 0;
@@ -112,8 +123,9 @@ function decide(w: World, dt: number, traceWalk?: TraceWalk): void {
     if (!deferredWalk.delete(p) && !p.vehicle && !p.busTrip && !p.railTrip &&
         !p.duty && !p.ownRng && !p.trigger && !ai.squad && !ai.crew && ai.panicT <= 0 &&
         ai.task === 'wander' && ai.crossing === 'none' && p.spec.behaviour === 'civilian' &&
-        (p.commute ? cruisingOnFoot(p) && ((p.id + Math.round(w.time * TICK_HZ)) % 2 === 0 || aiNow() >= deadline)
-          : aiNow() >= deadline)) {
+        (p.commute ? cruisingOnFoot(p) && ((p.id + tick) % 2 === 0 || aiNow() >= deadline)
+          : aiNow() >= deadline || (stagger && (tick + p.id) % 2 === 0 &&
+            (p.ctl.mx || p.ctl.my) && w.nearestPlayerDist2(p.body.x, p.body.y) > 75 ** 2))) {
       deferredWalk.add(p);
       continue;
     }
