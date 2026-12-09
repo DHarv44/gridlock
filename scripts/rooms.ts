@@ -136,6 +136,8 @@ for (let i = 0; i < 30 && !cy.got.some(m => m.t === 'perf'); i++) await wait(100
 const sample = cy.got.find(m => m.t === 'perf')?.room as RoomPerformance | undefined;
 check(!!sample?.worstPhase?.name && sample.worstPhase.ms > 0 && sample.worstPhase.ms <= sample.worstMs,
   'the worker reports the dominant phase of the slowest tick');
+check(!!sample && (sample.gcMs ?? -1) >= 0 && (sample.gapMs ?? 0) > 0 &&
+  (sample.cpuMs === undefined || sample.cpuMs >= 0), 'worker reports GC and timer peaks, with thread CPU where available');
 for (let i = 0; i < 20 && srooms.get(wcode)!.size !== 1; i++) await wait(100);
 check(srooms.get(wcode)!.size === 1, 'the lobby knows who is in it');
 cy.hangUp();

@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 539, date: '2026-12-08', title: 'Driving through server hitches', items: [
+    'When the server briefly falls behind, it keeps up to a second of steering and movement in order to reduce sudden jumps backward.',
+    'Reduced temporary memory use in busy traffic. The performance panel now shows the longest server garbage collection and timer gap in the last minute.',
+  ] },
   { id: 538, date: '2026-12-08', title: 'Smoother multiplayer traffic', items: [
     'Busy games can handle your inputs between catch-up ticks. Nearby traffic and pedestrians fill in over several ticks when players are spread across town.',
     'Reduced the work the server does at once when saving a city.',

@@ -137,7 +137,9 @@ export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: { vi
   }
   for (const other of w.vehicles.values()) {
     if (other.vin === self?.vin || other.vin === loader?.vin || other.body.alt > 2) continue;
-    for (const at of [other.body, other.parkingTarget]) {
+    // This loop can visit every car for each attempted bay. Avoid a pair array per car.
+    for (let i = 0; i < 2; i++) {
+      const at = i === 0 ? other.body : other.parkingTarget;
       if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > (parkedLength(spec)+parkedLength(other.spec)+4)*1.5) continue;
       const obstacles = vehicleBoxes(other.spec, at, at === other.body ? other.trailer : at.angle);
       if (boxes.some(a => obstacles.some(b => obbVsObb(a,b)))) return false;

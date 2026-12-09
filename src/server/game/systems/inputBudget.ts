@@ -5,7 +5,8 @@ import type { Player } from '../entities';
 
 /** Brief gaps wait for actual inputs; longer silence uses neutral controls (players.ts). */
 export const HOLD_INPUT_TICKS = 8;
-const MAX_QUEUE = 30, MAX_CATCHUP_STEPS = 2;
+export const MAX_QUEUE = TICK_HZ;
+const MAX_CATCHUP_STEPS = 2;
 const MAX_CREDIT = (HOLD_INPUT_TICKS + 1) / TICK_HZ;
 interface Budget { credit: number; received: number }
 const budgets = new WeakMap<Player, Budget>();
@@ -35,13 +36,13 @@ export function enqueueInputs(pl: Player, raw: unknown): void {
 }
 
 /** One timestep of credit per server tick, never per message. A short delayed burst can catch up
- *  at two steps per tick, but not beyond time actually held. Keep at most two inputs ahead of the
- *  earned budget: after a long stall discard obsolete controls rather than replaying them forever. */
-export function inputSteps(pl: Player, dt: number): number {
+ *  at two steps per tick, but not beyond time actually held. When the room itself is late, keep inputs
+ *  for outstanding simulation ticks too. Those ticks grant no credit until actually run. */
+export function inputSteps(pl: Player, dt: number, pendingTicks = 0): number {
   const b = budget(pl);
   b.credit = Math.min(MAX_CREDIT, b.credit + dt);
   const earned = Math.floor((b.credit + 1e-9) / dt);
-  const keep = earned + 2;
+  const keep = earned + pendingTicks + 2;
   if (pl.queue.length > keep) pl.queue.splice(0, pl.queue.length - keep);
   const n = pl.queue.length;
   const count = Math.min(earned, n > 2 ? MAX_CATCHUP_STEPS : Math.min(1, n));

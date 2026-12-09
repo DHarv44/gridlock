@@ -41,7 +41,7 @@ import { HOLD_INPUT_TICKS, inputSteps, resetInputBudget, spendIdleInput } from '
 /** How long a player's held waiting for their next input before the server carries on without it. */
 const HOLD_TICKS = HOLD_INPUT_TICKS;
 
-export function processPlayers(w: World, dt: number): void {
+export function processPlayers(w: World, dt: number, pendingTicks = 0): void {
   for (const pl of w.players.values()) {
     const p = w.peds.get(pl.pid);
     if (!p) continue;
@@ -79,7 +79,7 @@ export function processPlayers(w: World, dt: number): void {
     // them; delayed inputs catch up at most two a tick within earned server time. A player gone
     // quiet for longer coasts or stops walking. Their requested crouch and an accepted cook
     // survive the stall. An aircraft keeps its flight controls to avoid stalling.
-    const count = inputSteps(pl, dt);
+    const count = inputSteps(pl, dt, pendingTicks);
     if (count === 0) {
       pl.starved = (pl.starved ?? 0) + 1;
       if (pl.starved <= HOLD_TICKS) {

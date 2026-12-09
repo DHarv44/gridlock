@@ -387,6 +387,10 @@ export interface Profile {
 }
 
 export interface RoomPerformance {
+  /** Peak GC pause and interval between room timer callbacks, in milliseconds. */
+  gcMs?: number; gapMs?: number;
+  /** Room thread CPU consumed during the slowest tick, when supported by Node. */
+  cpuMs?: number;
   /** Longest phase within this reporting interval's slowest tick. */
   worstPhase?: { name: string; ms: number };
   tickHz: number; meanMs: number; worstMs: number; heapMiB: number; peds: number; vehicles: number;

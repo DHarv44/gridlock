@@ -12,7 +12,7 @@ import { obbVsCircle } from '../../../shared/world/collision';
 import { bump, bumpMasses, type Hit, obbVsObb } from '../../../shared/sim/dynamic';
 import { tunedSpec } from '../../../shared/sim/tuning';
 import { damagePed, damageVehicle, protectedPlayer } from '../combat/damage';
-import type { Vehicle } from '../entities';
+import type { Ped, Vehicle } from '../entities';
 import type { World } from '../world';
 import { untouchable } from '../../../shared/kids';
 
@@ -22,72 +22,87 @@ const flying = (v: Vehicle) => flies(v.spec) && v.body.alt > 2;
 const afloat = (v: Vehicle) => floats(v.spec);
 
 export function resolveContacts(w: World): void {
-  for (const a of w.vehicles.values()) {
+  // Spatial queries run synchronously. Share the three visitors for this pass
+  // instead of allocating closures and captured locals for every actor.
+  let a: Vehicle, A: Vehicle['body'], floor: number, roof: number;
+  let hl: number, hw: number, pedestrianReach: number, c: number, s: number;
+  const carContact = (b: Vehicle) => {
+    if ((b.towedBy && !b.liftedEnd) || b.towedBy === a.id || a.towedBy === b.id || b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
+    // A cell can be 16 m wide. Reject distant pairs before looking up
+    // elevations and allocating contact boxes. Keep inset cab geometry exact.
+    if (!a.spec.fifthWheel && !b.spec.fifthWheel) {
+      const limit = hl + hw + b.spec.length / 2 + b.spec.width / 2;
+      if (Math.abs(A.x - b.body.x) > limit || Math.abs(A.y - b.body.y) > limit) return;
+    }
+    const otherFloor = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
+    if (otherFloor >= roof || floor >= otherFloor + b.spec.height) return;
+    const h = obbVsObb(contactBox(a,b), contactBox(b,a));
+    if (h) vehicleHit(w, a, b, h);
+  };
+  const pedestrianContact = (p: Ped) => {
+    if (p.vehicle || p.jumpT > 0) return; // hopping peds clear the car
+    if (Math.abs(p.body.x - A.x) > pedestrianReach || Math.abs(p.body.y - A.y) > pedestrianReach) return;
+    const h = obbVsCircle(A.x, A.y, c, s, hl, hw, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
+    if (!h) return;
+    const foot = w.statics.groundAt(p.body.x, p.body.y) + p.body.alt;
+    if (foot >= roof || foot + pedTop(p.down > 0 || p.dead) <= floor) return;
+    if (afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return;
+    // h pushes the vehicle; the ped goes the other way. Only the car's own speed toward the
+    // ped counts: running into a parked car must not floor you.
+    const rel = A.vx * -h.nx + A.vy * -h.ny;
+    p.body.x -= h.nx * h.depth; p.body.y -= h.ny * h.depth;
+    if (p.dead) return;
+    // A kid is brushed aside, never run down, and the car doesn't feel it (docs/SPRINT.md 24).
+    if (untouchable(p.spec)) { p.body.vx -= h.nx * 2; p.body.vy -= h.ny * 2; return; }
+    if (rel > (p.player ? 7 : 5)) {
+      const driver = a.seats[0];
+      if (protectedPlayer(w, p, driver)) return;
+      p.body.vx = A.vx * 0.8 - h.nx * rel * 0.3; p.body.vy = A.vy * 0.8 - h.ny * rel * 0.3;
+      p.down = Math.max(p.down, 1.2);
+      damagePed(w, p, rel * rel * 0.32 * clamp(a.spec.mass / 1400, 0.4, 3), driver, { vehicle: true });
+      A.vx *= 0.97; A.vy *= 0.97;
+    } else {
+      p.body.vx -= h.nx * 1.5; p.body.vy -= h.ny * 1.5;
+    }
+  };
+  for (a of w.vehicles.values()) {
     if (a.towedBy && !a.liftedEnd) continue;
-    const A = a.body;
-    const floor = w.statics.groundAt(A.x, A.y) + A.alt;
-    const roof = floor + a.spec.height;
-    const reach = a.spec.length / 2 + 7;
-    w.vehHash.query(A.x, A.y, reach, (b) => {
-      if ((b.towedBy && !b.liftedEnd) || b.towedBy === a.id || a.towedBy === b.id || b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
-      const otherFloor = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
-      if (otherFloor >= roof || floor >= otherFloor + b.spec.height) return;
-      const h = obbVsObb(contactBox(a,b), contactBox(b,a));
-      if (h) vehicleHit(w, a, b, h);
-    });
+    A = a.body;
+    floor = w.statics.groundAt(A.x, A.y) + A.alt;
+    roof = floor + a.spec.height;
+    hl = a.spec.length / 2;
+    hw = a.spec.width / 2;
+    const reach = hl + 7;
+    w.vehHash.query(A.x, A.y, reach, carContact);
     if (flying(a)) continue;
-    const hl = a.spec.length / 2, hw = a.spec.width / 2;
-    const pedestrianReach = hl + hw + PED_RADIUS;
-    const c = Math.cos(A.angle), s = Math.sin(A.angle);
-    w.pedHash.query(A.x, A.y, reach, (p) => {
-      if (p.vehicle || p.jumpT > 0) return; // hopping peds clear the car
-      if (Math.abs(p.body.x - A.x) > pedestrianReach || Math.abs(p.body.y - A.y) > pedestrianReach) return;
-      const h = obbVsCircle(A.x, A.y, c, s, hl, hw, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
-      if (!h) return;
-      const foot = w.statics.groundAt(p.body.x, p.body.y) + p.body.alt;
-      if (foot >= roof || foot + pedTop(p.down > 0 || p.dead) <= floor) return;
-      if (afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return;
-      // h pushes the vehicle; the ped goes the other way. Only the car's own speed toward the
-      // ped counts: running into a parked car must not floor you.
-      const rel = A.vx * -h.nx + A.vy * -h.ny;
-      p.body.x -= h.nx * h.depth; p.body.y -= h.ny * h.depth;
-      if (p.dead) return;
-      // A kid is brushed aside, never run down, and the car doesn't feel it (docs/SPRINT.md 24).
-      if (untouchable(p.spec)) { p.body.vx -= h.nx * 2; p.body.vy -= h.ny * 2; return; }
-      if (rel > (p.player ? 7 : 5)) {
-        const driver = a.seats[0];
-        if (protectedPlayer(w, p, driver)) return;
-        p.body.vx = A.vx * 0.8 - h.nx * rel * 0.3; p.body.vy = A.vy * 0.8 - h.ny * rel * 0.3;
-        p.down = Math.max(p.down, 1.2);
-        damagePed(w, p, rel * rel * 0.32 * clamp(a.spec.mass / 1400, 0.4, 3), driver, { vehicle: true });
-        A.vx *= 0.97; A.vy *= 0.97;
-      } else {
-        p.body.vx -= h.nx * 1.5; p.body.vy -= h.ny * 1.5;
-      }
-    });
+    pedestrianReach = hl + hw + PED_RADIUS;
+    c = Math.cos(A.angle);
+    s = Math.sin(A.angle);
+    w.pedHash.query(A.x, A.y, reach, pedestrianContact);
   }
   // Peds push each other apart.
-  for (const p of w.peds.values()) {
-    if (p.vehicle || p.dead) continue;
-    w.pedHash.query(p.body.x, p.body.y, 1, (o) => {
-      if (o.id <= p.id || o.dead || o.vehicle) return;
-      const dx = o.body.x - p.body.x, dy = o.body.y - p.body.y;
-      const d2 = dx * dx + dy * dy, min = PED_RADIUS * 2;
-      if (d2 >= min * min) return;
-      const d = Math.sqrt(d2), overlap = min - d;
-      // Spawning at an identical position has no separation normal.
-      const nx = d > 0 ? dx / d : Math.cos(p.body.angle + Math.PI / 2);
-      const ny = d > 0 ? dy / d : Math.sin(p.body.angle + Math.PI / 2);
-      // A player's own screen predicts where they walk but not this shove, so a passer-by bumping
-      // them is a nudge out of nowhere when the snapshot lands: the passer-by gives way instead.
-      // Two players (or two passers-by) share it.
-      const pp = !!p.player, op = !!o.player;
-      const mine = pp === op ? overlap / 2 : pp ? 0 : overlap, theirs = overlap - mine;
-      p.body.x -= nx * mine; p.body.y -= ny * mine;
-      o.body.x += nx * theirs; o.body.y += ny * theirs;
-      w.statics.resolveCircle(p.body, PED_RADIUS);
-      w.statics.resolveCircle(o.body, PED_RADIUS);
-    });
+  let p: Ped;
+  const separate = (o: Ped) => {
+    if (o.id <= p.id || o.dead || o.vehicle) return;
+    const dx = o.body.x - p.body.x, dy = o.body.y - p.body.y;
+    const d2 = dx * dx + dy * dy, min = PED_RADIUS * 2;
+    if (d2 >= min * min) return;
+    const d = Math.sqrt(d2), overlap = min - d;
+    // Spawning at an identical position has no separation normal.
+    const nx = d > 0 ? dx / d : Math.cos(p.body.angle + Math.PI / 2);
+    const ny = d > 0 ? dy / d : Math.sin(p.body.angle + Math.PI / 2);
+    // A player's own screen predicts where they walk but not this shove, so a passer-by bumping
+    // them is a nudge out of nowhere when the snapshot lands: the passer-by gives way instead.
+    // Two players (or two passers-by) share it.
+    const pp = !!p.player, op = !!o.player;
+    const mine = pp === op ? overlap / 2 : pp ? 0 : overlap, theirs = overlap - mine;
+    p.body.x -= nx * mine; p.body.y -= ny * mine;
+    o.body.x += nx * theirs; o.body.y += ny * theirs;
+    w.statics.resolveCircle(p.body, PED_RADIUS);
+    w.statics.resolveCircle(o.body, PED_RADIUS);
+  };
+  for (p of w.peds.values()) {
+    if (!p.vehicle && !p.dead) w.pedHash.query(p.body.x, p.body.y, 1, separate);
   }
 }
 

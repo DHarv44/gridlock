@@ -99,6 +99,25 @@ try {
   send(Array.from({ length: 30 }, () => input())); step();
   assert.ok(Math.abs(elapsed() - dt) < 1e-8, 'death does not bank catch-up movement');
   console.log('PASS long silence, neutral simulation and respawn budget reset');
+
+  // A 900 ms server stall with controls still arriving at 30 Hz. Drive the
+  // stopped room's actual timer callback one turn at a time, without sleeping.
+  reset();
+  const clock = room as unknown as { lastT: number; acc: number; frame(): void };
+  const backlog = Array.from({ length: 27 }, () => input());
+  send(backlog);
+  clock.acc = 0;
+  clock.lastT = performance.now() - 901;
+  for (const row of backlog) {
+    clock.frame();
+    assert.equal(pl.ack, row[0], 'each overdue tick consumes the next input in sequence');
+  }
+  assert.equal(pl.queue.length, 0);
+  assert.ok(Math.abs(elapsed() - 27 * dt) < 1e-7);
+  clock.lastT = performance.now() - 60_000;
+  clock.frame();
+  assert.ok(clock.acc < 1000, 'a suspended process cannot build an unbounded backlog');
+  console.log('PASS server stall: 27 inputs in order over 27 separate simulation turns');
 } finally {
   room.stop(); rmSync(dir, { recursive: true, force: true });
 }

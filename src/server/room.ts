@@ -2,7 +2,8 @@
 import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES, ZONES } from '../shared/packs';
 import { type C2S, Mode, type NetReport, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
-import { enqueueInputs } from './game/systems/inputBudget';
+import { PerformanceObserver } from 'node:perf_hooks';
+import { enqueueInputs, MAX_QUEUE } from './game/systems/inputBudget';
 import { MAP_H, onMap } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
@@ -167,6 +168,11 @@ export class Room {
   private sampleTicks = 0;
   private sampleMs = 0;
   private sampleWorst = 0;
+  private cpuClock: typeof process.threadCpuUsage | undefined = process.threadCpuUsage;
+  private worstCpu?: number;
+  private peakGc = 0;
+  private peakGap = 0;
+  private gcObserver?: PerformanceObserver;
   private samplePhase = '';
   private samplePhaseMs = 0;
   private phaseStart = 0;
@@ -1055,12 +1061,21 @@ export class Room {
     if (this.loop) return;
     this.lastT = performance.now();
     this.sampleStart = this.lastT;
+    this.peakGc = this.peakGap = 0;
+    try { this.cpuClock?.(); } catch { this.cpuClock = undefined; }
+    this.worstCpu = undefined;
+    this.gcObserver = new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) this.peakGc = Math.max(this.peakGc, entry.duration);
+    });
+    this.gcObserver.observe({ entryTypes: ['gc'] });
     this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     this.acc = 0;
     this.loop = setTimeout(this.runFrame, TICK_MS);
   }
 
   stop(): void {
+    this.gcObserver?.disconnect();
+    this.gcObserver = undefined;
     if (this.loop) clearTimeout(this.loop);
     this.loop = null;
   }
@@ -1079,12 +1094,16 @@ export class Room {
 
   private frame(): void {
     const now = performance.now();
-    this.acc += now - this.lastT;
+    // Retain at most one input queue of elapsed time. Dropping the whole
+    // accumulator after a stall also discarded the steering for those ticks.
+    this.peakGap = Math.max(this.peakGap, now - this.lastT);
+    this.acc = Math.min(MAX_QUEUE * TICK_MS, this.acc + now - this.lastT);
     this.lastT = now;
     const step = TICK_MS;
     if (this.acc >= step) {
       this.acc -= step;
       const t0 = performance.now();
+      const cpuStart = this.cpuClock?.();
       this.phaseStart = t0;
       this.largestMs = 0;
       this.tick(this.markPhase);
@@ -1099,11 +1118,12 @@ export class Room {
       this.sampleMs += elapsed;
       if (elapsed > this.sampleWorst) {
         this.sampleWorst = elapsed;
+        const cpu = cpuStart && this.cpuClock?.(cpuStart);
+        this.worstCpu = cpu && Math.round((cpu.user + cpu.system) / 1000);
         this.samplePhase = this.largestPhase;
         this.samplePhaseMs = this.largestMs;
       }
     }
-    if (this.acc > step * 8) this.acc = 0;
     const end = performance.now();
     if (end - this.sampleStart >= 1000) {
       for (const record of this.lateTicks) console.log('LATE ' + JSON.stringify({ room: this.code, ...record }));
@@ -1111,6 +1131,8 @@ export class Room {
       const perf = { t: 'perf', room: {
         tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
         meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
+        cpuMs: this.sampleTicks ? this.worstCpu : undefined,
+        gcMs: Math.round(this.peakGc), gapMs: Math.round(this.peakGap),
         worstMs: Math.round(this.sampleWorst * 10) / 10, heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
         worstPhase: this.sampleTicks ? { name: this.samplePhase, ms: Math.round(this.samplePhaseMs * 10) / 10 } : undefined,
         peds: this.world.peds.size, vehicles: this.world.vehicles.size,
@@ -1118,6 +1140,7 @@ export class Room {
       } } satisfies S2C;
       this.world.broadcast(perf);
       this.watchers.send(perf);
+      this.peakGc = this.peakGap = 0;
       this.sampleStart = end;
       this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     }
@@ -1135,7 +1158,7 @@ export class Room {
     g.run('Doorways', () => this.doorways.update());
     // Who's on skates on a rink, before anyone moves (game/systems/rinks.ts).
     g.run('Rinks', () => this.rinks.update());
-    g.run('Players', () => processPlayers(w, DT));
+    g.run('Players', () => processPlayers(w, DT, Math.floor(this.acc / TICK_MS)));
     mark?.('Inputs and spatial index');
     g.run('NPC AI', () => updateAi(w, DT, traceWalk));
     mark?.('NPC AI');

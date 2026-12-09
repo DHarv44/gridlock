@@ -4,24 +4,36 @@ const STRIP = 16; // Adjacent columns in one row share a lookup.
 const DIM = 2048;
 
 interface RowStrip<T> {
+  key: number;
   mask: number;
   cells: T[][];
 }
 
 export class SpatialHash<T extends { id: number }> {
   private strips = new Map<number, RowStrip<T>>();
+  private active: RowStrip<T>[] = [];
   private spare: RowStrip<T>[] = [];
 
   clear(): void {
-    for (const strip of this.strips.values()) {
+    // A room rebuilds twice per tick. Retain the map entries where the same
+    // street is still occupied, and recycle a strip after one empty rebuild.
+    let kept = 0;
+    for (const strip of this.active) {
+      if (!strip.mask) {
+        this.strips.delete(strip.key);
+        this.spare.push(strip);
+        continue;
+      }
+      this.active[kept++] = strip;
       for (let bits = strip.mask; bits; bits &= bits - 1) {
         const column = 31 - Math.clz32(bits & -bits);
-        strip.cells[column].length = 0;
+        // Pop releases entity references without discarding small backing arrays.
+        const cell = strip.cells[column];
+        while (cell.length) cell.pop();
       }
       strip.mask = 0;
-      this.spare.push(strip);
     }
-    this.strips.clear();
+    this.active.length = kept;
   }
 
   insert(e: T, x: number, y: number): void {
@@ -29,7 +41,9 @@ export class SpatialHash<T extends { id: number }> {
     const key = j * DIM + Math.floor(i / STRIP);
     let strip = this.strips.get(key);
     if (!strip) {
-      strip = this.spare.pop() ?? { mask: 0, cells: [] };
+      strip = this.spare.pop() ?? { key, mask: 0, cells: [] };
+      strip.key = key;
+      this.active.push(strip);
       this.strips.set(key, strip);
     }
     const column = i & (STRIP - 1);
