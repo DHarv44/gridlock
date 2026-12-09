@@ -3,8 +3,8 @@ import { parks } from '../../shared/sim/kinds';
 import { needsMultiple, parkingFootprint } from './ai/parkingFootprint';
 import { restrictedCurb } from '../../shared/world/driveway';
 // The room keeps the registration when a parked vehicle leaves an observer's simulation.
-import { nearestParking, occupiedParking, parkedAngle, parkingFits, vehicleBoxes } from './ai/parking';
-import { uuid } from './determinism';
+import { parkingSteps, occupiedParking, parkedAngle, parkingFits, vehicleBoxes } from './ai/parking';
+import { aiNow, uuid } from './determinism';
 import { rectContains, type Rect } from '../../shared/math';
 import type { Census } from './census';
 import { obstructsRoad } from './ai/roadObstruction';
@@ -16,6 +16,7 @@ import { spawnVehicle } from './factory';
 import { allFresh, packParts, unpackParts } from '../../shared/sim/parts';
 import { wornBefore } from '../../shared/tack';
 import type { World } from './world';
+import type { ParkSpot } from '../../shared/world/cityTypes';
 
 type Spot = { x: number; y: number };
 export interface Registration {
@@ -58,6 +59,7 @@ const parkingMillimetres = (x: number, y: number) => Math.round(x*1000) + ',' + 
 export class VehicleRegistry {
   private records = new Map<string, Registration>();
   /** Traffic whose offscreen trip ended with no free bay. Keep the VIN until a bay opens. */
+  private pendingParking = new Map<Registration, Generator<void, void>>();
   private parkingRetry = new WeakMap<Registration, number>();
   private live = new Map<string, Vehicle>();
   private byOwner = new Map<string, Set<Registration>>();
@@ -268,7 +270,7 @@ export class VehicleRegistry {
     if (v.tack) r.tack = { ...v.tack }; else delete r.tack;
     if (v.mods) r.mods = v.mods; else delete r.mods;
   }
-  remove(v: Vehicle, unload: boolean): void {
+  remove(v: Vehicle, unload: boolean, deferParking = false): void {
     const r = this.get(v);
     if (!r) return;
     this.live.delete(v.vin);
@@ -276,7 +278,7 @@ export class VehicleRegistry {
       this.capture(v, r);
       if (!r.taken && r.holder === r.owner) r.parked = { ...r.at };
       r.holder = undefined;
-      this.parkReturningTraffic(r, v.spec);
+      this.parkReturningTraffic(r, v.spec, deferParking);
     } else {
       this.releaseSlot(r);
       this.records.delete(r.vin);
@@ -460,7 +462,30 @@ export class VehicleRegistry {
   }
   // Traffic drivers are unloaded with their cars. When the car next streams in alone,
   // finish the offscreen trip in a parking space instead of leaving it in a travel lane.
-  private parkReturningTraffic(r: Registration, spec: VehicleSpec): void {
+  private parkReturningTraffic(r: Registration, spec: VehicleSpec, defer = false): void {
+    this.pendingParking.delete(r);
+    const search = this.returnTrip(r, spec);
+    if (defer) this.pendingParking.set(r, search);
+    else while (!search.next().done) { /* synchronous recovery */ }
+  }
+
+  /** Round robin, with fresh eligibility and a final live bay check. Never
+   *  stream an unslotted car back into a travel lane during its search. */
+  advanceParking(): void {
+    if (!this.pendingParking.size) return;
+    const deadline = aiNow() + 1.5;
+    let slices = 4;
+    this.w.traceStep?.('population', 'Offscreen parking');
+    do {
+      const [r, search] = this.pendingParking.entries().next().value!;
+      this.pendingParking.delete(r);
+      if (this.records.get(r.vin) === r && !this.live.has(r.vin) && !r.stored && !r.slot &&
+          !r.taken && !r.reported && r.towReservation === undefined && r.impoundBay === undefined &&
+          !search.next().done) this.pendingParking.set(r, search);
+    } while (--slices && this.pendingParking.size && aiNow() < deadline);
+  }
+
+  private *returnTrip(r: Registration, spec: VehicleSpec): Generator<void, void> {
     this.parkingRetry.delete(r);
     if (r.towReservation !== undefined || r.impoundBay !== undefined || r.stored || r.slot || r.taken || r.reported || !parks(spec)) return;
     if (!r.owner.startsWith('house:') && !(r.yard === 'ride' && r.owner.startsWith('ride:'))) return;
@@ -471,7 +496,8 @@ export class VehicleRegistry {
     const boxes = vehicleBoxes(spec, { x, y, angle: r.angle }, r.trailerAngle);
     if (!boxes.some(box => obstructsRoad(this.w, box.x, box.y, box.angle, { length: box.hl*2, width: box.hw*2 }))) return;
     const length = spec.length + (spec.trailer?.length ?? 0);
-    const index = nearestParking(this.w, x, y, (spot, i) => {
+    const owner = r.owner;
+    const accepts = (spot: ParkSpot, i: number) => {
       if (impoundAt(this.w.city, spot.lot)) return false;
       if (this.slots.has('parking:' + i)) return false;
       // An offscreen trip must also end offscreen for every observer.
@@ -485,8 +511,10 @@ export class VehicleRegistry {
         if (Math.hypot(other.body.x - spot.x, other.body.y - spot.y) < (other.spec.length + length) / 2) return false;
       }
       return true;
-    });
-    if (index < 0 || !this.parkHousehold(r, index)) this.parkingRetry.set(r, this.w.time + 10);
+    };
+    const index = yield* parkingSteps(this.w, x, y, accepts);
+    if (r.at.x !== x || r.at.y !== y || r.owner !== owner) return;
+    if (index < 0 || !accepts(this.w.city.parking[index], index) || !this.parkHousehold(r, index)) this.parkingRetry.set(r, this.w.time + 10);
   }
   showIfClear(r: Registration): Vehicle | undefined {
     const live = this.live.get(r.vin);
@@ -495,6 +523,7 @@ export class VehicleRegistry {
     if (spec && parkingFits(this.w,spec,{...r.at,angle:r.angle},undefined,undefined,false,r.trailerAngle)) return this.show(r);
   }
   show(r: Registration): Vehicle {
+    this.pendingParking.delete(r);
     delete r.stored;
     const live = this.live.get(r.vin);
     if (live) return live;
@@ -511,23 +540,46 @@ export class VehicleRegistry {
   }
   /** `wants`: whether a car left at (x, y) is shown now (population.ts: round the players and ahead
    *  of a fast one, and down the street they see). */
-  update(wants = (x: number, y: number) => this.w.nearestPlayerDist2(x, y) < RULES.spawnRadius[1] ** 2): void {
+  // A live map iterator skips deleted VINs. Read position, ownership, parking
+  // and visibility anew when each record gets its turn, even after a long tick.
+  private scan?: IterableIterator<Registration>;
+  private retried = false;
+  get scanning(): boolean { return !!this.scan; }
+
+  update(wants = (x: number, y: number) => this.w.nearestPlayerDist2(x, y) < RULES.spawnRadius[1] ** 2, deferParking = false): void {
+    if (!deferParking || !this.scan) { this.scan = undefined; this.retried = false; }
+    this.advanceScan(wants, deferParking);
+    for (const p of this.w.peds.values()) this.checkSpot(p);
+  }
+
+  advanceScan(wants: (x: number, y: number) => boolean, deferParking = true): void {
     const owners = new Map([...this.w.players.values()].map(pl => ['player:' + pl.ownerKey, pl.id]));
-    let retried = false;
-    for (const r of this.records.values()) {
+
+    const until = deferParking ? aiNow() + 1.25 : Infinity;
+    const records = this.scan ??= this.records.values();
+    let count = 0, tested = 0;
+    for (;;) {
+      // A time limit alone allows hundreds of expensive visibility checks
+      // between clock reads. Check after each placement and each short batch.
+      if (deferParking && (count >= 768 || tested >= 3 ||
+          (count && (count % 32 === 0 || tested) && aiNow() >= until))) return;
+      const next = records.next();
+      if (next.done) { this.scan = undefined; return; }
+      const r = next.value;
+      count++;
       const v = this.live.get(r.vin);
       if (v && r.owner.startsWith('player:')) v.owner = owners.get(r.owner) ?? 0;
-      if (r.stored || r.slot || v || !wants(r.at.x, r.at.y)) continue;
+      if (r.stored || r.slot || v || this.pendingParking.has(r) || !wants(r.at.x, r.at.y)) continue;
       const retry = this.parkingRetry.get(r);
       if (retry !== undefined) {
-        if (!retried && this.w.time >= retry) {
-          retried = true;
-          this.parkReturningTraffic(r, vehicle(r.model));
+        if (!this.retried && this.w.time >= retry) {
+          this.retried = true;
+          this.parkReturningTraffic(r, vehicle(r.model), deferParking);
         }
-        if (r.slot || this.parkingRetry.has(r)) continue;
+        if (r.slot || this.pendingParking.has(r) || this.parkingRetry.has(r)) continue;
       }
+      tested++;
       this.showIfClear(r);
     }
-    for (const p of this.w.peds.values()) this.checkSpot(p);
   }
 }

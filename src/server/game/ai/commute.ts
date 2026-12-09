@@ -242,6 +242,14 @@ export function walkingTrip(w: World, start: Point, goal: Destination) {
   return { points: [start, ...points], length: points.length ? length : Infinity };
 }
 
+/** Safe to keep the last steering for one more step on a clear sidewalk.
+ *  Never carry a decision through a crossing, a new route or an arrival. */
+export function cruisingOnFoot(p: Ped): boolean {
+  const route = routes.get(p), next = route?.steps[0];
+  return !!(next && route && route.goal === p.commute && !next.cross && !route.crossing &&
+    p.ai?.crossing === 'none' && !p.arrivedAt && (p.ctl.mx || p.ctl.my) && distance(p.body, next) > 2);
+}
+
 export function walkCommute(w: World, p: Ped, goal: Destination, dt: number): void {
   if (p.arrivedAt === goal.lot) { p.ctl.mx = p.ctl.my = 0; return; }
   let route = routes.get(p);
@@ -308,5 +316,5 @@ export function footSteps(p: Ped): Waypoint[] {
 export function interruptCommute(p: Ped): void {
   routes.delete(p);
   p.arrivedAt = undefined;
-  if (p.resident) delete p.resident.occupiedLot;
+  if (p.resident?.occupiedLot !== undefined) delete p.resident.occupiedLot;
 }

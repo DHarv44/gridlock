@@ -36,6 +36,14 @@ const TRAIL = 10, STRAIGHT = 150;
 const trails = new WeakMap<World, Map<number, { t: number; x: number; y: number }[]>>();
 
 export interface Point { x: number; y: number }
+/** The traffic pass can run a few ticks after parking. Use the current velocity
+ *  without resampling every player's trail. */
+export function trafficAhead(g: Point, b: { vx: number; vy: number }, speed = Math.hypot(b.vx, b.vy)): Point | undefined {
+  if (speed < FAST) return undefined;
+  const k = Math.min(LEAD, LEAD_MAX / speed);
+  return { x: g.x + b.vx * k, y: g.y + b.vy * k };
+}
+
 interface Eye extends Point { vx: number; vy: number; fast: boolean; going: boolean }
 
 /** One pass's view of the players: where they are and, driving fast, where they're headed. */
@@ -72,9 +80,10 @@ export class Watch {
       this.eyes.push({ x: g.x, y: g.y, vx: b.vx, vy: b.vy, fast, going });
       if (going) this.going = true;
       if (going) this.leading.add(pl.pid);
-      if (!fast) continue;
+      const ahead = trafficAhead(g, b, speed);
+      if (!ahead) continue;
+      this.ahead.set(pl.pid, ahead);
       const k = Math.min(LEAD, LEAD_MAX / speed);
-      this.ahead.set(pl.pid, { x: g.x + b.vx * k, y: g.y + b.vy * k });
       for (const s of LOOKS) if (s < k) this.looks.push({ x: g.x + b.vx * s, y: g.y + b.vy * s });
     }
   }

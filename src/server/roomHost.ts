@@ -6,6 +6,8 @@ import type { C2S } from '../shared/protocol';
 import { sanitizeCharacter } from './characters';
 import type { Player } from './game/entities';
 import { type Conn, Room, type Watcher } from './room';
+import type { RoomEnv } from './db/roomStorage';
+import type { JoinPass } from './db/types';
 
 const isWatcher = (seat: Seat): seat is Watcher => !!seat && typeof seat === 'object' && (seat as Watcher).watcher === true;
 
@@ -22,16 +24,17 @@ export interface RoomHost {
   /** Cheats have been used in it (World.cheated): the Multiplayer list says so. */
   readonly cheated: boolean;
   names(): string[];
-  /** Seats a guest (name only) or a character (raw, as the browser sent it; checked where the room
-   *  runs). A worker answers later. */
-  join(name: string, conn: Conn, character: unknown): JoinResult | Promise<JoinResult>;
+  /** Seats a character (raw, as the browser sent it; checked where the room runs) with what the lobby
+   *  read for them from the store. A worker answers later. */
+  join(name: string, conn: Conn, character: unknown, pass?: JoinPass): JoinResult | Promise<JoinResult>;
   /** Lets a headless monitor watch (watchers.ts): a seat that's no player. */
   watch(conn: Conn): Seat;
   onMessage(seat: Seat, msg: C2S): void;
-  leave(seat: Seat): void;
-  /** Saves the room and shuts it down (a room in its own thread: resolves once it has saved and its
-   *  thread has gone). */
-  close(): void | Promise<void>;
+  /** Resolves (a room in its own thread) once what they left with is handed to the store. */
+  leave(seat: Seat): void | Promise<void>;
+  /** Saves the room and shuts it down; resolves once its save is kept (a room in its own thread:
+   *  and its thread has gone). */
+  close(): Promise<void>;
 }
 
 /** A room in this thread: the installed universe's. */
@@ -39,8 +42,8 @@ export class LocalRoom implements RoomHost {
   readonly room: Room;
   readonly universe = UNIVERSE.id;
 
-  constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number, requireSave = false) {
-    this.room = new Room(code, seed, mode, month, days, requireSave);
+  constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number, requireSave = false, env?: RoomEnv) {
+    this.room = new Room(code, seed, mode, month, days, requireSave, env);
   }
 
   get size(): number { return this.room.size; }
@@ -49,7 +52,7 @@ export class LocalRoom implements RoomHost {
   get cheated(): boolean { return this.room.world.cheated; }
   names(): string[] { return this.room.names(); }
 
-  join(name: string, conn: Conn, character: unknown): JoinResult {
+  join(name: string, conn: Conn, character: unknown, pass?: JoinPass): JoinResult {
     let save;
     try {
       save = character === undefined ? undefined : sanitizeCharacter(character);
@@ -58,7 +61,7 @@ export class LocalRoom implements RoomHost {
       return { error: 'Your saved balance could not be read. Please try joining again.' };
     }
     if (save === null) return { error: 'That character could not be read.' };
-    const res = this.room.join(name, conn, save);
+    const res = this.room.join(name, conn, save, pass);
     return typeof res === 'string' ? { error: res } : { seat: res };
   }
 
@@ -69,9 +72,14 @@ export class LocalRoom implements RoomHost {
     else this.room.onMessage(seat as Player, msg);
   }
 
-  leave(seat: Seat): void {
+  leave(seat: Seat): void | Promise<void> {
     if (isWatcher(seat)) this.room.watchers.remove(seat);
-    else this.room.leave(seat as Player);
+    else return this.room.leave(seat as Player);
   }
-  close(): void { this.room.persist(); this.room.stop(); }
+
+  /** (A save that fails leaves it running: the lobby keeps it and tries again.) */
+  async close(): Promise<void> {
+    await this.room.persist();
+    this.room.stop();
+  }
 }

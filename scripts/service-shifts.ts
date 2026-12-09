@@ -1,8 +1,5 @@
 // Exercise a legacy room, three real shift rosters, precinct beats and an ambulance call spanning handoff.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { RULES, SERVICES, SERVICE_CALLS, UNIVERSE, WANTED, pedWith } from '../src/shared/packs';
 import { SHOP_SHIFTS } from '../src/shared/shopHours';
 import { World } from '../src/server/game/world';
@@ -15,11 +12,10 @@ import { updateTowing } from '../src/server/game/systems/towing';
 import { StationFleet } from '../src/server/game/systems/stationFleet';
 import { Dispatch } from '../src/server/game/systems/dispatch';
 
-const dir = mkdtempSync(join(tmpdir(), 'gridlock-duty-'));
-process.env.GRIDLOCK_DATA = dir;
-try {
+{
   const { Room } = await import('../src/server/room');
-  const { saveRoom, SAVE_VERSION } = await import('../src/server/persist');
+  const { SAVE_VERSION } = await import('../src/server/persist');
+  const { saveRoom } = await import('./saveStore');
   const seed = RULES.citySeed, code = 'DUTY';
   const legacy = createCensus(new World(seed).city, seed);
   saveRoom(code, { version: SAVE_VERSION, universe: UNIVERSE.id, seed, gameMinutes: 839, owners: [], profiles: {}, census: legacy });
@@ -142,4 +138,4 @@ try {
     }
   }
   console.log('Emergency census, three shifts, precinct coverage, station caps, handoff and vehicle reuse passed.');
-} finally { rmSync(dir, { recursive: true, force: true }); }
+}

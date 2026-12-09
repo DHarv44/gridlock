@@ -1,11 +1,12 @@
 // Per-tick AI update: perception, then the current task for every NPC.
+import { cruisingOnFoot } from './commute';
 import { advanceFootRoutes } from './footNavigation';
 import { collectFreight } from './freightPickup';
 import { angleDiff, dist } from '../../../shared/math';
 import { WEAPONS } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
 import { firesFromSeat } from '../../../shared/sim/firingArc';
-import { Mode } from '../../../shared/protocol';
+import { Mode, TICK_HZ } from '../../../shared/protocol';
 import { forwardSpeed } from '../../../shared/sim/physics';
 import type { Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
@@ -15,7 +16,7 @@ import { interruptCommute, walkCommute } from './commute';
 import { streetGoal } from './doors';
 import { waitForTrain } from './crossings';
 import { finishParking, finishingParking, readyToFinishParking } from './manoeuvres';
-import { cruise, driveTo } from './driving';
+import { beginTrafficDecisions, endTrafficDecisions, cruise, driveTo } from './driving';
 import { soldierHostile } from './soldiers';
 import { armBest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
 import { arrest } from './arrest';
@@ -40,8 +41,21 @@ function canWaitAtRest(p: Ped, v: Vehicle): boolean {
     v.burning < 0 && v.spec.movement === 'wheels' && v.body.vx * v.body.vx + v.body.vy * v.body.vy < 0.06 ** 2;
 }
 
+// Keep steering between routine decisions. Never defer the same walker twice
+// in a row, and always run perception, emergencies and crossing decisions.
+const deferredWalk = new WeakSet<Ped>();
+
 export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
+  const shared = w.rng;
+  beginTrafficDecisions(w);
+  try { decide(w, dt, traceWalk); }
+  finally { endTrafficDecisions(); w.rng = shared; }
+}
+
+function decide(w: World, dt: number, traceWalk?: TraceWalk): void {
   const deadline = aiNow() + STOPPED_DRIVER_BUDGET_MS;
+  const tick = Math.round(w.time * TICK_HZ);
+  const stagger = dt <= 1 / TICK_HZ + 1e-6 && w.players.size > 0;
   let queue = stoppedDriverQueues.get(w);
   if (!queue) stoppedDriverQueues.set(w, queue = new Map());
   let giveOldestTurn = queue.size > 0;
@@ -90,6 +104,15 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
     }
     w.traceStep?.(p.id, (p.vehicle ? 'Vehicle task ' : 'Foot task ') + ai.task);
     if (p.commute && (p.vehicle || ai.task !== 'wander')) interruptCommute(p);
+    // Distant civilians holding at a signal or in a queue can wait one
+    // extra frame. Never skip a moving driver, an emergency or an approach.
+    if (stagger && service && (tick + p.id) % 2 === 0 && ai.task === 'drive' &&
+        (ai.drive?.why === 'light' || ai.drive?.why === 'car') && p.seat === 0 &&
+        service.ctl.handbrake && !service.ctl.throttle && !service.wrecked && service.burning < 0 &&
+        !service.publicService && !service.serviceGoal && !service.spec.hitch && !service.spec.fifthWheel &&
+        !p.duty && !p.ownRng && !ai.crew && !ai.squad && ai.panicT <= 0 && p.spec.behaviour === 'civilian' &&
+        service.body.vx ** 2 + service.body.vy ** 2 < 0.0036 &&
+        w.nearestPlayerDist2(service.body.x, service.body.y) > 75 ** 2) continue;
     if (service && canWaitAtRest(p, service) && (queue.size > 0 || aiNow() >= deadline)) {
       queue.set(p, service);
       service.ctl.throttle = service.ctl.steer = 0;
@@ -97,6 +120,15 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
       continue;
     }
     queue.delete(p);
+    if (!deferredWalk.delete(p) && !p.vehicle && !p.busTrip && !p.railTrip &&
+        !p.duty && !p.ownRng && !p.trigger && !ai.squad && !ai.crew && ai.panicT <= 0 &&
+        ai.task === 'wander' && ai.crossing === 'none' && p.spec.behaviour === 'civilian' &&
+        (p.commute ? cruisingOnFoot(p) && ((p.id + tick) % 2 === 0 || aiNow() >= deadline)
+          : aiNow() >= deadline || (stagger && (tick + p.id) % 2 === 0 &&
+            (p.ctl.mx || p.ctl.my) && w.nearestPlayerDist2(p.body.x, p.body.y) > 75 ** 2))) {
+      deferredWalk.add(p);
+      continue;
+    }
     if (p.vehicle) vehicleTask(w, p, dt);
     else footTask(w, p, dt);
     if (walkStart !== undefined) traceWalk!(p, walkStart, performance.now());

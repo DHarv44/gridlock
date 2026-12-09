@@ -4,6 +4,7 @@
 // topper canopy (both eye-level front fascia and upright top-down "ATM" roof header).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { TileBatches } from './tileBatches';
 import type { Atm } from '../../shared/world/atms';
 import { DIR_VEC } from '../../shared/world/cityTypes';
 import { groundAt } from '../../shared/world/terrain';
@@ -76,7 +77,7 @@ function atmKit(): AtmKit {
   return (atmKitCache = { body, screen, keypad, fascia, led });
 }
 
-export function addAtms(scene: THREE.Scene, atms: Atm[]): void {
+export function addAtms(batches: TileBatches, atms: Atm[]): void {
   if (!atms.length) return;
   const kit = atmKit();
   const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -88,33 +89,36 @@ export function addAtms(scene: THREE.Scene, atms: Atm[]): void {
   const ledMat = new THREE.MeshBasicMaterial({ color: '#4af0a0' });
   const topMat = new THREE.MeshBasicMaterial({ map: atmTopTexture() });
 
+  const distant = mergeGeometries([
+    tBox(0.46, 2.04, 0.91, 0, 1.02, 0, '#939ca4'),
+    tBox(0.82, 0.28, 1.32, 0.17, 2.17, 0, '#197349'),
+    tBox(0.05, 0.52, 0.65, 0.24, 1.35, 0, '#28363d'),
+  ])!;
+  const pose = new THREE.Object3D();
   for (const a of atms) {
-    const g = new THREE.Group();
-    const put = (geo: THREE.BufferGeometry, mat: THREE.Material, cast = false) => {
-      const m = new THREE.Mesh(geo, mat);
-      m.castShadow = cast;
-      g.add(m);
-    };
-    put(kit.body, bodyMat, true);
-    put(kit.screen, screenMat);
-    put(kit.keypad, keypadMat);
-    put(kit.fascia, fasciaMat);
-    put(kit.led, ledMat);
-
-    const [dx, dy] = DIR_VEC[a.dir];
-    const ground = groundAt(a.wx, a.wy);
-    g.position.set(a.wx, ground, a.wy);
-    g.rotation.y = -Math.atan2(dy, dx);
-    g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
-    scene.add(g);
-
-    // Upright top-down "ATM" canopy roof header readable from the 44 m street camera.
-    const top = new THREE.Mesh(flat, topMat);
-    top.position.set(a.wx + dx * 0.17, ground + 2.322, a.wy + dy * 0.17);
-    top.scale.set(1.22, 1, 0.74);
-    if (dx !== 0) top.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
-    top.updateMatrix();
-    top.matrixAutoUpdate = false;
-    scene.add(top);
+    const slots = [
+      batches.add(a.wx, a.wy, 'solid', kit.body, bodyMat),
+      batches.add(a.wx, a.wy, 'glow', kit.screen, screenMat),
+      batches.add(a.wx, a.wy, 'glow', kit.keypad, keypadMat),
+      batches.add(a.wx, a.wy, 'glow', kit.fascia, fasciaMat),
+      batches.add(a.wx, a.wy, 'glow', kit.led, ledMat),
+    ];
+    const top = batches.add(a.wx, a.wy, 'glow', flat, topMat);
+    const far = batches.add(a.wx, a.wy, 'solid', distant);
+    batches.lod(a.wx, a.wy, [...slots, top], [far]);
+    slots.push(far);
+    batches.afterBuild(() => {
+      const [dx, dy] = DIR_VEC[a.dir], ground = groundAt(a.wx, a.wy);
+      pose.position.set(a.wx, ground, a.wy);
+      pose.rotation.y = -Math.atan2(dy, dx);
+      pose.scale.setScalar(1);
+      pose.updateMatrix();
+      for (const slot of slots) slot.setMatrix(pose.matrix);
+      pose.position.set(a.wx + dx * 0.17, ground + 2.322, a.wy + dy * 0.17);
+      pose.scale.set(1.22, 1, 0.74);
+      pose.rotation.y = dx * Math.PI / 2;
+      pose.updateMatrix();
+      top.setMatrix(pose.matrix);
+    });
   }
 }

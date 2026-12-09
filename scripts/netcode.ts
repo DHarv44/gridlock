@@ -13,6 +13,7 @@ import { EntityStore } from '../src/client/net/entities';
 import type { StreetPropsView } from '../src/client/render/breakables';
 import { Breakables } from '../src/shared/world/breakables';
 import { seatPed, spawnVehicle } from '../src/server/game/factory';
+import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import { Room } from '../src/server/room';
 
 process.env.GRIDLOCK_DATA = process.env.GRIDLOCK_DATA ?? 'data-smoke';
@@ -137,6 +138,65 @@ function drive(label: string, seconds: number, lag: number, jitter: number, serv
   console.log(`  ${label}: ${run.snaps} snapshots, ${c.length} corrections (${((c.length / Math.max(1, run.snaps)) * 100).toFixed(1)}%), avg ${avg.toFixed(2)} m, worst ${run.worst.toFixed(2)} m; ${VEHICLES[car.type].id} up to ${run.top.toFixed(0)} m/s; ${run.starved} ticks with no input waiting`);
   return run;
 }
+
+// RTQR recording: steering continued at 30 Hz during a 2,896 ms snapshot
+// outage. Use the real input boundary, room timer, driver and reconciler.
+// The server processes one overdue step per turn with no wall-clock sleeps.
+function replayOutage(): void {
+  const room = new Room('HJMP', 4242);
+  const packets: S2C[] = [];
+  const pl = room.join('outage', { send(data) {
+    if (data.startsWith('{"t":"s"')) packets.push(JSON.parse(data));
+  }, close() {} });
+  room.stop();
+  if (typeof pl === 'string') throw new Error(pl);
+  const w = room.world;
+  const emptyStreet = () => {
+    for (const id of w.vehicles.keys()) if (id !== car.id) w.vehicles.delete(id);
+    for (const id of w.peds.keys()) if (id !== pl.pid) w.peds.delete(id);
+  };
+  const road = w.city.segs.filter(s => !s.bridge && !s.trail)
+    .sort((a, b) => (b.x1 - b.x0 + b.y1 - b.y0) - (a.x1 - a.x0 + a.y1 - a.y0))[0];
+  const h = road.axis === 'h';
+  const car = spawnVehicle(w, vehicleIndex('sedan'), road.x0 + (h ? 10 : 2), road.y0 + (h ? 2 : 10), h ? 0 : Math.PI / 2);
+  emptyStreet();
+  seatPed(w, w.peds.get(pl.pid)!, car, 0);
+  if (h) car.body.vx = 26; else car.body.vy = 26;
+  const pred = new Predictor(w.statics, w.map);
+  const first = buildSnapshot(w, pl);
+  if (first.t !== 's') throw new Error('Missing driver snapshot');
+  pred.reconcile(first.you, first.ack);
+  const start = { ...car.body };
+  const clock = room as unknown as { lastT: number; acc: number; frame(): void };
+  const send = (seq: number) => {
+    const inp: InputMsg = [seq, 0, 0, 1, Math.sin(seq * 0.09) * 0.01, 0, 0, -1];
+    pred.apply(inp);
+    room.onMessage(pl, { t: 'in', i: [inp] });
+  };
+  const count = Math.round(2.896 * TICK_HZ);
+  for (let i = 1; i <= count; i++) send(i);
+  const distance = Math.hypot(pred.body.x - start.x, pred.body.y - start.y);
+  clock.acc = 0;
+  clock.lastT = performance.now() - count * 1000 / TICK_HZ - 1;
+  let lost = 0, worst = 0, received = 0, sent = count;
+  for (let i = 1; i <= count; i++) {
+    // Inputs keep arriving while the room catches up.
+    if (i % 3 === 0) { send(++sent); clock.lastT -= 1000 / TICK_HZ; }
+    const previous = pl.ack;
+    clock.frame();
+    emptyStreet();
+    lost += Math.max(0, pl.ack - previous - 1);
+    for (const m of packets.splice(0)) if (m.t === 's') {
+      pred.reconcile(m.you, m.ack);
+      worst = Math.max(worst, pred.pulled);
+      received++;
+    }
+  }
+  console.log(`  RTQR: ${distance.toFixed(2)} m predicted, ${lost} skipped inputs, ${received} snapshots, max pull ${worst.toFixed(3)} m`);
+  check(distance > 55 && received > 0 && !lost && pl.ack === count && worst < 0.05,
+    'the driver keeps steering across a 2.9 s room stall without a jump');
+}
+replayOutage();
 
 const steady = drive('steady network', 30, 30, 0, 0, 0);
 check(steady.corrections.length <= steady.snaps * 0.02, 'a steady network: the car is almost never corrected');

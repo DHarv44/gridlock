@@ -7,13 +7,17 @@ import type { City } from '../../shared/world/cityTypes';
 import { curbZones } from '../../shared/world/driveway';
 import { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
-import { StairIndex } from '../../shared/world/stairs';
+import { compactFloors } from './compactFloors';
+import type { StairIndex } from '../../shared/world/stairs';
 import type { Fire, Pickup, Ped, Player, Projectile, Squad, Vehicle } from './entities';
 import { SpatialHash } from './spatial';
 import { newSnow, type SnowState } from './systems/roadSnow';
 
 import { VehicleRegistry } from './vehicleRegistry';
 import { defaultSettings, type RoomSettings } from '../../shared/roomSettings';
+
+// Query the live body even when the spatial hash was built before movement.
+const bodyOf = (actor: Ped | Vehicle) => actor.body;
 
 export class World {
   /** Optional benchmark marker. Starts the next operation inside the current room phase. */
@@ -108,8 +112,9 @@ export class World {
     this.map = new CityMap(this.city);
     this.snow = newSnow(this.city.segs.length);
     curbZones(this.map);
-    this.statics = new StaticWorld(this.city);
-    this.stairs = new StairIndex(this.city);
+    this.statics = new StaticWorld(this.city, true);
+    this.stairs = this.statics.stairs;
+    compactFloors(this.city);
     this.rng = new Rng(seed ^ 0x5eed);
   }
 
@@ -125,13 +130,11 @@ export class World {
   }
 
   pedsNear(x: number, y: number, r: number, fn: (p: Ped) => void): void {
-    const r2 = r * r;
-    this.pedHash.query(x, y, r, (p) => { if (dist2(x, y, p.body.x, p.body.y) <= r2) fn(p); });
+    this.pedHash.query(x, y, r, fn, bodyOf, r * r);
   }
 
   vehiclesNear(x: number, y: number, r: number, fn: (v: Vehicle) => void): void {
-    const r2 = r * r;
-    this.vehHash.query(x, y, r + 8, (v) => { if (dist2(x, y, v.body.x, v.body.y) <= r2) fn(v); });
+    this.vehHash.query(x, y, r + 8, fn, bodyOf, r * r);
   }
 
   /** Position of a ped, or of its vehicle when seated. */

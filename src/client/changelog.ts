@@ -3,6 +3,62 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 547, date: '2026-12-09', title: 'Lighter saves', items: [
+    'Games save less often when little has changed, and each save is about a third smaller, so busy servers stay smoother.',
+    'Buying, selling and goods from a deleted game are still saved right away.',
+  ] },
+  { id: 546, date: '2026-12-09', title: 'Steadier servers', items: [
+    'Deleting a saved game no longer makes everyone else on the server stutter for a moment.',
+    'Joining right after an update always picks up your character exactly as you left it on the server before.',
+    'Money refunded from a deleted game is in your bank the moment you join, even if the server goes down before the next save.',
+    'Starting over, renaming or deleting a character right after an update can no longer be undone by the server before it.',
+    'Game codes from games that were never saved are freed for new games.',
+  ] },
+  { id: 545, date: '2026-12-09', title: 'Graphics quality stays put', items: [
+    'Graphics quality is now High, Medium or Low, and it stays where you put it: the game no longer lowers it by itself.',
+    'If you were on Auto, you start on High. Choose Medium or Low in Settings, Graphics if your computer runs slow.',
+  ] },
+  { id: 544, date: '2026-12-09', title: 'Multiplayer movement and vehicle contacts', items: [
+    'Nearby cars use the same position on screen and in collision prediction. Steering corrections now remember where traffic was for each input.',
+    'Players on foot and in vehicles catch up gradually after delayed updates. The room sends updates more often while recovering from a stall.',
+    'Housing changes and population updates do less work at once, and busy rooms can reuse catalog information from the lobby.',
+  ] },
+  { id: 543, date: '2026-12-09', title: 'Joining a busy game', items: [
+    'When someone joins, the server looks up the station list in the background so it can keep receiving steering inputs and sending updates.',
+  ] },
+  { id: 542, date: '2026-12-09', title: 'Driving through multiplayer stalls', items: [
+    'The server keeps up to four seconds of steering during a slowdown so your car can stay on course as the room catches up.',
+    'Rooms use less memory for buildings and collisions. The performance panel shows how far the room is behind and any discarded controls.',
+  ] },
+  { id: 541, date: '2026-12-09', title: 'Smoother multiplayer saves', items: [
+    'Busy cities spread save work across ticks. When the server falls behind, it can skip sending outdated views of the street.',
+    'When you leave a hosted game, your character and the world save together before you rejoin.',
+    'The performance panel shows socket ping, queued data and how long the server spends sending updates.',
+  ] },
+  { id: 540, date: '2026-12-08', title: 'Less work on busy server ticks', items: [
+    'Parking and tow trucks can plan difficult turns over several ticks. Multiplayer rooms also spread resident updates and character refreshes across ticks.',
+    'Small messages such as ping replies skip compression. The performance panel shows how long messages waited for the room to process them.',
+  ] },
+  { id: 539, date: '2026-12-08', title: 'Driving through server hitches', items: [
+    'When the server briefly falls behind, it keeps up to a second of steering and movement in order to reduce sudden jumps backward.',
+    'Reduced temporary memory use in busy traffic. The performance panel now shows the longest server garbage collection and timer gap in the last minute.',
+  ] },
+  { id: 538, date: '2026-12-08', title: 'Smoother multiplayer traffic', items: [
+    'Busy games can handle your inputs between catch-up ticks. Nearby traffic and pedestrians fill in over several ticks when players are spread across town.',
+    'Reduced the work the server does at once when saving a city.',
+  ] },
+  { id: 537, date: '2026-12-08', title: 'Smoother games while they save', items: [
+    'Fixed a stall every time a game saved (about every half minute): everyone\'s ping jumped and players were pulled back a few feet. Saving is spread out over many moments again.',
+  ] },
+  { id: 536, date: '2026-12-08', title: 'Accounts: your characters are kept on the server', items: [
+    'Your characters, with their cash, cars, gear and record, are now kept on the server in an account. There is no sign-up: this browser makes one the first time you visit.',
+    'Characters you already had in this browser come across as they are. If another player got to a name first, pick a new one for that character in Characters.',
+    'Names are now one of a kind: no two characters can share one.',
+    'Save your account: when it\'s made, you\'re shown a login and a recovery code once. Save them in your password manager. They get your characters back on another browser.',
+    'Main menu → Account shows your login, makes a new recovery code (the old one stops working), and gets an account back. Nobody can reset a lost code, so keep it safe.',
+    'Games are kept in a database now, so every world starts fresh with this update.',
+    'Games shows what you own in each of your games (places, homes, businesses, cars and things you bought) under "Yours here" on its card.',
+  ] },
   { id: 535, date: '2026-12-08', title: 'Bayhaven Transit bus shelters, payphones, ATMs & alley dumpsters', items: [
     'Replaced random street shelters with Bayhaven Transit coastal-teal steel-and-glass bus shelters at every busy feeder bus stop (complete with backlit route map & schedule cabinets, overhead lighting, cedar benches, and top-down roof branding) plus wooden transit benches at rural stops, and fixed bus stop sign mounting clamps.',
     'Upgraded curbside gang payphone kiosks with brushed-aluminum frames, tinted glazed privacy wings, backlit PHONE canopy signage, stainless keypad faceplates, yellow phone directories, and sculpted handsets.',

@@ -4,7 +4,6 @@ import { CALLERS, type CharacterLast, type CharacterProgress, type CharacterSave
 import { xpFor } from '../shared/levels';
 import { BAR_SKILLS, SKILL_MAX, skillXpFor } from '../shared/games/barSkill';
 import { onMap } from '../shared/world/cityTypes';
-import { recoverCrapsWallet } from './persist';
 import { cleanRules, cleanSentence, hasRules } from '../shared/hardcore';
 import type { Player } from './game/entities';
 import { loadGear, saveGear } from './game/items/gearSave';
@@ -55,14 +54,12 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
   // Unknown vehicle types are dropped, not clamped (clamping would hand out a real car).
   const garage = (Array.isArray(c.garage) ? c.garage : []).map(Number)
     .filter((v) => Number.isInteger(v) && v >= 0 && v < VEHICLES.length).slice(0, MAX_CARS);
-  const wallet = recoverCrapsWallet(id, c.crapsReceipt);
   return {
-    ...(Array.isArray(c.handoverReceipts) ? { handoverReceipts: c.handoverReceipts.filter((v): v is string => typeof v === 'string' && /^(?:[0-9a-f-]{36}|[0-9a-f]{64})$/.test(v)) } : {}),
     ...cleanIdentity(c.identity),
     ...(typeof c.originalName === 'string' && cleanName(c.originalName) ? { originalName: cleanName(c.originalName) } : {}),
     id, universe: UNIVERSE.id, name, look: cleanLook(c.look),
     created: int(c.created, 0, 8.64e15), lastPlayed: int(c.lastPlayed, 0, 8.64e15),
-    cash: int(wallet?.cash ?? c.cash, 0, MAX_CASH), bank: int(wallet?.bank ?? c.bank, 0, MAX_CASH), garage,
+    cash: int(c.cash, 0, MAX_CASH), bank: int(c.bank, 0, MAX_CASH), garage,
     // Saves from before stats were kept counted every crime as a felony: those were stats, and
     // the record starts clean (only busts go on it now).
     ...(c.crimes === undefined
@@ -124,9 +121,21 @@ function cleanLast(raw: unknown): CharacterLast | null {
   return { room, x, y, angle, ...(vehicle ? { vehicle } : {}) };
 }
 
+/** A character's new name, with what it changes (the player's own edit: accountRoutes.ts): story
+ *  missions that knew the old name keep it, and the first name they had is remembered. A case-only
+ *  change is just the name. Null when it isn't a name. */
+export function nameChange(c: Pick<CharacterSave, 'name' | 'originalName' | 'identity' | 'met'>, raw: unknown): Pick<CharacterSave, 'name' | 'identity' | 'originalName'> | null {
+  const name = cleanName(raw);
+  if (!name) return null;
+  if (name.toLowerCase() === c.name.toLowerCase()) return { name };
+  const identity = { changes: (c.identity?.changes ?? 0) + 1, namesAt: { ...c.identity?.namesAt } };
+  for (const m of STORY) if (m.rememberName && c.met?.includes(`story:${m.id}`)) identity.namesAt[m.id] ??= c.name;
+  return { name, identity, originalName: c.originalName ?? c.name };
+}
+
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
-  ({ ...(pl.character?.identity ? { identity: pl.character.identity } : {}), ...(pl.character?.handoverReceipts ? { handoverReceipts: pl.character.handoverReceipts } : {}), cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
+  ({ ...(pl.character?.identity ? { identity: pl.character.identity } : {}), cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
     tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}),
     ...(pl.mods ? { mods: pl.mods.map((e) => ({ ...e })) } : {}) });
 

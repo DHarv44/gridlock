@@ -8,7 +8,7 @@ import { ROOF_MIN } from '../../shared/sim/roofWalk';
 import { stepSkate } from '../../shared/sim/skate';
 import { rinkAt } from '../../shared/world/rinks';
 import { driveSpec } from '../../shared/sim/tuning';
-import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
+import { BTN, INPUT_HISTORY, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, trailerBraking, type TrailerMotion, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
 import { RoadSnow } from '../../shared/sim/snow';
@@ -22,7 +22,7 @@ import type { StaticWorld } from '../../shared/world/collision';
 
 /** An input not yet acknowledged, and whether jump was still held from before it (a replay starts
  *  from there). */
-interface Pending { seq: number; inp: InputMsg; held: boolean }
+interface Pending { seq: number; inp: InputMsg; held: boolean; obstacles: Obb[] }
 
 /** How quickly a hit car loses the speed your hit gave it (s), for drawing it ahead of the snapshots. */
 const KICK_FADE = 0.6;
@@ -218,8 +218,10 @@ export class Predictor {
     copyBody(this.prev, this.body);
     this.prevTrailer = this.trailer;
     this.prevPose = { ...this.pose };
-    this.pending.push({ seq: inp[0], inp, held: this.held });
-    if (this.pending.length > 90) this.pending.shift();
+    // vehicleObstacles returns a fresh, immutable set for each input. Reuse
+    // that set during replay so a passing car cannot hit us retroactively.
+    this.pending.push({ seq: inp[0], inp, held: this.held, obstacles: this.obstacles });
+    if (this.pending.length > INPUT_HISTORY) this.pending.shift();
     this.live = true;
     this.step(inp);
     this.live = false;
@@ -279,7 +281,12 @@ export class Predictor {
     // The server's move as of that input (exact), and replayed on from there.
     this.move = you.mv ? moveFromWire(you.mv) : null;
     if (this.pending.length) this.held = this.pending[0].held;
-    for (const p of this.pending) this.step(p.inp);
+    const current = this.obstacles;
+    for (const p of this.pending) {
+      this.obstacles = p.obstacles;
+      this.step(p.inp);
+    }
+    this.obstacles = current;
     if (changed) {
       this.active = true;
       copyBody(this.prev, b);

@@ -1,19 +1,14 @@
 // Purchased nested contents and full bail survive reset/deletion, including retry/receipt paths.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { SavedThing, SavedPlaced } from '../src/shared/packs';
 import type { RoomSave } from '../src/server/persist';
 
-const dir = mkdtempSync(join(tmpdir(), 'gridlock-settlement-'));
-process.env.GRIDLOCK_DATA = dir;
 const { ITEMS, WEAPONS, RULES, UNIVERSE, VEHICLES, weaponIndex } = await import('../src/shared/packs');
 const { settle } = await import('../src/server/reset');
 const { loadGrid, saveGrid } = await import('../src/server/game/items/gearSave');
-const { saveRoom, loadRoom, SAVE_VERSION, readGameRecord } = await import('../src/server/persist');
-const { deleteSaved } = await import('../src/server/deleteGame');
-const { transfersFor } = await import('../src/server/handovers');
+const { SAVE_VERSION } = await import('../src/server/persist');
+const { saveRoom, loadRoom, store } = await import('./saveStore');
+const { settleForDelete } = await import('../src/server/deleteGame');
 const { trunkKey } = await import('../src/server/game/items/trunks');
 const { Room } = await import('../src/server/room');
 const { sanitizeCharacter } = await import('../src/server/characters');
@@ -58,28 +53,25 @@ try {
   assert.deepEqual(save, before, 'preparing settlement never mutates the original save');
   assert.equal(settle(save).profiles[owner].refund, expected, 'retrying preparation does not add refunds twice');
   saveRoom('BAIL', save);
-  assert.equal(deleteSaved('BAIL', 'Old Town'), null);
-  const token = readGameRecord('BAIL')!.settlement;
-  assert.equal(deleteSaved('BAIL', 'Old Town'), null);
-  assert.equal(readGameRecord('BAIL')!.settlement, token, 'retry retains the original settlement token');
-  const wallet = new Set<string>();
-  const first = transfersFor('settlement', 'NEXT', 0, wallet);
-  assert.equal(first.reduce((sum, t) => sum + t.refund, 0), expected);
-  assert.equal(first.flatMap((t) => t.parcel.stashes).flatMap(([, r]) => r).length, 1);
-  const confirmed = transfersFor('settlement', 'NEXT', 0, wallet);
-  assert.equal(confirmed.reduce((sum, t) => sum + t.refund, 0), 0, 'browser acknowledgement retires the refund');
-  assert.equal(transfersFor('settlement', 'ELSE', 0, new Set()).reduce((sum, t) => sum + t.refund, 0), 0);
-  console.log('PASS full-bail + offer refunds: deletion retry, browser receipt and another-room acknowledgement');
+  assert.equal(await store.deleteWorld('BAIL', 'Old Town', settleForDelete('Old Town')), null);
+  assert.equal(await store.deleteWorld('BAIL', 'Old Town', settleForDelete('Old Town')), null, 'deleting again does nothing');
+  assert.equal(store.unrecorded('settlement').length, 1, 'and stages nothing twice');
+  const first = store.joinPassSync('settlement', UNIVERSE.id, 'NEXT');
+  assert.equal(first.refund, expected);
+  assert.equal(first.handovers.flatMap((t) => t.stashes).flatMap(([, r]) => r).length, 1);
+  assert.equal(store.joinPassSync('settlement', UNIVERSE.id, 'NEXT').refund, 0, 'the refund is paid once');
+  assert.equal(store.joinPassSync('settlement', UNIVERSE.id, 'ELSE').handovers.length, 0, 'claimed by the game they joined');
+  console.log('PASS full-bail + offer refunds: deletion retry, paid once, claimed by one game');
 
   // The world-version reset uses the same settlement, without handing the bail back a second time.
-  saveRoom('RSET', { ...save, version: SAVE_VERSION - 1 as never });
+  saveRoom('RSET', { ...save, version: 19 /* last incompatible city layout */ as never });
   const room = new Room('RSET', RULES.citySeed); room.stop();
   try {
     const c = sanitizeCharacter({ id: 'settlement', name: 'Settlement', universe: UNIVERSE.id, bank: 100 })!;
     const pl = room.join(c.name, { send() {}, close() {} }, c); room.stop();
     assert.ok(typeof pl !== 'string');
     assert.equal(pl.bank, 100 + expected);
-    room.persist();
+    await room.persist();
     assert.deepEqual(loadRoom('RSET')!.bails, [], 'settled bail cannot be paid again by the new world');
     room.leave(pl);
     const again = room.join(c.name, { send() {}, close() {} }, { ...c, bank: pl.bank }); room.stop();
@@ -87,4 +79,4 @@ try {
     assert.equal(again.bank, 100 + expected);
   } finally { room.stop(); }
   console.log('PASS real world-version reset and rejoin preserve bail exactly once');
-} finally { rmSync(dir, { recursive: true, force: true }); }
+} finally { /* nothing on disk */ }

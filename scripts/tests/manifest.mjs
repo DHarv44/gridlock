@@ -52,7 +52,7 @@ export const CLIENT_ONLY = [
   'src/universes/*/{tables,camps,missions,story,cheats,zooAnimals,airportFood}.ts', 'content/story/**',
 ];
 
-const SERVER_TOP = ['src/server/*.ts', 'src/server/roomWorker.mjs'];
+const SERVER_TOP = ['src/server/*.ts', 'src/server/roomWorker.mjs', 'src/server/db/**', 'scripts/saveStore.ts'];
 const PARKING = ['src/server/game/ai/{parking,parkingFootprint,manoeuvres,roadObstruction}.ts', 'src/shared/world/{driveway,parkingLayout,impound}.ts', 'src/server/game/householdParking.ts'];
 const TOWING = ['src/server/game/systems/{towing,heavyRecovery,depotYard,trailers,hitching}.ts', 'src/server/game/ai/{wheelLift,wreckerManoeuvre,towPass,freightClearance,freightExit,freightPickup}.ts', ...PARKING];
 const CAMPS = ['src/server/game/{campLife,campCensus,homelessness}.ts', 'src/server/game/ai/relief.ts', 'src/server/game/systems/drifters.ts', 'src/shared/world/{camps,campProps}.ts', 'src/universes/*/camps.ts'];
@@ -85,6 +85,10 @@ export const CHECKS = [
   { script: 'calendar-persistence', covers: [...SERVER_TOP, 'src/shared/calendar.ts', 'src/server/game/systems/startingMonth.ts', 'scripts/calendar-fixtures.ts'], weight: 3 },
   { script: 'calendar-workers', covers: [...SERVER_TOP, 'src/shared/calendar.ts', 'scripts/calendar-fixtures.ts'], weight: 3 },
   { script: 'input-budget', covers: ['src/server/room.ts', 'src/server/game/systems/{players,inputBudget}.ts', 'src/shared/protocol.ts'] },
+  { script: 'netcode', weight: 4, covers: ['src/server/game/systems/{players,inputBudget,snapshot}.ts', 'src/client/game/game.ts'] },
+  { script: 'snapshot-sharing', covers: ['src/server/game/systems/{movement,pedestrianSweep}.ts'] },
+  { script: 'multiplayer-motion', engine: false, covers: ['src/client/game/{game,predict,obstacles}.ts', 'src/client/net/entities.ts'] },
+  { script: 'room-geometry', covers: INDOORS },
   { script: 'asset-settlement', covers: ['src/server/{reset,deleteGame,handovers,persist}.ts', 'src/server/game/items/{gear,gearSave,stashes,trunks}.ts'] },
   { script: 'trade-parts', covers: ['src/server/game/items/{inventory,trade,gear,gearGuns,gearSave}.ts'] },
   { script: 'insurance-claims', covers: ['src/server/characters.ts', 'src/server/game/systems/{insurance,carDelivery}.ts', 'src/shared/cover.ts', 'src/client/hud/phoneCover.ts', 'src/client/lobby/{characterStore,characterPersistence}.ts'] },
@@ -112,6 +116,9 @@ export const CHECKS = [
   { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad,layouts,input}.ts', 'src/client/arcade/screen.ts'] },
   { script: 'controls-clash', engine: false, covers: ['src/client/game/{controls,gamepad,layouts,input}.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
+  { script: 'store', engine: false, covers: ['src/server/db/**', 'src/server/{deleteGame,handovers,persist,settleSaves,settleWorker,lobbyJoin,worldOpening,startOver,accountRoutes}.{ts,mjs}', 'scripts/{store-accounts,store-review,players}.ts'] },
+  { script: 'save-backup', covers: ['src/server/{room,roomSaver,roomRecovery}.ts', 'src/server/db/{roomStorage,memoryStore}.ts', 'scripts/saveStore.ts'] },
+  { script: 'accounts', engine: false, covers: ['src/server/{accountRoutes,recoveryRoutes,http,characters}.ts', 'src/server/db/{keys,accountTypes,memoryAccounts,characterRows,characterDoc}.ts', 'scripts/players.ts'] },
   { script: 'public-games', covers: [...SERVER_TOP, 'src/server/game/systems/cheats.ts', 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
   { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
   { script: 'durable-transfers', covers: [...SERVER_TOP, 'src/server/handovers.ts'], weight: 3 },

@@ -1,13 +1,11 @@
-// Headless check that a Jail Time sentence outlives the server (server/fate.ts admit, characters.ts
-// sanitizeCharacter): busted with gear on them, the server's files wiped (a new deploy), a fresh room,
+// Headless check that a Jail Time sentence outlives the room (server/fate.ts admit, the store's
+// JoinPass, characters.ts sanitizeCharacter): busted with gear on them, a fresh room (a new deploy),
 // and the character rejoins with the save its browser kept. Still inside, in uniform, nothing on them,
-// the same time left and the same charges; a tampered save is held to the longest sentence; out at
-// the end with their clothes and every held thing back, once. `npx tsx scripts/jail-restart.ts`
+// the same time left and the same charges; a browser that drops its sentence is still held to the
+// store's; a tampered save is held to the longest sentence; out at the end with their clothes and
+// every held thing back, once. `npx tsx scripts/jail-restart.ts`
 export {};
-import { rmSync } from 'node:fs';
-const DATA = 'data-smoke/jail-restart';
-process.env.GRIDLOCK_DATA = DATA;
-rmSync(DATA, { recursive: true, force: true });
+const { passFor, settled } = await import('./saveStore');
 const { sanitizeCharacter } = await import('../src/server/characters');
 const { Room } = await import('../src/server/room');
 const { Mode } = await import('../src/shared/protocol');
@@ -37,9 +35,11 @@ const keep = (sent: Sent[]) => {
 
 let room = new Room('JAIL', RULES.citySeed);
 room.stop();
-const join = (c: unknown = browser) => {
+/** The character into the room, with what the store keeps for them (as the lobby reads it). */
+const join = async (c: Record<string, unknown> = browser) => {
+  await settled();
   const sent: Sent[] = [];
-  const pl = room.join('x', { send: (s: string) => sent.push(JSON.parse(s)), close: () => {} }, sanitizeCharacter(c)!);
+  const pl = room.join('x', { send: (s: string) => sent.push(JSON.parse(s)), close: () => {} }, sanitizeCharacter(c)!, passFor(String(c.id), 'JAIL'));
   if (typeof pl === 'string') throw new Error(`not let in: ${pl}`);
   return { pl, sent };
 };
@@ -52,7 +52,7 @@ const cellOf = (x: number, y: number) => {
 const pistols = (g: ReturnType<typeof saveGear>) => JSON.stringify(g).split('"g":"pistol"').length - 1;
 
 // Busted with a pistol on them and charges to answer for.
-const a = join();
+const a = await join();
 const ped = w().peds.get(a.pl.pid)!;
 giveGun(a.pl.gear, ped, weaponIndex('pistol'), 30, true);
 const ownLook = { ...a.pl.look! };
@@ -69,12 +69,11 @@ check(JSON.stringify((browser.gear)) === carried && !!(browser.fate as { jail?: 
 const uniform = JSON.stringify(a.pl.look);
 check(uniform !== JSON.stringify(ownLook), 'in uniform');
 
-// A new deploy: the server's files gone, a fresh room, and the browser's save brought back.
+// A new deploy: a fresh room, and the browser's save brought back.
 room.leave(a.pl);
 room = new Room('JAIL', RULES.citySeed);
 room.stop();
-rmSync(DATA, { recursive: true, force: true });
-const b = join();
+const b = await join();
 const bp = b.pl, bped = w().peds.get(bp.pid)!;
 const there = cellOf(bped.body.x, bped.body.y);
 check(!!bp.jailed && !!there && SERVICES[w().city.interiors[there.k].place.spec].jail !== undefined, 'after the restart: still inside, in a cell');
@@ -87,25 +86,23 @@ check(rejoined?.charges.assault === 2 && rejoined?.days === sentence?.days, 'the
 check(pistols(saveGear(bp.jailed!.custody)) === 1, 'the pistol is held at the desk, once');
 keep(b.sent);
 
-// The server's file now decides: a browser that drops the sentence doesn't walk out.
+// The store decides: a browser that drops the sentence doesn't walk out.
 room.leave(bp);
 const dropped = { ...browser }; delete dropped.fate;
-const c = join(dropped);
+const c = await join(dropped);
 check(!!c.pl.jailed, 'a save with the sentence dropped is still inside (the server kept it again)');
 keep(c.sent); // (the server sends the sentence back to the browser)
 check(!!(browser.fate as { jail?: Jail })?.jail, 'and its sentence is on the browser\'s card again');
 room.leave(c.pl);
 
-// A tampered save on a wiped server: held to the longest sentence from now; unknown charges dropped.
-rmSync(DATA, { recursive: true, force: true });
+// A tampered save: held to the longest sentence from now; unknown charges dropped.
 const forged = sanitizeCharacter({ ...browser, id: 'jr02', fate: { jail: { until: Date.now() + 365 * GAME_DAY_MS, days: 99, charges: { robbery: 'lots', made_up: 4, assault: 3 } } } });
 const fj = forged?.fate?.jail;
 check(!!fj && fj.until <= Date.now() + MAX_SENTENCE * GAME_DAY_MS && fj.days === MAX_SENTENCE && fj.charges?.assault === 3 && !('made_up' in (fj.charges ?? {})) && !('robbery' in (fj.charges ?? {})), 'a forged sentence is cleaned');
 check(sanitizeCharacter({ ...browser, id: 'jr03', fate: { jail: { until: 'soon' } } })?.fate === undefined, 'nonsense isn\'t a sentence');
 
 // Time served on the new server while they're on: their clothes and everything held back, once.
-rmSync(DATA, { recursive: true, force: true });
-const d = join();
+const d = await join();
 const desk = JSON.stringify(saveGear(d.pl.jailed!.custody));
 const real = Date.now;
 Date.now = () => real() + (MAX_SENTENCE + 1) * GAME_DAY_MS;
@@ -118,14 +115,13 @@ check(pistols(saveGear(d.pl.gear)) === 1 && dped.weapons.some((h) => h.w === wea
 keep(d.sent);
 check(!browser.fate && pistols(browser.gear as ReturnType<typeof saveGear>) === 1, 'the browser\'s card: sentence off, the pistol saved once');
 room.leave(d.pl);
-const e = join();
+const e = await join();
 check(!e.pl.jailed && pistols(saveGear(e.pl.gear)) === 1, 'free next time, nothing doubled');
 room.leave(e.pl);
 
 // Served while the server was down: they come back at the gate with their things.
-rmSync(DATA, { recursive: true, force: true });
 browser.id = 'jr04';
-const f = join();
+const f = await join();
 f.pl.wanted = 1;
 bust(w(), f.pl, w().peds.get(f.pl.pid)!);
 for (let i = 0; i < 400 && f.pl.mode === Mode.Busted; i++) room.tick();
@@ -134,9 +130,8 @@ const gate = (browser.fate as { jail: Jail }).jail.at;
 room.leave(f.pl);
 room = new Room('JAIL', RULES.citySeed);
 room.stop();
-rmSync(DATA, { recursive: true, force: true });
 Date.now = () => real() + (MAX_SENTENCE + 1) * GAME_DAY_MS;
-const g = join();
+const g = await join();
 Date.now = real;
 const gped = w().peds.get(g.pl.pid)!;
 check(!g.pl.jailed && Math.hypot(gped.body.x - gate[0], gped.body.y - gate[1]) < 4 && pistols(saveGear(g.pl.gear)) === 1, 'served while the server was gone: at the gate, the pistol back once');

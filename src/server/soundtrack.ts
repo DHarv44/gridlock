@@ -2,6 +2,7 @@
 // <contentDir>/soundtrack/ and what <contentDir>/soundtrack/tracks.json says of each, its title and
 // the regions (zone ids) it belongs to. Read on each request, so dropping a song in is enough.
 // The client plays them (client/audio/soundtrack.ts).
+import { assetIndex } from './assetIndex';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -33,9 +34,15 @@ export function soundtrackRoutes(req: IncomingMessage, res: ServerResponse, url:
   if (path === '/api/soundtrack') {
     const u = universes.get(url.searchParams.get('u') ?? '');
     if (!u) { res.writeHead(404).end(); return true; }
-    const body: SoundtrackListing = { songs: songs(u) };
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(body));
+    void assetIndex('songs', u).then((songs) => {
+      if (res.destroyed) return;
+      const body: SoundtrackListing = { songs };
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(body));
+    }).catch((err) => {
+      console.error('[catalog] lookup failed:', err);
+      if (!res.destroyed && !res.headersSent) res.writeHead(503).end();
+    });
     return true;
   }
   if (!path.startsWith('/soundtrack/')) return false;

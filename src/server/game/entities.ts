@@ -359,6 +359,7 @@ export interface Player {
    *  after giving up waiting (systems/players.ts; reported in the room's performance sample). */
   held?: number;
   stale?: number;
+  dropped?: number;
   /** Their connection as last reported (with their ping) and as the room saw it. */
   net?: PlayerNet;
   cash: number;
@@ -406,7 +407,7 @@ export interface Player {
   sent: Map<number, number[]>;
   snapCount: number;
   /** Who was in each vehicle as last sent to this player (systems/occupants.ts), by vehicle id. */
-  sentOcc?: Map<number, string>;
+  sentOcc?: Map<number, number[]>;
   /** The road snow's version this player has (systems/roadSnow.ts snowWire). */
   snowSeen?: number;
   /** XP at the bar games, by game (shared/games/barSkill.ts; saved with the character). */
@@ -462,11 +463,13 @@ export interface Player {
    *  the rink behind. Never saved. */
   rinkRental?: number;
   /** Character being played (absent for guests); its progress is sent back to the browser. */
-  character?: Pick<CharacterSave, 'id' | 'handoverReceipts' | 'identity'>;
+  character?: Pick<CharacterSave, 'id' | 'identity' | 'played'>;
   look?: CharLook;
   /** A character's hardcore rules (their own; the room's settings add to them), the seconds they'd
    *  played before this game and when (epoch ms) they joined it, and how they died (server/fate.ts). */
-  hard?: { rules: import('../../shared/hardcore').HardRules; played: number; joined: number; diedOf?: { cause: string; cash: number }; caught?: number; charged?: Record<string, number> };
+  hard?: { rules: import('../../shared/hardcore').HardRules; played: number; joined: number; diedOf?: { cause: string; cash: number }; caught?: number; charged?: Record<string, number>;
+    /** Their fate as the store keeps it (server/fate.ts), changed only through Room.keepFate. */
+    kept?: import('../db/types').CharacterFate };
   /** Cuts this player's connection (their story over: server/fate.ts). */
   close?: () => void;
   /** Serving a Jail Time sentence (systems/jail.ts): where (the city's interior index, its cell),

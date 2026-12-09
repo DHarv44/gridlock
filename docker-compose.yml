@@ -1,0 +1,22 @@
+# The local Postgres every developer runs (docs/ACCOUNTS-DB.md "Running locally"): one container for
+# all checkouts and worktrees, each with its own database in it (scripts/db.mjs names them).
+# `npm run db` starts it and writes this checkout's .env. The user and password are dev-only, not
+# secrets: this database never holds anything but local play. Never point a PC at the test or live
+# databases.
+name: gridlock
+services:
+  db:
+    image: postgres:16
+    container_name: gridlock-pg
+    environment:
+      POSTGRES_USER: gridlock
+      POSTGRES_PASSWORD: gridlock
+      POSTGRES_DB: gridlock
+    # 55432, not 5432: no clash with a Postgres already installed on the PC.
+    ports:
+      - "55432:5432"
+    volumes:
+      - gridlock-pg-data:/var/lib/postgresql/data
+    restart: unless-stopped
+volumes:
+  gridlock-pg-data:

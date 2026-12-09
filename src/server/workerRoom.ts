@@ -2,31 +2,52 @@
 // lobby talks to it through this proxy: sockets stay on the main thread, their messages go over as
 // they arrive, and what the room sends comes back already serialized.
 import { Worker } from 'node:worker_threads';
+import { assetIndex } from './assetIndex';
+import type { Universe } from '../shared/packs';
+import type { RadioListing } from '../shared/radioSchedule';
 import type { C2S } from '../shared/protocol';
 import type { Conn } from './room';
 import type { JoinResult, RoomHost, Seat } from './roomHost';
+import { keeper, type SaveExtras } from './db/roomStorage';
+import type { Store } from './db/store';
+import type { CharacterFate, CharacterWrite, JoinPass, SavePart, SaveSlot, WorldSave } from './db/types';
+import { copied } from './db/saveBody';
 
 /** Main thread → worker. */
 export type ToWorker =
-  | { t: 'join'; cid: number; name: string; char: unknown }
+  | { t: 'catalog'; stations: RadioListing['stations'] }
+  | { t: 'join'; cid: number; name: string; char: unknown; pass?: JoinPass }
   | { t: 'watch'; cid: number }
-  | { t: 'msg'; cid: number; msg: C2S }
+  | { t: 'msg'; cid: number; msg: C2S; queuedAt: number }
   | { t: 'leave'; cid: number }
-  | { t: 'close' };
+  | { t: 'close' }
+  | { t: 'stored'; rid: number; error?: string };
 /** Worker → main thread. */
 export type FromWorker =
   | { t: 'ready' }
   | { t: 'joined'; cid: number; error?: string }
-  | { t: 'send'; cid: number; data: string }
+  | { t: 'send'; cid: number; data: string; sentAt: number }
   | { t: 'drop'; cid: number }
+  /** A player's gone (what they left with posted before this). */
+  | { t: 'left'; cid: number }
   | { t: 'info'; size: number; names: string[]; tickMs: number; emptySince: number; cheated: boolean }
   | { t: 'closeFailed'; error: string }
-  | { t: 'closed' };
+  | { t: 'closed' }
+  /** A save to keep (gzip bytes, transferred), answered with 'stored'. */
+  | { t: 'store'; rid: number; parts: Partial<Record<SavePart, Uint8Array>>; raw: Partial<Record<SavePart, number>>; extras: SaveExtras }
+  /** Something to keep, in order, unanswered. */
+  | { t: 'keep'; op: 'character'; write: CharacterWrite }
+  | { t: 'keep'; op: 'fate'; id: string; fate: CharacterFate }
+  | { t: 'keep'; op: 'startedOver'; id: string; at: number };
 
 export interface WorkerRoomInit {
   code: string; universe: string; mode?: string; month?: number; days?: number;
   /** Recheck inside the worker: a save may have disappeared since the lobby inspected it. */
   requireSave?: boolean;
+  /** Its saves (as stored: parts' gzip bytes, transferred) and who has started over, read by the
+   *  lobby from the store. */
+  saves: SaveSlot[];
+  startOvers: Record<string, number>;
 }
 
 export class WorkerRoom implements RoomHost {
@@ -46,15 +67,36 @@ export class WorkerRoom implements RoomHost {
   private pending = new Map<number, (r: JoinResult) => void>();
   private nextCid = 1;
 
-  constructor(init: WorkerRoomInit) {
+  private keep: ReturnType<typeof keeper<Pick<WorldSave, 'body' | 'raw'>>>;
+
+  constructor(init: WorkerRoomInit, store: Store, universe?: Universe) {
     this.code = init.code;
     this.universe = init.universe;
+    this.keep = keeper(store, init.code, init.universe, (b: Pick<WorldSave, 'body' | 'raw'>) => b);
+    // The saves go over as copies (the store's own stay whole), their bytes moved, not cloned.
+    const saves = init.saves.map((s) => ({ slot: s.slot, ...copied(s.body) }));
     // A plain .mjs entry with no inherited flags: it loads TypeScript itself (roomWorker.mjs).
-    this.worker = new Worker(new URL('./roomWorker.mjs', import.meta.url), { workerData: init, execArgv: [] });
+    this.worker = new Worker(new URL('./roomWorker.mjs', import.meta.url), { workerData: { ...init, saves: saves.map((s) => ({ slot: s.slot, body: s.body })) },
+      execArgv: [], transferList: saves.flatMap((s) => s.buffers) });
+    // Hosted rooms use the lobby's existing metadata worker. A cold lookup
+    // from population or an interaction must never block the simulation.
+    if (universe) {
+      const refresh = async () => {
+        try {
+          const stations = await assetIndex('stations', universe);
+          if (!this.exited) this.post({ t: 'catalog', stations });
+        } catch (error) { console.error('[room] metadata refresh failed', error); }
+      };
+      void refresh();
+      const timer = setInterval(refresh, 60_000).unref();
+      this.worker.once('exit', () => clearInterval(timer));
+    }
     this.worker.on('message', (m: FromWorker) => this.receive(m));
     this.worker.on('error', (err) => this.fail(err));
     this.worker.on('exit', (code) => {
       this.exited = true;
+      for (const done of this.leaving.values()) done();
+      this.leaving.clear();
       if (this.saved) {
         for (const conn of this.conns.values()) conn.close();
         this.conns.clear();
@@ -92,10 +134,10 @@ export class WorkerRoom implements RoomHost {
 
   names(): string[] { return this.list; }
 
-  join(name: string, conn: Conn, character: unknown): Promise<JoinResult> {
+  join(name: string, conn: Conn, character: unknown, pass?: JoinPass): Promise<JoinResult> {
     const cid = this.nextCid++;
     this.conns.set(cid, conn);
-    this.post({ t: 'join', cid, name, char: character });
+    this.post({ t: 'join', cid, name, char: character, pass });
     return new Promise((done) => this.pending.set(cid, done));
   }
 
@@ -106,11 +148,17 @@ export class WorkerRoom implements RoomHost {
     return cid;
   }
 
-  onMessage(seat: Seat, msg: C2S): void { this.post({ t: 'msg', cid: seat as number, msg }); }
+  onMessage(seat: Seat, msg: C2S): void { this.post({ t: 'msg', cid: seat as number, msg, queuedAt: performance.now() }); }
 
-  leave(seat: Seat): void {
+  /** Players leaving, until the room's handed over what they leave with (the 'left' after it). */
+  private leaving = new Map<number, () => void>();
+  /** A hosted character may rejoin once the departure checkpoint commits. */
+  leave(seat: Seat): Promise<void> {
     this.conns.delete(seat as number);
+    if (this.exited) return Promise.resolve();
+    const done = new Promise<void>((resolve) => this.leaving.set(seat as number, resolve));
     this.post({ t: 'leave', cid: seat as number });
+    return done;
   }
 
   private saved = false;
@@ -141,11 +189,20 @@ export class WorkerRoom implements RoomHost {
         done?.(m.error ? { error: m.error } : { seat: m.cid });
         break;
       }
-      case 'send': this.conns.get(m.cid)?.send(m.data); break;
+      case 'send': this.conns.get(m.cid)?.send(m.data, performance.now() - m.sentAt); break;
       case 'drop': this.conns.get(m.cid)?.close(); break;
+      // (After their 'keep' writes, which this thread has queued by now: messages come in order.)
+      case 'left': this.leaving.get(m.cid)?.(); this.leaving.delete(m.cid); break;
       case 'info': this.occupied = m.size; this.list = m.names; this.tickMs = m.tickMs; this.emptySince = m.emptySince; this.cheated = m.cheated; break;
       case 'closeFailed': this.closeWaiter?.reject(new Error(m.error)); break;
       case 'closed': this.saved = true; void this.worker.terminate(); break;
+      case 'store': this.keep.saveWorld({ body: { parts: m.parts }, raw: m.raw }, m.extras).then(() => this.post({ t: 'stored', rid: m.rid }),
+        (err) => this.post({ t: 'stored', rid: m.rid, error: String((err as Error)?.message ?? err) })); break;
+      case 'keep':
+        if (m.op === 'character') this.keep.character(m.write);
+        else if (m.op === 'fate') this.keep.fate(m.id, m.fate);
+        else this.keep.startedOver(m.id, m.at);
+        break;
     }
   }
 }

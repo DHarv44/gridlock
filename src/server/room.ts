@@ -1,12 +1,15 @@
 // A room: one shared city, up to RULES.maxPlayers players, its own fixed-rate simulation.
 import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES, ZONES } from '../shared/packs';
-import { type C2S, Mode, type NetReport, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
+import { type C2S, Mode, type NetReport, MAX_RECOVERY_TICKS, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_BUDGET_MS, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
+import { PerformanceObserver } from 'node:perf_hooks';
 import { enqueueInputs } from './game/systems/inputBudget';
 import { MAP_H, onMap } from '../shared/world/cityTypes';
+import { sightGrid } from './game/systems/sightLines';
+import { parkingIndex } from './game/ai/parking';
 import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
-import { depositHandover, transfersFor } from './handovers';
+import { depositHandover } from './handovers';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
 import { Story } from './game/story/story';
@@ -63,7 +66,9 @@ import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/syste
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
 import { giveUp, wasted } from './game/systems/revive';
 import { admit, endLife, sendDown, strikeOff } from './fate';
-import { clearHoldings, startedOverAt } from './startOver';
+import { clearHoldings } from './startOver';
+import { localEnv, type RoomEnv, type RoomStorage, type SaveExtras } from './db/roomStorage';
+import type { CharacterFate, CharacterWrite, JoinPass } from './db/types';
 import { checkOut } from './checkOut';
 import { gateOf, jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
 import { bailFor, outLine } from '../shared/hardcore';
@@ -72,7 +77,7 @@ import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
 import { updateMounts } from './game/systems/mounts';
 import { updateStalkers } from './game/systems/stalker';
-import { buildSnapshot, playerList } from './game/systems/snapshot';
+import { buildSnapshot, playerList, SnapshotRows } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
 import { TickGuard } from './game/systems/tickGuard';
@@ -106,10 +111,12 @@ import { type RoomSave, SAVE_VERSION, type SavedProfile } from './persist';
 import { recoverRoomSave } from './roomRecovery';
 import { RoomSaver } from './roomSaver';
 import { settle } from './reset';
+import { trackCensus } from './censusSnapshot';
+import { holdingsOf, type Ownership } from './holdings';
 import { cleanSettings } from '../shared/roomSettings';
 
 export interface Conn {
-  send(data: string): void;
+  send(data: string, workerMs?: number): void;
   close(): void;
 }
 
@@ -117,8 +124,13 @@ export interface Conn {
  *  room's performance, roster and snapshot beats. */
 export interface Watcher { watcher: true; conn: Conn }
 
+const TICK_MS = 1000 / TICK_HZ;
 /** Milliseconds a tick spends encoding a save under way (roomSaver.ts). */
-const SAVE_SLICE_MS = 4;
+const SAVE_SLICE_MS = 2;
+/** How often a save keeps the one before it as the backup (each time, a whole save rewritten). */
+const BACKUP_EVERY_MS = 3_600_000;
+/** Seconds after the last save that a change asking for one (saveSoon) is saved. */
+const SOON_S = 20;
 
 export class Room {
   readonly world: World;
@@ -126,34 +138,88 @@ export class Room {
   private pop: Population;
   private dispatch: Dispatch;
   readonly econ: Economy;
-  private receivedTransfers: Set<string>;
-  private transferSaveDue = false;
+  /** Where this room keeps things (db/roomStorage.ts), and whether its first save keeps the current
+   *  one as the previous (it was read back whole). */
+  private readonly storage: RoomStorage;
+  private rotate: boolean;
+  /** When a save last kept the one before it as the backup: hourly, not every save. 0: not yet (the
+   *  first good save keeps the one the room opened from). */
+  private rotatedAt = 0;
+  /** Whether the store has a save of this room to keep as the backup. */
+  private stored: boolean;
+  /** When characters who've played here last started over (the store's, as the room opened, and as
+   *  each joins). */
+  private startOvers: Record<string, number>;
+  /** Deleted games' goods taken in here and not yet in a kept save (the store marks them recorded
+   *  with the save that holds them). */
+  private recorded = new Set<string>();
+  /** Characters whose progress changed since the last kept save: written in that save's transaction
+   *  (the server's copy of the character), dropped from here once it's kept. */
+  private dirty = new Map<string, CharacterWrite>();
+  /** When each player joined (their play time: sendSave). */
+  private since = new WeakMap<Player, number>();
   private profiles: Record<string, SavedProfile>;
   /** Bail paid in full, owed back when the sentence would have ended (systems/bail.ts). */
   private bails: Refund[] = [];
   /** The inmates list everyone was last sent (systems/bail.ts), to send it again when it changes. */
   private insideSig = '[]';
-  private loop: ReturnType<typeof setInterval> | null = null;
+  private loop: ReturnType<typeof setTimeout> | null = null;
   private tickCount = 0;
+  private populationElapsed = 0;
   private acc = 0;
   private lastT = 0;
   private saveT = 0;
   /** A change asked for a save (saveSoon). */
   private saveDue = false;
-  private readonly saver: RoomSaver;
+  private urgentSave = false;
+  private departures = new Map<CharacterWrite, () => void>();
+  private readonly saver: RoomSaver<SaveExtras>;
   private readonly recoveryNotice?: string;
+  /** When players were last told saving is down (Room.warnUnsaved). */
+  private unsavedWarned = 0;
   /** Runs each system of the tick, so one that throws doesn't take the room down. */
   private guard?: TickGuard;
   private sampleStart = 0;
   private sampleTicks = 0;
+  private overBudget = 0;
+  private lateByPhase: Record<string, [number, number, number, number]> = {};
+  private lastSnapshotAt = -Infinity;
+  private lastSnapshotTick = -SNAP_EVERY;
+  private extraSnapshots = 0;
   private sampleMs = 0;
   private sampleWorst = 0;
+  private cpuClock: typeof process.threadCpuUsage | undefined = process.threadCpuUsage;
+  private worstCpu?: number;
+  private peakGc = 0;
+  private peakGap = 0;
+  private peakQueue = 0;
+  noteQueueDelay(ms: number): void {
+    if (ms > this.peakQueue) this.peakQueue = ms;
+  }
+  private gcObserver?: PerformanceObserver;
   private samplePhase = '';
   private samplePhaseMs = 0;
   private phaseStart = 0;
   private readonly phaseTimes: Record<string, number> = {};
   private readonly logLateTicks = process.env.GRIDLOCK_LOG_LATE_TICKS === '1';
   private readonly lateTicks: { tick: number; ms: number; phases: Record<string, number> }[] = [];
+  // Track intervals only inside Population. Installing the step hook for
+  // the whole tick would also time every AI task for every NPC.
+  private latePopulation: Record<string, [number, number]> = {};
+  private populationStep = '';
+  private populationStarted = 0;
+  private heaviestStep = '';
+  private heaviestStepMs = 0;
+  private readonly tracePopulation = (_subject: string | number, next: string): void => {
+    const now = performance.now();
+    const dt = now - this.populationStarted;
+    if (this.populationStep && dt > this.heaviestStepMs) {
+      this.heaviestStepMs = dt;
+      this.heaviestStep = this.populationStep;
+    }
+    this.populationStep = next;
+    this.populationStarted = now;
+  };
   private largestPhase = '';
   private largestMs = 0;
   private markPhase = (name: string): void => {
@@ -167,14 +233,35 @@ export class Room {
   emptySince = Date.now();
 
   /** `month`: a new game's starting month (1-12) and `days` how long its months are, its host's
-   *  choices. `requireSave`: Continue/join may never silently create a replacement world. */
-  constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number, requireSave = false) {
-    this.saver = new RoomSaver(code);
-    const recovered = recoverRoomSave(code, seed, requireSave);
+   *  choices. `requireSave`: Continue/join may never silently create a replacement world. `env`: its
+   *  saves and books as the lobby read them from the store, and where it keeps things (made without
+   *  one, by a check: the process's memory store, read now). */
+  constructor(readonly code: string, seed: number, mode?: string, month?: number, days?: number, requireSave = false, env: RoomEnv = localEnv(code)) {
+    this.storage = env.storage;
+    this.startOvers = { ...env.startOvers };
+    this.saver = new RoomSaver(code, () => this.storage.saveSink(), (extras) => {
+      // (A first save had nothing to keep as the backup: the next one does.)
+      if (extras.rotate && this.stored) this.rotatedAt = Date.now();
+      this.stored = true;
+      this.rotate = true;
+      for (const id of extras.handovers) this.recorded.delete(id);
+      for (const c of extras.characters) {
+        if (this.dirty.get(c.id) === c) this.dirty.delete(c.id);
+        this.departures.get(c)?.();
+        this.departures.delete(c);
+      }
+    });
+    this.stored = env.saves.some((s) => s.slot === 'current');
+    const recovered = recoverRoomSave(code, seed, env.saves, requireSave);
     const { save, stale } = recovered;
+    this.rotate = recovered.rotate;
     this.recoveryNotice = recovered.notice;
     const w = (this.world = new World(seed));
+    // Build the city-wide parking lookup before the first live tow / traffic tick.
+    parkingIndex(w);
+    sightGrid(w);
     this.census = save?.census ?? createCensus(w.city, seed);
+    trackCensus(this.census);
     if (save) {
       w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0;
       w.settings = cleanSettings(save.settings); w.cheated = !!save.cheated;
@@ -194,7 +281,6 @@ export class Room {
     }
     // An incompatible layout resets the city, not its calendar or purchased belongings.
     const settled = stale ? settle(stale) : null;
-    this.receivedTransfers = new Set((save ?? stale)?.receivedTransfers);
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
     this.bails = loadRefunds(save?.bails);
     w.registry.load(save?.vehicles ?? settled?.vehicles ?? []);
@@ -203,12 +289,12 @@ export class Room {
     this.deals = new SellowDeals(w, () => this.market, save?.deals);
     this.deals.onChange = (keys) => {
       for (const p of w.players.values()) if (keys.includes(p.ownerKey)) { this.sendSellow(p); this.sendProfile(p); this.sendSave(p); }
-      this.saveSoon();
+      this.checkpoint();
     };
     this.pop = new Population(w, this.census, true);
     if (this.pop.residents) {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);
-      this.housing.onChange = () => this.saveSoon();
+      this.housing.onChange = ownership => ownership ? this.checkpoint() : this.saveSoon();
       this.rentals = new Rentals(w, this.census, this.housing, (key, amount) => this.deals.credit(key, amount),
         (key, body) => this.movingOut.text(key, RULES.listings.name, body));
       this.rentals.onChange = (keys) => this.deals.onChange(keys);
@@ -229,14 +315,17 @@ export class Room {
     if (this.housing) this.housing.onVacate = (key, h) => this.movingOut.vacate(key, `${key}|h${h.id}`, h.lot,
       `your home ${homeArea(w.city, h.lot)}`);
     this.zoos = new ZooBook(w, save?.zoos, (key) => this.ownerName(key));
-    this.zoos.onChange = (pl) => { if (pl) this.sendSave(pl); };
+    this.zoos.onChange = (pl) => { if (pl) { this.sendSave(pl); this.checkpoint(); } };
     this.squareMarkets = new SquareMarkets(w);
     this.feelings = new Feelings(w, this.census);
     w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
     w.onRevived = (body, by) => this.feelings.revived(body, by);
     this.feelings.speak = (pl, o, why) => bondLine(w, pl, o, why);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
-    this.firms.onChange = (pl) => { this.sendProfile(pl); this.sendSave(pl); this.saveSoon(); };
+    this.firms.onChange = (pl, ownership) => {
+      this.sendProfile(pl); this.sendSave(pl);
+      if (ownership) this.checkpoint(); else this.saveSoon();
+    };
     this.dispatch = new Dispatch(w);
     this.econ = new Economy(w);
     this.missions = new Missions(w);
@@ -248,7 +337,7 @@ export class Room {
     this.business.wagesAt = (lot, minute) => counterWages(this.census, lot, minute);
     // Services players can own (a ranch): bought at the counter, a till, staff paid at midnight.
     this.owned = new OwnedServices(w, save?.owned, (key) => this.ownerName(key));
-    this.owned.onChange = (pl) => { if (pl) this.sendSave(pl); this.owned.sendAll(); this.saveSoon(); };
+    this.owned.onChange = (pl) => { if (pl) this.sendSave(pl); this.owned.sendAll(); if (pl) this.checkpoint(); else this.saveSoon(); };
     this.econ.owned = this.owned;
     this.vaults = new Vaults(w);
     this.vaults.onChange = () => w.broadcast({ t: 'gates', open: this.vaults.open() } satisfies S2C);
@@ -281,7 +370,7 @@ export class Room {
     for (const [id, amount] of save?.safes ?? []) this.business.safes.set(id, amount);
     this.rounds = new Rounds(save?.mode ?? mode);
     for (const [id, name] of save?.owners ?? []) this.econ.owners.set(id, name);
-    this.econ.onChange = () => { this.sendOwners(); this.saveSoon(); for (const pl of w.players.values()) this.sendProfile(pl); };
+    this.econ.onChange = () => { this.sendOwners(); this.checkpoint(); for (const pl of w.players.values()) this.sendProfile(pl); };
     this.clearStartedOver(new Set([...Object.keys(this.profiles), ...this.econ.owners.values()]));
     w.onKill = (killer, victim) => {
       this.missions.onKill(killer, victim);
@@ -295,18 +384,21 @@ export class Room {
     // One Life (server/fate.ts): the memorial to their browser, and they're out of the game.
     // Jail Time: the sentence to their browser, and they're out of the game until it's served.
     w.outOfPlay = (pl) => {
-      const dead = pl.mode === Mode.Dead ? endLife(w, pl) : null;
-      if (!dead) return false;
+      const end = pl.mode === Mode.Dead ? endLife(w, pl) : null;
+      if (!end) return false;
+      this.keepFate(pl, end.keep);
       this.storeProfile(pl);
-      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { dead } } satisfies S2C);
+      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { dead: end.memorial } } satisfies S2C);
       w.notify('kill', `${pl.name} is gone for good`);
       pl.close?.();
       return true;
     };
     // Jail Time: the sentence on their card, and they're walked into a cell (systems/jail.ts).
     w.afterBust = (pl, p) => {
-      const jail = sendDown(w, pl);
-      if (!jail) return;
+      const down = sendDown(w, pl);
+      if (!down) return;
+      const { jail } = down;
+      this.keepFate(pl, down.keep);
       lockUp(w, pl, p, jail.jail!, jail.cell!, jail.until);
       pl.jailed!.bail = bailFor(jail) ?? undefined;
       this.items.send(pl, true);
@@ -315,7 +407,7 @@ export class Room {
       w.notify('kill', `${pl.name} got ${jail.days} day${jail.days === 1 ? '' : 's'}`);
       w.notify('warn', `${jail.days} day${jail.days === 1 ? '' : 's'} inside. ${outLine(jail.until)}. Your things are held at the desk.`, pl);
     };
-    w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); };
+    w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); this.checkpoint(); };
     w.onGear = (pl) => this.items.gave(pl);
     w.earn = (pl, amount) => { pl.cash += amount; pl.earned += amount; };
     w.earnToBank = (pl, amount) => { pl.bank += amount; pl.earned += amount; };
@@ -392,8 +484,10 @@ export class Room {
     return [...this.world.players.values()].map((p) => p.name);
   }
 
-  /** Joins a guest (name only) or a saved character, whose progress follows them between rooms. */
-  join(name: string, conn: Conn, character?: CharacterSave): Player | string {
+  /** Seats a character, whose progress follows them between rooms, from what the lobby read for them
+   *  (`pass`: their fate, start-over time and deleted games' goods; none, a check's: nothing on
+   *  record). No I/O here. A name alone seats an unsaved player: the checks' (the lobby never does). */
+  join(name: string, conn: Conn, character?: CharacterSave, pass: JoinPass = { fate: {}, startOverAt: 0, handovers: [], refund: 0 }): Player | string {
     const w = this.world;
     if (character) {
       if ([...w.players.values()].some(p => p.character?.id === character.id)) return 'That character is already playing in this room.';
@@ -402,18 +496,10 @@ export class Room {
     if (w.players.size >= RULES.maxPlayers) return 'Room is full.';
     if ([...w.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'That name is already playing in this room.';
     // Dead (One Life) or inside (Jail Time): not playable (server/fate.ts).
-    const fate = character ? admit(character) : null;
+    const fate = character ? admit(character, pass.fate) : null;
     if (fate?.refuse) return fate.refuse;
-    const legacyName = (character?.originalName ?? name).toLowerCase();
-    const key = character ? `character:${character.id}` : `guest:${legacyName}`;
-    // Older rooms recorded only a display name. Bind that entry once on the first matching join.
-    if (this.profiles[legacyName]) {
-      this.profiles[key] ??= this.profiles[legacyName];
-      delete this.profiles[legacyName];
-    }
-    for (const [id, owner] of this.econ.owners) {
-      if (owner === legacyName) this.econ.owners.set(id, key);
-    }
+    const key = character ? `character:${character.id}` : `guest:${name.toLowerCase()}`;
+    if (character && pass.startOverAt) this.startOvers[character.id] = pass.startOverAt;
     this.clearStartedOver([key]);
     const roomProf = this.profiles[key];
     const c = character;
@@ -430,33 +516,21 @@ export class Room {
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
       tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}), ...(prof.mods ? { mods: prof.mods.map((e) => ({ ...e })) } : {}),
-      ...(character ? { character: { id: character.id, identity: character.identity }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
+      ...(character ? { character: { id: character.id, identity: character.identity, played: character.played ?? 0 }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now(), kept: fate!.kept } } : {}),
       close: () => conn.close(),
     };
+    if (fate?.keep) this.storage.fate(character!.id, fate.keep);
+    // Deleted games' goods (server/handovers.ts): into this world, recorded with its next save (the
+    // store hands them in again if it never lands); the refunds into the bank.
     const transferNotes: string[] = [];
-    if (character && pl.character) {
-      const wallet = new Set(character.handoverReceipts);
-      try {
-        for (const { receipt, parcel, deposit, refund } of transfersFor(character.id, this.code, startedOverAt(character.id), wallet, this.receivedTransfers)) {
-          const fresh = deposit && !this.receivedTransfers.has(receipt);
-          if (fresh) {
-            depositHandover(w, this.items.stashes, key, parcel);
-            this.receivedTransfers.add(receipt);
-            this.transferSaveDue = true;
-          }
-          pl.bank += refund;
-          if (fresh || refund) transferNotes.push(...parcel.notes);
-        }
-        if (this.transferSaveDue) {
-          this.saver.now(this.capture());
-          this.transferSaveDue = false;
-        }
-      } catch (err) {
-        console.error(`[room ${this.code}] could not complete a transfer:`, err);
-        return 'Your transfer could not be saved. Please try joining again.';
-      }
-      if (wallet.size) pl.character.handoverReceipts = [...wallet];
+    for (const parcel of character ? pass.handovers : []) {
+      if (this.recorded.has(parcel.id)) continue;
+      depositHandover(w, this.items.stashes, key, parcel);
+      this.recorded.add(parcel.id);
+      transferNotes.push(...parcel.notes);
     }
+    pl.bank += character ? pass.refund : 0;
+    if (pass.handovers.length) this.checkpoint(); // (recorded at once: the store hands them in again till then)
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
     // Jail Time: still inside, back in their cell; out while away, at the gate of the jail they were held at.
     const resume = fate?.release || fate?.jail ? null : resumeSpot(w, character?.last);
@@ -476,9 +550,21 @@ export class Room {
         // Where they're held now, on their card (the charge sheet names the jail; out of its gate).
         fate.fate = { jail: { ...j, jail: k, cell: pl.jailed!.cell, at: j.at ?? gateOf(w.city.interiors[k]) } };
       }
-      else { strikeOff(character!.id); fate.fate = {}; } // nowhere in this town to keep them
+      else { this.strikeOff(pl); fate.fate = {}; } // nowhere in this town to keep them
     }
     ensureOwned(w, pl);
+    // Build the first district while joining, before the client starts sending
+    // inputs and before the simulation clock runs. No elapsed game time, no
+    // extra population pass for a second player or a room that resumes.
+    if (!this.loop && !this.tickCount && w.players.size === 1) {
+      const guard = (this.guard ??= new TickGuard(this.code, w));
+      guard.run('Initial spatial index', () => w.rebuildHashes());
+      guard.run('Initial dispatch', () => this.dispatch.update(0));
+      guard.run('Initial population', () => {
+        this.pop.update(0);
+        w.rebuildHashes();
+      });
+    }
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers, dpm: w.calendar.daysPerMonth, cd: w.calendarDay } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
     if (this.recoveryNotice) w.notify('warn', this.recoveryNotice, pl);
@@ -540,7 +626,7 @@ export class Room {
     return { x: n.x, y: n.y };
   }
 
-  leave(pl: Player): void {
+  leave(pl: Player): void | Promise<void> {
     const w = this.world;
     this.tables.leave(pl); // cashed out first, so it's saved
     this.barGames.leave(pl);
@@ -550,8 +636,17 @@ export class Room {
     // dead under One Life, they're gone for good, as if they'd waited for the respawn (server/fate.ts).
     const body = w.peds.get(pl.pid);
     if (pl.down && body) wasted(w, pl, body);
-    if (pl.mode === Mode.Dead) endLife(w, pl);
+    if (pl.mode === Mode.Dead) this.endLife(pl);
     this.storeProfile(pl);
+    // In a hosted room keep the character leased until their balance and the world
+    // it bought things in have committed together. Retain the write on failure.
+    const left = pl.character && this.dirty.get(pl.character.id);
+    let committed: Promise<void> | undefined;
+    if (left && this.storage.indexesSave && !pl.gone) {
+      committed = new Promise(resolve => this.departures.set(left, resolve));
+      this.checkpoint();
+    } else if (left) { this.dirty.delete(left.id); this.storage.character(left); }
+    this.saveSoon();
     this.items.forget(pl);
     this.missions.drop(pl);
     this.story.drop(pl);
@@ -571,10 +666,11 @@ export class Room {
     // The last one out: saved now, as the room stops ticking (no autosave to come).
     if (!w.players.size) {
       this.emptySince = Date.now();
-      try { this.persist(); } catch (err) { console.error(`[room ${this.code}] final save failed:`, err); }
+      void this.persist().catch((err) => console.error(`[room ${this.code}] final save failed:`, err));
       this.stop(); // the lobby keeps this room and retries persistence before closing it
     }
     else this.saveSoon();
+    return committed;
   }
 
   onMessage(pl: Player, msg: C2S): void {
@@ -742,8 +838,11 @@ export class Room {
       case 'bail': this.bail(pl, Number(msg.who), msg.bond === true, typeof msg.place === 'number' ? msg.place : undefined); break;
       case 'checkOut': {
         // Done for good (server/checkOut.ts): their browser deletes the card, and they're out.
-        const err = checkOut(pl);
-        if (err) { this.world.notify('warn', err, pl); break; }
+        const out = checkOut(pl);
+        if (typeof out === 'string') { this.world.notify('warn', out, pl); break; }
+        this.keepFate(pl, out.keep);
+        this.storage.startedOver(pl.character!.id, pl.gone!);
+        this.startOvers[pl.character!.id] = pl.gone!;
         pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { gone: { at: pl.gone! } } } satisfies S2C);
         this.world.notify('info', `${pl.name} checked out.`);
         pl.close?.();
@@ -810,7 +909,7 @@ export class Room {
           : RENT_OPS.includes(msg.op) ? (key.startsWith('home:') && this.rentals ? this.rentals.act(pl, msg.op as RentOp, Number(key.slice(5)), msg.amount) : 'Only homes are rented.') : null;
         // Failed, the list is fresh again (someone may have bought it first); bought, it opens on yours.
         if (err) { pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C); this.sendSellow(pl); break; }
-        if (msg.op === 'buy' || msg.op === 'sell') { this.sendProfile(pl); this.sendSave(pl); }
+        if (msg.op === 'buy' || msg.op === 'sell') { this.sendProfile(pl); this.sendSave(pl); this.checkpoint(); }
         this.sendSellow(pl, msg.op === 'buy' ? boughtKey(market, pl, key) : undefined);
         break;
       }
@@ -882,7 +981,7 @@ export class Room {
   private clearStartedOver(keys: Iterable<string>): void {
     let any = false;
     for (const key of keys) {
-      const at = key.startsWith('character:') ? startedOverAt(key.slice('character:'.length)) : 0;
+      const at = key.startsWith('character:') ? this.startOvers[key.slice('character:'.length)] ?? 0 : 0;
       if (at <= (this.profiles[key]?.reset ?? 0)) continue;
       clearHoldings({ world: this.world, census: this.census, profiles: this.profiles, econ: this.econ, business: this.business, housing: this.housing,
         rentals: this.rentals, firms: this.firms, zoos: this.zoos, owned: this.owned, deals: this.deals, crews: this.crews, placements: this.placements,
@@ -892,14 +991,14 @@ export class Room {
     if (any) { this.sendOwners(); this.saveSoon(); }
   }
 
-  private storeProfile(pl: Player): void {
+  private storeProfile(pl: Player, notify = true): void {
     const reset = this.profiles[pl.ownerKey]?.reset;
     this.profiles[pl.ownerKey] = { ...(reset ? { reset } : {}), name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover,
       tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}), ...(pl.mods ? { mods: pl.mods.map((e) => ({ ...e })) } : {}) };
-    this.sendSave(pl);
+    this.sendSave(pl, notify);
   }
 
-  /** Characters live in the player's browser: send their progress there to be saved. */
+  /** Include money temporarily held at a table. */
   private savedCash(pl: Player): number {
     return pl.cash + this.tables.refund(pl);
   }
@@ -925,7 +1024,7 @@ export class Room {
    *  gate, the sentence off their card. */
   private release(pl: Player, line: string): void {
     letOut(this.world, pl);
-    strikeOff(pl.character!.id);
+    this.strikeOff(pl);
     this.items.send(pl, true);
     this.sendSave(pl);
     pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: {} } satisfies S2C);
@@ -943,8 +1042,15 @@ export class Room {
     this.sendProfile(payer);
   }
 
-  private sendSave(pl: Player): void {
-    if (pl.character) pl.send({ t: 'save', id: pl.character.id, p: { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) } } satisfies S2C);
+  /** Their progress to their browser's copy, and marked for the store's (the next save writes it). */
+  private sendSave(pl: Player, notify = true): void {
+    if (!pl.character) return;
+    const p = { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) };
+    // Play time: theirs as they joined (the first save is sent as they join) and their time here since.
+    const since = this.since.get(pl) ?? this.since.set(pl, Date.now()).get(pl)!;
+    const played = (pl.character.played ?? 0) + (Date.now() - since) / 1000;
+    this.dirty.set(pl.character.id, { id: pl.character.id, universe: UNIVERSE.id, progress: p, played, at: Date.now() });
+    if (notify) pl.send({ t: 'save', id: pl.character.id, p } satisfies S2C);
   }
 
   /** A player's connection report (with their ping, every couple of seconds): kept with the ticks the
@@ -954,17 +1060,17 @@ export class Room {
     const n = (v: unknown, max: number) => Math.min(max, Math.max(0, Number(v) || 0));
     pl.net = {
       name: pl.name, rtt: n(r.rtt, 1e5), delay: n(r.delay, 1e5), snap: n(r.snap, 1e4), snaps: n(r.snaps, 1e4),
-      stall: n(r.stall, 1e6), gap: n(r.gap, 1e6), held: pl.held ?? 0, stale: pl.stale ?? 0,
+      stall: n(r.stall, 1e6), gap: n(r.gap, 1e6), held: pl.held ?? 0, stale: pl.stale ?? 0, dropped: pl.dropped ?? 0,
     };
     pl.ping = pl.net.rtt;
-    pl.held = pl.stale = 0;
+    pl.held = pl.stale = pl.dropped = 0;
     const net = pl.net;
-    if (net.snap > 1 || net.stale > 0 || net.rtt > 300 || net.gap > 400) console.log('NET ' + JSON.stringify({ room: this.code, ...net }));
+    if (net.dropped || net.snap > 1 || net.stale > 0 || net.rtt > 300 || net.gap > 400) console.log('NET ' + JSON.stringify({ room: this.code, ...net }));
   }
 
   /** Saves the room now, on this tick (a room closing, the last player leaving, a script). In play,
    *  a change asks for one with `saveSoon`. */
-  persist(mark?: (phase: string) => void): void {
+  persist(mark?: (phase: string) => void): Promise<void> {
     // Closing (a redeploy, the room shutting) with someone down or WASTED: settled as if they'd left
     // (leave()), so nobody's kept with all they had, or alive under One Life, by a save mid-window.
     // (The every-30-s saves leave them be: they're still in play.)
@@ -972,76 +1078,158 @@ export class Room {
     for (const pl of w.players.values()) {
       const body = w.peds.get(pl.pid);
       if (pl.down && body) wasted(w, pl, body);
-      if (pl.mode === Mode.Dead) endLife(w, pl);
+      if (pl.mode === Mode.Dead) this.endLife(pl);
     }
-    this.saver.now(this.capture(), mark);
-    this.saveDue = false;
+    this.urgentSave = this.saveDue = false;
+    const save = this.capture();
+    return this.saver.now(save, this.extras(save), mark);
+  }
+
+  /** What a save settles besides the world, as of now (db/roomStorage.ts), and what everyone holds
+   *  in it (server/holdings.ts: a few ms, once a save). */
+  private extras(save: RoomSave): SaveExtras {
+    const ownership: Ownership[] = [];
+    const index = this.storage.indexesSave ? {} : { holdings: holdingsOf(save, ownership), ownership };
+    const rotate = this.rotate && Date.now() - this.rotatedAt >= BACKUP_EVERY_MS;
+    return { version: SAVE_VERSION, rotate, characters: [...this.dirty.values()], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated, ...index };
+  }
+
+  /** A character's fate changed (server/fate.ts): held on them, and handed to the store. */
+  private keepFate(pl: Player, f: CharacterFate): void {
+    if (!pl.character || !pl.hard) return;
+    pl.hard.kept = f;
+    this.storage.fate(pl.character.id, f);
+  }
+
+  private strikeOff(pl: Player): void {
+    const f = strikeOff(pl.hard?.kept ?? {});
+    if (f) this.keepFate(pl, f);
+  }
+
+  /** Dead under One Life: made final, if it isn't already. */
+  private endLife(pl: Player): void {
+    const end = endLife(this.world, pl);
+    if (end) this.keepFate(pl, end.keep);
+  }
+
+  /** Saving has failed for a few minutes (the database is down): the players here are told, every
+   *  few minutes while it lasts. */
+  private warnUnsaved(): void {
+    const since = this.saver.failingSince, now = Date.now();
+    if (!since || now - since < 180_000 || now - this.unsavedWarned < 180_000) return;
+    this.unsavedWarned = now;
+    this.world.notify('warn', 'Saving is down for now. The game keeps going; your progress is saved once it\'s back.');
   }
 
   /** Something worth keeping changed: saved within a few seconds, off the tick (roomSaver.ts), with
    *  any other changes by then in the same save. */
+  private checkpoint(): void { this.urgentSave = this.saveDue = true; }
   saveSoon(): void { this.saveDue = true; }
 
   /** All the room keeps, as it is now. */
   private capture(): RoomSave {
     this.pop.checkpoint();
-    for (const pl of this.world.players.values()) this.storeProfile(pl);
-    return { ...(this.receivedTransfers.size ? { receivedTransfers: [...this.receivedTransfers] } : {}), vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
+    // Always capture fresh progress for the database. Browser copies already
+    // have their own cadence and immediate event notifications.
+    for (const pl of this.world.players.values()) this.storeProfile(pl, false);
+    return { vehicles:this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
   }
 
   start(): void {
     if (this.loop) return;
     this.lastT = performance.now();
     this.sampleStart = this.lastT;
+    this.lastSnapshotAt = -Infinity;
+    this.lastSnapshotTick = this.tickCount - SNAP_EVERY;
+    this.overBudget = this.extraSnapshots = 0;
+    this.lateByPhase = {};
+    this.latePopulation = {};
+    this.peakGc = this.peakGap = this.peakQueue = 0;
+    try { this.cpuClock?.(); } catch { this.cpuClock = undefined; }
+    this.worstCpu = undefined;
+    this.gcObserver = new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) this.peakGc = Math.max(this.peakGc, entry.duration);
+    });
+    this.gcObserver.observe({ entryTypes: ['gc'] });
     this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     this.acc = 0;
-    this.loop = setInterval(() => this.frame(), 1000 / TICK_HZ / 2);
+    this.loop = setTimeout(this.runFrame, TICK_MS);
   }
 
   stop(): void {
-    if (this.loop) clearInterval(this.loop);
+    this.gcObserver?.disconnect();
+    this.gcObserver = undefined;
+    if (this.loop) clearTimeout(this.loop);
     this.loop = null;
   }
 
+  // One fixed step per event-loop turn. Let inputs, pings and completed writes through
+  // between overdue ticks. Schedule against the original clock, including time spent in tick().
+  private readonly runFrame = (): void => {
+    const timer = this.loop;
+    try { this.frame(); } finally {
+      if (timer && this.loop === timer) {
+        const remaining = TICK_MS - this.acc - (performance.now() - this.lastT);
+        this.loop = setTimeout(this.runFrame, Math.max(0, Math.ceil(remaining)));
+      }
+    }
+  };
+
   private frame(): void {
     const now = performance.now();
-    this.acc += now - this.lastT;
+    // Keep real elapsed ticks through multi-second stalls. Inputs never grant
+    // time, and an actual suspension still has a bounded recovery cost.
+    this.peakGap = Math.max(this.peakGap, now - this.lastT);
+    this.acc = Math.min(MAX_RECOVERY_TICKS * TICK_MS, this.acc + now - this.lastT);
     this.lastT = now;
-    const step = 1000 / TICK_HZ;
-    let n = 0;
-    while (this.acc >= step && n < 4) {
+    const step = TICK_MS;
+    if (this.acc >= step) {
       this.acc -= step;
-      n++;
       const t0 = performance.now();
+      const cpuStart = this.cpuClock?.();
       this.phaseStart = t0;
-      this.largestMs = 0;
+      this.largestMs = this.heaviestStepMs = 0;
       this.tick(this.markPhase);
       const elapsed = performance.now() - t0;
-      if (this.logLateTicks && elapsed > step) {
+      if (elapsed > TICK_BUDGET_MS) {
+        this.overBudget++;
+        if (this.largestPhase === 'Population' && this.heaviestStepMs > 0) {
+          const step = this.latePopulation[this.heaviestStep] ??= [0, 0];
+          step[0]++;
+          step[1] = Math.max(step[1], Math.round(this.heaviestStepMs * 10) / 10);
+        }
+        const row = this.lateByPhase[this.largestPhase] ??= [0, 0, 0, 0];
+        row[0]++;
+        if (this.largestMs > TICK_BUDGET_MS) row[1]++;
+        row[2] = Math.max(row[2], Math.round(this.largestMs * 10) / 10);
+        row[3] = Math.max(row[3], Math.round(elapsed * 10) / 10);
+      }
+      if (this.logLateTicks && elapsed > TICK_BUDGET_MS) {
         this.lateTicks.push({ tick: this.tickCount, ms: elapsed, phases: { ...this.phaseTimes, Tail: t0 + elapsed - this.phaseStart } });
       }
-      if (this.phaseTimes['Save capture'] !== undefined) {
-        delete this.phaseTimes['Save capture'];
-        delete this.phaseTimes['Save encoding'];
-        delete this.phaseTimes['Save write'];
-      }
+      // (Every phase cleared: one a tick didn't run, like a save's, mustn't show in the next late one.)
+      for (const k in this.phaseTimes) delete this.phaseTimes[k];
       this.tickMs = this.tickMs * 0.95 + elapsed * 0.05;
       this.sampleTicks++;
       this.sampleMs += elapsed;
       if (elapsed > this.sampleWorst) {
         this.sampleWorst = elapsed;
+        const cpu = cpuStart && this.cpuClock?.(cpuStart);
+        this.worstCpu = cpu && Math.round((cpu.user + cpu.system) / 1000);
         this.samplePhase = this.largestPhase;
         this.samplePhaseMs = this.largestMs;
       }
     }
-    if (this.acc > step * 8) this.acc = 0;
     const end = performance.now();
     if (end - this.sampleStart >= 1000) {
       for (const record of this.lateTicks) console.log('LATE ' + JSON.stringify({ room: this.code, ...record }));
       this.lateTicks.length = 0;
       const perf = { t: 'perf', room: {
+        budget: { ticks: this.sampleTicks, late: this.overBudget, byPhase: this.lateByPhase, population: this.latePopulation, extraSnapshots: this.extraSnapshots },
         tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
         meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
+        cpuMs: this.sampleTicks ? this.worstCpu : undefined,
+        backlogMs: Math.round(this.acc), gcMs: Math.round(this.peakGc), gapMs: Math.round(this.peakGap), queueMs: Math.round(this.peakQueue),
         worstMs: Math.round(this.sampleWorst * 10) / 10, heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
         worstPhase: this.sampleTicks ? { name: this.samplePhase, ms: Math.round(this.samplePhaseMs * 10) / 10 } : undefined,
         peds: this.world.peds.size, vehicles: this.world.vehicles.size,
@@ -1049,12 +1237,17 @@ export class Room {
       } } satisfies S2C;
       this.world.broadcast(perf);
       this.watchers.send(perf);
+      this.peakGc = this.peakGap = this.peakQueue = 0;
+      this.overBudget = this.extraSnapshots = 0;
+      this.lateByPhase = {};
+      this.latePopulation = {};
       this.sampleStart = end;
       this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     }
   }
 
   tick(mark?: (phase: string) => void, traceWalk?: TraceWalk): void {
+    const tickStart = performance.now();
     const w = this.world;
     // Each system on its own: one that throws is logged and the tick goes on (systems/tickGuard.ts).
     const g = (this.guard ??= new TickGuard(this.code, w));
@@ -1062,19 +1255,21 @@ export class Room {
     w.gameMinutes += RULES.gameMinutesPerSecond * DT;
     if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
     g.run('Spatial index', () => w.rebuildHashes());
+    mark?.('Spatial index');
     g.run('Doorways', () => this.doorways.update());
     // Who's on skates on a rink, before anyone moves (game/systems/rinks.ts).
     g.run('Rinks', () => this.rinks.update());
-    g.run('Players', () => processPlayers(w, DT));
-    mark?.('Inputs and spatial index');
+    g.run('Players', () => processPlayers(w, DT, Math.floor(this.acc / TICK_MS + 1e-7)));
+    mark?.('Player inputs and doorways');
     g.run('NPC AI', () => updateAi(w, DT, traceWalk));
     mark?.('NPC AI');
     g.run('Towing', () => updateTowing(w, DT));
+    mark?.('Towing');
     g.run('Weather', () => tickWeather(w, DT));
     g.run('Road snow', () => { tickRoadSnow(w); playerPlows(w); });
     g.run('Snowmobiles', () => tickSledYards(w, this.census));
     if (Math.floor(w.time) !== Math.floor(w.time - DT)) { g.run('Insurance', () => tickInsurance(w)); g.run('Jail time', () => this.serveTime()); }
-    mark?.('Towing');
+    mark?.('Weather and timers');
     w.traceStep?.('room', 'Pedestrian movement');
     g.run('Pedestrian movement', () => updateNpcPeds(w, DT));
     w.traceStep?.('room', 'Mount movement');
@@ -1106,17 +1301,41 @@ export class Room {
     g.run('Wanted', () => updateWanted(w, DT));
     g.run('Dispatch', () => this.dispatch.update(DT));
     mark?.('Emergencies');
-    g.run('Population', () => this.pop.update(DT));
+    // During recovery, coalesce background spawn checks. Physics, steering
+    // and contact resolution still run on every single fixed timestep.
+    this.populationElapsed += DT;
+    // Leave space for activities and outbound player state. Even during
+    // sustained overload a population pass gets a turn within three ticks.
+    const populationFits = mark !== this.markPhase || performance.now() - tickStart < TICK_BUDGET_MS * 0.55;
+    if ((populationFits && this.acc < 3 * TICK_MS) || this.populationElapsed >= 3 * DT) {
+      const elapsed = this.populationElapsed;
+      this.populationElapsed = 0;
+      const trace = mark === this.markPhase && !w.traceStep;
+      if (trace) {
+        w.traceStep = this.tracePopulation;
+        this.tracePopulation('room', 'Population setup');
+      }
+      try { g.run('Population', () => this.pop.update(elapsed)); }
+      finally {
+        if (trace) {
+          this.tracePopulation('room', '');
+          w.traceStep = undefined;
+        }
+      }
+    }
     mark?.('Population');
     g.run('Economy', () => this.econ.update());
     g.run('Items', () => this.items.update());
-    g.run('Housing', () => this.housing?.update());
+    // Hourly listings and daily employment can both scan the census. Use
+    // separate non-snapshot ticks, with an initial call to seed both clocks.
+    const slot = this.tickCount % (2 * SNAP_EVERY);
+    if (slot === 0) g.run('Housing', () => this.housing?.update());
     g.run('Rentals', () => this.rentals?.update());
     g.run('Firms', () => this.firms.update());
     g.run('Estimates', () => this.estimates.update());
     g.run('Deals', () => this.deals.update());
     g.run('Life events', () => this.life?.update());
-    g.run('Homelessness', () => this.homelessness?.update());
+    if (!this.tickCount || slot === SNAP_EVERY) g.run('Homelessness', () => this.homelessness?.update());
     g.run('Feelings', () => this.feelings.update());
     g.run('Missions', () => this.missions.update());
     g.run('Story', () => this.story.update());
@@ -1143,11 +1362,27 @@ export class Room {
     if (this.tickCount % TICK_HZ === 0) g.run('Rounds check', () => this.rounds.check(w));
     g.run('Rounds', () => this.rounds.tick(w, DT));
     mark?.('Activities');
-    if (this.tickCount % SNAP_EVERY === 0) {
+    // When catching up, build only the newest snapshot. Keep events and delta
+    // baselines intact until then, and guarantee progress under sustained load.
+    // Two adjacent ticks can each take hundreds of ms. An overdue update
+    // must also be able to leave on the first, odd-numbered tick. Suppress
+    // a redundant follow-up if the next tick completes immediately.
+    const now = performance.now();
+    const since = now - this.lastSnapshotAt;
+    const scheduled = this.tickCount % SNAP_EVERY === 0 &&
+      (this.tickCount - this.lastSnapshotTick >= SNAP_EVERY || since >= TICK_MS);
+    const overdue = mark === this.markPhase && Number.isFinite(since) && since >= (SNAP_EVERY + 1) * TICK_MS;
+    const sendSnapshot = overdue || (scheduled && (this.acc < SNAP_EVERY * TICK_MS ||
+      this.tickCount % (3 * SNAP_EVERY) === 0 || since >= SNAP_EVERY * TICK_MS));
+    if (sendSnapshot) {
+      if (this.tickCount % SNAP_EVERY !== 0) this.extraSnapshots++;
+      this.lastSnapshotAt = now;
+      this.lastSnapshotTick = this.tickCount;
       let bytes = 0;
+      const shared = w.players.size > 1 ? new SnapshotRows() : undefined;
       // One player's snapshot that throws doesn't hold back everyone else's.
       for (const pl of w.players.values()) g.run('Snapshot', () => {
-        const snapshot = buildSnapshot(w, pl);
+        const snapshot = buildSnapshot(w, pl, shared);
         w.traceStep?.(pl.pid, 'JSON encoding');
         const packet = JSON.stringify(snapshot);
         bytes += packet.length;
@@ -1169,13 +1404,29 @@ export class Room {
     this.saveT += DT;
     // Inside the guard, so a throw while capturing or encoding skips this save, not the room.
     g.run('Save', () => {
-      if (!this.saver.busy && (this.saveT > 30 || (this.saveDue && this.saveT > 5))) {
-        this.saveT = 0; this.saveDue = false;
-        this.saver.begin(this.capture(), mark);
-      } else this.saver.step(SAVE_SLICE_MS, mark); // (not on the tick it was captured on)
+      // Prefer a light tick between snapshots. Bound the delay even under sustained load.
+      // A change that asked (saveSoon) waits till 20 s after the last save: one save for a burst of
+      // changes, not one every few seconds (each writes the whole world). Urgent ones (checkpoint)
+      // go at once.
+      const due = this.saver.failingSince ? 5 : this.urgentSave ? 0 : this.saveDue ? SOON_S : 30;
+      const spent = performance.now() - tickStart;
+      // Avoid starting a routine checkpoint in the middle of recovery.
+      const recovering = this.acc >= 3 * TICK_MS && !this.urgentSave && this.saveT < due + 2;
+      if (!recovering && !this.saver.busy && this.saveT > due && (this.saveT >= due + 0.3 ||
+          (!sendSnapshot && spent < TICK_MS * 0.5))) {
+        this.saveT = 0; this.urgentSave = this.saveDue = false;
+        const save = this.capture();
+        this.saver.begin(save, this.extras(save), mark);
+      } else this.saver.step(spent > TICK_MS * 0.8 ? 0.5 : SAVE_SLICE_MS, mark); // (not on the tick it was captured on)
+      this.warnUnsaved();
     });
     // Characters' browsers get their progress every few seconds (a closed tab loses at most that).
-    if (this.tickCount % (TICK_HZ * 4) === 0) for (const pl of w.players.values()) g.run('Character save', () => this.sendSave(pl));
+    // Phase periodic progress across non-snapshot ticks. The join, change and
+    // leave paths remain immediate and independent of this browser refresh.
+    const period = TICK_HZ * 4;
+    for (const pl of w.players.values()) {
+      if (this.tickCount % period === (pl.id * 17 % (period / 2)) * 2 + 1) g.run('Character save', () => this.sendSave(pl));
+    }
     mark?.('Persistence');
   }
 }

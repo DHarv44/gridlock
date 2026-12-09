@@ -9,6 +9,7 @@ import { RULES } from '../../shared/packs';
 import { type Booth, gangColor } from '../../shared/world/gangSpots';
 import { groundAt } from '../../shared/world/terrain';
 import { phoneFasciaTexture, phoneTopTexture, phoneUnitTexture } from './kioskArt';
+import type { TileBatches } from './tileBatches';
 import type { ParticleLayer } from './particles';
 import { tinted } from './roadSigns';
 
@@ -132,6 +133,48 @@ function modernBoothKit(): ModernBoothKit {
   return (modernKitCache = { body, glass, handsetGeo, lampGeo, topSign, fascia, faceplate, soffit });
 }
 
+// Static kiosk parts share the street batches, including the shadow and mirror passes.
+export function addPhoneKiosks(batches: TileBatches, booths: Booth[]): void {
+  if (!booths.length || RULES.jobPost === 'post') return;
+  const kit = modernBoothKit(), pose = new THREE.Object3D();
+  const stripe = new THREE.MeshLambertMaterial();
+  const vMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#8ab8cf', transparent: true, opacity: 0.36, roughness: 0.14, metalness: 0.2, depthWrite: false });
+  const topMat = new THREE.MeshBasicMaterial({ map: phoneTopTexture() });
+  const fasciaTex = phoneFasciaTexture();
+  const fasciaMat = new THREE.MeshStandardMaterial({ map: fasciaTex, emissive: '#ffffff', emissiveMap: fasciaTex, emissiveIntensity: 0.42, roughness: 0.32 });
+  const unitMat = new THREE.MeshStandardMaterial({ map: phoneUnitTexture(), roughness: 0.42, metalness: 0.25 });
+  const soffitMat = new THREE.MeshBasicMaterial({ color: '#f4ebd4' });
+
+  const distant = mergeGeometries([
+    tBox(0.15, 2.34, 0.15, 0.28, 1.17, 0, '#656e75'),
+    tBox(0.24, 1.38, 0.96, 0.14, 1.56, 0, '#879299'),
+    tBox(1.05, 0.27, 1.38, -0.10, 2.4, 0, '#215493'),
+  ])!;
+  for (const b of booths) {
+    const slots = [
+      batches.add(b.x, b.y, 'solid', kit.body, vMat),
+      batches.add(b.x, b.y, 'glow', kit.glass, glassMat),
+      batches.add(b.x, b.y, 'glow', kit.topSign, topMat),
+      batches.add(b.x, b.y, 'glow', kit.fascia, fasciaMat),
+      batches.add(b.x, b.y, 'glow', kit.faceplate, unitMat),
+      batches.add(b.x, b.y, 'glow', kit.soffit, soffitMat),
+    ];
+    const far = batches.add(b.x, b.y, 'solid', distant);
+    batches.lod(b.x, b.y, slots, [far]);
+    slots.push(far);
+    const band = batches.add(b.x, b.y, 'solid', box, stripe);
+    batches.afterBuild(() => {
+      pose.position.set(b.x, groundAt(b.x, b.y), b.y);
+      pose.rotation.y = -b.angle;
+      pose.updateMatrix();
+      for (const slot of slots) slot.setMatrix(pose.matrix);
+      band.setColor(new THREE.Color(gangColor(b.gang)));
+      band.setMatrix(pose.matrix.clone().multiply(new THREE.Matrix4().makeScale(0.08, 0.22, 1.38).setPosition(0.37, 2.28, 0)));
+    });
+  }
+}
+
 interface Phone { booth: Booth; lamp: THREE.Mesh; handset: THREE.Mesh; on: THREE.MeshBasicMaterial; color: THREE.Color; baseY: number }
 
 export class Booths {
@@ -145,15 +188,8 @@ export class Booths {
     const brass = new THREE.MeshLambertMaterial({ color: '#b58a3a' });
 
     const kit = post ? undefined : modernBoothKit();
-    const vMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const glassMat = new THREE.MeshStandardMaterial({ color: '#8ab8cf', transparent: true, opacity: 0.36, roughness: 0.14, metalness: 0.2, depthWrite: false });
     const handsetMat = new THREE.MeshStandardMaterial({ color: '#1e2126', roughness: 0.45, metalness: 0.15 });
     const offMat = new THREE.MeshLambertMaterial({ color: '#3b4046' });
-    const topMat = post ? undefined : new THREE.MeshBasicMaterial({ map: phoneTopTexture() });
-    const fasciaTex = post ? undefined : phoneFasciaTexture();
-    const fasciaMat = fasciaTex ? new THREE.MeshStandardMaterial({ map: fasciaTex, emissive: '#ffffff', emissiveMap: fasciaTex, emissiveIntensity: 0.42, roughness: 0.32 }) : undefined;
-    const unitMat = post ? undefined : new THREE.MeshStandardMaterial({ map: phoneUnitTexture(), roughness: 0.42, metalness: 0.25 });
-    const soffitMat = new THREE.MeshBasicMaterial({ color: '#f4ebd4' });
 
     for (const b of booths) {
       const color = gangColor(b.gang);
@@ -190,15 +226,7 @@ export class Booths {
         this.phones.push({ booth: b, lamp: bell, handset: bell, on, color: new THREE.Color(color), baseY: 2.25 });
         continue;
       }
-      // Modern Bayhaven curbside payphone kiosk.
-      part(kit!.body, vMat, 0, 0, 0);
-      part(kit!.glass, glassMat, 0, 0, 0);
-      part(kit!.topSign, topMat!, 0, 0, 0);
-      part(kit!.fascia, fasciaMat!, 0, 0, 0);
-      part(kit!.faceplate, unitMat!, 0, 0, 0);
-      part(kit!.soffit, soffitMat, 0, 0, 0);
-      // Gang turf color stripe along the +X curb edge of the canopy.
-      part(box, new THREE.MeshLambertMaterial({ color }), 0.37, 2.28, 0, 0.08, 0.22, 1.38);
+      // Only the animated handset and blinking beacon need individual meshes.
       const hs = part(kit!.handsetGeo, handsetMat, -0.02, 1.48, 0.21);
       const on = new THREE.MeshBasicMaterial({ color });
       const lamp = part(kit!.lampGeo, offMat, -0.10, 2.55, -0.58);
@@ -214,13 +242,20 @@ export class Booths {
   newRing = false;
 
   /** Blinks and shakes the phones ringing for the local player. */
-  update(dt: number, ringing: (b: Booth) => boolean, glow: ParticleLayer, night: number): void {
+  update(dt: number, ringing: (b: Booth) => boolean, glow: ParticleLayer, night: number, me?: { x: number; y: number } | null): void {
     this.newRing = (this.t + dt) % RING_CYCLE < this.t % RING_CYCLE;
     this.t += dt;
     // An American phone's cadence: a 2 s ring, then 4 s quiet.
     const burst = this.t % RING_CYCLE < 2;
     for (const p of this.phones) {
-      const ring = ringing(p.booth) && burst;
+      const calling = ringing(p.booth);
+      if (p.lamp !== p.handset) {
+        const near = !me || (me.x - p.booth.x) ** 2 + (me.y - p.booth.y) ** 2 < 112 ** 2;
+        p.handset.visible = near;
+        p.lamp.visible = near || calling;
+        if (!near && !calling) continue;
+      }
+      const ring = calling && burst;
       if (p.lamp === p.handset) {
         p.lamp.rotation.x = ring ? Math.sin(this.t * 14) * 0.5 : 0;
         p.lamp.material = ringing(p.booth) ? p.on : p.lamp.userData.off;

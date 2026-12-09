@@ -19,6 +19,7 @@ import { rayAabb } from '../../../shared/world/shapes';
 import { hasStopSign, lightState } from '../../../shared/world/traffic';
 import type { DriveState, Ped, Vehicle } from '../entities';
 import type { World } from '../world';
+import { SpatialHash } from '../spatial';
 import { commitJunction, exitClear, mayEnter, nextJunction, obstructedTurn, occupiesRoad } from './junctions';
 import { findRoute, laneOf, segBetween, type LanePoints } from './route';
 
@@ -188,30 +189,50 @@ function laneAim(P: { x: number; y: number }, d: Pick<DriveState, 'pts'>, look: 
 }
 
 // Prepare a driver's short preview once for all the vehicles near that path.
-function lanePreview(v: Vehicle, points: readonly { x: number; y: number }[], look: number) {
-  const segments = [];
+interface LaneSegment { x: number; y: number; dx: number; dy: number; length: number; walked: number }
+const previews = new WeakMap<Vehicle, { segments: LaneSegment[]; count: number }>();
+
+function lanePreview(v: Vehicle, points: readonly { x: number; y: number }[], look: number, lead?: { x: number; y: number }) {
+  // Clearance consumes this scratch space synchronously before the next decision.
+  let preview = previews.get(v);
+  if (!preview) previews.set(v, preview = { segments: [], count: 0 });
+  preview.count = 0;
   let { x, y } = groundOf(v.body.x, v.body.y);
   let walked = 0;
-  for (const pt of points) {
+  for (let j = lead ? -1 : 0; j < points.length; j++) {
+    const pt = j < 0 ? lead! : points[j];
     const dx = pt.x-x, dy = pt.y-y, length = Math.hypot(dx,dy);
     if (length < 0.01) continue;
-    segments.push({ x, y, dx, dy, length, walked });
+    const i = preview.count++, seg = preview.segments[i];
+    if (!seg) preview.segments.push({ x, y, dx, dy, length, walked });
+    else { seg.x = x; seg.y = y; seg.dx = dx; seg.dy = dy; seg.length = length; seg.walked = walked; }
     walked += length;
     if (walked > look) break;
     x = pt.x; y = pt.y;
   }
-  return segments;
+  return preview;
 }
 
 /** Follow the upcoming bend when looking for traffic. Projecting a straight line
  * from the hood mid-turn can mistake a parked car on the far curb for a line of traffic. */
 function laneGap(v: Vehicle, o: Vehicle, preview: ReturnType<typeof lanePreview>): number {
-  const c = Math.cos(o.body.angle), s = Math.sin(o.body.angle);
+  let c = 0, s = 0;
   const hl = o.spec.length / 2 + 0.12, hw = o.spec.width / 2 + (v.spec.width / 2 + 0.12);
-  const box = { x0: -hl, x1: hl, y0: -hw, y1: hw, h: 0 };
+  let box: Parameters<typeof rayAabb>[4] | undefined;
   const obstacle = groundOf(o.body.x, o.body.y);
-  for (const { x, y, dx, dy, length, walked } of preview) {
+  for (let i = 0; i < preview.count; i++) {
+    const { x, y, dx, dy, length, walked } = preview.segments[i];
     const rx = x-obstacle.x, ry = y-obstacle.y;
+    // Even a rotated obstacle fits inside this conservative square.
+    const reach = hl + hw;
+    if ((rx > reach && rx + dx > reach) || (rx < -reach && rx + dx < -reach) ||
+        (ry > reach && ry + dy > reach) || (ry < -reach && ry + dy < -reach)) continue;
+    // Most nearby cars miss every segment. Only rotate a candidate once
+    // it passes the conservative bounds check.
+    if (!box) {
+      c = Math.cos(o.body.angle); s = Math.sin(o.body.angle);
+      box = { x0: -hl, x1: hl, y0: -hw, y1: hw, h: 0 };
+    }
     const ax = rx*c + ry*s, ay = -rx*s + ry*c;
     if (Math.abs(ax) <= hl && Math.abs(ay) <= hw && rx*dx + ry*dy < 0) return walked - v.spec.length / 2;
     const hit = rayAabb(ax, ay, dx*c + dy*s, -dx*s + dy*c, box);
@@ -224,19 +245,19 @@ function laneGap(v: Vehicle, o: Vehicle, preview: ReturnType<typeof lanePreview>
  * Speed cap from whatever is in front of the vehicle. `still` = the nearest blocker is a parked,
  * empty or wrecked car (worth driving around); `ped` = someone standing in the road.
  */
-function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, points?: readonly { x: number; y: number }[], ignore = 0): { blocker: number; cap: number; ped: boolean; still: boolean; stalled: boolean } {
+function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, points?: readonly { x: number; y: number }[], ignore = 0, lead?: { x: number; y: number }): { blocker: number; cap: number; ped: boolean; still: boolean; stalled: boolean } {
   const b = v.body, c = Math.cos(b.angle), s = Math.sin(b.angle);
   const hl = v.spec.length / 2, hw = v.spec.width / 2;
   let blocker = 0, cap = Infinity, ped = false, still = false, stalled = false;
   const look = 14 + Math.abs(forwardSpeed(b)) * 1.1;
   let preview: ReturnType<typeof lanePreview> | undefined;
   w.vehiclesNear(b.x + c * look / 2, b.y + s * look / 2, look / 2 + 10, (o) => {
-    if (o === v || o.towedBy === v.id || !occupiesRoad(o)) return;
+    if (cap === 0 || o === v || o.towedBy === v.id || !occupiesRoad(o)) return;
     if (o.id === ignore && Math.hypot(o.body.vx, o.body.vy) < 0.5) return;
     const heading = o.body.angle - b.angle;
     let gap: number;
     if (points) {
-      preview ??= lanePreview(v, points, look);
+      preview ??= lanePreview(v, points, look, lead);
       gap = laneGap(v, o, preview);
     } else {
       const rx = o.body.x - b.x, ry = o.body.y - b.y;
@@ -399,13 +420,38 @@ function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane =
 // normal lane controller can steer straight back into the encounter.
 interface Meeting { other: Vehicle; ax: number; ay: number; side: number; lastMoving: number }
 const meetings = new WeakMap<Vehicle, Meeting>();
+// During the decision pass vehicle controls change, but physics has not
+// advanced. Only moving bodies can meet the oncoming speed test. Keep the
+// normal hash for parking, collision, lane clearance and outside this pass.
+const approaching = new WeakMap<World, SpatialHash<Vehicle>>();
+let decisionWorld: World | undefined;
+
+export function beginTrafficDecisions(w: World): void {
+  let index = approaching.get(w);
+  if (!index) approaching.set(w, index = new SpatialHash());
+  index.clear();
+  for (const v of w.vehicles.values()) {
+    const b = v.body;
+    if (b.vx * b.vx + b.vy * b.vy >= 1) index.insert(v, b.x, b.y);
+  }
+  decisionWorld = w;
+}
+
+export function endTrafficDecisions(): void { decisionWorld = undefined; }
+
+const positionOf = (v: Vehicle) => v.body;
+function movingNear(w: World, x: number, y: number, visit: (o: Vehicle) => void): void {
+  if (decisionWorld !== w) return w.vehiclesNear(x, y, 100, visit);
+  approaching.get(w)!.query(x, y, 108, visit, positionOf, 10000);
+}
+
 function avoidHeadOn(w: World, v: Vehicle, dt: number, turn?: DriveState): boolean {
   const b = v.body, ax = Math.cos(b.angle), ay = Math.sin(b.angle);
   let meeting = meetings.get(v);
   if (!meeting) {
     if (forwardSpeed(b) < 1) return false;
     let soonest = 2.5;
-    w.vehiclesNear(b.x, b.y, 100, other => {
+    movingNear(w, b.x, b.y, other => {
       if (other === v || other.body.vx * other.body.vx + other.body.vy * other.body.vy < 1) return;
       const dx = other.body.x - b.x, dy = other.body.y - b.y;
       const vx = b.vx - other.body.vx, vy = b.vy - other.body.vy;
@@ -582,9 +628,11 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   w.traceStep?.(p.id, 'Plan junction passage');
   const junctionPass = planJunctionPass(w, v, d, signalHold);
   const junction = nextJunction(w, d);
-  const crossing = junction?.at === d.pts[0] ? d.pts.slice(0, 1 + (d.pts[0].crossingPoints ?? 3)) : undefined;
+  const nearJunction = junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22;
+  const crossing = junction?.at === d.pts[0] && (nearJunction || Number.isFinite(towCap))
+    ? d.pts.slice(0, 1 + (d.pts[0].crossingPoints ?? 3)) : undefined;
   const pathBlocked = crossing && junction && Math.abs(vf) < 1 &&
-    Math.hypot(junction.at.x-P.x,junction.at.y-P.y) < 22 && obstructedTurn(w,v,junction.node,crossing, false, 0.25, d);
+    nearJunction && obstructedTurn(w,v,junction.node,crossing, false, 0.25, d);
   // Stop before entering when the truck needs the crossing or the first car length of the exit.
   let towBlocksExit = false;
   if (crossing && junction?.exit && Number.isFinite(towCap)) {
@@ -596,7 +644,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     towBlocksExit = Number.isFinite(yieldToFlatbed(w, v, [...crossing, beyond]));
   }
   w.traceStep?.(p.id, 'Check junction priority');
-  const blockedEntry = towBlocksExit || pathBlocked || junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22
+  const blockedEntry = towBlocksExit || pathBlocked || junction && nearJunction
     && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, crossing, d);
   if (blockedEntry && junction?.at === d.pts[0] && Math.abs(vf) < 0.6) {
     d.junctionWait = (d.junctionWait ?? 0) + dt;
@@ -666,7 +714,8 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   let red = false;
   if (!panic) {
     let dist = 0, x = P.x, y = P.y;
-    for (const pt of d.pts.slice(0, 4)) {
+    for (let i = 0; i < 4 && i < d.pts.length; i++) {
+      const pt = d.pts[i];
       dist += Math.hypot(pt.x - x, pt.y - y);
       x = pt.x; y = pt.y;
       if (pt.stop === undefined) continue;
@@ -709,9 +758,9 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   }
   const look = clearBend ? cornerLook : pt.axis ? straightLook : 2.8 + Math.abs(vf)*0.15;
   const aim = laneAim(P, d, look);
-  const path = pt.stop !== undefined && Math.hypot(pt.x - P.x, pt.y - P.y) > look ? [aim, ...d.pts] : d.pts;
+  const lead = pt.stop !== undefined && Math.hypot(pt.x - P.x, pt.y - P.y) > look ? aim : undefined;
   w.traceStep?.(p.id, 'Check lane clearance');
-  let clear = clearance(w, v, panic, true, d.bypassT > 0 ? undefined : path, d.bypassT > 0 ? d.passing : 0);
+  let clear = clearance(w, v, panic, true, d.bypassT > 0 ? undefined : d.pts, d.bypassT > 0 ? d.passing : 0, lead);
   // Prefer a small within-lane adjustment. On a two-way street, a wider vehicle
   // can borrow the opposing lane if it can clear the obstruction and merge before the junction.
   const curbPass = w.vehicles.get(d.curbBlocker ?? clear.blocker);

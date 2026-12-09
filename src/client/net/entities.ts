@@ -20,6 +20,8 @@ export interface ViewEntity {
   occ?: number[];
   seen: number;              // snapshot serial when last present
   /** Last frame's interpolated place and speed, and the jump still being eased out (entities.ts place). */
+  /** Time bias for vehicles close enough to interact with our predicted body. */
+  leadMs?: number;
   raw?: { x: number; y: number; vx?: number; vy?: number; ex: number; ey: number };
 }
 
@@ -46,6 +48,7 @@ export class EntityStore {
   /** How late (ms) each recent snapshot arrived, against the fastest. */
   private late: number[] = [];
   private lastWall = 0;
+  private newest = 0;
 
   ingest(st: number, list: number[][], kept: number[], names: [number, string][] = [], occ: number[][] = []): void {
     const now = performance.now();
@@ -60,6 +63,7 @@ export class EntityStore {
       if (this.late.length > LATE_WINDOW) this.late.shift();
     }
     this.lastWall = now;
+    this.newest = st;
     this.serial++;
     for (const d of list) {
       const id = d[0];
@@ -71,7 +75,7 @@ export class EntityStore {
       e.data = d;
       e.seen = this.serial;
       e.samples.push({ t: st, d });
-      if (e.samples.length > SAMPLES) e.samples.shift();
+      while (e.samples.length > 8 && (e.samples[1].t <= this.renderTime || e.samples.length > SAMPLES)) e.samples.shift();
     }
     // Unchanged entities: repeat their last state at this timestamp.
     for (const id of kept) {
@@ -79,7 +83,7 @@ export class EntityStore {
       if (!e) continue;
       e.seen = this.serial;
       e.samples.push({ t: st, d: e.data });
-      if (e.samples.length > SAMPLES) e.samples.shift();
+      while (e.samples.length > 8 && (e.samples[1].t <= this.renderTime || e.samples.length > SAMPLES)) e.samples.shift();
     }
     for (const [id, name] of names) {
       const e = this.all.get(id);
@@ -97,8 +101,9 @@ export class EntityStore {
   }
 
   /** `now`: the frame's time (requestAnimationFrame's, on the display's beat). */
-  update(now = performance.now()): void {
-    const dt = this.lastUpdate ? Math.min(0.1, (now - this.lastUpdate) / 1000) : 0;
+  update(now = performance.now(), focus?: { x: number; y: number; vid: number; leadMs: number }): void {
+    const elapsed = Math.max(0, now - this.lastUpdate);
+    const dt = this.lastUpdate ? Math.min(0.1, elapsed / 1000) : 0;
     this.lastUpdate = now;
     // The delay eases toward its target a few percent of real time at most, so the world's
     // clock never visibly speeds up or slows down.
@@ -112,10 +117,55 @@ export class EntityStore {
     const drift = this.clockAt - this.offset;
     if (Math.abs(drift) > CLOCK_JUMP_MS) this.offset = this.clockAt;
     else { const step = dt * 1000 * 0.05; this.offset += Math.max(-step, Math.min(step, drift)); }
-    const rt = now + this.offset - this.delay;
+    // A late room can advance its simulation much more slowly than wall time.
+    // Ease the playback clock into the remaining glide distance. Never wind
+    // back through old snapshots or spend a whole backlog in a single frame.
+    const target = now + this.offset - this.delay;
+    let rt = target;
+    if (this.playing && elapsed < 1000) {
+      const headroom = Math.max(0, this.newest + GLIDE_MS - this.renderTime);
+      const drift = target - this.renderTime - elapsed;
+      const rate = Math.max(0.75, Math.min(1.35, 1 + drift / 375));
+      rt = this.renderTime + Math.min(headroom, elapsed * Math.min(rate, headroom / 270));
+    }
+    this.playing = this.offsetInit;
+    const advance = Math.max(0, Math.min(0.1, (rt - this.renderTime) / 1000));
     this.renderTime = rt;
-    for (const e of this.all.values()) place(e, rt, dt);
+    for (const e of this.all.values()) {
+      if (e.kind !== EK.Veh || (!focus && !e.leadMs)) {
+        place(e, rt, advance);
+        continue;
+      }
+      // Sample once, at the time both the renderer and local contacts use.
+      // Prefer actual samples through a bend to a straight velocity projection.
+      // Blend across the approach so a car never pops at the query boundary.
+      let want = 0;
+      if (focus && e.id !== focus.vid) {
+        const x = e.raw?.x ?? e.data[3], y = e.raw?.y ?? e.data[4];
+        const distance = Math.hypot(focus.x - x, focus.y - y);
+        want = focus.leadMs * Math.min(1, Math.max(0, (50 - distance) / 32));
+      }
+      if (!want && !e.leadMs) {
+        place(e, rt, advance);
+        continue;
+      }
+      // A nearby car can already be ahead of the interpolation buffer.
+      // Pace it against its own remaining history when updates stall. Adding
+      // the full lead after pacing the room clock would exhaust the glide.
+      const prior = rt - advance * 1000 + (e.leadMs ?? 0);
+      let at = rt + want;
+      if (e.raw && elapsed < 1000) {
+        const room = Math.max(0, this.newest + GLIDE_MS - prior);
+        const rate = Math.max(0.65, Math.min(1.35, 1 + (at - prior - elapsed) / 300));
+        const next = prior + Math.min(room, elapsed * Math.min(rate, room / 270));
+        at = Math.max(rt, next);
+      }
+      if (!want && at - rt < 0.5) at = rt;
+      e.leadMs = at - rt;
+      place(e, at, Math.max(0, Math.min(0.1, (at - prior) / 1000)));
+    }
   }
+  private playing = false;
   private lastUpdate = 0;
 }
 
@@ -127,12 +177,12 @@ const MIN_DELAY_MS = 90, MAX_DELAY_MS = 350, MARGIN_MS = 15, LATE_WINDOW = 150;
 /** The drawn clock this far off the measured one is wrong, not drifting: it's set at once. */
 const CLOCK_JUMP_MS = 400;
 /** A snapshot later still: things carry on along their way this long (ms) rather than stop dead. */
-const GLIDE_MS = 250;
+const GLIDE_MS = 320;
 /** A jump in where a thing's drawn (a late snapshot landing off the glide's line) is taken up over
  *  a few frames (1/s), unless it's this far (m): a teleport, or a strip change, shows at once. */
 const SETTLE_RATE = 12, SETTLE_MAX = 8;
-/** Snapshots kept per entity: enough to cover the longest delay (8 at 15 a second: 530 ms). */
-const SAMPLES = 8;
+/** Keep enough history for the delay plus a burst of queued updates. */
+const SAMPLES = 40;
 
 /** Index of x/y/angle fields per entity kind. */
 const LAYOUT: Record<number, { x: number; y: number; a: number; alt?: number; turret?: number; trailer?: number }> = {
@@ -188,7 +238,8 @@ export function interpolate(e: ViewEntity, rt: number): void {
       if (L.alt !== undefined) e.alt = last.d[L.alt] ?? 0;
       if (L.turret !== undefined) e.turret = last.d[L.turret];
       if (L.trailer !== undefined) e.trailer = last.d[L.trailer] ?? last.d[L.a];
-      e.vx = vx * 1000; e.vy = vy * 1000;
+      const moving = rt - last.t < GLIDE_MS;
+      e.vx = moving ? vx * 1000 : 0; e.vy = moving ? vy * 1000 : 0;
       return;
     }
   }

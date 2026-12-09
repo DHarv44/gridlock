@@ -31,7 +31,11 @@ import { HeadClearance } from './headClearance';
 export { type Box2, type Hit, type RayHit, obbVsAabb, obbVsCircle, rayAabb, rayCircle } from './shapes';
 export interface Circle2 { x: number; y: number; r: number; h: number }
 
+const EMPTY_CELL: readonly number[] = [];
 const CELL = 24;
+// Conservative street-level occupancy: one bit per square metre. Empty streets can
+// skip the 24 m buckets of buildings and fittings on both sides of a road.
+const WORDS = Math.ceil(MAP_W / 32);
 /** A road bridge's parapet, outside the deck's edge (m): as drawn, with its cap's overhang. */
 const BRIDGE_RAIL = 0.35;
 // The grid covers the map and, east of it, the strips upper floors live in (world/levels.ts).
@@ -50,7 +54,21 @@ const SEA_MARGIN = 0;
 
 export class StaticWorld {
   private readonly overhead: HeadClearance;
-  readonly boxes: Box2[] = [];
+  // Server rooms contain hundreds of thousands of static shapes. Keep cold
+  // rectangles in double precision outside the GC graph. Materialize each
+  // touched box once so near() callbacks may retain it across nested queries.
+  private readonly boxList: Box2[] = [];
+  private readonly packed: Float64Array[] = [];
+  get boxes(): Box2[] {
+    if (this.packed.length) for (let i = 0; i < this.boxList.length; i++) this.boxAt(i);
+    return this.boxList;
+  }
+  private boxAt(id: number): Box2 {
+    const known = this.boxList[id];
+    if (known) return known;
+    const a = this.packed[id >>> 12], i = (id & 4095) * 5;
+    return this.boxList[id] = { x0: a[i], y0: a[i + 1], x1: a[i + 2], y1: a[i + 3], h: a[i + 4] };
+  }
   readonly circles: Circle2[] = [];
   /** Gates standing open right now (interior indexes): the server sets them, clients mirror it. */
   readonly openGates = new Set<number>();
@@ -64,8 +82,9 @@ export class StaticWorld {
   readonly hedges: Hedges;
   /** Whether the query running now sees shut doors (moving and sight do; probes for a way don't). */
   private withDoors = false;
-  private boxCells: number[][] = Array.from({ length: NX * N }, () => []);
-  private circleCells: number[][] = Array.from({ length: NX * N }, () => []);
+  private boxCells: number[][] = [];
+  private circleCells: number[][] = [];
+  private readonly occupied = new Uint32Array(WORDS * Math.ceil(MAP_H));
   private stamp: Uint32Array;
   private stampC: Uint32Array;
   private q = 1;
@@ -75,7 +94,7 @@ export class StaticWorld {
   /** Racing circuits, for their banking (world/circuit.ts). */
   private readonly circuits: CircuitSite[];
 
-  constructor(city: City) {
+  constructor(city: City, private readonly compact = false) {
     this.overhead = new HeadClearance(city);
     this.terrain = city.terrain;
     this.circuits = city.circuits ?? [];
@@ -143,7 +162,7 @@ export class StaticWorld {
     for (const b of this.doors.boxes()) this.addBox(b);
     this.stairs = new StairIndex(city);
     this.hedges = new Hedges(city);
-    this.stamp = new Uint32Array(this.boxes.length);
+    this.stamp = new Uint32Array(this.boxList.length);
     this.stampC = new Uint32Array(this.circles.length);
     // Roofs, by the blocks each building is drawn as (world/massing.ts: a tower's podium and shaft
     // are separate roofs). Walk-in buildings are walls round an open room, so their collision boxes
@@ -228,34 +247,74 @@ export class StaticWorld {
     return [cellX(x0), cellY(y0), cellX(x1), cellY(y1)];
   }
 
+  private cover(x0: number, y0: number, x1: number, y1: number): void {
+    const left = Math.max(0, Math.floor(x0)), right = Math.min(MAP_W - 1, Math.floor(x1));
+    if (left > right) return;
+    const first = left >>> 5, last = right >>> 5;
+    for (let j = Math.max(0, Math.floor(y0)); j <= y1 && j < MAP_H; j++) {
+      for (let i = first; i <= last; i++) {
+        this.occupied[j * WORDS + i] |= (i === first ? -1 << (left & 31) : -1) &
+          (i === last ? 0xffffffff >>> (31 - (right & 31)) : -1);
+      }
+    }
+  }
+
+  // Only reject a whole pose before its first contact. Corrections can push it into
+  // other shapes, so subsequent contacts still use the original order and bounds.
+  private vacant(x0: number, y0: number, x1: number, y1: number): boolean {
+    if (x0 < 0 || y0 < 0 || x1 >= MAP_W || y1 >= MAP_H) return false;
+    const word = x0 >>> 5;
+    // A car straddling a 32 m word boundary can still be in empty space.
+    const last = x1 >>> 5;
+    if (word !== last) {
+      if (last !== word + 1) return false;
+      const left = -1 << (x0 & 31), right = 0xffffffff >>> (31 - (x1 & 31));
+      for (let y = Math.floor(y0); y <= y1; y++) {
+        const i = y * WORDS + word;
+        if ((this.occupied[i] & left) || (this.occupied[i + 1] & right)) return false;
+      }
+      return !this.placed.hasCandidates(x0, y0, x1, y1);
+    }
+    const mask = (-1 << (x0 & 31)) & (0xffffffff >>> (31 - (x1 & 31)));
+    for (let y = Math.floor(y0); y <= y1; y++) if (this.occupied[y * WORDS + word] & mask) return false;
+    return !this.placed.hasCandidates(x0, y0, x1, y1);
+  }
+
   private addBox(b: Box2): void {
-    const id = this.boxes.push(b) - 1;
+    this.cover(b.x0, b.y0, b.x1, b.y1);
+    const id = this.boxList.length;
+    if (this.compact && b.door === undefined && b.gate === undefined && b.z0 === undefined && !b.o) {
+      const a = this.packed[id >>> 12] ??= new Float64Array(4096 * 5), i = (id & 4095) * 5;
+      a[i] = b.x0; a[i + 1] = b.y0; a[i + 2] = b.x1; a[i + 3] = b.y1; a[i + 4] = b.h;
+      this.boxList.length++;
+    } else this.boxList.push(b);
     const [i0, j0, i1, j1] = StaticWorld.cellRange(b.x0, b.y0, b.x1, b.y1);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.boxCells[j * NX + i].push(id);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) (this.boxCells[j * NX + i] ??= []).push(id);
   }
 
   private addCircle(c: Circle2): void {
+    this.cover(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r);
     const id = this.circles.push(c) - 1;
     const [i0, j0, i1, j1] = StaticWorld.cellRange(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.circleCells[j * NX + i].push(id);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) (this.circleCells[j * NX + i] ??= []).push(id);
   }
 
   /** Calls fn for each box/circle overlapping the query rect (each once). */
   near(x0: number, y0: number, x1: number, y1: number, box: (b: Box2) => void, circle?: (c: Circle2) => void, doors = this.withDoors): void {
     const q = ++this.q;
-    const [i0, j0, i1, j1] = StaticWorld.cellRange(x0, y0, x1, y1);
+    const i0 = cellX(x0), j0 = cellY(y0), i1 = cellX(x1), j1 = cellY(y1);
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
-        for (const id of this.boxCells[j * NX + i]) {
+        for (const id of this.boxCells[j * NX + i] ?? EMPTY_CELL) {
           if (this.stamp[id] === q) continue;
           this.stamp[id] = q;
-          const b = this.boxes[id];
+          const b = this.boxAt(id);
           if (b.gate !== undefined && this.openGates.has(b.gate)) continue; // an open vault door
           if (b.door !== undefined && (!doors || this.doors.swing[b.door])) continue;
           box(b);
         }
         if (!circle) continue;
-        for (const id of this.circleCells[j * NX + i]) {
+        for (const id of this.circleCells[j * NX + i] ?? EMPTY_CELL) {
           if (this.stampC[id] === q) continue;
           this.stampC[id] = q;
           circle(this.circles[id]);
@@ -279,10 +338,15 @@ export class StaticWorld {
   /** Pushes a circle out of static geometry taller than z (`doors`: shut doors too, for someone
    *  walking; a probe for a way through leaves them out). Mutates p; returns the last hit or null. */
   resolveCircle(p: { x: number; y: number }, r: number, z = 0, doors = false): Hit | null {
+    if (this.vacant(p.x - r, p.y - r, p.x + r, p.y + r)) return null;
+    return this.separateCircle(p, r, z, doors);
+  }
+
+  private separateCircle(p: { x: number; y: number }, r: number, z: number, doors: boolean): Hit | null {
     let hit: Hit | null = null;
     this.withDoors = doors;
     this.near(p.x - r, p.y - r, p.x + r, p.y + r, (b) => {
-      if (clearOf(b, z)) return;
+      if (p.x + r < b.x0 || p.x - r > b.x1 || p.y + r < b.y0 || p.y - r > b.y1 || clearOf(b, z)) return;
       if (b.o) {
         const h = circleVsObb2(p.x, p.y, r, b.o);
         if (h) { p.x += h.nx * h.depth; p.y += h.ny * h.depth; hit = h; }
@@ -324,9 +388,15 @@ export class StaticWorld {
    * Mutates o; returns the deepest contact normal (pointing away from the obstacle).
    */
   resolveObb(o: { x: number; y: number; angle: number }, hl: number, hw: number, z = 0): Hit | null {
-    let worst: Hit | null = null;
     const c = Math.cos(o.angle), s = Math.sin(o.angle);
     const ex = Math.abs(c) * hl + Math.abs(s) * hw, ey = Math.abs(s) * hl + Math.abs(c) * hw;
+    if (this.vacant(o.x - ex, o.y - ey, o.x + ex, o.y + ey)) return null;
+    return this.separateBox(o, hl, hw, z, c, s, ex, ey);
+  }
+
+  private separateBox(o: { x: number; y: number }, hl: number, hw: number, z: number,
+      c: number, s: number, ex: number, ey: number): Hit | null {
+    let worst: Hit | null = null;
     for (let pass = 0; pass < 2; pass++) {
       this.near(o.x - ex - 1, o.y - ey - 1, o.x + ex + 1, o.y + ey + 1, (b) => {
         // Bounds first (a turned building's rect is its bounds, so the early out holds for it too).

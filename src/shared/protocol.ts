@@ -1,5 +1,5 @@
 // Wire protocol (JSON over WebSocket). Hot-path messages use compact arrays.
-import type { CharacterProgress, CharacterSave, CharLook } from './packs/characters';
+import type { CharacterProgress, CharLook } from './packs/characters';
 import type { RoomSettings } from './roomSettings';
 import type { StoryMarker, StoryPanel } from './story/types';
 
@@ -13,9 +13,15 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export type Inmate = [id: number, name: string, bail: number, until: number];
 
 export const TICK_HZ = 30;
+/** Elapsed-time target, independent of the fixed simulation step. */
+export const TICK_BUDGET_MS = 33;
+// A stalled room can recover up to four seconds of simulation. Leave additional
+// space for unacknowledged inputs in transit between client, lobby and room.
+export const MAX_RECOVERY_TICKS = 4 * TICK_HZ;
+export const INPUT_HISTORY = MAX_RECOVERY_TICKS + TICK_HZ;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 95;
+export const PROTOCOL_VERSION = 96; // 96: a hello carries the account key and a character id
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -78,7 +84,10 @@ export type C2S =
   | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number }
   /** `char`: the player's character from their browser; without it `name` plays an unsaved guest. */
   /** `universe`: the one this page runs (a new room is made in it; a room in another is refused). */
-  | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean;
+  | { t: 'hello'; v: number; universe: string; room: string; create: boolean; mode?: string; resume?: boolean;
+    /** Who's joining: this browser's account key (client lobby/account.ts) and one of its characters
+     *  by id; the server plays its own copy (server/lobbyJoin.ts). No character, no join. */
+    key?: string; charId?: string;
     /** A new game: listed for anyone to join (the default) or only by its code; how many can play. */
     public?: boolean; slots?: number;
     /** The name a new game is listed under (shared/roomSettings.ts cleanGameName), or a reopened
@@ -163,7 +172,7 @@ export interface NetReport {
 /** A player's connection as the room saw it over the last report: their NetReport, plus the ticks
  *  the server held them waiting for late inputs (`held`) and ran them on their last input once it
  *  gave up waiting (`stale`). */
-export interface PlayerNet extends NetReport { name: string; held: number; stale: number }
+export interface PlayerNet extends NetReport { name: string; held: number; stale: number; dropped?: number }
 
 /** How a spoken exchange reaches you: down a payphone's line, a cell's, or face to face. */
 export type TalkVia = 'payphone' | 'cell' | 'face';
@@ -384,6 +393,18 @@ export interface Profile {
 }
 
 export interface RoomPerformance {
+  /** For every late tick, group by the single longest phase. Tuple values are
+   *  count, phase alone over budget, max phase ms and max whole tick ms. */
+  budget?: { ticks: number; late: number; byPhase: Record<string, [number, number, number, number]>;
+    /** Overdue updates sent between normal snapshot ticks in this window. */
+    extraSnapshots?: number;
+    /** Within population-led misses, largest interval count and peak ms. */
+    population?: Record<string, [number, number]> };
+  /** Peak GC pause and interval between room timer callbacks, in milliseconds. */
+  transport?: { heartbeatMs?: number; workerWaitMs: number; queuedBytes: number; deflateSendMs: number; plainSendMs: number };
+  backlogMs?: number; gcMs?: number; gapMs?: number; queueMs?: number;
+  /** Room thread CPU consumed during the slowest tick, when supported by Node. */
+  cpuMs?: number;
   /** Longest phase within this reporting interval's slowest tick. */
   worstPhase?: { name: string; ms: number };
   tickHz: number; meanMs: number; worstMs: number; heapMiB: number; peds: number; vehicles: number;

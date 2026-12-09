@@ -80,8 +80,6 @@ export interface CharacterProgress {
   identity?: { changes: number; namesAt: Record<string, string> };
   /** Reference to the server-side wallet at the current craps table. */
   crapsReceipt?: string;
-  /** Deleted-game refunds included in this balance, awaiting server confirmation. */
-  handoverReceipts?: string[];
   cash: number;
   /** Money in the bank: safe from death and arrest; shops draw on it once cash runs out. */
   bank: number;
@@ -156,6 +154,9 @@ export interface CharacterSave extends CharacterProgress {
   /** The games they've played in, last played first (lobby/characterStore.ts noteGame); kept in the
    *  browser, not sent to the server. */
   games?: PlayedGame[];
+  /** Browser only: a character from before accounts whose name someone else claimed first; it waits
+   *  in the browser until the player picks a new name (client lobby/serverCharacters.ts). */
+  claim?: 'name';
 }
 
 /** A game a character has played in: its code, the name its host gave it, its mode, and when they

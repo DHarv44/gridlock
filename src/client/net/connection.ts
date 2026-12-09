@@ -1,7 +1,8 @@
 // WebSocket connection to the game server.
 import { type CharacterSave, UNIVERSE } from '../../shared/packs';
 import { type C2S, type NetReport, PROTOCOL_VERSION, type S2C } from '../../shared/protocol';
-import { addPlayTime, deleteCharacter, noteGame, saveFate, saveProgress } from '../lobby/characterStore';
+import { addPlayTime, dropCharacter, noteGame, saveFate, saveProgress } from '../lobby/characterStore';
+import { accountKey } from '../lobby/account';
 import { lockedBy } from '../../shared/hardcore';
 import { LastWorldRecorder } from '../front/lastWorld';
 
@@ -20,8 +21,8 @@ export class Connection {
   private room = '';
   private about: { name?: string; mode?: string; private?: boolean } = {};
 
-  /** `who` is the player's character (from this browser's storage) or a guest name. */
-  constructor(who: CharacterSave | string, room: string, create: boolean, mode?: string, resume = false, game: { public?: boolean; slots?: number; settings?: Partial<import('../../shared/roomSettings').RoomSettings>; gameName?: string; month?: number; days?: number } = {}) {
+  /** `who` is the player's character (the server plays its own copy: the hello names it by id). */
+  constructor(who: CharacterSave, room: string, create: boolean, mode?: string, resume = false, game: { public?: boolean; slots?: number; settings?: Partial<import('../../shared/roomSettings').RoomSettings>; gameName?: string; month?: number; days?: number } = {}) {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     this.ws = new WebSocket(`${proto}//${location.host}/ws`);
     // Capture the most recent server clock before menu exit, refresh, tab suspension or disconnect.
@@ -34,9 +35,7 @@ export class Connection {
       document.removeEventListener('visibilitychange', flushPreview);
     });
     this.ws.onopen = () => {
-      // (Their list of games stays in the browser.)
-      const id = typeof who === 'string' ? { name: who } : { name: who.name, char: { ...who, games: undefined } };
-      this.send({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, create, mode, resume, ...game, ...id });
+      this.send({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, create, mode, resume, ...game, key: accountKey(), charId: who.id });
       this.pingTimer = setInterval(() => this.send({ t: 'ping', ts: performance.now(), net: this.report?.() }), 2000);
       // Play time: every half minute in the game while it's on screen, onto the character.
       if (typeof who !== 'string') {
@@ -60,13 +59,13 @@ export class Connection {
       if (m.t === 'save') saveProgress(m.id, m.p);
       // Onto the character's list of games, with the name its host gave it and whether it's private
       // (the lobby may say it before the room's welcome arrives).
-      if (typeof who !== 'string' && (m.t === 'welcome' || m.t === 'privacy')) {
+      if (m.t === 'welcome' || m.t === 'privacy') {
         if (m.t === 'welcome') this.room = m.room; else this.about = { name: m.name, mode: m.mode, private: !m.public };
         if (this.room) noteGame(who.id, this.room, this.about);
       }
       // Their story's over (One Life) or they're sent down: the connection closes without a fuss.
       // Checked out (server/checkOut.ts): the card's deleted, not kept.
-      if (m.t === 'fate') { if (m.fate?.gone) deleteCharacter(m.id); else saveFate(m.id, m.rules, m.fate); if (lockedBy(m.fate)) this.ended = true; }
+      if (m.t === 'fate') { if (m.fate?.gone) dropCharacter(m.id); else saveFate(m.id, m.rules, m.fate); if (lockedBy(m.fate)) this.ended = true; }
       if (m.t === 'pong') this.rtt = this.rtt ? this.rtt * 0.7 + (performance.now() - m.ts) * 0.3 : performance.now() - m.ts;
       // Between the lobby letting go (on 'welcome') and the game listening, the joining messages wait
       // (and anything after them, so they're handled in order).

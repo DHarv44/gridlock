@@ -8,8 +8,18 @@ The source code is on GitHub at https://github.com/DHarv44/gridlock, under the M
 
 ```
 npm install
+npm run db
 npm run play
 ```
+
+The game keeps accounts, characters and worlds in Postgres, so you need
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) running first (on Windows, run
+`wsl --update` once if Docker asks for it). `npm run db` starts a local Postgres in Docker (the
+`gridlock-pg` container on port 55432), makes this checkout's database and writes its address to
+`.env`. Without a database, `npm run dev`, `npm run play` and `npm start` refuse to start and tell
+you to run `npm run db`. Each checkout or worktree gets a database of its own in the one container.
+`npm run db -- reset` empties this checkout's database and `npm run db -- stop` stops the container.
+Never point your PC at the test or live servers' databases.
 
 Open http://localhost:5228, create a game, then press **Esc → Invite friends**. Each link opens the right universe and fills in the room code. Your friend picks a character and clicks **Join**.
 

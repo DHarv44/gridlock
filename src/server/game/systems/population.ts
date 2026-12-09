@@ -2,6 +2,8 @@ import { restrictedCurb } from '../../../shared/world/driveway';
 import { impoundAt } from '../../../shared/world/impound';
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
 // the fixed vehicles/guards at services. Despawns what nobody can see.
+import { TICK_HZ } from '../../../shared/protocol';
+import { aiNow } from '../determinism';
 import { Rng } from '../../../shared/rng';
 import { approachingBusStops, planBusTrip } from './buses';
 import { parkingFits } from '../ai/parking';
@@ -18,7 +20,7 @@ import type { World } from '../world';
 import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/world/gangTurf';
 import { laneSpawn, pedSpawn } from './spawnPoints';
 import { inSight, SIGHT } from './sightLines';
-import { HOLD_S, LET_GO, LOAD_IN, npcObserved, type Point, Watch } from './streamIn';
+import { HOLD_S, LET_GO, LOAD_IN, npcObserved, trafficAhead, type Point, Watch } from './streamIn';
 import { vacatePost } from './vacatePost';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking, parkable } from '../householdParking';
@@ -81,6 +83,14 @@ export class Population {
   private baySlot: string[];
   private bayBare: Uint8Array;
   private timer = 0;
+  private refillDeferred = false;
+  private cleanup?: { cars: number[]; people: number[]; car: number; person: number };
+  private routinesDue = false;
+  private stationDue = false;
+  // Player ids, never stale positions or player references across ticks.
+  private ambientQueue: number[] = [];
+  private pedQueue: { id: number; left: number }[] = [];
+  private trafficRetries: { id: number; left: number }[] = [];
   private restoringParked: boolean;
 
   private parking?: HouseholdParking;
@@ -208,95 +218,189 @@ export class Population {
   }
 
   update(dt: number): void {
+    // The room combines up to three steps under load. Keep the limits then too.
+    const sliced = dt <= 3 / TICK_HZ + 1e-6;
+    const until = sliced ? aiNow() + 5 : Infinity;
+    this.w.registry.advanceParking();
     this.timer -= dt;
     if (this.timer > 0) {
+      // No movement runs between these jobs. Share one live observer set
+      // instead of rebuilding it and sampling each driver's trail three times.
+      let watch: Watch | undefined;
+      if (this.w.registry.scanning) {
+        this.w.traceStep?.('population', 'Continue vehicle registry');
+        const eyes = watch = new Watch(this.w);
+        this.w.registry.advanceScan((x, y) => eyes.wants(x, y, RULES.spawnRadius[1]) && !eyes.behind(x, y), sliced);
+      }
+      if (this.cleanup) {
+        this.w.traceStep?.('population', 'Vehicle cleanup');
+        this.despawn(watch ??= new Watch(this.w), sliced);
+      }
       if (this.restoringParked) {
         this.w.traceStep?.('population', 'Restore parked vehicles');
-        this.parked(new Watch(this.w));
+        this.parked(watch ??= new Watch(this.w));
+      }
+      if (this.routinesDue) {
+        this.routinesDue = false;
+        this.routines(dt, true);
+        return;
+      }
+      if (this.stationDue && !this.ambientQueue.length) {
+        this.stationTraffic();
+        return;
       }
       this.w.traceStep?.('population', 'Continue resident sweeps');
       this.residents?.continueSweeps(RESIDENT_SLICE_MS);
       this.w.traceStep?.('population', 'Household parking');
       this.residents?.updateHouseholdParking();
+      // Never add a new search to an already expensive maintenance pass
+      // if a spare turn remains. Keep every request and guarantee progress.
+      const pending = this.ambientQueue.length * 2 + this.pedQueue.length + this.trafficRetries.length + Number(this.stationDue);
+      if (pending && !this.refillDeferred && this.timer > (pending + 1) * dt && aiNow() >= until) {
+        this.refillDeferred = true;
+        return;
+      }
+      this.refillDeferred = false;
+      if (this.ambientQueue.length) this.fillNext(true);
+      else if (this.pedQueue.length) {
+        const { id, left } = this.pedQueue.shift()!;
+        this.fillPedestrians(id, left);
+      } else if (this.trafficRetries.length) {
+        const { id, left } = this.trafficRetries.shift()!;
+        this.fillTraffic(id, left);
+      }
       return;
     }
     this.timer = 0.5;
     const watch = new Watch(this.w);
     this.w.traceStep?.('population', 'Despawn');
-    this.despawn(watch);
+    this.despawn(watch, sliced);
     this.w.traceStep?.('population', 'Vehicle registry');
-    this.w.registry.update((x, y) => watch.wants(x, y, RULES.spawnRadius[1]) && !watch.behind(x, y));
-    this.w.traceStep?.('population', 'Resident routines');
-    this.residents?.update(RESIDENT_SLICE_MS);
-    this.w.traceStep?.('population', 'Resume walks');
-    this.residents?.resumeWalks(RESIDENT_SLICE_MS);
-    this.w.traceStep?.('population', 'Station traffic');
-    this.residents?.stationTraffic();
-    this.w.traceStep?.('population', 'Camp life');
-    this.camps?.update();
-    this.w.traceStep?.('population', 'Kids');
-    this.kids?.update();
-    for (const pl of this.w.players.values()) {
-      const p = this.w.peds.get(pl.pid);
-      if (!p) continue;
-      const pos = groundOf(this.w.pedPos(p).x, this.w.pedPos(p).y); // upstairs: the street below
-      this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
-      this.ambientPeds(pos.x, pos.y);
-      // A zone's bums: the camps' people who're out, or (no camp within reach) people of nowhere.
-      this.camps?.keep(pos.x, pos.y);
-      this.kids?.keep(pos.x, pos.y);
-      if (!this.camps?.reaches(pos.x, pos.y)) keepDrifters(this.w, pos.x, pos.y);
-      keepRovers(this.w, pos.x, pos.y);
-      keepUnit(this.w, pos.x, pos.y, pl);
-      this.w.traceStep?.(pl.pid, 'Ambient traffic');
-      this.traffic(pos.x, pos.y, watch.ahead.get(pl.pid));
-    }
-    this.w.traceStep?.('population', 'Rovers on their rounds');
-    runRovers(this.w);
-    runOrders(this.w);
+    this.w.registry.update((x, y) => watch.wants(x, y, RULES.spawnRadius[1]) && !watch.behind(x, y), sliced);
+    // The first person in a room also incurs all the district work. Only
+    // defer when there is space in the pass for a turn per district.
+    this.routinesDue = this.w.players.size > 0 && dt * (this.w.players.size + 1) < 0.5;
+    if (!this.routinesDue) this.routines(dt);
     this.w.traceStep?.('population', 'Stream parked vehicles');
     this.parked(watch);
     this.w.traceStep?.('population', 'Fixed spawns');
     this.fixedSpawns();
   }
 
-  /** Who's within `r` (m) of (x, y), or of `also` (a fast driver's point ahead: streamIn.ts). */
-  private countNear(x: number, y: number, r: number, also?: Point): { peds: number; cars: number } {
-    let peds = 0, cars = 0;
-    const r2 = r * r;
-    // Measured over the ground: riders on a train's viaduct are round here too.
-    const d2 = (bx: number, by: number) => {
-      const g = groundOf(bx, by), d = dist2(x, y, g.x, g.y);
-      return also ? Math.min(d, dist2(also.x, also.y, g.x, g.y)) : d;
-    };
+  private stationTraffic(): void {
+    this.stationDue = false;
+    this.w.traceStep?.('population', 'Station traffic');
+    this.residents?.stationTraffic();
+  }
+
+  private routines(dt: number, split = false): void {
+    this.w.traceStep?.('population', 'Resident routines');
+    this.residents?.update(RESIDENT_SLICE_MS);
+    this.w.traceStep?.('population', 'Resume walks');
+    this.residents?.resumeWalks(RESIDENT_SLICE_MS);
+    // Run station searches on their own turn after district traffic. A
+    // switch to coarse steps must not starve a previously queued search.
+    if (!this.stationDue && split && this.timer > (2 * this.w.players.size + 1) * dt) {
+      this.stationDue = true;
+    } else this.stationTraffic();
+    this.w.traceStep?.('population', 'Camp life');
+    this.camps?.update();
+    this.w.traceStep?.('population', 'Kids');
+    this.kids?.update();
+    // Fill one district at a time instead of doing every player's spawn searches on
+    // the registry/parking tick. Large time steps still complete a whole pass.
+    // A new district pass recomputes every target, superseding unfinished requests.
+    this.trafficRetries.length = 0;
+    this.pedQueue.length = 0;
+    this.ambientQueue = [...this.w.players.keys()];
+    if (dt * this.ambientQueue.length >= 0.5 || (!split && this.ambientQueue.length === 1)) {
+      while (this.ambientQueue.length) this.fillNext();
+    }
+    this.w.traceStep?.('population', 'Rovers on their rounds');
+    runRovers(this.w);
+    runOrders(this.w);
+  }
+
+  private fillNext(split = false): void {
+    const id = this.ambientQueue.shift();
+    if (id === undefined) return;
+    // Keep traffic on its original cadence. If the half-second pass has
+    // enough ticks, fill the sidewalks after all districts have traffic.
+    if (split && this.timer > (this.ambientQueue.length * 2 + this.pedQueue.length + 1) / TICK_HZ) {
+      this.pedQueue.push({ id, left: 3 });
+    } else this.fillPedestrians(id, split ? 3 : undefined);
+    this.fillTraffic(id, split ? 4 : undefined);
+  }
+
+  private fillPedestrians(id: number, attempts?: number): void {
+    const pl = this.w.players.get(id);
+    if (!pl) return;
+    const p = this.w.peds.get(pl.pid);
+    if (!p) return;
+    const at = this.w.pedPos(p), pos = groundOf(at.x, at.y); // upstairs: the street below
+    this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
+    const retry = this.ambientPeds(pos.x, pos.y, attempts);
+    if (retry) this.pedQueue.push({ id, left: retry });
+    // Services run once per district, even when sidewalk searches need another turn.
+    if (attempts !== undefined && attempts < 3) return;
+    this.w.traceStep?.(pl.pid, 'District services');
+    // A zone's bums: the camps' people who're out, or (no camp within reach) people of nowhere.
+    this.camps?.keep(pos.x, pos.y);
+    this.kids?.keep(pos.x, pos.y);
+    if (!this.camps?.reaches(pos.x, pos.y)) keepDrifters(this.w, pos.x, pos.y);
+    keepRovers(this.w, pos.x, pos.y);
+    keepUnit(this.w, pos.x, pos.y, pl);
+  }
+
+  private fillTraffic(id: number, attempts?: number): void {
+    const pl = this.w.players.get(id);
+    const p = pl && this.w.peds.get(pl.pid);
+    if (!pl || !p) return;
+    const at = this.w.pedPos(p), pos = groundOf(at.x, at.y);
+    this.w.traceStep?.(pl.pid, attempts !== undefined && attempts < 4 ? 'Ambient traffic retry' : 'Ambient traffic');
+    const car = p.vehicle ? this.w.vehicles.get(p.vehicle) : undefined;
+    const retry = this.traffic(pos.x, pos.y, trafficAhead(pos, car?.body ?? p.body), attempts);
+    if (retry) this.trafficRetries.push({ id, left: retry });
+  }
+
+  // Count the requested population only. Vehicle total and district count
+  // come from the same pass, including drivers outside the district.
+  private localWalkers(x: number, y: number): number {
+    let count = 0;
     for (const p of this.w.peds.values()) {
-      // Robots on their rounds (systems/rovers.ts) are kept apart: they don't stand in for people.
-      if (!p.player && !p.persistent && !p.dead && !p.vehicle && !p.spec.rover && d2(p.body.x, p.body.y) < r2) peds++;
+      if (p.player || p.persistent || p.dead || p.vehicle || p.spec.rover) continue;
+      const g = groundOf(p.body.x, p.body.y);
+      if (dist2(x, y, g.x, g.y) < 170 ** 2) count++;
     }
+    return count;
+  }
+
+  private trafficCounts(x: number, y: number, ahead?: Point): { local: number; total: number } {
+    let local = 0, total = 0;
     for (const v of this.w.vehicles.values()) {
-      // (A road crew's trucks at work count: a plow takes a car's place in the traffic.)
-      if (v.seats[0] && (!v.persistent || v.crawl) && d2(v.body.x, v.body.y) < r2) {
-        const d = this.w.peds.get(v.seats[0]);
-        if (d && !d.player) cars++;
-      }
+      if (!v.seats[0]) continue;
+      total++;
+      if (v.persistent && !v.crawl) continue;
+      const g = groundOf(v.body.x, v.body.y);
+      if (dist2(x, y, g.x, g.y) >= 180 ** 2 && (!ahead || dist2(ahead.x, ahead.y, g.x, g.y) >= 180 ** 2)) continue;
+      const driver = this.w.peds.get(v.seats[0]);
+      if (driver && !driver.player) local++;
     }
-    return { peds, cars };
+    return { local, total };
   }
 
-  private totals(): { peds: number; cars: number } {
-    let cars = 0;
-    for (const v of this.w.vehicles.values()) if (v.seats[0]) cars++;
-    return { peds: this.w.peds.size, cars };
-  }
-
-  private ambientPeds(x: number, y: number): void {
+  private ambientPeds(x: number, y: number, attempts?: number): number | undefined {
     const w = this.w;
     const zi = w.map.zoneAt(x, y);
     if (zi < 0) return;
     const z = ZONES[zi];
     const want = Math.min(RULES.pedCapPerPlayer, Math.max(4, z.pedDensity * 4.5));
-    const have = this.countNear(x, y, 170).peds;
-    for (let k = 0; k < Math.min(3, want - have) && roomToWalk(w); k++) {
+    const have = this.localWalkers(x, y);
+    const count = Math.min(attempts ?? 3, Math.ceil(want - have));
+    const until = aiNow() + RESIDENT_SLICE_MS;
+    for (let k = 0; k < count && roomToWalk(w); k++) {
+      // Finish one group atomically, then yield expensive candidate searches.
+      if (k && attempts !== undefined && aiNow() >= until) return count - k;
       const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
       if (!s) continue;
       const arch = pedIndex(w.rng.weighted(pedPool(s.block.zone, s.block.district)).id);
@@ -338,16 +442,22 @@ export class Population {
   /** `ahead`: driving fast, the point down the road they're headed for (streamIn.ts): the traffic's
    *  made round there, out of their sight, and faster; counted with what's round them against the
    *  player's share, and passing through (nobody from round there on their way to park). */
-  private traffic(x: number, y: number, ahead?: Point): void {
+  private traffic(x: number, y: number, ahead?: Point, attempts?: number): number | undefined {
     const w = this.w;
     const zi = w.map.zoneAt(x, y);
     if (zi < 0) return;
     const z = ZONES[zi];
     const want = Math.min(RULES.carCapPerPlayer, Math.max(4, z.trafficDensity * 18));
     const at = ahead ?? { x, y };
-    const have = this.countNear(x, y, 180, ahead).cars;
+    const { local: have, total } = this.trafficCounts(x, y, ahead);
+    let cars = total;
     const cap = Math.min(RULES.carCap, RULES.carCapPerPlayer * w.players.size);
-    for (let k = 0; k < Math.min(ahead ? 4 : 2, want - have) && this.totals().cars < cap; k++) {
+    const count = Math.min(ahead ? 4 : 2, Math.ceil(want - have), attempts ?? Infinity);
+    const until = attempts === undefined ? Infinity : aiNow() + 3;
+    for (let k = 0; k < count && cars < cap; k++) {
+      // Finish the current spawn atomically. Under load give the other
+      // districts their turns before searching again at a fresh position.
+      if (k && attempts !== undefined && aiNow() >= until) return count - k;
       const s = ahead ? laneSpawn(w, at.x, at.y, 0, RULES.spawnRadius[1], undefined, RULES.spawnRadius[0])
         : laneSpawn(w, x, y, RULES.spawnRadius[0] + 10, RULES.spawnRadius[1]);
       if (!s) continue;
@@ -363,17 +473,27 @@ export class Population {
       const gangRide = gang && sp.roles.includes('gang');
       const driver = this.driverFor(type, zone, gang);
       // A snowmobile: a resident out riding while there's snow (systems/sledYards.ts).
-      if (onSkis(sp)) { if (!ahead) sledRider(w, this.residents, type, s, driver); continue; }
+      if (onSkis(sp)) {
+        if (!ahead) {
+          sledRider(w, this.residents, type, s, driver);
+          cars = this.trafficCounts(x, y, ahead).total;
+        }
+        continue;
+      }
       // (A crew's vehicle, a courier's truck, is the firm's: no resident takes it home.)
       const civil = !roleCrew(type) && PEDS[driver].behaviour === 'civilian';
       // A resident in their own car: what their household runs to (or their trade's), if they have one.
       let resident: Resident | undefined, own: string | null | undefined;
-      for (let tries = 0; civil && this.residents && !ahead && tries < 3; tries++) {
-        resident = this.residents.nearby(s.x, s.y, r => !w.registry.owned('house:' + r.household)?.size);
-        if (!resident) break;
-        own = this.residents.householdCar(resident, w.rng, parkable);
-        if (own !== null) break; // undefined: no professions here, any of the zone's cars will do
-        resident = undefined;
+      if (civil && this.residents && !ahead) {
+        // Rejected car choices don't change eligibility. Keep the same draws
+        // and ordering without scanning the neighborhood up to three times.
+        const candidates = this.residents.nearbyCandidates(s.x, s.y, r => !w.registry.owned('house:' + r.household)?.size);
+        for (let tries = 0; candidates.length && tries < 3; tries++) {
+          resident = w.rng.pick(candidates);
+          own = this.residents.householdCar(resident, w.rng, parkable);
+          if (own !== null) break; // undefined: any of the zone's cars will do
+          resident = undefined;
+        }
       }
       if (this.residents && civil && !resident && !ahead) continue;
       if (own && sp.movement === 'wheels') { type = vehicleIndex(own); sp = VEHICLES[type]; }
@@ -389,6 +509,7 @@ export class Population {
       }
       v.authorizedDriver = d.id;
       seatPed(w, d, v, 0);
+      cars++;
       setTask(d, 'drive');
       const rc = roleCrew(type);
       if (rc?.partner && v.seats.length > 1 && w.rng.chance(rc.partnerChance ?? 1)) {
@@ -596,9 +717,14 @@ export class Population {
     }
   }
 
-  private despawn(watch: Watch): void {
+  private despawn(watch: Watch, sliced: boolean): void {
     const w = this.w;
-    const approaching = approachingBusStops(w);
+    // Snapshot IDs only. Recheck live positions, passengers, observers and
+    // ownership on the tick that actually removes each entity.
+    const sweep = this.cleanup ??= { cars: [...w.vehicles.keys()], people: [...w.peds.keys()], car: 0, person: 0 };
+    let remaining = sliced ? 64 : Infinity;
+    const until = sliced ? aiNow() + 1.5 : Infinity;
+    const yieldNow = () => remaining-- <= 0 || (sliced && remaining % 8 === 0 && aiNow() >= until);
     const far2 = RULES.despawnRadius * RULES.despawnRadius;
     // Past the despawn radius (of the players, and the point ahead of a fast one), cleared once no
     // player can see it down the street (at eye level a straight road shows a long way,
@@ -607,7 +733,12 @@ export class Population {
     // driver's left behind, out of sight, goes sooner: the road ahead is filled instead.
     const gone = (v: { body: { x: number; y: number }; seats: number[] }) => watch.behind(v.body.x, v.body.y) ||
       (watch.near2(v.body.x, v.body.y) > far2 && !watch.seen(v.body.x, v.body.y, v.seats[0] ? SIGHT : LET_GO));
-    for (const v of w.vehicles.values()) {
+    while (sweep.car < sweep.cars.length) {
+      if (yieldNow()) return;
+      const v = w.vehicles.get(sweep.cars[sweep.car++]);
+      if (!v) continue;
+      // Parked bays and fixed posts have their own streaming passes.
+      if ((v.spot >= 0 || v.spot === -2) && !(v.wrecked && v.wreckT > 25)) continue;
       if (v.owner || v.persistent) continue;
       if (v.seats.some((s) => s && w.peds.get(s)?.player)) continue;
       const near = w.nearestPlayerDist2(v.body.x, v.body.y);
@@ -618,9 +749,14 @@ export class Population {
       const wreckGone = v.wrecked && v.wreckT > 25 && unseen();
       // Abandoned or hopelessly stuck cars on the street clear once nobody's looking.
       const stalled = !wreckGone && v.spot < 0 && v.spot !== -2 && v.idleT > 25 && unseen();
-      if (wreckGone || stalled || (v.spot < 0 && v.spot !== -2 && gone(v))) removeVehicle(w, v, true);
+      if (wreckGone || stalled || (v.spot < 0 && v.spot !== -2 && gone(v))) removeVehicle(w, v, true, sliced);
     }
-    for (const p of w.peds.values()) {
+    w.traceStep?.('population', 'Pedestrian cleanup');
+    const approaching = approachingBusStops(w);
+    while (sweep.person < sweep.people.length) {
+      if (yieldNow()) return;
+      const p = w.peds.get(sweep.people[sweep.person++]);
+      if (!p) continue;
       if (p.player || p.persistent || p.vehicle) continue;
       if (!p.dead && p.collectingVin) {
         const pickup = w.registry.find(p.collectingVin);
@@ -633,5 +769,6 @@ export class Population {
         removePed(w, p);
       }
     }
+    this.cleanup = undefined;
   }
 }

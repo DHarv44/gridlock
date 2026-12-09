@@ -165,7 +165,10 @@ export class BatchSlot {
   constructor(private group: Group, readonly id: number, private tile: Tile) {}
   setMatrix(m: THREE.Matrix4): void { this.group.setMatrix(this.id, m); }
   setColor(c: THREE.Color): void { this.group.setColor(this.id, c); }
-  setVisible(v: boolean): void { this.group.setHidden(this.id, !v); }
+  private visible = true;
+  private selected = true;
+  setVisible(v: boolean): void { this.visible = v; this.group.setHidden(this.id, !v || !this.selected); }
+  select(v: boolean): void { this.selected = v; this.group.setHidden(this.id, !v || !this.visible); }
   /** Its tile is near enough to draw. */
   get drawn(): boolean { return this.tile.visible; }
 }
@@ -199,11 +202,36 @@ export class TileBatches {
     return new BatchSlot(g, g.tiles.length - 1, t);
   }
 
+  // Cluster detail switches so driving through town does not walk every prop or
+  // repack unchanged groups. Distance culling and damage remain independent.
+  private levels = new Map<string, { x: number; z: number; near: BatchSlot[]; far: BatchSlot[]; detailed: boolean }>();
+
+  lod(x: number, z: number, near: BatchSlot[], far: BatchSlot[]): void {
+    const i = Math.floor(x / 24), j = Math.floor(z / 24), key = i + ',' + j;
+    let cell = this.levels.get(key);
+    if (!cell) this.levels.set(key, cell = { x: i * 24 + 12, z: j * 24 + 12, near: [], far: [], detailed: true });
+    cell.near.push(...near);
+    cell.far.push(...far);
+  }
+
+  updateDetail(x: number, z: number): void {
+    for (const cell of this.levels.values()) {
+      const dx = cell.x - x, dz = cell.z - z;
+      const radius = cell.detailed ? 112 : 96;
+      const detailed = dx * dx + dz * dz < radius * radius;
+      if (cell.detailed === detailed) continue;
+      cell.detailed = detailed;
+      for (const slot of cell.near) slot.select(detailed);
+      for (const slot of cell.far) slot.select(!detailed);
+    }
+  }
+
   /** Runs `fn` once the meshes are built (to place and color what it asked for). */
   afterBuild(fn: () => void): void { this.ready.push(fn); }
 
   build(scene: THREE.Scene): void {
     for (const byMat of this.groups.values()) for (const g of byMat.values()) g.build(scene, this.tiles.length);
+    for (const cell of this.levels.values()) for (const slot of cell.far) slot.select(false);
     for (const fn of this.ready) fn();
     this.ready = [];
     this.flush();

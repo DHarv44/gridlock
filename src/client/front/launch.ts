@@ -57,8 +57,8 @@ function gameGone(d: LaunchDeps, conn: Connection, e: unknown): void {
   d.loading.textContent = "The game couldn't load. Check your connection and reload the page.";
 }
 
-/** `who`: the character, or a guest's name (?play=Name). */
-export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): void {
+/** `who`: the character (one of this account's: the server plays its own copy). */
+export function launch(d: LaunchDeps, who: CharacterSave, trip: Trip): void {
   if (busy) return;
   busy = true;
   const g = trip.create;
@@ -75,7 +75,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
   d.pause(true);
   // A game reopened (Continue, Your games) keeps the name it had, and comes back public unless it
   // was private last time: it's in the character's list.
-  const was = typeof who === 'string' ? undefined : gamesOf(who).find((x) => x.code === trip.room);
+  const was = gamesOf(who).find((x) => x.code === trip.room);
   const wasHidden = d.front.hidden;
   d.front.hidden = true;
   let conn: Connection;
@@ -125,7 +125,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
       await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       history.replaceState(null, '', withMark(false));
       const game = new Game(conn, m.id, m.room, m.seed, () => { location.hash = ''; location.reload(); }, d.backdrop?.handOver());
-      game.setVoice(typeof who === 'string' ? undefined : who.voice);
+      game.setVoice(who.voice);
       (window as unknown as { __game: Game }).__game = game; // dev/debug hook
       // Game dismisses the overlay after rendering the first playable frame.
     }).catch((e: unknown) => gameGone(d, conn, e));

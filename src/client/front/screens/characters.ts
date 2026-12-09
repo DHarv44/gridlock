@@ -69,6 +69,12 @@ export function charactersScreen(f: Front): Screen {
       const rows: Row[] = all.map((c) => {
         // Dead for good: not to be played; choosing them offers to delete the memorial.
         if (c.fate?.dead) return { label: `${c.name} †`, sub: diedLine(c.fate.dead), onFocus: () => f.preview(null), act: () => f.menu.push(lockedScreen(f, c)), detail: () => profile(c) };
+        // From before accounts, under a name another player has: renaming claims them (lobby/serverCharacters.ts).
+        if (c.claim === 'name') return {
+          label: c.name, sub: 'Pick a new name: another player has this one', onFocus: () => f.preview(c),
+          act: () => { f.select(c.id); f.menu.push(builderScreen(f, c)); },
+          detail: () => card(c.name, ['Another player already has this name, and names are one of a kind.', 'Pick a new name and they\'re yours again, with their cash, cars and record.']),
+        };
         const time = inside(c.fate) ? ` · Inside, ${outLine(c.fate!.jail!.until).toLowerCase()}` : '';
         return {
           label: c.name,

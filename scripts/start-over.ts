@@ -5,17 +5,12 @@
 // after starting over stays theirs. A dead (One Life) or jailed (Jail Time) character can't start
 // over, nor one who's in a game; the route answers each.
 // `npx tsx scripts/start-over.ts`
-import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, request } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-const dir = mkdtempSync(join(tmpdir(), 'gridlock-startover-'));
-process.env.GRIDLOCK_DATA = dir;
-process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
 const { RULES, UNIVERSE } = await import('../src/shared/packs');
-const { startOver, startedOverAt, startOverRoute } = await import('../src/server/startOver');
-const { writeCharacterFile } = await import('../src/server/persist');
+const { startOver: startOverIn, startOverRoute } = await import('../src/server/startOver');
+const { passFor, startedOverAt, store } = await import('./saveStore');
+const startOver = (id: string, universe: string) => startOverIn(store, id, universe);
 type Player = import('../src/server/game/entities').Player;
 type CharacterSave = import('../src/shared/packs').CharacterSave;
 
@@ -26,7 +21,7 @@ const conn = { send: () => {}, close: () => {} };
 const who = (id: string, name: string, bank = 500_000): CharacterSave => ({ id, universe: UNIVERSE.id, name, look: {} as never, created: 1, lastPlayed: 1,
   cash: RULES.startCash, bank, garage: [], felonies: {}, deaths: 0, respect: {}, met: [] });
 const enter = (room: InstanceType<typeof Room>, c: CharacterSave): Player => {
-  const pl = room.join(c.name, conn, c);
+  const pl = room.join(c.name, conn, c, passFor(c.id, room.code));
   if (typeof pl === 'string') throw new Error(pl);
   room.stop();
   return pl;
@@ -56,15 +51,15 @@ room.leave(ann);
 room.persist();
 
 // 1. Dead, jailed or in a game: no starting over.
-writeCharacterFile('fate', 'dead01', { dead: { at: 1, cause: 'Shot', days: 1, cash: 0, felonies: {} } });
-writeCharacterFile('fate', 'jail01', { jail: { until: Date.now() + 3_600_000, days: 1 } });
-writeCharacterFile('fate', 'free01', { jail: { until: Date.now() - 1000, days: 1 } });
-check(!!startOver('dead01', UNIVERSE.id) && !startedOverAt('dead01'), 'a dead One Life character can\'t start over');
-check(!!startOver('jail01', UNIVERSE.id) && !startedOverAt('jail01'), 'nor one still serving time');
-check(startOver('free01', UNIVERSE.id) === null && startedOverAt('free01') > 0, 'one whose time is served can');
+await store.setFate('dead01', UNIVERSE.id, { dead: { at: 1, cause: 'Shot', days: 1, cash: 0, felonies: {} } });
+await store.setFate('jail01', UNIVERSE.id, { jail: { until: Date.now() + 3_600_000, days: 1 } });
+await store.setFate('free01', UNIVERSE.id, { jail: { until: Date.now() - 1000, days: 1 } });
+check(!!(await startOver('dead01', UNIVERSE.id)) && !startedOverAt('dead01'), 'a dead One Life character can\'t start over');
+check(!!(await startOver('jail01', UNIVERSE.id)) && !startedOverAt('jail01'), 'nor one still serving time');
+check((await startOver('free01', UNIVERSE.id)) === null && startedOverAt('free01') > 0, 'one whose time is served can');
 
 // 2. Ann starts over while the game runs on (Bob's in it), and comes back in.
-check(startOver('ann01', UNIVERSE.id) === null, 'Ann starts over');
+check((await startOver('ann01', UNIVERSE.id)) === null, 'Ann starts over');
 check(room.econ.owners.get(prop) === ann.ownerKey, 'nothing changes in a game until she comes into it (or it opens)');
 const again = enter(room, who('ann01', 'Ann', 0));
 check(!room.econ.owners.has(prop) && !again.owned.includes(prop) && !room.business.safes.has(prop), 'her property is back for sale, its safe emptied');
@@ -88,32 +83,38 @@ const cat = enter(reopened, who('cat01', 'Cat'));
 const catProp = reopened.world.city.properties.findIndex((p, i) => i > 0 && !reopened.econ.owners.has(i) && !!p);
 reopened.econ.owners.set(catProp, cat.ownerKey);
 reopened.leave(cat);
-reopened.persist();
-startOver('cat01', UNIVERSE.id);
+await reopened.persist();
+await startOver('cat01', UNIVERSE.id);
 const later = new Room('OVER', RULES.citySeed);
 later.stop();
 check(!later.econ.owners.has(catProp) && later.econ.owners.get(prop) === ann.ownerKey, 'a game opening after she started over has her place back for sale (and Ann\'s still Ann\'s)');
 check(!profile(later, cat.ownerKey)?.refund && profile(later, cat.ownerKey)?.owned.length === 0, 'with nothing refunded');
 
 // 5. The route: POST only, a character in a game refused, the dead refused, the rest started over.
-const server = createServer((req, res) => { if (!startOverRoute(req, res, new URL(req.url ?? '/', 'http://x'), (id) => id === 'busy01', new Set([UNIVERSE.id]))) res.end(); });
+const server = createServer((req, res) => { if (!startOverRoute(req, res, new URL(req.url ?? '/', 'http://x'), store, (id) => id === 'busy01', new Set([UNIVERSE.id]))) res.end(); });
 await new Promise<void>((done) => server.listen(0, done));
 const port = (server.address() as { port: number }).port;
-/** Asks the route (no keep-alive: a pooled socket left open trips Node on Windows at exit). */
-const ask = (method: string, body?: object) => new Promise<[number, string]>((done) => {
-  const req = request({ port, path: '/api/start-over', method, agent: false }, (res) => {
+/** Asks the route as `key`'s account (no keep-alive: a pooled socket left open trips Node on Windows at exit). */
+const ask = (method: string, body?: object, key = '') => new Promise<[number, string]>((done) => {
+  const req = request({ port, path: '/api/start-over', method, agent: false, headers: key ? { 'x-gridlock-key': key } : {} }, (res) => {
     let text = '';
     res.on('data', (d) => { text += d; });
     res.on('end', () => { try { done([res.statusCode ?? 0, (JSON.parse(text) as { error?: string }).error ?? '']); } catch { done([res.statusCode ?? 0, '']); } });
   });
   req.end(body ? JSON.stringify(body) : undefined);
 });
-const post = (id: string, universe = UNIVERSE.id) => ask('POST', { id, universe });
+// (Each asks as the account that holds the character: server/startOver.ts checks it's theirs.)
+const keyOf = (id: string, name: string) => store.accounts.playerSync(who(id, name));
+const post = (id: string, name: string, universe = UNIVERSE.id) => ask('POST', { id, universe }, keyOf(id, name));
 check((await ask('GET'))[0] === 405, 'the route takes POST only');
-const busy = await post('busy01'), dead = await post('dead01'), elsewhere = await post('ann01', 'nowhere'), fine = await post('dan01');
+check((await ask('POST', { id: 'dan01', universe: UNIVERSE.id }))[0] === 401, 'and only from an account');
+const busy = await post('busy01', 'Busy'), dead = await post('dead01', 'Dead'), elsewhere = await post('ann01', 'Ann', 'nowhere');
+const theirs = await ask('POST', { id: 'dan01', universe: UNIVERSE.id }, keyOf('eve01', 'Eve'));
 check(busy[0] === 409 && /in a game/.test(busy[1]), `in a game: refused (${busy[1]})`);
 check(dead[0] === 409 && /dead/.test(dead[1]), `dead: refused (${dead[1]})`);
-check(elsewhere[0] === 400, 'another universe\'s: refused');
+check(elsewhere[0] === 404, 'another universe\'s: refused');
+check(theirs[0] === 404 && !startedOverAt('dan01'), 'another account\'s character: refused');
+const fine = await post('dan01', 'Dan');
 check(fine[0] === 200 && startedOverAt('dan01') > 0, 'anyone else: started over');
 await new Promise((done) => server.close(done));
 

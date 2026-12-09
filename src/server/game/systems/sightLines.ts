@@ -14,7 +14,7 @@ interface Grid { x0: number; y0: number; cols: number; rows: number; solid: Uint
 const grids = new WeakMap<object, Grid>();
 
 /** A cell's solid if its middle is inside a building's footprint (its bounding box when turned). */
-function gridOf(w: World): Grid {
+export function sightGrid(w: World): Grid {
   const city = w.map.city;
   let g = grids.get(city);
   if (g) return g;
@@ -67,5 +67,5 @@ export function inSight(w: World, x: number, y: number, range = SIGHT, observers
 export function seenFrom(w: World, from: { x: number; y: number }, x: number, y: number, range = SIGHT): boolean {
   const q = groundOf(x, y);
   if ((from.x - q.x) ** 2 + (from.y - q.y) ** 2 > range * range) return false;
-  return clear(gridOf(w), from.x, from.y, q.x, q.y);
+  return clear(sightGrid(w), from.x, from.y, q.x, q.y);
 }

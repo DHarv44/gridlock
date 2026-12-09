@@ -21,6 +21,7 @@ import type { Census } from '../census';
 import type { Ped } from '../entities';
 import { removePed, spawnPed } from '../factory';
 import { streamFor, withRng } from '../ownRng';
+import { roomCatalog } from '../../roomCatalog';
 import { playlists } from '../../radio';
 import { inSight } from '../systems/sightLines';
 import type { World } from '../world';
@@ -87,9 +88,11 @@ export class Choir {
     if (!spec) return [];
     const month = dateOf(w.calendarDay, w.gameMinutes, w.calendar).month;
     if (w.time - this.listAt < 60 && month === this.listMonth) return this.list;
+    const catalog = roomCatalog();
+    if (catalog && !catalog[spec.station]) return this.list;
     this.listAt = w.time;
     this.listMonth = month;
-    const station = playlists({ contentDir: UNIVERSE.contentDir, radio: RADIO.filter((s) => s.id === spec.station) })[spec.station];
+    const station = catalog?.[spec.station] ?? playlists({ contentDir: UNIVERSE.contentDir, radio: RADIO.filter((s) => s.id === spec.station) })[spec.station];
     this.list = (station?.songs ?? []).filter((t) => t.artist === spec.artist && inSeason(t.file, month)).map((t) => ({ file: t.file, title: t.title ?? t.file, dur: t.dur }));
     return this.list;
   }

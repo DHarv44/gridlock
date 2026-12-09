@@ -1,3 +1,4 @@
+import { recordDrive } from './pedestrianSweep';
 import { withHitView } from '../combat/hitHistory';
 // Applies player inputs (movement, weapons, vehicles) and handles death/busted/respawn.
 import { pedTop } from '../../../shared/sim/aimRay';
@@ -41,7 +42,7 @@ import { HOLD_INPUT_TICKS, inputSteps, resetInputBudget, spendIdleInput } from '
 /** How long a player's held waiting for their next input before the server carries on without it. */
 const HOLD_TICKS = HOLD_INPUT_TICKS;
 
-export function processPlayers(w: World, dt: number): void {
+export function processPlayers(w: World, dt: number, pendingTicks = 0): void {
   for (const pl of w.players.values()) {
     const p = w.peds.get(pl.pid);
     if (!p) continue;
@@ -79,7 +80,7 @@ export function processPlayers(w: World, dt: number): void {
     // them; delayed inputs catch up at most two a tick within earned server time. A player gone
     // quiet for longer coasts or stops walking. Their requested crouch and an accepted cook
     // survive the stall. An aircraft keeps its flight controls to avoid stalling.
-    const count = inputSteps(pl, dt);
+    const count = inputSteps(pl, dt, pendingTicks);
     if (count === 0) {
       pl.starved = (pl.starved ?? 0) + 1;
       if (pl.starved <= HOLD_TICKS) {
@@ -166,7 +167,9 @@ function applyPlayerInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: numbe
       // Its parts (shared/sim/tuning.ts), and nitrous while the gallop action's held on the gas.
       const nos = (btn & BTN.sprint) !== 0, spec = driveSpec(v.spec, v.mods, nos, throttle);
       if (v.mods && nitroOn(v.spec, v.mods, nos, throttle)) v.mods.nitro = Math.max(0, (v.mods.nitro ?? 0) - dt);
+      const { x, y, angle } = v.body;
       wallCrash(w, v, stepVehicle(v.body, spec, v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, true)), vx, vy);
+      recordDrive(v, w.time, x, y, angle, vx, vy, dt);
       if (v.spec.turret) v.turret = turnTurret(v.turret, aim, dt, v.spec.turret);
       p.body.x = v.body.x; p.body.y = v.body.y;
       // Aiming over to the far side, the gun arm goes across the passenger's seat (kept as it comes

@@ -7,6 +7,7 @@ process.env.GRIDLOCK_DATA = 'data-smoke/rejoin';
 const { Lobby } = await import('../src/server/lobby');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
 const { UNIVERSE } = await import('../src/shared/packs');
+const { hi } = await import('./players');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -22,7 +23,7 @@ class FakeWs extends EventEmitter {
 
 const lobby = new Lobby();
 const char = { id: 'rejoin-1', universe: UNIVERSE.id, name: 'Vee', created: 1, lastPlayed: 1, cash: 100 };
-const hello = (ws: FakeWs) => ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Vee', room: 'RJNA', create: true, char }));
+const hello = (ws: FakeWs) => ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room: 'RJNA', create: true, ...hi(char) }));
 
 const first = new FakeWs();
 lobby.attach(first as never);

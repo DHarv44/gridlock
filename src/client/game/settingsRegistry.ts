@@ -59,7 +59,7 @@ function choices<T>(list: [T, string][], get: () => T, set: (v: T) => void): Pic
 const zoom = (id: string, label: string, z: CameraZoom): SelectSetting =>
   select('camera', { id, label, about: z.about(), text: z.label, step: (d) => z.step(d), reset: () => z.reset() });
 
-const QUALITIES: [Quality | null, string][] = [[null, 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']];
+const QUALITIES: [Quality, string][] = [['high', 'High'], ['medium', 'Medium'], ['low', 'Low']];
 
 function volume(h: SettingsHost, k: VolumeKind, label: string, about: string): SliderSetting {
   const live = { master: 'masterPercent', game: 'gamePercent', music: 'musicPercent' } as const;
@@ -82,8 +82,8 @@ function sensitivity(id: 'look' | 'aim' | 'pad', label: string): SliderSetting {
 export function allSettings(h: SettingsHost = {}): Setting[] {
   const perfOn = () => (h.performance ? h.performance.enabled : read(PERFORMANCE_KEY) === 'on');
   const setPerf = (on: boolean) => { if (h.performance) { if (h.performance.enabled !== on) h.performance.toggle(); } else write(PERFORMANCE_KEY, on ? 'on' : 'off'); };
-  const quality = () => (h.quality ? h.quality.choice : savedQuality());
-  const setQuality = (q: Quality | null) => { if (h.quality) h.quality.choose(q); else saveQuality(q); };
+  const quality = () => (h.quality ? h.quality.choice : savedQuality() ?? 'high');
+  const setQuality = (q: Quality) => { if (h.quality) h.quality.choose(q); else saveQuality(q); };
   return [
     toggle('accessibility', { id: 'crouchToggle', label: 'Toggle crouch',
       about: 'Press Crouch once to stay low, and again to stand when there is room. Off: hold Crouch. Menus, jumping and vehicles clear the toggle.',
@@ -108,8 +108,8 @@ export function allSettings(h: SettingsHost = {}): Setting[] {
     select('graphics', { id: 'fullscreen', label: 'Fullscreen', about: 'Tap Esc for the game menu. With keyboard permission, hold Esc to leave fullscreen.',
       text: fullscreenText, step: () => { void setFullscreen(!fullscreenOn()); }, reset: () => { void setFullscreen(false); } }),
     select('graphics', { id: 'quality', label: 'Quality',
-      about: 'Auto starts high and steps down by itself if frames run slow. High, Medium and Low stay where you put them.',
-      ...choices(QUALITIES, quality, setQuality), reset: () => setQuality(null) }),
+      about: 'High looks best. Medium and Low run faster on slower computers. It stays where you put it.',
+      ...choices(QUALITIES, quality, setQuality), reset: () => setQuality('high') }),
     toggle('graphics', { id: 'mirrors', label: MIRROR_LABEL, about: MIRROR_ABOUT,
       get: mirrorReflections, set: setMirrorReflections, reset: () => setMirrorReflections(false) }),
 

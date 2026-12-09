@@ -1,11 +1,17 @@
 // Inputs are numbered by the client, but only server simulation ticks grant time to execute them.
-import { type InputMsg, TICK_HZ } from '../../../shared/protocol';
+import { type InputMsg, INPUT_HISTORY, TICK_HZ } from '../../../shared/protocol';
 import { AIM_PITCH } from '../../../shared/sim/aimRay';
 import type { Player } from '../entities';
 
 /** Brief gaps wait for actual inputs; longer silence uses neutral controls (players.ts). */
 export const HOLD_INPUT_TICKS = 8;
-const MAX_QUEUE = 30, MAX_CATCHUP_STEPS = 2;
+function trim(pl: Player, keep: number): void {
+  const excess = pl.queue.length - keep;
+  if (excess <= 0) return;
+  pl.queue.splice(0, excess);
+  pl.dropped = (pl.dropped ?? 0) + excess;
+}
+const MAX_CATCHUP_STEPS = 2;
 const MAX_CREDIT = (HOLD_INPUT_TICKS + 1) / TICK_HZ;
 interface Budget { credit: number; received: number }
 const budgets = new WeakMap<Player, Budget>();
@@ -20,7 +26,7 @@ const budget = (pl: Player): Budget => {
 export function enqueueInputs(pl: Player, raw: unknown): void {
   if (!Array.isArray(raw)) return;
   const b = budget(pl), clamp = (v: number) => Math.max(-1, Math.min(1, v));
-  for (const row of raw.slice(-MAX_QUEUE)) {
+  for (const row of raw.slice(-TICK_HZ)) {
     if (!Array.isArray(row) || (row.length !== 8 && row.length !== 9 && row.length !== 11)
       || !row.every((v) => typeof v === 'number' && Number.isFinite(v))) continue;
     const i = row as InputMsg, seq = i[0];
@@ -31,18 +37,18 @@ export function enqueueInputs(pl: Player, raw: unknown): void {
     if (i.length === 11 && Number.isSafeInteger(i[9]) && Number.isSafeInteger(i[10])) { clean[9] = i[9]; clean[10] = i[10]; }
     pl.queue.push(clean);
   }
-  if (pl.queue.length > MAX_QUEUE) pl.queue.splice(0, pl.queue.length - MAX_QUEUE);
+  trim(pl, INPUT_HISTORY);
 }
 
 /** One timestep of credit per server tick, never per message. A short delayed burst can catch up
- *  at two steps per tick, but not beyond time actually held. Keep at most two inputs ahead of the
- *  earned budget: after a long stall discard obsolete controls rather than replaying them forever. */
-export function inputSteps(pl: Player, dt: number): number {
+ *  at two steps per tick, but not beyond time actually held. When the room itself is late, keep inputs
+ *  for outstanding simulation ticks too. Those ticks grant no credit until actually run. */
+export function inputSteps(pl: Player, dt: number, pendingTicks = 0): number {
   const b = budget(pl);
   b.credit = Math.min(MAX_CREDIT, b.credit + dt);
   const earned = Math.floor((b.credit + 1e-9) / dt);
-  const keep = earned + 2;
-  if (pl.queue.length > keep) pl.queue.splice(0, pl.queue.length - keep);
+  const keep = earned + pendingTicks + 2;
+  trim(pl, keep);
   const n = pl.queue.length;
   const count = Math.min(earned, n > 2 ? MAX_CATCHUP_STEPS : Math.min(1, n));
   b.credit = Math.max(0, b.credit - count * dt);

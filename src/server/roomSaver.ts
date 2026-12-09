@@ -1,195 +1,247 @@
 // A room's save, made off the tick (docs/PERF-BASELINE.md, finding 1). Encoding a whole save at once
 // (JSON.stringify of a few MB, then writeFileSync) stalled the tick it ran on for 25 to 200 ms, and
 // a slow disk for a second. So a save is taken in two steps:
-// - on one tick, what it holds is captured: its big lists (the census's residents and households,
-//   the vehicle registry) copied as they are now, with what play changes inside them (a tenant's
-//   rent owed, a resident's feelings and money spent, a car's dents), so the save is of one moment
-//   (the rent paid out of a player's bank beside the rent owed); everything else encoded there and
-//   then;
-// - over the ticks after, those lists are encoded a few milliseconds at a time (`step`), and the
-//   file is written a piece at a time between ticks, to a temp file put in place when it's done
-//   (persist.ts commitSave: the save it replaces kept as the last good one, `.bak`).
-// A save made now (`now`: a room closing, a script) is written at once; one begun later always wins
-// over one begun earlier, whichever write finishes first (`gen`).
+// - Capture the world and vehicle records. Pin the census at this instant with
+//   copy-on-write for tracked rows and eager copies for newly arrived residents.
+// - Encode lists over subsequent ticks, then send small pieces to the sink.
+//   Hosted rooms compress and index the snapshot in a separate worker.
+// The save comes in parts (db/types.ts SAVE_PARTS): the world, its people, its vehicles, each its own
+// text, kept apart by the store and read back as one.
+// A save made now (`now`: a room closing, a script) is handed over at once. The store keeps a room's
+// saves in the order they're handed over, so one begun later always lands last.
+import { encodeResident } from './residentCodec';
+import { snapshotCensus } from './censusSnapshot';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, rmSync } from 'node:fs';
-import { type FileHandle, open, rm, unlink } from 'node:fs/promises';
-import { dirname } from 'node:path';
 import type { Census, Household, Resident } from './game/census';
 import type { Registration } from './game/vehicleRegistry';
-import { commitSave, roomFile, type RoomSave, syncDirectory, writeDurably } from './persist';
+import type { RoomSave } from './persist';
+import type { SavePart } from './db/types';
+import type { SaveSink } from './db/roomStorage';
 
 type Mark = (phase: string) => void;
 
-/** Elements encoded per check of the clock; characters written to the file at a go. */
-const BATCH = 64, CHUNK = 1 << 18;
+/** Elements encoded per check of the clock; characters in a piece written at a go (a fraction of a
+ *  millisecond to turn into bytes). */
+const BATCH = 16, CHUNK = 1 << 15;
 
-/** A save's temp file beside `f`, its own (two rooms of one code, two servers on one folder, never
- *  share one). */
-const tempFor = (f: string) => `${f}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
+// Aged records acquire and lose optional fields and become dictionary objects.
+// Enumerating them with spread on the capture tick is expensive. Read each
+// field directly into a stable shape. Requiring every key here also makes an
+// added save field a compile error until its snapshot semantics are specified.
+type Snapshot<T> = Record<keyof T, unknown>;
+function residentNow(r: Resident): Resident {
+  return {
+    id: r.id, household: r.household, identity: r.identity && { ...r.identity }, age: r.age, role: r.role,
+    surname: r.surname, profession: r.profession, commuteVin: r.commuteVin, pickupVin: r.pickupVin,
+    occupiedLot: r.occupiedLot, ward: r.ward, walk: r.walk && { ...r.walk }, archetype: r.archetype,
+    deceased: r.deceased, moved: r.moved, haunt: r.haunt && { ...r.haunt }, outings: r.outings?.map(o => ({ ...o })) ?? r.outings,
+    feelings: r.feelings && { ...r.feelings }, met: r.met?.slice(), savedBy: r.savedBy?.slice(),
+    killedBy: r.killedBy?.slice(), spent: r.spent && { ...r.spent }, history: r.history?.slice(),
+    mourned: r.mourned, job: r.job && { ...r.job }, side: r.side && { ...r.side },
+  } satisfies Snapshot<Resident>;
+}
 
-/** Copies of a resident and a household as they are now, with what play changes inside them
- *  copied too: a resident's feelings, money spent on them, who they've met, their history and job;
- *  a household's tenant (the rent owed), letting and sale. (Only those: a copy of everything in
- *  them costs the tick it's captured on a few milliseconds more.) */
-const residentNow = (r: Resident): Resident => {
-  const c = { ...r };
-  if (r.feelings) c.feelings = { ...r.feelings };
-  if (r.spent) c.spent = { ...r.spent };
-  if (r.met) c.met = r.met.slice();
-  if (r.history) c.history = r.history.slice();
-  if (r.job) c.job = { ...r.job };
-  return c;
-};
-const householdNow = (h: Household): Household => {
-  const c = { ...h };
-  if (h.tenant) c.tenant = { ...h.tenant };
-  if (h.let) c.let = { ...h.let };
-  if (h.sale) c.sale = { ...h.sale };
-  return c;
-};
-/** A vehicle's record as it is now, its lists (parts, dents, parking spaces) copied too. */
-const recordNow = (v: Registration): Registration => {
-  const c = { ...v };
-  if (v.parts) c.parts = v.parts.slice();
-  if (v.dents) c.dents = v.dents.slice();
-  if (v.parkingSpaces) c.parkingSpaces = v.parkingSpaces.slice();
-  return c;
-};
+function householdNow(h: Household): Household {
+  return {
+    id: h.id, lot: h.lot, unit: h.unit, surname: h.surname, from: h.from, means: h.means,
+    carless: h.carless, gone: h.gone, emptySince: h.emptySince, owner: h.owner,
+    paid: h.paid, behind: h.behind, sale: h.sale && { ...h.sale },
+    tenant: h.tenant && { ...h.tenant }, let: h.let && { ...h.let },
+  } satisfies Snapshot<Household>;
+}
 
-interface Job {
-  /** The encoded save around the lists still to fill in: pieces[0], list 0, pieces[1], list 1, ... */
-  pieces: string[];
+// An absent theft flag is false on disk. Keep true flags explicit and leave
+// ownership, VIN and both positions intact for older readers and the indexer.
+function recordNow(v: Registration) {
+  const at = { x: v.at.x, y: v.at.y };
+  return {
+    vin: v.vin, model: v.model, color: v.color, hp: v.hp, angle: v.angle, at, owner: v.owner,
+    parked: v.parked.x === at.x && v.parked.y === at.y ? at : { x: v.parked.x, y: v.parked.y },
+    taken: v.taken || undefined, reported: v.reported || undefined, disguised: v.disguised || undefined, stored: v.stored,
+    slot: v.slot, parkingSpaces: v.parkingSpaces?.slice(), parkedLot: v.parkedLot,
+    towReservation: v.towReservation, impoundBay: v.impoundBay, freight: v.freight && { ...v.freight },
+    trailerAngle: v.trailerAngle, trailerBay: v.trailerBay, recoveryMate: v.recoveryMate,
+    holder: v.holder, lastDriver: v.lastDriver, parts: v.parts?.slice(), dents: v.dents?.slice(),
+    tack: v.tack && structuredClone(v.tack), boxedIn: v.boxedIn,
+    mods: v.mods && { ...v.mods, fit: { ...v.mods.fit }, own: v.mods.own.slice() }, car: v.car, yard: v.yard,
+  } satisfies Snapshot<Registration>;
+}
+
+/** One part of the save (db/types.ts SAVE_PARTS): its text around its lists still to fill in,
+ *  pieces[0], list 0, pieces[1], list 1, ...; its lists are the job's `from` to `from + n`. */
+interface Doc { part: SavePart; pieces: string[]; from: number; n: number }
+
+interface Job<T> {
+  frame?: ReturnType<typeof snapshotCensus>;
+  docs: Doc[];
   lists: unknown[][];
   out: string[][];
   /** Which list, and how far into it. */
   at: number; i: number;
-  gen: number;
+  extras: T;
+  /** Once it's all encoded: where it's being written, and the pieces still to write. */
+  sink?: SaveSink<T>;
+  pieces?: Generator<[SavePart, string]>;
 }
 
-export class RoomSaver {
-  private job: Job | null = null;
+export class RoomSaver<T> {
+  private job: Job<T> | null = null;
   private writes = 0;
-  private gen = 0;
-  /** Earlier background writes must never displace a final save, even if its disk flush fails. */
-  private written = 0;
+  /** When the last save was kept, and since when saves have been failing (0: they aren't). */
+  lastSaved = Date.now();
+  failingSince = 0;
 
-  constructor(private code: string) {}
+  /** `open`: the store's next save, written into a piece at a time (db/roomStorage.ts SaveSink);
+   *  `kept`: told once a save is kept, with what it settled. */
+  constructor(private code: string, private open: () => SaveSink<T>, private kept: (extras: T) => void = () => {}) {}
 
   /** A save is being encoded or written. */
   get busy(): boolean { return !!this.job || this.writes > 0; }
 
   /** Starts a save of `save` (its big lists encoded over the next ticks). */
-  begin(save: RoomSave, mark?: Mark): void {
-    this.job = this.capture(save);
+  begin(save: RoomSave, extras: T, mark?: Mark): void {
+    this.job?.frame?.close();
+    this.job?.sink?.abort();
+    this.job = null;
+    this.job = this.capture(save, extras);
     mark?.('Save capture');
   }
 
-  /** Encodes for up to `ms` milliseconds; when the save's all encoded, writes it (a piece at a time,
-   *  not waiting on the disk). */
+  /** Encodes for up to `ms` milliseconds; once the save's all encoded, writes it to the store a piece
+   *  at a time, the same few milliseconds a tick (never the whole save on one tick: joining it into
+   *  one text there took 130 ms and more a tick on the test server), then ends it (not waiting for
+   *  the store). */
   step(ms: number, mark?: Mark): void {
     const job = this.job;
     if (!job) return;
+    try { this.advance(job, ms, mark); }
+    catch (err) {
+      this.job = null;
+      job.frame?.close();
+      this.failingSince ||= Date.now();
+      job.sink?.abort();
+      throw err;
+    }
+  }
+
+  private advance(job: Job<T>, ms: number, mark?: Mark): void {
     const until = performance.now() + ms;
     while (job.at < job.lists.length && performance.now() < until) this.encode(job, BATCH);
     mark?.('Save encoding');
     if (job.at < job.lists.length) return;
-    this.job = null;
-    void this.writeLater(job);
-    mark?.('Save write');
-  }
-
-  /** Saves `save` now, on this tick: what a room does as it closes. A save under way is dropped. */
-  now(save: RoomSave, mark?: Mark): void {
-    const job = this.capture(save);
-    this.job = null;
-    this.written = job.gen;
-    while (job.at < job.lists.length) this.encode(job, Infinity);
-    mark?.('Save encoding');
-    const f = roomFile(this.code), tmp = tempFor(f);
-    try {
-      mkdirSync(dirname(f), { recursive: true });
-      writeDurably(tmp, [...this.chunks(job)].join(''));
-      commitSave(f, tmp);
-      syncDirectory(dirname(f));
-    } catch (err) {
-      rmSync(tmp, { force: true });
-      throw err;
+    job.frame?.close();
+    job.frame = undefined;
+    job.sink ??= this.open();
+    job.pieces ??= this.pieces(job);
+    while (performance.now() < until) {
+      const next = job.pieces.next();
+      if (next.done) {
+        this.job = null;
+        void this.finish(job, job.sink).catch((err) => console.warn(`[persist] could not save ${this.code}:`, err));
+        break;
+      }
+      job.sink.write(next.value[0], next.value[1]);
     }
     mark?.('Save write');
   }
 
-  /** The save with its big lists set aside (copied as they are now) and the rest encoded. */
-  private capture(save: RoomSave): Job {
-    const census: Census | undefined = save.census, lists: unknown[][] = [], holes: string[] = [];
-    const aside = (list: unknown[]) => { lists.push(list); holes.push('\u0001' + randomUUID()); return holes[holes.length - 1]; };
-    const head = JSON.stringify({
-      ...save,
-      ...(save.vehicles ? { vehicles: aside(save.vehicles.map(recordNow)) } : {}),
-      ...(census ? { census: { ...census, residents: aside(census.residents.map(residentNow)), households: aside(census.households.map(householdNow)) } } : {}),
-    });
-    // Cut where each list goes, in the order they come in the text.
-    const at = holes.map((h, k) => ({ k, s: JSON.stringify(h), p: head.indexOf(JSON.stringify(h)) })).sort((a, b) => a.p - b.p);
-    const pieces: string[] = [];
-    let from = 0;
-    for (const { s, p } of at) { pieces.push(head.slice(from, p)); from = p + s.length; }
-    pieces.push(head.slice(from));
-    return { pieces, lists: at.map(({ k }) => lists[k]), out: lists.map(() => []), at: 0, i: 0, gen: ++this.gen };
+  /** Saves `save` now, on this tick: what a room does as it closes. A save under way is dropped.
+   *  Resolves once it's kept; rejects if it couldn't be. */
+  now(save: RoomSave, extras: T, mark?: Mark): Promise<void> {
+    this.job?.frame?.close();
+    this.job?.sink?.abort();
+    this.job = null;
+    const job = this.capture(save, extras);
+    try {
+      while (job.at < job.lists.length) this.encode(job, Infinity);
+    } finally { job.frame?.close(); }
+    mark?.('Save encoding');
+    const sink = this.open();
+    for (const [part, piece] of this.pieces(job)) sink.write(part, piece);
+    const done = this.finish(job, sink);
+    mark?.('Save write');
+    return done;
+  }
+
+  private async finish(job: Job<T>, sink: SaveSink<T>): Promise<void> {
+    this.writes++;
+    try {
+      await sink.end(job.extras);
+      this.lastSaved = Date.now();
+      this.failingSince = 0;
+      this.kept(job.extras);
+    } catch (err) {
+      this.failingSince ||= Date.now();
+      throw err;
+    } finally {
+      this.writes--;
+    }
+  }
+
+  /** The save in its parts, their big lists set aside (copied as they are now) and the rest encoded:
+   *  the world (without its people and vehicles), the census (NPCs), the vehicle registry. */
+  private capture(save: RoomSave, extras: T): Job<T> {
+    const census: Census | undefined = save.census, docs: Doc[] = [], lists: unknown[][] = [];
+    /** One part: encoded with holes where its lists go, then cut there, in the order they come. */
+    const part = (name: SavePart, make: (aside: (list: unknown[]) => string) => unknown) => {
+      const mine: unknown[][] = [], holes: string[] = [];
+      const head = JSON.stringify(make((list) => { mine.push(list); holes.push('\u0001' + randomUUID()); return holes[holes.length - 1]; }));
+      const at = holes.map((h, k) => ({ k, s: JSON.stringify(h), p: head.indexOf(JSON.stringify(h)) })).sort((a, b) => a.p - b.p);
+      const pieces: string[] = [];
+      let from = 0;
+      for (const { s, p } of at) { pieces.push(head.slice(from, p)); from = p + s.length; }
+      pieces.push(head.slice(from));
+      docs.push({ part: name, pieces, from: lists.length, n: at.length });
+      for (const { k } of at) lists.push(mine[k]);
+    };
+    part('world', () => ({ ...save, census: undefined, vehicles: undefined }));
+    const frame = census ? snapshotCensus(census) : undefined;
+    try {
+      if (census) part('npcs', (aside) => ({
+        // Fix the list order independently of the source object's key order.
+        ...Object.fromEntries(Object.entries(census).filter(([k]) => k !== 'residents' && k !== 'households')),
+        residents: aside(frame?.rows(census.residents, residentNow) ?? census.residents.map(residentNow)),
+        households: aside(frame?.rows(census.households, householdNow) ?? census.households.map(householdNow)),
+      }));
+      if (save.vehicles) part('vehicles', (aside) => aside(save.vehicles!.map(recordNow)));
+      return { frame, docs, lists, out: lists.map(() => []), at: 0, i: 0, extras };
+    } catch (error) {
+      frame?.close();
+      throw error;
+    }
   }
 
   /** Encodes up to `n` more elements. */
-  private encode(job: Job, n: number): void {
+  private encode(job: Job<T>, n: number): void {
     const list = job.lists[job.at], out = job.out[job.at];
     const end = Math.min(list.length, job.i + n);
-    for (; job.i < end; job.i++) out.push(JSON.stringify(list[job.i]) ?? 'null');
+    const npcs = job.docs.find(d => d.part === 'npcs');
+    const resident = npcs?.from === job.at;
+    for (; job.i < end; job.i++) {
+      const row = list[job.i] as object;
+      out.push(npcs && job.at >= npcs.from && job.at < npcs.from + npcs.n && job.frame
+        ? job.frame.encode(row, resident) : resident ? encodeResident(row) : JSON.stringify(row) ?? 'null');
+    }
     if (job.i >= list.length) { job.at++; job.i = 0; }
   }
 
-  /** The encoded save, a piece of about CHUNK characters at a time. */
-  private *chunks(job: Job): Generator<string> {
-    let s = job.pieces[0];
-    for (let k = 0; k < job.lists.length; k++) {
+  /** Every part, a piece at a time, in order. */
+  private *pieces(job: Job<T>): Generator<[SavePart, string]> {
+    for (const d of job.docs) for (const piece of this.chunks(job, d)) yield [d.part, piece];
+  }
+
+  /** One part encoded, a piece of about CHUNK characters at a time. */
+  private *chunks(job: Job<T>, d: Doc): Generator<string> {
+    let s = d.pieces[0];
+    for (let k = 0; k < d.n; k++) {
       s += '[';
-      const out = job.out[k];
+      const out = job.out[d.from + k];
       for (let i = 0; i < out.length; i++) {
         s += i ? ',' + out[i] : out[i];
         if (s.length >= CHUNK) { yield s; s = ''; }
       }
-      s += ']' + job.pieces[k + 1];
+      s += ']' + d.pieces[k + 1];
     }
     yield s;
-  }
-
-  /** Writes the encoded save to a temp file a piece at a time (the ticks run in between), then
-   *  renames it over the save. */
-  private async writeLater(job: Job): Promise<void> {
-    const f = roomFile(this.code), tmp = tempFor(f);
-    this.writes++;
-    let fh: FileHandle | undefined;
-    try {
-      mkdirSync(dirname(f), { recursive: true });
-      fh = await open(tmp, 'w');
-      for (const piece of this.chunks(job)) await fh.writeFile(piece);
-      await fh.sync(); // on the disk itself before it's renamed over the save (persist.ts writeDurably)
-      await fh.close();
-      fh = undefined;
-      // A newer save got there first (one made now, as the room closed): this one's stale. (Checked
-      // and put in place in one go, so a save made now can't land in between.)
-      if (job.gen < this.written) await unlink(tmp);
-      else {
-        commitSave(f, tmp);
-        this.written = job.gen;
-        if (process.platform !== 'win32') {
-          const dir = await open(dirname(f), 'r');
-          try { await dir.sync(); } finally { await dir.close(); }
-        }
-      }
-    } catch (err) {
-      await fh?.close().catch(() => {});
-      await rm(tmp, { force: true }).catch(() => {});
-      console.warn(`[persist] could not save ${this.code}:`, err);
-    } finally {
-      this.writes--;
-    }
   }
 }

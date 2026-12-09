@@ -155,3 +155,81 @@ console.log('Nearby parked vehicle wins the final streaming slot.');
   assert(!scene.registry.find(gone.vin) && !scene.registry.liveVehicle(gone.vin), 'removing an occupied bike cannot register it again');
 }
 console.log('Riderless motorcycles clear the travel lane after unloading, waiting for a bay and reopening a save.');
+
+// A city with no open bays must not make a single despawn search the entire map.
+{
+  const scene = new World(1337), x = 396.53, y = 1233.65;
+  scene.registry.setCensus(createCensus(scene.city, scene.seed));
+  const bike = spawnVehicle(scene, vehicleIndex('streetbike'), x, y, 0, 0, { owner: 'house:1' });
+  const driver = spawnPed(scene, pedIndex('civilian'), x, y);
+  bike.authorizedDriver = driver.id;
+  seatPed(scene, driver, bike, 0);
+  const reg = scene.registry.get(bike)!;
+  const full = mock.method(scene.registry, 'availableParking', () => undefined);
+  removeVehicle(scene, bike, true, true);
+  assert.equal(full.mock.callCount(), 0, 'unload does no bay search');
+  scene.registry.advanceParking();
+  assert(full.mock.callCount() > 0 && full.mock.callCount() <= 32, 'bounded parking slice');
+  scene.registry.update(() => true);
+  assert(!scene.registry.liveVehicle(bike.vin), 'pending motorcycles stay off the road');
+  full.mock.restore();
+  for (let i = 0; i < 300 && !reg.slot; i++) scene.registry.advanceParking();
+  assert(reg.slot && scene.registry.atSlot(reg.slot)?.vin === bike.vin, 'resumed search parks the original VIN');
+}
+
+// At normal simulation speed the two districts get separate ticks in the same pass.
+{
+  let frame = 0;
+  const fills: [number | string, number][] = [];
+  w.traceStep = (id, op) => { if (op === 'Ambient traffic') fills.push([id, frame]); };
+  for (; frame < 20; frame++) {
+    w.time += 1 / 30;
+    w.rebuildHashes();
+    population.update(1 / 30);
+  }
+  w.traceStep = undefined;
+  assert.deepEqual(fills.map(([id]) => id), [walker.id, rider.id]);
+  assert(fills[0][1] < fills[1][1], 'ambient traffic searches are spread across ticks');
+}
+
+// A newly opened room has only its first player. Parking, resident work,
+// street traffic, transit and sidewalk searches must still be separate.
+{
+  w.players.delete(rider.id);
+  const first = new Population(w);
+  const ops = ['Despawn', 'Resident routines', 'Ambient traffic', 'Station traffic', 'Ambient pedestrians'];
+  const frames = new Map<string, number>();
+  let frame = 0;
+  w.traceStep = (_, op) => { if (ops.includes(op)) frames.set(op, frame); };
+  for (; frame < 10; frame++) {
+    w.time += 1 / 30;
+    w.rebuildHashes();
+    first.update(1 / 30);
+  }
+  w.traceStep = undefined;
+  assert.equal(frames.size, ops.length);
+  assert.equal(new Set(frames.values()).size, ops.length, 'the first player also gets staggered searches');
+  console.log('First-player traffic, walkers, stations and resident work use separate ticks.');
+}
+
+// A resume must consult the current registration and observer, never the
+// previous slice's decision. In particular, a deleted VIN stays gone.
+{
+  const scene = new World(1337), registry = scene.registry;
+  const records = Array.from({ length: 12 }, (_, i) => {
+    const car = spawnVehicle(scene, vehicleIndex('sedan'), 400 + 10 * i, 1200, 0, 0, { owner: 'player:test' });
+    const r = registry.get(car)!;
+    removeVehicle(scene, car, true);
+    return r;
+  });
+  const tried: string[] = [];
+  const show = mock.method(registry, 'showIfClear', (r: typeof records[number]) => { tried.push(r.vin); });
+  registry.update(() => true, true);
+  assert(registry.scanning && tried.length > 0 && tried.length <= 3);
+  registry.forget(records[5]);
+  records[6].stored = true;
+  for (let i = 0; i < 15 && registry.scanning; i++) registry.advanceScan(x => x !== records[7].at.x);
+  assert(!registry.scanning);
+  assert.deepEqual(tried, records.filter((_, i) => i < 5 || i > 7).map(r => r.vin));
+  show.mock.restore();
+}

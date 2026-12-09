@@ -38,7 +38,7 @@ export function vehicleBoxes(spec: VehicleSpec, pose: Pose, trailerAngle = pose.
 
 const parkingByCity = new WeakMap<World['city'], SpatialHash<{ id: number }>>();
 
-function parkingIndex(w: World) {
+export function parkingIndex(w: World) {
   let index = parkingByCity.get(w.city);
   if (!index) {
     index = new SpatialHash();
@@ -52,7 +52,17 @@ function parkingIndex(w: World) {
 /** Try nearby spaces closest first. If none qualifies, retain the citywide
  *  fallback and resolve equal distances in the original map order. */
 export function nearestParking(w: World, x: number, y: number, accepts: (spot: ParkSpot, id: number) => boolean) {
+  const search = parkingSteps(w, x, y, accepts);
+  let step = search.next();
+  while (!step.done) step = search.next();
+  return step.value;
+}
+
+/** A live offscreen trip can yield between small sets of candidate bays.
+ *  Direct callers and save recovery can still run the same search to completion. */
+export function* parkingSteps(w: World, x: number, y: number, accepts: (spot: ParkSpot, id: number) => boolean): Generator<void, number> {
   const spots = w.city.parking;
+  let checks = 0;
   // Nearest first, in widening rings (a car let go near a player finds every bay round it too near
   // them to take), then the rest of the city: the same bay a scan of every one would find.
   let inner = -1, radius2 = 0;
@@ -65,7 +75,10 @@ export function nearestParking(w: World, x: number, y: number, accepts: (spot: P
       if (distance <= radius2 && distance > inner) near.push({ id, distance });
     });
     near.sort((a, b) => a.distance - b.distance || a.id - b.id);
-    for (const { id } of near) if (accepts(spots[id], id)) return id;
+    for (const { id } of near) {
+      if (accepts(spots[id], id)) return id;
+      if (++checks % 8 === 0) yield;
+    }
     inner = radius2;
   }
 
@@ -73,9 +86,9 @@ export function nearestParking(w: World, x: number, y: number, accepts: (spot: P
   for (let id = 0; id < spots.length; id++) {
     const spot = spots[id];
     const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
-    if (distance > radius2 && distance < best && accepts(spot, id)) {
-      found = id;
-      best = distance;
+    if (distance > radius2 && distance < best) {
+      if (accepts(spot, id)) { found = id; best = distance; }
+      if (++checks % 8 === 0) yield;
     }
   }
   return found;
@@ -92,6 +105,7 @@ export function legallyParked(w: World, car: Vehicle): boolean {
 
 export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 'trailer'> & { body: Pose }) {
   const { x, y } = car.body;
+  const boxes = vehicleBoxes(car.spec, car.body, car.trailer);
   let found: ReturnType<typeof parkingFootprint>;
   parkingIndex(w).query(x, y, parkedLength(car.spec) + CURB_BAY_LENGTH, ({ id }) => {
     if (found) return;
@@ -110,7 +124,7 @@ export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 't
     const longBay = impoundAt(w.city,spot.lot)?.longBays.find(b => b.spaces[0] === id);
     const depth = longBay?.width ?? (curb ? CURB_BAY_LENGTH*count : BAY_DEPTH);
     const width = longBay?.length ?? (curb ? (count>1 ? pairedCurbWidth : PARK_W) : BAY_WIDTH*count);
-    for (const box of vehicleBoxes(car.spec,car.body,car.trailer)) {
+    for (const box of boxes) {
       const dx=box.x-cx, dy=box.y-cy, yaw=box.angle-spot.angle;
       const cos=Math.abs(Math.cos(yaw)), sin=Math.abs(Math.sin(yaw));
       if (Math.abs(dx*c+dy*s)+cos*box.hl+sin*box.hw > depth/2+0.05 ||
@@ -132,15 +146,20 @@ function parkingBoxes(spec: VehicleSpec, pose: Pose, trailerAngle: number) {
 
 export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: { vin: string }, loader?: { vin: string }, includeUnloaded = false, trailerAngle = pose.angle): boolean {
   const boxes = parkingBoxes(spec, pose, trailerAngle);
+  const length = parkedLength(spec);
   for (const box of boxes) {
     if (w.statics.resolveObb({...box},box.hl,box.hw)) return false;
   }
   for (const other of w.vehicles.values()) {
     if (other.vin === self?.vin || other.vin === loader?.vin || other.body.alt > 2) continue;
-    for (const at of [other.body, other.parkingTarget]) {
-      if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > (parkedLength(spec)+parkedLength(other.spec)+4)*1.5) continue;
+    // Reject distant cars before building their oriented boxes. A reserved
+    // target can still be nearby even if the vehicle itself is across town.
+    const reach = (length + parkedLength(other.spec) + 4) * 1.5;
+    for (let i = 0; i < 2; i++) {
+      const at = i === 0 ? other.body : other.parkingTarget;
+      if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > reach) continue;
       const obstacles = vehicleBoxes(other.spec, at, at === other.body ? other.trailer : at.angle);
-      if (boxes.some(a => obstacles.some(b => obbVsObb(a,b)))) return false;
+      for (const a of boxes) for (const b of obstacles) if (obbVsObb(a, b)) return false;
     }
   }
   // A garage request can arrive before nearby parked vehicles stream into the room.
@@ -271,9 +290,11 @@ export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
   const b = v.body;
   const current = v.parkingTarget;
   let traffic: ReturnType<typeof curbTraffic> | undefined;
+  let blocked: Pose | undefined;
   if (current?.lot === goal.lot && Math.hypot(current.x - b.x, current.y - b.y) <= CURB_APPROACH_RADIUS) {
     traffic = curbTraffic(w, v);
     if (clearParkingApproach(w, v, current, traffic.local)) return current;
+    blocked = current;
   }
   const { seg } = w.map.nearestSegment(b.x, b.y);
   if (!seg.parking) return;
@@ -299,6 +320,9 @@ export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
     if (index < 0) continue;
     traffic ??= curbTraffic(w, v);
     const pose = w.registry.availableParking(v.spec, index, v.vin, traffic.claims);
+    // Retrying the rejected reservation in this same decision would repeat
+    // the entire swept collision test against exactly the same obstacles.
+    if (pose && blocked && pose.x === blocked.x && pose.y === blocked.y && pose.angle === blocked.angle) continue;
     if (pose && Math.hypot(pose.x - b.x, pose.y - b.y) <= CURB_APPROACH_RADIUS && clearParkingApproach(w,v,pose,traffic.local)) return {...pose,lot:goal.lot};
   }
 }

@@ -43,3 +43,20 @@ for (const r of crowded.residents) r.identity!.name = r.identity!.gender === 'ma
 assignFamilyNames(crowded, seed);
 assert.equal(new Set(crowded.residents.map(r => r.identity!.name)).size, names.size);
 console.log(names.size + ' distinct census names; household inheritance, migration and reload passed.');
+
+// Incremental move-ins must draw the same names as a reload and full pass.
+const arrivals = structuredClone(legacy);
+assignFamilyNames(arrivals, seed);
+for (let i = 0; i < 12; i++) {
+  const household = arrivals.households.length + 1;
+  arrivals.households.push({ id: household, lot: 0, unit: household });
+  const members: Census['residents'] = [
+    { id: arrivals.residents.length + 1, household, job: null, role: 'head', identity: { name: '', gender: 'male' } },
+    { id: arrivals.residents.length + 2, household, job: null, role: 'roommate', identity: { name: '', gender: 'female' } },
+  ];
+  arrivals.residents.push(...members);
+  const full = structuredClone(arrivals);
+  assignFamilyNames(full, seed);
+  assignFamilyNames(arrivals, seed, members);
+  assert.deepEqual(arrivals, full);
+}

@@ -88,7 +88,7 @@ export class Jobs {
 
   update(dt: number, you: YouState | null, me: { x: number; y: number } | null, glow: ParticleLayer, night: number, serverNow: number, mine: PlayerInfo | undefined, sound: Sound, floor = 0, snap?: Snap): void {
     if ((this.pickT -= dt) <= 0 || (this.onJob && this.ringing.size)) { this.pick(you, me); this.pickT = 12; }
-    this.boothView.update(dt, (b) => this.ringing.has(b.id), glow, night);
+    this.boothView.update(dt, (b) => this.ringing.has(b.id), glow, night, me);
     // A payphone rings out loud; a job post's bell only swings (no sound for it yet).
     if (this.boothView.newRing && RULES.jobPost === 'payphone') for (const b of this.ringingBooths()) sound.play('phone_ring', b.x, b.y);
     this.marker.update(dt, you, glow, floor, night, snap);

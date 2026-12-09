@@ -35,6 +35,15 @@ export class PlacedBoxes {
     });
   }
 
+  /** A broad-phase check for an otherwise empty street. Include all layers. */
+  hasCandidates(x0: number, y0: number, x1: number, y1: number): boolean {
+    if (!this.boxes.length) return false;
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++)
+      for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++)
+        if (this.cells.has(key(i, j))) return true;
+    return false;
+  }
+
   /** Calls fn for each box overlapping the query rect's cells (each once). */
   near(x0: number, y0: number, x1: number, y1: number, fn: (b: Box2) => void): void {
     if (!this.boxes.length) return;

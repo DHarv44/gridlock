@@ -6,12 +6,11 @@
 // `npx tsx scripts/rooms.ts`
 export {};
 import { breakdown } from './stallTrace';
-import { rmSync } from 'node:fs';
 import type { RoomPerformance } from '../src/shared/protocol';
-process.env.GRIDLOCK_DATA = 'data-smoke/rooms';
-rmSync('data-smoke/rooms', { recursive: true, force: true });
+const { hi } = await import('./players');
 const { Lobby } = await import('../src/server/lobby');
-const { loadRoom, saveRoom, savedUniverse, SAVE_VERSION } = await import('../src/server/persist');
+const { SAVE_VERSION } = await import('../src/server/persist');
+const { loadRoom, saveRoom, savedUniverse } = await import('./saveStore');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
 const { UNIVERSE } = await import('../src/shared/packs');
 const { loadAllUniverses } = await import('../src/universes');
@@ -28,9 +27,12 @@ function socket() {
   const ws = { OPEN: 1, readyState: 1, bufferedAmount: 0, send: (d: string) => got.push(JSON.parse(d)), close: () => handlers.close?.(), on: (e: string, f: (d?: unknown) => void) => { handlers[e] = f; } };
   return { ws, got, say: (m: unknown) => handlers.message?.(JSON.stringify(m)), hangUp: () => handlers.close?.() };
 }
+/** Until the lobby has answered a hello (it reads the store first). */
+const answered = async (s: { got: { t: string }[] }) => { for (let i = 0; i < 200 && !s.got.some((m) => m.t === 'welcome' || m.t === 'reject'); i++) await wait(25); };
 const character = (id: string, name: string) => ({ id, universe: UNIVERSE_ID, name, look: {}, created: 1, lastPlayed: 1, cash: 50_000, bank: 0, garage: [], felonies: {}, deaths: 0, respect: {} });
-const hello = (name: string, room: string, create: boolean, char: unknown, extra: object = {}) =>
-  ({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE_ID, name, room, create, char, ...extra });
+/** (`name` is the character's; a hello names the character by its account's key and its id.) */
+const hello = (_name: string, room: string, create: boolean, char: { name?: string; [k: string]: unknown }, extra: object = {}) =>
+  ({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE_ID, room, create, ...hi(char), ...extra });
 
 type Hosted = { room: { econ: { owners: Map<number, string> }; world: { gameMinutes: number }; persist(): void; stop(): void; emptySince: number } };
 const lobby = new Lobby();
@@ -40,11 +42,13 @@ const rooms = (lobby as unknown as { rooms: Map<string, Hosted> }).rooms;
 const ana = socket();
 lobby.attach(ana.ws as never);
 ana.say(hello('Ana', '', true, character('ana1', 'Ana')));
+await answered(ana);
 const code = [...rooms.keys()][0];
 check(!!code && !ana.got.some((m) => m.t === 'reject'), `Ana creates game ${code}`);
 const bo = socket();
 lobby.attach(bo.ws as never);
 bo.say(hello('Bo', code, false, character('bo1', 'Bo')));
+await answered(bo);
 check(!bo.got.some((m) => m.t === 'reject'), 'Bo joins it by its code');
 const room = rooms.get(code)!.room;
 room.econ.owners.set(3, 'character:ana1');
@@ -56,12 +60,14 @@ check(loadRoom(code)?.owners.some(([id, who]) => id === 3 && who === 'character:
 // The server lets the empty room go (as it does after ten idle minutes, or a restart).
 room.emptySince = 0;
 (lobby as unknown as { reap(): void }).reap();
+await wait(100);
 check(!rooms.has(code), 'the empty room is unloaded from the server');
 
 // Next day Bo comes back alone, Ana offline: the room opens again from its save.
 const bo2 = socket();
 lobby.attach(bo2.ws as never);
 bo2.say(hello('Bo', code, false, character('bo1', 'Bo'), { resume: true }));
+await answered(bo2);
 const again = rooms.get(code)?.room;
 check(!!again && !bo2.got.some((m) => m.t === 'reject'), 'Bo reopens it alone; nobody hosts it');
 check(again?.econ.owners.get(3) === 'character:ana1' && Math.floor(again.world.gameMinutes) === 777, "and finds it as it was: Ana's property, the clock");
@@ -71,12 +77,14 @@ const bo3 = socket();
 lobby.attach(bo3.ws as never);
 rooms.delete(code);
 bo3.say(hello('Bo', code, false, character('bo1', 'Bo')));
+await answered(bo3);
 check(rooms.has(code) && !bo3.got.some((m) => m.t === 'reject'), 'joining by its code opens a saved room too');
 bo3.hangUp(); rooms.get(code)?.room.stop();
 // A code that was never played is still refused.
 const eve = socket();
 lobby.attach(eve.ws as never);
 eve.say(hello('Eve', 'ZZZZ', false, character('eve1', 'Eve')));
+await answered(eve);
 check(eve.got.some((m) => m.t === 'reject'), 'an unknown code is refused');
 
 // Saves from an older version or another universe aren't loaded.
@@ -89,11 +97,13 @@ check(savedUniverse('WEST') === 'dustwater' && savedUniverse(code) === UNIVERSE_
 const tex = socket();
 lobby.attach(tex.ws as never);
 tex.say(hello('Tex', code, false, { ...character('tex1', 'Tex'), universe: 'dustwater' }));
+await answered(tex);
 check(tex.got.some((m) => m.t === 'reject'), "a character from another universe can't join");
 // A page running another universe is told which universe the room is in.
 const lost = socket();
 lobby.attach(lost.ws as never);
-lost.say({ ...hello('Lost', 'WEST', false, undefined), universe: UNIVERSE_ID });
+lost.say({ ...hello('Lost', 'WEST', false, character('lost1', 'Lost')), universe: UNIVERSE_ID });
+await answered(lost);
 check(lost.got.some((m) => m.t === 'reject' && m.universe === 'dustwater'), 'joining a room from the wrong universe says which universe it is in');
 
 // Reconstruction uses the end of each room phase and the beginning of each
@@ -117,8 +127,8 @@ const srooms = (server as unknown as { rooms: Map<string, { size: number; close(
 const cy = socket();
 server.attach(cy.ws as never);
 cy.say(hello('Cy', '', true, character('cy1', 'Cy')));
-const wcode = [...srooms.keys()][0];
 for (let i = 0; i < 100 && !cy.got.some((m) => m.t === 'welcome' || m.t === 'reject'); i++) await wait(100);
+const wcode = [...srooms.keys()][0];
 check(cy.got.some((m) => m.t === 'welcome'), `a room runs in a worker thread (${wcode}) and seats a character`);
 for (let i = 0; i < 30 && !cy.got.some((m) => m.t === 's'); i++) await wait(100);
 check(cy.got.some((m) => m.t === 's'), 'and its snapshots come back over the thread');
@@ -126,13 +136,14 @@ for (let i = 0; i < 30 && !cy.got.some(m => m.t === 'perf'); i++) await wait(100
 const sample = cy.got.find(m => m.t === 'perf')?.room as RoomPerformance | undefined;
 check(!!sample?.worstPhase?.name && sample.worstPhase.ms > 0 && sample.worstPhase.ms <= sample.worstMs,
   'the worker reports the dominant phase of the slowest tick');
+check(!!sample && (sample.gcMs ?? -1) >= 0 && (sample.gapMs ?? 0) > 0 &&
+  (sample.cpuMs === undefined || sample.cpuMs >= 0), 'worker reports GC and timer peaks, with thread CPU where available');
 for (let i = 0; i < 20 && srooms.get(wcode)!.size !== 1; i++) await wait(100);
 check(srooms.get(wcode)!.size === 1, 'the lobby knows who is in it');
 cy.hangUp();
 await wait(300);
-srooms.get(wcode)!.close();
-await wait(1500);
-check(savedUniverse(wcode) === UNIVERSE_ID, 'closing the worker room saves it, tagged with its universe');
+await srooms.get(wcode)!.close();
+check(savedUniverse(wcode) === UNIVERSE_ID && loadRoom(wcode) !== null, 'closing the worker room saves it (gzipped in its thread), tagged with its universe');
 
 console.log(failures ? `${failures} check(s) failed` : 'all room persistence checks passed');
 process.exit(failures ? 1 : 0);

@@ -5,15 +5,10 @@
 // unhitched comes in its two pieces, the cab driven up and the trailer dropped off at the curb
 // (systems/carDelivery.ts), with no second rig made for it. The owner's told how on joining.
 // `npx tsx scripts/stored-animals.ts`
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-const dir = mkdtempSync(join(tmpdir(), 'gridlock-stables-'));
-process.env.GRIDLOCK_DATA = dir;
-process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+export {};
+const { saveRoom, slotText } = await import('./saveStore');
 const { Room } = await import('../src/server/room');
 const { RULES, VEHICLES, vehicleIndex } = await import('../src/shared/packs');
-const { SAVE_VERSION } = await import('../src/server/persist');
 const { callMount } = await import('../src/server/game/systems/mounts');
 const { callCar, carComing } = await import('../src/server/game/systems/carDelivery');
 const { deterministic } = await import('../src/server/game/determinism');
@@ -28,7 +23,7 @@ deterministic();
 const first = new Room('STBL', RULES.citySeed);
 first.stop();
 first.persist();
-const file = join(dir, 'room-STBL.json'), old = JSON.parse(readFileSync(file, 'utf8'));
+const old = JSON.parse(slotText('STBL', 'current')!);
 const owner = 'player:guest:rider', vi = vehicleIndex;
 const V = { horse: '1000000a-0000-4000-8000-000000000001', boxed: '1000000a-0000-4000-8000-000000000002', rig: '1000000a-0000-4000-8000-000000000003',
   box: '1000000a-0000-4000-8000-000000000004', cab: '1000000a-0000-4000-8000-000000000005', goose: '1000000a-0000-4000-8000-000000000006' };
@@ -40,7 +35,9 @@ Object.assign(old, {
     reg(V.rig, 'horse_rig', { freight: { vin: V.box, owner, color: 2, hp: 400, taken: false, reported: false, disguised: false } }),
     reg(V.cab, 'dually'), reg(V.goose, 'goose_rig_trailer')],
 });
-writeFileSync(file, JSON.stringify({ ...old, version: SAVE_VERSION - 1 }));
+// (both slots from the old version, as after a real upgrade)
+saveRoom('STBL', { ...old, version: 19 /* last incompatible city layout */ });
+saveRoom('STBL', { ...old, version: 19 /* last incompatible city layout */ });
 
 // The city restarts: all five kept in storage, the boxed horse still in its (stored) trailer.
 const room = new Room('STBL', RULES.citySeed);

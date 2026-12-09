@@ -88,15 +88,24 @@ export class Hedges {
   /** Calls `fn` once with each length still standing whose box overlaps the rect. */
   near(x0: number, y0: number, x1: number, y1: number, fn: (i: number) => void): void {
     if (!this.cells.size) return;
-    const seen = this.seen; seen.clear();
-    for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++)
-      for (let k = Math.floor(x0 / CELL); k <= Math.floor(x1 / CELL); k++)
-        for (const i of this.cells.get(j * 4096 + k) ?? []) {
-          if (seen.has(i) || this.flat[i] >= GONE) continue;
-          seen.add(i);
-          const h = this.list[i];
-          if (h.x1 >= x0 && h.x0 <= x1 && h.y1 >= y0 && h.y0 <= y1) fn(i);
+    const left = Math.floor(x0 / CELL), right = Math.floor(x1 / CELL);
+    const top = Math.floor(y0 / CELL), bottom = Math.floor(y1 / CELL);
+    const multi = left !== right || top !== bottom;
+    if (multi) this.seen.clear();
+    for (let j = top; j <= bottom; j++) for (let k = left; k <= right; k++) {
+      const cell = this.cells.get(j * 4096 + k);
+      if (!cell) continue;
+      for (const i of cell) {
+        if (this.flat[i] >= GONE) continue;
+        const h = this.list[i];
+        if (h.x1 < x0 || h.x0 > x1 || h.y1 < y0 || h.y0 > y1) continue;
+        if (multi) {
+          if (this.seen.has(i)) continue;
+          this.seen.add(i);
         }
+        fn(i);
+      }
+    }
   }
   private seen = new Set<number>();
 

@@ -174,12 +174,23 @@ function ruralBenchGeo(): THREE.BufferGeometry {
 }
 
 /** Places Bayhaven Transit bus shelters (busy stops) & rural benches (remote stops) at all real bus stops. */
-export function addBusShelters(batches: TileBatches, city: City): void {
+export function addBusShelters(batches: TileBatches, city: City, map: CityMap): void {
   const stops = feederRoute(city)?.stops ?? [];
   if (!stops.length) return;
-  const map = new CityMap(city);
   const kit = shelterKit();
   const bench = ruralBenchGeo();
+  const simpleShelter = mergeGeometries([
+    box(3.6, 0.18, 1.55, 0, 2.48, 0, TEAL),
+    box(0.12, 2.4, 0.12, -1.64, 1.2, -0.59, STEEL),
+    box(0.12, 2.4, 0.12, 1.64, 1.2, -0.59, STEEL),
+    box(0.14, 2.22, 1.07, 1.64, 1.18, -0.04, STEEL_TRIM),
+    box(2.2, 0.12, 0.46, -0.22, 0.46, -0.25, WOOD),
+  ])!;
+  const simpleBench = mergeGeometries([
+    box(1.9, 0.12, 0.46, 0, 0.46, 0, WOOD),
+    box(1.9, 0.4, 0.06, 0, 0.73, -0.18, WOOD),
+    ...[-0.72, 0.72].map(x => box(0.08, 0.44, 0.4, x, 0.22, 0, STEEL)),
+  ])!;
   const placed: { x: number; y: number; angle: number; slots: BatchSlot[] }[] = [];
 
   for (const st of stops) {
@@ -207,6 +218,11 @@ export function addBusShelters(batches: TileBatches, city: City): void {
     }
   }
 
+  for (const { x, y, slots } of placed) {
+    const far = batches.add(x, y, 'solid', slots.length === 1 ? simpleBench : simpleShelter);
+    batches.lod(x, y, slots, [far]);
+    slots.push(far);
+  }
   batches.afterBuild(() => {
     const pose = new THREE.Object3D();
     for (const p of placed) {

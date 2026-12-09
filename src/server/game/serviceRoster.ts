@@ -289,7 +289,7 @@ export class ServiceRoster {
     }
     r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
     // Someone new to town: their haunts and outings, as everyone's (and as a reload would give them).
-    if (nearest < 0) setHabits(this.w.city, this.census);
+    if (nearest < 0) setHabits(this.w.city, this.census, [r]);
     this.pool?.indexHire(r, post.lot, nearest < 0);
     return r;
   }

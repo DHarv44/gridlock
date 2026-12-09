@@ -5,12 +5,6 @@
 // fee; under One Life a revive keeps the life and only WASTED writes the memorial.
 // `npx tsx scripts/revive.ts`
 export {};
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join as pathJoin } from 'node:path';
-const dir = mkdtempSync(pathJoin(tmpdir(), 'gridlock-revive-'));
-process.env.GRIDLOCK_DATA = dir;
-process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { sanitizeCharacter } = await import('../src/server/characters');
 const { Room } = await import('../src/server/room');
 const { damagePed, explode, killPed } = await import('../src/server/game/combat/damage');
@@ -20,7 +14,7 @@ const { pedIndex, RULES, UNIVERSE, VEHICLES } = await import('../src/shared/pack
 const { removePed, removeVehicle, seatPed, spawnPed, spawnVehicle, unseatPed } = await import('../src/server/game/factory');
 const { revive, setTask } = await import('../src/server/game/ai/tasks');
 const { carried } = await import('../src/server/game/items/gear');
-const { fateOf } = await import('../src/server/fate');
+const { fateOf, passFor, settled } = await import('./saveStore');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -187,7 +181,8 @@ const q = join('rev-q', 'Quitter', { oneLife: true });
 Object.assign(body(q.pl).body, { x: body(B).body.x + 1, y: body(B).body.y });
 killPed(w, body(q.pl), null);
 room.leave(q.pl);
-const back = room.join('x', { send: () => {}, close: () => {} }, make('rev-q', 'Quitter', { oneLife: true }));
+await settled();
+const back = room.join('x', { send: () => {}, close: () => {} }, make('rev-q', 'Quitter', { oneLife: true }), passFor('rev-q', 'REVV'));
 check(typeof back === 'string' && back.includes('dead'), `One Life, leaving while down: WASTED all the same, not let back ("${back}")`);
 
 // 11. The room closing (a redeploy) inside someone's window: WASTED, as if they'd left.
@@ -197,7 +192,8 @@ const sd = s.pl.deaths;
 killPed(w, body(s.pl), null);
 run(0.5);
 check(!!s.pl.down && s.pl.deaths === sd && !fateOf('rev-s').dead, 'down, the room still open: still down');
-room.persist();
+await room.persist();
+await settled();
 check(!s.pl.down && s.pl.deaths === sd + 1 && !!fateOf('rev-s').dead, 'the room closing while they\'re down: WASTED, and under One Life the memorial');
 
 console.log(failures ? `${failures} check(s) failed` : 'all revive checks passed');

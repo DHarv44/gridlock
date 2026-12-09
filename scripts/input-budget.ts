@@ -9,13 +9,16 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-input-budget-'));
 process.env.GRIDLOCK_DATA = dir;
 const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
-const { Mode, TICK_HZ } = await import('../src/shared/protocol');
+const { Mode, TICK_HZ, MAX_RECOVERY_TICKS } = await import('../src/shared/protocol');
 const { processPlayers } = await import('../src/server/game/systems/players');
 const { HOLD_INPUT_TICKS, resetInputBudget } = await import('../src/server/game/systems/inputBudget');
 const room = new Room('INPT', RULES.citySeed);
 room.stop();
 try {
-  const pl = room.join('Input Test', { send() {}, close() {} });
+  let snapshots = 0;
+  const pl = room.join('Input Test', { send(packet) {
+    if (JSON.parse(packet).t === 's') snapshots++;
+  }, close() {} });
   assert.ok(typeof pl !== 'string');
   room.stop();
   const w = room.world, p = w.peds.get(pl.pid)!, origin = { ...p.body }, dt = 1 / TICK_HZ;
@@ -99,6 +102,42 @@ try {
   send(Array.from({ length: 30 }, () => input())); step();
   assert.ok(Math.abs(elapsed() - dt) < 1e-8, 'death does not bank catch-up movement');
   console.log('PASS long silence, neutral simulation and respawn budget reset');
+
+  // A 900 ms server stall with controls still arriving at 30 Hz. Drive the
+  // stopped room's actual timer callback one turn at a time, without sleeping.
+  reset();
+  const clock = room as unknown as { lastT: number; acc: number; frame(): void };
+  const backlog = Array.from({ length: 27 }, () => input());
+  send(backlog);
+  clock.acc = 0;
+  clock.lastT = performance.now() - 901;
+  for (const row of backlog) {
+    clock.frame();
+    assert.equal(pl.ack, row[0], 'each overdue tick consumes the next input in sequence');
+  }
+  assert.equal(pl.queue.length, 0);
+  assert.ok(Math.abs(elapsed() - 27 * dt) < 1e-7);
+  // Two slow ticks in a row must not force clients to wait for both.
+  const schedule = room as unknown as { tickCount: number; lastSnapshotAt: number; lastSnapshotTick: number };
+  if (schedule.tickCount % 2) { clock.acc = 250; clock.frame(); }
+  schedule.lastSnapshotTick = schedule.tickCount;
+  schedule.lastSnapshotAt = performance.now() - 150;
+  clock.acc = 250;
+  snapshots = 0;
+  clock.frame();
+  assert.equal(snapshots, 1, 'overdue state goes out even on the intervening tick');
+  // Anchor the clock right before the next snapshot phase to model fast recovery.
+  const previous = w.traceStep;
+  w.traceStep = (_, step) => {
+    if (step === 'Trailer movement') schedule.lastSnapshotAt = performance.now();
+  };
+  clock.frame();
+  w.traceStep = previous;
+  assert.equal(snapshots, 1, 'no duplicate burst on the next fast turn');
+  clock.lastT = performance.now() - 60_000;
+  clock.frame();
+  assert.ok(clock.acc < MAX_RECOVERY_TICKS * 1000 / TICK_HZ, 'a suspended process cannot build an unbounded backlog');
+  console.log('PASS server stall: 27 inputs in order over 27 separate simulation turns');
 } finally {
   room.stop(); rmSync(dir, { recursive: true, force: true });
 }

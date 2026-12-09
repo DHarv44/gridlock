@@ -129,7 +129,9 @@ class FakeSocket extends EventTarget {
 }
 Object.assign(globalThis, { WebSocket: FakeSocket });
 const { Connection } = await import('../src/client/net/connection');
-const conn = new Connection('Guest', 'JULY', false), socket = FakeSocket.latest;
+// (No guests now: a character of this browser's account, named by id in the hello.)
+const guest = { id: 'a1b2c3d4e5f60718', universe: 'bayhaven', name: 'Guest', look: {}, created: 0, lastPlayed: 0, cash: 0, bank: 0, garage: [], felonies: {}, deaths: 0, respect: {} } as unknown as import('../src/shared/packs').CharacterSave;
+const conn = new Connection(guest, 'JULY', false), socket = FakeSocket.latest;
 socket.receive(welcome(july)); socket.receive(snapshot(july, 700));
 assert.equal(titleWorld().minutes, 700, 'guests and buffered messages update the bookmark before Game subscribes');
 socket.receive(snapshot(july, 701)); win.dispatchEvent(new Event('pagehide'));
@@ -138,13 +140,13 @@ socket.receive(snapshot(july, 702)); doc.dispatchEvent(new Event('visibilitychan
 assert.equal(titleWorld().minutes, 702);
 socket.receive(snapshot(july, 703)); conn.close();
 assert.equal(titleWorld().minutes, 703);
-const conn2 = new Connection('Guest', 'JULY', false), socket2 = FakeSocket.latest;
+const conn2 = new Connection(guest, 'JULY', false), socket2 = FakeSocket.latest;
 let remoteClosed = false; conn2.onClose = () => { remoteClosed = true; };
 socket2.receive(welcome(july)); socket2.receive(snapshot(july, 704)); socket2.receive(snapshot(july, 705)); socket2.close();
 assert.equal(titleWorld().minutes, 705, 'remote disconnect flushes as well as explicit close');
 assert.equal(remoteClosed, true, 'the ordinary disconnect callback still runs');
 const saved = memory.getItem(LAST_WORLD_KEY);
-const failed = new Connection('Guest', 'FAIL', false); FakeSocket.latest.receive({ t: 'reject', reason: 'No save' }); failed.close();
+const failed = new Connection(guest, 'FAIL', false); FakeSocket.latest.receive({ t: 'reject', reason: 'No save' }); failed.close();
 assert.equal(memory.getItem(LAST_WORLD_KEY), saved);
 console.log('PASS real Connection: buffered welcome/snapshots, guest, refresh, hidden tab, explicit exit and disconnect');
 

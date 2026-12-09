@@ -6,13 +6,11 @@
 import { CityMap, generateCity } from '../../shared/world/city';
 import type { City } from '../../shared/world/cityTypes';
 import { StaticWorld } from '../../shared/world/collision';
-import { atmsOf } from '../../shared/world/atms';
 import { circuitLift } from '../../shared/world/circuit';
 import { raisedPavements, streetLift } from '../../shared/world/pavement';
 import { installGroundLift, installTerrain } from '../../shared/world/terrain';
 import { installWays } from '../../shared/world/ways';
 import { RULES } from '../../shared/packs';
-import { addAtms } from './atms';
 import { buildFuelTanks, JetBridges } from './airportView';
 import { CityMeshes } from './cityMeshes';
 import { freeze, frozen } from './freeze';
@@ -84,7 +82,7 @@ function* onStage(seed: number, city: City, map: CityMap, stage: Stage): Generat
   // The buildings and street furniture a few milliseconds' worth at a time; nothing's drawn until
   // the view's done, so they're frozen together at the end.
   const before = new Set(scene.children);
-  const meshes = new CityMeshes(scene, city, true);
+  const meshes = new CityMeshes(scene, city, true, map);
   yield* sliced(meshes.steps());
   scene.onBeforeRender = (renderer, world, camera) => {
     meshes.trim.update(camera);
@@ -113,7 +111,6 @@ function* onStage(seed: number, city: City, map: CityMap, stage: Stage): Generat
     jetBridges: new JetBridges(scene, city),
   };
   frozen(scene, () => {
-    addAtms(scene, atmsOf(city));
     buildFuelTanks(scene, city);
     if (RULES.graffiti) new Graffiti(scene, city, meshes.graffitiSpots);
   });

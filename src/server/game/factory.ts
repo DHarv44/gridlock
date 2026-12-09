@@ -182,8 +182,8 @@ export function removePed(w: World, p: Ped): void {
   w.peds.delete(p.id);
 }
 
-export function removeVehicle(w: World, v: Vehicle, unload = false): void {
-  w.registry.remove(v, unload);
+export function removeVehicle(w: World, v: Vehicle, unload = false, deferParking = false): void {
+  w.registry.remove(v, unload, deferParking);
   for (const id of v.seats) {
     const p = id ? w.peds.get(id) : undefined;
     if (!p) continue;

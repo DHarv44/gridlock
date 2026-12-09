@@ -18,8 +18,8 @@ const centre = (city: City, lot: number) => {
 };
 
 /** How long a resident takes to get between home and work (game minutes), set on their job. */
-export function setTravelTimes(city: City, census: Census): void {
-  for (const r of census.residents) {
+export function setTravelTimes(city: City, census: Census, people = census.residents): void {
+  for (const r of people) {
     const job = r.job;
     if (!job || job.role || job.travelMinutes !== undefined) continue;
     const a = centre(city, census.households[r.household - 1].lot), b = centre(city, job.lot);
@@ -32,31 +32,64 @@ export function setTravelTimes(city: City, census: Census): void {
 export function onTheWay(city: City, census: Census, r: Resident, minutes: number): { x: number; y: number; to: number } | undefined {
   const job = r.job, lead = job?.travelMinutes;
   if (!job || job.role || !lead) return;
+  const out = (minutes - (job.start - lead) + 1440) % 1440;
+  // A night shift can finish after minute 1440. A negative JS remainder
+  // would put the worker on the return journey before the shift ended.
+  const back = (minutes - (job.start + job.duration) % 1440 + 1440) % 1440;
+  if (!(out < lead || back < lead)) return;
   const home = census.households[r.household - 1].lot;
   if (home === job.lot) return;
-  const out = (minutes - (job.start - lead) + 1440) % 1440;
-  const back = (minutes - (job.start + job.duration) + 1440) % 1440;
-  const [from, to, t] = out < lead ? [home, job.lot, out / lead] : back < lead ? [job.lot, home, back / lead] : [];
-  if (from === undefined) return;
-  const a = centre(city, from), b = centre(city, to!);
-  return { x: a.x + (b.x - a.x) * t!, y: a.y + (b.y - a.y) * t!, to: to! };
+  const outbound = out < lead;
+  const from = outbound ? home : job.lot, to = outbound ? job.lot : home;
+  const t = (outbound ? out : back) / lead;
+  const a = centre(city, from), b = centre(city, to);
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, to };
 }
 
 const key = (x: number, y: number) => x + ':' + y;
 
+// A route can cross several of the nine cells in a query. Rule out
+// impossible hours before consulting any tracked census fields. The mask
+// deliberately includes the end hour, leaving exact boundaries to onTheWay.
+function tripHours(start: number, duration: number): number {
+  let mask = 0;
+  const end = Math.floor((start + duration) / 60);
+  const first = Math.floor(start / 60);
+  for (let i = 0; i < 24 && first + i <= end; i++) {
+    const h = first + i;
+    mask |= 1 << ((h % 24 + 24) % 24);
+  }
+  return mask;
+}
+
+interface Trip { person: Resident; hours: number; checked: number; nearby: boolean }
+
 /** Commuters by the 120 m cells their trip crosses, to find who's passing a spot right now. */
 export class TransitIndex {
-  private cells = new Map<string, Resident[]>();
+  private query = 0;
+  private cells = new Map<string, Trip[]>();
+  // Keep one hour of possible trips per queried cell. Jobs and relocations
+  // change masks shared by several cells, so invalidate the whole view on add.
+  private visible = new Map<string, Trip[]>();
+  private hour = 0;
+  private trips = new WeakMap<Resident, Trip>();
 
   constructor(private city: City, private census: Census) {
     for (const r of census.residents) this.add(r);
   }
 
   add(r: Resident): void {
+    this.visible.clear();
     const job = r.job;
     if (!job || job.role || !job.travelMinutes) return;
     const home = this.census.households[r.household - 1].lot;
     if (home === job.lot) return;
+    // A new job or a new home reindexes this route. Older cell entries
+    // share the new hours and still check the live position as before.
+    let trip = this.trips.get(r);
+    if (!trip) this.trips.set(r, trip = { person: r, hours: 0, checked: 0, nearby: false });
+    const lead = job.travelMinutes;
+    trip.hours = tripHours(job.start - lead, lead) | tripHours(job.start + job.duration, lead);
     const a = centre(this.city, home), b = centre(this.city, job.lot);
     const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (CELL / 2)));
     const seen = new Set<string>();
@@ -66,17 +99,34 @@ export class TransitIndex {
       seen.add(k);
       let list = this.cells.get(k);
       if (!list) this.cells.set(k, list = []);
-      list.push(r);
+      list.push(trip);
     }
   }
 
   /** Residents traveling through the 3×3 cells around (x, y) right now. */
   passing(x: number, y: number, minutes: number, out: Resident[]): void {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+    const query = ++this.query;
+    const hour = 1 << ((Math.floor(minutes / 60) % 24 + 24) % 24);
+    if (hour !== this.hour) { this.hour = hour; this.visible.clear(); }
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      for (const r of this.cells.get(key(cx + dx, cy + dy)) ?? []) {
-        const at = onTheWay(this.city, this.census, r, minutes);
-        if (at && Math.abs(Math.floor(at.x / CELL) - cx) <= 1 && Math.abs(Math.floor(at.y / CELL) - cy) <= 1) out.push(r);
+      const k = key(cx + dx, cy + dy);
+      let active = this.visible.get(k);
+      if (!active) {
+        const all = this.cells.get(k);
+        if (!all) continue;
+        active = all.filter(trip => trip.hours & hour);
+        this.visible.set(k, active);
+      }
+      for (const trip of active) {
+        // A route may cross all nine cells. Preserve candidate order and
+        // weighting, but read the live schedule only once per search.
+        if (trip.checked !== query) {
+          trip.checked = query;
+          const at = onTheWay(this.city, this.census, trip.person, minutes);
+          trip.nearby = !!at && Math.abs(Math.floor(at.x / CELL) - cx) <= 1 && Math.abs(Math.floor(at.y / CELL) - cy) <= 1;
+        }
+        if (trip.nearby) out.push(trip.person);
       }
     }
   }

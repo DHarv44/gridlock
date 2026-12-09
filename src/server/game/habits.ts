@@ -20,9 +20,9 @@ const HOMEBODIES = 0.3;
 const hash = (n: number) => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; return (Math.imul(h, 0xc2b2ae35) ^ (h >>> 16)) >>> 0; };
 
 /** Gives everyone not yet settled a habit (or none: `haunt` null). */
-export function setHabits(city: City, census: Census): void {
+export function setHabits(city: City, census: Census, people = census.residents): void {
   const places = city.properties.filter(p => PROPERTIES[p.spec].kind === 'business');
-  if (!places.length) { setOutings(city, census); return; }
+  if (!places.length) { setOutings(city, census, people); return; }
   const nearby = new Map<number, number[]>();
   const near = (lot: number) => {
     let list = nearby.get(lot);
@@ -33,7 +33,7 @@ export function setHabits(city: City, census: Census): void {
     nearby.set(lot, list);
     return list;
   };
-  for (const r of census.residents) {
+  for (const r of people) {
     if (r.haunt !== undefined) continue;
     const h = hash(r.id), options = near(census.households[r.household - 1].lot);
     // (Those of no fixed address keep a camp's hours instead: campLife.ts.)
@@ -41,7 +41,7 @@ export function setHabits(city: City, census: Census): void {
     const hours = HOURS.filter(at => free(r, at * 60));
     r.haunt = hours.length ? { lot: options[(h >>> 10) % options.length], at: hours[(h >>> 4) % hours.length] * 60 } : null;
   }
-  setOutings(city, census);
+  setOutings(city, census, people);
 }
 
 /** Whether an hour from `at` misses their shift and the trips either side of it. */

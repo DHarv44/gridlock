@@ -1,6 +1,6 @@
 import { lengthText } from '../game/units';
 import type { WebGLInfo } from 'three';
-import { type PlayerNet, SNAP_EVERY, TICK_HZ, type RoomPerformance } from '../../shared/protocol';
+import { type PlayerNet, SNAP_EVERY, TICK_BUDGET_MS, TICK_HZ, type RoomPerformance } from '../../shared/protocol';
 
 /** 'on' or 'off'; front/screens/settings.ts sets it too. */
 export const PERFORMANCE_KEY = 'gridlock.performance';
@@ -12,6 +12,7 @@ const KEY = PERFORMANCE_KEY;
 function netLine(n: PlayerNet): string {
   return `  ${n.name.padEnd(14).slice(0, 14)} ping ${n.rtt} · behind ${n.delay} ms · pulled ${lengthText(n.snap, 1)}`
     + `${n.snaps ? ` (${n.snaps}×)` : ''} · input gap ${n.stall} ms · snapshot gap ${n.gap} ms`
+    + `${n.dropped ? ` · dropped ${n.dropped} inputs` : ''}`
     + `${n.held || n.stale ? ` · held ${n.held} · stale ${n.stale} ticks` : ''}`;
 }
 
@@ -26,7 +27,7 @@ export class PerformancePanel {
   private lastSnapshot = 0;
   private room?: RoomPerformance;
   private roomAt = 0;
-  private recent: { at: number; frame: number; room?: RoomPerformance }[] = [];
+  private recent: { at: number; frame: number; gc: number; gap: number; queue: number; room?: RoomPerformance }[] = [];
   private worstRoom?: RoomPerformance;
 
   constructor(parent: HTMLElement) {
@@ -48,10 +49,15 @@ export class PerformancePanel {
     this.reset();
   }
 
+  private gc = 0;
+  private gap = 0;
+  private queue = 0;
+
   private reset = (): void => {
     this.start = this.lastFrame = this.frames = this.worst = this.snapshots = this.lastSnapshot = 0;
     this.room = undefined;
     this.recent.length = 0;
+    this.gc = this.gap = this.queue = 0;
     this.worstRoom = undefined;
     this.panel.textContent = this.enabled ? 'Measuring performance…' : '';
   };
@@ -64,6 +70,9 @@ export class PerformancePanel {
 
   server(sample: RoomPerformance): void {
     if (!this.enabled || document.hidden) return;
+    this.gc = Math.max(this.gc, sample.gcMs ?? 0);
+    this.gap = Math.max(this.gap, sample.gapMs ?? 0);
+    this.queue = Math.max(this.queue, sample.queueMs ?? 0);
     this.room = sample;
     if (!this.worstRoom || sample.worstMs > this.worstRoom.worstMs) this.worstRoom = sample;
     this.roomAt = performance.now();
@@ -82,28 +91,39 @@ export class PerformancePanel {
     this.peakHeap = Math.max(this.peakHeap, heap ?? 0);
     const room = now - this.roomAt < 3000 ? this.room : undefined;
     while (this.recent.length && this.recent[0].at <= now - 60000) this.recent.shift();
-    this.recent.push({ at: now, frame: this.worst, room: this.worstRoom });
-    let worstFrame = 0;
+    this.recent.push({ at: now, frame: this.worst, room: this.worstRoom, gc: this.gc, gap: this.gap, queue: this.queue });
+    let worstFrame = 0, peakGc = 0, peakGap = 0, peakQueue = 0;
     let slowest: RoomPerformance | undefined;
     for (const sample of this.recent) {
       worstFrame = Math.max(worstFrame, sample.frame);
+      peakGc = Math.max(peakGc, sample.gc);
+      peakGap = Math.max(peakGap, sample.gap);
+      peakQueue = Math.max(peakQueue, sample.queue);
       if (sample.room && (!slowest || sample.room.worstMs > slowest.worstMs)) slowest = sample.room;
     }
     const age = this.lastSnapshot ? Math.round(Math.max(0, now - this.lastSnapshot)) + ' ms ago' : 'waiting';
     const fps = this.frames * 1000 / elapsed;
+    const population = Object.entries(slowest?.budget?.population ?? {}).sort((a, b) => b[1][1] - a[1][1])[0];
     this.panel.textContent = [
       `${fps.toFixed(fps < 10 ? 1 : 0)} FPS · ${(elapsed / this.frames).toFixed(1)} ms/frame · 1m worst ${Math.round(worstFrame)} ms`,
       `Browser JS heap  ${heap === undefined ? 'unavailable' : heap + ' MiB · peak ' + this.peakHeap + ' MiB'}`,
       `Renderer  ${info.render.calls} draws · ${info.render.triangles.toLocaleString()} triangles · ${info.memory.geometries} geometries · ${info.memory.textures} textures`,
       `Network  ${Math.round(this.snapshots * 1000 / elapsed)}/${TICK_HZ / SNAP_EVERY} snapshots/s · last ${age} · ping ${ping ? Math.round(ping) + ' ms' : '…'}`,
       room ? `Room  ${room.tickHz}/${TICK_HZ} ticks/s · ${room.meanMs.toFixed(1)} ms/tick · 1m worst ${slowest?.worstMs ?? 0} ms` : 'Room  waiting for sample',
-      ...(room && slowest?.worstPhase && slowest.worstMs >= 1000 / TICK_HZ
-        ? [`Slowest tick  ${slowest.worstPhase.name} took ${slowest.worstPhase.ms} ms of ${slowest.worstMs} ms`] : []),
-      ...(room ? [`Room JS heap  ${room.heapMiB} MiB · ${room.peds} people · ${room.vehicles} vehicles`] : []),
+      ...(room?.budget ? [`Room ticks over ${TICK_BUDGET_MS} ms  ${room.budget.late} / ${room.budget.ticks} in last sample`] : []),
+      ...(room?.budget?.extraSnapshots ? [`Overdue updates sent between regular ticks  ${room.budget.extraSnapshots}`] : []),
+      ...(population && slowest?.worstPhase?.name === 'Population'
+        ? [`Population peak in that sample  ${population[0]} · ${population[1][1]} ms`] : []),
+      ...(room && slowest?.worstPhase && slowest.worstMs > TICK_BUDGET_MS
+        ? [`Slowest tick  ${slowest.worstPhase.name} took ${slowest.worstPhase.ms} ms of ${slowest.worstMs} ms${slowest.cpuMs === undefined ? '' : ` · CPU ${slowest.cpuMs} ms`}`] : []),
+      ...(room ? [`Room JS heap  ${room.heapMiB} MiB · ${room.peds} people · ${room.vehicles} vehicles${room.backlogMs === undefined ? '' : ` · backlog ${room.backlogMs} ms`}`] : []),
+      ...(room?.transport ? [`Socket RTT ${room.transport.heartbeatMs ?? '…'} ms · outbound wait ${room.transport.workerWaitMs} ms · queued ${Math.ceil(room.transport.queuedBytes / 1024)} KiB · send compressed/plain ${room.transport.deflateSendMs}/${room.transport.plainSendMs} ms`] : []),
+      ...(room?.gcMs !== undefined ? [`Room 1m peaks  GC ${peakGc} ms · timer gap ${peakGap} ms${room.queueMs === undefined ? '' : ` · message wait ${peakQueue} ms`}`] : []),
       ...(room?.net?.length ? ['Players (last 2 s)', ...room.net.map(netLine)] : []),
     ].join('\n');
     this.start = now;
     this.frames = this.worst = this.snapshots = 0;
+    this.gc = this.gap = this.queue = 0;
     this.worstRoom = undefined;
   }
 

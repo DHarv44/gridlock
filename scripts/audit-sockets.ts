@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
+import { assetIndex } from '../src/server/assetIndex';
 import { socketConnection } from '../src/server/socketSafety';
 
 async function bounded<T>(p: Promise<T>): Promise<T> {
@@ -16,7 +17,7 @@ async function bounded<T>(p: Promise<T>): Promise<T> {
 
 const server = createServer((_req, res) => res.end('ok'));
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024,
-  perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: false } });
+  perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 1 }, serverNoContextTakeover: false } });
 wss.on('connection', (ws) => {
   const conn = socketConnection(ws);
   ws.on('message', (raw) => conn.send(String(raw)));
@@ -34,6 +35,26 @@ const connect = async () => {
 };
 try {
   const healthy = await connect();
+  // Exercise a cold worker without relying on any installed assets.
+  const source = { id: 'audit', contentDir: 'scripts/empty-catalog-fixture', radio: [] };
+  const lookup = assetIndex('stations', source);
+  assert.equal(lookup, assetIndex('stations', source), 'concurrent scans must coalesce');
+  const reply = bounded(once(healthy, 'message'));
+  healthy.send('driving');
+  assert.equal(String((await reply)[0]), 'driving');
+  assert.deepEqual(await bounded(lookup), {});
+  assert.deepEqual(await bounded(assetIndex('songs', source)), []);
+  assert.notEqual(assetIndex('stations', source), lookup, 'a later lookup refreshes the metadata');
+  await bounded(assetIndex('stations', source));
+  const peer = [...wss.clients][0];
+  const pong = bounded(once(peer, 'pong'));
+  peer.ping(String(performance.now()));
+  await pong;
+  const perf = bounded(once(healthy, 'message'));
+  healthy.send(JSON.stringify({ t: 'perf', room: { tickHz: 30 } }));
+  const sample = JSON.parse(String((await perf)[0])).room;
+  assert.equal(sample.tickHz, 30);
+  assert.ok(sample.transport.heartbeatMs >= 0 && sample.transport.queuedBytes >= 0);
   const oversized = await connect();
   const oversizedClosed = bounded(once(oversized, 'close'));
   oversized.send('x'.repeat(70 * 1024));

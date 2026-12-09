@@ -173,6 +173,28 @@ const cameraAt = (x: number) => {
   return c;
 };
 const front = cameraAt(200), rear = cameraAt(-200);
+// Detail selection changes geometry while preserving culling and the current pose.
+{
+  const levels = new TileBatches(), view = new THREE.Scene();
+  const fine = levels.add(200, 0, 'solid', box);
+  const simple = levels.add(200, 0, 'solid', new THREE.BoxGeometry());
+  levels.lod(200, 0, [fine], [simple]);
+  levels.build(view);
+  for (const slot of [fine, simple]) slot.setMatrix(matrix.makeTranslation(200, 0, 0));
+  const counts = (x: number) => {
+    levels.updateDetail(x, 12);
+    levels.flush();
+    levels.prepare(view, front, true, null);
+    return view.children.map(m => m.visible ? (m as THREE.InstancedMesh).count : 0);
+  };
+  assert.deepEqual(counts(204), [1, 0]);
+  assert.deepEqual(counts(324), [0, 1]);
+  assert.deepEqual(counts(304), [0, 1], 'no flicker inside the transition band');
+  fine.setVisible(false); simple.setVisible(false);
+  assert.deepEqual(counts(204), [0, 0], 'a hidden prop stays hidden across an LOD switch');
+  fine.setVisible(true); simple.setVisible(true);
+  assert.deepEqual(counts(204), [1, 0]);
+}
 const shadow = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(rear.projectionMatrix, rear.matrixWorldInverse));
 const visibleMeshes = () => street.children.filter(o => o.visible) as THREE.InstancedMesh[];
 batches.prepare(street, front, true, shadow);
@@ -210,6 +232,32 @@ console.log('Mirror toggle, per-camera prop packing, offscreen shadows and live 
 const { SignalHeads } = await import('../src/client/render/signalHeads');
 const { watchEyeLevel } = await import('../src/client/render/eyeLevel');
 const signalCity = generateCity(1337), junction = signalCity.nodes.find(n => n.lights)!;
+{
+  const { addAtms } = await import('../src/client/render/atms');
+  const { addPhoneKiosks } = await import('../src/client/render/booths');
+  const { gangSpots } = await import('../src/shared/world/gangSpots');
+  const booth = gangSpots(signalCity).booths[0];
+  const levels = new TileBatches(), view = new THREE.Scene();
+  addAtms(levels, [199, 201].map(wx => ({ id: wx, x: wx, y: 0, wx, wy: 0, dir: 0 })));
+  if (booth) addPhoneKiosks(levels, [{ ...booth, x: 200, y: 0 }]);
+  levels.build(view);
+  const geometryCost = (eye: number) => {
+    levels.updateDetail(eye, 0);
+    levels.flush();
+    levels.prepare(view, front, true, null);
+    let draws = 0, triangles = 0;
+    for (const mesh of view.children as THREE.InstancedMesh[]) {
+      if (!mesh.visible || !mesh.count) continue;
+      draws++;
+      triangles += mesh.count * (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
+    }
+    return { draws, triangles };
+  };
+  const high = geometryCost(200), low = geometryCost(400);
+  assert.ok(low.triangles > 0 && low.triangles < high.triangles / 3 && low.draws < high.draws);
+  assert.deepEqual(geometryCost(200), high);
+  console.log('Kiosk detail and return', { high, low });
+}
 const trafficScene = new THREE.Scene(), signalBatches = new TileBatches();
 const signals = new SignalHeads(trafficScene, { ...signalCity, nodes: [junction] }, signalBatches);
 signalBatches.build(trafficScene);
