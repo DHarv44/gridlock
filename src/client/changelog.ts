@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 545, date: '2026-12-09', title: 'Graphics quality stays put', items: [
+    'Graphics quality is now High, Medium or Low, and it stays where you put it: the game no longer lowers it by itself.',
+    'If you were on Auto, you start on High. Choose Medium or Low in Settings, Graphics if your computer runs slow.',
+  ] },
   { id: 544, date: '2026-12-09', title: 'Multiplayer movement and vehicle contacts', items: [
     'Nearby cars use the same position on screen and in collision prediction. Steering corrections now remember where traffic was for each input.',
     'Players on foot and in vehicles catch up gradually after delayed updates. The room sends updates more often while recovering from a stall.',
