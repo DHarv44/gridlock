@@ -10,6 +10,7 @@ import { canFireFrom, withinArc } from '../../shared/sim/firingArc';
 import { Mode, type YouState } from '../../shared/protocol';
 import type { Input } from './input';
 import { PointDrive } from './pointDrive';
+import { analogDrive } from './analogDrive';
 import { seatLook } from './viewMode';
 
 const DEG = Math.PI / 180;
@@ -100,13 +101,15 @@ export class Steering {
       if (!tank && spec && !flies(spec)) aim = withinArc(spec, heading, aim, back);
       this.facing = aim;
       if (mode !== Mode.Driver) return { mx: 0, my: 0, throttle: 0, steer: 0, aim };
-      // Touch: the thumb points where to go, as on foot (game/pointDrive.ts). Top-down that's a
-      // direction on the map; out of your eyes and in the chase view it's the camera's way (up is
-      // ahead, right turns right), and pulling back brakes and backs up rather than spinning round.
+      // Touch. Out of your eyes and in the chase view the thumb is an analog stick read from the
+      // camera: up gas, down brake then reverse, across steers on a curve (game/analogDrive.ts).
+      // Top-down it points where to go on the map (game/pointDrive.ts).
+      if (input.driveStick && spec && input.fp) {
+        const vf = (from.vx ?? 0) * Math.cos(heading) + (from.vy ?? 0) * Math.sin(heading);
+        return { mx: 0, my: 0, ...analogDrive(input.driveStick, vf, spec), aim };
+      }
       if (input.driveStick && spec) {
-        const s = input.driveStick, f = heading + (input.fp ? this.held ?? 0 : 0), c = Math.cos(f), n = Math.sin(f);
-        const stick = input.fp ? { x: -c * s.y - n * s.x, y: -n * s.y + c * s.x } : s;
-        const d = this.point.step(stick, heading, from.vx ?? 0, from.vy ?? 0, spec, dt, !input.fp);
+        const d = this.point.step(input.driveStick, heading, from.vx ?? 0, from.vy ?? 0, spec, dt);
         input.driveHandbrake = d.handbrake;
         return { mx: 0, my: 0, throttle: d.throttle, steer: d.steer, aim };
       }

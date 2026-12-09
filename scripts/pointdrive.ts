@@ -3,6 +3,7 @@
 // that heading and drives it; pointing behind on the move is a handbrake turn (a long rig brakes);
 // pointing behind at a crawl backs up that way; letting go stops it. `npx tsx scripts/pointdrive.ts`
 import { PointDrive } from '../src/client/game/pointDrive';
+import { analogDrive } from '../src/client/game/analogDrive';
 import { angleDiff } from '../src/shared/math';
 import { VEHICLES } from '../src/shared/packs';
 import { flies, floats, handbrakeTurns, onRails } from '../src/shared/sim/kinds';
@@ -22,11 +23,11 @@ const deg = (a: number) => Math.round(a / DEG);
 
 /** Holds the thumb at `dir` (screen angle; null = let go) for `secs`, stepping the physics. */
 let pulled = false; // did the last hold() pull the handbrake?
-function hold(b: Body, spec: (typeof VEHICLES)[number], pd: PointDrive, dir: number | null, secs: number, push = 1, spin = true): void {
+function hold(b: Body, spec: (typeof VEHICLES)[number], pd: PointDrive, dir: number | null, secs: number, push = 1): void {
   const stick = dir === null ? { x: 0, y: 0 } : { x: Math.cos(dir) * push, y: Math.sin(dir) * push };
   pulled = false;
   for (let t = 0; t < secs; t += DT) {
-    const d = pd.step(stick, b.angle, b.vx, b.vy, spec, DT, spin);
+    const d = pd.step(stick, b.angle, b.vx, b.vy, spec, DT);
     pulled ||= d.handbrake;
     stepVehicle(b, spec, ctl(d), DT, open, true);
   }
@@ -76,10 +77,6 @@ for (const spec of VEHICLES.filter(v => !flies(v) && !floats(v) && !onRails(v) &
     } else {
       check(!pulled && vf(b) < -1, `${id}: thumb behind at ${v0.toFixed(0)} m/s: brakes, then backs up (${vf(b).toFixed(1)} m/s)`);
     }
-    // Behind the car (first person, the chase view: no spin), pulling back brakes, then backs up.
-    const c = at(0, v0), pc = new PointDrive();
-    hold(c, spec, pc, want, 4, 1, false);
-    check(!pulled && vf(c) < -1, `${id}: behind the car, thumb back at ${v0.toFixed(0)} m/s: brakes, then backs up (${vf(c).toFixed(1)} m/s), no spin`);
   }
   // Let go at speed: it stops and stays stopped (it doesn't set off backwards).
   {
@@ -121,6 +118,25 @@ for (const spec of VEHICLES.filter(v => !flies(v) && !floats(v) && !onRails(v) &
     hold(full, spec, pd2, 0, 6, 1);
     check(vf(b) < vf(full) * 0.8, `${id}: a light push drives slower (${vf(b).toFixed(1)} vs ${vf(full).toFixed(1)} m/s)`);
   }
+}
+
+// Behind the car (first person, the chase view): the thumb is an analog stick (game/analogDrive.ts).
+for (const spec of VEHICLES.filter(v => handbrakeTurns(v) && !v.turret && v.seats > 0)) {
+  const id = spec.id;
+  const drive = (b: Body, s: { x: number; y: number }, secs: number) => {
+    for (let t = 0; t < secs; t += DT) stepVehicle(b, spec, ctl(analogDrive(s, vf(b), spec)), DT, open, true);
+  };
+  const slip = (deg: number) => { const r = deg * DEG; return { x: Math.sin(r), y: -Math.cos(r) }; };
+  const a = at(0, 10); drive(a, slip(10), 1);
+  const f = at(0, 10); drive(f, { x: 1, y: 0 }, 1);
+  check(Math.abs(a.angle) < 8 * DEG && Math.abs(f.angle) > Math.max(20 * DEG, Math.abs(a.angle) * 5),
+    `${id}: behind the car, a thumb 10° off turns ${deg(a.angle)}° in a second; full across turns ${deg(f.angle)}°`);
+  const g = at(0); drive(g, { x: 0, y: -1 }, 3);
+  const s0 = vf(g); drive(g, { x: 0, y: 1 }, 1.2);
+  const s1 = vf(g); drive(g, { x: 0, y: 1 }, 4);
+  check(s0 > 4 && s1 < s0 && vf(g) < -1, `${id}: behind the car, up drives (${s0.toFixed(1)} m/s), down brakes (${s1.toFixed(1)}) then backs up (${vf(g).toFixed(1)})`);
+  const l = at(0, 15); drive(l, { x: 0, y: 0 }, 6);
+  check(Math.hypot(l.vx, l.vy) < 0.6, `${id}: behind the car, let go and it stops`);
 }
 
 console.log(failures ? `${failures} check(s) failed` : 'all touch driving checks passed');
