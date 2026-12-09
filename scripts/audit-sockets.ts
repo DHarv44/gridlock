@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
+import { assetIndex } from '../src/server/assetIndex';
 import { socketConnection } from '../src/server/socketSafety';
 
 async function bounded<T>(p: Promise<T>): Promise<T> {
@@ -34,6 +35,17 @@ const connect = async () => {
 };
 try {
   const healthy = await connect();
+  // Exercise a cold worker without relying on any installed assets.
+  const source = { id: 'audit', contentDir: 'scripts/empty-catalog-fixture', radio: [] };
+  const lookup = assetIndex('stations', source);
+  assert.equal(lookup, assetIndex('stations', source), 'concurrent scans must coalesce');
+  const reply = bounded(once(healthy, 'message'));
+  healthy.send('driving');
+  assert.equal(String((await reply)[0]), 'driving');
+  assert.deepEqual(await bounded(lookup), {});
+  assert.deepEqual(await bounded(assetIndex('songs', source)), []);
+  assert.notEqual(assetIndex('stations', source), lookup, 'a later lookup refreshes the metadata');
+  await bounded(assetIndex('stations', source));
   const peer = [...wss.clients][0];
   const pong = bounded(once(peer, 'pong'));
   peer.ping(String(performance.now()));

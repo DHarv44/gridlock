@@ -5,6 +5,7 @@
 // universe, so the universe comes with each request (?u= / the path). Each station plays only the
 // commercials in its own folder. Songs may also sit one subfolder down (holliday/Christmas/).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { assetIndex } from './assetIndex';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename, extname, join, resolve } from 'node:path';
 import type { Universe } from '../shared/packs';
@@ -124,9 +125,15 @@ export function radioRoutes(req: IncomingMessage, res: ServerResponse, url: URL,
     // `now` lets clients line their clocks up with the server's, so everyone hears the same moment.
     const u = universes.get(url.searchParams.get('u') ?? '');
     if (!u) { res.writeHead(404).end(); return true; }
-    const body: RadioListing = { now: Date.now(), salt: SALT, stations: playlists(u) };
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(body));
+    void assetIndex('stations', u).then((stations) => {
+      if (res.destroyed) return;
+      const body: RadioListing = { now: Date.now(), salt: SALT, stations };
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(body));
+    }).catch((err) => {
+      console.error('[catalog] lookup failed:', err);
+      if (!res.destroyed && !res.headersSent) res.writeHead(503).end();
+    });
     return true;
   }
   if (!path.startsWith('/radio/')) return false;
