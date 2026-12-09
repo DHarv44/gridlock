@@ -3,13 +3,19 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 535, date: '2026-12-08', title: 'Accounts: your characters are kept on the server', items: [
+  { id: 536, date: '2026-12-08', title: 'Accounts: your characters are kept on the server', items: [
     'Your characters, with their cash, cars, gear and record, are now kept on the server in an account. There is no sign-up: this browser makes one the first time you visit.',
     'Characters you already had in this browser come across as they are. If another player got to a name first, pick a new one for that character in Characters.',
     'Names are now one of a kind: no two characters can share one.',
     'Save your account: when it\'s made, you\'re shown a login and a recovery code once. Save them in your password manager. They get your characters back on another browser.',
     'Main menu → Account shows your login, makes a new recovery code (the old one stops working), and gets an account back. Nobody can reset a lost code, so keep it safe.',
     'Games are kept in a database now, so every world starts fresh with this update.',
+  ] },
+  { id: 535, date: '2026-12-08', title: 'Bayhaven Transit bus shelters, payphones, ATMs & alley dumpsters', items: [
+    'Replaced random street shelters with Bayhaven Transit coastal-teal steel-and-glass bus shelters at every busy feeder bus stop (complete with backlit route map & schedule cabinets, overhead lighting, cedar benches, and top-down roof branding) plus wooden transit benches at rural stops, and fixed bus stop sign mounting clamps.',
+    'Upgraded curbside gang payphone kiosks with brushed-aluminum frames, tinted glazed privacy wings, backlit PHONE canopy signage, stainless keypad faceplates, yellow phone directories, and sculpted handsets.',
+    'Rebuilt wall-mounted sidewalk ATMs as flush Bayhaven Trust 24HR enclosures with overhanging privacy hoods, glowing screens, angled PIN pads, green card-reader bezels, and illuminated ATM canopies.',
+    'Replaced box alley dumpsters with wheeled commercial front-load steel dumpsters featuring split ribbed flip-lids, forklift pockets, Bayhaven Waste caution decals, and zone-weighted rusty overflowing variants.',
   ] },
   { id: 534, date: '2026-12-08', title: 'Dear Santa', items: [
     'Holiday FM: "Dear Santa" by The Moon Five, also on Funk in the Trunk. It plays only in December.',

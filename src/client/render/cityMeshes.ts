@@ -1,3 +1,4 @@
+import { addBusShelters } from './busShelter';
 import { addBusStopSigns, addTowSigns } from './roadSigns';
 import { MunicipalSignsView } from './municipalSigns';
 import { feederRoute } from '../../shared/world/busRoute';
@@ -224,6 +225,7 @@ export class CityMeshes {
     const breakables = new Breakables(city);
     addTowSigns(batches, breakables.towSigns);
     addBusStopSigns(batches, feederRoute(city)?.stops ?? []);
+    addBusShelters(batches, city);
     this.municipal = new MunicipalSignsView(scene, city, breakables, batches);
     this.furniture = new StreetPropsView(scene, breakables, batches, city);
     this.furniture.onSignal = (k, down) => {

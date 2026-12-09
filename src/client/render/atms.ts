@@ -1,63 +1,117 @@
-// ATMs on shop walls: a steel cash machine with a lit screen, under a green header whose top reads
-// "ATM" from the street camera (the payphone sign's trick). Positions from shared/world/atms.ts.
+// Sidewalk ATMs mounted flush on shop walls: architectural brushed-stainless Bayhaven Trust enclosure,
+// overhanging privacy sun-hood, glowing backlit banking screen, angled stainless PIN pad with colored
+// function keys, glowing emerald card reader bezel, recessed cash dispenser, and illuminated green ATM
+// topper canopy (both eye-level front fascia and upright top-down "ATM" roof header).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Atm } from '../../shared/world/atms';
 import { DIR_VEC } from '../../shared/world/cityTypes';
 import { groundAt } from '../../shared/world/terrain';
+import { atmFasciaTexture, atmKeypadTexture, atmScreenTexture, atmTopTexture } from './kioskArt';
+import { tinted } from './roadSigns';
 
-const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const tBox = (w: number, h: number, d: number, x: number, y: number, z: number, col: string) =>
+  tinted(new THREE.BoxGeometry(w, h, d).translate(x, y, z), col);
 
-function headerTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 192; c.height = 128;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#1e7a4f'; g.fillRect(0, 0, 192, 128);
-  g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 6; g.strokeRect(5, 5, 182, 118);
-  g.fillStyle = '#ffffff';
-  g.font = '800 66px Bahnschrift, "Segoe UI", sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('ATM', 96, 68);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
+interface AtmKit {
+  body: THREE.BufferGeometry;
+  screen: THREE.BufferGeometry;
+  keypad: THREE.BufferGeometry;
+  fascia: THREE.BufferGeometry;
+  led: THREE.BufferGeometry;
+}
+
+let atmKitCache: AtmKit | undefined;
+
+/** Builds shared static geometries for wall-mounted Bayhaven Trust ATMs (+X faces sidewalk). */
+function atmKit(): AtmKit {
+  if (atmKitCache) return atmKitCache;
+  const STEEL = '#a2a9b0', STEEL_LT = '#c0c6cc', SLATE = '#2b3036', TRIM = '#495058', GREEN = '#197349';
+
+  const body = mergeGeometries([
+    // Architectural dark-slate wall surround bezel (flush against shop wall at x = -0.22) & kick-plinth.
+    tBox(0.08, 2.18, 1.06, -0.21, 1.09, 0, SLATE),
+    tBox(0.46, 0.16, 0.86, 0.0, 0.08, 0, SLATE),
+    // Brushed stainless main ATM cabinet + upper recessed fascia surround (x = -0.22 .. +0.20).
+    tBox(0.42, 1.78, 0.82, -0.01, 1.05, 0, STEEL),
+    tBox(0.04, 1.18, 0.74, 0.19, 1.32, 0, TRIM),
+    // Overhanging anti-glare privacy sun-hood framing the backlit monitor (y = 1.14..1.66).
+    tBox(0.24, 0.045, 0.74, 0.27, 1.65, 0, SLATE),
+    tBox(0.22, 0.50, 0.04, 0.26, 1.40, -0.35, SLATE),
+    tBox(0.22, 0.50, 0.04, 0.26, 1.40, 0.35, SLATE),
+    // Screen inner bezel + glowing card-reader & receipt-slot modules on the right side (z = +0.22).
+    tBox(0.04, 0.38, 0.44, 0.21, 1.37, -0.09, SLATE),
+    tBox(0.06, 0.13, 0.14, 0.22, 1.44, 0.22, SLATE),  // card reader block
+    tBox(0.05, 0.07, 0.14, 0.215, 1.26, 0.22, SLATE), // receipt printer bezel
+    tBox(0.02, 0.015, 0.10, 0.235, 1.26, 0.22, STEEL_LT),
+    // Angled stainless PIN-pad console deck + protective privacy side shields (y = 0.88..1.04).
+    tinted(new THREE.BoxGeometry(0.26, 0.055, 0.68).rotateZ(-0.26).translate(0.27, 0.98, 0), STEEL),
+    tBox(0.24, 0.09, 0.03, 0.27, 1.03, -0.33, STEEL_LT),
+    tBox(0.24, 0.09, 0.03, 0.27, 1.03, 0.33, STEEL_LT),
+    // Recessed cash-dispenser shutter (y = 0.68) with stainless rim.
+    tBox(0.05, 0.12, 0.34, 0.21, 0.68, -0.04, SLATE),
+    tBox(0.025, 0.045, 0.28, 0.23, 0.68, -0.04, STEEL_LT),
+    // Emerald-green ATM topper canopy (flush to wall at x = -0.22 .. +0.58) with charcoal crown & soffit.
+    tBox(0.82, 0.045, 1.32, 0.17, 2.04, 0, SLATE),
+    tBox(0.78, 0.22, 1.28, 0.17, 2.17, 0, GREEN),
+    tBox(0.82, 0.035, 1.32, 0.17, 2.30, 0, SLATE),
+  ])!;
+
+  // Backlit monitor screen facing +X inside the privacy hood.
+  const screen = new THREE.PlaneGeometry(0.38, 0.31).rotateY(Math.PI / 2).translate(0.235, 1.37, -0.09);
+
+  // Tactile PIN pad graphic lying flush on the angled stainless console deck.
+  const keypad = new THREE.PlaneGeometry(0.56, 0.20).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).rotateZ(-0.26).translate(0.278, 1.014, 0);
+
+  // Illuminated front emerald-green "BAYHAVEN TRUST • ATM" canopy fascia facing +X.
+  const fascia = new THREE.PlaneGeometry(1.20, 0.19).rotateY(Math.PI / 2).translate(0.566, 2.17, 0);
+
+  // Glowing emerald card-reader entry lip + warm overhead task light bar under canopy.
+  const led = mergeGeometries([
+    new THREE.BoxGeometry(0.035, 0.024, 0.10).translate(0.252, 1.44, 0.22),
+    new THREE.BoxGeometry(0.20, 0.02, 0.72).translate(0.22, 2.01, 0),
+  ])!;
+
+  return (atmKitCache = { body, screen, keypad, fascia, led });
 }
 
 export function addAtms(scene: THREE.Scene, atms: Atm[]): void {
-  const steel = new THREE.MeshLambertMaterial({ color: '#9aa1a8' });
-  const dark = new THREE.MeshLambertMaterial({ color: '#2a2d31' });
-  const screen = new THREE.MeshBasicMaterial({ color: '#5fd0c0' });
-  const green = new THREE.MeshLambertMaterial({ color: '#1e7a4f' });
-  const sign = new THREE.MeshBasicMaterial({ map: headerTexture() });
+  if (!atms.length) return;
+  const kit = atmKit();
+  const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const screenTex = atmScreenTexture();
+  const screenMat = new THREE.MeshBasicMaterial({ map: screenTex });
+  const keypadMat = new THREE.MeshStandardMaterial({ map: atmKeypadTexture(), roughness: 0.42, metalness: 0.25 });
+  const fasciaTex = atmFasciaTexture();
+  const fasciaMat = new THREE.MeshStandardMaterial({ map: fasciaTex, emissive: '#ffffff', emissiveMap: fasciaTex, emissiveIntensity: 0.42, roughness: 0.32 });
+  const ledMat = new THREE.MeshBasicMaterial({ color: '#4af0a0' });
+  const topMat = new THREE.MeshBasicMaterial({ map: atmTopTexture() });
+
   for (const a of atms) {
     const g = new THREE.Group();
-    const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
+    const put = (geo: THREE.BufferGeometry, mat: THREE.Material, cast = false) => {
       const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z);
-      m.scale.set(sx, sy, sz);
-      m.castShadow = geo === box;
+      m.castShadow = cast;
       g.add(m);
     };
-    // Local +x faces the sidewalk; the machine's back is against the wall.
-    part(box, steel, 0, 0, 0, 0.38, 1.6, 0.78);            // cabinet
-    part(box, dark, 0.2, 1.05, 0, 0.03, 0.34, 0.5);        // screen bezel
-    part(box, screen, 0.215, 1.1, 0, 0.01, 0.26, 0.42);    // lit screen
-    part(box, dark, 0.27, 0.86, 0, 0.16, 0.05, 0.5);       // keypad ledge
-    part(box, dark, 0.2, 0.62, 0.12, 0.02, 0.04, 0.2);     // cash slot
-    part(box, green, 0.2, 2.15, 0, 0.76, 0.16, 1.26);      // header
+    put(kit.body, bodyMat, true);
+    put(kit.screen, screenMat);
+    put(kit.keypad, keypadMat);
+    put(kit.fascia, fasciaMat);
+    put(kit.led, ledMat);
+
     const [dx, dy] = DIR_VEC[a.dir];
-    // On the raised sidewalk (world/pavement.ts).
     const ground = groundAt(a.wx, a.wy);
     g.position.set(a.wx, ground, a.wy);
     g.rotation.y = -Math.atan2(dy, dx);
-    g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; }); // static: no per-frame updates
+    g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     scene.add(g);
-    // "ATM" on the header's top, laid out like the shop signs: upright on north/south fronts, a
-    // quarter turn (top toward the wall) on east/west ones.
-    const top = new THREE.Mesh(flat, sign);
-    top.position.set(a.wx + dx * 0.2, ground + 2.32, a.wy + dy * 0.2);
-    top.scale.set(1.2, 1, 0.72);
+
+    // Upright top-down "ATM" canopy roof header readable from the 44 m street camera.
+    const top = new THREE.Mesh(flat, topMat);
+    top.position.set(a.wx + dx * 0.17, ground + 2.322, a.wy + dy * 0.17);
+    top.scale.set(1.22, 1, 0.74);
     if (dx !== 0) top.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
     top.updateMatrix();
     top.matrixAutoUpdate = false;

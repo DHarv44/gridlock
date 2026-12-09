@@ -36,7 +36,7 @@ Spec: docs/ACCOUNTS-DB.md (kept current as the work lands).
   cash edit is replaced by the server's copy on load.
 - Step 5: no file persistence left; the browser's handover receipts removed (refunds settle once in
   the store).
-- Step 6: SAVE_VERSION 20, PROTOCOL_VERSION 96, changelog #535 (after merging origin/testing).
+- Step 6: SAVE_VERSION 20, PROTOCOL_VERSION 96, changelog #536 (renumbered: testing's art batch took #535).
 - Checks: `scripts/accounts.ts` (HTTP routes) added; `start-over` goes through accounts.
 
 ## Next

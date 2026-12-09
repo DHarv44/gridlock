@@ -2,6 +2,7 @@
 // the stop sign's face.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { dumpsterDecalTexture } from './kioskArt';
 import { lampHeadMaterial } from './lampLight';
 import { streetModel } from './models';
 import { buildStopSign } from './roadSigns';
@@ -39,6 +40,11 @@ function extraDecals(id: string): PropPiece[] {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * du, v0 + uv.getY(i) * dv);
     g.rotateY(-Math.PI / 2).translate(-0.257, 0.51, 0);
     return [{ geometry: g, material: decalMat(atlas.texture) }];
+  }
+  if (id === 'dumpster' || id === 'dumpster_dirty') {
+    // Yellow commercial Bayhaven Waste caution plaque flush on the sloped +X alley-facing front bay.
+    const g = new THREE.PlaneGeometry(0.48, 0.24).rotateY(Math.PI / 2).rotateZ(-0.077).translate(0.487, 0.64, -0.32);
+    return [{ geometry: g, material: decalMat(dumpsterDecalTexture()) }];
   }
   return [];
 }

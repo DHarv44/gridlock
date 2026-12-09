@@ -146,12 +146,13 @@ export function addTowSigns(batches: TileBatches, signs: { x: number; y: number;
 export function addBusStopSigns(batches: TileBatches, stops: { x: number; y: number; lane: { y: number } }[]): void {
   if (!stops.length) return;
   const w = 0.56, h = 0.72, r = 0.04, yCenter = 2.24, depth = 0.018, zBack = -depth / 2;
-  const postTop = yCenter - h / 2 + 0.02;
+  const plateBottom = yCenter - h / 2;
+  const postTop = plateBottom - 0.015;
   const hardware = mergeGeometries([
     ...uChannelPost(postTop, BRACKET),
-    tinted(new THREE.BoxGeometry(0.16, 0.08, 0.048).translate(0, postTop + 0.02, 0), BRACKET),
-    tinted(new THREE.BoxGeometry(0.032, 0.032, 0.056).translate(-0.045, postTop + 0.025, 0), BOLT),
-    tinted(new THREE.BoxGeometry(0.032, 0.032, 0.056).translate(0.045, postTop + 0.025, 0), BOLT),
+    tinted(new THREE.BoxGeometry(0.15, 0.052, 0.046).translate(0, plateBottom - 0.008, 0), BRACKET),
+    tinted(new THREE.BoxGeometry(0.024, 0.024, 0.054).translate(-0.042, plateBottom - 0.012, 0), BOLT),
+    tinted(new THREE.BoxGeometry(0.024, 0.024, 0.054).translate(0.042, plateBottom - 0.012, 0), BOLT),
     tinted(new THREE.BoxGeometry(w, 0.036, 0.075).translate(0, yCenter + h / 2 + 0.018, 0), TRANSIT_CAP),
     aluminumExtrusion(roundedRect(w, h, r), yCenter, zBack, depth),
   ])!;

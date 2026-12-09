@@ -204,6 +204,7 @@ MODELS = {
     "lamp": lamp, "wall_lamp": wall_lamp, "hydrant": hydrant,
     "bin": B.bin, "bin_dirty": B.bin_dirty,
     "alley_bin": B.alley_bin, "alley_bin_dirty": B.alley_bin_dirty, "alley_cart": B.alley_cart,
+    "dumpster": B.dumpster, "dumpster_dirty": B.dumpster_dirty,
     "newsbox": newsbox, "newsbox_free": newsbox_free, "newsbox_ped": newsbox_ped,
     "mailbox": mailbox,
 }
