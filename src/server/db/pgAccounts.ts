@@ -4,18 +4,17 @@
 import type { CharacterSave } from '../../shared/packs';
 import type { Fate } from '../../shared/hardcore';
 import { NAME_TAKEN, RECOVERY_LOCK_MS, RECOVERY_TRIES, type Account, type CharacterEdit, type Claim, type RecoveryRecord } from './accountTypes';
-import { fromRow, toRow, withProgress, type CharacterRow } from './characterRows';
+import { fromRow, toRow, type CharacterRow } from './characterRows';
 import { hashOf, newAccountId, newKey, newLogin } from './keys';
-import type { Pool, Query } from './pool';
-import type { CharacterWrite } from './types';
+import type { Pool } from './pool';
 
 const nameClash = (err: unknown) => (err as { code?: string; constraint?: string })?.code === '23505' && (err as { constraint?: string }).constraint === 'characters_name';
 const ms = (v: unknown) => (v instanceof Date ? v.getTime() : Number(v) || 0);
 
-const SELECT = `SELECT id, universe, account_id, name, look, voice, created_at, last_played_at, played_seconds, days_played, cash, bank, xp, deaths,
+export const SELECT = `SELECT id, universe, account_id, name, look, voice, created_at, last_played_at, played_seconds, days_played, cash, bank, xp, deaths,
   rules, fate, progress, garage, gear, deleted_at FROM characters`;
 
-function rowOf(r: Record<string, unknown>): CharacterRow {
+export function rowOf(r: Record<string, unknown>): CharacterRow {
   return {
     id: r.id as string, universe: r.universe as string, name: (r.name as string) ?? '', look: (r.look ?? {}) as CharacterRow['look'],
     ...(r.voice ? { voice: r.voice as string } : {}), created: ms(r.created_at), lastPlayed: ms(r.last_played_at ?? r.created_at),
@@ -50,8 +49,11 @@ export async function createAccount(db: Pool): Promise<{ id: string; key: string
   }
 }
 
+/** The account a key opens. When it was last used is kept to the hour: written only once it's an
+ *  hour old, not on every request and join (the update runs with the read, in one statement). */
 export async function accountFor(db: Pool, key: string): Promise<Account | null> {
-  const r = (await db.query(`WITH k AS (UPDATE account_keys SET last_used_at = now() WHERE key_hash = $1 AND revoked_at IS NULL RETURNING account_id)
+  const r = (await db.query(`WITH k AS (SELECT account_id FROM account_keys WHERE key_hash = $1 AND revoked_at IS NULL),
+      used AS (UPDATE account_keys SET last_used_at = now() WHERE key_hash = $1 AND revoked_at IS NULL AND last_used_at < now() - interval '1 hour')
     SELECT a.id, a.login, a.recovery_hash IS NOT NULL AS recovery FROM accounts a JOIN k ON a.id = k.account_id`, [hashOf(key)])).rows[0];
   return r ? { id: r.id, login: r.login, recovery: !!r.recovery } : null;
 }
@@ -158,15 +160,7 @@ export async function resetCharacter(db: Pool, id: string, fresh: CharacterSave)
   });
 }
 
-/** A room's progress onto the character (inside a world save's transaction, or on its own). Row locks
- *  are `FOR NO KEY UPDATE` here and everywhere (no key ever changes): they keep writers of one row
- *  apart without blocking the foreign-key checks of rows that point at it (handovers, a join's
- *  character_games), which would otherwise wait on them and could deadlock. */
-export async function writeCharacterIn(q: Query, w: CharacterWrite): Promise<void> {
-  const r = (await q(`${SELECT} WHERE id = $1 AND account_id IS NOT NULL AND deleted_at IS NULL FOR NO KEY UPDATE`, [w.id])).rows[0];
-  if (!r) return; // not a kept character (a check's, or deleted meanwhile)
-  const prev = rowOf(r);
-  if (w.at !== undefined && prev.lastPlayed > w.at) return; // older than what's kept
-  const row = toRow(withProgress(fromRow(prev), w.progress, w.at ?? Date.now(), w.played), prev);
-  await q(`UPDATE characters SET ${SET} WHERE id = $1`, [w.id, ...values(row)]);
-}
+// (Rooms' progress onto characters: pgCharacterWrites.ts. Row locks are `FOR NO KEY UPDATE` here and
+// everywhere, as no key ever changes: they keep writers of one row apart without blocking the
+// foreign-key checks of rows that point at it, handovers or a join's character_games, which would
+// otherwise wait on them and could deadlock.)

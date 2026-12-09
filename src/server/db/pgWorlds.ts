@@ -2,7 +2,7 @@
 // off the main thread, then one short transaction), and the world leases that keep two servers (a
 // deploy's overlap) off one world.
 import { randomUUID } from 'node:crypto';
-import { writeCharacterIn } from './pgAccounts';
+import { writeCharactersIn } from './pgCharacterWrites';
 import type { Pool, Query } from './pool';
 import { bodyOf, storedParts } from './saveBody';
 import { StoreRefusal, type SaveSlot, type Settle, type WorldRecord, type WorldSave } from './types';
@@ -68,7 +68,7 @@ export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promi
     await q(`UPDATE worlds SET generation = $2, saved_at = now(), save_version = $3, mode = COALESCE($4, mode), cheated = cheated OR $5 WHERE code = $1`,
       [s.code, generation, s.version, s.mode ?? null, !!s.cheated]);
     // The characters whose progress changed, with the world that holds the rest of what they did.
-    for (const c of [...s.characters].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) await writeCharacterIn(q, c);
+    await writeCharactersIn(q, instance, s.characters);
     if (s.handovers.length) {
       await q(`UPDATE handovers SET applied_generation = $2 WHERE id = ANY($3) AND claimed_by_world = $1 AND applied_generation IS NULL`,
         [s.code, generation, s.handovers]);
@@ -170,4 +170,17 @@ export async function releaseWorld(db: Pool, instance: string, code: string): Pr
 export async function heartbeat(db: Pool, instance: string): Promise<void> {
   await db.query(`UPDATE worlds SET held_until = now() + make_interval(secs => $2) WHERE held_by = $1`, [instance, LEASE_SECONDS]);
   await db.query(`UPDATE characters SET held_until = now() + make_interval(secs => $2) WHERE held_by = $1`, [instance, LEASE_SECONDS]);
+}
+
+/** Games opened but never saved, `hours` old and held by no server: their codes go back to the pool
+ *  (four letters don't go far). Their member lists go with them, and the handovers they took in are
+ *  let go for the character's next game (refunds stay paid: a join pays them). How many freed. */
+export async function freeUnsaved(db: Pool, hours = 24): Promise<number> {
+  return db.tx(async (q) => {
+    const codes = (await q(`DELETE FROM worlds w WHERE saved_at IS NULL AND deleted_at IS NULL
+        AND created_at < now() - make_interval(hours => $1) AND (held_by IS NULL OR held_until < now())
+        AND NOT EXISTS (SELECT 1 FROM world_saves s WHERE s.world_code = w.code) RETURNING code`, [hours])).rows.map((r) => r.code as string);
+    if (codes.length) await q(`UPDATE handovers SET claimed_by_world = NULL, claimed_at = NULL WHERE claimed_by_world = ANY($1) AND applied_generation IS NULL`, [codes]);
+    return codes.length;
+  });
 }

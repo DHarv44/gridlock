@@ -27,6 +27,7 @@ import type { World } from './game/world';
 import type { ZooBook } from './game/zoo/zooBook';
 import type { SavedProfile } from './persist';
 import type { Store } from './db/store';
+import { whileHeld } from './lobbyJoin';
 
 /** Starts a character of `universe` over, from now; or why not: One Life has ended them, or they're
  *  serving time (Jail Time). Their rules stay as they are. Recorded in the store before the browser's
@@ -89,11 +90,14 @@ export function startOverRoute(req: IncomingMessage, res: ServerResponse, url: U
     const id = String(m?.id ?? '').replace(/[^\w-]/g, '').slice(0, 40), universe = String(m?.universe ?? '');
     const c = id && universes.has(universe) ? await store.ownedCharacter(account.id, id) : null;
     if (!c || c.universe !== universe) { answer(res, 404, { error: 'No such character.' }); return; }
-    if (playing(id)) { answer(res, 409, { error: 'They\'re in a game right now. Leave it first.' }); return; }
-    const now = Date.now();
-    const why = await startOver(store, id, universe, now);
-    if (why) { answer(res, 409, { error: why }); return; }
-    await store.resetCharacter(id, startedOver(c));
+    // In a game on this server, or on another (a deploy's overlap): its save would undo this.
+    const held = await whileHeld(store, id, playing, async () => {
+      const why = await startOver(store, id, universe, Date.now());
+      if (!why) await store.resetCharacter(id, startedOver(c));
+      return why;
+    });
+    if ('busy' in held) { answer(res, 409, { error: 'They\'re in a game right now. Leave it first.' }); return; }
+    if (held.done) { answer(res, 409, { error: held.done }); return; }
     answer(res, 200, { ok: true, character: await store.ownedCharacter(account.id, id) });
   });
   return true;

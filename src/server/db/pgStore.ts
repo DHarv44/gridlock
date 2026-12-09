@@ -6,6 +6,7 @@ import type { CharacterSave } from '../../shared/packs';
 import type { CharacterEdit } from './accountTypes';
 import { migrate } from './migrate';
 import * as A from './pgAccounts';
+import { writeCharactersIn } from './pgCharacterWrites';
 import * as C from './pgCharacters';
 import * as W from './pgWorlds';
 import { Pool } from './pool';
@@ -18,20 +19,26 @@ export class PgStore implements Store {
   readonly kind = 'postgres' as const;
   readonly instance = randomUUID();
   private beat?: NodeJS.Timeout;
+  private sweep?: NodeJS.Timeout;
 
   constructor(readonly db: Pool) {}
 
-  /** Keeps this server's leases alive, and health current. */
+  /** Keeps this server's leases alive, and health current; hourly, frees codes unsaved games left. */
   start(): void {
     this.db.watch();
     this.beat = setInterval(() => { void W.heartbeat(this.db, this.instance).catch((err) => console.warn('[db] lease heartbeat failed:', err.message)); }, HEARTBEAT_MS);
     this.beat.unref();
+    const free = () => { void W.freeUnsaved(this.db).then((n) => { if (n) console.log(`[db] ${n} unsaved games' codes freed`); }, (err) => console.warn('[db] freeing unsaved games failed:', err.message)); };
+    free();
+    this.sweep = setInterval(free, 3_600_000);
+    this.sweep.unref();
   }
 
   healthy(): boolean { return this.db.healthy; }
 
   async close(): Promise<void> {
     if (this.beat) clearInterval(this.beat);
+    if (this.sweep) clearInterval(this.sweep);
     await this.db.query('UPDATE worlds SET held_by = NULL, held_until = NULL WHERE held_by = $1', [this.instance]).catch(() => {});
     // (Every room's final save is in by now, with their characters: let them go too.)
     await this.db.query('UPDATE characters SET held_by = NULL, held_until = NULL WHERE held_by = $1', [this.instance]).catch(() => {});
@@ -64,7 +71,7 @@ export class PgStore implements Store {
   editCharacter(account: string, id: string, edit: CharacterEdit) { return A.editCharacter(this.db, account, id, edit); }
   deleteCharacter(account: string, id: string) { return A.deleteCharacter(this.db, account, id); }
   resetCharacter(id: string, fresh: CharacterSave) { return A.resetCharacter(this.db, id, fresh); }
-  writeCharacter(w: CharacterWrite) { return this.db.tx((q) => A.writeCharacterIn(q, w)); }
+  writeCharacter(w: CharacterWrite) { return this.db.tx((q) => writeCharactersIn(q, this.instance, [w])); }
 
   joinPass(character: string, universe: string, code: string): Promise<JoinPass> { return C.joinPass(this.db, character, universe, code); }
   fate(character: string): Promise<CharacterFate> { return C.fate(this.db, character); }

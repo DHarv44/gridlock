@@ -35,6 +35,18 @@ export class Departures {
   }
 }
 
+/** A change to a character outside any game (start-over, edit, delete), made while the character is
+ *  held for this server: no server has them in a game meanwhile (this one, or the one before it in a
+ *  deploy's overlap), so none can save older progress back over the change. `busy`: in a game. */
+export async function whileHeld<T>(store: Store, id: string, playing: (id: string) => boolean, change: () => Promise<T>): Promise<{ busy: true } | { done: T }> {
+  if (playing(id) || !await store.holdCharacter(id)) return { busy: true };
+  try {
+    return { done: await change() };
+  } finally {
+    if (!playing(id)) await store.releaseCharacter(id).catch((err) => console.warn(`[lobby] letting ${id} go:`, err));
+  }
+}
+
 /** The character the hello plays as, or why it can't join. `claim(id)`, once it's theirs: the lobby
  *  takes the character for this connection (a game it's still in lets it go) and gives back the
  *  game it's leaving, if any, settling what it left with. Then it's held for this server and read
