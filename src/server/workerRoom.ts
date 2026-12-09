@@ -5,14 +5,18 @@ import { Worker } from 'node:worker_threads';
 import type { C2S } from '../shared/protocol';
 import type { Conn } from './room';
 import type { JoinResult, RoomHost, Seat } from './roomHost';
+import { keeper, type SaveExtras } from './db/roomStorage';
+import type { Store } from './db/store';
+import type { CharacterFate, CharacterWrite, JoinPass } from './db/types';
 
 /** Main thread → worker. */
 export type ToWorker =
-  | { t: 'join'; cid: number; name: string; char: unknown }
+  | { t: 'join'; cid: number; name: string; char: unknown; pass?: JoinPass }
   | { t: 'watch'; cid: number }
   | { t: 'msg'; cid: number; msg: C2S }
   | { t: 'leave'; cid: number }
-  | { t: 'close' };
+  | { t: 'close' }
+  | { t: 'stored'; rid: number; error?: string };
 /** Worker → main thread. */
 export type FromWorker =
   | { t: 'ready' }
@@ -21,12 +25,21 @@ export type FromWorker =
   | { t: 'drop'; cid: number }
   | { t: 'info'; size: number; names: string[]; tickMs: number; emptySince: number; cheated: boolean }
   | { t: 'closeFailed'; error: string }
-  | { t: 'closed' };
+  | { t: 'closed' }
+  /** A save to keep (gzip bytes, transferred), answered with 'stored'. */
+  | { t: 'store'; rid: number; gz: Uint8Array; extras: SaveExtras }
+  /** Something to keep, in order, unanswered. */
+  | { t: 'keep'; op: 'character'; write: CharacterWrite }
+  | { t: 'keep'; op: 'fate'; id: string; fate: CharacterFate }
+  | { t: 'keep'; op: 'startedOver'; id: string; at: number };
 
 export interface WorkerRoomInit {
   code: string; universe: string; mode?: string; month?: number; days?: number;
   /** Recheck inside the worker: a save may have disappeared since the lobby inspected it. */
   requireSave?: boolean;
+  /** Its saves (gzip bytes, transferred) and who has started over, read by the lobby from the store. */
+  saves: { slot: 'current' | 'previous'; gz: Uint8Array }[];
+  startOvers: Record<string, number>;
 }
 
 export class WorkerRoom implements RoomHost {
@@ -46,11 +59,15 @@ export class WorkerRoom implements RoomHost {
   private pending = new Map<number, (r: JoinResult) => void>();
   private nextCid = 1;
 
-  constructor(init: WorkerRoomInit) {
+  private keep: ReturnType<typeof keeper<Uint8Array>>;
+
+  constructor(init: WorkerRoomInit, store: Store) {
     this.code = init.code;
     this.universe = init.universe;
+    this.keep = keeper(store, init.code, init.universe, (gz: Uint8Array) => ({ gz }));
     // A plain .mjs entry with no inherited flags: it loads TypeScript itself (roomWorker.mjs).
-    this.worker = new Worker(new URL('./roomWorker.mjs', import.meta.url), { workerData: init, execArgv: [] });
+    this.worker = new Worker(new URL('./roomWorker.mjs', import.meta.url), { workerData: init, execArgv: [],
+      transferList: init.saves.map((s) => s.gz.buffer as ArrayBuffer) });
     this.worker.on('message', (m: FromWorker) => this.receive(m));
     this.worker.on('error', (err) => this.fail(err));
     this.worker.on('exit', (code) => {
@@ -92,10 +109,10 @@ export class WorkerRoom implements RoomHost {
 
   names(): string[] { return this.list; }
 
-  join(name: string, conn: Conn, character: unknown): Promise<JoinResult> {
+  join(name: string, conn: Conn, character: unknown, pass?: JoinPass): Promise<JoinResult> {
     const cid = this.nextCid++;
     this.conns.set(cid, conn);
-    this.post({ t: 'join', cid, name, char: character });
+    this.post({ t: 'join', cid, name, char: character, pass });
     return new Promise((done) => this.pending.set(cid, done));
   }
 
@@ -146,6 +163,13 @@ export class WorkerRoom implements RoomHost {
       case 'info': this.occupied = m.size; this.list = m.names; this.tickMs = m.tickMs; this.emptySince = m.emptySince; this.cheated = m.cheated; break;
       case 'closeFailed': this.closeWaiter?.reject(new Error(m.error)); break;
       case 'closed': this.saved = true; void this.worker.terminate(); break;
+      case 'store': this.keep.saveWorld(m.gz, m.extras).then(() => this.post({ t: 'stored', rid: m.rid }),
+        (err) => this.post({ t: 'stored', rid: m.rid, error: String((err as Error)?.message ?? err) })); break;
+      case 'keep':
+        if (m.op === 'character') this.keep.character(m.write);
+        else if (m.op === 'fate') this.keep.fate(m.id, m.fate);
+        else this.keep.startedOver(m.id, m.at);
+        break;
     }
   }
 }

@@ -52,7 +52,7 @@ export const CLIENT_ONLY = [
   'src/universes/*/{tables,camps,missions,story,cheats,zooAnimals,airportFood}.ts', 'content/story/**',
 ];
 
-const SERVER_TOP = ['src/server/*.ts', 'src/server/roomWorker.mjs'];
+const SERVER_TOP = ['src/server/*.ts', 'src/server/roomWorker.mjs', 'src/server/db/**', 'scripts/saveStore.ts'];
 const PARKING = ['src/server/game/ai/{parking,parkingFootprint,manoeuvres,roadObstruction}.ts', 'src/shared/world/{driveway,parkingLayout,impound}.ts', 'src/server/game/householdParking.ts'];
 const TOWING = ['src/server/game/systems/{towing,heavyRecovery,depotYard,trailers,hitching}.ts', 'src/server/game/ai/{wheelLift,wreckerManoeuvre,towPass,freightClearance,freightExit,freightPickup}.ts', ...PARKING];
 const CAMPS = ['src/server/game/{campLife,campCensus,homelessness}.ts', 'src/server/game/ai/relief.ts', 'src/server/game/systems/drifters.ts', 'src/shared/world/{camps,campProps}.ts', 'src/universes/*/camps.ts'];
@@ -112,6 +112,7 @@ export const CHECKS = [
   { script: 'pad-guard', engine: false, covers: ['src/client/game/{padGuard,gamepad,layouts,input}.ts', 'src/client/arcade/screen.ts'] },
   { script: 'controls-clash', engine: false, covers: ['src/client/game/{controls,gamepad,layouts,input}.ts'] },
   { script: 'rooms', covers: SERVER_TOP },
+  { script: 'store', engine: false, covers: ['src/server/db/**', 'src/server/{deleteGame,handovers,persist}.ts'] },
   { script: 'public-games', covers: [...SERVER_TOP, 'src/server/game/systems/cheats.ts', 'src/client/front/{launch,rooms}.ts', 'src/client/front/screens/{games,multiplayer}.ts', 'src/client/net/connection.ts', 'src/client/lobby/characterStore.ts'] },
   { script: 'persistence', covers: [...SERVER_TOP, 'src/server/game/items/gearSave.ts'] },
   { script: 'durable-transfers', covers: [...SERVER_TOP, 'src/server/handovers.ts'], weight: 3 },

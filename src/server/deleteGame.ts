@@ -2,65 +2,29 @@
 // nobody's in it. Its world goes for good; what anyone bought there doesn't. As when a world starts
 // over (server/reset.ts settle), their places are refunded, their bought things put in a safe
 // deposit box and their own cars in storage, but with the world gone they're handed over to the
-// character: a file of theirs beside the rooms, taken into the next game they join (Room.join:
-// handovers.ts), with the usual notes. The game's record (persist.ts GameRecord) stays, marked
-// deleted, so its code is never opened again and everyone's lists drop it (GET /api/games/about).
+// character (server/handovers.ts), taken into the next game they join, with the usual notes. The
+// store does it all at once (db/store.ts deleteWorld): the handovers staged, the world marked
+// deleted (its code never opened again, everyone's lists drop it) and its saves dropped.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { randomUUID } from 'node:crypto';
 import { UNIVERSE } from '../shared/packs';
 import { cleanGameName } from '../shared/roomSettings';
-import { type Handover, stageHandover } from './handovers';
-import { readGameRecord, readRoomSave, removeRoomSave, writeGameRecord } from './persist';
+import type { Handover } from './handovers';
+import type { RoomSave } from './persist';
 import { settle } from './reset';
+import type { Store } from './db/store';
+import type { Settle } from './db/types';
 
 const CHARACTER = 'character:';
 
-/** Records who started a brand-new game. */
-export const recordHost = (code: string, id: string): void => writeGameRecord(code, { host: id });
-
-/** Whether the game under this code was deleted. */
-export const gameGone = (code: string): boolean => !!readGameRecord(code)?.deleted;
-
-/** The character who hosts the game: who started it; for a game from before that was kept, the first
- *  character to have played in it (its save's first profile: the creator joins first), kept from then
- *  on. Null when nobody can tell (no save, or only guests). */
-export function hostOf(code: string): string | null {
-  const rec = readGameRecord(code);
-  if (rec?.host || rec?.deleted) return rec.host ?? null;
-  const first = Object.keys(readRoomSave(code)?.profiles ?? {}).find((k) => k.startsWith(CHARACTER));
-  if (!first) return null;
-  const host = first.slice(CHARACTER.length);
-  writeGameRecord(code, { ...rec, host });
-  return host;
-}
-
-/** Which of these games the character hosts, and which were deleted (the Games screen). An older
- *  game's host is worked out from its save (a few MB), one at a time, letting the lobby's sockets in
- *  between; then it's kept. */
-export async function aboutGames(id: string, codes: string[]): Promise<{ hosted: string[]; gone: string[] }> {
-  const hosted: string[] = [], gone: string[] = [];
-  for (const code of codes) {
-    const rec = readGameRecord(code);
-    if (rec?.deleted) { gone.push(code); continue; }
-    if (!rec?.host) await new Promise((r) => setImmediate(r));
-    if (hostOf(code) === id) hosted.push(code);
-  }
-  return { hosted, gone };
-}
-
-/** The game's save settled and handed over to its players' characters, then removed; its record marked
- *  deleted. Why not, when there's no save of this universe to delete. */
-export function deleteSaved(code: string, name: string): string | null {
-  const rec = readGameRecord(code);
-  if (rec?.deleted) { removeRoomSave(code); return null; }
-  const save = readRoomSave(code);
-  if (!save) return 'That game isn\'t saved on this server.';
-  const universe = save.universe ?? UNIVERSE.id;
-  if (universe !== UNIVERSE.id) return 'Only Bayhaven games can be deleted here.';
+/** A deleted game's save, settled into handovers for its players' characters (store.deleteWorld). */
+export const settleForDelete = (name: string): Settle => (raw) => {
+  const save = raw as Partial<RoomSave> | null;
+  if (!save) return { error: 'That game isn\'t saved on this server.' };
+  if ((save.universe ?? UNIVERSE.id) !== UNIVERSE.id) return { error: 'Only Bayhaven games can be deleted here.' };
   const s = settle(save, `${name} was deleted`);
   const per = new Map<string, Handover>();
   const of = (key: string): Handover | null => {
-    if (!key.startsWith(CHARACTER)) return null; // a guest has no character to carry it
+    if (!key.startsWith(CHARACTER)) return null; // an unsaved player has no character to carry it
     const id = key.slice(CHARACTER.length);
     return per.get(id) ?? per.set(id, { refund: 0, notes: [], stashes: [], vehicles: [] }).get(id)!;
   };
@@ -71,12 +35,8 @@ export function deleteSaved(code: string, name: string): string | null {
   }
   for (const [key, rows] of s.stashes) of(key.split('|')[0])?.stashes.push([key, rows]);
   for (const r of s.vehicles) of(r.owner.slice('player:'.length))?.vehicles.push(r);
-  const token = randomUUID();
-  for (const [id, h] of per) stageHandover(code, id, token, h);
-  writeGameRecord(code, { ...rec, deleted: Date.now(), name, settlement: token, receivedTransfers: save.receivedTransfers });
-  removeRoomSave(code);
-  return null;
-}
+  return per;
+};
 
 /** The lobby's side: deleting a game (null: done; or why not). */
 export interface GameBooks {
@@ -89,7 +49,7 @@ const cleanId = (c: unknown) => String(c ?? '').replace(/[^\w-]/g, '').slice(0, 
 /** POST /api/games/delete `{ code, id, name }`: 200 `{ ok }`, or `{ error }` saying why not.
  *  GET /api/games/about?id=&codes=: `{ hosted, gone }`, those of the codes the character hosts, and
  *  those deleted. */
-export function gamesRoute(req: IncomingMessage, res: ServerResponse, url: URL, books: GameBooks): boolean {
+export function gamesRoute(req: IncomingMessage, res: ServerResponse, url: URL, books: GameBooks, store: Store): boolean {
   const answer = (code: number, body: object) => {
     res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(body));
@@ -97,8 +57,8 @@ export function gamesRoute(req: IncomingMessage, res: ServerResponse, url: URL, 
   if (url.pathname === '/api/games/about') {
     const id = cleanId(url.searchParams.get('id'));
     const codes = (url.searchParams.get('codes') ?? '').split(',').map(cleanCode).filter((c) => c.length === 4).slice(0, 50);
-    void (id ? aboutGames(id, codes) : Promise.resolve({ hosted: [], gone: [] })).then(
-      (about) => answer(200, about), () => answer(500, { hosted: [], gone: [] }));
+    void (id ? store.aboutGames(id, codes) : Promise.resolve({ hosted: [], gone: [] })).then(
+      (about) => answer(200, about), () => answer(503, { hosted: [], gone: [] }));
     return true;
   }
   if (url.pathname !== '/api/games/delete') return false;
@@ -114,7 +74,7 @@ export function gamesRoute(req: IncomingMessage, res: ServerResponse, url: URL, 
     const name = cleanGameName(m?.name) || `Game ${code}`;
     books.deleteGame(code, id, name).then(
       (why) => answer(why ? 409 : 200, why ? { error: why } : { ok: true }),
-      (e) => { console.error(`[lobby] deleting ${code} failed:`, e); answer(500, { error: 'That game couldn\'t be deleted just now.' }); });
+      (e) => { console.error(`[lobby] deleting ${code} failed:`, e); answer(503, { error: 'That game couldn\'t be deleted just now.' }); });
   });
   return true;
 }

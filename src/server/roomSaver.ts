@@ -7,26 +7,19 @@
 //   (the rent paid out of a player's bank beside the rent owed); everything else encoded there and
 //   then;
 // - over the ticks after, those lists are encoded a few milliseconds at a time (`step`), and the
-//   file is written a piece at a time between ticks, to a temp file put in place when it's done
-//   (persist.ts commitSave: the save it replaces kept as the last good one, `.bak`).
-// A save made now (`now`: a room closing, a script) is written at once; one begun later always wins
-// over one begun earlier, whichever write finishes first (`gen`).
+//   text is handed to the room's storage (db/roomStorage.ts), which compresses it off the tick and
+//   keeps it with what it settles (`extras`, captured on the same tick).
+// A save made now (`now`: a room closing, a script) is handed over at once. The store keeps a room's
+// saves in the order they're handed over, so one begun later always lands last.
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, rmSync } from 'node:fs';
-import { type FileHandle, open, rm, unlink } from 'node:fs/promises';
-import { dirname } from 'node:path';
 import type { Census, Household, Resident } from './game/census';
 import type { Registration } from './game/vehicleRegistry';
-import { commitSave, roomFile, type RoomSave, syncDirectory, writeDurably } from './persist';
+import type { RoomSave } from './persist';
 
 type Mark = (phase: string) => void;
 
-/** Elements encoded per check of the clock; characters written to the file at a go. */
+/** Elements encoded per check of the clock; characters joined into a piece at a go. */
 const BATCH = 64, CHUNK = 1 << 18;
-
-/** A save's temp file beside `f`, its own (two rooms of one code, two servers on one folder, never
- *  share one). */
-const tempFor = (f: string) => `${f}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
 
 /** Copies of a resident and a household as they are now, with what play changes inside them
  *  copied too: a resident's feelings, money spent on them, who they've met, their history and job;
@@ -57,36 +50,37 @@ const recordNow = (v: Registration): Registration => {
   return c;
 };
 
-interface Job {
+interface Job<T> {
   /** The encoded save around the lists still to fill in: pieces[0], list 0, pieces[1], list 1, ... */
   pieces: string[];
   lists: unknown[][];
   out: string[][];
   /** Which list, and how far into it. */
   at: number; i: number;
-  gen: number;
+  extras: T;
 }
 
-export class RoomSaver {
-  private job: Job | null = null;
+export class RoomSaver<T> {
+  private job: Job<T> | null = null;
   private writes = 0;
-  private gen = 0;
-  /** Earlier background writes must never displace a final save, even if its disk flush fails. */
-  private written = 0;
+  /** When the last save was kept, and since when saves have been failing (0: they aren't). */
+  lastSaved = Date.now();
+  failingSince = 0;
 
-  constructor(private code: string) {}
+  /** `write`: hands the save's text and what it settles to the store, resolving once it's kept. */
+  constructor(private code: string, private write: (json: string, extras: T) => Promise<void>) {}
 
   /** A save is being encoded or written. */
   get busy(): boolean { return !!this.job || this.writes > 0; }
 
   /** Starts a save of `save` (its big lists encoded over the next ticks). */
-  begin(save: RoomSave, mark?: Mark): void {
-    this.job = this.capture(save);
+  begin(save: RoomSave, extras: T, mark?: Mark): void {
+    this.job = this.capture(save, extras);
     mark?.('Save capture');
   }
 
-  /** Encodes for up to `ms` milliseconds; when the save's all encoded, writes it (a piece at a time,
-   *  not waiting on the disk). */
+  /** Encodes for up to `ms` milliseconds; when the save's all encoded, hands it over (not waiting for
+   *  the store). */
   step(ms: number, mark?: Mark): void {
     const job = this.job;
     if (!job) return;
@@ -95,32 +89,38 @@ export class RoomSaver {
     mark?.('Save encoding');
     if (job.at < job.lists.length) return;
     this.job = null;
-    void this.writeLater(job);
+    void this.hand(job).catch((err) => console.warn(`[persist] could not save ${this.code}:`, err));
     mark?.('Save write');
   }
 
-  /** Saves `save` now, on this tick: what a room does as it closes. A save under way is dropped. */
-  now(save: RoomSave, mark?: Mark): void {
-    const job = this.capture(save);
+  /** Saves `save` now, on this tick: what a room does as it closes. A save under way is dropped.
+   *  Resolves once it's kept; rejects if it couldn't be. */
+  now(save: RoomSave, extras: T, mark?: Mark): Promise<void> {
+    const job = this.capture(save, extras);
     this.job = null;
-    this.written = job.gen;
     while (job.at < job.lists.length) this.encode(job, Infinity);
     mark?.('Save encoding');
-    const f = roomFile(this.code), tmp = tempFor(f);
-    try {
-      mkdirSync(dirname(f), { recursive: true });
-      writeDurably(tmp, [...this.chunks(job)].join(''));
-      commitSave(f, tmp);
-      syncDirectory(dirname(f));
-    } catch (err) {
-      rmSync(tmp, { force: true });
-      throw err;
-    }
+    const done = this.hand(job);
     mark?.('Save write');
+    return done;
+  }
+
+  private async hand(job: Job<T>): Promise<void> {
+    this.writes++;
+    try {
+      await this.write([...this.chunks(job)].join(''), job.extras);
+      this.lastSaved = Date.now();
+      this.failingSince = 0;
+    } catch (err) {
+      this.failingSince ||= Date.now();
+      throw err;
+    } finally {
+      this.writes--;
+    }
   }
 
   /** The save with its big lists set aside (copied as they are now) and the rest encoded. */
-  private capture(save: RoomSave): Job {
+  private capture(save: RoomSave, extras: T): Job<T> {
     const census: Census | undefined = save.census, lists: unknown[][] = [], holes: string[] = [];
     const aside = (list: unknown[]) => { lists.push(list); holes.push('\u0001' + randomUUID()); return holes[holes.length - 1]; };
     const head = JSON.stringify({
@@ -134,11 +134,11 @@ export class RoomSaver {
     let from = 0;
     for (const { s, p } of at) { pieces.push(head.slice(from, p)); from = p + s.length; }
     pieces.push(head.slice(from));
-    return { pieces, lists: at.map(({ k }) => lists[k]), out: lists.map(() => []), at: 0, i: 0, gen: ++this.gen };
+    return { pieces, lists: at.map(({ k }) => lists[k]), out: lists.map(() => []), at: 0, i: 0, extras };
   }
 
   /** Encodes up to `n` more elements. */
-  private encode(job: Job, n: number): void {
+  private encode(job: Job<T>, n: number): void {
     const list = job.lists[job.at], out = job.out[job.at];
     const end = Math.min(list.length, job.i + n);
     for (; job.i < end; job.i++) out.push(JSON.stringify(list[job.i]) ?? 'null');
@@ -146,7 +146,7 @@ export class RoomSaver {
   }
 
   /** The encoded save, a piece of about CHUNK characters at a time. */
-  private *chunks(job: Job): Generator<string> {
+  private *chunks(job: Job<T>): Generator<string> {
     let s = job.pieces[0];
     for (let k = 0; k < job.lists.length; k++) {
       s += '[';
@@ -158,38 +158,5 @@ export class RoomSaver {
       s += ']' + job.pieces[k + 1];
     }
     yield s;
-  }
-
-  /** Writes the encoded save to a temp file a piece at a time (the ticks run in between), then
-   *  renames it over the save. */
-  private async writeLater(job: Job): Promise<void> {
-    const f = roomFile(this.code), tmp = tempFor(f);
-    this.writes++;
-    let fh: FileHandle | undefined;
-    try {
-      mkdirSync(dirname(f), { recursive: true });
-      fh = await open(tmp, 'w');
-      for (const piece of this.chunks(job)) await fh.writeFile(piece);
-      await fh.sync(); // on the disk itself before it's renamed over the save (persist.ts writeDurably)
-      await fh.close();
-      fh = undefined;
-      // A newer save got there first (one made now, as the room closed): this one's stale. (Checked
-      // and put in place in one go, so a save made now can't land in between.)
-      if (job.gen < this.written) await unlink(tmp);
-      else {
-        commitSave(f, tmp);
-        this.written = job.gen;
-        if (process.platform !== 'win32') {
-          const dir = await open(dirname(f), 'r');
-          try { await dir.sync(); } finally { await dir.close(); }
-        }
-      }
-    } catch (err) {
-      await fh?.close().catch(() => {});
-      await rm(tmp, { force: true }).catch(() => {});
-      console.warn(`[persist] could not save ${this.code}:`, err);
-    } finally {
-      this.writes--;
-    }
   }
 }

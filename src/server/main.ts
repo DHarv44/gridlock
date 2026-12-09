@@ -11,6 +11,7 @@ import { soundtrackRoutes } from './soundtrack';
 import { startOverRoute } from './startOver';
 import { gamesRoute } from './deleteGame';
 import { pipeFile, staticFile } from './httpFiles';
+import { openStore } from './db/open';
 
 const PORT = Number(process.env.GRIDLOCK_PORT ?? process.env.PORT ?? 5228);
 const DIST = resolve(process.cwd(), 'dist');
@@ -23,7 +24,9 @@ const MIME: Record<string, string> = {
 
 /** Every universe's manifest (radio folders, names); rooms install their own. */
 const UNIVERSES = await loadAllUniverses();
-const lobby = new Lobby({ universes: UNIVERSES });
+/** Where games and characters are kept (db/open.ts: Postgres, or memory when asked for). */
+const store = await openStore();
+const lobby = new Lobby({ universes: UNIVERSES, store });
 const invites = new InviteHost();
 
 // The last net. A promise nobody caught is logged and the server carries on. Anything else thrown
@@ -67,14 +70,16 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     res.end(JSON.stringify(lobby.list(codes ? codes.split(',').slice(0, 20) : undefined)));
     return;
   }
-  if (startOverRoute(req, res, url, (id) => lobby.playing(id), new Set(UNIVERSES.keys()))) return;
-  if (gamesRoute(req, res, url, lobby)) return;
+  if (startOverRoute(req, res, url, store, (id) => lobby.playing(id), new Set(UNIVERSES.keys()))) return;
+  if (gamesRoute(req, res, url, lobby, store)) return;
   if (radioRoutes(req, res, url, UNIVERSES)) return;
   if (soundtrackRoutes(req, res, url, UNIVERSES)) return;
   if (url.pathname === '/api/health') {
-    res.writeHead(200, { 'content-type': 'application/json' });
+    // Unhealthy while the database can't be reached (a deploy that can't reach it never takes over).
+    const ok = store.healthy();
+    res.writeHead(ok ? 200 : 503, { 'content-type': 'application/json' });
     // Memory in use (MB): what an always-on host bills for.
-    res.end(JSON.stringify({ ok: true, memMB: Math.round(process.memoryUsage().rss / 1e6), ...lobby.stats() }));
+    res.end(JSON.stringify({ ok, store: store.kind, memMB: Math.round(process.memoryUsage().rss / 1e6), ...lobby.stats() }));
     return;
   }
   let file = staticFile(DIST, url.pathname);
@@ -102,18 +107,21 @@ const wss = new WebSocketServer({
 // Use the actual peer, never a spoofable forwarded header. Proxies may share a rate allowance.
 wss.on('connection', (ws, req) => lobby.attach(ws, req.socket.remoteAddress ?? 'unknown'));
 
-// Stopping (Ctrl+C, or the host's stop): every room saves first, then the process ends (a room
-// otherwise loses up to its last 30 s autosave). A second signal ends it at once; a signal during a
-// crash's save leaves that save to finish (the crash path exits when it has).
+// Stopping (Ctrl+C, or the host's stop): every room saves first, then the store lets go of its leases
+// and the process ends (a room otherwise loses up to its last 30 s autosave). Final saves that fail
+// (the database down) are retried every few seconds until they land or the host stops the process.
+// A second signal ends it at once; a signal during a crash's save leaves that save to finish (the
+// crash path exits when it has).
 const stop = (code: number) => {
   if (stopping === 'signal') process.exit(code);
   if (stopping === 'crash') return;
   stopping = 'signal';
   console.log('Saving the rooms...');
-  void saveRooms().then(() => process.exit(code), (err) => {
-    console.error('[server] final save failed. Correct the disk problem and retry shutdown:', err);
-    stopping = null;
+  const attempt = (): void => void saveRooms().then(() => store.close().catch(() => {})).then(() => process.exit(code), (err) => {
+    console.error('[server] final save failed; trying again in 5 s:', err);
+    setTimeout(attempt, 5_000);
   });
+  attempt();
 };
 process.on('SIGINT', () => stop(130));
 process.on('SIGTERM', () => stop(143));

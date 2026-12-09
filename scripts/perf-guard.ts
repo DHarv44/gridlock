@@ -7,7 +7,7 @@
 //   - target: the budget. Over it, the check only says so.
 // When a fix lands, lower its limit in the same change. Thread CPU is the gate for the steady tick;
 // wall time moves with the machine's load.
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TICK_HZ, type InputMsg } from '../src/shared/protocol';
@@ -37,6 +37,7 @@ const WARM_S = 40, MEASURE_S = 20;
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-guard-'));
 process.env.GRIDLOCK_DATA = dir;
 process.env.GRIDLOCK_DEV = '1';
+const { slotText } = await import('./saveStore');
 const rng = new Rng(1337);
 Math.random = () => rng.next();
 const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
@@ -123,7 +124,7 @@ try {
   // as a closing room does, so it's this room's latest).
   record('save capture tick', worstSave);
   (room as unknown as { persist(): void }).persist();
-  record('save size KiB', statSync(join(dir, 'room-GARD.json')).size / 1024);
+  record('save size KiB', Buffer.byteLength(slotText('GARD', 'current') ?? '') / 1024);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

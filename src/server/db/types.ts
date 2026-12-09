@@ -1,0 +1,76 @@
+// What the store keeps and hands over, shared by the store's backends (memoryStore.ts, the Postgres
+// one), the lobby and the rooms. docs/ACCOUNTS-DB.md.
+import type { CharacterProgress } from '../../shared/packs';
+import type { Fate, HardRules } from '../../shared/hardcore';
+import type { Handover } from '../handovers';
+
+/** A world save as stored: gzip bytes (a room's thread compresses its own), or JSON text (a room in
+ *  this thread, the checks: nothing to gain from compressing in memory). */
+export type SaveBody = { gz: Uint8Array } | { json: string };
+
+/** The current save and the one before it (kept as the last good one, today's `.bak`). */
+export interface SaveSlot { slot: 'current' | 'previous'; body: SaveBody }
+
+/** A game's own record: its universe, who started it, and once deleted when and what it was called
+ *  (its code is never opened again). */
+export interface WorldRecord {
+  code: string;
+  universe: string;
+  host: string | null;
+  name?: string;
+  deleted?: number;
+  /** Whether it has a save, and that save's version. */
+  saved: boolean;
+  saveVersion?: number;
+}
+
+/** What hardcore rules have made of a character (server/fate.ts), as the store keeps it. */
+export interface CharacterFate extends Fate { rules?: HardRules }
+
+/** A deleted game's goods for one character (server/handovers.ts), as staged in the store. */
+export interface Parcel extends Handover {
+  id: string;
+  /** The deleted game's code, and when it went. */
+  from: string;
+  created: number;
+}
+
+/** What a room needs from the store to seat a character, read before the join reaches the room (so
+ *  `Room.join` does no I/O). */
+export interface JoinPass {
+  fate: CharacterFate;
+  /** When the character last started over (0: never): what they held here from before goes. */
+  startOverAt: number;
+  /** Deleted games' goods this world is to take in (new claims, and claims a crash left unrecorded). */
+  handovers: Parcel[];
+  /** Refunds the room pays into their bank as they come in (0 once the store pays them itself). */
+  refund: number;
+}
+
+/** A character's progress from a room. */
+export interface CharacterWrite { id: string; universe: string; progress: CharacterProgress }
+
+/** One world save, with what it settles at the same moment: the characters in it that changed, and
+ *  the handovers it now holds. */
+export interface WorldSave {
+  code: string;
+  universe: string;
+  version: number;
+  body: SaveBody;
+  /** The current save was read back whole (or written by this room): keep it as the previous one. A
+   *  damaged current save is written over, never kept as the fallback. */
+  rotate: boolean;
+  characters: CharacterWrite[];
+  handovers: string[];
+  mode?: string;
+  cheated?: boolean;
+}
+
+/** How deleting a game settles its save into handovers (server/deleteGame.ts). */
+export type Settle = (save: Record<string, unknown> | null) => { error: string } | Map<string, Handover>;
+
+/** The store's answer when the database can't be reached: shown to the player as it is. */
+export const SAVING_DOWN = 'Saving is down. Try again shortly.';
+
+/** An error whose message is meant for the player. */
+export class StoreRefusal extends Error {}

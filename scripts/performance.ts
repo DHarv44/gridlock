@@ -1,10 +1,8 @@
 // Accelerated room soak. Snapshots are built and serialized, then discarded before transport.
-import { copyFileSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { PerformanceObserver, type PerformanceEntry } from 'node:perf_hooks';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import type { TraceWalk } from '../src/server/game/ai/brain';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { TICK_HZ } from '../src/shared/protocol';
 import { StallTrace, breakdown, gcOverlap } from './stallTrace';
 import { Rng } from '../src/shared/rng';
@@ -16,8 +14,7 @@ const minutes = Number(duration ?? 10);
 if (!Number.isSafeInteger(minutes) || minutes < 1) throw new Error('Supply a positive whole number of minutes.');
 if (!['quiet', 'busy', 'ride'].includes(scenario)) throw new Error('Choose quiet, busy or ride.');
 const budget = 1000 / TICK_HZ;
-const dir = mkdtempSync(join(tmpdir(), 'gridlock-perf-'));
-process.env.GRIDLOCK_DATA = dir;
+const { loadRoom, savedUniverse, slotText, store } = await import('./saveStore');
 const collections: PerformanceEntry[] = [];
 const observer = traceStalls ? new PerformanceObserver(list => collections.push(...list.getEntries())) : undefined;
 try {
@@ -25,8 +22,8 @@ try {
   Math.random = () => rng.next();
   let seed = 1337;
   if (checkpoint) {
-    copyFileSync(checkpoint, join(dir, 'room-PERF.json'));
-    const { savedUniverse, loadRoom } = await import('../src/server/persist');
+    const text = readFileSync(checkpoint, 'utf8'), head = JSON.parse(text) as { universe?: string; version?: number };
+    store.putSync('PERF', head.universe ?? 'bayhaven', text, head.version);
     const universe = savedUniverse('PERF');
     if (!universe) throw new Error('The checkpoint must be a room save from the current save version.');
     const { installUniverse } = await import('../src/shared/packs');
@@ -149,7 +146,7 @@ try {
     samples.sort((a, b) => a - b);
     let registered = 0;
     for (const _ of w.registry.registrations()) registered++;
-    const saveBytes = statSync(join(dir, 'room-PERF.json'), { throwIfNoEntry: false })?.size;
+    const saveBytes = slotText('PERF', 'current')?.length;
     global.gc?.();
     const mean = samples.reduce((sum, v) => sum + v, 0) / samples.length;
     const percentile = (p: number) => samples[Math.ceil(samples.length * p) - 1].toFixed(2);
@@ -172,5 +169,4 @@ try {
   }
 } finally {
   observer?.disconnect();
-  rmSync(dir, { recursive: true, force: true });
 }

@@ -5,16 +5,12 @@
 // body for anyone, a bust loses the guns and contraband, strangers' bodies and the street have things
 // on them, and gear and stashes are saved. `npx tsx scripts/inventory.ts`
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { ITEMS, PROPERTIES, RULES, SERVICES, UNARMED, UNIVERSE, VEHICLES, WEAPONS, itemIndex, pedWith, weaponIndex } from '../src/shared/packs';
 import { PK } from '../src/shared/protocol';
 import type { Player } from '../src/server/game/entities';
 
-const dir = mkdtempSync(join(tmpdir(), 'gridlock-items-'));
-process.env.GRIDLOCK_DATA = dir;
-try {
+{
+  const { loadRoom, saveRoom, slotText } = await import('./saveStore');
   const { Room } = await import('../src/server/room');
   const { sanitizeCharacter, progressOf } = await import('../src/server/characters');
   const { spawnPed, spawnVehicle, giveWeapon } = await import('../src/server/game/factory');
@@ -301,8 +297,7 @@ try {
   // property, whose ids belong to the old layout, is left behind.
   again.persist();
   const { SAVE_VERSION } = await import('../src/server/persist');
-  const roomFile = join(dir, 'room-ITEM.json');
-  const old = JSON.parse(readFileSync(roomFile, 'utf8'));
+  const old = JSON.parse(slotText('ITEM', 'current')!);
   const profilesOf = (r: unknown) => (r as { profiles: Record<string, { cash: number; garage: number[]; gear?: unknown; owned: number[]; notes?: string[] }> }).profiles;
   const preBump = profilesOf(again);
   assert(Object.values(preBump).some((p) => JSON.stringify(p.gear ?? {}).includes('"b":1')), 'something bought is in the saved profiles');
@@ -337,12 +332,11 @@ try {
   // current exercises backup recovery instead of this test's settlement/reset contract.
   const makeOld = (saved: object) => ({ ...saved, version: SAVE_VERSION - 1 });
   const writeOldCheckpoints = (primary: object) => {
-    writeFileSync(roomFile, JSON.stringify(makeOld(primary)));
-    const backup = JSON.parse(readFileSync(roomFile + '.bak', 'utf8'));
-    writeFileSync(roomFile + '.bak', JSON.stringify(makeOld(backup)));
+    const backup = JSON.parse(slotText('ITEM', 'previous')!);
+    saveRoom('ITEM', makeOld(backup));
+    saveRoom('ITEM', makeOld(primary));
   };
   writeOldCheckpoints(old);
-  const { loadRoom } = await import('../src/server/persist');
   assert.equal(loadRoom('ITEM', RULES.citySeed), null, 'no current-format checkpoint bypasses settlement');
   const bumped = new Room('ITEM', RULES.citySeed), postBump = profilesOf(bumped);
   bumped.stop();
@@ -398,7 +392,7 @@ try {
   assert.equal((reopened.join('Payee', conn('payee-again')) as Player).bank, 1500, 'proceeds are paid once');
   reopened.persist();
   reopened.stop();
-  const secondReset = JSON.parse(readFileSync(roomFile, 'utf8'));
+  const secondReset = JSON.parse(slotText('ITEM', 'current')!);
   writeOldCheckpoints(secondReset);
   assert.equal(loadRoom('ITEM', RULES.citySeed), null, 'the second reset also exercises settlement');
   const rebuilt = new Room('ITEM', RULES.citySeed);
@@ -406,6 +400,4 @@ try {
   const carried = rebuilt.items.stashes.save().find(([k]) => k.startsWith(`${owner}|deposit|`));
   assert.deepEqual(carried?.[1].map(row => row[3]), contents[1].map(row => row[3]), 'a full box survives a world reset, too');
   console.log('Grid, guns in slots, use, counters, fence, give and sell, stash, trunks and keys, bust, death drop, bodies, street and saves (and a save-version bump: refunds and a safe deposit box) passed.');
-} finally {
-  rmSync(dir, { recursive: true, force: true });
 }

@@ -4,7 +4,6 @@ import { CALLERS, type CharacterLast, type CharacterProgress, type CharacterSave
 import { xpFor } from '../shared/levels';
 import { BAR_SKILLS, SKILL_MAX, skillXpFor } from '../shared/games/barSkill';
 import { onMap } from '../shared/world/cityTypes';
-import { recoverCrapsWallet } from './persist';
 import { cleanRules, cleanSentence, hasRules } from '../shared/hardcore';
 import type { Player } from './game/entities';
 import { loadGear, saveGear } from './game/items/gearSave';
@@ -55,14 +54,13 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
   // Unknown vehicle types are dropped, not clamped (clamping would hand out a real car).
   const garage = (Array.isArray(c.garage) ? c.garage : []).map(Number)
     .filter((v) => Number.isInteger(v) && v >= 0 && v < VEHICLES.length).slice(0, MAX_CARS);
-  const wallet = recoverCrapsWallet(id, c.crapsReceipt);
   return {
     ...(Array.isArray(c.handoverReceipts) ? { handoverReceipts: c.handoverReceipts.filter((v): v is string => typeof v === 'string' && /^(?:[0-9a-f-]{36}|[0-9a-f]{64})$/.test(v)) } : {}),
     ...cleanIdentity(c.identity),
     ...(typeof c.originalName === 'string' && cleanName(c.originalName) ? { originalName: cleanName(c.originalName) } : {}),
     id, universe: UNIVERSE.id, name, look: cleanLook(c.look),
     created: int(c.created, 0, 8.64e15), lastPlayed: int(c.lastPlayed, 0, 8.64e15),
-    cash: int(wallet?.cash ?? c.cash, 0, MAX_CASH), bank: int(wallet?.bank ?? c.bank, 0, MAX_CASH), garage,
+    cash: int(c.cash, 0, MAX_CASH), bank: int(c.bank, 0, MAX_CASH), garage,
     // Saves from before stats were kept counted every crime as a felony: those were stats, and
     // the record starts clean (only busts go on it now).
     ...(c.crimes === undefined

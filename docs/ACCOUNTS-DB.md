@@ -243,8 +243,28 @@ Branch `claude/accounts-db-4f5434`, from `testing`; handoff notes in `docs/wip/`
 - `src/server/db/memoryStore.ts`: the same in memory. The check scripts use it (a room made without a
   store gets the process's memory store), and so does `npm run dev` / `npm run play` when no
   `DATABASE_URL` is set (it says so loudly: nothing outlives a restart).
-- `src/server/db/pg*.ts`: the Postgres store (node-postgres, plain SQL, no ORM).
+- `src/server/db/pg*.ts`: the Postgres store (node-postgres, plain SQL, no ORM): `pool.ts` (one
+  pool, max 10, statement timeout 5 s, health from the last queries and a ping every 5 s),
+  `migrate.ts` (the numbered `migrations/*.sql`, each once, in order, under an advisory lock),
+  `pgWorlds.ts` (worlds, save slots, deleting a game, world leases), `pgCharacters.ts` (join pass,
+  fate, start-overs), `pgStore.ts` (boot and the lease heartbeat).
 - `npm start` (Railway) refuses to start without `DATABASE_URL`.
+- The schema (`0001_init.sql`) differs from the table list above in small ways: fate is one jsonb
+  document (`characters.fate`, the shape the game already uses) rather than three columns; times
+  the game compares with its own clock (start-overs, handovers' creation, deletion) are epoch
+  milliseconds; handovers carry `refund_paid_at`, so a refund is paid once whichever world claims
+  it; a character row can exist before it's claimed into an account (a world kept its fate or
+  goods first).
+- Checks: `scripts/store.ts` runs the store's contract on the memory store and, with
+  `DATABASE_URL`, on Postgres in a schema of its own; `scripts/pg-server.ts` runs a real server on
+  Postgres through a redeploy. CI's `postgres` job runs both against a service container.
+
+### Leases
+
+- A world is held by the server that has it open (`worlds.held_by`, `held_until`), renewed every
+  10 s, lapsing 45 s after a server dies. Another server's Continue waits ("still being saved by the
+  server before this one"); its saves and deletes are refused while the lease is live.
+- Shutdown saves every room, then lets go of every lease (a deploy's new server opens them at once).
 
 ### Rooms and the store
 
@@ -266,5 +286,5 @@ Branch `claude/accounts-db-4f5434`, from `testing`; handoff notes in `docs/wip/`
 - In play: games keep running; a failed save keeps the latest snapshot and the next autosave retries.
   After three minutes without a save, players in that game are warned. New games, Continue, deletes,
   start-overs and joins answer "Saving is down, try again shortly." Shutdown keeps retrying the final
-  saves until Railway stops the process.
+  saves every 5 s until Railway stops the process.
 - `/api/health` answers 503 while the database can't be reached.
