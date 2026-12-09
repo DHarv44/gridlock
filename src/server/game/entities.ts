@@ -462,7 +462,7 @@ export interface Player {
    *  the rink behind. Never saved. */
   rinkRental?: number;
   /** Character being played (absent for guests); its progress is sent back to the browser. */
-  character?: Pick<CharacterSave, 'id' | 'handoverReceipts' | 'identity'>;
+  character?: Pick<CharacterSave, 'id' | 'handoverReceipts' | 'identity' | 'played'>;
   look?: CharLook;
   /** A character's hardcore rules (their own; the room's settings add to them), the seconds they'd
    *  played before this game and when (epoch ms) they joined it, and how they died (server/fate.ts). */

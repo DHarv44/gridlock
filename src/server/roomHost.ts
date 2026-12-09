@@ -30,7 +30,8 @@ export interface RoomHost {
   /** Lets a headless monitor watch (watchers.ts): a seat that's no player. */
   watch(conn: Conn): Seat;
   onMessage(seat: Seat, msg: C2S): void;
-  leave(seat: Seat): void;
+  /** Resolves (a room in its own thread) once what they left with is handed to the store. */
+  leave(seat: Seat): void | Promise<void>;
   /** Saves the room and shuts it down; resolves once its save is kept (a room in its own thread:
    *  and its thread has gone). */
   close(): Promise<void>;

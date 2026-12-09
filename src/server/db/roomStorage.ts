@@ -50,7 +50,7 @@ export function keeper<B>(store: Store, code: string, universe: string, body: (b
   const ofCharacter = (id: string, what: string, write: () => Promise<void>) => void inOrder(characterKey(universe, id), what, write).catch(() => {});
   return {
     saveWorld: (b, extras) => inOrder(worldKey(code), `saving ${code}`, () => store.saveWorld({ code, universe, body: body(b), ...extras })),
-    character: () => {}, // (characters are kept by the store from step 3: docs/ACCOUNTS-DB.md)
+    character: (w) => ofCharacter(w.id, 'keeping a character', () => store.writeCharacter(w)),
     fate: (id, f) => ofCharacter(id, 'keeping a fate', () => store.setFate(id, universe, f)),
     startedOver: (id, at) => ofCharacter(id, 'keeping a start-over', () => store.markStartedOver(id, universe, at)),
   };

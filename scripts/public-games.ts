@@ -10,6 +10,7 @@ export {};
 const { Lobby } = await import('../src/server/lobby');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
 const { UNIVERSE } = await import('../src/shared/packs');
+const { hi } = await import('./players');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -34,7 +35,7 @@ const listed = (code: string) => lobby.list().some((r) => r.code === code && r.p
 const enter = async (id: string, name: string, extra: object) => {
   const s = socket();
   lobby.attach(s.ws as never);
-  s.say({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name, char: character(id, name), room: '', create: false, ...extra });
+  s.say({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi(character(id, name)), room: '', create: false, ...extra });
   for (let k = 0; k < 200 && !s.got.some((m) => m.t === 'welcome' || m.t === 'reject'); k++) await new Promise((r) => setTimeout(r, 10));
   return s;
 };

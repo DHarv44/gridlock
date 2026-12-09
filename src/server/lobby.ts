@@ -1,30 +1,28 @@
 // Lobby: creates/joins rooms by short code and routes socket messages. Each room belongs to one
 // universe: the creator's, or its save's. The server hosts every room in a worker thread of its own
 // with that universe installed (workerRoom.ts); headless scripts host them in-process (roomHost.ts).
-import { createHash, timingSafeEqual } from 'node:crypto';
-import { type IntervalHistogram, monitorEventLoopDelay } from 'node:perf_hooks';
 import type { WebSocket } from 'ws';
+import { watchRoom } from './lobbyWatch';
 import { DEFAULT_RULES } from '../shared/packs/defaults';
-import { cleanName, MODES, RULES, UNIVERSE, type Universe } from '../shared/packs';
+import { type CharacterSave, MODES, RULES, UNIVERSE, type Universe } from '../shared/packs';
+import { characterFor } from './lobbyJoin';
 import { type C2S, PROTOCOL_VERSION, type RoomListing, type S2C } from '../shared/protocol';
 import { settleForDelete } from './deleteGame';
 import type { Conn } from './room';
-import { LocalRoom, type RoomHost, type Seat } from './roomHost';
+import type { RoomHost, Seat } from './roomHost';
 import { WorkerRoom } from './workerRoom';
 import type { Store } from './db/store';
 import { memoryStore } from './db/memoryStore';
-import { directStorage } from './db/roomStorage';
-import { gzBytes } from './db/saveBody';
-import { SAVING_DOWN, type JoinPass, type WorldRecord } from './db/types';
+import { SAVING_DOWN, type JoinPass } from './db/types';
 import { characterKey, writesDone } from './db/writeQueue';
 import { GameDirectory, type Member } from './gameDirectory';
 import { cleanGameName } from '../shared/roomSettings';
 import { cleanDays, cleanMonth, realMonth } from '../shared/calendar';
 import { RoomAdmission, type RoomLimits } from './roomAdmission';
 import { socketConnection } from './socketSafety';
-import { missingRoomMessage, RoomRecoveryError } from './roomRecovery';
+import { missingRoomMessage } from './roomRecovery';
+import { newCode, openWorld } from './worldOpening';
 
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const ROOM_IDLE_MS = 10 * 60 * 1000;
 
 export interface LobbyOptions {
@@ -37,37 +35,6 @@ export interface LobbyOptions {
   store?: Store;
 }
 
-/** Whether `key` is the server's MONITOR_KEY (headless monitors, scripts/monitor.ts). Without one
- *  set, nobody can watch. */
-function monitorKeyOk(key: unknown): boolean {
-  const want = process.env.MONITOR_KEY;
-  if (!want || typeof key !== 'string') return false;
-  const hash = (s: string) => createHash('sha256').update(s).digest();
-  return timingSafeEqual(hash(key), hash(want));
-}
-
-/** The main thread's longest event-loop stall over the last second or so (ms): it carries every
- *  socket, so a busy one holds back all the rooms' packets. Measured only while a monitor watches. */
-let loop: IntervalHistogram | null = null;
-let lastLag = 0;
-function mainLag(): number {
-  if (!loop) {
-    loop = monitorEventLoopDelay({ resolution: 10 });
-    loop.enable();
-    setInterval(() => { lastLag = Math.round(loop!.max / 1e6); loop!.reset(); }, 1000).unref();
-  }
-  return lastLag;
-}
-
-/** What the lobby needs from a character before the room checks the rest. */
-function peekCharacter(raw: unknown): { id: string; name: string; universe: string } | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const c = raw as Record<string, unknown>;
-  const id = String(c.id ?? '').replace(/[^\w-]/g, '').slice(0, 40);
-  const name = cleanName(c.name);
-  return id && name && typeof c.universe === 'string' ? { id, name, universe: c.universe } : null;
-}
-
 export class Lobby {
   private rooms = new Map<string, RoomHost>();
   private admission: RoomAdmission;
@@ -76,6 +43,15 @@ export class Lobby {
   /** Character ids currently in (or joining) a game, one game at a time each, and how to drop that
    *  connection: joining again takes the character over (the old line went dead, or another tab). */
   private active = new Map<string, () => void>();
+  /** Characters on their way out of a game: settled (what they left with handed to the store) when
+   *  it resolves. Their next join waits for it (lobbyJoin.ts). */
+  private leaving = new Map<string, Promise<void>>();
+  private left(id: string | null, done: void | Promise<void>): void {
+    if (!id || !done) return;
+    const p = done.catch(() => {});
+    this.leaving.set(id, p);
+    void p.then(() => { if (this.leaving.get(id) === p) this.leaving.delete(id); });
+  }
   private universes: Map<string, Universe> | null;
   /** Games being deleted right now: nobody joins them. */
   private shuttingDown = false;
@@ -132,13 +108,7 @@ export class Lobby {
     return { rooms: rooms.length, players: rooms.reduce((a, r) => a + r.size, 0), tickMs: rooms.map((r) => Math.round(r.tickMs * 100) / 100) };
   }
 
-  private async newCode(): Promise<string> {
-    for (;;) {
-      let c = '';
-      for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
-      if (!this.rooms.has(c) && !this.opening.has(c) && !await this.store.codeTaken(c)) return c;
-    }
-  }
+  private newCode(): Promise<string> { return newCode(this.store, (c) => this.rooms.has(c) || this.opening.has(c)); }
 
   /** The room under `code` for a page running `universe`: running, reopened from its save, or new
    *  (`host`: who starts it). One opening at a time per code. */
@@ -169,26 +139,11 @@ export class Lobby {
     const denied = this.admission.admit(peer, this.rooms.size + admitted, starting);
     if (denied) return { error: denied };
     this.admitted.add(code);
-    try { return await this.openAdmitted(code, rec, universe, host, mode, month, days); } finally { this.admitted.delete(code); }
-  }
-
-  private async openAdmitted(code: string, rec: WorldRecord | null, universe: string, host: string | null, mode?: string, month?: number, days?: number): Promise<RoomHost | { error: string }> {
-    if (!rec && !await this.store.createWorld(code, universe, host)) return { error: 'That code was just taken. Try again.' };
-    if (!await this.store.leaseWorld(code)) return { error: 'That game is still being saved by the server before this one. Try again in a few seconds.' };
-    const fresh = !rec;
-    let room: RoomHost;
     try {
-      const [saves, startOvers] = await Promise.all([this.store.loadSaves(code), this.store.startOversIn(code)]);
-      room = this.universes
-        ? new WorkerRoom({ code, universe, mode, month, days, requireSave: !fresh, startOvers, saves: saves.map((s) => ({ slot: s.slot, gz: gzBytes(s.body) })) }, this.store)
-        : new LocalRoom(code, RULES.citySeed, mode, month, days, !fresh, { saves, startOvers, storage: directStorage(this.store, code) });
-    } catch (err) {
-      void this.store.releaseWorld(code).catch(() => {});
-      console.error(`[server] could not open ${code}:`, err);
-      return { error: err instanceof RoomRecoveryError ? err.message : `${code} couldn't be opened just now. Its save has not been replaced.` };
-    }
-    this.rooms.set(code, room);
-    return room;
+      const room = await openWorld(this.store, this.universes, { code, rec, universe, host, mode, month, days });
+      if (!('error' in room)) this.rooms.set(code, room);
+      return room;
+    } finally { this.admitted.delete(code); }
   }
 
   /** What the room needs to seat this character, read (and its handovers claimed) before the join
@@ -223,9 +178,10 @@ export class Lobby {
     const drop = () => {
       send({ t: 'reject', reason: 'This character joined from another connection.' });
       closed = true;
+      const id = charId;
       release();
       unlist();
-      if (room && seat !== null) room.leave(seat);
+      if (room && seat !== null) this.left(id, room.leave(seat));
       room = null;
       seat = null;
       ws.terminate();
@@ -257,35 +213,28 @@ export class Lobby {
         if (this.shuttingDown) { reject('The server is saving its rooms. Try again shortly.'); return; }
         if (msg.v !== PROTOCOL_VERSION) { send({ t: 'reject', reason: 'Version mismatch: refresh the page.' }); return; }
         if (msg.watch !== undefined) {
-          // A headless monitor: into a running room only (watching doesn't open one), with the key.
-          if (!monitorKeyOk(msg.watch)) { send({ t: 'reject', reason: 'Watching needs the server\'s monitor key.' }); return; }
-          const code = String(msg.room ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-          const host = this.rooms.get(code);
-          if (!host || ('failed' in host && host.failed)) { send({ t: 'reject', reason: `No game running in ${code}.` }); return; }
-          room = host;
-          // Its beats are stamped as this thread sends them (where the time goes: protocol 'beat').
-          seat = host.watch({
-            send: (data: string) => conn.send(data.startsWith('{"t":"beat"')
-              ? `${data.slice(0, -1)},"mt":${Date.now()},"buf":${ws.bufferedAmount},"lag":${mainLag()}}` : data),
-            close: conn.close,
-          });
-          send({ t: 'watching', room: code, universe: host.universe, players: host.names() });
+          // A headless monitor (lobbyWatch.ts): into a running room only, with the server's key.
+          const w = watchRoom(msg.watch, msg.room, this.rooms, conn, ws);
+          if ('reason' in w) { send({ t: 'reject', reason: w.reason }); return; }
+          room = w.host;
+          seat = w.seat;
+          send({ t: 'watching', room: w.code, universe: w.host.universe, players: w.host.names() });
           return;
         }
         const universe = String(msg.universe ?? '');
-        let name = String(msg.name ?? '').replace(/[^\w \-.]/g, '').trim().slice(0, 16);
-        if (msg.char !== undefined) {
-          const peek = peekCharacter(msg.char);
-          if (!peek) { send({ t: 'reject', reason: 'That character could not be read.' }); return; }
-          if (peek.universe !== universe) { send({ t: 'reject', reason: 'That character lives in another universe.' }); return; }
-          this.active.get(peek.id)?.();
-          name = peek.name;
-          charId = peek.id;
-          this.active.set(peek.id, drop);
-        }
-        if (!name) { send({ t: 'reject', reason: 'Pick a name.' }); return; }
         joining = true;
-        void enter(msg, universe, name).catch((err) => {
+        // The account's character from the store (lobbyJoin.ts), then into the game.
+        void characterFor(this.store, msg, universe, (id) => {
+          if (closed) return undefined;
+          this.active.get(id)?.(); // in a game on another connection: out of it
+          charId = id;
+          this.active.set(id, drop);
+          return this.leaving.get(id);
+        }).then((who) => {
+          if (closed) return;
+          if ('error' in who) { reject(who.error); return; }
+          return enter(msg, universe, who.char);
+        }).catch((err) => {
           console.error('[lobby] join failed:', err);
           if (!closed) reject(this.store.healthy() ? 'The game could not seat you. Please try joining again.' : SAVING_DOWN);
         }).finally(() => { joining = false; });
@@ -300,7 +249,8 @@ export class Lobby {
       room!.onMessage(seat, msg);
     };
     /** Into a game: found, reopened or started (the store read first), then seated. */
-    const enter = async (msg: Extract<C2S, { t: 'hello' }>, universe: string, name: string): Promise<void> => {
+    const enter = async (msg: Extract<C2S, { t: 'hello' }>, universe: string, char: CharacterSave): Promise<void> => {
+      const name = char.name;
       const wanted = String(msg.room ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
       // Continue: back into that room if it's running, or open it again under the same code.
       const resume = !!msg.resume && wanted.length === 4;
@@ -339,7 +289,7 @@ export class Lobby {
       const pass = charId ? await this.passFor(charId, universe, code) : undefined;
       if (closed) return;
       room = host;
-      const res = await host.join(name, conn, msg.char, pass);
+      const res = await host.join(name, conn, char, pass);
       if ('error' in res) { reject(res.error); return; }
       if (closed) { host.leave(res.seat); return; }
       seat = res.seat;
@@ -352,9 +302,10 @@ export class Lobby {
     ws.on('close', () => {
       clearInterval(heartbeat);
       closed = true;
+      const id = charId;
       release();
       unlist();
-      if (room && seat !== null) room.leave(seat);
+      if (room && seat !== null) this.left(id, room.leave(seat));
       room = null;
       seat = null;
     });

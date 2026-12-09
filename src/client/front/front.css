@@ -222,6 +222,25 @@ body.fr-title .fr-col { bottom: calc(var(--news-h, 0px) + 76px); }
 
 .fr-error { position: absolute; left: 86px; bottom: 30px; margin: 0; font-size: 16px; color: #ff7a66; letter-spacing: 0.03em; }
 
+/* The account's forms over the menu (front/accountForm.ts): a card centered on a dimmed screen. */
+.fr-dialog { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px;
+  background: rgba(4,6,9,0.62); backdrop-filter: blur(4px); animation: fr-fade 0.2s both; user-select: text; }
+.fr-form { width: min(460px, 100%); max-height: 100%; overflow-y: auto; }
+.fr-field { display: block; margin-top: 14px; }
+.fr-field span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--dim); }
+.fr-input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.35);
+  color: #fff; font: 600 18px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.06em; outline: none; }
+.fr-input:focus { border-color: var(--accent); }
+.fr-form-tools { display: flex; gap: 16px; margin-top: 8px; }
+.fr-link { padding: 0; border: 0; background: none; color: var(--accent); font: 600 13px/1.4 inherit; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.fr-form-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fr-button { padding: 10px 18px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); color: #fff;
+  font: 600 14px/1.2 inherit; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
+.fr-button:hover, .fr-button:focus-visible { border-color: var(--accent); outline: none; }
+.fr-button.fr-primary { background: var(--accent); border-color: var(--accent); color: #111; }
+.fr-button:disabled { opacity: 0.5; cursor: default; }
+.fr-form-error { min-height: 1.4em; margin: 12px 0 0 !important; color: #ff7a66 !important; }
+
 /* The builder: the city blurred and dimmed behind a lit stage, the character right of the menu. */
 #view { transition: filter 0.5s ease; }
 body.fr-building #view { filter: blur(12px) brightness(0.62) saturate(0.75); }

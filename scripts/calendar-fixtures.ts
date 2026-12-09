@@ -5,15 +5,21 @@ import { RULES, UNIVERSE } from '../src/shared/packs';
 import { PROTOCOL_VERSION, type S2C } from '../src/shared/protocol';
 import { defaultSettings } from '../src/shared/roomSettings';
 import { SAVE_VERSION, type RoomSave } from '../src/server/persist';
+import { hi } from './players';
+import type { MemoryStore } from '../src/server/db/memoryStore';
 
 export const fixture = (days = 0): RoomSave => ({
   version: SAVE_VERSION, universe: UNIVERSE.id, seed: RULES.citySeed, gameDay: 37,
   calendarShift: calendarDayOf(2027, 5, days ? 11 : 17, calendarFor(days)) - 37,
   gameMinutes: 875, settings: { ...defaultSettings(), daysPerMonth: days }, owners: [], profiles: {},
 });
-export const hello = (room: string, extra: object = {}) => ({
-  t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Calendar check', room, resume: true, ...extra,
-});
+// Each hello its own character (one character is in one game at a time: a second hello takes it over).
+let hellos = 0;
+/** `char`: the character (else one of its own); `store`: the lobby's, if not the process's. */
+export const hello = (room: string, extra: { char?: { name?: string; [k: string]: unknown }; [k: string]: unknown } = {}, store?: MemoryStore) => {
+  const { char, ...rest } = extra;
+  return { t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, resume: true, ...hi(char ?? `Calendar ${++hellos}`, store), ...rest };
+};
 export const limits = { maxRooms: 8, maxStartingRooms: 2, opensPerMinute: 100, opensPerPeerPerMinute: 100 };
 export class CalendarSocket extends EventEmitter {
   readonly OPEN = 1;

@@ -48,7 +48,14 @@ export interface JoinPass {
 }
 
 /** A character's progress from a room. */
-export interface CharacterWrite { id: string; universe: string; progress: CharacterProgress }
+export interface CharacterWrite {
+  id: string; universe: string; progress: CharacterProgress;
+  /** Their play time in all (seconds): what they had as they joined, and their time in this game. */
+  played?: number;
+  /** When the room took this down (epoch ms): a write older than what's kept is skipped (a world save
+   *  in flight while they left and joined another game mustn't write over the newer). */
+  at?: number;
+}
 
 /** One world save, with what it settles at the same moment: the characters in it that changed, and
  *  the handovers it now holds. */

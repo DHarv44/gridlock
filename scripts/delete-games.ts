@@ -9,6 +9,7 @@ const { Lobby } = await import('../src/server/lobby');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
 const { UNIVERSE, VEHICLES } = await import('../src/shared/packs');
 const { settled, store } = await import('./saveStore');
+const { hi } = await import('./players');
 type Room = import('../src/server/room').Room;
 
 let failures = 0;
@@ -32,7 +33,7 @@ const char = (id: string, name: string) => ({ id, universe: UNIVERSE.id, name, c
 async function enter(id: string, name: string, room: string, how: { create?: boolean; resume?: boolean } = {}): Promise<FakeWs> {
   const ws = new FakeWs();
   lobby.attach(ws as never);
-  ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name, room, ...how, char: char(id, name) }));
+  ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, ...how, ...hi(char(id, name), store) }));
   for (let i = 0; i < 100 && !ws.got.some((m) => m.t === 'welcome' || m.t === 'reject'); i++) await wait(10);
   return ws;
 }
@@ -92,7 +93,9 @@ await next.persist();
 await settled();
 check(store.unrecorded('dg-ann').length === 0 && store.unrecorded('dg-bob').length === 0, 'each is handed over once (the save that took them in records it)');
 const third = await enter('dg-ann', 'Ann', 'DLGC', { create: true });
-check(playerOf('DLGC', 'dg-ann').bank < 7_000 && !third.got.some((m) => m.t === 'msg' && /was deleted/.test(m.text ?? '')), 'and not again in another game');
+// (Her bank is the server's now: the refund goes with her, once, and isn't paid again.)
+check(playerOf('DLGC', 'dg-ann').bank === annNow.bank && !third.got.some((m) => m.t === 'msg' && /was deleted/.test(m.text ?? '')),
+  `and not again in another game (her bank $${playerOf('DLGC', 'dg-ann').bank.toLocaleString('en-US')} comes with her, paid once)`);
 
 console.log(failures ? `${failures} check(s) failed` : 'all delete-games checks passed');
 process.exit(failures ? 1 : 0);

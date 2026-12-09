@@ -1,12 +1,15 @@
-// The store in memory (store.ts): what the checks run on, and local play without a database (nothing
-// outlives the process). Every call does its work before it returns, so a check can save a room and
-// read it straight back (the sync helpers at the end).
+// The store in memory (store.ts): what the checks run on (nothing outlives the process). Every call
+// does its work before it returns, so a check can save a room and read it straight back (the sync
+// helpers at the end).
 import { randomUUID } from 'node:crypto';
+import type { CharacterSave } from '../../shared/packs';
 import type { Handover } from '../handovers';
 import { parseSave } from '../persist';
+import type { CharacterEdit } from './accountTypes';
+import { MemoryAccounts } from './memoryAccounts';
 import { saveText } from './saveBody';
 import type { Store } from './store';
-import type { CharacterFate, JoinPass, Parcel, SaveSlot, Settle, WorldRecord, WorldSave } from './types';
+import type { CharacterFate, CharacterWrite, JoinPass, Parcel, SaveSlot, Settle, WorldRecord, WorldSave } from './types';
 
 interface World { record: WorldRecord; saves: SaveSlot[]; lease?: string; generation: number; members: Set<string> }
 interface Side { fate: CharacterFate; startOverAt: number }
@@ -21,8 +24,26 @@ export class MemoryStore implements Store {
   private sides = new Map<string, Side>();
   private staged: Staged[] = [];
 
+  /** Accounts and their characters (memoryAccounts.ts), with the fates kept here. */
+  readonly accounts = new MemoryAccounts((id, universe) => this.side(universe, id).fate);
+
   healthy(): boolean { return true; }
   async close(): Promise<void> {}
+
+  // ---- Accounts and characters ----
+  createAccount() { return this.accounts.createAccount(); }
+  accountFor(key: string) { return this.accounts.accountFor(key); }
+  setRecovery(account: string, hash: string) { return this.accounts.setRecovery(account, hash); }
+  recoveryOf(login: string) { return this.accounts.recoveryOf(login); }
+  recoveryTried(account: string, right: boolean) { return this.accounts.recoveryTried(account, right); }
+  characters(account: string, universe: string) { return this.accounts.characters(account, universe); }
+  ownedCharacter(account: string, id: string) { return this.accounts.ownedCharacter(account, id); }
+  createCharacter(account: string, c: CharacterSave) { return this.accounts.createCharacter(account, c); }
+  claimCharacter(account: string, c: CharacterSave) { return this.accounts.claimCharacter(account, c); }
+  editCharacter(account: string, id: string, edit: CharacterEdit) { return this.accounts.editCharacter(account, id, edit); }
+  deleteCharacter(account: string, id: string) { return this.accounts.deleteCharacter(account, id); }
+  resetCharacter(id: string, fresh: CharacterSave) { return this.accounts.resetCharacter(id, fresh); }
+  writeCharacter(w: CharacterWrite) { return this.accounts.writeCharacter(w); }
 
   // ---- Worlds ----
   async world(code: string): Promise<WorldRecord | null> { return this.worldSync(code); }
@@ -82,7 +103,10 @@ export class MemoryStore implements Store {
   // ---- Characters' fate and start-over ----
   async joinPass(character: string, universe: string, code: string): Promise<JoinPass> { return this.joinPassSync(character, universe, code); }
   async fate(character: string, universe: string): Promise<CharacterFate> { return this.side(universe, character).fate; }
-  async setFate(character: string, universe: string, fate: CharacterFate): Promise<void> { this.side(universe, character).fate = fate; }
+  async setFate(character: string, universe: string, fate: CharacterFate): Promise<void> {
+    this.side(universe, character).fate = fate;
+    if (fate.gone) this.accounts.goneSync(character); // checked out: done for good, its name freed
+  }
   async markStartedOver(character: string, universe: string, at: number): Promise<void> {
     const side = this.side(universe, character);
     side.startOverAt = Math.max(side.startOverAt, at);
@@ -100,7 +124,7 @@ export class MemoryStore implements Store {
     w.saves = [{ slot: 'current', body: s.body }, ...(s.rotate && current ? [{ slot: 'previous' as const, body: current.body }] : w.saves.filter((x) => x.slot === 'previous'))];
     w.record = { ...w.record, saved: true, saveVersion: s.version };
     w.generation++;
-    for (const c of s.characters) w.members.add(sideKey(c.universe, c.id));
+    for (const c of s.characters) { w.members.add(sideKey(c.universe, c.id)); this.accounts.writeSync(c); }
     const applied = new Set(s.handovers);
     for (const h of this.staged) if (h.claimedBy === s.code && applied.has(h.parcel.id)) h.applied = true;
   }

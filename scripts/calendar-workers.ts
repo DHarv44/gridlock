@@ -14,7 +14,7 @@ const universes = await loadAllUniverses();
 async function openRoom(store: MemoryStore) {
   const lobby = new Lobby({ universes, limits, store }), s = new CalendarSocket();
   try {
-    const ready = s.joined(); lobby.attach(s as never); s.say(hello('DATE'));
+    const ready = s.joined(); lobby.attach(s as never); s.say(hello('DATE', {}, store));
     return await ready;
   } finally { s.close(); await lobby.closeAll(); }
 }
@@ -48,7 +48,7 @@ for (const kind of ['normal', 'version', 'seed', 'backup'] as const) {
     host.say(hello('BORN', { resume: false, create: true, month: 5, char: {
       id: 'calendar-owner', name: 'Calendar owner', universe: UNIVERSE.id, look: {},
       created: 1, lastPlayed: 1, cash: 0, bank: 0, garage: [], felonies: {}, deaths: 0, respect: {},
-    } }));
+    } }, store));
     assert.equal((await ready).room, 'BORN');
     assert.equal(store.worldSync('BORN')?.host, 'calendar-owner', 'the lobby records the host as the world is made');
     console.log('PASS a genuinely new character-hosted world starts with its host recorded');

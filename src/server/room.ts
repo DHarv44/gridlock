@@ -65,7 +65,7 @@ import { giveUp, wasted } from './game/systems/revive';
 import { admit, endLife, sendDown, strikeOff } from './fate';
 import { clearHoldings } from './startOver';
 import { localEnv, type RoomEnv, type RoomStorage, type SaveExtras } from './db/roomStorage';
-import type { CharacterFate, JoinPass } from './db/types';
+import type { CharacterFate, CharacterWrite, JoinPass } from './db/types';
 import { checkOut } from './checkOut';
 import { gateOf, jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
 import { bailFor, outLine } from '../shared/hardcore';
@@ -138,6 +138,11 @@ export class Room {
   /** Deleted games' goods taken in here and not yet in a kept save (the store marks them recorded
    *  with the save that holds them). */
   private recorded = new Set<string>();
+  /** Characters whose progress changed since the last kept save: written in that save's transaction
+   *  (the server's copy of the character), dropped from here once it's kept. */
+  private dirty = new Map<string, CharacterWrite>();
+  /** When each player joined (their play time: sendSave). */
+  private since = new WeakMap<Player, number>();
   private profiles: Record<string, SavedProfile>;
   /** Bail paid in full, owed back when the sentence would have ended (systems/bail.ts). */
   private bails: Refund[] = [];
@@ -188,6 +193,7 @@ export class Room {
     this.saver = new RoomSaver(code, (json, extras) => this.storage.saveWorld(json, extras).then(() => {
       this.rotate = true;
       for (const id of extras.handovers) this.recorded.delete(id);
+      for (const c of extras.characters) if (this.dirty.get(c.id) === c) this.dirty.delete(c.id);
     }));
     const recovered = recoverRoomSave(code, seed, env.saves, requireSave);
     const { save, stale } = recovered;
@@ -446,7 +452,7 @@ export class Room {
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
       tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}), ...(prof.mods ? { mods: prof.mods.map((e) => ({ ...e })) } : {}),
-      ...(character ? { character: { id: character.id, identity: character.identity }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now(), kept: fate!.kept } } : {}),
+      ...(character ? { character: { id: character.id, identity: character.identity, played: character.played ?? 0 }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now(), kept: fate!.kept } } : {}),
       close: () => conn.close(),
     };
     if (fate?.keep) this.storage.fate(character!.id, fate.keep);
@@ -556,6 +562,12 @@ export class Room {
     if (pl.down && body) wasted(w, pl, body);
     if (pl.mode === Mode.Dead) this.endLife(pl);
     this.storeProfile(pl);
+    // What they leave with, to the store's copy now (in order with the rest of theirs: a join waits for
+    // it), not with the next world save; and that save soon.
+    this.sendSave(pl);
+    const left = pl.character && this.dirty.get(pl.character.id);
+    if (left) { this.dirty.delete(left.id); this.storage.character(left); }
+    this.saveSoon();
     this.items.forget(pl);
     this.missions.drop(pl);
     this.story.drop(pl);
@@ -950,8 +962,15 @@ export class Room {
     this.sendProfile(payer);
   }
 
+  /** Their progress to their browser's copy, and marked for the store's (the next save writes it). */
   private sendSave(pl: Player): void {
-    if (pl.character) pl.send({ t: 'save', id: pl.character.id, p: { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) } } satisfies S2C);
+    if (!pl.character) return;
+    const p = { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) };
+    // Play time: theirs as they joined (the first save is sent as they join) and their time here since.
+    const since = this.since.get(pl) ?? this.since.set(pl, Date.now()).get(pl)!;
+    const played = (pl.character.played ?? 0) + (Date.now() - since) / 1000;
+    this.dirty.set(pl.character.id, { id: pl.character.id, universe: UNIVERSE.id, progress: p, played, at: Date.now() });
+    pl.send({ t: 'save', id: pl.character.id, p } satisfies S2C);
   }
 
   /** A player's connection report (with their ping, every couple of seconds): kept with the ticks the
@@ -987,7 +1006,7 @@ export class Room {
 
   /** What a save settles besides the world, as of now (db/roomStorage.ts). */
   private extras(): SaveExtras {
-    return { version: SAVE_VERSION, rotate: this.rotate, characters: [], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated };
+    return { version: SAVE_VERSION, rotate: this.rotate, characters: [...this.dirty.values()], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated };
   }
 
   /** A character's fate changed (server/fate.ts): held on them, and handed to the store. */

@@ -13,6 +13,7 @@ import { MemoryStore } from '../src/server/db/memoryStore';
 import { saveText } from '../src/server/db/saveBody';
 import type { Store } from '../src/server/db/store';
 import type { WorldSave } from '../src/server/db/types';
+import { accountContract } from './store-accounts';
 
 const U = UNIVERSE.id;
 const base: RoomSave = { version: SAVE_VERSION, universe: U, seed: RULES.citySeed, gameMinutes: 720, profiles: {}, owners: [] };
@@ -86,6 +87,11 @@ async function contract(s: Store, name: string): Promise<void> {
 }
 
 await contract(new MemoryStore(), 'memory');
+const mem = new MemoryStore();
+await accountContract(mem, 'memory', {
+  inject: async (id, garage, gear) => { const r = mem.accounts.rowSync(id)!; r.garage = garage; r.gear = gear; },
+  read: async (id) => { const r = mem.accounts.rowSync(id)!; return { garage: r.garage, gear: r.gear as { held?: { i?: string }[] } }; },
+});
 
 if (process.env.DATABASE_URL) {
   const { Pool } = await import('../src/server/db/pool');
@@ -100,6 +106,10 @@ if (process.env.DATABASE_URL) {
     const [a, b] = await Promise.all([openPostgres(url.href, { tries: 1 }), openPostgres(url.href, { tries: 1 })]);
     assert.deepEqual(await migrate(a.db), [], 'two servers migrating at once: done once, then nothing to do');
     await contract(a, 'postgres');
+    await accountContract(a, 'postgres', {
+      inject: async (id, garage, gear) => { await a.db.query('UPDATE characters SET garage = $2, gear = $3 WHERE id = $1', [id, JSON.stringify(garage), JSON.stringify(gear)]); },
+      read: async (id) => (await a.db.query('SELECT garage, gear FROM characters WHERE id = $1', [id])).rows[0],
+    });
 
     // Two servers: one world each at a time.
     await a.createWorld('LEAS', U, null);

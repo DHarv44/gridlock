@@ -2,6 +2,7 @@
 // transaction, and the world leases that keep two servers (a deploy's overlap) off one world.
 import { randomUUID } from 'node:crypto';
 import { parseSave } from '../persist';
+import { writeCharacterIn } from './pgAccounts';
 import type { Pool, Query } from './pool';
 import { gzBytes, saveText } from './saveBody';
 import { StoreRefusal, type SaveSlot, type Settle, type WorldRecord, type WorldSave } from './types';
@@ -57,7 +58,8 @@ export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promi
       await q(`UPDATE handovers SET applied_generation = $2 WHERE id = ANY($3) AND claimed_by_world = $1 AND applied_generation IS NULL`,
         [s.code, generation, s.handovers]);
     }
-    // (characters that changed: written here from step 3, docs/ACCOUNTS-DB.md)
+    // The characters whose progress changed, with the world that holds the rest of what they did.
+    for (const c of s.characters) await writeCharacterIn(q, c);
   });
 }
 

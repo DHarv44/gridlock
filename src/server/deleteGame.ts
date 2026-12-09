@@ -13,6 +13,7 @@ import type { RoomSave } from './persist';
 import { settle } from './reset';
 import type { Store } from './db/store';
 import type { Settle } from './db/types';
+import { accountOf, guarded, readJson } from './http';
 
 const CHARACTER = 'character:';
 
@@ -63,18 +64,19 @@ export function gamesRoute(req: IncomingMessage, res: ServerResponse, url: URL, 
   }
   if (url.pathname !== '/api/games/delete') return false;
   if (req.method !== 'POST') { answer(405, { error: 'POST only.' }); return true; }
-  let body = '';
-  req.setEncoding('utf8');
-  req.on('data', (d: string) => { body += d; if (body.length > 1024) req.destroy(); });
-  req.on('end', () => {
-    let m: { code?: unknown; id?: unknown; name?: unknown };
-    try { m = JSON.parse(body); } catch { answer(400, { error: 'No such game.' }); return; }
+  guarded(res, 'deleting a game', async () => {
+    // Only as one of the account's own characters (the host's, books.deleteGame checks).
+    const account = await accountOf(req, res, store);
+    if (!account) return;
+    const m = (await readJson(req, 1024)) as { code?: unknown; id?: unknown; name?: unknown } | null;
     const code = cleanCode(m?.code), id = cleanId(m?.id);
-    if (code.length !== 4 || !id) { answer(400, { error: 'No such game.' }); return; }
+    if (code.length !== 4 || !id || !await store.ownedCharacter(account.id, id)) { answer(400, { error: 'No such game.' }); return; }
     const name = cleanGameName(m?.name) || `Game ${code}`;
-    books.deleteGame(code, id, name).then(
-      (why) => answer(why ? 409 : 200, why ? { error: why } : { ok: true }),
-      (e) => { console.error(`[lobby] deleting ${code} failed:`, e); answer(503, { error: 'That game couldn\'t be deleted just now.' }); });
+    const why = await books.deleteGame(code, id, name).catch((e) => {
+      console.error(`[lobby] deleting ${code} failed:`, e);
+      return 'That game couldn\'t be deleted just now.';
+    });
+    answer(why ? 409 : 200, why ? { error: why } : { ok: true });
   });
   return true;
 }

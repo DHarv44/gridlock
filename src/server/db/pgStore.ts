@@ -2,12 +2,15 @@
 // up to date at boot, and this server's leases kept alive while it runs. Boot waits for the database
 // (retrying), so a server that can't reach it never starts listening and the deploy before it stays.
 import { randomUUID } from 'node:crypto';
+import type { CharacterSave } from '../../shared/packs';
+import type { CharacterEdit } from './accountTypes';
 import { migrate } from './migrate';
+import * as A from './pgAccounts';
 import * as C from './pgCharacters';
 import * as W from './pgWorlds';
 import { Pool } from './pool';
 import type { Store } from './store';
-import type { CharacterFate, JoinPass, SaveSlot, Settle, WorldRecord, WorldSave } from './types';
+import type { CharacterFate, CharacterWrite, JoinPass, SaveSlot, Settle, WorldRecord, WorldSave } from './types';
 
 const HEARTBEAT_MS = 10_000;
 
@@ -43,6 +46,20 @@ export class PgStore implements Store {
   startOversIn(code: string): Promise<Record<string, number>> { return W.startOversIn(this.db, code); }
   leaseWorld(code: string): Promise<boolean> { return W.leaseWorld(this.db, this.instance, code); }
   releaseWorld(code: string): Promise<void> { return W.releaseWorld(this.db, this.instance, code); }
+
+  createAccount() { return A.createAccount(this.db); }
+  accountFor(key: string) { return A.accountFor(this.db, key); }
+  setRecovery(account: string, hash: string) { return A.setRecovery(this.db, account, hash); }
+  recoveryOf(login: string) { return A.recoveryOf(this.db, login); }
+  recoveryTried(account: string, right: boolean) { return A.recoveryTried(this.db, account, right); }
+  characters(account: string, universe: string) { return A.characters(this.db, account, universe); }
+  ownedCharacter(account: string, id: string) { return A.ownedCharacter(this.db, account, id); }
+  createCharacter(account: string, c: CharacterSave) { return A.createCharacter(this.db, account, c); }
+  claimCharacter(account: string, c: CharacterSave) { return A.claimCharacter(this.db, account, c); }
+  editCharacter(account: string, id: string, edit: CharacterEdit) { return A.editCharacter(this.db, account, id, edit); }
+  deleteCharacter(account: string, id: string) { return A.deleteCharacter(this.db, account, id); }
+  resetCharacter(id: string, fresh: CharacterSave) { return A.resetCharacter(this.db, id, fresh); }
+  writeCharacter(w: CharacterWrite) { return this.db.tx((q) => A.writeCharacterIn(q, w)); }
 
   joinPass(character: string, universe: string, code: string): Promise<JoinPass> { return C.joinPass(this.db, character, universe, code); }
   fate(character: string): Promise<CharacterFate> { return C.fate(this.db, character); }

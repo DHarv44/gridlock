@@ -4,14 +4,18 @@
 -- needs a column. Times the game compares with its own clock (start-overs, handovers' creation, fate)
 -- are epoch milliseconds (bigint); the rest are timestamptz.
 
+-- No email: an account is got back with its recovery code (shown once, saved as a password by the
+-- player's password manager under the account's `login`). Only the code's scrypt hash is kept.
 CREATE TABLE accounts (
-  id                text PRIMARY KEY,
-  created_at        timestamptz NOT NULL DEFAULT now(),
-  last_seen_at      timestamptz NOT NULL DEFAULT now(),
-  email             text,
-  email_verified_at timestamptz
+  id                     text PRIMARY KEY,
+  login                  text NOT NULL UNIQUE,
+  created_at             timestamptz NOT NULL DEFAULT now(),
+  last_seen_at           timestamptz NOT NULL DEFAULT now(),
+  recovery_hash          text,
+  recovery_set_at        timestamptz,
+  recovery_failures      int NOT NULL DEFAULT 0,
+  recovery_locked_until  timestamptz
 );
-CREATE UNIQUE INDEX accounts_email ON accounts (lower(email)) WHERE email IS NOT NULL;
 
 -- The browser holds the key; the server keeps its sha256.
 CREATE TABLE account_keys (
@@ -22,19 +26,6 @@ CREATE TABLE account_keys (
   revoked_at   timestamptz
 );
 CREATE INDEX account_keys_account ON account_keys (account_id);
-
-CREATE TABLE email_codes (
-  id          bigserial PRIMARY KEY,
-  account_id  text NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
-  purpose     text NOT NULL CHECK (purpose IN ('verify', 'recover')),
-  email       text NOT NULL,
-  code_hash   bytea NOT NULL,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  expires_at  timestamptz NOT NULL,
-  attempts    int NOT NULL DEFAULT 0,
-  used_at     timestamptz
-);
-CREATE INDEX email_codes_account ON email_codes (account_id, purpose);
 
 -- A character: its id is the browser's 16-hex id, so world saves' `character:<id>` keys keep working.
 -- A row can exist before it's claimed into an account (a world kept its fate or handed it goods).
@@ -57,8 +48,8 @@ CREATE TABLE characters (
   start_over_at  bigint NOT NULL DEFAULT 0,
   fate           jsonb NOT NULL DEFAULT '{}',
   progress       jsonb NOT NULL DEFAULT '{}',
-  garage         jsonb NOT NULL DEFAULT '[]',
-  gear           jsonb,
+  garage         jsonb NOT NULL DEFAULT '{}',
+  gear           jsonb NOT NULL DEFAULT '{}',
   held_by        text,
   held_until     timestamptz,
   row_version    bigint NOT NULL DEFAULT 0,

@@ -7,6 +7,7 @@
 export {};
 import { breakdown } from './stallTrace';
 import type { RoomPerformance } from '../src/shared/protocol';
+const { hi } = await import('./players');
 const { Lobby } = await import('../src/server/lobby');
 const { SAVE_VERSION } = await import('../src/server/persist');
 const { loadRoom, saveRoom, savedUniverse } = await import('./saveStore');
@@ -29,8 +30,9 @@ function socket() {
 /** Until the lobby has answered a hello (it reads the store first). */
 const answered = async (s: { got: { t: string }[] }) => { for (let i = 0; i < 200 && !s.got.some((m) => m.t === 'welcome' || m.t === 'reject'); i++) await wait(25); };
 const character = (id: string, name: string) => ({ id, universe: UNIVERSE_ID, name, look: {}, created: 1, lastPlayed: 1, cash: 50_000, bank: 0, garage: [], felonies: {}, deaths: 0, respect: {} });
-const hello = (name: string, room: string, create: boolean, char: unknown, extra: object = {}) =>
-  ({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE_ID, name, room, create, char, ...extra });
+/** (`name` is the character's; a hello names the character by its account's key and its id.) */
+const hello = (_name: string, room: string, create: boolean, char: { name?: string; [k: string]: unknown }, extra: object = {}) =>
+  ({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE_ID, room, create, ...hi(char), ...extra });
 
 type Hosted = { room: { econ: { owners: Map<number, string> }; world: { gameMinutes: number }; persist(): void; stop(): void; emptySince: number } };
 const lobby = new Lobby();
@@ -100,7 +102,7 @@ check(tex.got.some((m) => m.t === 'reject'), "a character from another universe 
 // A page running another universe is told which universe the room is in.
 const lost = socket();
 lobby.attach(lost.ws as never);
-lost.say({ ...hello('Lost', 'WEST', false, undefined), universe: UNIVERSE_ID });
+lost.say({ ...hello('Lost', 'WEST', false, character('lost1', 'Lost')), universe: UNIVERSE_ID });
 await answered(lost);
 check(lost.got.some((m) => m.t === 'reject' && m.universe === 'dustwater'), 'joining a room from the wrong universe says which universe it is in');
 

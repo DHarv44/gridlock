@@ -19,7 +19,10 @@ import { checkGames } from './front/screens/gameList';
 import { whatsNewScreen } from './front/screens/whatsNew';
 import { uiSound } from './front/uiSound';
 import { builderScreen } from './front/builder/builder';
-import { deleteCharacter, loadCharacters, startOverCharacter } from './lobby/characterStore';
+import { loadCharacters } from './lobby/characterStore';
+import { createCharacter, deleteCharacter, startOverCharacter, syncCharacters } from './lobby/serverCharacters';
+import { takeFreshRecovery } from './lobby/account';
+import { offerRecovery } from './front/screens/account';
 import { createNext } from './lobby/checkOutExit';
 import { loadModels } from './render/models';
 
@@ -36,7 +39,7 @@ const pref = {
 // A first visit has nothing new to show: everything so far counts as seen.
 if (pref.get('gridlock.changelogSeen') === null) pref.set('gridlock.changelogSeen', String(CHANGELOG[0]?.id ?? 0));
 
-/** ?play=Name joins as an unsaved guest, straight away (dev and testing). */
+/** ?play=Name joins straight away as this account's character of that name (dev and testing). */
 const guest = new URLSearchParams(location.search).get('play');
 const hash = location.hash.replace('#', '').toUpperCase();
 
@@ -81,8 +84,9 @@ const f: Front = {
   join(code, resume = false) { go({ room: code, resume }); },
   create(g) { go({ create: g }); },
   newCharacter,
-  remove(id) {
-    deleteCharacter(id);
+  async remove(id) {
+    const why = await deleteCharacter(id);
+    if (why) { showError(why); return; }
     drawWho();
     if (characters().length) menu.refresh(); else menu.home();
     portrait.update();
@@ -90,15 +94,8 @@ const f: Front = {
   async startOver(id) {
     const c = characters().find((x) => x.id === id);
     if (!c) return;
-    try {
-      const r = await fetch('/api/start-over', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, universe: c.universe }) });
-      const m = (await r.json().catch(() => ({}))) as { error?: string };
-      if (!r.ok) { showError(m.error ?? `${c.name} couldn't be started over just now.`); return; }
-    } catch {
-      showError(`${c.name} couldn't be started over: the server can't be reached.`);
-      return;
-    }
-    startOverCharacter(id);
+    const why = await startOverCharacter(id);
+    if (why) { showError(`${c.name}: ${why}`); return; }
     drawWho();
     menu.refresh();
     portrait.update();
@@ -109,6 +106,8 @@ const f: Front = {
 function go(trip: Trip): void {
   const c = f.character();
   if (!c) { showError(characters().length ? 'Nobody you have can play right now. Make a new character.' : 'Make a character first.'); return; }
+  // Brought from before accounts under a name someone else has: a new name first (it's claimed under it).
+  if (c.claim === 'name') { showError(`Another player has the name ${c.name}. Pick a new one for them.`); menu.push(builderScreen(f, c)); return; }
   errorEl.textContent = '';
   launch(deps, c, trip);
 }
@@ -129,9 +128,25 @@ function newCharacter(): void {
   menu.push(builderScreen(f));
 }
 
+/** This browser's account and its characters from the server (made silently the first time; the
+ *  browser's characters from before accounts claimed into it): lobby/serverCharacters.ts. */
+const synced = syncCharacters().then((why) => {
+  if (why) showError(why);
+  drawWho();
+  menu.refresh();
+  portrait.update();
+  return why;
+});
+
 if (guest) {
+  // ?play=Name (dev and testing): this account's character of that name, made if there's none.
   front.hidden = true;
-  launch(deps, guest, isCode(hash) ? { room: hash } : { create: { mode: MODES[0]?.id ?? 'free', public: true, slots: RULES.maxPlayers } });
+  void synced.then(async () => {
+    const mine = characters().find((c) => c.name.toLowerCase() === guest.toLowerCase() && !c.claim);
+    const c = mine ?? await createCharacter(guest, undefined);
+    if (typeof c === 'string') { front.hidden = false; showError(c); return; }
+    launch(deps, c, isCode(hash) ? { room: hash } : { create: { mode: MODES[0]?.id ?? 'free', public: true, slots: RULES.maxPlayers } });
+  });
 } else {
   drawWho();
   drawNews();
@@ -145,6 +160,10 @@ if (guest) {
   (window as unknown as { __front: unknown }).__front = { menu, backdrop, f }; // dev/debug hook
   // The city starts once its scenery is in. Joining takes over this same exterior.
   void models.scenery.then(() => { performance.mark('front:models'); return backdrop!.start(); });
-  // No characters yet, or one just checked out (lobby/checkOutExit.ts): straight to the creator.
-  if (createNext() || !characters().length) newCharacter();
+  // No characters yet (once the server's said), or one just checked out (lobby/checkOutExit.ts):
+  // straight to the creator.
+  const next = createNext();
+  void synced.then(() => { if ((next || !characters().length) && menu.screen?.title !== 'New character') newCharacter(); });
+  // A new account's login and recovery code, shown once (front/screens/account.ts).
+  void synced.then(() => offerRecovery(f, takeFreshRecovery()));
 }

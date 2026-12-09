@@ -28,9 +28,11 @@ export async function fate(db: Pool, character: string): Promise<CharacterFate> 
   return ((await db.query('SELECT fate FROM characters WHERE id = $1', [character])).rows[0]?.fate ?? {}) as CharacterFate;
 }
 
+/** A character checked out (`gone`) is done for good: deleted from its account, its name freed. */
 export async function setFate(db: Pool, character: string, universe: string, f: CharacterFate): Promise<void> {
   await db.query(`INSERT INTO characters (id, universe, fate) VALUES ($1, $2, $3)
-    ON CONFLICT (id) DO UPDATE SET fate = EXCLUDED.fate, updated_at = now(), row_version = characters.row_version + 1`, [character, universe, JSON.stringify(f)]);
+    ON CONFLICT (id) DO UPDATE SET fate = EXCLUDED.fate, updated_at = now(), row_version = characters.row_version + 1,
+      deleted_at = CASE WHEN $4 THEN COALESCE(characters.deleted_at, now()) ELSE characters.deleted_at END`, [character, universe, JSON.stringify(f), !!f.gone]);
 }
 
 export async function markStartedOver(db: Pool, character: string, universe: string, at: number): Promise<void> {

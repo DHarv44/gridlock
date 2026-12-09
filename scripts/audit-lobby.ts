@@ -47,7 +47,8 @@ const sockets: Socket[] = [];
 const attach = (peer: string) => {
   const s = new Socket(); sockets.push(s); lobby.attach(s as unknown as WebSocket, peer); return s;
 };
-const hello = (name: string, room = '', create = true) => ({ t: 'hello', v: PROTOCOL_VERSION, universe: 'bayhaven', name, room, create });
+const { hi } = await import('./players');
+const hello = (name: string, room = '', create = true) => ({ t: 'hello', v: PROTOCOL_VERSION, universe: 'bayhaven', room, create, ...hi(name) });
 /** The lobby reads the store before it answers a hello: a moment for that. */
 const answered = () => new Promise((done) => setTimeout(done, 100));
 try {

@@ -1,13 +1,20 @@
 # GRIDLOCK accounts + Postgres: design (revised 2026-12-08, from origin 0cf21b06)
 
 Decisions so far:
-- Silent accounts, with optional email recovery and an Account area on the main menu.
+- Silent accounts and an Account area on the main menu. **No email** (the user, 2026-12-08): an
+  account is got back with a one-time recovery code saved as a password ("Getting an account back").
 - Live servers only. Browser characters are accepted as they are when claimed.
 - Story unlocks start over with the world.
 - No backups. The test database never gets production data.
 - Accounts ship in the first database release.
 - Character names are unique.
 - Worlds start fresh at launch (they're wiped on every push today anyway).
+- **Docker is every developer's local Postgres** (the user, 2026-12-08): "Running locally".
+- **Branch flow for this release** (the user, 2026-12-08): "I want it to go to testing first, then to
+  staging if testing is ok." Merging into `testing` takes the user's go-ahead at each milestone;
+  `staging` waits for their OK that testing passed; staging then flows to `main` as usual (never
+  merged by hand). `testing` moves meanwhile (staging merged into it), so `origin/testing` is merged
+  into the branch before each milestone merge, never rebased.
 
 ## Why there's no property table
 
@@ -33,16 +40,15 @@ If the Account screen should someday list "what you own in each game", the right
 `character_holdings` summary (world, character, kind, name, paid). It would be rewritten inside each
 world save's transaction, read-only. Not in v1.
 
-## Tables (8 + schema_migrations)
+## Tables (7 + schema_migrations)
 
 - **accounts**
-  - id, created_at, last_seen_at
-  - email (unique, lowercase, nullable), email_verified_at
+  - id, login (unique: `GL-XXXX-XXXX`, the "username" a recovery code is saved under; not a secret)
+  - created_at, last_seen_at
+  - recovery_hash (scrypt, salted), recovery_set_at, recovery_failures, recovery_locked_until
 - **account_keys**
   - key_hash (pk: sha256 of 32 random bytes; the browser holds the key)
   - account_id, created_at, last_used_at, revoked_at
-- **email_codes**
-  - account_id, purpose (verify or recover), code_hash, expires_at, attempts, used_at
 - **characters**
   - Identity:
     - id: today's 16-hex id, so world saves' `character:<id>` keys keep working
@@ -117,7 +123,7 @@ Pool and indexes:
   - characters(account_id); unique (universe, lower(name))
   - handovers(character_id) where unclaimed
   - worlds(host_character_id)
-  - accounts unique lower(email)
+  - accounts unique login
 
 Later (Perf's queue, not this project): residents are 90% of the save. Saving only what changed
 from the generated city would cut saves 5-10x.
@@ -128,7 +134,7 @@ from the generated city would cut saves 5-10x.
 - **migrate.ts** plus **migrations/0001_init.sql**: run at boot under pg_advisory_lock.
 - **accounts.ts**:
   - create, accountForKey, addKey, revokeKey
-  - setEmail, startCode, confirmCode, recover
+  - setRecovery, recoveryOf, recoveryTried (no email)
 - **characters.ts**:
   - list, create (unique-name error becomes a friendly message), rename/look, remove, startOver
   - loadForJoin (character + unclaimed handovers + lease, in one tx)
@@ -169,13 +175,24 @@ from the generated city would cut saves 5-10x.
 - On claim, the first browser to claim a name keeps it. A later duplicate is asked to pick a new name before it can claim.
 - Renames are checked. Deleting a character frees its name. Names remembered by story missions (identity.namesAt) are unaffected.
 
-## Email (first draft, superseded by "Email (revised)" below: SMTP with nodemailer)
+## Getting an account back (no email; the user, 2026-12-08)
 
-Railway Hobby blocks outbound SMTP (ports 25, 465 and 587); only Pro allows it. So use an HTTPS email API, with one fetch call and no package.
-- Resend: 100 a day and 3,000 a month free. Needs a domain you own.
-- Brevo: 300 a day free. Can verify a single sender address, but mail sent from a Gmail address through a third party tends to land in spam, so a domain is still needed in practice.
-- Recovery and verification codes only: a handful a day.
-- Recommendation: Resend plus a domain (about $10-15 a year).
+"no email. lets do the one time recovery code. make it a password so they can save it to their
+password store?" So: no nodemailer, no SMTP variables, no email codes, and Railway Pro isn't needed.
+- Every account has a **login** (`GL-XXXX-XXXX`, not a secret) and a **recovery code** (24 letters
+  and digits in four groups, about 117 bits), shown **once**: when the account is made, and again
+  whenever the player asks for a new one in the Account area (which voids the old one).
+- It's shown in a real form (the login in a username field, the code in a password field with
+  `autocomplete="new-password"`, and a submit), so the browser's password manager offers to save it.
+  Getting the account back on another browser is a sign-in form (`autocomplete="username"` and
+  `"current-password"`), so the saved entry fills in.
+- The server keeps only a salted scrypt hash (Node's own crypto). Wrong codes: 5 lock the account for
+  15 minutes (kept in the database, so it holds across servers); a peer gets 20 tries an hour
+  whatever account it names; a wrong login takes as long to answer as a wrong code.
+- The code **stays good after a recovery** until the player makes a new one (settled 2026-12-08, as
+  the deep-dive session suggested): the entry they saved keeps working.
+- The Account area says plainly that losing the code means the account can't be got back.
+- A recovery gives this browser a new key for the account (other browsers' keys keep working).
 
 ## Growing without fighting the database (the user, 2026-12-08)
 
@@ -210,27 +227,52 @@ New businesses, homes, cars, weapons, modes and events will keep coming. The rul
 ## Guests
 
 None. Every player joins with a named character (the user, 2026-12-08). The lobby rejects a join
-without one, and `guest:<name>` profiles go. Spectating (the lobby's `watch`) also requires a
-signed-in account with a character (the user, 2026-12-08).
+without one: a hello carries the account key and a character id (`lobbyJoin.ts`). Spectating also
+requires a signed-in account with a character (the user, 2026-12-08); the game has no player
+spectating today. The lobby's `watch` is only the headless monitor (`scripts/monitor.ts`), which
+needs the server's `MONITOR_KEY` and is kept as it is.
+- `Room.join` still takes a bare name with no character: only the in-process checks call it that
+  way (hundreds of them seat players directly). Players never reach it without a character, so the
+  `guest:` profile key now exists only in those checks.
+- `?play=Name` (dev and testing) plays this browser's account's character of that name, made if
+  there's none.
 
 ## One Life names
 
 A dead One Life character keeps its name until it's deleted (the user: yes).
 
-## Email (revised)
-
-The user is upgrading Railway to Pro, which unblocks outbound SMTP. Use nodemailer (well
-established), configured entirely from Railway variables: SMTP_HOST, SMTP_PORT, SMTP_USER,
-SMTP_PASS, MAIL_FROM. Switching providers is then a variable change, not code.
-- **Start:** a Gmail account just for the game, with an app password. Free, no domain needed, ample
-  for a handful of codes a day.
-- **Later:** Brevo's SMTP relay (300 a day free) or Resend's, with a domain, for official-looking mail.
-
 ## Open questions (all answered, 2026-12-08)
 
 1. Guests: none; joining and watching need a named character.
-2. Email: SMTP through nodemailer, every setting from env vars (a Gmail app password to start).
+2. Email: none. A one-time recovery code, saved as a password; it stays good after a recovery
+   until the player makes a new one.
 3. A dead One Life character keeps its name until deleted: yes.
+4. Local development: Docker Postgres for everyone; no database, no server.
+
+## Running locally (the user, 2026-12-08)
+
+Docker is the standard local Postgres for every developer (this PC, the other team's, outside
+contributors on their forks). There's no no-setup mode.
+1. Install Docker Desktop (on Windows with a current WSL: `wsl --update`) and start it.
+2. `npm run db`: starts the `gridlock-pg` container (`docker-compose.yml`: postgres:16 on host port
+   55432, so it never clashes with a Postgres installed on 5432; a named volume; a dev-only user and
+   password that aren't secrets), makes this checkout's database, and writes `DATABASE_URL` to `.env`
+   (git-ignored; `.env.example` shows it). The server reads `.env` with Node's own loader
+   (`src/server/env.ts`); a variable already set wins.
+3. `npm run dev` (or `npm run play`).
+
+- **A database per checkout:** one container serves every checkout and worktree, each with its own
+  database named after its folder (the main checkout's `gridlock`, a worktree `accounts-db-4f5434`'s
+  `gridlock_accounts_db_4f5434`), so parallel workers never overwrite each other's games.
+  `npm run db -- url` prints it, `npm run db -- reset` empties it, `npm run db -- stop` stops the
+  container. A container already called `gridlock-pg` (made by hand) is used as it is.
+- **No database, no server:** without `DATABASE_URL`, `npm run dev`, `npm run play` and `npm start`
+  refuse to start and point at `npm run db`. The memory store is only for the check scripts
+  (`GRIDLOCK_STORE=memory`).
+- **Never point a developer's PC at the test or live databases.** The test server is only where
+  merged work meets the real database.
+- **CI:** the `postgres` job in `.github/workflows/checks.yml` runs the Postgres store's checks
+  against a Postgres service container on every push and pull request, forks' included.
 
 ## How it's built (kept current as the work lands)
 
@@ -239,10 +281,11 @@ Branch `claude/accounts-db-4f5434`, from `testing`; handoff notes in `docs/wip/`
 ### The store
 
 - `src/server/db/store.ts`: the one interface the game calls (worlds, saves, leases, characters,
-  accounts, email codes, handovers). Every call is async.
-- `src/server/db/memoryStore.ts`: the same in memory. The check scripts use it (a room made without a
-  store gets the process's memory store), and so does `npm run dev` / `npm run play` when no
-  `DATABASE_URL` is set (it says so loudly: nothing outlives a restart).
+  accounts and recovery codes, handovers). Every call is async.
+- `src/server/db/memoryStore.ts` (+ `memoryAccounts.ts`): the same in memory, for the check scripts
+  only (a room made without a store gets the process's memory store; a spawned server gets it with
+  `GRIDLOCK_STORE=memory`). `scripts/players.ts` gives a check's lobby players an account and a
+  character.
 - `src/server/db/pg*.ts`: the Postgres store (node-postgres, plain SQL, no ORM): `pool.ts` (one
   pool, max 10, statement timeout 5 s, health from the last queries and a ping every 5 s),
   `migrate.ts` (the numbered `migrations/*.sql`, each once, in order, under an advisory lock),
@@ -258,6 +301,49 @@ Branch `claude/accounts-db-4f5434`, from `testing`; handoff notes in `docs/wip/`
 - Checks: `scripts/store.ts` runs the store's contract on the memory store and, with
   `DATABASE_URL`, on Postgres in a schema of its own; `scripts/pg-server.ts` runs a real server on
   Postgres through a redeploy. CI's `postgres` job runs both against a service container.
+
+### Accounts and characters
+
+- A browser's first visit `POST /api/account`s (client `lobby/account.ts`): the server makes the
+  account and answers its key (kept in local storage, sent as `x-gridlock-key`), its login and its
+  first recovery code. Keys are 256-bit and kept as sha256 (`db/keys.ts`); 10 new accounts per peer
+  per 10 minutes.
+- Characters live on the server (`accountRoutes.ts`): `GET /api/characters?universe=`, `POST
+  /api/characters` (create), `/edit` (name, look, voice; a new name keeps story missions' old name
+  and the first name: `characters.ts nameChange`), `/delete`, `/claim`; `POST /api/start-over`
+  resets the server's copy. Each answers only for the account's own characters; delete, start-over
+  and deleting a game check the account owns the character (`http.ts accountOf`). The browser's
+  copy is a cache (`lobby/characterStore.ts`), refreshed from the server (`lobby/serverCharacters.ts`)
+  and kept with each one's list of games (browser only).
+- **Claiming:** the first visit after accounts sends the browser's characters to `/claim`, which
+  takes each in as it is (no cash cap): `claimed`, `mine` (already this account's), `name` (another
+  character has the name: it waits in the browser, marked, until the player picks a new one, and is
+  claimed under that), or `taken` (another account's: dropped from this browser). A forged claim is
+  possible until claims close: `CLAIMS_CLOSED=1` turns `/claim` off once players have come across.
+- **The Account area** (main menu → Account, `front/screens/account.ts`, forms in
+  `front/accountForm.ts`): the login; New recovery code (held: the old one stops working; the new
+  one is shown once); Get an account back (sign in with login and code; the page reloads as that
+  account). A new account's code is shown once, over the main menu, as soon as it's free (after the
+  first character's made, for a new player). A character waiting on a new name says so in
+  Characters, and playing it opens the creator to rename it.
+- **Names** are unique per universe ignoring case: the database's unique index decides, so two claims
+  at once can't both get one. Deleting or checking out frees a name; a dead One Life character keeps
+  it until deleted.
+- **Rows** (`characterRows.ts`): identity, money and play time in columns; the rest in documents:
+  `progress` (record, respect, story, where they last stood...), `garage` (`characterDoc.ts`: cars,
+  insured cars and claims **by model id**, mods) and `gear`. Reading gives the game only what it
+  knows; anything it doesn't (a car or thing whose id was renamed or removed) is set aside in the
+  document's `held` and carried through every write, logged, never dropped.
+- **Joining** (`lobbyJoin.ts`): the hello carries the key and the character's id; the lobby reads the
+  account's character from the store and seats the room with that copy, so editing the browser's
+  copy changes nothing. A character already in a game (another tab, a dead connection) is taken out
+  of it first, and the join waits until what it left with is written, then reads it again.
+- **Writing** (`room.ts sendSave`): a character's progress is marked dirty and written in the next
+  world save's transaction (only the ones that changed). Leaving writes it at once, in order with the
+  character's other writes. Each write carries when the room took it down; one older than what's
+  kept is skipped, so a world save in flight can't write over a newer copy from the next game.
+- **Play time** is counted by the room (time in the game since joining) and kept on the server; a
+  day it grows on counts among the days played (the server's date).
 
 ### Leases
 

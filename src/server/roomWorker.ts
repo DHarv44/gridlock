@@ -82,7 +82,7 @@ const run = (m: ToWorker) => {
       break;
     }
     case 'msg': { const s = seats.get(m.cid); if (s) host.onMessage(s, m.msg); break; }
-    case 'leave': { const s = seats.get(m.cid); seats.delete(m.cid); if (s) host.leave(s); info(); break; }
+    case 'leave': { const s = seats.get(m.cid); seats.delete(m.cid); if (s) host.leave(s); post({ t: 'left', cid: m.cid }); info(); break; }
     case 'close': host.close().then(() => post({ t: 'closed' }), (e) => {
       console.error(`[room ${init.code}] final save failed:`, e);
       post({ t: 'closeFailed', error: String(e) });

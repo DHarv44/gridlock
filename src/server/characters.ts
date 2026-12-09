@@ -122,6 +122,18 @@ function cleanLast(raw: unknown): CharacterLast | null {
   return { room, x, y, angle, ...(vehicle ? { vehicle } : {}) };
 }
 
+/** A character's new name, with what it changes (the player's own edit: accountRoutes.ts): story
+ *  missions that knew the old name keep it, and the first name they had is remembered. A case-only
+ *  change is just the name. Null when it isn't a name. */
+export function nameChange(c: Pick<CharacterSave, 'name' | 'originalName' | 'identity' | 'met'>, raw: unknown): Pick<CharacterSave, 'name' | 'identity' | 'originalName'> | null {
+  const name = cleanName(raw);
+  if (!name) return null;
+  if (name.toLowerCase() === c.name.toLowerCase()) return { name };
+  const identity = { changes: (c.identity?.changes ?? 0) + 1, namesAt: { ...c.identity?.namesAt } };
+  for (const m of STORY) if (m.rememberName && c.met?.includes(`story:${m.id}`)) identity.namesAt[m.id] ??= c.name;
+  return { name, identity, originalName: c.originalName ?? c.name };
+}
+
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
   ({ ...(pl.character?.identity ? { identity: pl.character.identity } : {}), ...(pl.character?.handoverReceipts ? { handoverReceipts: pl.character.handoverReceipts } : {}), cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)

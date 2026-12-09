@@ -11,6 +11,7 @@ import { radioRoutes } from './radio';
 import { soundtrackRoutes } from './soundtrack';
 import { startOverRoute } from './startOver';
 import { gamesRoute } from './deleteGame';
+import { accountRoute } from './accountRoutes';
 import { pipeFile, staticFile } from './httpFiles';
 import { openStore } from './db/open';
 
@@ -72,6 +73,7 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     return;
   }
   if (startOverRoute(req, res, url, store, (id) => lobby.playing(id), new Set(UNIVERSES.keys()))) return;
+  if (accountRoute(req, res, url, { store, playing: (id) => lobby.playing(id), universes: new Set(UNIVERSES.keys()) })) return;
   if (gamesRoute(req, res, url, lobby, store)) return;
   if (radioRoutes(req, res, url, UNIVERSES)) return;
   if (soundtrackRoutes(req, res, url, UNIVERSES)) return;

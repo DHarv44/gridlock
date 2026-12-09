@@ -23,6 +23,7 @@ const { Room } = await import('../src/server/room');
 const { Lobby } = await import('../src/server/lobby');
 const { SAVE_VERSION } = await import('../src/server/persist');
 const { loadRoom, saveRoom, slotText } = await import('./saveStore');
+const { hi } = await import('./players');
 const { calendarDayOf, calendarFor, calendarSpec, dateOf, realMonth, seasonOf, setDaysPerMonth } = await import('../src/shared/calendar');
 const { climateOdds } = await import('../src/server/game/systems/weather');
 const { WEATHER_KINDS } = await import('../src/shared/world/weather');
@@ -96,7 +97,7 @@ try {
   const create = async (who: string, code: string, month: unknown, days?: unknown, got?: FakeWs['got'], keep?: FakeWs, settings?: object) => {
     const ws = keep ?? new FakeWs();
     lobby.attach(ws as never);
-    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: who, room: code, create: true, month, days, settings }));
+    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi(who), room: code, create: true, month, days, settings }));
     await new Promise((r) => setTimeout(r, 50));
     expectWelcome(ws, code);
     const room = rooms.get(code)?.room;
@@ -130,7 +131,7 @@ try {
     // Joining someone's game with a month: theirs stands.
     const ws = new FakeWs();
     lobby.attach(ws as never);
-    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Visitor', room: 'MDEC', create: false, month: 6 }));
+    ws.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi('Visitor'), room: 'MDEC', create: false, month: 6 }));
     await new Promise((r) => setTimeout(r, 50));
     expectWelcome(ws, 'MDEC');
     check(monthOf(dec!.world) === 12, 'joining a game never changes its month');
@@ -143,7 +144,7 @@ try {
     for (const code of ['MOLD', 'MNEW']) {
       const back = new FakeWs();
       lobby.attach(back as never);
-      back.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: `Back${code}`, room: code, resume: true }));
+      back.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi(`Back${code}`), room: code, resume: true }));
       await new Promise((r) => setTimeout(r, 50));
       if (code === 'MNEW') {
         check(back.got.some(m => m.t === 'reject') && !rooms.has(code), 'Continue with no save refuses to create a replacement world');
@@ -209,7 +210,7 @@ try {
     const world = actual.world;
     world.gameDay += 30;
     lobby.attach(guest as never);
-    guest.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, name: 'Guest', room: 'MCAL' }));
+    guest.emit('message', JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, ...hi('Visitor MCAL'), room: 'MCAL' }));
     await new Promise((r) => setTimeout(r, 50));
     expectWelcome(guest, 'MCAL');
     actual.stop(); // (the lobby's join starts it ticking again)

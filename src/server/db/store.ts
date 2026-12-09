@@ -1,9 +1,11 @@
 // The one interface the game calls to keep anything (docs/ACCOUNTS-DB.md). Two backends: Postgres
 // (the live servers: pgStore.ts) and memory (the checks, and local play without a database:
 // memoryStore.ts). Only the main thread holds a store; rooms' threads ask through it (roomStorage.ts).
+import type { AccountStore } from './accountTypes';
 import type { CharacterFate, JoinPass, SaveSlot, Settle, WorldRecord, WorldSave } from './types';
 
-export interface Store {
+/** Accounts and their characters: accountTypes.ts. */
+export interface Store extends AccountStore {
   readonly kind: 'memory' | 'postgres';
   /** This server process (leases name it). */
   readonly instance: string;

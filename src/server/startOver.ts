@@ -6,7 +6,8 @@
 // (Room.clearStartedOver): their places go back on the market, unpaid (the same places
 // server/reset.ts settles when a world starts over, without the refunds).
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { RULES } from '../shared/packs';
+import { type CharacterSave, RULES } from '../shared/packs';
+import { accountOf, answer, guarded, readJson } from './http';
 import { inside, lockedBy } from '../shared/hardcore';
 import type { Census } from './game/census';
 import { removeVehicle } from './game/factory';
@@ -79,23 +80,29 @@ export function clearHoldings(r: Holdings, key: string, at: number): void {
  *  saying why not (in a game right now: the game would save the old progress back over it). */
 export function startOverRoute(req: IncomingMessage, res: ServerResponse, url: URL, store: Store, playing: (id: string) => boolean, universes: ReadonlySet<string>): boolean {
   if (url.pathname !== '/api/start-over') return false;
-  const answer = (code: number, body: object) => {
-    res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(body));
-  };
-  if (req.method !== 'POST') { answer(405, { error: 'POST only.' }); return true; }
-  let body = '';
-  req.setEncoding('utf8');
-  req.on('data', (d: string) => { body += d; if (body.length > 1024) req.destroy(); });
-  req.on('end', () => {
-    let m: { id?: unknown; universe?: unknown };
-    try { m = JSON.parse(body); } catch { answer(400, { error: 'No such character.' }); return; }
-    // (Cleaned as the lobby cleans a joining character's id: server/characters.ts.)
+  if (req.method !== 'POST') { answer(res, 405, { error: 'POST only.' }); return true; }
+  guarded(res, 'starting over', async () => {
+    // Only the account that owns the character (http.ts accountOf: the browser's key).
+    const account = await accountOf(req, res, store);
+    if (!account) return;
+    const m = (await readJson(req, 1024)) as { id?: unknown; universe?: unknown } | null;
     const id = String(m?.id ?? '').replace(/[^\w-]/g, '').slice(0, 40), universe = String(m?.universe ?? '');
-    if (!id || !universes.has(universe)) { answer(400, { error: 'No such character.' }); return; }
-    if (playing(id)) { answer(409, { error: 'They\'re in a game right now. Leave it first.' }); return; }
-    startOver(store, id, universe).then((why) => answer(why ? 409 : 200, why ? { error: why } : { ok: true }),
-      (e) => { console.error('[start-over] failed:', e); answer(503, { error: 'Saving is down. Try again shortly.' }); });
+    const c = id && universes.has(universe) ? await store.ownedCharacter(account.id, id) : null;
+    if (!c || c.universe !== universe) { answer(res, 404, { error: 'No such character.' }); return; }
+    if (playing(id)) { answer(res, 409, { error: 'They\'re in a game right now. Leave it first.' }); return; }
+    const now = Date.now();
+    const why = await startOver(store, id, universe, now);
+    if (why) { answer(res, 409, { error: why }); return; }
+    await store.resetCharacter(id, startedOver(c));
+    answer(res, 200, { ok: true, character: await store.ownedCharacter(account.id, id) });
   });
   return true;
+}
+
+/** The character as starting over leaves them: who they are stays, what they'd earned goes. */
+export function startedOver(c: CharacterSave): CharacterSave {
+  const { id, universe, name, originalName, look, voice, created, lastPlayed, played, days, lastDay, rules, fate, identity } = c;
+  return { id, universe, name, originalName, look, voice, created, lastPlayed, played, days, lastDay, rules, fate,
+    ...(identity ? { identity: { changes: identity.changes, namesAt: {} } } : {}),
+    cash: RULES.startCash, bank: 0, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} };
 }

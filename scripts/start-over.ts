@@ -94,21 +94,27 @@ check(!profile(later, cat.ownerKey)?.refund && profile(later, cat.ownerKey)?.own
 const server = createServer((req, res) => { if (!startOverRoute(req, res, new URL(req.url ?? '/', 'http://x'), store, (id) => id === 'busy01', new Set([UNIVERSE.id]))) res.end(); });
 await new Promise<void>((done) => server.listen(0, done));
 const port = (server.address() as { port: number }).port;
-/** Asks the route (no keep-alive: a pooled socket left open trips Node on Windows at exit). */
-const ask = (method: string, body?: object) => new Promise<[number, string]>((done) => {
-  const req = request({ port, path: '/api/start-over', method, agent: false }, (res) => {
+/** Asks the route as `key`'s account (no keep-alive: a pooled socket left open trips Node on Windows at exit). */
+const ask = (method: string, body?: object, key = '') => new Promise<[number, string]>((done) => {
+  const req = request({ port, path: '/api/start-over', method, agent: false, headers: key ? { 'x-gridlock-key': key } : {} }, (res) => {
     let text = '';
     res.on('data', (d) => { text += d; });
     res.on('end', () => { try { done([res.statusCode ?? 0, (JSON.parse(text) as { error?: string }).error ?? '']); } catch { done([res.statusCode ?? 0, '']); } });
   });
   req.end(body ? JSON.stringify(body) : undefined);
 });
-const post = (id: string, universe = UNIVERSE.id) => ask('POST', { id, universe });
+// (Each asks as the account that holds the character: server/startOver.ts checks it's theirs.)
+const keyOf = (id: string, name: string) => store.accounts.playerSync(who(id, name));
+const post = (id: string, name: string, universe = UNIVERSE.id) => ask('POST', { id, universe }, keyOf(id, name));
 check((await ask('GET'))[0] === 405, 'the route takes POST only');
-const busy = await post('busy01'), dead = await post('dead01'), elsewhere = await post('ann01', 'nowhere'), fine = await post('dan01');
+check((await ask('POST', { id: 'dan01', universe: UNIVERSE.id }))[0] === 401, 'and only from an account');
+const busy = await post('busy01', 'Busy'), dead = await post('dead01', 'Dead'), elsewhere = await post('ann01', 'Ann', 'nowhere');
+const theirs = await ask('POST', { id: 'dan01', universe: UNIVERSE.id }, keyOf('eve01', 'Eve'));
 check(busy[0] === 409 && /in a game/.test(busy[1]), `in a game: refused (${busy[1]})`);
 check(dead[0] === 409 && /dead/.test(dead[1]), `dead: refused (${dead[1]})`);
-check(elsewhere[0] === 400, 'another universe\'s: refused');
+check(elsewhere[0] === 404, 'another universe\'s: refused');
+check(theirs[0] === 404 && !startedOverAt('dan01'), 'another account\'s character: refused');
+const fine = await post('dan01', 'Dan');
 check(fine[0] === 200 && startedOverAt('dan01') > 0, 'anyone else: started over');
 await new Promise((done) => server.close(done));
 

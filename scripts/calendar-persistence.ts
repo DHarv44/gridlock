@@ -22,7 +22,7 @@ const lobby = new Lobby({ limits });
 const rooms = (lobby as unknown as { rooms: Map<string, { room: InstanceType<typeof Room> }> }).rooms;
 const sockets: InstanceType<typeof CalendarSocket>[] = [];
 /** Says hello and waits for the lobby's answer (it reads the store first). */
-const enter = async (code: string, extra: object = {}) => {
+const enter = async (code: string, extra: Record<string, unknown> = {}) => {
   const s = new CalendarSocket(); sockets.push(s); lobby.attach(s as never); s.say(hello(code, extra));
   for (let i = 0; i < 400 && !s.got.some((m) => m.t === 'welcome' || m.t === 'reject'); i++) await new Promise((r) => setTimeout(r, 25));
   return s;

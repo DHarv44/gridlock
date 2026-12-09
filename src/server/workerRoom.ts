@@ -23,6 +23,8 @@ export type FromWorker =
   | { t: 'joined'; cid: number; error?: string }
   | { t: 'send'; cid: number; data: string }
   | { t: 'drop'; cid: number }
+  /** A player's gone (what they left with posted before this). */
+  | { t: 'left'; cid: number }
   | { t: 'info'; size: number; names: string[]; tickMs: number; emptySince: number; cheated: boolean }
   | { t: 'closeFailed'; error: string }
   | { t: 'closed' }
@@ -72,6 +74,8 @@ export class WorkerRoom implements RoomHost {
     this.worker.on('error', (err) => this.fail(err));
     this.worker.on('exit', (code) => {
       this.exited = true;
+      for (const done of this.leaving.values()) done();
+      this.leaving.clear();
       if (this.saved) {
         for (const conn of this.conns.values()) conn.close();
         this.conns.clear();
@@ -125,9 +129,15 @@ export class WorkerRoom implements RoomHost {
 
   onMessage(seat: Seat, msg: C2S): void { this.post({ t: 'msg', cid: seat as number, msg }); }
 
-  leave(seat: Seat): void {
+  /** Players leaving, until the room's handed over what they leave with (the 'left' after it). */
+  private leaving = new Map<number, () => void>();
+  /** Resolves once the room has handed the store what they left with (their write is queued). */
+  leave(seat: Seat): Promise<void> {
     this.conns.delete(seat as number);
+    if (this.exited) return Promise.resolve();
+    const done = new Promise<void>((resolve) => this.leaving.set(seat as number, resolve));
     this.post({ t: 'leave', cid: seat as number });
+    return done;
   }
 
   private saved = false;
@@ -160,6 +170,8 @@ export class WorkerRoom implements RoomHost {
       }
       case 'send': this.conns.get(m.cid)?.send(m.data); break;
       case 'drop': this.conns.get(m.cid)?.close(); break;
+      // (After their 'keep' writes, which this thread has queued by now: messages come in order.)
+      case 'left': this.leaving.get(m.cid)?.(); this.leaving.delete(m.cid); break;
       case 'info': this.occupied = m.size; this.list = m.names; this.tickMs = m.tickMs; this.emptySince = m.emptySince; this.cheated = m.cheated; break;
       case 'closeFailed': this.closeWaiter?.reject(new Error(m.error)); break;
       case 'closed': this.saved = true; void this.worker.terminate(); break;

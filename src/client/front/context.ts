@@ -19,7 +19,7 @@ export interface Front {
   create(g: NewGame): void;
   /** The character creator, over the menu. */
   newCharacter(): void;
-  remove(id: string): void;
+  remove(id: string): void | Promise<void>;
   /** Starts a character over (asks the server first: it may say no, and why). */
   startOver(id: string): Promise<void>;
   error(text: string): void;

@@ -9,6 +9,7 @@ import { randomBytes } from 'node:crypto';
 import { WebSocket } from 'ws';
 import { PROTOCOL_VERSION } from '../src/shared/protocol';
 import { Pool } from '../src/server/db/pool';
+import { netHi } from './players';
 
 if (!process.env.DATABASE_URL) { console.log('skipped: no DATABASE_URL'); process.exit(0); }
 let failures = 0;
@@ -33,14 +34,16 @@ async function serve(port: number): Promise<{ proc: ChildProcess; log: () => str
   if (!log.includes('GRIDLOCK server on')) throw new Error(`the server did not start:\n${log}`);
   return { proc, log: () => log };
 }
+/** The player: an account and a character made on the first server (both servers share the database). */
+let pat = null as { key: string; charId: string } | null;
 /** A player into `room` on the server at `port`: their messages, once welcomed or turned away. */
 async function hello(port: number, room: string, how: object): Promise<{ ws: WebSocket; got: { t: string; [k: string]: unknown }[] }> {
+  pat ??= await netHi(`http://127.0.0.1:${port}`, 'Postgres Pat');
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
   const got: { t: string; [k: string]: unknown }[] = [];
   ws.on('message', (d) => { try { got.push(JSON.parse(String(d))); } catch { /* binary */ } });
   await new Promise<void>((res, rej) => { ws.once('open', () => res()); ws.once('error', rej); });
-  const char = { id: 'pgsrv0000000001', universe: 'bayhaven', name: 'Postgres Pat', created: 1, lastPlayed: 1, cash: 100, bank: 0 };
-  ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: 'bayhaven', name: char.name, room, char, ...how }));
+  ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: 'bayhaven', room, ...pat, ...how }));
   for (let k = 0; k < 480 && !got.some((m) => m.t === 'welcome' || m.t === 'reject'); k++) await sleep(250);
   return { ws, got };
 }
@@ -56,7 +59,9 @@ try {
   for (let k = 0; k < 120 && !saved; k++) { await sleep(250); saved = (await db.query(`SELECT length(body) AS length FROM world_saves WHERE world_code = $1 AND slot = 'current'`, [code])).rows[0]; }
   check(!!saved && saved.length > 1000, `its last player gone, it's saved in Postgres (${saved ? Math.round(saved.length / 1024) : 0} KB gzipped)`);
   const w = (await db.query('SELECT host_character_id, held_by FROM worlds WHERE code = $1', [code])).rows[0];
-  check(w?.host_character_id === 'pgsrv0000000001' && !!w.held_by, 'with its host recorded, and held by the first server');
+  check(w?.host_character_id === pat?.charId && !!w.held_by, 'with its host recorded, and held by the first server');
+  const kept = (await db.query('SELECT name, account_id, played_seconds FROM characters WHERE id = $1', [pat?.charId])).rows[0];
+  check(kept?.name === 'Postgres Pat' && !!kept.account_id, 'the character is kept in Postgres, in its account');
 
   // A deploy: the new server comes up while the old one still holds the game.
   await serve(5297);

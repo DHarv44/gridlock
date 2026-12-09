@@ -1,5 +1,5 @@
 // Wire protocol (JSON over WebSocket). Hot-path messages use compact arrays.
-import type { CharacterProgress, CharacterSave, CharLook } from './packs/characters';
+import type { CharacterProgress, CharLook } from './packs/characters';
 import type { RoomSettings } from './roomSettings';
 import type { StoryMarker, StoryPanel } from './story/types';
 
@@ -78,7 +78,10 @@ export type C2S =
   | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number }
   /** `char`: the player's character from their browser; without it `name` plays an unsaved guest. */
   /** `universe`: the one this page runs (a new room is made in it; a room in another is refused). */
-  | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean;
+  | { t: 'hello'; v: number; universe: string; room: string; create: boolean; mode?: string; resume?: boolean;
+    /** Who's joining: this browser's account key (client lobby/account.ts) and one of its characters
+     *  by id; the server plays its own copy (server/lobbyJoin.ts). No character, no join. */
+    key?: string; charId?: string;
     /** A new game: listed for anyone to join (the default) or only by its code; how many can play. */
     public?: boolean; slots?: number;
     /** The name a new game is listed under (shared/roomSettings.ts cleanGameName), or a reopened
