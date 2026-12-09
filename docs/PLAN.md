@@ -943,6 +943,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **3v3 hockey** (planned). Two teams of three play ice hockey at a Bayhaven rink.
 - **Owned vehicle insurance & phone cars app** (Ken, 2026-12-08; backlog, [Bug], Priority: High, Lane: Systems). Reported by DH: when an owned car is destroyed and insurance is paid, it disappears from the phone's cars app for a long time instead of showing up immediately (or grayed out with a cooldown timer, "impounded", or "pay insurance premium" status). Additionally, when insurance delivers the car, it spawns brand new without keeping player-purchased upgrades or color (sends a different color every time).
 - **Body looting for equipment (backpacks, rigs, body armor)** (Ken, 2026-12-08; backlog, [Idea], Priority: Med, Lane: Gameplay). Add a way to loot bodies to take equipped gear such as backpacks, rigs, body armor, etc., similar to Arma 3, Tarkov, and other looter shooters.
+- **Storefront assets TLC & rework** (Ken, 2026-12-08; backlog, [Idea], Priority: Med, Lane: Art). Redo and give TLC to all storefront assets across the city (gun shop, pawn shops, 24-hour stores, etc.).
+- **City graffiti TLC & gang-oriented rework** (Ken, 2026-12-08; backlog, [Idea], Priority: Med, Lane: Art). Redo and give TLC to all graffiti assets in the city, making them gang-oriented to reflect Bayhaven's gang territories.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
