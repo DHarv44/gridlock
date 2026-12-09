@@ -6,7 +6,7 @@ import { foldedRig } from '../ai/freightClearance';
 import { angleDiff, approach } from '../../../shared/math';
 import { flies, floats, isScripted } from '../../../shared/sim/kinds';
 import { FX } from '../../../shared/protocol';
-import { stepFoot, stepVehicle, wearOf } from '../../../shared/sim/physics';
+import { collideStatic, stepFoot, stepVehicle, wearOf } from '../../../shared/sim/physics';
 import { stepSkate } from '../../../shared/sim/skate';
 import { untouchable } from '../../../shared/kids';
 import { RINK } from '../../../shared/packs';
@@ -86,11 +86,6 @@ export function updateNpcPeds(w: World, dt: number): void {
   for (const p of w.peds.values()) if (p.vehicle) stepNpcPed(w, p, dt);
 }
 
-function playerDriven(w: World, v: Vehicle): boolean {
-  const d = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
-  return !!d?.player;
-}
-
 export function updateVehicles(w: World, dt: number): void {
   for (const v of w.vehicles.values()) {
     if (v.towedBy) continue;
@@ -99,7 +94,7 @@ export function updateVehicles(w: World, dt: number): void {
     const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
     // A train's cars are laid along the track by systems/trains.ts, an airliner flown by
     // systems/airliners.ts, not driven.
-    if (!playerDriven(w, v) && !isScripted(v.spec)) {
+    if (!driver?.player && !isScripted(v.spec)) {
       // A horse called by its rider (systems/mounts.ts) or led on foot (systems/tack.ts) goes on its own.
       const driven = (!!driver && !driver.dead && !v.wrecked) || ((v.calledBy > 0 || !!v.ledBy || bolting(v) || grazing(v) || !!v.scripted) && !v.wrecked);
       const vx = v.body.vx, vy = v.body.vy;
@@ -108,6 +103,13 @@ export function updateVehicles(w: World, dt: number): void {
       if (v.recoveryPose) {
         moveBody(v, v.recoveryPose, dt);
         delete v.recoveryPose;
+      } else if (!driven && !load && v.spec.movement === 'wheels' && !v.spec.gaits &&
+          vx === 0 && vy === 0 && v.body.av === 0 && !v.body.skid &&
+          (!w.statics.terrain || w.statics.gradeAt(v.body.x, v.body.y, Math.cos(v.body.angle), Math.sin(v.body.angle)) === 0)) {
+        // No force or turn at rest. Still resolve freshly placed obstacles,
+        // then run contacts, occupants, fires, water and all timers as usual.
+        v.surface = 0;
+        wallCrash(w, v, collideStatic(v.body, v.spec, w.statics, 0), vx, vy);
       } else wallCrash(w, v, stepVehicle(v.body, tunedSpec(v.spec, v.mods), v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, driven)), vx, vy);
       if (load && previous) {
         const pose = following(v, load, v.body, load.body);

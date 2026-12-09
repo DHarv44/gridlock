@@ -81,6 +81,7 @@ export class Population {
   private baySlot: string[];
   private bayBare: Uint8Array;
   private timer = 0;
+  private routinesDue = false;
   // Player ids, never stale positions or player references across ticks.
   private ambientQueue: number[] = [];
   private restoringParked: boolean;
@@ -216,6 +217,11 @@ export class Population {
         this.w.traceStep?.('population', 'Restore parked vehicles');
         this.parked(new Watch(this.w));
       }
+      if (this.routinesDue) {
+        this.routinesDue = false;
+        this.routines(dt);
+        return;
+      }
       this.w.traceStep?.('population', 'Continue resident sweeps');
       this.residents?.continueSweeps(RESIDENT_SLICE_MS);
       this.w.traceStep?.('population', 'Household parking');
@@ -229,6 +235,17 @@ export class Population {
     this.despawn(watch);
     this.w.traceStep?.('population', 'Vehicle registry');
     this.w.registry.update((x, y) => watch.wants(x, y, RULES.spawnRadius[1]) && !watch.behind(x, y));
+    // On live multiplayer ticks separate district maintenance from resident
+    // work. Keep coarse simulation steps and single-player passes together.
+    this.routinesDue = this.w.players.size > 1 && dt * (this.w.players.size + 1) < 0.5;
+    if (!this.routinesDue) this.routines(dt);
+    this.w.traceStep?.('population', 'Stream parked vehicles');
+    this.parked(watch);
+    this.w.traceStep?.('population', 'Fixed spawns');
+    this.fixedSpawns();
+  }
+
+  private routines(dt: number): void {
     this.w.traceStep?.('population', 'Resident routines');
     this.residents?.update(RESIDENT_SLICE_MS);
     this.w.traceStep?.('population', 'Resume walks');
@@ -248,10 +265,6 @@ export class Population {
     this.w.traceStep?.('population', 'Rovers on their rounds');
     runRovers(this.w);
     runOrders(this.w);
-    this.w.traceStep?.('population', 'Stream parked vehicles');
-    this.parked(watch);
-    this.w.traceStep?.('population', 'Fixed spawns');
-    this.fixedSpawns();
   }
 
   private fillNext(): void {

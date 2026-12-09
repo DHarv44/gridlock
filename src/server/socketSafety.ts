@@ -20,8 +20,15 @@ export function socketConnection(ws: WebSocket): Conn {
   return {
     send(data: string): void {
       if (stopped || ws.readyState !== ws.OPEN) return;
-      if (ws.bufferedAmount + Buffer.byteLength(data) >= MAX_SOCKET_BUFFER) { fail(); return; }
-      try { ws.send(data, (error) => { if (error) fail(error); }); } catch (error) { fail(error); }
+      const bytes = Buffer.byteLength(data);
+      if (ws.bufferedAmount + bytes >= MAX_SOCKET_BUFFER) { fail(); return; }
+      // With context takeover ws ignores its threshold. Keep small replies
+      // out of the deflate pool while preserving socket order and backpressure.
+      const sent = (error?: Error) => { if (error) fail(error); };
+      try {
+        if (bytes < 512 && ws.extensions?.includes('permessage-deflate')) ws.send(data, { compress: false }, sent);
+        else ws.send(data, sent);
+      } catch (error) { fail(error); }
     },
     close(): void {
       stopped = true;

@@ -36,10 +36,12 @@ export function onTheWay(city: City, census: Census, r: Resident, minutes: numbe
   if (home === job.lot) return;
   const out = (minutes - (job.start - lead) + 1440) % 1440;
   const back = (minutes - (job.start + job.duration) + 1440) % 1440;
-  const [from, to, t] = out < lead ? [home, job.lot, out / lead] : back < lead ? [job.lot, home, back / lead] : [];
-  if (from === undefined) return;
-  const a = centre(city, from), b = centre(city, to!);
-  return { x: a.x + (b.x - a.x) * t!, y: a.y + (b.y - a.y) * t!, to: to! };
+  if (!(out < lead || back < lead)) return;
+  const outbound = out < lead;
+  const from = outbound ? home : job.lot, to = outbound ? job.lot : home;
+  const t = (outbound ? out : back) / lead;
+  const a = centre(city, from), b = centre(city, to);
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, to };
 }
 
 const key = (x: number, y: number) => x + ':' + y;

@@ -282,14 +282,6 @@ function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic,
   return e.completeTurn || (e.docking && choice && reached(w, v, choice.b, e)) ? plan : plan.slice(0, 3);
 }
 
-// Synchronous probes for maneuvers that need a decision while the vehicle is moving.
-function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Move[] {
-  const moves = searchMoves(w, v, e, nearby);
-  let result = moves.next();
-  while (!result.done) result = moves.next(nearby);
-  return result.value;
-}
-
 function movedFrom(origin: ParkingPose, now: ParkingPose) {
   return Math.hypot(origin.x - now.x, origin.y - now.y) > 0.6 || Math.abs(angleDiff(origin.angle, now.angle)) > 0.2;
 }
@@ -305,7 +297,7 @@ function planMoveSlice(w: World, v: Vehicle, e: Maneuver, nearby: Traffic, budge
   }
   // A moving flatbed needs a short search from its current velocity. Once stopped
   // it can exhaust the larger search over multiple ticks without losing its turning arc.
-  const deadline = aiNow() + (budgetMs ?? (movingPickup ? Infinity : 4));
+  const deadline = aiNow() + (budgetMs ?? (movingPickup ? 10 : 4));
   do {
     const result = search.moves.next(nearby);
     if (result.done) {
@@ -739,7 +731,18 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
 const departures = new WeakMap<Vehicle, { bay: number; steps: Maneuver[]; retreat?: Maneuver; blocked: number; backing?: {x: number; y: number; distance: number} }>();
 // At a driveway pickup the rear of the bed can be at the opening while
 // the cab is across the road. Plan from that pose directly into a travel lane.
-export function preparePickupExit(w: World, truck: Vehicle, car: Vehicle): boolean {
+const pickupExits = new WeakMap<Vehicle, {
+  car: Vehicle; origin: Body; target: Body; index: number; merge: Maneuver; alternate: boolean;
+}>();
+
+/** Undefined means still searching. Keep the truck braked and the target free
+ *  until a complete exit has been found against the current traffic. */
+export function preparePickupExit(w: World, truck: Vehicle, car: Vehicle): boolean | undefined {
+  const pending = pickupExits.get(truck);
+  if (pending && pending.car === car && !movedFrom(pending.origin, truck.body) && !movedFrom(pending.target, car.body)) {
+    return advancePickupExit(w, truck, pending);
+  }
+  pickupExits.delete(truck);
   const b = truck.body;
   for (const [lot, gate] of driveways(w.map)) {
     const dx = b.x - gate.x, dy = b.y - gate.y;
@@ -772,25 +775,34 @@ export function preparePickupExit(w: World, truck: Vehicle, car: Vehicle): boole
     merge.completeTurn = true;
     merge.driveway = gate;
     merge.reenterStreet = true;
-    const nearby = surroundings(w, truck, car);
-    merge.plan = nextMove(w, truck, merge, nearby);
-    if (!merge.plan.length && Math.abs(cross) < 0.45) {
-      // A curbside obstacle may leave room to merge before the usual lead
-      // point. Search for the first safe aligned pose along the same lane.
-      const lane = exitFor(w, index);
-      const along = (b.x-lane.x)*lane.hx + (b.y-lane.y)*lane.hy;
-      const start = clamp(along - truck.spec.length / 2, 0, lane.length - 4);
-      merge.x = lane.x + start*lane.hx;
-      merge.y = lane.y + start*lane.hy;
-      merge.length = lane.length - start;
-      merge.plan = nextMove(w, truck, merge, nearby);
-    }
-    reserveSwing(w, truck, merge);
-    if (!merge.plan.length) return false;
-    truck.departureBay = index;
-    departures.set(truck, {bay: index, steps: [merge], blocked: 0});
-    return true;
+    const search = { car, origin: { ...b }, target: { ...car.body }, index, merge, alternate: Math.abs(cross) < 0.45 };
+    pickupExits.set(truck, search);
+    return advancePickupExit(w, truck, search);
   }
+  return true;
+}
+
+function advancePickupExit(w: World, truck: Vehicle, search: NonNullable<ReturnType<typeof pickupExits.get>>) {
+  const { car, index, merge } = search;
+  const moves = planMoveSlice(w, truck, merge, surroundings(w, truck, car), MANOEUVRE_SLICE_MS);
+  if (!moves) return;
+  if (!moves.length && search.alternate) {
+    // A curbside obstacle may leave room to merge before the usual lead point.
+    const lane = exitFor(w, index), b = truck.body;
+    const along = (b.x-lane.x)*lane.hx + (b.y-lane.y)*lane.hy;
+    const start = clamp(along - truck.spec.length / 2, 0, lane.length - 4);
+    merge.x = lane.x + start*lane.hx;
+    merge.y = lane.y + start*lane.hy;
+    merge.length = lane.length - start;
+    search.alternate = false;
+    return;
+  }
+  pickupExits.delete(truck);
+  merge.plan = moves;
+  reserveSwing(w, truck, merge);
+  if (!moves.length) return false;
+  truck.departureBay = index;
+  departures.set(truck, {bay: index, steps: [merge], blocked: 0});
   return true;
 }
 
@@ -1658,9 +1670,8 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number, search?: 'bounded' |
       const bounded = search === 'bounded' || reserved;
       const subject = v.recoveryDriver ? v.spec.id : v.seats[0];
       w.traceStep?.(subject, 'Search maneuver paths');
-      const plan = bounded || search || e.docking
-        ? planMoveSlice(w, v, e, nearby, bounded ? MANOEUVRE_SLICE_MS : undefined)
-        : nextMove(w, v, e, nearby);
+      const budget = bounded ? MANOEUVRE_SLICE_MS : search || e.docking ? undefined : 6;
+      const plan = planMoveSlice(w, v, e, nearby, budget);
       w.traceStep?.(subject, 'Apply maneuver controls');
       if (!plan) { waitForPass(v); return true; }
       e.plan = plan;
@@ -1815,6 +1826,15 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
   }
   if (!state.plan && w.time < (state.retryAt ?? 0)) { waitForPass(truck); return true; }
   if (!state.plan || w.time - state.since > 8) {
+    // Let the route controller finish the approach while the bed is moving.
+    // Trying every hitch angle from a pose that is already out of date can
+    // monopolize a tick. Brake during the retry interval, then plan at rest.
+    if (!state.search && Math.hypot(b.vx, b.vy) > PICKUP_REST_SPEED) {
+      state.side++;
+      state.retryAt = w.time + 0.75;
+      state.plan = undefined;
+      return false;
+    }
     let search = state.search;
     if (!search || movedFrom(search.truck, b) || movedFrom(search.car, car.body)) {
       search = state.search = { truck: { ...b }, car: { ...car.body }, options: pickupOptions(w, job, state.side) };
@@ -1833,7 +1853,7 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
         break;
       }
       search.options.shift();
-      if (search.options.length && Math.hypot(b.vx, b.vy) <= PICKUP_REST_SPEED) { waitForPass(truck); return true; }
+      if (search.options.length) { waitForPass(truck); return true; }
     }
     delete state.search;
     state.side++; state.since = w.time; state.retryAt = w.time + 0.75;

@@ -14,7 +14,7 @@ import { copied } from './db/saveBody';
 export type ToWorker =
   | { t: 'join'; cid: number; name: string; char: unknown; pass?: JoinPass }
   | { t: 'watch'; cid: number }
-  | { t: 'msg'; cid: number; msg: C2S }
+  | { t: 'msg'; cid: number; msg: C2S; queuedAt: number }
   | { t: 'leave'; cid: number }
   | { t: 'close' }
   | { t: 'stored'; rid: number; error?: string };
@@ -131,7 +131,7 @@ export class WorkerRoom implements RoomHost {
     return cid;
   }
 
-  onMessage(seat: Seat, msg: C2S): void { this.post({ t: 'msg', cid: seat as number, msg }); }
+  onMessage(seat: Seat, msg: C2S): void { this.post({ t: 'msg', cid: seat as number, msg, queuedAt: performance.now() }); }
 
   /** Players leaving, until the room's handed over what they leave with (the 'left' after it). */
   private leaving = new Map<number, () => void>();

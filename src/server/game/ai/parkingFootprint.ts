@@ -21,6 +21,15 @@ export function needsMultiple(spec: VehicleSpec, curb: boolean) {
 }
 
 
+// The angle search is purely geometric. Cache both outcomes (including no fit)
+// by dimensions, never by bay: claims and restrictions are checked every time.
+const shapes = new Map<string, ReturnType<typeof layout>>();
+function shapeFor(spec: VehicleSpec, curb: boolean) {
+  const key = parkedLength(spec) + '/' + Math.max(spec.width, spec.trailer?.width ?? 0) + '/' + curb;
+  if (!shapes.has(key)) shapes.set(key, layout(spec, curb));
+  return shapes.get(key);
+}
+
 function layout(spec: VehicleSpec, curb: boolean) {
   const length = parkedLength(spec), width = Math.max(spec.width,spec.trailer?.width ?? 0);
   if (curb) {
@@ -56,7 +65,7 @@ export function parkingFootprint(w: World, spec: VehicleSpec, index: number) {
   }
   const spaces = [index];
   if (!needsMultiple(spec,curb)) return {...spot,index,spaces};
-  const shape = layout(spec,curb);
+  const shape = shapeFor(spec,curb);
   if (!shape) return;
   const c = Math.cos(spot.angle), s = Math.sin(spot.angle);
   const dx = curb ? CURB_BAY_LENGTH*c : -BAY_WIDTH*s;

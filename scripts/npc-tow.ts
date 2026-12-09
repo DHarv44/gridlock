@@ -671,7 +671,18 @@ isolated(() => {
   const target = spawnVehicle(scene, vehicleIndex('sedan'), gate.x + 4, y, 0.5);
   const taxi = spawnVehicle(scene, vehicleIndex('taxi'), gate.x - 13, y + 0.8, Math.PI);
   scene.rebuildHashes();
-  assert(preparePickupExit(scene, truck, target) && truck.departureBay !== undefined,
+  let stamp = 0;
+  const clock = mock.method(performance, 'now', () => stamp += 5);
+  try {
+    assert.equal(preparePickupExit(scene, truck, target), undefined, 'yield before exhausting the loaded merge search');
+    assert.equal(truck.departureBay, undefined, 'no commitment to an incomplete merge');
+  } finally { clock.mock.restore(); }
+  let ready: boolean | undefined;
+  for (let i = 0; i < 300 && ready === undefined; i++) {
+    scene.time += 1 / 30;
+    ready = preparePickupExit(scene, truck, target);
+  }
+  assert(ready && truck.departureBay !== undefined,
     'plan the curbside merge at pickup');
   target.towedBy = truck.id;
   for (let i = 0; i < 30*15 && truck.departureBay !== undefined; i++) {

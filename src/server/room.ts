@@ -5,6 +5,8 @@ import { DT } from '../shared/sim/physics';
 import { PerformanceObserver } from 'node:perf_hooks';
 import { enqueueInputs, MAX_QUEUE } from './game/systems/inputBudget';
 import { MAP_H, onMap } from '../shared/world/cityTypes';
+import { sightGrid } from './game/systems/sightLines';
+import { parkingIndex } from './game/ai/parking';
 import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
 import { depositHandover } from './handovers';
@@ -172,6 +174,10 @@ export class Room {
   private worstCpu?: number;
   private peakGc = 0;
   private peakGap = 0;
+  private peakQueue = 0;
+  noteQueueDelay(ms: number): void {
+    if (ms > this.peakQueue) this.peakQueue = ms;
+  }
   private gcObserver?: PerformanceObserver;
   private samplePhase = '';
   private samplePhaseMs = 0;
@@ -208,6 +214,9 @@ export class Room {
     this.rotate = recovered.rotate;
     this.recoveryNotice = recovered.notice;
     const w = (this.world = new World(seed));
+    // Build the city-wide parking lookup before the first live tow / traffic tick.
+    parkingIndex(w);
+    sightGrid(w);
     this.census = save?.census ?? createCensus(w.city, seed);
     if (save) {
       w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0;
@@ -497,6 +506,18 @@ export class Room {
       else { this.strikeOff(pl); fate.fate = {}; } // nowhere in this town to keep them
     }
     ensureOwned(w, pl);
+    // Build the first district while joining, before the client starts sending
+    // inputs and before the simulation clock runs. No elapsed game time, no
+    // extra population pass for a second player or a room that resumes.
+    if (!this.loop && !this.tickCount && w.players.size === 1) {
+      const guard = (this.guard ??= new TickGuard(this.code, w));
+      guard.run('Initial spatial index', () => w.rebuildHashes());
+      guard.run('Initial dispatch', () => this.dispatch.update(0));
+      guard.run('Initial population', () => {
+        this.pop.update(0);
+        w.rebuildHashes();
+      });
+    }
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers, dpm: w.calendar.daysPerMonth, cd: w.calendarDay } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
     if (this.recoveryNotice) w.notify('warn', this.recoveryNotice, pl);
@@ -572,7 +593,6 @@ export class Room {
     this.storeProfile(pl);
     // What they leave with, to the store's copy now (in order with the rest of theirs: a join waits for
     // it), not with the next world save; and that save soon.
-    this.sendSave(pl);
     const left = pl.character && this.dirty.get(pl.character.id);
     if (left) { this.dirty.delete(left.id); this.storage.character(left); }
     this.saveSoon();
@@ -919,14 +939,14 @@ export class Room {
     if (any) { this.sendOwners(); this.saveSoon(); }
   }
 
-  private storeProfile(pl: Player): void {
+  private storeProfile(pl: Player, notify = true): void {
     const reset = this.profiles[pl.ownerKey]?.reset;
     this.profiles[pl.ownerKey] = { ...(reset ? { reset } : {}), name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover,
       tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}), ...(pl.mods ? { mods: pl.mods.map((e) => ({ ...e })) } : {}) };
-    this.sendSave(pl);
+    this.sendSave(pl, notify);
   }
 
-  /** Characters live in the player's browser: send their progress there to be saved. */
+  /** Include money temporarily held at a table. */
   private savedCash(pl: Player): number {
     return pl.cash + this.tables.refund(pl);
   }
@@ -971,14 +991,14 @@ export class Room {
   }
 
   /** Their progress to their browser's copy, and marked for the store's (the next save writes it). */
-  private sendSave(pl: Player): void {
+  private sendSave(pl: Player, notify = true): void {
     if (!pl.character) return;
     const p = { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) };
     // Play time: theirs as they joined (the first save is sent as they join) and their time here since.
     const since = this.since.get(pl) ?? this.since.set(pl, Date.now()).get(pl)!;
     const played = (pl.character.played ?? 0) + (Date.now() - since) / 1000;
     this.dirty.set(pl.character.id, { id: pl.character.id, universe: UNIVERSE.id, progress: p, played, at: Date.now() });
-    pl.send({ t: 'save', id: pl.character.id, p } satisfies S2C);
+    if (notify) pl.send({ t: 'save', id: pl.character.id, p } satisfies S2C);
   }
 
   /** A player's connection report (with their ping, every couple of seconds): kept with the ticks the
@@ -1053,7 +1073,9 @@ export class Room {
   /** All the room keeps, as it is now. */
   private capture(): RoomSave {
     this.pop.checkpoint();
-    for (const pl of this.world.players.values()) this.storeProfile(pl);
+    // Always capture fresh progress for the database. Browser copies already
+    // have their own cadence and immediate event notifications.
+    for (const pl of this.world.players.values()) this.storeProfile(pl, false);
     return { vehicles:this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
   }
 
@@ -1061,7 +1083,7 @@ export class Room {
     if (this.loop) return;
     this.lastT = performance.now();
     this.sampleStart = this.lastT;
-    this.peakGc = this.peakGap = 0;
+    this.peakGc = this.peakGap = this.peakQueue = 0;
     try { this.cpuClock?.(); } catch { this.cpuClock = undefined; }
     this.worstCpu = undefined;
     this.gcObserver = new PerformanceObserver(list => {
@@ -1132,7 +1154,7 @@ export class Room {
         tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
         meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
         cpuMs: this.sampleTicks ? this.worstCpu : undefined,
-        gcMs: Math.round(this.peakGc), gapMs: Math.round(this.peakGap),
+        gcMs: Math.round(this.peakGc), gapMs: Math.round(this.peakGap), queueMs: Math.round(this.peakQueue),
         worstMs: Math.round(this.sampleWorst * 10) / 10, heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
         worstPhase: this.sampleTicks ? { name: this.samplePhase, ms: Math.round(this.samplePhaseMs * 10) / 10 } : undefined,
         peds: this.world.peds.size, vehicles: this.world.vehicles.size,
@@ -1140,7 +1162,7 @@ export class Room {
       } } satisfies S2C;
       this.world.broadcast(perf);
       this.watchers.send(perf);
-      this.peakGc = this.peakGap = 0;
+      this.peakGc = this.peakGap = this.peakQueue = 0;
       this.sampleStart = end;
       this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     }
@@ -1155,19 +1177,21 @@ export class Room {
     w.gameMinutes += RULES.gameMinutesPerSecond * DT;
     if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
     g.run('Spatial index', () => w.rebuildHashes());
+    mark?.('Spatial index');
     g.run('Doorways', () => this.doorways.update());
     // Who's on skates on a rink, before anyone moves (game/systems/rinks.ts).
     g.run('Rinks', () => this.rinks.update());
     g.run('Players', () => processPlayers(w, DT, Math.floor(this.acc / TICK_MS)));
-    mark?.('Inputs and spatial index');
+    mark?.('Player inputs and doorways');
     g.run('NPC AI', () => updateAi(w, DT, traceWalk));
     mark?.('NPC AI');
     g.run('Towing', () => updateTowing(w, DT));
+    mark?.('Towing');
     g.run('Weather', () => tickWeather(w, DT));
     g.run('Road snow', () => { tickRoadSnow(w); playerPlows(w); });
     g.run('Snowmobiles', () => tickSledYards(w, this.census));
     if (Math.floor(w.time) !== Math.floor(w.time - DT)) { g.run('Insurance', () => tickInsurance(w)); g.run('Jail time', () => this.serveTime()); }
-    mark?.('Towing');
+    mark?.('Weather and timers');
     w.traceStep?.('room', 'Pedestrian movement');
     g.run('Pedestrian movement', () => updateNpcPeds(w, DT));
     w.traceStep?.('room', 'Mount movement');
@@ -1274,7 +1298,12 @@ export class Room {
       this.warnUnsaved();
     });
     // Characters' browsers get their progress every few seconds (a closed tab loses at most that).
-    if (this.tickCount % (TICK_HZ * 4) === 0) for (const pl of w.players.values()) g.run('Character save', () => this.sendSave(pl));
+    // Phase periodic progress across non-snapshot ticks. The join, change and
+    // leave paths remain immediate and independent of this browser refresh.
+    const period = TICK_HZ * 4;
+    for (const pl of w.players.values()) {
+      if (this.tickCount % period === (pl.id * 17 % (period / 2)) * 2 + 1) g.run('Character save', () => this.sendSave(pl));
+    }
     mark?.('Persistence');
   }
 }

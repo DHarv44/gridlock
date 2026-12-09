@@ -28,6 +28,7 @@ export class HedgeGrowth {
     const w = this.w, hedges = this.hedges;
     let now = false;
     for (const v of w.vehicles.values()) {
+      if (v.body.vx === 0 && v.body.vy === 0) continue;
       if (v.wrecked || floats(v.spec) || isScripted(v.spec) || (flies(v.spec) && v.body.alt > 1)) continue;
       hedges.meet(v.body, v.spec, dt, (hit) => {
         if (hit.broke) {

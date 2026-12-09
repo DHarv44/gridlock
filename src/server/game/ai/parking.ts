@@ -38,7 +38,7 @@ export function vehicleBoxes(spec: VehicleSpec, pose: Pose, trailerAngle = pose.
 
 const parkingByCity = new WeakMap<World['city'], SpatialHash<{ id: number }>>();
 
-function parkingIndex(w: World) {
+export function parkingIndex(w: World) {
   let index = parkingByCity.get(w.city);
   if (!index) {
     index = new SpatialHash();
@@ -92,6 +92,7 @@ export function legallyParked(w: World, car: Vehicle): boolean {
 
 export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 'trailer'> & { body: Pose }) {
   const { x, y } = car.body;
+  const boxes = vehicleBoxes(car.spec, car.body, car.trailer);
   let found: ReturnType<typeof parkingFootprint>;
   parkingIndex(w).query(x, y, parkedLength(car.spec) + CURB_BAY_LENGTH, ({ id }) => {
     if (found) return;
@@ -110,7 +111,7 @@ export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 't
     const longBay = impoundAt(w.city,spot.lot)?.longBays.find(b => b.spaces[0] === id);
     const depth = longBay?.width ?? (curb ? CURB_BAY_LENGTH*count : BAY_DEPTH);
     const width = longBay?.length ?? (curb ? (count>1 ? pairedCurbWidth : PARK_W) : BAY_WIDTH*count);
-    for (const box of vehicleBoxes(car.spec,car.body,car.trailer)) {
+    for (const box of boxes) {
       const dx=box.x-cx, dy=box.y-cy, yaw=box.angle-spot.angle;
       const cos=Math.abs(Math.cos(yaw)), sin=Math.abs(Math.sin(yaw));
       if (Math.abs(dx*c+dy*s)+cos*box.hl+sin*box.hw > depth/2+0.05 ||

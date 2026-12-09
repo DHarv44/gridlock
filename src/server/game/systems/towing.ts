@@ -221,7 +221,9 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       }
     }
     if (w.time < service.scan) return;
-    service.scan = w.time + 2;
+    // Restore pending calls immediately. Offset subsequent fleet scans so all
+    // three units do not recheck the district on the same tick every two seconds.
+    service.scan = w.time + (service.scan ? 2 : tractor ? 4 / 3 : heavyUnit ? 2 / 3 : 2);
     // Restore every pending call, then keep observing new incidents even when
     // a reserved trailer is waiting for its original cab to clear the coupling.
     w.traceStep?.(unit, 'Restore reservations');
@@ -248,11 +250,14 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     w.traceStep?.(unit, 'Scan active vehicles');
     const ready: Vehicle[] = [];
     const blockingCabs = new Set<Vehicle>();
+    const flatbed = VEHICLES[vehicleIndex('towtruck')];
     for (const car of w.vehicles.values()) {
+      // The yard tractor never dispatches for a car. Skip the parking search too.
+      if (tractor && !car.spec.hitchAs) continue;
       const r = w.registry.get(car);
       if (!r || car.recoveryDriver || car.towedBy || car.wheelLoad || car.wrecked || car.burning >= 0 ||
           !empty(car) || !stopped(car) || (car.spec.movement !== 'wheels' && car.spec.movement !== 'bike')) continue;
-      if (car.spec.trailer && !car.spec.hitch || fitsFlatbed(car.spec,VEHICLES[vehicleIndex('towtruck')]) === heavyUnit ||
+      if (car.spec.trailer && !car.spec.hitch || fitsFlatbed(car.spec,flatbed) === heavyUnit ||
           legallyParked(w,car)) continue;
       if (car.spec.hitchAs) {
         const pin = offset(car.body,car.spec.length/2);
@@ -501,7 +506,9 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     if (!stopped(truck)) return;
     if (w.time < (job.retryExit ?? 0)) { job.clearance = 'waiting for loaded exit clearance'; return; }
     w.traceStep?.(unit, 'Plan loaded exit');
-    if (!preparePickupExit(w, truck, car)) {
+    const exit = preparePickupExit(w, truck, car);
+    if (exit === undefined) { job.clearance = 'planning loaded exit'; return; }
+    if (!exit) {
       job.clearance = 'waiting for loaded exit clearance';
       job.retryExit = w.time + 0.6;
       return;

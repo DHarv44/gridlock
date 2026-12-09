@@ -28,7 +28,14 @@ const counted = (code: string): RoomEnv => {
 };
 const room = new Room('SAVES', RULES.citySeed, undefined, undefined, undefined, false, counted('SAVES'));
 room.stop();
-const joined = room.join('Saver', { send: () => {}, close: () => {} });
+const initialTime = room.world.time;
+let initialized = false, readyAtWelcome = false;
+room.world.traceStep = (_, op) => { if (op === 'Fixed spawns') initialized = true; };
+const joined = room.join('Saver', { send: data => {
+  if (JSON.parse(data).t === 'welcome') readyAtWelcome = initialized;
+}, close: () => {} });
+room.world.traceStep = undefined;
+check(readyAtWelcome && room.world.time === initialTime, 'the first district loads before welcome without advancing game time');
 if (typeof joined === 'string') throw new Error(joined);
 room.stop();
 const read = () => JSON.parse(slotText('SAVES', 'current')!);

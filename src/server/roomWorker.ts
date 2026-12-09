@@ -87,7 +87,14 @@ const run = (m: ToWorker) => {
       info();
       break;
     }
-    case 'msg': { const s = seats.get(m.cid); if (s) host.onMessage(s, m.msg); break; }
+    case 'msg': {
+      // Node workers share a monotonic time origin. This excludes the network
+      // and browser, and includes time spent waiting behind a long room tick.
+      host.room.noteQueueDelay(performance.now() - m.queuedAt);
+      const s = seats.get(m.cid);
+      if (s) host.onMessage(s, m.msg);
+      break;
+    }
     case 'leave': { const s = seats.get(m.cid); seats.delete(m.cid); if (s) host.leave(s); post({ t: 'left', cid: m.cid }); info(); break; }
     case 'close': host.close().then(() => post({ t: 'closed' }), (e) => {
       console.error(`[room ${init.code}] final save failed:`, e);
