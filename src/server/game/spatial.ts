@@ -52,7 +52,8 @@ export class SpatialHash<T extends { id: number }> {
   }
 
   /** Visits occupied cells in row and column order. Callers check the exact distance. */
-  query(x: number, y: number, r: number, fn: (e: T) => void): void {
+  query(x: number, y: number, r: number, fn: (e: T) => void,
+      position?: (e: T) => { x: number; y: number }, radius2 = Infinity): void {
     const i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL);
     const j0 = Math.floor((y - r) / CELL), j1 = Math.floor((y + r) / CELL);
     const first = Math.floor(i0 / STRIP), last = Math.floor(i1 / STRIP);
@@ -66,7 +67,15 @@ export class SpatialHash<T extends { id: number }> {
         if (block === last) bits &= right;
         while (bits) {
           const column = 31 - Math.clz32(bits & -bits);
-          for (const e of strip.cells[column]) fn(e);
+          const cell = strip.cells[column];
+          for (let i = 0; i < cell.length; i++) {
+            const e = cell[i];
+            if (position) {
+              const b = position(e);
+              if (!((b.x - x) ** 2 + (b.y - y) ** 2 <= radius2)) continue;
+            }
+            fn(e);
+          }
           bits &= bits - 1;
         }
       }

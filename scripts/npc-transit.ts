@@ -15,6 +15,29 @@ try {
   const room = new Room('TRNS', RULES.citySeed);
   room.stop();
   const { census } = room, w = room.world;
+  const { householdResidents, residentView } = await import('../src/server/censusSnapshot');
+  const member = census.residents[0], homeId = member.household;
+  const otherId = census.households.find(h => h.id !== homeId)!.id;
+  const checkFamilies = () => {
+    for (const id of [homeId, otherId]) {
+      const expected = census.residents.filter(c => c.household === id);
+      const actual = householdResidents(census, id);
+      assert.equal(actual.length, expected.length);
+      assert.ok(actual.every((c, i) => c === expected[i]), 'family lookup preserves order and tracked identities');
+    }
+  };
+  const view = residentView(census, member);
+  member.household = otherId;
+  assert.equal(view.household, otherId);
+  checkFamilies();
+  member.household = homeId;
+  const arrival = { ...member, id: census.residents.length + 1 };
+  census.residents.push(arrival);
+  checkFamilies();
+  arrival.household = otherId;
+  checkFamilies();
+  census.residents.pop();
+  checkFamilies();
   const commuters = census.residents.filter(r => r.job && !r.job.role && census.households[r.household - 1].lot !== r.job.lot);
   assert.ok(commuters.length > 1000, 'most workers commute');
   assert.ok(commuters.every(r => r.job!.travelMinutes !== undefined), 'every commute has a travel time');
@@ -54,6 +77,7 @@ try {
   assert.equal(travelling(120), true);
   assert.equal(travelling(159.9), true);
   assert.equal(travelling(160), false);
+  index.passing(mid.x, mid.y, 1439, []);
   night.job.start = 20;
   index.add(night);
   assert.equal(travelling(1439), true);

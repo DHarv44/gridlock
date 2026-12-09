@@ -1,3 +1,4 @@
+import { householdResidents, residentView } from '../censusSnapshot';
 import { npcObserved } from './systems/streamIn';
 import { vacatePost } from './systems/vacatePost';
 import { collectionTractor } from './ai/freightPickup';
@@ -80,7 +81,7 @@ class ResidentSweep {
 }
 
 export class ResidentPool {
-  private cells = new Map<string, { resident: Resident; lot: number }[]>();
+  private cells = new Map<string, { resident: Resident; view: Readonly<Resident>; lot: number }[]>();
   private footGoals = new Map<number, Destination>();
   private destinations = new Map<number, Destination>();
   private occupants = new Set<Resident>();
@@ -124,7 +125,7 @@ export class ResidentPool {
     const cell = key(Math.floor((r.x0 + r.x1) / (2 * CELL)), Math.floor((r.y0 + r.y1) / (2 * CELL)));
     let entries = this.cells.get(cell);
     if (!entries) this.cells.set(cell, entries = []);
-    entries.push({ resident, lot });
+    entries.push({ resident, view: residentView(this.census, resident), lot });
   }
 
   /** A resident who'd be about here now: at home or work near (x, y), or passing on their way.
@@ -140,20 +141,21 @@ export class ResidentPool {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
     const candidates: Resident[] = [];
     // (A camp's people are brought out by campLife.ts.)
-    const free = (r: Resident) => !staffAt(r, this.w.gameMinutes) && !r.deceased && outAlone(r) && !homeless(r) && r.occupiedLot === undefined && !this.walking.has(r) &&
-      !this.w.peds.has(this.active.get(r.id) ?? 0);
+    const free = (resident: Resident, r: Readonly<Resident>) =>
+      r.occupiedLot === undefined && !r.deceased && outAlone(r) && !homeless(r) &&
+      !this.walking.has(resident) && !this.w.peds.has(this.active.get(r.id) ?? 0) && !staffAt(r, minutes);
     const minutes = this.w.gameMinutes;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      for (const { resident, lot } of this.cells.get(key(cx + dx, cy + dy)) ?? []) {
+      for (const { resident, view, lot } of this.cells.get(key(cx + dx, cy + dy)) ?? []) {
         // Someone on their way isn't at either end yet (transit.ts).
-        if (free(resident) && scheduledLot(this.census, resident, minutes) === lot && (travelling || !onTheWay(this.w.city, this.census, resident, minutes)) &&
+        if (free(resident, view) && scheduledLot(this.census, view, minutes) === lot && (travelling || !onTheWay(this.w.city, this.census, view, minutes)) &&
             (!eligible || eligible(resident))) candidates.push(resident);
       }
     }
     // Commuters passing through on foot, by bus or the L (those with a car drive it: householdParking).
     const passing: Resident[] = [];
     this.transit.passing(x, y, minutes, passing);
-    for (const r of passing) if (free(r) && !this.w.registry.owned('house:' + r.household)?.size && (!eligible || eligible(r))) candidates.push(r);
+    for (const r of passing) if (free(r, r) && !this.w.registry.owned('house:' + r.household)?.size && (!eligible || eligible(r))) candidates.push(r);
     return candidates;
   }
 
@@ -297,7 +299,7 @@ export class ResidentPool {
       if (mate && !mate.slot && (mate.towReservation !== undefined || mate.impoundBay !== undefined)) continue;
       const house = this.census.households[Number(car.owner.slice(6))-1];
       if (!house) continue;
-      const members = this.census.residents.filter(r => r.household === house.id && !r.deceased && outAlone(r) &&
+      const members = householdResidents(this.census, house.id).filter(r => !r.deceased && outAlone(r) &&
         !this.live(r)?.duty && scheduledLot(this.census, r, w.gameMinutes) !== staffAt(r, w.gameMinutes)?.lot);
       members.sort((a,b) => Number(b.commuteVin === car.vin) - Number(a.commuteVin === car.vin));
       if (members.some(r => r.pickupVin === car.vin && w.peds.get(this.active.get(r.id) ?? 0)?.collectingVin === car.vin)) continue;
@@ -561,10 +563,12 @@ export class ResidentPool {
     const staffJob = staffAt(r, this.w.gameMinutes);
     if (staffJob && !due && target === staffJob.lot && (this.w.gameMinutes - staffJob.start + 1440) % 1440 < staffJob.duration) return;
     const householdCars = staffJob ? undefined : this.parking && this.w.registry.owned('house:' + r.household);
-    const carNearby = due && householdCars && [...householdCars].some(car =>
-      this.w.nearestPlayerDist2(car.parked.x, car.parked.y) < RULES.spawnRadius[1] ** 2);
+    let carNearby = false;
+    if (due && householdCars) for (const car of householdCars) {
+      if (this.w.nearestPlayerDist2(car.parked.x, car.parked.y) < RULES.spawnRadius[1] ** 2) { carNearby = true; break; }
+    }
     if (householdCars?.size && !carNearby && !this.nearLot(old)) return;
-    const ride = carNearby ? this.tripCar(r, old, scheduledLot(this.census, r, this.w.gameMinutes)) : undefined;
+    const ride = carNearby ? this.tripCar(r, old, target) : undefined;
     const observedCar = !!ride && this.w.nearestPlayerDist2(ride.parked.x, ride.parked.y) < RULES.spawnRadius[1] ** 2;
     const origin = this.footGoal(old);
     const near = this.w.nearestPlayerDist2(origin.entrance.x, origin.entrance.y) < RULES.spawnRadius[1] ** 2;

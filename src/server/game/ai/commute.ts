@@ -316,5 +316,5 @@ export function footSteps(p: Ped): Waypoint[] {
 export function interruptCommute(p: Ped): void {
   routes.delete(p);
   p.arrivedAt = undefined;
-  if (p.resident) delete p.resident.occupiedLot;
+  if (p.resident?.occupiedLot !== undefined) delete p.resident.occupiedLot;
 }

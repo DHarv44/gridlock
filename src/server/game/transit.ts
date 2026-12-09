@@ -32,13 +32,13 @@ export function setTravelTimes(city: City, census: Census, people = census.resid
 export function onTheWay(city: City, census: Census, r: Resident, minutes: number): { x: number; y: number; to: number } | undefined {
   const job = r.job, lead = job?.travelMinutes;
   if (!job || job.role || !lead) return;
-  const home = census.households[r.household - 1].lot;
-  if (home === job.lot) return;
   const out = (minutes - (job.start - lead) + 1440) % 1440;
   // A night shift can finish after minute 1440. A negative JS remainder
   // would put the worker on the return journey before the shift ended.
   const back = (minutes - (job.start + job.duration) % 1440 + 1440) % 1440;
   if (!(out < lead || back < lead)) return;
+  const home = census.households[r.household - 1].lot;
+  if (home === job.lot) return;
   const outbound = out < lead;
   const from = outbound ? home : job.lot, to = outbound ? job.lot : home;
   const t = (outbound ? out : back) / lead;
@@ -68,6 +68,10 @@ interface Trip { person: Resident; hours: number; checked: number; nearby: boole
 export class TransitIndex {
   private query = 0;
   private cells = new Map<string, Trip[]>();
+  // Keep one hour of possible trips per queried cell. Jobs and relocations
+  // change masks shared by several cells, so invalidate the whole view on add.
+  private visible = new Map<string, Trip[]>();
+  private hour = 0;
   private trips = new WeakMap<Resident, Trip>();
 
   constructor(private city: City, private census: Census) {
@@ -75,6 +79,7 @@ export class TransitIndex {
   }
 
   add(r: Resident): void {
+    this.visible.clear();
     const job = r.job;
     if (!job || job.role || !job.travelMinutes) return;
     const home = this.census.households[r.household - 1].lot;
@@ -103,9 +108,17 @@ export class TransitIndex {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
     const query = ++this.query;
     const hour = 1 << ((Math.floor(minutes / 60) % 24 + 24) % 24);
+    if (hour !== this.hour) { this.hour = hour; this.visible.clear(); }
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      for (const trip of this.cells.get(key(cx + dx, cy + dy)) ?? []) {
-        if (!(trip.hours & hour)) continue;
+      const k = key(cx + dx, cy + dy);
+      let active = this.visible.get(k);
+      if (!active) {
+        const all = this.cells.get(k);
+        if (!all) continue;
+        active = all.filter(trip => trip.hours & hour);
+        this.visible.set(k, active);
+      }
+      for (const trip of active) {
         // A route may cross all nine cells. Preserve candidate order and
         // weighting, but read the live schedule only once per search.
         if (trip.checked !== query) {
