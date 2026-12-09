@@ -3,6 +3,12 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 533, date: '2026-12-08', title: 'Maritime mailboxes, city newsstands, hydrants & alley bins', items: [
+    'Rebuilt street mailboxes in classic arched USPS blue with tall corner legs, recessed drop hoppers, and Bayhaven Maritime Clipper (1864 heritage seal) side and front decals.',
+    'Replaced corner newspaper cubes with three floor-standing city kiosk silhouettes (coin-op turret, chunky FREE box, and pedestal stand) featuring six local Bayhaven publications.',
+    'Upgraded fire hydrants with bolted flanges, pentagon nuts, and chained lugged nozzle caps.',
+    'Reworked hooded sidewalk trash cans with visible interior trash and zone-weighted overflowing weathered variants, plus vertical-fluted galvanized alley cans (clean & overflowing askew-lid) and modern wheeled plastic alley roll-carts.',
+  ] },
   { id: 532, date: '2026-12-08', title: 'Two more Christmas songs', items: [
     'Holiday FM: "Christmas With The Devil" by Black Sermon, also on 97.1 The Eagle, and "Credit Card Christmas" by Lil Leased, also on 101.5 Radio Bayhaven. Both play only in December.',
   ] },
