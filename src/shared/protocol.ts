@@ -13,6 +13,10 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export type Inmate = [id: number, name: string, bail: number, until: number];
 
 export const TICK_HZ = 30;
+// A stalled room can recover up to four seconds of simulation. Leave additional
+// space for unacknowledged inputs in transit between client, lobby and room.
+export const MAX_RECOVERY_TICKS = 4 * TICK_HZ;
+export const INPUT_HISTORY = MAX_RECOVERY_TICKS + TICK_HZ;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
 export const PROTOCOL_VERSION = 96; // 96: a hello carries the account key and a character id
@@ -166,7 +170,7 @@ export interface NetReport {
 /** A player's connection as the room saw it over the last report: their NetReport, plus the ticks
  *  the server held them waiting for late inputs (`held`) and ran them on their last input once it
  *  gave up waiting (`stale`). */
-export interface PlayerNet extends NetReport { name: string; held: number; stale: number }
+export interface PlayerNet extends NetReport { name: string; held: number; stale: number; dropped?: number }
 
 /** How a spoken exchange reaches you: down a payphone's line, a cell's, or face to face. */
 export type TalkVia = 'payphone' | 'cell' | 'face';
@@ -389,7 +393,7 @@ export interface Profile {
 export interface RoomPerformance {
   /** Peak GC pause and interval between room timer callbacks, in milliseconds. */
   transport?: { heartbeatMs?: number; workerWaitMs: number; queuedBytes: number; deflateSendMs: number; plainSendMs: number };
-  gcMs?: number; gapMs?: number; queueMs?: number;
+  backlogMs?: number; gcMs?: number; gapMs?: number; queueMs?: number;
   /** Room thread CPU consumed during the slowest tick, when supported by Node. */
   cpuMs?: number;
   /** Longest phase within this reporting interval's slowest tick. */

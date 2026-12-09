@@ -8,7 +8,7 @@ import { ROOF_MIN } from '../../shared/sim/roofWalk';
 import { stepSkate } from '../../shared/sim/skate';
 import { rinkAt } from '../../shared/world/rinks';
 import { driveSpec } from '../../shared/sim/tuning';
-import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
+import { BTN, INPUT_HISTORY, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, trailerBraking, type TrailerMotion, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
 import { RoadSnow } from '../../shared/sim/snow';
@@ -219,7 +219,7 @@ export class Predictor {
     this.prevTrailer = this.trailer;
     this.prevPose = { ...this.pose };
     this.pending.push({ seq: inp[0], inp, held: this.held });
-    if (this.pending.length > 90) this.pending.shift();
+    if (this.pending.length > INPUT_HISTORY) this.pending.shift();
     this.live = true;
     this.step(inp);
     this.live = false;

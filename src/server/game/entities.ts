@@ -359,6 +359,7 @@ export interface Player {
    *  after giving up waiting (systems/players.ts; reported in the room's performance sample). */
   held?: number;
   stale?: number;
+  dropped?: number;
   /** Their connection as last reported (with their ping) and as the room saw it. */
   net?: PlayerNet;
   cash: number;

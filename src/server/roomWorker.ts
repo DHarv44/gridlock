@@ -111,6 +111,9 @@ const run = (m: ToWorker) => {
     }); break;
   }
 };
+// Release temporary city construction graphs before the first player starts
+// driving. Only on hosts with --expose-gc, never from the simulation loop.
+globalThis.gc?.();
 // Release the lobby's startup slot even if the first join is invalid or has already disconnected.
 post({ t: 'ready' });
 for (const m of queue.splice(0)) handle(m);

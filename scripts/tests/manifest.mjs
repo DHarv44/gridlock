@@ -85,6 +85,8 @@ export const CHECKS = [
   { script: 'calendar-persistence', covers: [...SERVER_TOP, 'src/shared/calendar.ts', 'src/server/game/systems/startingMonth.ts', 'scripts/calendar-fixtures.ts'], weight: 3 },
   { script: 'calendar-workers', covers: [...SERVER_TOP, 'src/shared/calendar.ts', 'scripts/calendar-fixtures.ts'], weight: 3 },
   { script: 'input-budget', covers: ['src/server/room.ts', 'src/server/game/systems/{players,inputBudget}.ts', 'src/shared/protocol.ts'] },
+  { script: 'netcode', weight: 4, covers: ['src/server/game/systems/{players,inputBudget,snapshot}.ts', 'src/client/game/game.ts'] },
+  { script: 'room-geometry', covers: INDOORS },
   { script: 'asset-settlement', covers: ['src/server/{reset,deleteGame,handovers,persist}.ts', 'src/server/game/items/{gear,gearSave,stashes,trunks}.ts'] },
   { script: 'trade-parts', covers: ['src/server/game/items/{inventory,trade,gear,gearGuns,gearSave}.ts'] },
   { script: 'insurance-claims', covers: ['src/server/characters.ts', 'src/server/game/systems/{insurance,carDelivery}.ts', 'src/shared/cover.ts', 'src/client/hud/phoneCover.ts', 'src/client/lobby/{characterStore,characterPersistence}.ts'] },

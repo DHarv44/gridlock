@@ -12,6 +12,7 @@ const KEY = PERFORMANCE_KEY;
 function netLine(n: PlayerNet): string {
   return `  ${n.name.padEnd(14).slice(0, 14)} ping ${n.rtt} · behind ${n.delay} ms · pulled ${lengthText(n.snap, 1)}`
     + `${n.snaps ? ` (${n.snaps}×)` : ''} · input gap ${n.stall} ms · snapshot gap ${n.gap} ms`
+    + `${n.dropped ? ` · dropped ${n.dropped} inputs` : ''}`
     + `${n.held || n.stale ? ` · held ${n.held} · stale ${n.stale} ticks` : ''}`;
 }
 
@@ -110,7 +111,7 @@ export class PerformancePanel {
       room ? `Room  ${room.tickHz}/${TICK_HZ} ticks/s · ${room.meanMs.toFixed(1)} ms/tick · 1m worst ${slowest?.worstMs ?? 0} ms` : 'Room  waiting for sample',
       ...(room && slowest?.worstPhase && slowest.worstMs >= 1000 / TICK_HZ
         ? [`Slowest tick  ${slowest.worstPhase.name} took ${slowest.worstPhase.ms} ms of ${slowest.worstMs} ms${slowest.cpuMs === undefined ? '' : ` · CPU ${slowest.cpuMs} ms`}`] : []),
-      ...(room ? [`Room JS heap  ${room.heapMiB} MiB · ${room.peds} people · ${room.vehicles} vehicles`] : []),
+      ...(room ? [`Room JS heap  ${room.heapMiB} MiB · ${room.peds} people · ${room.vehicles} vehicles${room.backlogMs === undefined ? '' : ` · backlog ${room.backlogMs} ms`}`] : []),
       ...(room?.transport ? [`Socket RTT ${room.transport.heartbeatMs ?? '…'} ms · outbound wait ${room.transport.workerWaitMs} ms · queued ${Math.ceil(room.transport.queuedBytes / 1024)} KiB · send compressed/plain ${room.transport.deflateSendMs}/${room.transport.plainSendMs} ms`] : []),
       ...(room?.gcMs !== undefined ? [`Room 1m peaks  GC ${peakGc} ms · timer gap ${peakGap} ms${room.queueMs === undefined ? '' : ` · message wait ${peakQueue} ms`}`] : []),
       ...(room?.net?.length ? ['Players (last 2 s)', ...room.net.map(netLine)] : []),

@@ -1,9 +1,9 @@
 // A room: one shared city, up to RULES.maxPlayers players, its own fixed-rate simulation.
 import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES, ZONES } from '../shared/packs';
-import { type C2S, Mode, type NetReport, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
+import { type C2S, Mode, type NetReport, MAX_RECOVERY_TICKS, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
 import { PerformanceObserver } from 'node:perf_hooks';
-import { enqueueInputs, MAX_QUEUE } from './game/systems/inputBudget';
+import { enqueueInputs } from './game/systems/inputBudget';
 import { MAP_H, onMap } from '../shared/world/cityTypes';
 import { sightGrid } from './game/systems/sightLines';
 import { parkingIndex } from './game/ai/parking';
@@ -156,6 +156,7 @@ export class Room {
   private insideSig = '[]';
   private loop: ReturnType<typeof setTimeout> | null = null;
   private tickCount = 0;
+  private populationElapsed = 0;
   private acc = 0;
   private lastT = 0;
   private saveT = 0;
@@ -1024,12 +1025,12 @@ export class Room {
     const n = (v: unknown, max: number) => Math.min(max, Math.max(0, Number(v) || 0));
     pl.net = {
       name: pl.name, rtt: n(r.rtt, 1e5), delay: n(r.delay, 1e5), snap: n(r.snap, 1e4), snaps: n(r.snaps, 1e4),
-      stall: n(r.stall, 1e6), gap: n(r.gap, 1e6), held: pl.held ?? 0, stale: pl.stale ?? 0,
+      stall: n(r.stall, 1e6), gap: n(r.gap, 1e6), held: pl.held ?? 0, stale: pl.stale ?? 0, dropped: pl.dropped ?? 0,
     };
     pl.ping = pl.net.rtt;
-    pl.held = pl.stale = 0;
+    pl.held = pl.stale = pl.dropped = 0;
     const net = pl.net;
-    if (net.snap > 1 || net.stale > 0 || net.rtt > 300 || net.gap > 400) console.log('NET ' + JSON.stringify({ room: this.code, ...net }));
+    if (net.dropped || net.snap > 1 || net.stale > 0 || net.rtt > 300 || net.gap > 400) console.log('NET ' + JSON.stringify({ room: this.code, ...net }));
   }
 
   /** Saves the room now, on this tick (a room closing, the last player leaving, a script). In play,
@@ -1135,10 +1136,10 @@ export class Room {
 
   private frame(): void {
     const now = performance.now();
-    // Retain at most one input queue of elapsed time. Dropping the whole
-    // accumulator after a stall also discarded the steering for those ticks.
+    // Keep real elapsed ticks through multi-second stalls. Inputs never grant
+    // time, and an actual suspension still has a bounded recovery cost.
     this.peakGap = Math.max(this.peakGap, now - this.lastT);
-    this.acc = Math.min(MAX_QUEUE * TICK_MS, this.acc + now - this.lastT);
+    this.acc = Math.min(MAX_RECOVERY_TICKS * TICK_MS, this.acc + now - this.lastT);
     this.lastT = now;
     const step = TICK_MS;
     if (this.acc >= step) {
@@ -1173,7 +1174,7 @@ export class Room {
         tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
         meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
         cpuMs: this.sampleTicks ? this.worstCpu : undefined,
-        gcMs: Math.round(this.peakGc), gapMs: Math.round(this.peakGap), queueMs: Math.round(this.peakQueue),
+        backlogMs: Math.round(this.acc), gcMs: Math.round(this.peakGc), gapMs: Math.round(this.peakGap), queueMs: Math.round(this.peakQueue),
         worstMs: Math.round(this.sampleWorst * 10) / 10, heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
         worstPhase: this.sampleTicks ? { name: this.samplePhase, ms: Math.round(this.samplePhaseMs * 10) / 10 } : undefined,
         peds: this.world.peds.size, vehicles: this.world.vehicles.size,
@@ -1200,7 +1201,7 @@ export class Room {
     g.run('Doorways', () => this.doorways.update());
     // Who's on skates on a rink, before anyone moves (game/systems/rinks.ts).
     g.run('Rinks', () => this.rinks.update());
-    g.run('Players', () => processPlayers(w, DT, Math.floor(this.acc / TICK_MS)));
+    g.run('Players', () => processPlayers(w, DT, Math.floor(this.acc / TICK_MS + 1e-7)));
     mark?.('Player inputs and doorways');
     g.run('NPC AI', () => updateAi(w, DT, traceWalk));
     mark?.('NPC AI');
@@ -1242,7 +1243,14 @@ export class Room {
     g.run('Wanted', () => updateWanted(w, DT));
     g.run('Dispatch', () => this.dispatch.update(DT));
     mark?.('Emergencies');
-    g.run('Population', () => this.pop.update(DT));
+    // During recovery, coalesce background spawn checks. Physics, steering
+    // and contact resolution still run on every single fixed timestep.
+    this.populationElapsed += DT;
+    if (this.acc < 3 * TICK_MS || this.populationElapsed >= 3 * DT) {
+      const elapsed = this.populationElapsed;
+      this.populationElapsed = 0;
+      g.run('Population', () => this.pop.update(elapsed));
+    }
     mark?.('Population');
     g.run('Economy', () => this.econ.update());
     g.run('Items', () => this.items.update());
@@ -1311,7 +1319,9 @@ export class Room {
       // Prefer a light tick between snapshots. Bound the delay even under sustained load.
       const due = this.saver.failingSince ? 5 : this.urgentSave ? 0 : this.saveDue ? 5 : 30;
       const spent = performance.now() - tickStart;
-      if (!this.saver.busy && this.saveT > due && (this.saveT >= due + 0.3 ||
+      // Avoid starting a routine checkpoint in the middle of recovery.
+      const recovering = this.acc >= 3 * TICK_MS && !this.urgentSave && this.saveT < due + 2;
+      if (!recovering && !this.saver.busy && this.saveT > due && (this.saveT >= due + 0.3 ||
           (this.tickCount % SNAP_EVERY !== 0 && spent < TICK_MS * 0.5))) {
         this.saveT = 0; this.urgentSave = this.saveDue = false;
         const save = this.capture();

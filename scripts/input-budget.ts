@@ -9,7 +9,7 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-input-budget-'));
 process.env.GRIDLOCK_DATA = dir;
 const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
-const { Mode, TICK_HZ } = await import('../src/shared/protocol');
+const { Mode, TICK_HZ, MAX_RECOVERY_TICKS } = await import('../src/shared/protocol');
 const { processPlayers } = await import('../src/server/game/systems/players');
 const { HOLD_INPUT_TICKS, resetInputBudget } = await import('../src/server/game/systems/inputBudget');
 const room = new Room('INPT', RULES.citySeed);
@@ -116,7 +116,7 @@ try {
   assert.ok(Math.abs(elapsed() - 27 * dt) < 1e-7);
   clock.lastT = performance.now() - 60_000;
   clock.frame();
-  assert.ok(clock.acc < 1000, 'a suspended process cannot build an unbounded backlog');
+  assert.ok(clock.acc < MAX_RECOVERY_TICKS * 1000 / TICK_HZ, 'a suspended process cannot build an unbounded backlog');
   console.log('PASS server stall: 27 inputs in order over 27 separate simulation turns');
 } finally {
   room.stop(); rmSync(dir, { recursive: true, force: true });

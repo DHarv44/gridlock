@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 542, date: '2026-12-09', title: 'Driving through multiplayer stalls', items: [
+    'The server keeps up to four seconds of steering during a slowdown so your car can stay on course as the room catches up.',
+    'Rooms use less memory for buildings and collisions. The performance panel shows how far the room is behind and any discarded controls.',
+  ] },
   { id: 541, date: '2026-12-09', title: 'Smoother multiplayer saves', items: [
     'Busy cities spread save work across ticks. When the server falls behind, it can skip sending outdated views of the street.',
     'When you leave a hosted game, your character and the world save together before you rejoin.',

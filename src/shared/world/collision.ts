@@ -31,6 +31,7 @@ import { HeadClearance } from './headClearance';
 export { type Box2, type Hit, type RayHit, obbVsAabb, obbVsCircle, rayAabb, rayCircle } from './shapes';
 export interface Circle2 { x: number; y: number; r: number; h: number }
 
+const EMPTY_CELL: readonly number[] = [];
 const CELL = 24;
 // Conservative street-level occupancy: one bit per square metre. Empty streets can
 // skip the 24 m buckets of buildings and fittings on both sides of a road.
@@ -53,7 +54,21 @@ const SEA_MARGIN = 0;
 
 export class StaticWorld {
   private readonly overhead: HeadClearance;
-  readonly boxes: Box2[] = [];
+  // Server rooms contain hundreds of thousands of static shapes. Keep cold
+  // rectangles in double precision outside the GC graph. Materialize each
+  // touched box once so near() callbacks may retain it across nested queries.
+  private readonly boxList: Box2[] = [];
+  private readonly packed: Float64Array[] = [];
+  get boxes(): Box2[] {
+    if (this.packed.length) for (let i = 0; i < this.boxList.length; i++) this.boxAt(i);
+    return this.boxList;
+  }
+  private boxAt(id: number): Box2 {
+    const known = this.boxList[id];
+    if (known) return known;
+    const a = this.packed[id >>> 12], i = (id & 4095) * 5;
+    return this.boxList[id] = { x0: a[i], y0: a[i + 1], x1: a[i + 2], y1: a[i + 3], h: a[i + 4] };
+  }
   readonly circles: Circle2[] = [];
   /** Gates standing open right now (interior indexes): the server sets them, clients mirror it. */
   readonly openGates = new Set<number>();
@@ -67,8 +82,8 @@ export class StaticWorld {
   readonly hedges: Hedges;
   /** Whether the query running now sees shut doors (moving and sight do; probes for a way don't). */
   private withDoors = false;
-  private boxCells: number[][] = Array.from({ length: NX * N }, () => []);
-  private circleCells: number[][] = Array.from({ length: NX * N }, () => []);
+  private boxCells: number[][] = [];
+  private circleCells: number[][] = [];
   private readonly occupied = new Uint32Array(WORDS * Math.ceil(MAP_H));
   private stamp: Uint32Array;
   private stampC: Uint32Array;
@@ -79,7 +94,7 @@ export class StaticWorld {
   /** Racing circuits, for their banking (world/circuit.ts). */
   private readonly circuits: CircuitSite[];
 
-  constructor(city: City) {
+  constructor(city: City, private readonly compact = false) {
     this.overhead = new HeadClearance(city);
     this.terrain = city.terrain;
     this.circuits = city.circuits ?? [];
@@ -147,7 +162,7 @@ export class StaticWorld {
     for (const b of this.doors.boxes()) this.addBox(b);
     this.stairs = new StairIndex(city);
     this.hedges = new Hedges(city);
-    this.stamp = new Uint32Array(this.boxes.length);
+    this.stamp = new Uint32Array(this.boxList.length);
     this.stampC = new Uint32Array(this.circles.length);
     // Roofs, by the blocks each building is drawn as (world/massing.ts: a tower's podium and shaft
     // are separate roofs). Walk-in buildings are walls round an open room, so their collision boxes
@@ -257,16 +272,21 @@ export class StaticWorld {
 
   private addBox(b: Box2): void {
     this.cover(b.x0, b.y0, b.x1, b.y1);
-    const id = this.boxes.push(b) - 1;
+    const id = this.boxList.length;
+    if (this.compact && b.door === undefined && b.gate === undefined && b.z0 === undefined && !b.o) {
+      const a = this.packed[id >>> 12] ??= new Float64Array(4096 * 5), i = (id & 4095) * 5;
+      a[i] = b.x0; a[i + 1] = b.y0; a[i + 2] = b.x1; a[i + 3] = b.y1; a[i + 4] = b.h;
+      this.boxList.length++;
+    } else this.boxList.push(b);
     const [i0, j0, i1, j1] = StaticWorld.cellRange(b.x0, b.y0, b.x1, b.y1);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.boxCells[j * NX + i].push(id);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) (this.boxCells[j * NX + i] ??= []).push(id);
   }
 
   private addCircle(c: Circle2): void {
     this.cover(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r);
     const id = this.circles.push(c) - 1;
     const [i0, j0, i1, j1] = StaticWorld.cellRange(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.circleCells[j * NX + i].push(id);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) (this.circleCells[j * NX + i] ??= []).push(id);
   }
 
   /** Calls fn for each box/circle overlapping the query rect (each once). */
@@ -275,16 +295,16 @@ export class StaticWorld {
     const [i0, j0, i1, j1] = StaticWorld.cellRange(x0, y0, x1, y1);
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
-        for (const id of this.boxCells[j * NX + i]) {
+        for (const id of this.boxCells[j * NX + i] ?? EMPTY_CELL) {
           if (this.stamp[id] === q) continue;
           this.stamp[id] = q;
-          const b = this.boxes[id];
+          const b = this.boxAt(id);
           if (b.gate !== undefined && this.openGates.has(b.gate)) continue; // an open vault door
           if (b.door !== undefined && (!doors || this.doors.swing[b.door])) continue;
           box(b);
         }
         if (!circle) continue;
-        for (const id of this.circleCells[j * NX + i]) {
+        for (const id of this.circleCells[j * NX + i] ?? EMPTY_CELL) {
           if (this.stampC[id] === q) continue;
           this.stampC[id] = q;
           circle(this.circles[id]);

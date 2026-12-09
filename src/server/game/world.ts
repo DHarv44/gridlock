@@ -7,7 +7,8 @@ import type { City } from '../../shared/world/cityTypes';
 import { curbZones } from '../../shared/world/driveway';
 import { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
-import { StairIndex } from '../../shared/world/stairs';
+import { compactFloors } from './compactFloors';
+import type { StairIndex } from '../../shared/world/stairs';
 import type { Fire, Pickup, Ped, Player, Projectile, Squad, Vehicle } from './entities';
 import { SpatialHash } from './spatial';
 import { newSnow, type SnowState } from './systems/roadSnow';
@@ -108,8 +109,9 @@ export class World {
     this.map = new CityMap(this.city);
     this.snow = newSnow(this.city.segs.length);
     curbZones(this.map);
-    this.statics = new StaticWorld(this.city);
-    this.stairs = new StairIndex(this.city);
+    this.statics = new StaticWorld(this.city, true);
+    this.stairs = this.statics.stairs;
+    compactFloors(this.city);
     this.rng = new Rng(seed ^ 0x5eed);
   }
 
