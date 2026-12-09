@@ -2,6 +2,7 @@ import { restrictedCurb } from '../../../shared/world/driveway';
 import { impoundAt } from '../../../shared/world/impound';
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
 // the fixed vehicles/guards at services. Despawns what nobody can see.
+import { TICK_HZ } from '../../../shared/protocol';
 import { Rng } from '../../../shared/rng';
 import { approachingBusStops, planBusTrip } from './buses';
 import { parkingFits } from '../ai/parking';
@@ -84,6 +85,7 @@ export class Population {
   private routinesDue = false;
   // Player ids, never stale positions or player references across ticks.
   private ambientQueue: number[] = [];
+  private pedQueue: number[] = [];
   private restoringParked: boolean;
 
   private parking?: HouseholdParking;
@@ -226,7 +228,8 @@ export class Population {
       this.residents?.continueSweeps(RESIDENT_SLICE_MS);
       this.w.traceStep?.('population', 'Household parking');
       this.residents?.updateHouseholdParking();
-      this.fillNext();
+      if (this.ambientQueue.length) this.fillNext(true);
+      else if (this.pedQueue.length) this.fillPedestrians(this.pedQueue.shift()!);
       return;
     }
     this.timer = 0.5;
@@ -258,6 +261,7 @@ export class Population {
     this.kids?.update();
     // Fill one district at a time instead of doing every player's spawn searches on
     // the registry/parking tick. Large time steps still complete a whole pass.
+    this.pedQueue.length = 0;
     this.ambientQueue = [...this.w.players.keys()];
     if (dt * this.ambientQueue.length >= 0.5 || this.ambientQueue.length === 1) {
       while (this.ambientQueue.length) this.fillNext();
@@ -267,9 +271,19 @@ export class Population {
     runOrders(this.w);
   }
 
-  private fillNext(): void {
+  private fillNext(split = false): void {
     const id = this.ambientQueue.shift();
     if (id === undefined) return;
+    // Keep traffic on its original cadence. If the half-second pass has
+    // enough ticks, fill the sidewalks after all districts have traffic.
+    if (split && this.w.players.size > 1 &&
+        this.timer > (this.ambientQueue.length * 2 + this.pedQueue.length + 1) / TICK_HZ) {
+      this.pedQueue.push(id);
+    } else this.fillPedestrians(id);
+    this.fillTraffic(id);
+  }
+
+  private fillPedestrians(id: number): void {
     const pl = this.w.players.get(id);
     if (!pl) return;
     const p = this.w.peds.get(pl.pid);
@@ -283,6 +297,13 @@ export class Population {
     if (!this.camps?.reaches(pos.x, pos.y)) keepDrifters(this.w, pos.x, pos.y);
     keepRovers(this.w, pos.x, pos.y);
     keepUnit(this.w, pos.x, pos.y, pl);
+  }
+
+  private fillTraffic(id: number): void {
+    const pl = this.w.players.get(id);
+    const p = pl && this.w.peds.get(pl.pid);
+    if (!pl || !p) return;
+    const at = this.w.pedPos(p), pos = groundOf(at.x, at.y);
     this.w.traceStep?.(pl.pid, 'Ambient traffic');
     const car = p.vehicle ? this.w.vehicles.get(p.vehicle) : undefined;
     this.traffic(pos.x, pos.y, trafficAhead(pos, car?.body ?? p.body));

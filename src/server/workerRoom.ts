@@ -2,6 +2,9 @@
 // lobby talks to it through this proxy: sockets stay on the main thread, their messages go over as
 // they arrive, and what the room sends comes back already serialized.
 import { Worker } from 'node:worker_threads';
+import { assetIndex } from './assetIndex';
+import type { Universe } from '../shared/packs';
+import type { RadioListing } from '../shared/radioSchedule';
 import type { C2S } from '../shared/protocol';
 import type { Conn } from './room';
 import type { JoinResult, RoomHost, Seat } from './roomHost';
@@ -12,6 +15,7 @@ import { copied } from './db/saveBody';
 
 /** Main thread → worker. */
 export type ToWorker =
+  | { t: 'catalog'; stations: RadioListing['stations'] }
   | { t: 'join'; cid: number; name: string; char: unknown; pass?: JoinPass }
   | { t: 'watch'; cid: number }
   | { t: 'msg'; cid: number; msg: C2S; queuedAt: number }
@@ -65,7 +69,7 @@ export class WorkerRoom implements RoomHost {
 
   private keep: ReturnType<typeof keeper<Pick<WorldSave, 'body' | 'raw'>>>;
 
-  constructor(init: WorkerRoomInit, store: Store) {
+  constructor(init: WorkerRoomInit, store: Store, universe?: Universe) {
     this.code = init.code;
     this.universe = init.universe;
     this.keep = keeper(store, init.code, init.universe, (b: Pick<WorldSave, 'body' | 'raw'>) => b);
@@ -74,6 +78,19 @@ export class WorkerRoom implements RoomHost {
     // A plain .mjs entry with no inherited flags: it loads TypeScript itself (roomWorker.mjs).
     this.worker = new Worker(new URL('./roomWorker.mjs', import.meta.url), { workerData: { ...init, saves: saves.map((s) => ({ slot: s.slot, body: s.body })) },
       execArgv: [], transferList: saves.flatMap((s) => s.buffers) });
+    // Hosted rooms use the lobby's existing metadata worker. A cold lookup
+    // from population or an interaction must never block the simulation.
+    if (universe) {
+      const refresh = async () => {
+        try {
+          const stations = await assetIndex('stations', universe);
+          if (!this.exited) this.post({ t: 'catalog', stations });
+        } catch (error) { console.error('[room] metadata refresh failed', error); }
+      };
+      void refresh();
+      const timer = setInterval(refresh, 60_000).unref();
+      this.worker.once('exit', () => clearInterval(timer));
+    }
     this.worker.on('message', (m: FromWorker) => this.receive(m));
     this.worker.on('error', (err) => this.fail(err));
     this.worker.on('exit', (code) => {

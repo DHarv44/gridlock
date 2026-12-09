@@ -1,6 +1,6 @@
 // A room: one shared city, up to RULES.maxPlayers players, its own fixed-rate simulation.
 import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES, ZONES } from '../shared/packs';
-import { type C2S, Mode, type NetReport, MAX_RECOVERY_TICKS, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
+import { type C2S, Mode, type NetReport, MAX_RECOVERY_TICKS, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_BUDGET_MS, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
 import { PerformanceObserver } from 'node:perf_hooks';
 import { enqueueInputs } from './game/systems/inputBudget';
@@ -172,6 +172,9 @@ export class Room {
   private guard?: TickGuard;
   private sampleStart = 0;
   private sampleTicks = 0;
+  private overBudget = 0;
+  private lateByPhase: Record<string, [number, number, number, number]> = {};
+  private lastSnapshotAt = -Infinity;
   private sampleMs = 0;
   private sampleWorst = 0;
   private cpuClock: typeof process.threadCpuUsage | undefined = process.threadCpuUsage;
@@ -1103,6 +1106,9 @@ export class Room {
     if (this.loop) return;
     this.lastT = performance.now();
     this.sampleStart = this.lastT;
+    this.lastSnapshotAt = -Infinity;
+    this.overBudget = 0;
+    this.lateByPhase = {};
     this.peakGc = this.peakGap = this.peakQueue = 0;
     try { this.cpuClock?.(); } catch { this.cpuClock = undefined; }
     this.worstCpu = undefined;
@@ -1150,7 +1156,15 @@ export class Room {
       this.largestMs = 0;
       this.tick(this.markPhase);
       const elapsed = performance.now() - t0;
-      if (this.logLateTicks && elapsed > step) {
+      if (elapsed > TICK_BUDGET_MS) {
+        this.overBudget++;
+        const row = this.lateByPhase[this.largestPhase] ??= [0, 0, 0, 0];
+        row[0]++;
+        if (this.largestMs > TICK_BUDGET_MS) row[1]++;
+        row[2] = Math.max(row[2], Math.round(this.largestMs * 10) / 10);
+        row[3] = Math.max(row[3], Math.round(elapsed * 10) / 10);
+      }
+      if (this.logLateTicks && elapsed > TICK_BUDGET_MS) {
         this.lateTicks.push({ tick: this.tickCount, ms: elapsed, phases: { ...this.phaseTimes, Tail: t0 + elapsed - this.phaseStart } });
       }
       // (Every phase cleared: one a tick didn't run, like a save's, mustn't show in the next late one.)
@@ -1171,6 +1185,7 @@ export class Room {
       for (const record of this.lateTicks) console.log('LATE ' + JSON.stringify({ room: this.code, ...record }));
       this.lateTicks.length = 0;
       const perf = { t: 'perf', room: {
+        budget: { ticks: this.sampleTicks, late: this.overBudget, byPhase: this.lateByPhase },
         tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
         meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
         cpuMs: this.sampleTicks ? this.worstCpu : undefined,
@@ -1183,6 +1198,8 @@ export class Room {
       this.world.broadcast(perf);
       this.watchers.send(perf);
       this.peakGc = this.peakGap = this.peakQueue = 0;
+      this.overBudget = 0;
+      this.lateByPhase = {};
       this.sampleStart = end;
       this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     }
@@ -1254,13 +1271,16 @@ export class Room {
     mark?.('Population');
     g.run('Economy', () => this.econ.update());
     g.run('Items', () => this.items.update());
-    g.run('Housing', () => this.housing?.update());
+    // Hourly listings and daily employment can both scan the census. Use
+    // separate non-snapshot ticks, with an initial call to seed both clocks.
+    const slot = this.tickCount % (2 * SNAP_EVERY);
+    if (slot === 0) g.run('Housing', () => this.housing?.update());
     g.run('Rentals', () => this.rentals?.update());
     g.run('Firms', () => this.firms.update());
     g.run('Estimates', () => this.estimates.update());
     g.run('Deals', () => this.deals.update());
     g.run('Life events', () => this.life?.update());
-    g.run('Homelessness', () => this.homelessness?.update());
+    if (!this.tickCount || slot === SNAP_EVERY) g.run('Homelessness', () => this.homelessness?.update());
     g.run('Feelings', () => this.feelings.update());
     g.run('Missions', () => this.missions.update());
     g.run('Story', () => this.story.update());
@@ -1289,8 +1309,12 @@ export class Room {
     mark?.('Activities');
     // When catching up, build only the newest snapshot. Keep events and delta
     // baselines intact until then, and guarantee progress under sustained load.
+    // In recovery, 6 simulated ticks might take hundreds of real milliseconds.
+    // Preserve a wall-time heartbeat even if the backlog never clears.
     if (this.tickCount % SNAP_EVERY === 0 &&
-        (this.acc < SNAP_EVERY * TICK_MS || this.tickCount % (3 * SNAP_EVERY) === 0)) {
+        (this.acc < SNAP_EVERY * TICK_MS || this.tickCount % (3 * SNAP_EVERY) === 0 ||
+          performance.now() - this.lastSnapshotAt >= SNAP_EVERY * TICK_MS)) {
+      this.lastSnapshotAt = performance.now();
       let bytes = 0;
       // One player's snapshot that throws doesn't hold back everyone else's.
       for (const pl of w.players.values()) g.run('Snapshot', () => {

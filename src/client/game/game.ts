@@ -921,7 +921,7 @@ export class Game {
       const b = p.body, a = p.prev;
       const lerp = (u: number, v: number) => u + (v - u) * alpha;
       return { pid: y.pid, vid: y.vid, driving: y.mode === Mode.Driver, x: lerp(a.x, b.x) + p.errX, y: lerp(a.y, b.y) + p.errY,
-        angle: y.mode === Mode.Driver ? a.angle + (b.angle - a.angle) * alpha : this.aimAngle, alt: lerp(a.alt, b.alt), vx: b.vx, vy: b.vy,
+        angle: y.mode === Mode.Driver ? a.angle + Math.atan2(Math.sin(b.angle - a.angle), Math.cos(b.angle - a.angle)) * alpha : this.aimAngle, alt: lerp(a.alt, b.alt), vx: b.vx, vy: b.vy,
         crouched: p.crouched, pose: blendPose(p.prevPose, p.pose, alpha), trailer: p.prevTrailer + Math.atan2(Math.sin(p.trailer - p.prevTrailer), Math.cos(p.trailer - p.prevTrailer)) * alpha };
     }
     const ent = this.store.all.get(y.vid || y.pid);
@@ -975,7 +975,7 @@ export class Game {
     }
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
-    this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
+    this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]));
     this.predict.apply(msg);
     this.recoil.tick(STEP, this.you, msg[6], !!aim, this.predict.coverState);
     if (msg[6] & BTN.fire) this.feel.telemetry.input(msg[0]);
@@ -1005,6 +1005,15 @@ export class Game {
     this.predict.thrown = kind === 'thrown';
     this.predict.melee = kind === 'melee'; // jump with Aim held is a dodge (server combat/meleeGuard.ts)
     this.builder.padTick(); // every frame: the HUD's update, which moves the ghost, runs every other one
+    // Sample the other vehicles before both local collision prediction and
+    // drawing. A rider follows the original buffered view of their own ride.
+    const focus = this.predict.active ? this.ownState(1) : null;
+    const contactLead = obstacleLead(this.conn.rtt, this.store.delay);
+    this.store.update(now, focus ? { x: focus.x, y: focus.y, vid: focus.vid, leadMs: contactLead * 1000 } : undefined);
+    for (const [id, k] of this.predict.kickOffsets(now, contactLead)) {
+      const e = this.store.all.get(id);
+      if (e) { e.x += k.dx; e.y += k.dy; }
+    }
     this.acc += dt;
     this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
     let n = 0;
@@ -1030,12 +1039,6 @@ export class Game {
     // In a vehicle with a dash mount (VehicleSpec.dash) the phone sits on it, turned on its side.
     this.phone.landscape = aboard && !this.touch.active && !!VEHICLES[this.you?.vt ?? -1]?.dash;
     if (this.you && !document.hidden) this.quality.sample(dt);
-    this.store.update(now);
-    // Vehicles your car has just hit take it at once, ahead of the snapshots (game/predict.ts).
-    for (const [id, k] of this.predict.kickOffsets(now, (this.store.delay + this.conn.rtt) / 1000 + STEP)) {
-      const e = this.store.all.get(id);
-      if (e) { e.x += k.dx; e.y += k.dy; }
-    }
     const own = this.ownState(this.acc / STEP);
     // A jump, climb, vault, slide or drop of yours (game/moves.ts), from your prediction: you're at its
     // height meanwhile (the camera too).

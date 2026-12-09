@@ -1,6 +1,6 @@
 import { lengthText } from '../game/units';
 import type { WebGLInfo } from 'three';
-import { type PlayerNet, SNAP_EVERY, TICK_HZ, type RoomPerformance } from '../../shared/protocol';
+import { type PlayerNet, SNAP_EVERY, TICK_BUDGET_MS, TICK_HZ, type RoomPerformance } from '../../shared/protocol';
 
 /** 'on' or 'off'; front/screens/settings.ts sets it too. */
 export const PERFORMANCE_KEY = 'gridlock.performance';
@@ -109,7 +109,8 @@ export class PerformancePanel {
       `Renderer  ${info.render.calls} draws · ${info.render.triangles.toLocaleString()} triangles · ${info.memory.geometries} geometries · ${info.memory.textures} textures`,
       `Network  ${Math.round(this.snapshots * 1000 / elapsed)}/${TICK_HZ / SNAP_EVERY} snapshots/s · last ${age} · ping ${ping ? Math.round(ping) + ' ms' : '…'}`,
       room ? `Room  ${room.tickHz}/${TICK_HZ} ticks/s · ${room.meanMs.toFixed(1)} ms/tick · 1m worst ${slowest?.worstMs ?? 0} ms` : 'Room  waiting for sample',
-      ...(room && slowest?.worstPhase && slowest.worstMs >= 1000 / TICK_HZ
+      ...(room?.budget ? [`Room ticks over ${TICK_BUDGET_MS} ms  ${room.budget.late} / ${room.budget.ticks} in last sample`] : []),
+      ...(room && slowest?.worstPhase && slowest.worstMs > TICK_BUDGET_MS
         ? [`Slowest tick  ${slowest.worstPhase.name} took ${slowest.worstPhase.ms} ms of ${slowest.worstMs} ms${slowest.cpuMs === undefined ? '' : ` · CPU ${slowest.cpuMs} ms`}`] : []),
       ...(room ? [`Room JS heap  ${room.heapMiB} MiB · ${room.peds} people · ${room.vehicles} vehicles${room.backlogMs === undefined ? '' : ` · backlog ${room.backlogMs} ms`}`] : []),
       ...(room?.transport ? [`Socket RTT ${room.transport.heartbeatMs ?? '…'} ms · outbound wait ${room.transport.workerWaitMs} ms · queued ${Math.ceil(room.transport.queuedBytes / 1024)} KiB · send compressed/plain ${room.transport.deflateSendMs}/${room.transport.plainSendMs} ms`] : []),

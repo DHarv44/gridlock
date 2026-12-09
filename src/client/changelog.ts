@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 544, date: '2026-12-09', title: 'Multiplayer movement and vehicle contacts', items: [
+    'Nearby cars use the same position on screen and in collision prediction. Steering corrections now remember where traffic was for each input.',
+    'Players on foot and in vehicles catch up gradually after delayed updates. The room sends updates more often while recovering from a stall.',
+    'Housing changes and population updates do less work at once, and busy rooms can reuse catalog information from the lobby.',
+  ] },
   { id: 543, date: '2026-12-09', title: 'Joining a busy game', items: [
     'When someone joins, the server looks up the station list in the background so it can keep receiving steering inputs and sending updates.',
   ] },

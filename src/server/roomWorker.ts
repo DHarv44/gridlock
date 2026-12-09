@@ -7,6 +7,7 @@ import { installUniverse, RULES } from '../shared/packs';
 import { loadUniverse } from '../universes';
 import type { FromWorker, ToWorker, WorkerRoomInit } from './workerRoom';
 import type { RoomStorage } from './db/roomStorage';
+import { setRoomCatalog } from './roomCatalog';
 import { SavePipeline } from './savePipeline';
 
 const init = workerData as WorkerRoomInit;
@@ -18,7 +19,9 @@ let handle: ((m: ToWorker) => void) | null = null;
 /** Saves handed to the main thread, waiting for it to say they're kept. */
 const waiting = new Map<number, { resolve(): void; reject(err: Error): void }>();
 let nextRid = 1;
+setRoomCatalog({});
 port.on('message', (m: ToWorker) => {
+  if (m.t === 'catalog') { setRoomCatalog(m.stations); return; }
   if (m.t === 'stored') {
     const w = waiting.get(m.rid);
     waiting.delete(m.rid);

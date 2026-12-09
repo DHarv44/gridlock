@@ -1,4 +1,5 @@
 // Per-tick AI update: perception, then the current task for every NPC.
+import { cruisingOnFoot } from './commute';
 import { advanceFootRoutes } from './footNavigation';
 import { collectFreight } from './freightPickup';
 import { angleDiff, dist } from '../../../shared/math';
@@ -41,7 +42,7 @@ function canWaitAtRest(p: Ped, v: Vehicle): boolean {
 }
 
 // Keep steering between routine decisions. Never defer the same walker twice
-// in a row, and always run perception, emergencies and scheduled journeys.
+// in a row, and always run perception, emergencies and crossing decisions.
 const deferredWalk = new WeakSet<Ped>();
 
 export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
@@ -101,9 +102,10 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
       continue;
     }
     queue.delete(p);
-    if (!deferredWalk.delete(p) && !p.vehicle && !p.commute && !p.busTrip && !p.railTrip &&
+    if (!deferredWalk.delete(p) && !p.vehicle && !p.busTrip && !p.railTrip &&
         !p.duty && !p.ownRng && !p.trigger && !ai.squad && !ai.crew && ai.panicT <= 0 &&
-        ai.task === 'wander' && p.spec.behaviour === 'civilian' && aiNow() >= deadline) {
+        ai.task === 'wander' && p.spec.behaviour === 'civilian' && aiNow() >= deadline &&
+        (!p.commute || cruisingOnFoot(p))) {
       deferredWalk.add(p);
       continue;
     }

@@ -31,7 +31,7 @@ export async function openWorld(store: Store, universes: Map<string, Universe> |
   try {
     const [saves, startOvers] = await Promise.all([store.loadSaves(code), store.startOversIn(code)]);
     return universes
-      ? new WorkerRoom({ code, universe, mode, month, days, requireSave: !fresh, startOvers, saves }, store)
+      ? new WorkerRoom({ code, universe, mode, month, days, requireSave: !fresh, startOvers, saves }, store, universes.get(universe))
       : new LocalRoom(code, RULES.citySeed, mode, month, days, !fresh, { saves, startOvers, storage: directStorage(store, code) });
   } catch (err) {
     void store.releaseWorld(code).catch(() => {});

@@ -31,8 +31,13 @@ interface Spot { lot: number; x: number; y: number; hours?: ShopHours; outdoor: 
 const hash = (n: number) => { let h = Math.imul(n ^ 0x7f4a7c15, 0x9e3779b1); h ^= h >>> 15; return (Math.imul(h, 0x85ebca77) ^ (h >>> 13)) >>> 0; };
 const centre = (city: City, lot: number) => { const r = city.lots[lot].rect; return { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 }; };
 
+// Services, properties and parks are fixed once the city is built. A family
+// moving in should not have to walk the entire city to find its outings.
+const byCity = new WeakMap<City, Record<OutingKind, Spot[]>>();
 /** Every place people go in their free time, by what for. */
 function spots(city: City): Record<OutingKind, Spot[]> {
+  const existing = byCity.get(city);
+  if (existing) return existing;
   const out: Record<OutingKind, Spot[]> = { errand: [], leisure: [] };
   for (const s of city.services) {
     const spec = SERVICES[s.spec];
@@ -43,6 +48,7 @@ function spots(city: City): Record<OutingKind, Spot[]> {
     if (spec?.outing) out[spec.outing].push({ lot: p.lot, x: p.x, y: p.y, hours: spec.counterHours, outdoor: false });
   }
   for (const lot of city.lots) if (OPEN_AIR.includes(lot.use) && !lot.building) out.leisure.push({ lot: lot.id, ...centre(city, lot.id), outdoor: true });
+  byCity.set(city, out);
   return out;
 }
 
@@ -61,11 +67,11 @@ function free(r: Resident, at: number, stay: number, taken: { at: number; stay: 
 const open = (s: Spot, at: number, stay: number) => !counterClosed(s.hours, at) && !counterClosed(s.hours, (at + stay - 1) % 1440);
 
 /** Plans the outings of everyone who has none yet (or `null`: they keep to themselves). */
-export function setOutings(city: City, census: Census): void {
+export function setOutings(city: City, census: Census, people = census.residents): void {
   const all = spots(city);
   if (!all.errand.length && !all.leisure.length) return;
   const near = new Map<string, Spot[]>();
-  for (const r of census.residents) {
+  for (const r of people) {
     if (r.outings !== undefined) continue;
     if (!outAlone(r) || homeless(r)) { r.outings = null; continue; }
     const home = census.households[r.household - 1].lot, h = hash(r.id);

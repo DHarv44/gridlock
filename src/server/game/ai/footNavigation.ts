@@ -181,12 +181,12 @@ export function advanceFootRoutes(w: World): void {
 export function footDirection(w: World, p: Ped, goal: Point, speed: number): Point {
   const b = p.body, ai = p.ai!;
   const sidewalk = ai.task === 'wander' && ai.crossing !== 'walking' && !w.map.onRoad(b.x, b.y);
-  const rooms = roomsFor(w, b, goal);
+  let rooms: Rooms | undefined;
   const yieldSpot = pullAside.get(p);
   if (yieldSpot && w.time < yieldSpot.until) {
     const dx = yieldSpot.spot.x - b.x, dy = yieldSpot.spot.y - b.y, d = Math.hypot(dx, dy);
     if (d < 0.15) return { x: 0, y: 0 };
-    if (clear(w, b, yieldSpot.spot, sidewalk, rooms)) return { x: dx / d, y: dy / d };
+    if (clear(w, b, yieldSpot.spot, sidewalk, rooms ??= roomsFor(w, b, goal))) return { x: dx / d, y: dy / d };
   }
   if (yieldSpot) pullAside.delete(p);
   let plan = detours.get(p);
@@ -201,13 +201,13 @@ export function footDirection(w: World, p: Ped, goal: Point, speed: number): Poi
     Math.hypot(goal.x - recent.goal.x, goal.y - recent.goal.y) < 0.15 &&
     Math.hypot(b.x - recent.x, b.y - recent.y) < 0.8;
   // Round the hedges if there's a way (not once you're in one, or there's no way round).
-  const hedges = (plan?.hedges ?? true) && w.statics.hedges.densityAt(b.x, b.y, PED_RADIUS) <= HEDGE_THICK;
-  if (!reuse && !clear(w, b, target, sidewalk, rooms, 2, hedges)) {
+  const hedges = !reuse && (plan?.hedges ?? true) && w.statics.hedges.densityAt(b.x, b.y, PED_RADIUS) <= HEDGE_THICK;
+  if (!reuse && !clear(w, b, target, sidewalk, rooms ??= roomsFor(w, b, goal), 2, hedges)) {
     if (!plan || w.time >= plan.retry) requestDetour(w, p, goal, sidewalk, hedges);
     advanceFootRoutes(w);
     const now = detours.get(p), next = now?.steps[0];
     // A car or gate may have moved since this edge was first explored.
-    target = next && next !== target && clear(w, b, next, sidewalk, rooms, 2, now!.hedges && hedges) ? next : b;
+    target = next && next !== target && clear(w, b, next, sidewalk, rooms!, 2, now!.hedges && hedges) ? next : b;
     checked.delete(p);
   } else if (!reuse && target === goal) {
     if (plan?.retry === Infinity) detours.delete(p);
@@ -228,6 +228,7 @@ export function footDirection(w: World, p: Ped, goal: Point, speed: number): Poi
     side = across < 0.15 ? 1 : -1;
   });
   if (near === Infinity) return { x: mx, y: my };
+  rooms ??= roomsFor(w, b, goal);
   const norm = Math.hypot(1, 1.2);
   for (const turn of [side, -side]) {
     const x = (mx - turn * my * 1.2) / norm, y = (my + turn * mx * 1.2) / norm;

@@ -3,16 +3,29 @@ import { NAME_PARTS, type Gender } from '../../shared/packs/characters';
 import { Rng } from '../../shared/rng';
 import type { Census, Resident } from './census';
 
-export function assignFamilyNames(census: Census, seed: number): void {
+// A new family used to rebuild the membership and name counts of the entire
+// city. Keep only the name counts between arrivals. Any other change to the
+// roster (a birth, a new post or loading a save) takes the full rebuild path.
+interface Names {
+  used: Set<string>; frequency: Map<string, number>; surnameUse: Map<string, number>;
+  residents: number; households: number;
+}
+const indexes = new WeakMap<Census, Names>();
+
+export function assignFamilyNames(census: Census, seed: number, arriving?: Resident[]): void {
+  const prior = indexes.get(census);
+  const incremental = arriving && prior && prior.residents === census.residents.length - arriving.length &&
+    arriving.every((r, i) => r === census.residents[prior.residents + i] && r.household === census.households.length &&
+      !r.identity?.name) && prior.households < census.households.length;
   const members = new Map<number, Resident[]>();
-  const used = new Set<string>();
-  const frequency = new Map<string, number>();
+  const used = incremental ? prior.used : new Set<string>();
+  const frequency = incremental ? prior.frequency : new Map<string, number>();
   const remember = (name: string) => {
     used.add(name);
     const given = name.split(' ')[0];
     frequency.set(given, (frequency.get(given) ?? 0) + 1);
   };
-  for (const r of census.residents) {
+  for (const r of incremental ? arriving : census.residents) {
     let family = members.get(r.household);
     if (!family) members.set(r.household, family = []);
     family.push(r);
@@ -20,11 +33,13 @@ export function assignFamilyNames(census: Census, seed: number): void {
   }
 
   const rng = new Rng(seed ^ 0x5355524e);
-  const surnameUse = new Map<string, number>();
+  const surnameUse = incremental ? prior.surnameUse : new Map<string, number>();
   const countSurname = (s: string) => surnameUse.set(s, (surnameUse.get(s) ?? 0) + 1);
-  for (const h of census.households) if (h.surname) countSurname(h.surname);
+  const homes = incremental ? census.households.slice(prior.households) : census.households;
+  for (const h of homes) if (h.surname) countSurname(h.surname);
+  const temporary: string[] = [];
   const target = Math.ceil(census.households.length / NAME_PARTS.last.length);
-  for (const h of census.households) {
+  for (const h of homes) {
     const family = members.get(h.id);
     if (!family?.length) continue;
     const established = !!h.surname;
@@ -51,6 +66,7 @@ export function assignFamilyNames(census: Census, seed: number): void {
         const least = Math.min(...NAME_PARTS.last.map(s => surnameUse.get(s) ?? 0));
         r.surname = rng.pick(NAME_PARTS.last.filter(s => (surnameUse.get(s) ?? 0) === least));
         countSurname(r.surname);
+        if (incremental) temporary.push(r.surname);
       }
       const surname = r.role === 'roommate' ? r.surname! : h.surname!;
       const gender: Gender = r.identity?.gender ??
@@ -66,4 +82,12 @@ export function assignFamilyNames(census: Census, seed: number): void {
       remember(r.identity.name);
     }
   }
+  // The next naming pass counts household surnames, not temporary roommate
+  // choices. On a rebuild count each established home exactly once.
+  for (const s of temporary) surnameUse.set(s, surnameUse.get(s)! - 1);
+  if (!incremental) {
+    surnameUse.clear();
+    for (const h of homes) if (h.surname) countSurname(h.surname);
+  }
+  indexes.set(census, { used, frequency, surnameUse, residents: census.residents.length, households: census.households.length });
 }

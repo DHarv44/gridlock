@@ -707,7 +707,7 @@ export class ResidentPool {
     // A new neighborhood, new haunts.
     delete r.haunt;
     delete r.outings;
-    setHabits(this.w.city, this.census);
+    setHabits(this.w.city, this.census, [r]);
     const haunt = r.haunt as Resident['haunt'];
     if (haunt) this.index(r, haunt.lot);
     for (const o of (r.outings as Resident['outings']) ?? []) this.index(r, o.lot);

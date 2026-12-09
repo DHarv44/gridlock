@@ -13,6 +13,8 @@ export type MeetCard = [name: string, title: string, feeling: string, state: str
 export type Inmate = [id: number, name: string, bail: number, until: number];
 
 export const TICK_HZ = 30;
+/** Elapsed-time target, independent of the fixed simulation step. */
+export const TICK_BUDGET_MS = 33;
 // A stalled room can recover up to four seconds of simulation. Leave additional
 // space for unacknowledged inputs in transit between client, lobby and room.
 export const MAX_RECOVERY_TICKS = 4 * TICK_HZ;
@@ -391,6 +393,9 @@ export interface Profile {
 }
 
 export interface RoomPerformance {
+  /** For every late tick, group by the single longest phase. Tuple values are
+   *  count, phase alone over budget, max phase ms and max whole tick ms. */
+  budget?: { ticks: number; late: number; byPhase: Record<string, [number, number, number, number]> };
   /** Peak GC pause and interval between room timer callbacks, in milliseconds. */
   transport?: { heartbeatMs?: number; workerWaitMs: number; queuedBytes: number; deflateSendMs: number; plainSendMs: number };
   backlogMs?: number; gcMs?: number; gapMs?: number; queueMs?: number;

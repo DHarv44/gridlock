@@ -18,8 +18,8 @@ const centre = (city: City, lot: number) => {
 };
 
 /** How long a resident takes to get between home and work (game minutes), set on their job. */
-export function setTravelTimes(city: City, census: Census): void {
-  for (const r of census.residents) {
+export function setTravelTimes(city: City, census: Census, people = census.residents): void {
+  for (const r of people) {
     const job = r.job;
     if (!job || job.role || job.travelMinutes !== undefined) continue;
     const a = centre(city, census.households[r.household - 1].lot), b = centre(city, job.lot);

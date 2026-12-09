@@ -13,6 +13,7 @@ import type { JukeboxNow, S2C } from '../../../shared/protocol';
 import { type JukeboxSong, songOf } from '../../../shared/jukebox';
 import type { StationList } from '../../../shared/radioSchedule';
 import type { TableSpot } from '../../../shared/world/tables';
+import { roomCatalog } from '../../roomCatalog';
 import { playlists } from '../../radio';
 import type { Player } from '../entities';
 import type { World } from '../world';
@@ -50,6 +51,8 @@ export class Jukeboxes {
   wants = (m: { op: string }): boolean => m.op.startsWith('jb');
 
   private listing(): Record<string, StationList> {
+    const hosted = roomCatalog();
+    if (hosted) return hosted;
     const now = Date.now();
     if (!this.lists || now - this.listedAt > LISTING_MS) { this.lists = playlists({ contentDir: UNIVERSE.contentDir, radio: RADIO }); this.listedAt = now; }
     return this.lists;

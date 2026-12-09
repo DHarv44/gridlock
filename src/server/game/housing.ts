@@ -24,6 +24,10 @@ import type { World } from './world';
  *  its rent a day if it's up for rent, and who rents it (rentals.ts). */
 export type HomeInfo = Omit<HomeListing, 'owner' | 'mine'> & { key?: string; forSale: boolean; rent?: number; tenant?: Household['tenant'] };
 
+// Addresses are fixed for the lifetime of a census. Apartment prices used to
+// search the whole city for the unit count on every comparison in a sort.
+const unitCounts = new WeakMap<Census, Map<number, number>>();
+
 /** Floor area of a home (m²): a house is its footprint; an apartment its share of the building's floors. */
 export function homeArea(city: City, census: Census, h: Household): number {
   const b = city.lots[h.lot].building;
@@ -31,7 +35,13 @@ export function homeArea(city: City, census: Census, h: Household): number {
   const foot = (b.rect.x1 - b.rect.x0) * (b.rect.y1 - b.rect.y0);
   if (b.kind === 'house') return Math.round(foot);
   const floors = Math.max(1, Math.floor(b.h / 3));
-  const homes = census.addresses.find(a => a.lot === h.lot)?.homes ?? 1;
+  let counts = unitCounts.get(census);
+  if (!counts) {
+    counts = new Map();
+    for (const a of census.addresses) counts.set(a.lot, a.homes);
+    unitCounts.set(census, counts);
+  }
+  const homes = counts.get(h.lot) ?? 1;
   return Math.round(Math.max(35, Math.min(220, foot * floors / homes)));
 }
 
@@ -176,7 +186,7 @@ export class HousingMarket {
     this.census.residents.push(...members);
     this.settle(members, members);
     fresh.means = Math.max(means, ...members.map(r => professionOf(r)?.means ?? 0));
-    assignFamilyNames(this.census, this.w.seed);
+    assignFamilyNames(this.census, this.w.seed, members);
     return true;
   }
 
@@ -184,10 +194,18 @@ export class HousingMarket {
    *  one of the cheaper listings they can afford: true if there was one. */
   takeHome(r: Resident, rng: Rng): boolean {
     const means = professionOf(r)?.means ?? 0;
-    const fits = this.census.households.filter(h => this.market(h) && (h.sale || h.let) && meansFor(h.sale?.price ?? this.asking(h)) <= means)
-      .sort((a, b) => (a.sale?.price ?? this.asking(a)) - (b.sale?.price ?? this.asking(b))).slice(0, 5);
+    const fits: { home: Household; price: number }[] = [];
+    for (const h of this.census.households) {
+      if (!(h.sale || h.let) || !this.market(h)) continue;
+      const price = h.sale?.price ?? this.asking(h);
+      if (meansFor(price) > means) continue;
+      let i = fits.length;
+      while (i && fits[i - 1].price > price) i--;
+      if (i < 5) fits.splice(i, 0, { home: h, price });
+      if (fits.length > 5) fits.pop();
+    }
     if (!fits.length) return false;
-    const old = this.census.households[r.household - 1], fresh = this.takeOver(rng.pick(fits));
+    const old = this.census.households[r.household - 1], fresh = this.takeOver(rng.pick(fits).home);
     fresh.surname = old.surname;
     fresh.means = means;
     fresh.carless = true;
@@ -222,7 +240,7 @@ export class HousingMarket {
     const jobless = newcomers.filter(r => !r.job && (canWork(r) || !r.profession));
     if (jobless.length) assignJobs(new Rng(this.w.seed ^ this.census.residents.length), this.w.city, jobless, openJobSlots(this.census));
     for (const r of moved) if (r.job && !r.job.role) delete r.job.travelMinutes;
-    setTravelTimes(this.w.city, this.census);
+    setTravelTimes(this.w.city, this.census, moved);
     for (const r of moved) this.street.rehome(r, newcomers.includes(r));
   }
 
