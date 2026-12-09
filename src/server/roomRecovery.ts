@@ -22,15 +22,20 @@ export interface RecoveredRoom {
 export const missingRoomMessage = (code: string): string =>
   `No readable save for ${code}. Continue has not created a new world.`;
 
-/** The saves, current first, each read back (null: damaged). */
-function candidates(code: string, slots: SaveSlot[]): { data: Partial<RoomSave> | null; backup: boolean }[] {
+/** The saves, current first, each read back (null: damaged) only when it's asked for: the one before
+ *  is unpacked only if the current one can't be used (each is a few MB of JSON). */
+function candidates(code: string, slots: SaveSlot[]): { read(): Partial<RoomSave> | null; backup: boolean }[] {
   return (['current', 'previous'] as const).flatMap((slot) => {
     const s = slots.find((x) => x.slot === slot);
     if (!s) return [];
-    let data: Partial<RoomSave> | null = null;
-    try { data = parseSave(saveText(s.body)); } catch { data = null; }
-    if (!data) console.error(`[persist] DAMAGED SAVE: ${code} (${slot}). It is kept until a good save replaces it.`);
-    return [{ data, backup: slot === 'previous' }];
+    let data: Partial<RoomSave> | null | undefined;
+    const read = (): Partial<RoomSave> | null => {
+      if (data !== undefined) return data;
+      try { data = parseSave(saveText(s.body)); } catch { data = null; }
+      if (!data) console.error(`[persist] DAMAGED SAVE: ${code} (${slot}). It is kept until a good save replaces it.`);
+      return data;
+    };
+    return [{ read, backup: slot === 'previous' }];
   });
 }
 
@@ -39,10 +44,11 @@ function candidates(code: string, slots: SaveSlot[]): { data: Partial<RoomSave> 
  *  requested and there's no save at all. */
 export function recoverRoomSave(code: string, seed: number, slots: SaveSlot[], requireSave = false): RecoveredRoom {
   const read = candidates(code, slots);
-  const rotate = read.length === 0 || (!read[0].backup && !!read[0].data);
+  const rotate = read.length === 0 || (!read[0].backup && !!read[0].read());
   let stale: { data: Partial<RoomSave>; calendar: SavedCalendar; backup: boolean } | undefined;
   let readAny = false;
-  for (const { data, backup } of read) {
+  for (const c of read) {
+    const data = c.read(), backup = c.backup;
     if (!data) continue;
     readAny = true;
     if (data.universe !== undefined && data.universe !== UNIVERSE.id) {

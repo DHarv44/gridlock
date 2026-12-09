@@ -10,6 +10,7 @@ import { nameChange, sanitizeCharacter } from './characters';
 import type { CharacterEdit, Claim } from './db/accountTypes';
 import type { Store } from './db/store';
 import { accountOf, answer, guarded, readJson } from './http';
+import { whileHeld } from './lobbyJoin';
 import { freshRecovery, recoveryRoute } from './recoveryRoutes';
 
 const BAD_NAME = 'Names need 2–16 letters or digits.';
@@ -65,10 +66,13 @@ export function accountRoute(req: IncomingMessage, res: ServerResponse, url: URL
     const id = String(body.id ?? '').replace(/[^\w-]/g, '').slice(0, 40);
     const c = id ? await d.store.ownedCharacter(account.id, id) : null;
     if (!c) { answer(res, 404, { error: 'That character is no longer available.' }); return; }
-    if (d.playing(id)) { answer(res, 409, { error: `${c.name} is in a game right now. Leave it first.` }); return; }
-    if (p === '/api/characters/edit') { await edit(res, d, account.id, c, body); return; }
-    if (p === '/api/characters/delete') { await d.store.deleteCharacter(account.id, id); answer(res, 200, { ok: true }); return; }
-    answer(res, 404, { error: 'No such call.' });
+    if (p !== '/api/characters/edit' && p !== '/api/characters/delete') { answer(res, 404, { error: 'No such call.' }); return; }
+    // Not while they're in a game, on this server or another (a deploy's overlap): held meanwhile.
+    const held = await whileHeld(d.store, id, d.playing, async () => {
+      if (p === '/api/characters/edit') await edit(res, d, account.id, c, body);
+      else { await d.store.deleteCharacter(account.id, id); answer(res, 200, { ok: true }); }
+    });
+    if ('busy' in held) answer(res, 409, { error: `${c.name} is in a game right now. Leave it first.` });
   });
   return true;
 }

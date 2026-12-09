@@ -19,7 +19,7 @@ import { cleanGameName } from '../shared/roomSettings';
 import { cleanDays, cleanMonth, realMonth } from '../shared/calendar';
 import type { RoomLimits } from './roomAdmission';
 import { socketConnection } from './socketSafety';
-import { newCode } from './worldOpening';
+import { newCode, NO_CODES } from './worldOpening';
 
 const ROOM_IDLE_MS = 10 * 60 * 1000;
 
@@ -88,7 +88,7 @@ export class Lobby {
     return { rooms: rooms.length, players: rooms.reduce((a, r) => a + r.size, 0), tickMs: rooms.map((r) => Math.round(r.tickMs * 100) / 100) };
   }
 
-  private newCode(): Promise<string> { return newCode(this.store, (c) => this.rooms.has(c) || this.opener.busy(c)); }
+  private newCode(): Promise<string | null> { return newCode(this.store, (c) => this.rooms.has(c) || this.opener.busy(c)); }
 
   /** What the room needs to seat this character, read (and its handovers claimed) before the join
    *  reaches it, once their last game's writes have landed. */
@@ -210,6 +210,7 @@ export class Lobby {
       const asked = !resume && !!msg.create && wanted.length === 4 && !this.rooms.has(wanted) && !(await this.store.world(wanted))?.deleted;
       const code = resume ? wanted : msg.create ? (asked ? wanted : await this.newCode()) : wanted;
       if (closed) return;
+      if (code === null) { reject(NO_CODES); return; }
       // A deleted game is never opened again (server/deleteGame.ts), nor joined while it's going.
       if (this.closing.has(code)) { reject('That game is saving. Try again shortly.'); return; }
       if (this.deleting.has(code)) { reject('That game was deleted by its host.'); return; }

@@ -3,6 +3,13 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 546, date: '2026-12-09', title: 'Steadier servers', items: [
+    'Deleting a saved game no longer makes everyone else on the server stutter for a moment.',
+    'Joining right after an update always picks up your character exactly as you left it on the server before.',
+    'Money refunded from a deleted game is in your bank the moment you join, even if the server goes down before the next save.',
+    'Starting over, renaming or deleting a character right after an update can no longer be undone by the server before it.',
+    'Game codes from games that were never saved are freed for new games.',
+  ] },
   { id: 545, date: '2026-12-09', title: 'Graphics quality stays put', items: [
     'Graphics quality is now High, Medium or Low, and it stays where you put it: the game no longer lowers it by itself.',
     'If you were on Auto, you start on High. Choose Medium or Low in Settings, Graphics if your computer runs slow.',

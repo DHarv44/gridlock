@@ -57,7 +57,9 @@ export class MemoryStore implements Store {
     }
     return out;
   }
-  writeCharacter(w: CharacterWrite) { return this.accounts.writeCharacter(w); }
+  async writeCharacter(w: CharacterWrite): Promise<void> { if (this.mine(w.id)) this.accounts.writeSync(w); }
+  /** Whether this server may write the character: nobody's, or this server's (as Postgres checks). */
+  private mine(id: string): boolean { const by = this.held.get(id); return !by || by === this.instance; }
 
   // ---- Worlds ----
   async world(code: string): Promise<WorldRecord | null> { return this.worldSync(code); }
@@ -76,10 +78,10 @@ export class MemoryStore implements Store {
   async deleteWorld(code: string, name: string, settle: Settle): Promise<string | null> {
     const w = this.worlds.get(code);
     if (w?.record.deleted) { w.saves = []; return null; }
-    const save = w && this.latest(w);
-    if (!w || !save) return 'That game isn\'t saved on this server.';
-    const settled = settle(save);
+    if (!w || !w.saves.length) return 'That game isn\'t saved on this server.';
+    const settled = await settle(w.saves);
     if ('error' in settled) return settled.error as string;
+    if (w.record.deleted) return null; // (deleted meanwhile)
     const now = Date.now();
     for (const [id, h] of settled) this.stage(code, id, w.record.universe, h, now);
     w.record = { ...w.record, deleted: now, name, saved: false };
@@ -148,7 +150,7 @@ export class MemoryStore implements Store {
     if (s.holdings) this.kept.set(s.code, s.holdings);
     w.record = { ...w.record, saved: true, saveVersion: s.version };
     w.generation++;
-    for (const c of s.characters) { w.members.add(sideKey(c.universe, c.id)); this.accounts.writeSync(c); }
+    for (const c of s.characters) { w.members.add(sideKey(c.universe, c.id)); if (this.mine(c.id)) this.accounts.writeSync(c); }
     const applied = new Set(s.handovers);
     for (const h of this.staged) if (h.claimedBy === s.code && applied.has(h.parcel.id)) h.applied = true;
   }
@@ -165,6 +167,7 @@ export class MemoryStore implements Store {
       if (!h.refundPaid) { refund += h.parcel.refund; h.refundPaid = true; }
       handovers.push(h.parcel);
     }
+    this.accounts.creditSync(character, refund); // (paid as it's marked paid, as Postgres does)
     return { fate: { ...side.fate }, startOverAt: side.startOverAt, handovers, refund };
   }
 

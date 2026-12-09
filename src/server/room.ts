@@ -127,6 +127,8 @@ export interface Watcher { watcher: true; conn: Conn }
 const TICK_MS = 1000 / TICK_HZ;
 /** Milliseconds a tick spends encoding a save under way (roomSaver.ts). */
 const SAVE_SLICE_MS = 2;
+/** How often a save keeps the one before it as the backup (each time, a whole save rewritten). */
+const BACKUP_EVERY_MS = 3_600_000;
 
 export class Room {
   readonly world: World;
@@ -138,6 +140,11 @@ export class Room {
    *  one as the previous (it was read back whole). */
   private readonly storage: RoomStorage;
   private rotate: boolean;
+  /** When a save last kept the one before it as the backup: hourly, not every save. 0: not yet (the
+   *  first good save keeps the one the room opened from). */
+  private rotatedAt = 0;
+  /** Whether the store has a save of this room to keep as the backup. */
+  private stored: boolean;
   /** When characters who've played here last started over (the store's, as the room opened, and as
    *  each joins). */
   private startOvers: Record<string, number>;
@@ -231,6 +238,9 @@ export class Room {
     this.storage = env.storage;
     this.startOvers = { ...env.startOvers };
     this.saver = new RoomSaver(code, () => this.storage.saveSink(), (extras) => {
+      // (A first save had nothing to keep as the backup: the next one does.)
+      if (extras.rotate && this.stored) this.rotatedAt = Date.now();
+      this.stored = true;
       this.rotate = true;
       for (const id of extras.handovers) this.recorded.delete(id);
       for (const c of extras.characters) {
@@ -239,6 +249,7 @@ export class Room {
         this.departures.delete(c);
       }
     });
+    this.stored = env.saves.some((s) => s.slot === 'current');
     const recovered = recoverRoomSave(code, seed, env.saves, requireSave);
     const { save, stale } = recovered;
     this.rotate = recovered.rotate;
@@ -1077,7 +1088,8 @@ export class Room {
   private extras(save: RoomSave): SaveExtras {
     const ownership: Ownership[] = [];
     const index = this.storage.indexesSave ? {} : { holdings: holdingsOf(save, ownership), ownership };
-    return { version: SAVE_VERSION, rotate: this.rotate, characters: [...this.dirty.values()], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated, ...index };
+    const rotate = this.rotate && Date.now() - this.rotatedAt >= BACKUP_EVERY_MS;
+    return { version: SAVE_VERSION, rotate, characters: [...this.dirty.values()], handovers: [...this.recorded], mode: this.rounds.mode.id, cheated: this.world.cheated, ...index };
   }
 
   /** A character's fate changed (server/fate.ts): held on them, and handed to the store. */

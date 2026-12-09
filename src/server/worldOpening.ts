@@ -11,13 +11,19 @@ import { WorkerRoom } from './workerRoom';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
-/** A four-letter code no game has (`inUse`: running or opening here). */
-export async function newCode(store: Store, inUse: (code: string) => boolean): Promise<string> {
-  for (;;) {
+/** Tries at a free code before giving up: with even 90% of codes taken, 64 misses in a row is one
+ *  in a thousand. (Codes of games never saved are freed again: db/pgWorlds.ts freeUnsaved.) */
+const CODE_TRIES = 64;
+export const NO_CODES = 'No new game codes are free right now. Try again in a little while.';
+
+/** A four-letter code no game has (`inUse`: running or opening here), or null: none found. */
+export async function newCode(store: Store, inUse: (code: string) => boolean, random = Math.random): Promise<string | null> {
+  for (let tries = 0; tries < CODE_TRIES; tries++) {
     let c = '';
-    for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(random() * CODE_CHARS.length)];
     if (!inUse(c) && !await store.codeTaken(c)) return c;
   }
+  return null;
 }
 
 export interface WorldWanted { code: string; rec: WorldRecord | null; universe: string; host: string | null; mode?: string; month?: number; days?: number }

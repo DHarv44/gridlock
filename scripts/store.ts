@@ -15,6 +15,7 @@ import { compressParts, saveText } from '../src/server/db/saveBody';
 import type { Store } from '../src/server/db/store';
 import type { WorldSave } from '../src/server/db/types';
 import { accountContract } from './store-accounts';
+import { reviewContract, reviewPostgres } from './store-review';
 
 const U = UNIVERSE.id;
 const base: RoomSave = { version: SAVE_VERSION, universe: U, seed: RULES.citySeed, gameMinutes: 720, profiles: {}, owners: [] };
@@ -104,6 +105,7 @@ await accountContract(mem, 'memory', {
   inject: async (id, garage, gear) => { const r = mem.accounts.rowSync(id)!; r.garage = garage; r.gear = gear; },
   read: async (id) => { const r = mem.accounts.rowSync(id)!; return { garage: r.garage, gear: r.gear as { held?: { i?: string }[] } }; },
 });
+await reviewContract(mem, 'memory', { hold: async (id) => { mem.held.set(id, 'another server'); }, letGo: async (id) => { mem.held.delete(id); } });
 
 if (process.env.DATABASE_URL) {
   const { Pool } = await import('../src/server/db/pool');
@@ -122,6 +124,8 @@ if (process.env.DATABASE_URL) {
       inject: async (id, garage, gear) => { await a.db.query('UPDATE characters SET garage = $2, gear = $3 WHERE id = $1', [id, JSON.stringify(garage), JSON.stringify(gear)]); },
       read: async (id) => (await a.db.query('SELECT garage, gear FROM characters WHERE id = $1', [id])).rows[0],
     });
+    await reviewContract(a, 'postgres', { hold: async (id) => { assert.equal(await b.holdCharacter(id), true); }, letGo: (id) => b.releaseCharacter(id) });
+    await reviewPostgres(a);
 
     // Two servers: one world each at a time.
     await a.createWorld('LEAS', U, null);

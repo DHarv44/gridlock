@@ -1,10 +1,10 @@
-// Worlds in Postgres (pgStore.ts): their records, the two save slots, deleting a game in one
-// transaction, and the world leases that keep two servers (a deploy's overlap) off one world.
+// Worlds in Postgres (pgStore.ts): their records, the two save slots, deleting a game (its save read
+// off the main thread, then one short transaction), and the world leases that keep two servers (a
+// deploy's overlap) off one world.
 import { randomUUID } from 'node:crypto';
-import { parseSave } from '../persist';
-import { writeCharacterIn } from './pgAccounts';
+import { writeCharactersIn } from './pgCharacterWrites';
 import type { Pool, Query } from './pool';
-import { bodyOf, saveText, storedParts } from './saveBody';
+import { bodyOf, storedParts } from './saveBody';
 import { StoreRefusal, type SaveSlot, type Settle, type WorldRecord, type WorldSave } from './types';
 
 /** How long a lease lasts without a heartbeat (a server that died lets go this long after). */
@@ -46,11 +46,13 @@ function slotsOf(rows: { slot: string; part: string; body: Buffer }[]): SaveSlot
   return out;
 }
 
-/** The save and what it settles, at once; refused if another server holds the world or it's gone. */
+/** The save and what it settles, at once; refused if another server holds the world or it's gone.
+ *  Locks in one order, the world's row, then its characters' (by id), then handovers: a join locks
+ *  its character, then handovers, so the two never wait on each other in a circle. */
 export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promise<void> {
   const parts = storedParts(s.body, s.raw);
   await db.tx(async (q) => {
-    const w = (await q(`SELECT generation, deleted_at, held_by, held_until > now() AS live FROM worlds WHERE code = $1 FOR UPDATE`, [s.code])).rows[0];
+    const w = (await q(`SELECT generation, deleted_at, held_by, held_until > now() AS live FROM worlds WHERE code = $1 FOR NO KEY UPDATE`, [s.code])).rows[0];
     if (!w) await q('INSERT INTO worlds (code, universe) VALUES ($1, $2)', [s.code, s.universe]);
     else if (w.deleted_at) throw new StoreRefusal(`${s.code} was deleted.`);
     else if (w.held_by && w.held_by !== instance && w.live) throw new StoreRefusal(`${s.code} is open on another server.`);
@@ -65,12 +67,12 @@ export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promi
     }
     await q(`UPDATE worlds SET generation = $2, saved_at = now(), save_version = $3, mode = COALESCE($4, mode), cheated = cheated OR $5 WHERE code = $1`,
       [s.code, generation, s.version, s.mode ?? null, !!s.cheated]);
+    // The characters whose progress changed, with the world that holds the rest of what they did.
+    await writeCharactersIn(q, instance, s.characters);
     if (s.handovers.length) {
       await q(`UPDATE handovers SET applied_generation = $2 WHERE id = ANY($3) AND claimed_by_world = $1 AND applied_generation IS NULL`,
         [s.code, generation, s.handovers]);
     }
-    // The characters whose progress changed, with the world that holds the rest of what they did.
-    for (const c of s.characters) await writeCharacterIn(q, c);
     // Commit the full (uncapped) ledger, balances and world as one generation.
     // Never apply an ownership row to a different or recovered previous save.
     if (s.ownership) {
@@ -96,27 +98,25 @@ export async function saveWorld(db: Pool, instance: string, s: WorldSave): Promi
   });
 }
 
-/** The latest readable save (current, else previous), parsed. */
-async function latest(q: Query, code: string): Promise<Record<string, unknown> | null> {
-  for (const s of slotsOf((await q(`SELECT slot, part, body FROM world_saves WHERE world_code = $1`, [code])).rows)) {
-    let data: unknown = null;
-    try { data = parseSave(saveText(s.body)); } catch { data = null; } // (a damaged one: the slot before)
-    if (data) return data as Record<string, unknown>;
-  }
-  return null;
-}
+const OPEN_ELSEWHERE = 'That game is open on another server. Try again shortly.';
 
-/** One transaction: the latest save settled into handovers, the world marked deleted, its saves
- *  dropped, and goods it claimed but never recorded freed for the next game. */
+/** The latest save settled into handovers (`settle`: unpacked and read off this thread, outside any
+ *  transaction), then one short transaction: the handovers staged, the world marked deleted, its
+ *  saves dropped, and goods it claimed but never recorded freed for the next game. Refused if the
+ *  world was saved meanwhile (what was settled is no longer its latest). */
 export async function deleteWorld(db: Pool, instance: string, code: string, name: string, settle: Settle): Promise<string | null> {
+  const before = (await db.query(`SELECT deleted_at, generation, (${HELD_ELSEWHERE}) AS elsewhere FROM worlds WHERE code = $1`, [code, instance])).rows[0];
+  if (before?.deleted_at) { await db.query('DELETE FROM world_saves WHERE world_code = $1', [code]); return null; }
+  if (before?.elsewhere) return OPEN_ELSEWHERE;
+  const slots = before ? await loadSaves(db, code) : [];
+  if (!before || !slots.length) return 'That game isn\'t saved on this server.';
+  const settled = await settle(slots);
+  if ('error' in settled) return settled.error as string;
   return db.tx(async (q) => {
-    const w = (await q(`SELECT universe, deleted_at, (${HELD_ELSEWHERE}) AS elsewhere FROM worlds WHERE code = $1 FOR UPDATE`, [code, instance])).rows[0];
+    const w = (await q(`SELECT universe, deleted_at, generation, (${HELD_ELSEWHERE}) AS elsewhere FROM worlds WHERE code = $1 FOR NO KEY UPDATE`, [code, instance])).rows[0];
     if (w?.deleted_at) { await q('DELETE FROM world_saves WHERE world_code = $1', [code]); return null; }
-    if (w?.elsewhere) return 'That game is open on another server. Try again shortly.';
-    const save = w && await latest(q, code);
-    if (!w || !save) return 'That game isn\'t saved on this server.';
-    const settled = settle(save);
-    if ('error' in settled) return settled.error as string;
+    if (w?.elsewhere) return OPEN_ELSEWHERE;
+    if (!w || w.generation !== before.generation) return 'That game was saved just now. Try again shortly.';
     const now = Date.now();
     for (const [id, h] of settled) {
       await ensureCharacter(q, id, w.universe);
@@ -170,4 +170,17 @@ export async function releaseWorld(db: Pool, instance: string, code: string): Pr
 export async function heartbeat(db: Pool, instance: string): Promise<void> {
   await db.query(`UPDATE worlds SET held_until = now() + make_interval(secs => $2) WHERE held_by = $1`, [instance, LEASE_SECONDS]);
   await db.query(`UPDATE characters SET held_until = now() + make_interval(secs => $2) WHERE held_by = $1`, [instance, LEASE_SECONDS]);
+}
+
+/** Games opened but never saved, `hours` old and held by no server: their codes go back to the pool
+ *  (four letters don't go far). Their member lists go with them, and the handovers they took in are
+ *  let go for the character's next game (refunds stay paid: a join pays them). How many freed. */
+export async function freeUnsaved(db: Pool, hours = 24): Promise<number> {
+  return db.tx(async (q) => {
+    const codes = (await q(`DELETE FROM worlds w WHERE saved_at IS NULL AND deleted_at IS NULL
+        AND created_at < now() - make_interval(hours => $1) AND (held_by IS NULL OR held_until < now())
+        AND NOT EXISTS (SELECT 1 FROM world_saves s WHERE s.world_code = w.code) RETURNING code`, [hours])).rows.map((r) => r.code as string);
+    if (codes.length) await q(`UPDATE handovers SET claimed_by_world = NULL, claimed_at = NULL WHERE claimed_by_world = ANY($1) AND applied_generation IS NULL`, [codes]);
+    return codes.length;
+  });
 }

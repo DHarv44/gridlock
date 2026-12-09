@@ -116,6 +116,12 @@ export class MemoryAccounts implements AccountStore {
     h.row = toRow(withProgress(fromRow(h.row), w.progress, w.at ?? Date.now(), w.played), h.row);
   }
 
+  /** A deleted game's refund paid into the character's bank (a join: memoryStore joinPassSync). */
+  creditSync(id: string, amount: number): void {
+    const h = this.rows.get(id);
+    if (h && !h.deleted && amount > 0) h.row = { ...h.row, bank: h.row.bank + amount };
+  }
+
   /** A check's player, at once: the character in an account of its own (or the one it's in already),
    *  and that account's key. */
   playerSync(c: CharacterSave): string {

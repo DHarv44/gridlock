@@ -8,7 +8,7 @@ import type { CharacterFate, GameHoldings, JoinPass, Parcel } from './types';
 export async function joinPass(db: Pool, character: string, universe: string, code: string): Promise<JoinPass> {
   return db.tx(async (q) => {
     await ensureCharacter(q, character, universe);
-    const c = (await q('SELECT fate, start_over_at FROM characters WHERE id = $1 FOR UPDATE', [character])).rows[0];
+    const c = (await q('SELECT fate, start_over_at FROM characters WHERE id = $1 FOR NO KEY UPDATE', [character])).rows[0];
     await q(`INSERT INTO character_games (character_id, world_code) SELECT $1, $2 WHERE EXISTS (SELECT 1 FROM worlds WHERE code = $2)
       ON CONFLICT (character_id, world_code) DO UPDATE SET last_at = now()`, [character, code]);
     // New goods, and goods this world claimed before and never recorded (it crashed first).
@@ -16,10 +16,16 @@ export async function joinPass(db: Pool, character: string, universe: string, co
       WHERE character_id = $1 AND applied_generation IS NULL AND created_at > $3 AND (claimed_by_world IS NULL OR claimed_by_world = $2)
       RETURNING id, from_world, refund, notes, stashes, vehicles, created_at, refund_paid_at`, [character, code, c.start_over_at])).rows;
     rows.sort((a, b) => a.created_at - b.created_at);
-    const unpaid = rows.filter((r) => !r.refund_paid_at).map((r) => r.id);
-    if (unpaid.length) await q('UPDATE handovers SET refund_paid_at = now() WHERE id = ANY($1)', [unpaid]);
+    const unpaid = rows.filter((r) => !r.refund_paid_at);
+    const refund = unpaid.reduce((sum, r) => sum + r.refund, 0);
+    if (unpaid.length) {
+      // Paid into the character's bank here, as it's marked paid: kept even if the world crashes
+      // before its next save, or the room turns the join away. (The room adds `refund` to the bank
+      // it read just before, so its copy agrees.)
+      await q('UPDATE handovers SET refund_paid_at = now() WHERE id = ANY($1)', [unpaid.map((r) => r.id)]);
+      if (refund > 0) await q('UPDATE characters SET bank = bank + $2, row_version = row_version + 1, updated_at = now() WHERE id = $1', [character, refund]);
+    }
     const handovers: Parcel[] = rows.map((r) => ({ id: r.id, from: r.from_world, created: r.created_at, refund: r.refund, notes: r.notes, stashes: r.stashes, vehicles: r.vehicles }));
-    const refund = rows.filter((r) => !r.refund_paid_at).reduce((sum, r) => sum + r.refund, 0);
     return { fate: c.fate as CharacterFate, startOverAt: c.start_over_at, handovers, refund };
   });
 }
