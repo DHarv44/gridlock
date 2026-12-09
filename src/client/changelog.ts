@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 534, date: '2026-12-08', title: 'Dear Santa', items: [
+    'Holiday FM: "Dear Santa" by The Moon Five, also on Funk in the Trunk. It plays only in December.',
+  ] },
   { id: 533, date: '2026-12-08', title: 'Maritime mailboxes, city newsstands, hydrants & alley bins', items: [
     'Rebuilt street mailboxes in classic arched USPS blue with tall corner legs, recessed drop hoppers, and Bayhaven Maritime Clipper (1864 heritage seal) side and front decals.',
     'Replaced corner newspaper cubes with three floor-standing city kiosk silhouettes (coin-op turret, chunky FREE box, and pedestal stand) featuring six local Bayhaven publications.',
