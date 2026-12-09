@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 531, date: '2026-12-08', title: 'Grand downtown holiday light bridges & candy-cane poles', items: [
+    'Upgraded December over-street holiday bridges to six full-span illuminated truss designs: warm-gold icicle curtains, ice-blue & violet starburst arches, Santa & golden jingle bells, emerald leaping reindeer & baubles, snowman & crimson velvet ribbon, and star-curtain cascades.',
+    'Anchored every over-street light bridge cleanly into flanking building walls—or onto tall red-and-white striped candy-cane holiday support poles wherever a curb is open—eliminating floating light cables.',
+    'Cantilevered all street-lamp and traffic-light holiday motifs cleanly to the side of each pole on twin steel mounting brackets so decorations never clip through the pole shaft.',
+  ] },
   { id: 530, date: '2026-12-08', title: 'Combat, co-op and rescue fixes', items: [
     'Restocked throwables come straight to hand. Brief input stalls preserve crouch and held throws, and a lit grenade still runs down its fuse.',
     'Friendly fire protection now covers crash injuries, melee reactions and blast knockdown. Vehicle contacts, wreck blasts, flame and rescues respect height and cover.',
