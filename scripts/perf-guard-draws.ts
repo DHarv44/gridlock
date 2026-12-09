@@ -119,7 +119,6 @@ const MEASURE = `(async () => {
   const g = window.__game;
   if (!g || !g.ownState(1)) return { error: 'the game did not start' };
   window.requestAnimationFrame = () => 0;
-  g.quality.sample = () => {};
   g.stage.setQuality('high');
   window.__forceTime = 720;
   const r = g.stage.renderer, info = r.info;

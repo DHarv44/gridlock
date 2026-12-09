@@ -548,7 +548,6 @@ export class Game {
     });
     this.view.stairUnder = (x, y) => this.statics.stairs.liftAt(x, y);
     this.quality = new QualityGovernor(this.stage);
-    this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (Menu, Settings, Graphics to choose)`, 'info');
     // The street view's shaders, compiled now rather than in the first move down from the top view.
     warmShaders(this.stage.renderer, this.stage.scene, this.stage.camera);
     requestAnimationFrame(() => this.frame());
@@ -1029,7 +1028,6 @@ export class Game {
     const aboard = this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger;
     // In a vehicle with a dash mount (VehicleSpec.dash) the phone sits on it, turned on its side.
     this.phone.landscape = aboard && !this.touch.active && !!VEHICLES[this.you?.vt ?? -1]?.dash;
-    if (this.you && !document.hidden) this.quality.sample(dt);
     this.store.update(now);
     // Vehicles your car has just hit take it at once, ahead of the snapshots (game/predict.ts).
     for (const [id, k] of this.predict.kickOffsets(now, (this.store.delay + this.conn.rtt) / 1000 + STEP)) {

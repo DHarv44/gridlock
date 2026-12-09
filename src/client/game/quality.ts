@@ -1,10 +1,10 @@
-// Graphics quality: the player's saved choice, or an automatic step-down when frames run slow.
+// Graphics quality: the player's choice of High, Medium or Low (High when nothing's saved). It stays
+// where they put it.
 import type { Quality, Stage } from '../render/scene';
 
-/** The saved choice (none: automatic); front/screens/settings.ts sets it too. */
+/** The saved choice; front/screens/settings.ts sets it too. */
 export const QUALITY_KEY = 'gridlock.quality';
 export const QUALITY_CHANGED = 'gridlock-quality-changed';
-const SAMPLE_S = 5;
 
 export const savedQuality = (): Quality | null => {
   try {
@@ -13,19 +13,16 @@ export const savedQuality = (): Quality | null => {
   } catch { return null; }
 };
 
-export function saveQuality(q: Quality | null): void {
-  try { if (q) localStorage.setItem(QUALITY_KEY, q); else localStorage.removeItem(QUALITY_KEY); } catch { /* storage unavailable */ }
+export function saveQuality(q: Quality): void {
+  try { localStorage.setItem(QUALITY_KEY, q); } catch { /* storage unavailable */ }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(QUALITY_CHANGED));
 }
 
 export class QualityGovernor {
   private chosen: Quality | null = savedQuality();
-  private frames: number[] = [];
-  private elapsed = 0;
-  private settle = 3; // ignore the first seconds (chunk streaming, shader compiles)
-  onAuto: (q: Quality) => void = () => {};
 
   constructor(private stage: Stage) {
+    // Only a saved choice is applied here: the stage starts high, so nothing recompiles on load.
     if (this.chosen) stage.setQuality(this.chosen);
   }
 
@@ -33,33 +30,12 @@ export class QualityGovernor {
     return this.stage.quality;
   }
 
-  /** The player's choice, null for Auto. */
-  get choice(): Quality | null { return this.chosen; }
+  /** The quality in use: the player's choice, High when nothing's saved. */
+  get choice(): Quality { return this.chosen ?? 'high'; }
 
-  /** A fixed level, or null: Auto (starts high again and steps down by itself if frames run slow). */
-  choose(q: Quality | null): void {
+  choose(q: Quality): void {
     this.chosen = q;
     saveQuality(q);
-    this.stage.setQuality(q ?? 'high');
-    if (!q) { this.frames = []; this.elapsed = 0; this.settle = 3; }
-  }
-
-  /** Feed real frame times; steps down one level if the median frame is slow. */
-  sample(dt: number): void {
-    if (this.chosen || this.current === 'low') return;
-    if (this.settle > 0) { this.settle -= dt; return; }
-    this.frames.push(dt);
-    this.elapsed += dt;
-    if (this.elapsed < SAMPLE_S) return;
-    const sorted = [...this.frames].sort((a, b) => a - b);
-    const median = sorted[Math.floor(sorted.length / 2)];
-    this.frames = [];
-    this.elapsed = 0;
-    if (median > 1 / 42) {
-      const next: Quality = this.current === 'high' ? 'medium' : 'low';
-      this.stage.setQuality(next);
-      this.settle = 2;
-      this.onAuto(next);
-    }
+    this.stage.setQuality(q);
   }
 }

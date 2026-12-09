@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 536, date: '2026-12-09', title: 'Graphics quality stays put', items: [
+    'Graphics quality is now High, Medium or Low, and it stays where you put it: the game no longer lowers it by itself.',
+    'If you were on Auto, you start on High. Choose Medium or Low in Settings, Graphics if your computer runs slow.',
+  ] },
   { id: 535, date: '2026-12-08', title: 'Bayhaven Transit bus shelters, payphones, ATMs & alley dumpsters', items: [
     'Replaced random street shelters with Bayhaven Transit coastal-teal steel-and-glass bus shelters at every busy feeder bus stop (complete with backlit route map & schedule cabinets, overhead lighting, cedar benches, and top-down roof branding) plus wooden transit benches at rural stops, and fixed bus stop sign mounting clamps.',
     'Upgraded curbside gang payphone kiosks with brushed-aluminum frames, tinted glazed privacy wings, backlit PHONE canopy signage, stainless keypad faceplates, yellow phone directories, and sculpted handsets.',
