@@ -19,7 +19,7 @@ import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { objectiveKind, objectivePoint } from '../missions/kinds';
 import { MarkKind, type MarkPoint } from '../../../shared/marks';
-import { damageLevels } from '../combat/damage';
+import { packedDamage } from '../combat/damage';
 import { EK, FULL_SNAP_EVERY, FX, Mode, PF, type PlayerInfo, type S2C, VF, WORN_PACK, type YouState } from '../../../shared/protocol';
 import type { Ped, Player, Vehicle } from '../entities';
 import type { World } from '../world';
@@ -148,7 +148,15 @@ const LEAN_SENT = 1.8;
  *  (render/leanOut.ts armOutPed). */
 const ARM_IN = 0.6;
 
-export function buildSnapshot(w: World, pl: Player): S2C {
+// Only shared during one synchronous broadcast. Visibility, names, hit history,
+// acknowledgements and delta baselines remain private to each player.
+export class SnapshotRows {
+  readonly people = new Map<number, number[]>();
+  readonly cars = new Map<number, number[]>();
+  readonly seats = new Map<number, number[]>();
+}
+
+export function buildSnapshot(w: World, pl: Player, shared?: SnapshotRows): S2C {
   w.traceStep?.(pl.pid, 'Collect pedestrians');
   const me = w.peds.get(pl.pid);
   const center = me ? w.pedPos(me) : { x: 1000, y: 1000 };
@@ -178,8 +186,11 @@ export function buildSnapshot(w: World, pl: Player): S2C {
           (!pl.sent.has(p.id) && !seenFrom(w, below, p.body.x, p.body.y))) return;
     }
     if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
+    const known = shared?.people.get(p.id);
+    if (known) { e.push(known); return; }
     const worn = p.player ? wornCode(p.player) : 0;
     e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, reviveWork(p), p.resident?.id ?? 0, healthPct(p), packPose(poseOf(p)), a2(p.body.alt), ...pedTail(p, worn)]);
+    shared?.people.set(p.id, e[e.length - 1]);
   };
   const streetReach = open ? Math.max(R, SIGHT) : R;
   w.pedHash.query(center.x, center.y, below.f === 0 ? streetReach : R, addPed);
@@ -195,23 +206,29 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     // map's edge: systems/airliners.ts), so it never pops in.
     if (isJet(v.spec) ? (v.body.x - center.x) ** 2 + (v.body.y - center.y) ** 2 > JET_SIGHT * JET_SIGHT
       : !near(v.body.x, v.body.y, air ? R2 * 1.7 : SIGHT * SIGHT)) continue;
-    // Overall state in the low 2 bits, then each side's dent level (front, rear, left, right), 2 bits each.
-    const overall = v.wrecked ? 3 : v.hp < v.spec.hp * 0.35 ? 2 : v.hp < v.spec.hp * 0.7 ? 1 : 0;
-    const dmg = damageLevels(v).reduce((acc, l, i) => acc | (l << (2 + i * 2)), overall);
     const driver = w.peds.get(v.seats[0]);
     const driverId = driver && !driver.player && driver.npcName ? driver.id : 0;
     // Driver id and its look (shared/garage.ts lookCode: finish, decals...) precede the optional
     // wheel-lift fields in the vehicle row.
     if (full || pl.sent.get(v.id)?.[12] !== driverId) names.push([v.id, driverId ? shownName(driver!.npcName!, driver!.resident) : '']);
-    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, lookCode(v.spec, v.mods),
-      // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
-      ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
+    const known = shared?.cars.get(v.id);
+    if (known) e.push(known);
+    else {
+      const dmg = packedDamage(v);
+      e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, lookCode(v.spec, v.mods),
+        // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
+        ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
+      shared?.cars.set(v.id, e[e.length - 1]);
+    }
     // Who's in its seats (systems/occupants.ts). Riders on saddles (bikes, open-top cars, horses) are
     // sent as peds carrying the vehicle and the seat they're on. So is a passenger leaning out to shoot,
     // or a driver with an arm out of the window (shared/sim/leanOut.ts), from any vehicle, facing where
     // they aim, and for a moment after they stop, so they're seen coming back in (the client draws a
     // seated rider sent as a ped as that ped, not in the seat as well: render/seated.ts).
-    occ.push(occupantRow(w, v));
+    const seats = shared?.seats.get(v.id) ?? occupantRow(w, v);
+    if (!known) shared?.seats.set(v.id, seats);
+    occ.push(seats);
+    if (seats.length === 1 && !v.spec.saddles?.length) continue;
     const saddles = v.spec.saddles;
     v.seats.forEach((pid, seat) => {
       const p = pid ? w.peds.get(pid) : undefined;

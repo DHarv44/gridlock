@@ -77,7 +77,7 @@ import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
 import { updateMounts } from './game/systems/mounts';
 import { updateStalkers } from './game/systems/stalker';
-import { buildSnapshot, playerList } from './game/systems/snapshot';
+import { buildSnapshot, playerList, SnapshotRows } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
 import { TickGuard } from './game/systems/tickGuard';
@@ -1365,9 +1365,10 @@ export class Room {
       this.lastSnapshotAt = now;
       this.lastSnapshotTick = this.tickCount;
       let bytes = 0;
+      const shared = w.players.size > 1 ? new SnapshotRows() : undefined;
       // One player's snapshot that throws doesn't hold back everyone else's.
       for (const pl of w.players.values()) g.run('Snapshot', () => {
-        const snapshot = buildSnapshot(w, pl);
+        const snapshot = buildSnapshot(w, pl, shared);
         w.traceStep?.(pl.pid, 'JSON encoding');
         const packet = JSON.stringify(snapshot);
         bytes += packet.length;

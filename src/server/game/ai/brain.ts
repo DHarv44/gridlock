@@ -6,7 +6,7 @@ import { angleDiff, dist } from '../../../shared/math';
 import { WEAPONS } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
 import { firesFromSeat } from '../../../shared/sim/firingArc';
-import { Mode } from '../../../shared/protocol';
+import { Mode, TICK_HZ } from '../../../shared/protocol';
 import { forwardSpeed } from '../../../shared/sim/physics';
 import type { Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
@@ -16,7 +16,7 @@ import { interruptCommute, walkCommute } from './commute';
 import { streetGoal } from './doors';
 import { waitForTrain } from './crossings';
 import { finishParking, finishingParking, readyToFinishParking } from './manoeuvres';
-import { cruise, driveTo } from './driving';
+import { beginTrafficDecisions, endTrafficDecisions, cruise, driveTo } from './driving';
 import { soldierHostile } from './soldiers';
 import { armBest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
 import { arrest } from './arrest';
@@ -46,6 +46,13 @@ function canWaitAtRest(p: Ped, v: Vehicle): boolean {
 const deferredWalk = new WeakSet<Ped>();
 
 export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
+  const shared = w.rng;
+  beginTrafficDecisions(w);
+  try { decide(w, dt, traceWalk); }
+  finally { endTrafficDecisions(); w.rng = shared; }
+}
+
+function decide(w: World, dt: number, traceWalk?: TraceWalk): void {
   const deadline = aiNow() + STOPPED_DRIVER_BUDGET_MS;
   let queue = stoppedDriverQueues.get(w);
   if (!queue) stoppedDriverQueues.set(w, queue = new Map());
@@ -104,8 +111,9 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
     queue.delete(p);
     if (!deferredWalk.delete(p) && !p.vehicle && !p.busTrip && !p.railTrip &&
         !p.duty && !p.ownRng && !p.trigger && !ai.squad && !ai.crew && ai.panicT <= 0 &&
-        ai.task === 'wander' && p.spec.behaviour === 'civilian' && aiNow() >= deadline &&
-        (!p.commute || cruisingOnFoot(p))) {
+        ai.task === 'wander' && ai.crossing === 'none' && p.spec.behaviour === 'civilian' &&
+        (p.commute ? cruisingOnFoot(p) && ((p.id + Math.round(w.time * TICK_HZ)) % 2 === 0 || aiNow() >= deadline)
+          : aiNow() >= deadline)) {
       deferredWalk.add(p);
       continue;
     }

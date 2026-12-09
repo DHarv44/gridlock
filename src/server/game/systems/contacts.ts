@@ -1,3 +1,4 @@
+import { drivePath, firstImpact } from './pedestrianSweep';
 // Dynamic contacts: vehicle-vehicle, vehicle-ped and ped-ped.
 import { clamp } from '../../../shared/math';
 import { contactBox } from '../ai/freightClearance';
@@ -39,25 +40,30 @@ export function resolveContacts(w: World): void {
     const h = obbVsObb(contactBox(a,b), contactBox(b,a));
     if (h) vehicleHit(w, a, b, h);
   };
+  let path: ReturnType<typeof drivePath>;
   const pedestrianContact = (p: Ped) => {
     if (p.vehicle || p.jumpT > 0) return; // hopping peds clear the car
     if (Math.abs(p.body.x - A.x) > pedestrianReach || Math.abs(p.body.y - A.y) > pedestrianReach) return;
-    const h = obbVsCircle(A.x, A.y, c, s, hl, hw, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
+    const circle = { x: p.body.x, y: p.body.y, r: PED_RADIUS };
+    const overlap = obbVsCircle(A.x, A.y, c, s, hl, hw, circle);
+    const entry = path && !p.dead ? firstImpact(path, hl, hw, circle) : undefined;
+    const h = entry ?? overlap;
     if (!h) return;
     const foot = w.statics.groundAt(p.body.x, p.body.y) + p.body.alt;
     if (foot >= roof || foot + pedTop(p.down > 0 || p.dead) <= floor) return;
     if (afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return;
     // h pushes the vehicle; the ped goes the other way. Only the car's own speed toward the
     // ped counts: running into a parked car must not floor you.
-    const rel = A.vx * -h.nx + A.vy * -h.ny;
-    p.body.x -= h.nx * h.depth; p.body.y -= h.ny * h.depth;
+    const vx = entry?.vx ?? A.vx, vy = entry?.vy ?? A.vy;
+    const rel = vx * -h.nx + vy * -h.ny;
+    if (overlap) { p.body.x -= overlap.nx * overlap.depth; p.body.y -= overlap.ny * overlap.depth; }
     if (p.dead) return;
     // A kid is brushed aside, never run down, and the car doesn't feel it (docs/SPRINT.md 24).
     if (untouchable(p.spec)) { p.body.vx -= h.nx * 2; p.body.vy -= h.ny * 2; return; }
     if (rel > (p.player ? 7 : 5)) {
       const driver = a.seats[0];
       if (protectedPlayer(w, p, driver)) return;
-      p.body.vx = A.vx * 0.8 - h.nx * rel * 0.3; p.body.vy = A.vy * 0.8 - h.ny * rel * 0.3;
+      p.body.vx = vx * 0.8 - h.nx * rel * 0.3; p.body.vy = vy * 0.8 - h.ny * rel * 0.3;
       p.down = Math.max(p.down, 1.2);
       damagePed(w, p, rel * rel * 0.32 * clamp(a.spec.mass / 1400, 0.4, 3), driver, { vehicle: true });
       A.vx *= 0.97; A.vy *= 0.97;
@@ -76,9 +82,19 @@ export function resolveContacts(w: World): void {
     w.vehHash.query(A.x, A.y, reach, carContact);
     if (flying(a)) continue;
     pedestrianReach = hl + hw + PED_RADIUS;
+    path = drivePath(a, w.time);
+    if (path) {
+      let extra = 0;
+      for (let i = 0; i < path.count; i++) {
+        const q = path.steps[i];
+        extra = Math.max(extra, Math.abs(q.x - A.x), Math.abs(q.y - A.y));
+      }
+      pedestrianReach += extra;
+    }
     c = Math.cos(A.angle);
     s = Math.sin(A.angle);
-    w.pedHash.query(A.x, A.y, reach, pedestrianContact);
+    w.pedHash.query(A.x, A.y, pedestrianReach, pedestrianContact);
+    if (path) path.count = 0;
   }
   // Peds push each other apart.
   let p: Ped;

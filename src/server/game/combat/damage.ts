@@ -195,8 +195,21 @@ export function sideFacing(v: Vehicle, x: number, y: number): number {
 /** Damage per side as levels 0-3 (scuffed, dented, smashed), from the share of the vehicle's
  *  hit points that side has taken. */
 const DENT_LEVELS = [0.06, 0.18, 0.35];
+function dentLevel(d: number, hp: number): number {
+  if (!d) return 0;
+  let level = 0;
+  for (const threshold of DENT_LEVELS) if (d >= threshold * hp) level++;
+  return level;
+}
 export function damageLevels(v: Vehicle): number[] {
-  return v.dents.map((d) => DENT_LEVELS.filter((t) => d >= t * v.spec.hp).length);
+  return v.dents.map(d => dentLevel(d, v.spec.hp));
+}
+
+/** Same two-bit levels as damageLevels, without temporary arrays per visible car. */
+export function packedDamage(v: Vehicle): number {
+  let bits = v.wrecked ? 3 : v.hp < v.spec.hp * 0.35 ? 2 : v.hp < v.spec.hp * 0.7 ? 1 : 0;
+  for (let i = 0; i < v.dents.length; i++) bits |= dentLevel(v.dents[i], v.spec.hp) << (2 + i * 2);
+  return bits;
 }
 
 /** `from`: where the hit came from (the shooter, the blast, the other car): that side of the body

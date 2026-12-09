@@ -1,3 +1,4 @@
+import { recordDrive } from './pedestrianSweep';
 import { stanceOf, stepCrouch, stanceDrop, CROUCH_PACE, HEAD_GAP } from '../../../shared/sim/combatStance';
 import { pedTop } from '../../../shared/sim/aimRay';
 import { foldedRig } from '../ai/freightClearance';
@@ -110,7 +111,11 @@ export function updateVehicles(w: World, dt: number): void {
         // then run contacts, occupants, fires, water and all timers as usual.
         v.surface = 0;
         wallCrash(w, v, collideStatic(v.body, v.spec, w.statics, 0), vx, vy);
-      } else wallCrash(w, v, stepVehicle(v.body, tunedSpec(v.spec, v.mods), v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, driven)), vx, vy);
+      } else {
+        const { x, y, angle } = v.body;
+        wallCrash(w, v, stepVehicle(v.body, tunedSpec(v.spec, v.mods), v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, v.parts), surfaceUnder(w, v, driven)), vx, vy);
+        recordDrive(v, w.time, x, y, angle, vx, vy, dt);
+      }
       if (load && previous) {
         const pose = following(v, load, v.body, load.body);
         if (clearBody(w, load, pose, v, load.body) && !foldedRig(v,v.body,load,pose)) moveBody(load, pose, dt);

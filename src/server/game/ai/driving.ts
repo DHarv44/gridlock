@@ -19,6 +19,7 @@ import { rayAabb } from '../../../shared/world/shapes';
 import { hasStopSign, lightState } from '../../../shared/world/traffic';
 import type { DriveState, Ped, Vehicle } from '../entities';
 import type { World } from '../world';
+import { SpatialHash } from '../spatial';
 import { commitJunction, exitClear, mayEnter, nextJunction, obstructedTurn, occupiesRoad } from './junctions';
 import { findRoute, laneOf, segBetween, type LanePoints } from './route';
 
@@ -212,6 +213,10 @@ function laneGap(v: Vehicle, o: Vehicle, preview: ReturnType<typeof lanePreview>
   const obstacle = groundOf(o.body.x, o.body.y);
   for (const { x, y, dx, dy, length, walked } of preview) {
     const rx = x-obstacle.x, ry = y-obstacle.y;
+    // Even a rotated obstacle fits inside this conservative square.
+    const reach = hl + hw;
+    if ((rx > reach && rx + dx > reach) || (rx < -reach && rx + dx < -reach) ||
+        (ry > reach && ry + dy > reach) || (ry < -reach && ry + dy < -reach)) continue;
     const ax = rx*c + ry*s, ay = -rx*s + ry*c;
     if (Math.abs(ax) <= hl && Math.abs(ay) <= hw && rx*dx + ry*dy < 0) return walked - v.spec.length / 2;
     const hit = rayAabb(ax, ay, dx*c + dy*s, -dx*s + dy*c, box);
@@ -399,13 +404,39 @@ function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane =
 // normal lane controller can steer straight back into the encounter.
 interface Meeting { other: Vehicle; ax: number; ay: number; side: number; lastMoving: number }
 const meetings = new WeakMap<Vehicle, Meeting>();
+// During the decision pass vehicle controls change, but physics has not
+// advanced. Only moving bodies can meet the oncoming speed test. Keep the
+// normal hash for parking, collision, lane clearance and outside this pass.
+const approaching = new WeakMap<World, SpatialHash<Vehicle>>();
+let decisionWorld: World | undefined;
+
+export function beginTrafficDecisions(w: World): void {
+  let index = approaching.get(w);
+  if (!index) approaching.set(w, index = new SpatialHash());
+  index.clear();
+  for (const v of w.vehicles.values()) {
+    const b = v.body;
+    if (b.vx * b.vx + b.vy * b.vy >= 1) index.insert(v, b.x, b.y);
+  }
+  decisionWorld = w;
+}
+
+export function endTrafficDecisions(): void { decisionWorld = undefined; }
+
+function movingNear(w: World, x: number, y: number, visit: (o: Vehicle) => void): void {
+  if (decisionWorld !== w) return w.vehiclesNear(x, y, 100, visit);
+  approaching.get(w)!.query(x, y, 108, other => {
+    if ((other.body.x - x) ** 2 + (other.body.y - y) ** 2 <= 10000) visit(other);
+  });
+}
+
 function avoidHeadOn(w: World, v: Vehicle, dt: number, turn?: DriveState): boolean {
   const b = v.body, ax = Math.cos(b.angle), ay = Math.sin(b.angle);
   let meeting = meetings.get(v);
   if (!meeting) {
     if (forwardSpeed(b) < 1) return false;
     let soonest = 2.5;
-    w.vehiclesNear(b.x, b.y, 100, other => {
+    movingNear(w, b.x, b.y, other => {
       if (other === v || other.body.vx * other.body.vx + other.body.vy * other.body.vy < 1) return;
       const dx = other.body.x - b.x, dy = other.body.y - b.y;
       const vx = b.vx - other.body.vx, vy = b.vy - other.body.vy;

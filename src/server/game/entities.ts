@@ -407,7 +407,7 @@ export interface Player {
   sent: Map<number, number[]>;
   snapCount: number;
   /** Who was in each vehicle as last sent to this player (systems/occupants.ts), by vehicle id. */
-  sentOcc?: Map<number, string>;
+  sentOcc?: Map<number, number[]>;
   /** The road snow's version this player has (systems/roadSnow.ts snowWire). */
   snowSeen?: number;
   /** XP at the bar games, by game (shared/games/barSkill.ts; saved with the character). */
