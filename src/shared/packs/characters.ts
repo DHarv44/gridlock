@@ -80,8 +80,6 @@ export interface CharacterProgress {
   identity?: { changes: number; namesAt: Record<string, string> };
   /** Reference to the server-side wallet at the current craps table. */
   crapsReceipt?: string;
-  /** Deleted-game refunds included in this balance, awaiting server confirmation. */
-  handoverReceipts?: string[];
   cash: number;
   /** Money in the bank: safe from death and arrest; shops draw on it once cash runs out. */
   bank: number;

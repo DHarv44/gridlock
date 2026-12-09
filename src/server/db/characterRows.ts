@@ -27,7 +27,8 @@ export interface CharacterRow {
 }
 
 const COLUMN_KEYS = new Set(['id', 'universe', 'name', 'look', 'voice', 'created', 'lastPlayed', 'played', 'days', 'cash', 'bank', 'xp', 'deaths',
-  'rules', 'fate', 'garage', 'cover', 'mods', 'gear', 'games', 'crapsReceipt', 'handoverReceipts']);
+  'rules', 'fate', 'garage', 'cover', 'mods', 'gear', 'games', 'crapsReceipt',
+  'handoverReceipts']); // (a browser's from before the store: never kept)
 const money = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
 
 /** The game's character as a row; `prev`'s documents give what's carried through (unknown ids). */

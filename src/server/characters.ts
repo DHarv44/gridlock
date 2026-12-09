@@ -55,7 +55,6 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
   const garage = (Array.isArray(c.garage) ? c.garage : []).map(Number)
     .filter((v) => Number.isInteger(v) && v >= 0 && v < VEHICLES.length).slice(0, MAX_CARS);
   return {
-    ...(Array.isArray(c.handoverReceipts) ? { handoverReceipts: c.handoverReceipts.filter((v): v is string => typeof v === 'string' && /^(?:[0-9a-f-]{36}|[0-9a-f]{64})$/.test(v)) } : {}),
     ...cleanIdentity(c.identity),
     ...(typeof c.originalName === 'string' && cleanName(c.originalName) ? { originalName: cleanName(c.originalName) } : {}),
     id, universe: UNIVERSE.id, name, look: cleanLook(c.look),
@@ -136,7 +135,7 @@ export function nameChange(c: Pick<CharacterSave, 'name' | 'originalName' | 'ide
 
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
-  ({ ...(pl.character?.identity ? { identity: pl.character.identity } : {}), ...(pl.character?.handoverReceipts ? { handoverReceipts: pl.character.handoverReceipts } : {}), cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
+  ({ ...(pl.character?.identity ? { identity: pl.character.identity } : {}), cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
     tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}),
     ...(pl.mods ? { mods: pl.mods.map((e) => ({ ...e })) } : {}) });
 
