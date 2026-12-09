@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 552, date: '2026-12-09', title: 'Third-person phone steering is a stick again', items: [
+    'The steering wheel is gone. Driving in third person, slide your right thumb left or right to steer, and pull it down for the handbrake.',
+  ] },
   { id: 550, date: '2026-12-09', title: 'Two-thumb driving in third person on a phone', items: [
     'Driving in third person, your left thumb is gas and brake: push up to go, pull down to brake and then back up.',
     'Your right thumb steers: slide it left or right. Pull it down for the handbrake.',
