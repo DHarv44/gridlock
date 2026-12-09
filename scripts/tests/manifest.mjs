@@ -179,6 +179,7 @@ export const CHECKS = [
   { script: 'horse-trailers', covers: ['src/shared/sim/trailer.ts', 'src/server/game/systems/{trailers,hitching,horseboxes,mounts}.ts', 'src/universes/bayhaven/horseTrailers.ts'] },
   { script: 'npc-walking', covers: ['src/server/game/ai/{footNavigation,doors,pedCrossings}.ts', 'src/shared/world/{pavement,curbFurniture}.ts'] },
   { script: 'npc-life', covers: LIFE },
+  { script: 'family-life', covers: LIFE },
   { script: 'shop-staff', covers: ['src/server/game/shopStaff.ts', 'src/shared/shopHours.ts', 'src/server/game/systems/business.ts', ...LIFE] },
   { script: 'npc-commute', weight: 2, covers: [...LIFE, ...PARKING] },
   { script: 'npc-rail', covers: ['src/server/game/systems/trains.ts', 'src/server/game/transit.ts'] },

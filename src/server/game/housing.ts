@@ -1,4 +1,4 @@
-import { householdResidents } from '../censusSnapshot';
+import { householdResidents, residentView } from '../censusSnapshot';
 // The housing market (PLAN M5). When nobody's left living in a home (they died, or moved out) it goes
 // up for sale, priced by its district and size. A family buys it after a while: someone leaving a
 // shared apartment or their parents' home, or newcomers to the city with their own jobs. A city keeps a
@@ -103,7 +103,10 @@ export class HousingMarket {
   worth(id: number): number { const h = this.census.households[id - 1]; return h ? this.asking(h) : 0; }
   private living(): Set<number> {
     const out = new Set<number>();
-    for (const r of this.census.residents) if (!r.deceased) out.add(r.household);
+    for (const r of this.census.residents) {
+      const view = residentView(this.census, r);
+      if (!view.deceased) out.add(view.household);
+    }
     return out;
   }
   /** A home the market deals in: lived in or empty, not a player's or rented by one, not a property
@@ -146,7 +149,7 @@ export class HousingMarket {
       const on = h.sale ?? h.let;
       if (on) {
         if (now - on.since >= RULES.homeListedHours * 60 && rng.chance(quiet ? RULES.homeSaleQuietPerHour : RULES.homeSalePerHour)) changed = this.moveIn(h, rng, leavers) || changed;
-      } else if (living.has(h.id)) delete h.emptySince;
+      } else if (living.has(h.id)) { if (h.emptySince !== undefined) delete h.emptySince; }
       else if (h.emptySince === undefined) h.emptySince = now;
       else if (now - h.emptySince >= RULES.homeVacantHours * 60) {
         this.list(h, now);
@@ -185,7 +188,7 @@ export class HousingMarket {
     // Newcomers to the city, with jobs where there are openings.
     const fresh = this.takeOver(h);
     const house = this.w.city.lots[h.lot].building?.kind === 'house';
-    let id = this.census.residents.reduce((max, r) => Math.max(max, r.id), 0);
+    let id = this.census.residents.reduce((max, r) => Math.max(max, residentView(this.census, r).id), 0);
     const members: Resident[] = family(rng, house).map(m => ({ id: ++id, household: fresh.id, job: null, age: m.age, role: m.role,
       identity: { name: '', gender: m.gender } }));
     this.census.residents.push(...members);

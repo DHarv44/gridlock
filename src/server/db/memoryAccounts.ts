@@ -16,7 +16,8 @@ export class MemoryAccounts implements AccountStore {
   private keys = new Map<string, string>();
   private rows = new Map<string, Held>();
 
-  constructor(private fateOf: (id: string, universe: string) => Fate) {}
+  constructor(private fateOf: (id: string, universe: string) => Fate,
+    private resetHoldings: (id: string, universe: string, at: number) => void) {}
 
   async createAccount(): Promise<{ id: string; key: string; login: string }> {
     const id = newAccountId(), key = newKey();
@@ -113,7 +114,10 @@ export class MemoryAccounts implements AccountStore {
 
   async resetCharacter(id: string, fresh: CharacterSave, at: number): Promise<void> {
     const h = this.rows.get(id);
-    if (h) h.row = toRow(fresh);
+    if (!h || h.deleted) throw new Error('Character disappeared during reset');
+    const row = toRow(fresh);
+    this.resetHoldings(id, fresh.universe, at);
+    h.row = row;
   }
 
   async writeCharacter(w: CharacterWrite): Promise<void> { this.writeSync(w); }

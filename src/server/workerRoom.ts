@@ -18,13 +18,14 @@ export type ToWorker =
   | { t: 'catalog'; stations: RadioListing['stations'] }
   | { t: 'join'; cid: number; name: string; char: unknown; pass?: JoinPass }
   | { t: 'watch'; cid: number }
-  | { t: 'msg'; cid: number; msg: C2S; queuedAt: number }
+  | { t: 'msg'; cid: number; msg: C2S; queuedAt: number; acknowledge: boolean }
   | { t: 'leave'; cid: number }
   | { t: 'close' }
   | { t: 'stored'; rid: number; error?: string };
 /** Worker → main thread. */
 export type FromWorker =
   | { t: 'ready' }
+  | { t: 'consumed'; cid: number }
   | { t: 'joined'; cid: number; error?: string }
   | { t: 'send'; cid: number; data: string; sentAt: number }
   | { t: 'drop'; cid: number }
@@ -148,12 +149,23 @@ export class WorkerRoom implements RoomHost {
     return cid;
   }
 
-  onMessage(seat: Seat, msg: C2S): void { this.post({ t: 'msg', cid: seat as number, msg, queuedAt: performance.now() }); }
+  // A stalled worker must not accumulate an unbounded input queue. Credit
+  // each connection separately, in batches to avoid a round trip per input.
+  private backlog = new Map<number, number>();
+  onMessage(seat: Seat, msg: C2S): void {
+    const cid = seat as number, conn = this.conns.get(cid);
+    if (!conn) return;
+    const n = (this.backlog.get(cid) ?? 0) + 1;
+    if (n > 256) { conn.close(); return; }
+    this.backlog.set(cid, n);
+    this.post({ t: 'msg', cid, msg, queuedAt: performance.now(), acknowledge: n % 16 === 0 });
+  }
 
   /** Players leaving, until the room's handed over what they leave with (the 'left' after it). */
   private leaving = new Map<number, () => void>();
   /** A hosted character may rejoin once the departure checkpoint commits. */
   leave(seat: Seat): Promise<void> {
+    this.backlog.delete(seat as number);
     this.conns.delete(seat as number);
     if (this.exited) return Promise.resolve();
     const done = new Promise<void>((resolve) => this.leaving.set(seat as number, resolve));
@@ -181,6 +193,9 @@ export class WorkerRoom implements RoomHost {
   private receive(m: FromWorker): void {
     switch (m.t) {
       case 'ready': this.ready = true; break;
+      case 'consumed':
+        if (this.backlog.has(m.cid)) this.backlog.set(m.cid, this.backlog.get(m.cid)! - 16);
+        break;
       case 'joined': {
         const done = this.pending.get(m.cid);
         this.pending.delete(m.cid);

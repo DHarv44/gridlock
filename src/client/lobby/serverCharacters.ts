@@ -4,7 +4,7 @@
 // here, marked, until the player picks a new name.
 import { type CharacterSave, cleanName, UNIVERSE } from '../../shared/packs';
 import type { HardRules } from '../../shared/hardcore';
-import { accountKey, api } from './account';
+import { accountKey, api, ensureAccount } from './account';
 import { cacheCharacter, dropCharacter, loadCharacters, replaceCharacters } from './characterStore';
 
 const CLAIMED_KEY = 'gridlock.claimed.v2.' + UNIVERSE.id;
@@ -18,9 +18,10 @@ type ClaimResult = 'claimed' | 'mine' | 'name' | 'taken' | 'bad' | 'full' | 'pen
 /** Claims what this browser has that the account doesn't yet (once, then only ones waiting on a new
  *  name), and refreshes the copy from the server. Null when done, or why it couldn't be. */
 export async function syncCharacters(): Promise<string | null> {
+  const key = await ensureAccount().catch(() => null);
+  if (!key) return 'Unable to sync. Your local characters are unchanged.';
   const { login } = await api<{ login?: string }>('/api/account');
-  if (!login) return 'Unable to sync. Your local characters are unchanged.';
-  const key = accountKey();
+  if (!login || key !== accountKey()) return 'Unable to sync. Your local characters are unchanged.';
   const local = loadCharacters();
   const fresh = pref.get(CLAIMED_KEY) !== login;
   const backup = 'gridlock.pending.v1.' + UNIVERSE.id + '.' + login;
@@ -47,7 +48,11 @@ export async function syncCharacters(): Promise<string | null> {
     .map((c) => ({ ...c, claim: 'name' as const }));
   if (key !== accountKey()) return 'Account changed. Reload to refresh your roster.';
   const missing = pending.filter(c => !r.characters!.some(s => s.id === c.id));
-  replaceCharacters([...r.characters, ...waiting]);
+  for (const c of r.characters) {
+    const games = pending.find(p => p.id === c.id)?.games;
+    if (games) c.games = games;
+  }
+  if (!replaceCharacters([...r.characters, ...waiting])) return 'Cannot refresh the roster. Free browser storage and reload.';
   pref.set(CLAIMED_KEY, login);
   if (pending.length) pref.set(backup, JSON.stringify(missing));
   return missing.some(c => outcome.get(c.id) !== 'name')

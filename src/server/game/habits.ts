@@ -19,11 +19,18 @@ const HOMEBODIES = 0.3;
 
 const hash = (n: number) => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; return (Math.imul(h, 0xc2b2ae35) ^ (h >>> 16)) >>> 0; };
 
+// Only static geography is shared. Work hours and decisions stay personal.
+const geography = new WeakMap<City, { places: City['properties']; nearby: Map<number, number[]> }>();
+
 /** Gives everyone not yet settled a habit (or none: `haunt` null). */
 export function setHabits(city: City, census: Census, people = census.residents): void {
-  const places = city.properties.filter(p => PROPERTIES[p.spec].kind === 'business');
+  let cached = geography.get(city);
+  if (!cached) {
+    cached = { places: city.properties.filter(p => PROPERTIES[p.spec].kind === 'business'), nearby: new Map() };
+    geography.set(city, cached);
+  }
+  const { places, nearby } = cached;
   if (!places.length) { setOutings(city, census, people); return; }
-  const nearby = new Map<number, number[]>();
   const near = (lot: number) => {
     let list = nearby.get(lot);
     if (list) return list;

@@ -33,6 +33,7 @@ const centre = (city: City, lot: number) => { const r = city.lots[lot].rect; ret
 
 // Services, properties and parks are fixed once the city is built. A family
 // moving in should not have to walk the entire city to find its outings.
+const choices = new WeakMap<City, Map<string, Spot[]>>();
 const byCity = new WeakMap<City, Record<OutingKind, Spot[]>>();
 /** Every place people go in their free time, by what for. */
 function spots(city: City): Record<OutingKind, Spot[]> {
@@ -70,7 +71,8 @@ const open = (s: Spot, at: number, stay: number) => !counterClosed(s.hours, at) 
 export function setOutings(city: City, census: Census, people = census.residents): void {
   const all = spots(city);
   if (!all.errand.length && !all.leisure.length) return;
-  const near = new Map<string, Spot[]>();
+  let near = choices.get(city);
+  if (!near) choices.set(city, near = new Map<string, Spot[]>());
   for (const r of people) {
     if (r.outings !== undefined) continue;
     if (!outAlone(r) || homeless(r)) { r.outings = null; continue; }

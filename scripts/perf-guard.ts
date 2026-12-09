@@ -1,7 +1,7 @@
 // Server performance guard (docs/PERF-BASELINE.md "Budgets"): one room with six players spread
 // over the map, checked against the budgets in under a minute, to run before a merge. Exit code 1
 // if a check is over its limit.
-// `node --expose-gc --import tsx scripts/perf-guard.ts [days=2]` (about 50 s)
+// `node --expose-gc --import tsx scripts/perf-guard.ts [days=2] [--hosted]` (about 50 s)
 // Each check has a limit and a target:
 //   - limit: today's number plus a margin. Over it, the change made things worse, so it fails.
 //   - target: the budget. Over it, the check only says so.
@@ -31,7 +31,7 @@ const BUDGET = {
 } as const;
 type Check = keyof typeof BUDGET;
 
-const DAYS = Math.max(2, Number(process.argv[2] ?? 2));
+const DAYS = Math.max(2, Number(process.argv.slice(2).find(a => a !== '--hosted') ?? 2));
 const SPREAD = ['Crown Center', 'Northgate', 'Ironworks', 'Pier Nine', 'Ashgrove', 'Cobalt Bay'];
 const WARM_S = 40, MEASURE_S = 20;
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-guard-'));
@@ -48,6 +48,16 @@ const record = (name: Check, v: number) => results.push([name, v]);
 
 try {
   const { Room } = await import('../src/server/room');
+  // Optional hosted comparison. The normal run retains cold in-process
+  // lookups. Hosted rooms receive an index from the lobby's metadata worker.
+  if (process.argv.includes('--hosted')) {
+    const { assetIndex } = await import('../src/server/assetIndex');
+    const { setRoomCatalog } = await import('../src/server/roomCatalog');
+    const { UNIVERSE, RADIO } = await import('../src/shared/packs');
+    const start = performance.now();
+    setRoomCatalog(await assetIndex('stations', { ...UNIVERSE, radio: RADIO }));
+    console.log('Hosted metadata prepared in', Math.round(performance.now() - start), 'ms');
+  }
   let t = performance.now();
   const room = new Room('GARD', 1337);
   room.stop();
@@ -70,24 +80,35 @@ try {
   const input = (i: number): InputMsg => [++seq, Math.sin(k / 90 + i) * 0.5, Math.cos(k / 90 + i) * 0.5, 0, 0, k / 90, 0, -1];
   // Each tick's save phases, from the room's own marks.
   let last = 0, saving = 0;
-  const mark = (phase: string) => { const now = performance.now(); if (phase.startsWith('Save')) saving += now - last; last = now; };
+  let largest = 0, label = '';
+  const mark = (phase: string) => {
+    const now = performance.now(), elapsed = now - last;
+    if (phase.startsWith('Save')) saving += elapsed;
+    if (elapsed > largest) { largest = elapsed; label = phase; }
+    last = now;
+  };
   // Between ticks the event loop runs, as on the server: an async save write lands (without it the
   // saver stays busy and no save after the first one happens).
   const yieldLoop = () => new Promise((r) => setImmediate(r));
   const run = async (ticks: number) => {
     const wall: number[] = [];
-    let c = 0;
+    let c = 0, peak = 0, detail = '';
     for (let n = 0; n < ticks; n++, k++) {
       for (const [i, pl] of players.entries()) pl.queue.push(input(i));
       const s = performance.now(), cs = cpu();
-      last = s; saving = 0;
+      last = s; saving = largest = 0; label = '';
       room.tick(mark);
-      wall.push(performance.now() - s);
+      const elapsed = performance.now() - s;
+      wall.push(elapsed);
+      if (elapsed > peak) {
+        peak = elapsed;
+        detail = `tick ${k}, largest marked phase ${label} ${largest.toFixed(1)} ms`;
+      }
       c += cpu() - cs;
       worstSave = Math.max(worstSave, saving);
       await yieldLoop();
     }
-    return { wall, cpuMean: c / ticks };
+    return { wall, cpuMean: c / ticks, peak, detail };
   };
   await run(WARM_S * TICK_HZ);
   // The steady tick in four segments; the cheapest segment's CPU is the least disturbed by
@@ -95,6 +116,7 @@ try {
   const segs = [];
   for (let i = 0; i < 4; i++) segs.push(await run((MEASURE_S / 4) * TICK_HZ));
   const wall = segs.flatMap((s) => s.wall).sort((a, b) => a - b);
+  console.log('Steady ticks above 33 ms', wall.filter(t => t > 33).length, 'of', wall.length);
   record('tick cpu mean', Math.min(...segs.map((s) => s.cpuMean)));
   record('tick wall p99', wall[Math.ceil(wall.length * 0.99) - 1]);
   record('entities simulated', w.peds.size + w.vehicles.size);
@@ -104,18 +126,24 @@ try {
   // first day fills the census's records (the save grows ~1 MB at its midnight), so growth is
   // counted from the end of day one.
   const census = (room as unknown as { census: { residents: unknown[]; households: unknown[] } }).census;
+  let midnightDetail = '', hourDetail = '';
   const records = () => census.residents.length + census.households.length;
   let worstHour = 0, worstMidnight = 0, after1 = 0;
   for (let d = 0; d < DAYS; d++) {
     const from = Math.floor(w.gameMinutes / 60) % 24;
     for (let h = from; h < 24; h++) {
       w.gameMinutes = (h + 1) * 60 - 0.5;
-      const worst = Math.max(...(await run(30)).wall);
-      if (h === 23) { worstMidnight = Math.max(worstMidnight, worst); break; }
-      worstHour = Math.max(worstHour, worst);
+      const { peak, detail } = await run(30);
+      if (h === 23) {
+        if (peak > worstMidnight) { worstMidnight = peak; midnightDetail = detail; }
+        break;
+      }
+      if (peak > worstHour) { worstHour = peak; hourDetail = detail; }
     }
     if (d === 0) after1 = records();
   }
+  console.log('Worst hour window', hourDetail);
+  console.log('Worst midnight window', midnightDetail);
   record('worst hour tick', worstHour);
   record('worst midnight tick', worstMidnight);
   record('census records/day', (records() - after1) / Math.max(1, DAYS - 1));

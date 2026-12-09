@@ -10,11 +10,13 @@ assert.deepEqual([limit('a', 0), limit('b', 1), limit('a', 2), limit('a', 3), li
   [false, false, false, true, true, false]);
 
 const c = character('Legacy');
-const data = new Map([[CHARACTER_KEY, JSON.stringify([c])]]);
-let full = true, closed = true, accepted = false, login = 'GL-ABCD-1234';
+const local = { ...c, games: [{ code: 'OLDR', name: 'Old', mode: 'free', first: 1, at: 2 }] };
+const data = new Map([[CHARACTER_KEY, JSON.stringify([local])]]);
+let rosterFull = false, full = true, closed = true, accepted = false, login = 'GL-ABCD-1234';
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
   getItem: (k: string) => data.get(k) ?? null,
   setItem(k: string, v: string) {
+    if (rosterFull && k === CHARACTER_KEY) throw Error('quota');
     if (full && k.startsWith('gridlock.pending')) throw Error('quota');
     data.set(k, v);
   },
@@ -32,10 +34,10 @@ globalThis.fetch = async (url, init) => {
 };
 const backup = 'gridlock.pending.v1.bayhaven.' + login;
 assert.match((await syncCharacters())!, /storage/);
-assert.equal(data.get(CHARACTER_KEY), JSON.stringify([c]));
+assert.equal(data.get(CHARACTER_KEY), JSON.stringify([local]));
 full = false;
 assert.match((await syncCharacters())!, /backed up/);
-assert.equal(data.get(backup), JSON.stringify([c]));
+assert.equal(data.get(backup), JSON.stringify([local]));
 closed = false;
 login = 'GL-OTHR-9999';
 useAccountKey('second');
@@ -44,7 +46,11 @@ login = 'GL-ABCD-1234';
 useAccountKey('rotated');
 assert.match((await syncCharacters())!, /backed up/);
 accepted = true;
+rosterFull = true;
+assert.match((await syncCharacters())!, /storage/);
+assert.equal(data.get(backup), JSON.stringify([local]));
+rosterFull = false;
 assert.equal(await syncCharacters(), null);
 assert.equal(data.get(backup), '[]');
-assert.equal(data.get(CHARACTER_KEY), JSON.stringify([c]));
+assert.equal(data.get(CHARACTER_KEY), JSON.stringify([local]));
 console.log('Bayhaven backup, quota, closed imports, account isolation, retry and peer expiry passed.');
