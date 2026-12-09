@@ -320,7 +320,7 @@ export class Input {
    *  pad's each frame, its fire / handbrake / sprint read here. */
   touch: TouchControls | null = null;
   /** Touch in a vehicle: the screen direction the left thumb points (length = push), or null. */
-  driveStick: { x: number; y: number; wheel?: boolean } | null = null;
+  driveStick: { x: number; y: number } | null = null;
   /** Touch driving pulled the handbrake for a turn this tick (game/pointDrive.ts). */
   driveHandbrake = false;
 
@@ -439,9 +439,8 @@ export class Input {
     pad.rx = this.fp ? 0 : t.rx; pad.ry = this.fp ? 0 : t.ry;
     if (this.triggerFires) { pad.lx = t.lx; pad.ly = t.ly; return; } // on foot
     // In a vehicle the thumb points where to go, as on foot (game/steering.ts drives toward it);
-    // split at the wheel in the chase view, the left thumb is gas and brake and the right turns a
-    // steering wheel.
-    this.driveStick = t.split ? { x: t.steer, y: t.ly, wheel: true } : { x: t.lx, y: t.ly };
+    // split at the wheel in the chase view, the left thumb is gas and brake and the right steers.
+    this.driveStick = t.split ? { x: t.steer, y: t.ly } : { x: t.lx, y: t.ly };
   }
 
   /** Takes up the weapon in slot `d` (1-5: its number key, or a click on the hotbar). */

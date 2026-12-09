@@ -5,7 +5,8 @@
 // while you hold (a quick tap fires once); out of your eyes and in the chase view it drags to look
 // round, like a mouse, and a fire button shows (game/touchFire.ts). In a car a still hold on the
 // right is the handbrake, except at the wheel in the chase view, where the thumbs split the work:
-// the left is gas and brake (up and down only), the right turns a steering wheel (game/touchWheel.ts). Everything else is a tap on what's already there:
+// the left is gas and brake (up and down only), the right a stick that steers (pulled down, the
+// handbrake). Everything else is a tap on what's already there:
 // the radar opens the map, the weapon readout switches weapons, and a single action chip appears
 // only when there's something to do (get in, get out, a door, someone to talk to). A faint ring
 // marks a thumb only while it's down. It feeds the controller path (Input.mergeTouch), so keyboard,
@@ -14,7 +15,6 @@
 import './touch.css';
 import { EK } from '../../shared/protocol';
 import { FireButton } from './touchFire';
-import { SteeringWheel } from './touchWheel';
 import type { EntityStore } from '../net/entities';
 
 /** Is there a vehicle close enough on foot that the action would get you in? (The server decides
@@ -91,10 +91,9 @@ export class TouchControls {
   lx = 0; ly = 0; rx = 0; ry = 0;
   fire = false;
   handbrake = false;
-  /** Split driving (hooks.splitDrive): the steering wheel's turn, -1..1. */
+  /** Split driving (hooks.splitDrive): the right thumb across, -1..1. */
   split = false;
   steer = 0;
-  private wheel: SteeringWheel;
   sprint = false;
   /** A finger on the action chip (held: getting a downed player up, systems/revive.ts). */
   action = false;
@@ -139,7 +138,6 @@ export class TouchControls {
     this.viewBtn = el('div', 'touch-btn touch-view', layer);
     this.viewBtn.innerHTML = ICON.view;
     tap(this.viewBtn, () => this.hooks.switchView());
-    this.wheel = new SteeringWheel(layer);
     this.fireBtn = new FireButton(layer, { tap: () => this.hooks.tapFire(), look: (dx, dy) => this.hooks.look(dx, dy) });
     const opts = { passive: false } as const;
     canvas.addEventListener('touchstart', (e) => this.start(e), opts);
@@ -164,7 +162,6 @@ export class TouchControls {
   release(): void {
     this.left = this.right = null;
     this.action = false;
-    this.wheel.release();
     this.fireBtn.release();
     this.rings.left.hidden = this.rings.right.hidden = true;
     this.compute();
@@ -212,7 +209,6 @@ export class TouchControls {
       // Out of your eyes or in the chase view the right thumb looks round, by how far it moved.
       if (th === this.right && this.hooks.looking() && !this.split) this.hooks.look(t.clientX - th.x, t.clientY - th.y);
       th.x = t.clientX; th.y = t.clientY;
-      if (th === this.right) this.wheel.drag(th.x, th.y);
       const d = Math.hypot(th.x - th.ox, th.y - th.oy);
       if (d > AIM_MIN) th.moved = true;
       // The left stick follows a thumb that slides past its edge, so it never runs out of room.
@@ -234,7 +230,6 @@ export class TouchControls {
         const r = this.right;
         if (!r.moved && e.timeStamp - r.t0 < TAP_MS && !this.hooks.inVehicle() && !this.hooks.looking()) this.hooks.tapFire();
         this.right = null;
-        this.wheel.release();
       }
     }
     this.compute();
@@ -276,14 +271,16 @@ export class TouchControls {
     } else this.rx = this.ry = 0;
     this.fire = aiming || (looking && this.fireBtn.held);
     this.handbrake = car && !!r && !r.moved;
-    // Split driving: the right thumb takes hold of the wheel where it is (also when the view
-    // changes under it), and lets go when the split ends.
-    if (this.split && r && !this.wheel.held) this.wheel.grab(r.x, r.y);
-    else if (!this.split && this.wheel.held) this.wheel.release();
-    this.steer = this.split ? this.wheel.steer : 0;
-    if (this.split) this.handbrake = this.wheel.handbrake;
+    // Split driving: the right thumb steers by how far across it is, and pulled well down is the
+    // handbrake (a thumb resting on it only holds the wheel straight).
+    this.steer = 0;
+    if (this.split) {
+      const sx = r ? Math.max(-1, Math.min(1, (r.x - r.ox) / R)) : 0;
+      this.steer = Math.abs(sx) < DEAD ? 0 : sx;
+      this.handbrake = !!r && (r.y - r.oy) / R > 0.6;
+    }
     this.draw(this.rings.left, l);
-    this.draw(this.rings.right, this.split ? null : r);
+    this.draw(this.rings.right, r);
   }
 
   private draw(ring: HTMLElement, th: Thumb | null): void {
