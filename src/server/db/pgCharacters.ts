@@ -8,7 +8,7 @@ import type { CharacterFate, GameHoldings, JoinPass, Parcel } from './types';
 export async function joinPass(db: Pool, character: string, universe: string, code: string): Promise<JoinPass> {
   return db.tx(async (q) => {
     await ensureCharacter(q, character, universe);
-    const c = (await q('SELECT fate, start_over_at FROM characters WHERE id = $1 FOR UPDATE', [character])).rows[0];
+    const c = (await q('SELECT fate, start_over_at FROM characters WHERE id = $1 FOR NO KEY UPDATE', [character])).rows[0];
     await q(`INSERT INTO character_games (character_id, world_code) SELECT $1, $2 WHERE EXISTS (SELECT 1 FROM worlds WHERE code = $2)
       ON CONFLICT (character_id, world_code) DO UPDATE SET last_at = now()`, [character, code]);
     // New goods, and goods this world claimed before and never recorded (it crashed first).

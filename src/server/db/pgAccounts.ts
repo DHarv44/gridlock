@@ -112,7 +112,7 @@ export async function claimCharacter(db: Pool, account: string, c: CharacterSave
   const row = toRow(c);
   try {
     return await db.tx(async (q) => {
-      const have = (await q('SELECT account_id, deleted_at FROM characters WHERE id = $1 FOR UPDATE', [c.id])).rows[0];
+      const have = (await q('SELECT account_id, deleted_at FROM characters WHERE id = $1 FOR NO KEY UPDATE', [c.id])).rows[0];
       if (have?.account_id) return have.account_id === account && !have.deleted_at ? 'mine' : 'taken';
       if (have?.deleted_at) return 'taken';
       // New, or a bare row a world made first (its fate, its goods): theirs now, as their browser had it.
@@ -129,7 +129,7 @@ export async function claimCharacter(db: Pool, account: string, c: CharacterSave
 export async function editCharacter(db: Pool, account: string, id: string, edit: CharacterEdit): Promise<string | null> {
   try {
     return await db.tx(async (q) => {
-      const r = (await q(`${SELECT} WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL FOR UPDATE`, [id, account])).rows[0];
+      const r = (await q(`${SELECT} WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL FOR NO KEY UPDATE`, [id, account])).rows[0];
       if (!r) return 'That character is no longer available.';
       const prev = rowOf(r);
       const row = toRow({ ...fromRow(prev), ...edit }, prev);
@@ -158,9 +158,12 @@ export async function resetCharacter(db: Pool, id: string, fresh: CharacterSave)
   });
 }
 
-/** A room's progress onto the character (inside a world save's transaction, or on its own). */
+/** A room's progress onto the character (inside a world save's transaction, or on its own). Row locks
+ *  are `FOR NO KEY UPDATE` here and everywhere (no key ever changes): they keep writers of one row
+ *  apart without blocking the foreign-key checks of rows that point at it (handovers, a join's
+ *  character_games), which would otherwise wait on them and could deadlock. */
 export async function writeCharacterIn(q: Query, w: CharacterWrite): Promise<void> {
-  const r = (await q(`${SELECT} WHERE id = $1 AND account_id IS NOT NULL AND deleted_at IS NULL FOR UPDATE`, [w.id])).rows[0];
+  const r = (await q(`${SELECT} WHERE id = $1 AND account_id IS NOT NULL AND deleted_at IS NULL FOR NO KEY UPDATE`, [w.id])).rows[0];
   if (!r) return; // not a kept character (a check's, or deleted meanwhile)
   const prev = rowOf(r);
   if (w.at !== undefined && prev.lastPlayed > w.at) return; // older than what's kept

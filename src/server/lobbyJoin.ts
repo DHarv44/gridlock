@@ -37,8 +37,9 @@ export class Departures {
 
 /** The character the hello plays as, or why it can't join. `claim(id)`, once it's theirs: the lobby
  *  takes the character for this connection (a game it's still in lets it go) and gives back the
- *  game it's leaving, if any, settling what it left with. Then it's read again, as that left it (so
- *  a character never carries one game's older copy into the next). */
+ *  game it's leaving, if any, settling what it left with. Then it's held for this server and read
+ *  again, as that left it (so a character never carries an older copy into the next game, from this
+ *  server or the one before it). */
 export async function characterFor(store: Store, msg: Hello, universe: string,
   claim: (id: string) => Promise<void> | undefined): Promise<{ char: CharacterSave } | { error: string }> {
   const key = cleanKey(msg.key);
@@ -56,12 +57,12 @@ export async function characterFor(store: Store, msg: Hello, universe: string,
       await leaving;
       await writesDone(characterKey(universe, id));
     }
-    // One server at a time (a deploy's overlap): the one before may still be saving them.
+    // One server at a time (a deploy's overlap): the one before may still be saving them. The copy
+    // they play with is read only once they're held here: read before, it could miss what the
+    // server before wrote as it let them go (the read above only says whose they are).
     if (!await store.holdCharacter(id)) return { error: 'That character is still being saved by the server before this one. Try again in a few seconds.' };
-    if (leaving) {
-      char = await store.ownedCharacter(account.id, id);
-      if (!char) return { error: 'That character is no longer available.' };
-    }
+    char = await store.ownedCharacter(account.id, id);
+    if (!char) return { error: 'That character is no longer available.' };
     return { char };
   } catch (err) {
     console.error('[lobby] reading a joining character failed:', err);

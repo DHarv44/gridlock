@@ -76,10 +76,10 @@ export class MemoryStore implements Store {
   async deleteWorld(code: string, name: string, settle: Settle): Promise<string | null> {
     const w = this.worlds.get(code);
     if (w?.record.deleted) { w.saves = []; return null; }
-    const save = w && this.latest(w);
-    if (!w || !save) return 'That game isn\'t saved on this server.';
-    const settled = settle(save);
+    if (!w || !w.saves.length) return 'That game isn\'t saved on this server.';
+    const settled = await settle(w.saves);
     if ('error' in settled) return settled.error as string;
+    if (w.record.deleted) return null; // (deleted meanwhile)
     const now = Date.now();
     for (const [id, h] of settled) this.stage(code, id, w.record.universe, h, now);
     w.record = { ...w.record, deleted: now, name, saved: false };

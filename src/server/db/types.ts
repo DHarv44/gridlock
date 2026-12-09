@@ -91,8 +91,11 @@ export interface WorldSave {
 /** A character's holdings by game code (server/holdings.ts), as shown in Games. */
 export type GameHoldings = Record<string, Pick<Holding, 'kind' | 'name' | 'value'>[]>;
 
-/** How deleting a game settles its save into handovers (server/deleteGame.ts). */
-export type Settle = (save: Record<string, unknown> | null) => { error: string } | Map<string, Handover>;
+/** A deleted game's goods for each of its players' characters, or why it can't be deleted. */
+export type Settled = { error: string } | Map<string, Handover>;
+/** How deleting a game settles its latest readable save into handovers (server/deleteGame.ts): off
+ *  the caller's thread (server/settleSaves.ts), since a save is a few MB to unpack and read. */
+export type Settle = (slots: SaveSlot[]) => Promise<Settled>;
 
 /** The store's answer when the database can't be reached: shown to the player as it is. */
 export const SAVING_DOWN = 'Saving is down. Try again shortly.';

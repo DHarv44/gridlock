@@ -12,13 +12,18 @@ import type { Handover } from './handovers';
 import type { RoomSave } from './persist';
 import { settle } from './reset';
 import type { Store } from './db/store';
-import type { Settle } from './db/types';
+import type { Settle, Settled } from './db/types';
 import { accountOf, guarded, readJson } from './http';
+import { settleOffThread } from './settleSaves';
 
 const CHARACTER = 'character:';
 
-/** A deleted game's save, settled into handovers for its players' characters (store.deleteWorld). */
-export const settleForDelete = (name: string): Settle => (raw) => {
+/** A deleted game's saves, settled into handovers for its players' characters (store.deleteWorld),
+ *  in a worker of its own (settleSaves.ts): the save is never unpacked on the main thread. */
+export const settleForDelete = (name: string): Settle => (slots) => settleOffThread(UNIVERSE.id, name, slots);
+
+/** A deleted game's latest readable save (null: none), settled into handovers (the settle worker). */
+export function settleSave(name: string, raw: Record<string, unknown> | null): Settled {
   const save = raw as Partial<RoomSave> | null;
   if (!save) return { error: 'That game isn\'t saved on this server.' };
   if ((save.universe ?? UNIVERSE.id) !== UNIVERSE.id) return { error: 'Only Bayhaven games can be deleted here.' };
@@ -37,7 +42,7 @@ export const settleForDelete = (name: string): Settle => (raw) => {
   for (const [key, rows] of s.stashes) of(key.split('|')[0])?.stashes.push([key, rows]);
   for (const r of s.vehicles) of(r.owner.slice('player:'.length))?.vehicles.push(r);
   return per;
-};
+}
 
 /** The lobby's side: deleting a game (null: done; or why not). */
 export interface GameBooks {
