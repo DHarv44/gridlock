@@ -145,3 +145,75 @@ def alley_cart(col):
     out.append(kit.box("skid_l", 0.04, 0.22, -0.23, -0.15, 0.0, 0.055, col, iron))
     out.append(kit.box("skid_r", 0.04, 0.22, 0.15, 0.23, 0.0, 0.055, col, iron))
     return out
+
+
+def _dumpster(col, dirty=False):
+    """AAA commercial 2-yard wheeled front-load alley dumpster (matches back-alley reference photo):
+    -X sits against the building wall, +X faces out into the alley, Y spans 1.88 m along the wall.
+    Clean variant is forest green with closed ribbed black flip-lids; dirty variant is weathered rusty
+    brown with the left flip-lid propped open over overflowing trash bags & crushed cardboard boxes."""
+    body_mat = M.get("st_dump_brown" if dirty else "st_dump_green")
+    trim_mat = M.get("st_rust" if dirty else "st_dump_green")
+    lid_mat, iron, galv = M.get("st_dump_lid"), M.get("st_iron"), M.get("st_galv")
+    bag, card, paper = M.get("st_bag"), M.get("st_cardboard"), M.get("st_paper")
+    # Sloped front-load steel tub: rear wall (-X) taller (z=1.08), front lip (+X) sloped down (z=0.92).
+    tub = [(-0.48, 0.14), (0.44, 0.14), (0.50, 0.92), (-0.50, 1.08)]
+    out = [
+        kit.prism("tub", tub, -0.92, 0.92, col, body_mat, bev=0.015, seg=1),
+        # Lower base frame channel + rolled front/rear top reinforcement lip.
+        kit.box("base_frame", -0.50, 0.46, -0.94, 0.94, 0.12, 0.18, col, trim_mat),
+        kit.box("front_lip", 0.46, 0.54, -0.95, 0.95, 0.88, 0.95, col, trim_mat),
+        kit.box("rear_lip", -0.54, -0.46, -0.95, 0.95, 1.03, 1.11, col, trim_mat),
+        # Rear hinge steel bar across -X top edge.
+        kit.box("hinge_bar", -0.545, -0.50, -0.93, 0.93, 1.07, 1.125, col, iron),
+    ]
+    # Vertical stamped steel reinforcement ribs on front (+X) & rear (-X) walls.
+    for sy in (-0.64, 0.0, 0.64):
+        out.append(kit.box("rib_f", 0.46, 0.515, sy - 0.032, sy + 0.032, 0.20, 0.88, col, trim_mat))
+    # Side steel forklift fork-sleeve pockets + corner bumper rails on both ±Y ends!
+    for s in (-1, 1):
+        y0, y1 = (0.91, 1.00) if s > 0 else (-1.00, -0.91)
+        out.append(kit.box("pocket", -0.34, 0.34, y0, y1, 0.44, 0.60, col, trim_mat))
+        out.append(kit.box("pocket_hole", -0.28, 0.28, y0 - 0.005 * s, y1 + 0.005 * s, 0.47, 0.57, col, iron))
+        # Side upper bumper rail connecting front & rear sloped rim.
+        side_rail = [(-0.52, 1.04), (0.52, 0.89), (0.52, 0.95), (-0.52, 1.10)]
+        ry0, ry1 = (0.91, 0.96) if s > 0 else (-0.96, -0.91)
+        out.append(kit.prism("side_rim", side_rail, ry0, ry1, col, trim_mat))
+    # 4 industrial steel swivel caster wheels underneath (z = 0.0 .. 0.14).
+    for cx in (-0.34, 0.30):
+        for cy in (-0.76, 0.76):
+            out.append(kit.box("fork", cx - 0.045, cx + 0.045, cy - 0.04, cy + 0.04, 0.08, 0.145, col, galv))
+            out.append(kit.lathe("caster", [(-0.028, 0.062), (0.028, 0.062)], col, iron, n=6, axis='Y', at=(cx, cy, 0.062)))
+    # Split twin ribbed black plastic flip-lids (hinged at rear -X, z=1.10).
+    lid_slope = math.atan2(1.08 - 0.92, 1.00)
+    for side_idx, (ly0, ly1) in enumerate(((-0.92, -0.02), (0.02, 0.92))):
+        lparts = [
+            kit.box("lid", 0.0, 1.05, ly0, ly1, 0.0, 0.045, col, lid_mat, bev=0.01, seg=1),
+            kit.box("lid_lip", 1.01, 1.06, ly0 + 0.02, ly1 - 0.02, -0.045, 0.035, col, lid_mat),
+        ]
+        # 2 raised stiffening ribs along each lid (crisp silhouette from top-down camera!).
+        for ry in (ly0 + 0.24, ly1 - 0.24):
+            lparts.append(kit.box("lrib", 0.08, 0.98, ry - 0.045, ry + 0.045, 0.04, 0.068, col, lid_mat))
+        # Dirty dumpster: prop the left lid open ~34 deg over overflowing trash bags & cardboard!
+        tilt = (-0.58 if (dirty and side_idx == 0) else lid_slope)
+        for lp in lparts:
+            kit.place(lp, (-0.51, 0.0, 1.095), (0.0, tilt, 0.0))
+        out.extend(lparts)
+    if dirty:
+        # Overflowing trash bags, tilted cardboard box & debris peeking out under the propped lid!
+        out.append(kit.lathe("bag1", [(0.86, 0.28), (1.02, 0.26), (1.16, 0.14), (1.20, 0.0)], col, bag, n=6, axis='Z', at=(-0.02, -0.52, 0.0), caps=False))
+        out.append(kit.lathe("bag2", [(0.84, 0.24), (0.98, 0.21), (1.09, 0.10), (1.12, 0.0)], col, bag, n=6, axis='Z', at=(0.24, -0.24, 0.0), caps=False))
+        cbox = kit.box("cbox", -0.24, 0.24, -0.20, 0.20, -0.14, 0.14, col, card)
+        kit.place(cbox, (0.16, -0.68, 1.06), (0.28, 0.34, -0.22))
+        scrap = kit.box("scrap", -0.14, 0.14, -0.10, 0.10, -0.04, 0.04, col, paper)
+        kit.place(scrap, (0.34, -0.40, 1.04), (-0.2, 0.4, 0.5))
+        out.extend([cbox, scrap])
+    return out
+
+
+def dumpster(col):
+    return _dumpster(col, dirty=False)
+
+
+def dumpster_dirty(col):
+    return _dumpster(col, dirty=True)

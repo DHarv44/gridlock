@@ -85,14 +85,6 @@ export class StreetProps {
       const z = ZONES[b.zone];
       if (z.layout === 'park' || z.layout === 'compound' || !z.busy) continue;
       const r = b.rect;
-      const edge = (inset: number) => {
-        const side = Math.floor(rng.next() * 4), t = rng.range(0.15, 0.85);
-        const x = side === 1 ? r.x1 - inset : side === 3 ? r.x0 + inset : r.x0 + (r.x1 - r.x0) * t;
-        const y = side === 0 ? r.y0 + inset : side === 2 ? r.y1 - inset : r.y0 + (r.y1 - r.y0) * t;
-        return { x, y, side };
-      };
-      // Bus shelter on busy blocks (reworked in Batch 2C).
-      if (rng.chance(0.25)) this.shelter(box, edge(1.1), r);
       // Varied 2-4 kiosk newspaper/magazine rows at busy corners (mixed silhouettes & Bayhaven papers!).
       for (const [cx, cy, sx, sy] of [[r.x0, r.y0, 1, 1], [r.x1, r.y0, -1, 1], [r.x1, r.y1, -1, -1], [r.x0, r.y1, 1, -1]] as const) {
         if (!rng.chance(0.32)) continue;
@@ -130,18 +122,5 @@ export class StreetProps {
         }
       });
     }
-  }
-
-  private shelter(box: Batch, p: { x: number; y: number; side: number }, r: { x0: number; y0: number; x1: number; y1: number }): void {
-    const along = p.side === 0 || p.side === 2;
-    const L = 3.6, Dp = 1.4;
-    const out = p.side === 0 ? -1 : p.side === 2 ? 1 : p.side === 1 ? 1 : -1;
-    const bx = along ? p.x : p.x - out * 0.4, by = along ? p.y - out * 0.4 : p.y;
-    const g = groundAt(bx, by);
-    box.add(bx, g + 2.4, by, along ? L : Dp, 0.14, along ? Dp : L, '#d0d3d6');
-    const backX = along ? bx : bx - out * Dp / 2, backY = along ? by - out * Dp / 2 : by;
-    box.add(backX, g, backY, along ? L : 0.08, 2.4, along ? 0.08 : L, '#7fa6c0');
-    box.add(backX + (along ? 0 : out * 0.35), g, backY + (along ? out * 0.35 : 0), along ? L * 0.8 : 0.45, 0.5, along ? 0.45 : L * 0.8, '#5a4a3a');
-    void r;
   }
 }

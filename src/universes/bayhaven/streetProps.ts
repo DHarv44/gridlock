@@ -51,7 +51,7 @@ export const STREET_PROPS: StreetPropSpec[] = [
   },
   // Down the back alleys, in front of the buildings facing one (world/alleyProps.ts).
   {
-    id: 'dumpster', name: 'Dumpster', along: 'alley', perLot: [0, 1], radius: 0.95, depth: 1.15, knockSpeed: 11, carDamage: 22, slow: 0.62,
+    id: 'dumpster', name: 'Dumpster', along: 'alley', perLot: [0, 1], radius: 0.95, depth: 1.15, knockSpeed: 11, carDamage: 22, slow: 0.62, model: 'dumpster',
     parts: [
       { shape: 'box', w: 1.9, h: 1.05, d: 1.1, color: '#2f5a3c' },
       { shape: 'box', w: 1.96, h: 0.14, d: 1.16, y: 0.3, color: '#264a31' },

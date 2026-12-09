@@ -50,16 +50,20 @@ export class StreetPropsView {
     // Lamp heads are their own boxes, to glow at night (lampLight.ts).
     const kind = (part: (typeof STREET_PROPS)[number]['parts'][number]) => (part.lamp && part.shape === 'box' ? 'head' : part.shape);
     const map = city ? new CityMap(city) : undefined;
-    // Zone-aware weathered/overflowing trash-can variants (higher grime rate in projects/barrio/industrial).
+    // Zone-aware weathered/overflowing trash-can & dumpster variants (higher grime in gritty zones).
     const modelIdOf = (k: number, i: number, x: number, y: number): string | undefined => {
       const id = STREET_PROPS[k].model;
-      if (id !== 'bin' && id !== 'alley_bin') return id;
+      if (id !== 'bin' && id !== 'alley_bin' && id !== 'dumpster') return id;
       const roll = ((i * 2654435761) >>> 0) % 100;
       const zone = map ? ZONES[map.zoneAt(x, y)] : undefined;
       const gritty = !!zone && ((zone.homePrice ?? 300) < 260 || !!zone.warehouses || zone.layout === 'compound');
       if (id === 'bin') {
         const dirtyChance = gritty ? 80 : zone?.busy ? 50 : 25;
         return roll < dirtyChance ? 'bin_dirty' : 'bin';
+      }
+      if (id === 'dumpster') {
+        const dirtyChance = gritty ? 70 : 40;
+        return roll < dirtyChance ? 'dumpster_dirty' : 'dumpster';
       }
       if (gritty) return roll < 65 ? 'alley_bin_dirty' : roll < 85 ? 'alley_bin' : 'alley_cart';
       return roll < 35 ? 'alley_cart' : roll < 68 ? 'alley_bin' : 'alley_bin_dirty';
