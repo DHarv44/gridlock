@@ -5,6 +5,7 @@
 // broken lid hangs open. Until the model
 // has loaded a plain box in its colors stands in.
 import * as THREE from 'three';
+import { ActorRoot } from './actorRoot';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type Model, robotModel } from './models';
 import { hubbed, roll, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
@@ -97,7 +98,7 @@ export class RoverViews {
     const model = robotModel(look.model);
     if (v && !v.model && model) { this.drop(id, v); v = undefined; }
     if (!v) {
-      const root = new THREE.Group(), tilt = new THREE.Group();
+      const root = new ActorRoot(), tilt = new THREE.Group();
       root.add(tilt);
       v = { root, tilt, model: !!model, phase: (id * 0.37) % PERIOD, over: dead || down ? Math.PI / 2 : 0,
         status: new THREE.MeshBasicMaterial({ color: OUT }), eyes: new THREE.MeshBasicMaterial({ color: EYES }) };

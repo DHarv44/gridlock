@@ -2,6 +2,7 @@
 // chosen look, or their archetype's). Body (torso, head, hair, hat), each limb (with hand / shoe)
 // are merged vertex-colored meshes.
 import * as THREE from 'three';
+import { ActorRoot } from './actorRoot';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash32 } from '../../shared/math';
 import { grownProgress, type SwingTimes } from '../../shared/meleeSwing';
@@ -180,7 +181,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const legGeo = part('thigh'), shinGeo = part('shin'), armGeo = part('upper');
   // The left forearm carries a watch, when there's one.
   const foreGeo = part('fore'), foreLGeo = dress.watch.length ? part('fore', 'foreL') : part('fore');
-  const root = new THREE.Group();
+  const root = new ActorRoot();
   const body = new THREE.Group();
   root.add(body);
   const mesh = (part: Part) => {

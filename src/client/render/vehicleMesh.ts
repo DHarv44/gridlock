@@ -1,6 +1,7 @@
 // Builds vehicle meshes from pack part lists. Static parts are merged per (type, color, wrecked)
 // into one geometry with vertex colors; animated parts (rotors, turrets, sirens) stay separate.
 import * as THREE from 'three';
+import { ActorRoot } from './actorRoot';
 import { onMirrorReflections } from '../game/mirrorSettings';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE, type Paint, type Part, VEHICLES, type VehicleSpec } from '../../shared/packs';
@@ -377,7 +378,7 @@ const forkTine = new THREE.BoxGeometry(0.68, 0.14, 0.18);
 export function makeVehicle(type: number, colorIdx: number, wrecked: boolean, look = 0): VehicleView {
   const spec = VEHICLES[type];
   const b = build(type, colorIdx, wrecked);
-  const root = new THREE.Group();
+  const root = new ActorRoot();
   const skin = spec.material === 'flesh' ? hideMat : paintMat(look);
   const body = new THREE.Mesh(b.body, skin);
   body.castShadow = true;

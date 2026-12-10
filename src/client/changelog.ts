@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 563, date: '2026-12-10', title: 'Less work for off-screen people and traffic', items: [
+    'In top-down view, the game skips updating the hidden parts of people, vehicles and delivery robots outside the camera. They come back normally when you move or switch views.',
+  ] },
   { id: 562, date: '2026-12-10', title: 'Less work drawing street props', items: [
     'The game checks fewer empty map tiles when drawing street furniture and traffic lights. They still appear at the same distances, with their usual colors, shadows and knock-down behavior.',
   ] },
