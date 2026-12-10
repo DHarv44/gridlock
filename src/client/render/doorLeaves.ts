@@ -23,6 +23,14 @@ interface Drawn { d: Door; root: THREE.Group; leaves: THREE.Group[]; t: number; 
 
 export interface DoorSounds { play(voice: string, x: number | null, y: number | null): void }
 
+/** Keep cached doors in scene order, but skip their parts while out of range.
+ *  DoorLeaves still tracks swing and sound; the normal walk resumes on first show. */
+class DoorRoot extends THREE.Group {
+  override updateMatrixWorld(force?: boolean): void {
+    if (this.visible) super.updateMatrixWorld(force);
+  }
+}
+
 export class DoorLeaves {
   private drawn = new Map<number, Drawn>();
   private seen = new Set<number>();
@@ -33,7 +41,7 @@ export class DoorLeaves {
   private build(d: Door): Drawn {
     const i = this.city.interiors[d.k], look = lookOf(d, i);
     const paint = paintOf(INTERIOR_PLANS[i.layout]?.wall ?? WALL);
-    const root = new THREE.Group(), leaves: THREE.Group[] = [];
+    const root = new DoorRoot(), leaves: THREE.Group[] = [];
     const g = groundOf(d.x, d.y);
     root.position.set(g.x, d.z, g.y);
     const w = d.leaves === 2 ? d.half : d.half * 2;
