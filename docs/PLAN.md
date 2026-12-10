@@ -946,6 +946,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Storefront assets TLC & rework** (Ken, 2026-12-08; backlog, [Idea], Priority: Med, Lane: Art). Redo and give TLC to all storefront assets across the city (gun shop, pawn shops, 24-hour stores, etc.).
 - **City graffiti TLC & gang-oriented rework** (Ken, 2026-12-08; backlog, [Idea], Priority: Med, Lane: Art). Redo and give TLC to all graffiti assets in the city, making them gang-oriented to reflect Bayhaven's gang territories.
 - **Mount corner street signs on top of stop signs** (Ken, 2026-12-08; backlog, [Idea], Priority: Low, Lane: Art). Move corner street-name signs onto the top of stop sign poles (like in real life) to save sidewalk space and reduce pole clutter.
+- **Dog park sections in parks** (Ken, 2026-12-09; backlog, [Idea], Priority: Low, Lane: Art). Add fenced dog park sections to Bayhaven parks with dog play centers, agility tunnels, etc.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
