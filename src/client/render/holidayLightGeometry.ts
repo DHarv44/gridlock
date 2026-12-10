@@ -66,10 +66,22 @@ export class HolidayLightGeometry extends THREE.BufferGeometry {
     if (!changed) return;
     const index = this.index!;
     let n = 0;
-    for (const tile of this.tiles) if (tile.visible) for (const r of tile.runs) {
-      if (hidden.has(r.owner) || (r.other !== undefined && hidden.has(r.other))) continue;
-      index.array.set(this.order.subarray(r.start, r.end), n);
-      n += r.end - r.start;
+    for (const tile of this.tiles) if (tile.visible) {
+      // Runs are packed consecutively. Only a hidden owner breaks a visible span.
+      const runs = tile.runs, end = runs[runs.length - 1].end;
+      let start = runs[0].start;
+      if (hidden.size) for (const r of runs) {
+        if (!hidden.has(r.owner) && (r.other === undefined || !hidden.has(r.other))) continue;
+        if (start < r.start) {
+          index.array.set(this.order.subarray(start, r.start), n);
+          n += r.start - start;
+        }
+        start = r.end;
+      }
+      if (start < end) {
+        index.array.set(this.order.subarray(start, end), n);
+        n += end - start;
+      }
     }
     this.setDrawRange(0, n);
     if (n) {
