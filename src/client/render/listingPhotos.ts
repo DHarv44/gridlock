@@ -17,7 +17,7 @@ import type { Stage } from './scene';
 import { gradePhoto } from './photoGrade';
 
 /** What a photo's asked for with: a listing's key, its door or gate, its price. */
-export interface PhotoAsk { key: string; x: number; y: number; price: number }
+export interface PhotoAsk { key: string; lot: number; x: number; y: number; price: number }
 
 const W = 480, H = 320, ASPECT = W / H, FOV = 56;
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -54,30 +54,34 @@ export class ListingPhotos {
       const next = this.queue.shift();
       if (!next) return;
       this.shot = this.frame(next);
-      if (!this.shot) { this.cache.set(next.key, ''); return; }
+      // A temporarily unavailable lot must not poison the cache with an empty image.
+      if (!this.shot) return;
     }
     if (!this.ground.prepare(this.shot.area)) return;
     const s = this.shot;
     this.shot = null;
-    this.cache.set(s.key, this.take(s));
-    this.onReady();
-  }
-
-  /** The building a listing's door is at: the lot whose building's nearest, else the lot it's on. */
-  private lotAt(x: number, y: number): Lot | undefined {
-    let best: Lot | undefined, bd = 14;
-    for (const lot of this.city.lots) {
-      const r = lot.building?.rect ?? lot.rect;
-      const d = Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.y0 - y, 0, y - r.y1)) + (lot.building ? 0 : 6);
-      if (d < bd) { bd = d; best = lot; }
+    try {
+      const image = this.take(s);
+      if (!image.startsWith('data:image/jpeg')) throw new Error('Photo capture returned no JPEG');
+      this.cache.set(s.key, image);
+      this.onReady();
+    } catch (err) {
+      // A failed capture can be requested again when the listing is reopened.
+      console.warn('Sellow photo capture failed for', s.key, err);
+    } finally {
+      this.ground.releasePrepared();
     }
-    return best;
   }
 
   /** Where to stand and when to shoot. */
   private frame(ask: PhotoAsk): Shot | null {
-    const lot = this.lotAt(ask.x, ask.y);
-    if (!lot) return null;
+    // A firm's waypoint can be a road junction well away from its building.
+    // Use the exact city lot sent by the server; never guess from that waypoint.
+    const lot = this.city.lots[ask.lot];
+    if (!lot) {
+      console.warn('Sellow listing has no city lot', ask.key, ask.lot);
+      return null;
+    }
     const r = lot.building?.rect ?? lot.rect, h = lot.building?.h ?? 8;
     const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
     // Out of the front: its street side, or toward its door.
@@ -116,17 +120,19 @@ export class ListingPhotos {
     s.cam.aspect = aspect;
     if (aspect < ASPECT) s.cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV) / 2) * ASPECT / aspect));
     s.cam.updateProjectionMatrix();
-    const hidden: THREE.Object3D[] = [];
-    for (const o of this.crowd()) if (o.visible) { o.visible = false; hidden.push(o); }
-    const night = this.uNight.value;
-    this.uNight.value = s.dusk ? 1 : 0;
-    stage.snapshot(s.cam, s.minutes, s.focus.x, s.focus.y);
-    const sw = aspect > ASPECT ? ch * ASPECT : cw, sh = aspect > ASPECT ? ch : cw / ASPECT;
-    const g = this.out.getContext('2d', { willReadFrequently: true })!;
-    g.drawImage(canvas, (cw - sw) / 2, (ch - sh) / 2, sw, sh, 0, 0, W, H);
-    for (const o of hidden) o.visible = true;
-    this.uNight.value = night;
-    gradePhoto(g, W, H, s.dusk);
-    return this.out.toDataURL('image/jpeg', 0.86);
+    const hidden: THREE.Object3D[] = [], night = this.uNight.value;
+    try {
+      for (const o of this.crowd()) if (o.visible) { o.visible = false; hidden.push(o); }
+      this.uNight.value = s.dusk ? 1 : 0;
+      stage.snapshot(s.cam, s.minutes, s.focus.x, s.focus.y);
+      const sw = aspect > ASPECT ? ch * ASPECT : cw, sh = aspect > ASPECT ? ch : cw / ASPECT;
+      const g = this.out.getContext('2d', { willReadFrequently: true })!;
+      g.drawImage(canvas, (cw - sw) / 2, (ch - sh) / 2, sw, sh, 0, 0, W, H);
+      gradePhoto(g, W, H, s.dusk);
+      return this.out.toDataURL('image/jpeg', 0.86);
+    } finally {
+      for (const o of hidden) o.visible = true;
+      this.uNight.value = night;
+    }
   }
 }

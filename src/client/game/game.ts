@@ -537,7 +537,7 @@ export class Game {
     // Sellow's listing photos, taken between frames (render/listingPhotos.ts).
     this.photos = new ListingPhotos(this.stage, this.ground, city, meshes.uniforms.uNight, () => this.view.crowd());
     this.photos.onReady = () => this.phone.refresh();
-    this.phone.sellow.photo = (l) => this.photos.photo({ key: l.key, x: l.x, y: l.y, price: l.price });
+    this.phone.sellow.photo = (l) => this.photos.photo({ key: l.key, lot: l.lot, x: l.x, y: l.y, price: l.price });
     this.props = meshes.props;
     this.storefronts = cs.storefronts;
     this.gas = cs.gas;

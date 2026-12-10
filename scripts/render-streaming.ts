@@ -600,3 +600,6 @@ console.log('Distant pedestrians preserve articulated poses, held props and deta
   assert.deepEqual(performance.getEntriesByName('front:reveal').map(mark => (mark as PerformanceMark).detail), ['steady']);
   console.log('The title waits for steady foreground frames and enables navigation exactly once.');
 }
+
+// Guard the actual Sellow photo capture, retry and tile-pinning paths.
+await import('./sellow-photo-lots');

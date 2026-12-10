@@ -51,6 +51,8 @@ export class Ground {
   private overview?: GroundOverview;
   private atlas?: GroundAtlas;
   private cacheBytes = CACHE_BYTES;
+  /** Tiles for the pending Sellow shot, retained across frames until it is captured. */
+  private preparedPhoto = new Set<number>();
   private frame = 0;
   private lastX = 0;
   private lastY = 0;
@@ -206,6 +208,11 @@ export class Ground {
   prepare(view: { x0: number; y0: number; x1: number; y1: number }): boolean {
     const i0 = Math.max(0, Math.floor(view.x0 / CHUNK)), i1 = Math.min(NC - 1, Math.floor(view.x1 / CHUNK));
     const j0 = Math.max(0, Math.floor(view.y0 / CHUNK)), j1 = Math.min(NR - 1, Math.floor(view.y1 / CHUNK));
+    // The ordinary camera increments the frame and evicts older distant tiles
+    // after this call. Retain the whole photo footprint until the shot is taken.
+    this.preparedPhoto.clear();
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++)
+      this.preparedPhoto.add(j * NC + i);
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
         const k = j * NC + i, c = this.chunks.get(k);
@@ -219,6 +226,9 @@ export class Ground {
     }
     return true;
   }
+
+  /** The photo has been taken; normal ground-cache eviction may resume. */
+  releasePrepared(): void { this.preparedPhoto.clear(); }
 
   private *texture(i: number, j: number, px: number): Generator<void, THREE.CanvasTexture> {
     const canvas = document.createElement('canvas');
@@ -284,7 +294,8 @@ export class Ground {
     if (bytes <= this.cacheBytes) return;
     const sorted = [...this.chunks.entries()].sort((a, b) => a[1].used - b[1].used);
     for (const [k, c] of sorted) {
-      if (bytes <= this.cacheBytes || c.used === this.frame) break;
+      if (bytes <= this.cacheBytes) break;
+      if (c.used === this.frame || this.preparedPhoto.has(k)) continue;
       bytes -= textureBytes(c.tex);
       this.scene.remove(c.mesh);
       (c.mesh.material as THREE.Material).dispose();

@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 564, date: '2026-12-10', title: 'Property photos show the right place', items: [
+    'Sellow now uses a property’s actual plot to take its listing photo, including businesses whose map waypoint is down the street. Photos can finish loading without losing their detailed ground.',
+  ] },
   { id: 563, date: '2026-12-10', title: 'Less work for off-screen people and traffic', items: [
     'In top-down view, the game skips updating the hidden parts of people, vehicles and delivery robots outside the camera. They come back normally when you move or switch views.',
   ] },

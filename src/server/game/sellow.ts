@@ -90,7 +90,7 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
   for (const h of m.housing?.homes() ?? []) {
     const kind = homeKind(w, h.lot), mine = h.key === pl.ownerKey, t = h.tenant, renting = t?.key === pl.ownerKey;
     const flat = kind === 'flat' ? flatPlace(w.city, h.lot, h.unit) : null;
-    out.push({ key: 'home:' + h.id, kind, name: homeName(kind, h.area), what: h.zone, x: h.x, y: h.y, ...worth(h.lot, m.housing!.worth(h.id), 0, true),
+    out.push({ key: 'home:' + h.id, kind, name: homeName(kind, h.area), what: h.zone, lot: h.lot, x: h.x, y: h.y, ...worth(h.lot, m.housing!.worth(h.id), 0, true),
       ...(flat ? { building: flat.building, floor: flat.floor, apt: flat.apt } : {}),
       price: h.price, area: h.area, rooms: roomsIn(h.area), ...owner(h.key), close: !h.key && h.forSale ? 'app' : '',
       ...(mine ? { sell: Math.round(h.price * RULES.homeSellBack) } : {}),
@@ -102,7 +102,7 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
   const listedFirms = m.deals?.listed('firm:') ?? [];
   for (const f of m.firms.list(pl, RULES.listings.nearby, listedFirms)) {
     const full = f.mine ? Math.round(f.price / RULES.firmSellBack) : f.price;
-    out.push({ key: 'firm:' + f.id, kind: 'business', name: f.name, what: f.trade, x: f.x, y: f.y, ...worth(f.lot, full),
+    out.push({ key: 'firm:' + f.id, kind: 'business', name: f.name, what: f.trade, lot: f.lot, x: f.x, y: f.y, ...worth(f.lot, full),
       price: f.price, takings: f.net, staff: f.staff, owner: f.mine ? m.ownerName(pl.ownerKey) : f.owner, ...(f.mine ? { mine: true, sell: f.price } : {}),
       close: f.mine ? '' : f.buy ? 'app' : '' });
   }
@@ -110,7 +110,7 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
   for (const p of w.city.properties) {
     const spec = PROPERTIES[p.spec], home = spec.kind === 'home', kind = home ? homeKind(w, p.lot) : 'business';
     const area = home ? floorOf(w, p.lot) : undefined, key = m.owners.get(p.id), takings = !home && spec.income ? spec.income * 24 : 0;
-    out.push({ key: 'prop:' + p.id, kind, name: p.name || spec.name, what: spec.name, x: p.x, y: p.y, price: spec.price, ...worth(p.lot, spec.price, takings),
+    out.push({ key: 'prop:' + p.id, kind, name: p.name || spec.name, what: spec.name, lot: p.lot, x: p.x, y: p.y, price: spec.price, ...worth(p.lot, spec.price, takings),
       ...(area ? { area, rooms: roomsIn(area) } : {}), ...(home && spec.garage ? { garage: spec.garage } : {}),
       ...(takings ? { takings } : {}), ...owner(key), close: key ? '' : 'app' });
   }
@@ -119,14 +119,14 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
     const p = w.city.services[z.place];
     if (!p || seen.has(p.id)) continue;
     seen.add(p.id);
-    out.push({ key: 'zoo:' + z.k, kind: 'grounds', name: p.name, what: SERVICES[p.spec].name, x: p.x, y: p.y, price: z.price, ...worth(p.lot, z.price, z.takings),
+    out.push({ key: 'zoo:' + z.k, kind: 'grounds', name: p.name, what: SERVICES[p.spec].name, lot: p.lot, x: p.x, y: p.y, price: z.price, ...worth(p.lot, z.price, z.takings),
       ...(z.takings ? { takings: z.takings } : {}), ...owner(z.owner), close: z.owner ? '' : 'app' });
   }
   for (const o of m.owned.listings()) {
     const p = w.city.services[o.place];
     if (!p || seen.has(p.id)) continue;
     seen.add(p.id);
-    out.push({ key: 'owned:' + o.place, kind: 'grounds', name: p.name, what: SERVICES[p.spec].name, x: p.x, y: p.y, price: o.price,
+    out.push({ key: 'owned:' + o.place, kind: 'grounds', name: p.name, what: SERVICES[p.spec].name, lot: p.lot, x: p.x, y: p.y, price: o.price,
       ...worth(p.lot, o.price, o.owner ? o.income * 24 : 0), takings: o.income * 24, staff: o.staff, ...owner(o.owner), close: o.owner ? '' : 'app' });
   }
   // Players' own listings: their price, and the offers (the owner's to see, or your own).
