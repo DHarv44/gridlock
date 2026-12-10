@@ -9,7 +9,7 @@
 // listing for the session: the phone never renders live.
 import * as THREE from 'three';
 import { RULES } from '../../shared/packs';
-import { DIR_VEC, type City, type Lot } from '../../shared/world/cityTypes';
+import { DIR_VEC, type City } from '../../shared/world/cityTypes';
 import type { Rect } from '../../shared/math';
 import { groundAt } from '../../shared/world/terrain';
 import type { Ground } from './ground';
