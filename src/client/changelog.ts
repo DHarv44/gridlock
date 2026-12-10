@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 555, date: '2026-12-09', title: 'Four-season Temperate Atlantic trees', items: [
+    'Bayhaven now features ten distinct Mid-Atlantic and New England tree species — sugar maples, London planes, arching American elms, gnarled coastal oaks, columnar hornbeams, clump paper birches, flowering cherries, coastal pines, blue spruces, and weeping willows in inland parks (never on saltwater waterfronts).',
+    'Trees now transform across all four seasons: swelling March buds, full pink-and-blush April cherry blossoms with drifting petals, lush sunlit summer canopies that sway gently in wind and storms, fiery New England autumn colors with golden fallen leaf carpets and tumbling leaves, and bare winter trees with continuous trunks, curved branches, and silvery frosted twigs beside snow-capped evergreens.',
+  ] },
   { id: 554, date: '2026-12-09', title: 'Coastal parks and waterfront fittings', items: [
     'Bayhaven parks and plazas now feature coastal-teal curved cast-iron benches with warm cedar slats, heritage lantern lamps with brass finials, minimalist limestone planters, and three styles of pet waste stations near park entrances.',
     'Park trails now carry flared coastal-teal trash baskets paired with blue recycling bins at junctions and entrances, while downtown plazas get matching square teal-and-wood trash and recycling pairs.',

@@ -74,8 +74,8 @@ export function withGroundDetail<M extends THREE.Material>(mat: M, overview?: Gr
         // A flower bed, by the time of year (seasonLook.ts).
         diffuseColor.rgb = seasonBed(diffuseColor.rgb, diffuseColor.a);
         float gdGrass = smoothstep(0.02, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
-        // The time of year on the lawns (seasonLook.ts).
-        diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb), gdGrass);
+        // The time of year on the lawns, including autumn leaf carpet in Oct-Nov (seasonLook.ts).
+        diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb, vGroundW.xz), gdGrass);
         {
           float fade = 1.0 - smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, distance(cameraPosition, vGroundW));
           vec2 footprint = fwidth(vGroundW.xz);

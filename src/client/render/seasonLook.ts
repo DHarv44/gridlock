@@ -24,8 +24,14 @@ export const flowerSeason = { value: new THREE.Vector3(1, 0, 1) };
 /** Deciduous leaves: x how full the crown is (0 bare .. 1), y the fall's turn (0..1), z spring's
  *  freshness (0..1), w blossom (0..1). */
 export const leafSeason = { value: new THREE.Vector4(1, 0, 0, 0) };
-/** Buds breaking on the bare twigs (0..1): late March into the leaves coming out (twigCards.ts). */
+/** Buds breaking on the bare twigs (0..1): March into early April (twigCards.ts). */
 export const budSeason = { value: 0 };
+/** Winter hoarfrost / rime-ice intensity on bare twigs & winter limbs (0..1). */
+export const winterFrost = { value: 0 };
+/** Fallen autumn leaf carpet intensity on lawns & parks (0..1, Oct-Nov, cleared by snow). */
+export const autumnCarpet = { value: 0 };
+/** Live wind state for canopy sway & drifting leaves/petals: x time(s), y strength(0..1), zw dir. */
+export const windState = { value: new THREE.Vector4(0, 0.25, 0.85, 0.52) };
 
 /** The deciduous trees' leaf materials (treeModels.ts): not drawn at all while the trees are bare. */
 export const deciduousLeaves: THREE.Material[] = [];
@@ -46,7 +52,7 @@ const FULL_IN = 3;
  *  and how hard it's snowing (`snow`, `storm`: sky, render/weather.ts). `lying`: how deep the snow
  *  is off the road (inches), as the server keeps it (shared/sim/snow.ts), when there's a server to
  *  say: the cover eases to it, so every client shows the same; without, it builds and melts here. */
-export function updateSeason(dt: number, yearT: number, cold: number, snow: number, storm: number, lying: number | null = null): void {
+export function updateSeason(dt: number, yearT: number, cold: number, snow: number, storm: number, lying: number | null = null, rain = 0): void {
   // Joining in the middle of a snow, some is already lying.
   if (!started) { started = true; snowCover.value = lying !== null ? Math.min(1, lying / FULL_IN) : snow * cold * 0.8; }
   const c = snowCover.value;
@@ -55,28 +61,40 @@ export function updateSeason(dt: number, yearT: number, cold: number, snow: numb
     snowCover.value = to > c ? Math.min(to, c + dt / 20) : Math.max(to, c - dt / 40);
   } else if (snow > 0.05) snowCover.value = Math.min(1, c + dt * snow * (1 + storm) / BUILD_S);
   else snowCover.value = Math.max(0, c - dt * (0.15 + 4 * (1 - cold) ** 2) / MELT_S);
+  // Live breeze & storm wind clock for tree canopy sway and drifting petals/leaves.
+  const targetWind = Math.min(1, 0.22 + storm * 0.65 + rain * 0.25 + snow * 0.22);
+  windState.value.x += dt;
+  windState.value.y += (targetWind - windState.value.y) * Math.min(1, dt * 1.5);
   const k = UNIVERSE.sky.seasons ?? 1, y = ((yearT % 1) + 1) % 1, ss = THREE.MathUtils.smoothstep;
-  // Leaves out from mid April, full by mid May; turning from mid September, gone by late November.
-  const full = ss(y, 0.27, 0.37) * (1 - ss(y, 0.8, 0.9));
-  const autumn = ss(y, 0.68, 0.8);
-  const fresh = ss(y, 0.27, 0.33) * (1 - ss(y, 0.42, 0.52));
-  const blossom = ss(y, 0.27, 0.31) * (1 - ss(y, 0.36, 0.41));
+  // Month-by-month foliage progression:
+  //   Dec-Feb bare winter | Mar buds | Apr-May blossoms & bright unfurl | Jun-Aug lush summer
+  //   Sep early gold tips | Oct peak New England mosaic | Nov thinning drop -> Dec bare again.
+  const full = ss(y, 0.24, 0.34) * (1 - ss(y, 0.81, 0.92));
+  const autumn = ss(y, 0.65, 0.78);
+  const fresh = ss(y, 0.24, 0.30) * (1 - ss(y, 0.40, 0.48));
+  const blossom = ss(y, 0.24, 0.28) * (1 - ss(y, 0.35, 0.42));
   leafSeason.value.set(1 - k * (1 - full), k * autumn, k * fresh, k * blossom);
-  budSeason.value = k * ss(y, 0.19, 0.25) * (1 - ss(y, 0.34, 0.4));
-  const leaves = leafSeason.value.x > 0.04;
+  budSeason.value = k * ss(y, 0.16, 0.21) * (1 - ss(y, 0.30, 0.36));
+  // Winter hoarfrost on bare branches & twigs in cold winter months (strongest when snow lies).
+  const isColdWinter = ss(cold, 0.68, 0.95) * (1 - full);
+  winterFrost.value = k * Math.min(1, isColdWinter * 0.65 + snowCover.value * 0.75);
+  // Golden-amber fallen leaf carpet on lawns & parks through Oct-Nov (fading as snow covers it).
+  const carpet = ss(y, 0.69, 0.78) * (1 - ss(y, 0.91, 0.98));
+  autumnCarpet.value = k * carpet * (1 - ss(snowCover.value, 0.08, 0.42));
+  const leaves = leafSeason.value.x > 0.06;
   for (const m of deciduousLeaves) m.visible = leaves;
-  // Lawns: dry and brown in the cold, fresh in spring, yellowing as summer ends.
-  const dry = ss(cold, 0.55, 0.95), late = ss(y, 0.6, 0.75) * (1 - ss(y, 0.85, 0.95));
+  // Lawns: dry and brown in winter cold, vibrant emerald in spring, warm golden-green in late summer/fall.
+  const dry = ss(cold, 0.58, 0.95), late = ss(y, 0.62, 0.76) * (1 - ss(y, 0.88, 0.96));
   grassTint.value.set(
-    1 + k * (-0.05 * fresh + 0.1 * late),
-    1 + k * (0.1 * fresh - 0.02 * late),
-    1 + k * (-0.1 * fresh - 0.15 * late),
-    k * dry * 0.75,
+    1 + k * (-0.06 * fresh + 0.12 * late),
+    1 + k * (0.14 * fresh - 0.01 * late),
+    1 + k * (-0.12 * fresh - 0.16 * late),
+    k * dry * 0.72,
   );
   // Flowers: up in April, in bloom through the summer, fading from late September, gone by
   // November; the beds' green leaves come a little before and go a little after.
-  const bloom = ss(y, 0.26, 0.34) * (1 - ss(y, 0.76, 0.86));
-  const leafy = ss(y, 0.2, 0.3) * (1 - ss(y, 0.84, 0.94));
+  const bloom = ss(y, 0.25, 0.32) * (1 - ss(y, 0.76, 0.86));
+  const leafy = ss(y, 0.19, 0.28) * (1 - ss(y, 0.84, 0.94));
   flowerSeason.value.set(1 - k * (1 - bloom), k * ss(y, 0.66, 0.8), 1 - k * (1 - leafy));
 }
 
@@ -84,6 +102,7 @@ export function updateSeason(dt: number, yearT: number, cold: number, snow: numb
 export const SEASON_GLSL = /* glsl */ `
   uniform float uSnowCover;
   uniform vec4 uGrassTint;
+  uniform float uAutumnCarpet;
   float snHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); }
   float snNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -98,11 +117,23 @@ export const SEASON_GLSL = /* glsl */ `
     float s = start + (n - 0.2) * 0.75;
     return smoothstep(s, s + 0.2, uSnowCover);
   }
-  // A lawn's color for the time of year.
+  // A lawn's color for the time of year (1-arg overload for far ground/terrain; 2-arg adds Oct-Nov fallen leaf carpet).
   vec3 seasonGrass(vec3 c) {
     vec3 g = c * uGrassTint.rgb;
     float l = dot(g, vec3(0.3, 0.59, 0.11));
     return mix(g, vec3(l * 1.18, l * 1.02, l * 0.66), uGrassTint.w);
+  }
+  vec3 seasonGrass(vec3 c, vec2 p) {
+    vec3 g = seasonGrass(c);
+    if (uAutumnCarpet > 0.01) {
+      float drift = snNoise(p * 0.24) * 0.55 + snNoise(mat2(0.8, -0.6, 0.6, 0.8) * p * 0.85 + 3.1) * 0.45;
+      float speck = snNoise(p * 4.5 + 1.7) * 0.6 + snNoise(p * 11.0) * 0.4;
+      float mask = smoothstep(0.32, 0.70, drift) * smoothstep(0.26, 0.66, speck) * uAutumnCarpet * 0.78;
+      float hue = snNoise(p * 1.9 + 9.2);
+      vec3 leafCol = hue < 0.45 ? vec3(0.56, 0.34, 0.035) : hue < 0.78 ? vec3(0.50, 0.16, 0.025) : vec3(0.34, 0.09, 0.02);
+      g = mix(g, leafCol * (0.75 + 0.5 * speck), mask);
+    }
+    return g;
   }
   #ifdef SNOW_TRACKS
   ${TRACK_GLSL}
@@ -156,6 +187,7 @@ export function seasonUniforms(sh: THREE.WebGLProgramParametersWithUniforms): vo
   sh.uniforms.uSnowCover = snowCover;
   sh.uniforms.uGrassTint = grassTint;
   sh.uniforms.uFlowers = flowerSeason;
+  sh.uniforms.uAutumnCarpet = autumnCarpet;
   roadSnowUniforms(sh);
 }
 
@@ -215,87 +247,5 @@ export function withSnow<M extends THREE.Material>(mat: M, start = 0, edge = 0.4
         #include <emissivemap_fragment>`);
   };
   mat.customProgramCacheKey = () => `${prevKey()}|snow${start}|${edge}`;
-  return mat;
-}
-
-/** GLSL: the crown thinning (needs snNoise, snHash, vSnowW, vTree, uLeafSeason): leafy clumps of it
- *  (two sizes of noise, sheared by height so the crown's sides vary too; not squares) are there
- *  while the crown's fuller than the clump's own number. Leaves `seed` (the tree's) and `lp` (where
- *  on the crown, for the turning and the blossom). */
-const LEAF_HOLES = /* glsl */ `
-  float seed = snHash(vTree * 0.73);
-  vec2 lp = vSnowW.xz + vec2(0.83, -0.57) * vSnowW.y + seed * 7.0;
-  float clump = clamp((snNoise(lp * 1.9) * 0.62 + snNoise(lp * 5.3 + 3.7) * 0.38 - 0.2) / 0.6, 0.0, 1.0);
-  if (clump > uLeafSeason.x * 1.15 - 0.15 * seed) discard;`;
-
-/** GLSL vertex: the world position and the tree (instanced, one tree an instance). */
-const LEAF_VERTEX = /* glsl */ `
-  {
-    vec4 sw = vec4(transformed, 1.0);
-    #ifdef USE_INSTANCING
-      sw = instanceMatrix * sw;
-      vTree = instanceMatrix[3].xz;
-    #else
-      vTree = vec2(0.0);
-    #endif
-    vSnowW = (modelMatrix * sw).xyz;
-  }`;
-
-/** The shadow of a deciduous crown (its InstancedMeshes' customDepthMaterial): thinned as the crown
- *  is (withLeaves), so a bare-ish tree doesn't cast a full one. */
-export function leafDepth(): THREE.MeshDepthMaterial {
-  const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uLeafSeason = leafSeason;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSnowW;\nvarying vec2 vTree;')
-      .replace('#include <project_vertex>', `#include <project_vertex>\n${LEAF_VERTEX}`);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vSnowW;\nvarying vec2 vTree;\nuniform vec4 uLeafSeason;\n${SEASON_GLSL}`)
-      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n{${LEAF_HOLES}\n}`);
-  };
-  mat.customProgramCacheKey = () => 'leaf-depth';
-  return mat;
-}
-
-/** A deciduous tree's leaves (instanced, one tree an instance): snow on top (withSnow), and the
- *  time of year (leafSeason): each tree turns in the fall a little before or after the next, to an
- *  orange, a red, a gold or a brown of its own, and the crown thins (holes in it, by world
- *  position) as the leaves come out and fall; in spring some trees blossom. */
-export function withLeaves<M extends THREE.Material>(mat: M): M {
-  withSnow(mat);
-  const prev = mat.onBeforeCompile.bind(mat);
-  mat.onBeforeCompile = (sh, renderer) => {
-    prev(sh, renderer);
-    sh.uniforms.uLeafSeason = leafSeason;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vTree;')
-      .replace('#include <project_vertex>', `#include <project_vertex>
-        #ifdef USE_INSTANCING
-          vTree = instanceMatrix[3].xz;
-        #else
-          vTree = vec2(0.0);
-        #endif`);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vTree;\nuniform vec4 uLeafSeason;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        {
-          ${LEAF_HOLES}
-          vec3 c = diffuseColor.rgb;
-          float l = dot(c, vec3(0.3, 0.59, 0.11));
-          // (Linear colors: an orange, a red, a gold, a brown.)
-          vec3 fall = seed < 0.3 ? vec3(0.7, 0.13, 0.01) : seed < 0.5 ? vec3(0.45, 0.025, 0.008) : seed < 0.8 ? vec3(0.7, 0.36, 0.02) : vec3(0.17, 0.07, 0.02);
-          float turn = smoothstep(seed * 0.45, seed * 0.45 + 0.55, uLeafSeason.y);
-          // A few clumps on each tree turn ahead of the rest.
-          turn = max(turn, smoothstep(0.7, 0.74, snNoise(lp * 2.7 + 11.0)) * smoothstep(0.0, 0.3, uLeafSeason.y));
-          c = mix(c, fall * (0.55 + 3.0 * l), turn);
-          c = mix(c, c * vec3(1.12, 1.3, 0.8), uLeafSeason.z);
-          // Blossom in sprays over the crown.
-          float bloom = uLeafSeason.w * step(0.6, seed) * smoothstep(0.64, 0.7, snNoise(lp * 4.4 + 5.0) * 0.7 + snNoise(lp * 9.0) * 0.3);
-          c = mix(c, seed > 0.8 ? vec3(0.95, 0.86, 0.9) : vec3(0.92, 0.45, 0.58), bloom);
-          diffuseColor.rgb = c;
-        }`);
-  };
-  mat.customProgramCacheKey = () => 'leaves|snow';
   return mat;
 }

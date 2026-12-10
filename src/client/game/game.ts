@@ -70,6 +70,7 @@ import { ChaseCamera } from '../render/camera';
 import { cullDetail } from '../render/detailReach';
 import { starLimit } from '../render/starMap';
 import { updateSeason } from '../render/seasonLook';
+import { SeasonalParticles } from '../render/seasonalParticles';
 import { RoadSnowMap } from '../render/roadSnowMap';
 import { SNOW_STEP_IN } from '../../shared/sim/snow';
 import { Effects } from '../render/effects';
@@ -195,6 +196,7 @@ export class Game {
   private gulls: Gulls;
   private view: WorldView;
   private fx: Effects;
+  private foliageFx: SeasonalParticles;
   private campFires: CampFires;
   /** The caroling kids' candles (render/candles.ts), and the song they're singing at a door (audio/choirSong.ts). */
   private candles: CandleLights;
@@ -348,6 +350,7 @@ export class Game {
     this.gulls = cs.gulls;
     const meshes = cs.meshes;
     this.fx = new Effects(this.stage.scene, this.stage.flash);
+    this.foliageFx = new SeasonalParticles(this.stage.scene, city);
     this.campFires = new CampFires(this.stage.scene, city);
     this.candles = new CandleLights(this.stage.scene);
     this.railway = cs.railway;
@@ -1181,7 +1184,8 @@ export class Game {
     // server says, street by street (render/roadSnowMap.ts).
     const snow = this.predict.snow;
     this.roadSnow.update(snow, this.stage.sun);
-    updateSeason(dt, season.yearT, season.cold, this.weather.sky.snow, this.weather.sky.storm, snow.live ? snow.ground * SNOW_STEP_IN : null);
+    updateSeason(dt, season.yearT, season.cold, this.weather.sky.snow, this.weather.sky.storm, snow.live ? snow.ground * SNOW_STEP_IN : null, rain);
+    this.foliageFx.update(dt, this.cam.x, this.cam.y);
     const night = this.stage.lighting.night;
     // Lamps, lit signs and headlights come on in the dark: at night, or under a black sky by day.
     const lit = this.stage.lighting.gloom;
