@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 558, date: '2026-12-10', title: 'Holiday lights in Bayhaven', items: [
+    'As you drive through decorated streets or turn the camera, the game now updates groups of holiday lights together. This takes less work without changing how far you can see the lights or how they twinkle.',
+  ] },
   { id: 557, date: '2026-12-10', title: 'Seasonal growing corn, wheat and sunflower fields', items: [
     'Bayhaven farmland fields now grow full 3D Corn, Wheat, and Sunflowers in parallel rows that ripple in the wind and storms across the seasons: tender green sprouts in spring, tall lush emerald corn, bristling green wheat, and radiant blooming sunflower fields in summer, golden-tan corn and honey-straw harvest wheat in autumn, and empty freshly plowed dark soil furrows ready for winter snow.',
     'Wild open-country hedgerow bushes are now smooth-shaded.',
@@ -13,7 +16,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Bayhaven farmland roadsides and field borders now feature layered four-season wild hedgerow brush.',
   ] },
   { id: 555, date: '2026-12-09', title: 'Four-season Temperate Atlantic trees', items: [
-    'Bayhaven now features ten distinct Mid-Atlantic and New England tree species — sugar maples, London planes, arching American elms, gnarled coastal oaks, columnar hornbeams, clump paper birches, flowering cherries, coastal pines, blue spruces, and weeping willows in inland parks (never on saltwater waterfronts).',
+    'Bayhaven now features ten distinct Mid-Atlantic and New England tree species — sugar maples, London planes, arching American elms, clump paper birches, flowering cherries, coastal pines, blue spruces, and weeping willows in inland parks (never on saltwater waterfronts).',
     'Trees now transform across all four seasons: swelling March buds, full pink-and-blush April cherry blossoms with drifting petals, lush sunlit summer canopies that sway gently in wind and storms, fiery New England autumn colors with golden fallen leaf carpets and tumbling leaves, and bare winter trees with continuous trunks, curved branches, and silvery frosted twigs beside snow-capped evergreens.',
   ] },
   { id: 554, date: '2026-12-09', title: 'Coastal parks and waterfront fittings', items: [
@@ -33,11 +36,11 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 550, date: '2026-12-09', title: 'Two-thumb driving in third person on a phone', items: [
     'Driving in third person, your left thumb is gas and brake: push up to go, pull down to brake and then back up.',
-    'Your right thumb steers: slide it left or right. Pull it down for the handbrake.',
+    'Slide your right thumb left or right to steer, and pull it down for the handbrake.',
     'First person and top-down driving are unchanged.',
   ] },
   { id: 549, date: '2026-12-09', title: 'Calmer phone driving in first person and third person', items: [
-    'Behind the car, your left thumb works like a steering stick: push up for gas, pull down to brake and then back up.',
+    'Behind the car, your left thumb works like a steering stick: push up to drive ahead, left or right to turn, and pull back to brake and then reverse.',
     'Small thumb slips barely turn the wheel now. Push all the way over for a hard turn.',
     'Steering eases off at speed. Top-down driving is unchanged.',
   ] },
@@ -117,7 +120,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Rebuilt street mailboxes in classic arched USPS blue with tall corner legs, recessed drop hoppers, and Bayhaven Maritime Clipper (1864 heritage seal) side and front decals.',
     'Replaced corner newspaper cubes with three floor-standing city kiosk silhouettes (coin-op turret, chunky FREE box, and pedestal stand) featuring six local Bayhaven publications.',
     'Upgraded fire hydrants with bolted flanges, pentagon nuts, and chained lugged nozzle caps.',
-    'Reworked hooded sidewalk trash cans with visible interior trash and zone-weighted overflowing weathered variants, plus vertical-fluted galvanized alley cans (clean & overflowing askew-lid) and modern wheeled plastic alley roll-carts.',
+    'Reworked hooded sidewalk trash cans with visible interior trash and zone-weighted overflowing weathered variants, and modern wheeled plastic alley roll-carts.',
   ] },
   { id: 532, date: '2026-12-08', title: 'Two more Christmas songs', items: [
     'Holiday FM: "Christmas With The Devil" by Black Sermon, also on 97.1 The Eagle, and "Credit Card Christmas" by Lil Leased, also on 101.5 Radio Bayhaven. Both play only in December.',
@@ -130,7 +133,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 530, date: '2026-12-08', title: 'Combat, co-op and rescue fixes', items: [
     'Restocked throwables come straight to hand. Brief input stalls preserve crouch and held throws, and a lit grenade still runs down its fuse.',
     'Friendly fire protection now covers crash injuries, melee reactions and blast knockdown. Vehicle contacts, wreck blasts, flame and rescues respect height and cover.',
-    'Rocket pods aim down toward open ground again. Top-down firing honors your Aim binding, burning damage keeps its source, and officers react to a visible weapon pointed their way.',
+    'Rocket pods aim up and down in first-person and chase views. Top-down firing honors your Aim binding, burning damage keeps its source, and officers react to a visible weapon pointed their way.',
     'Dallas 1930 can start with its period vehicle roster.',
     'Fullscreen is under Settings → Graphics. Tap Esc to use the menu in supported browsers, or hold Esc to exit. Aim assist is under Controls and defaults to controller and touch.',
     'Chase aim now tilts freely indoors. Hand-thrown grenades, Molotovs, dynamite and lamp oil have 50% more maximum throwing range.',
@@ -145,7 +148,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 528, date: '2026-12-08', title: 'Deliberate shelter and smarter cover fighting', items: [
     'Hold C near a wall or vehicle to shelter; hold Aim to peek and release Aim to tuck back. Ctrl still crouches, and left click still attacks. There is no forced wall snap.',
     'Low cover lowers you while sheltered. Ctrl and low ceilings keep you crouched when needed. A cover cue distinguishes sheltering, peeking and a blocked aim; actual geometry still decides protection.',
-    'Sheltering without Aim prevents blind firing, ammunition loss and predicted recoil. Sprint, jump, turning away or moving clear disengages the deliberate cover intent.',
+    'Sheltering without Aim prevents blind firing, ammunition loss and predicted recoil. Sprint, jump, turning or moving clear disengages the deliberate cover intent.',
     'NPC shooters choose reachable cover that screens their head and body, reserve separate firing spaces, crouch during reloads and retreat after recent hits. Flanking, moving cars and fire can invalidate their shelter.',
     'The isolated combat lab has an optional --tactics drill with two opponents using real attack, reload and movement code. No saved characters are loaded.',
     'Client and server must update together. No save wipe is required.',
