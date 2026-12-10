@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { compassPrefs } from '../game/compassSettings';
 import type { CompassMark } from './compassMarks';
-import { distanceText } from '../game/units';
+import { distanceText, unitSystem } from '../game/units';
 import { drawGlyph } from './mapGlyphs';
 
 const W = 560, H = 72;
@@ -27,6 +27,25 @@ export class Compass {
   private canvas = document.createElement('canvas');
   private ctx: CanvasRenderingContext2D;
   private shown = false;
+  private band: CanvasGradient;
+  private fade: CanvasGradient;
+  private drawnDeg: number | undefined;
+  private drawnX = 0;
+  private drawnY = 0;
+  private drawnUnits = '';
+  /** Snapshot values, not marker references: the caller may mutate an existing marker. */
+  private drawnMarks: CompassMark[] = [];
+
+  /** The 2D drawing depends on every marker field, but not the array's identity. */
+  private sameMarks(marks: readonly CompassMark[]): boolean {
+    if (marks.length !== this.drawnMarks.length) return false;
+    for (let i = 0; i < marks.length; i++) {
+      const a = marks[i], b = this.drawnMarks[i];
+      if (a.x !== b.x || a.y !== b.y || a.color !== b.color || a.glyph !== b.glyph ||
+        a.kind !== b.kind || a.label !== b.label || a.far !== b.far || a.edge !== b.edge) return false;
+    }
+    return true;
+  }
 
   constructor(parent: HTMLElement) {
     this.canvas.className = 'compass-bar';
@@ -36,6 +55,12 @@ export class Compass {
     this.canvas.style.height = 'auto';
     this.ctx = this.canvas.getContext('2d')!;
     this.ctx.scale(dpr, dpr);
+    // The backing canvas is always 560x72 logical pixels; CSS fit only scales it.
+    // Reuse the same gradient stops instead of allocating them every frame.
+    this.band = this.ctx.createLinearGradient(0, BASE - 22, 0, BASE + 4);
+    this.band.addColorStop(0, 'rgba(0,0,0,0)'); this.band.addColorStop(0.5, 'rgba(0,0,0,0.32)'); this.band.addColorStop(1, 'rgba(0,0,0,0)');
+    this.fade = this.ctx.createLinearGradient(0, 0, W, 0);
+    this.fade.addColorStop(0, 'rgba(0,0,0,0)'); this.fade.addColorStop(0.16, '#000'); this.fade.addColorStop(0.84, '#000'); this.fade.addColorStop(1, 'rgba(0,0,0,0)');
     this.canvas.style.display = 'none';
     parent.appendChild(this.canvas);
     // Clear of the job card at the top left (hud/missionHud.ts), fitted again whenever the card
@@ -56,19 +81,28 @@ export class Compass {
     const beside = r && r.width ? vw - 2 * (r.right + GAP) : Infinity;
     s.width = `${Math.round(beside >= MIN_W ? Math.min(most, beside) : most)}px`;
     s.top = beside >= MIN_W ? '' : `${Math.round(r!.bottom + GAP)}px`;
+    this.drawnDeg = undefined; // layout/resize: redraw even if the heading has not moved
   }
 
   /** `heading`: the way you face (map radians, 0 along +x); null hides the bar (top-down, dead). */
   update(heading: number | null, me: { x: number; y: number }, marks: CompassMark[]): void {
     const show = heading !== null && compassPrefs().on;
-    if (show !== this.shown) { this.shown = show; this.canvas.style.display = show ? '' : 'none'; }
+    if (show !== this.shown) {
+      this.shown = show;
+      this.canvas.style.display = show ? '' : 'none';
+      this.drawnDeg = undefined; // returning from top-down or restoring the HUD
+    }
     if (!show) return;
     const g = this.ctx, deg = bearing(Math.cos(heading!), Math.sin(heading!));
+    const units = unitSystem();
+    // No quantization: even subpixel turns and moving players must keep the same
+    // responsiveness as before. Only skip a frame when its drawing inputs match.
+    if (this.drawnDeg === deg && this.drawnUnits === units &&
+        (marks.length === 0 || (this.drawnX === me.x && this.drawnY === me.y)) &&
+        this.sameMarks(marks)) return;
     g.clearRect(0, 0, W, H);
     // A soft dark band behind the ticks, so they read over sky and street alike.
-    const band = g.createLinearGradient(0, BASE - 22, 0, BASE + 4);
-    band.addColorStop(0, 'rgba(0,0,0,0)'); band.addColorStop(0.5, 'rgba(0,0,0,0.32)'); band.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = band; g.fillRect(0, BASE - 22, W, 26);
+    g.fillStyle = this.band; g.fillRect(0, BASE - 22, W, 26);
     g.lineCap = 'round';
     for (let d = Math.ceil((deg - SPAN) / 5) * 5; d <= deg + SPAN; d += 5) {
       const x = W / 2 + (d - deg) * PX, n = ((d % 360) + 360) % 360, letter = LETTERS[n];
@@ -88,9 +122,7 @@ export class Compass {
     // The ends fade out (the arrows waiting there are drawn after, at full strength).
     g.save();
     g.globalCompositeOperation = 'destination-in';
-    const fade = g.createLinearGradient(0, 0, W, 0);
-    fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.16, '#000'); fade.addColorStop(0.84, '#000'); fade.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = fade; g.fillRect(0, 0, W, H);
+    g.fillStyle = this.fade; g.fillRect(0, 0, W, H);
     g.restore();
     for (const [side, list] of [[-1, ends.filter((p) => p.off < 0)], [1, ends.filter((p) => p.off > 0)]] as const) {
       list.forEach((p, i) => arrow(g, side < 0 ? 12 + i * 4 : W - 12 - i * 4, ICON_Y, side, p.m.color));
@@ -105,6 +137,10 @@ export class Compass {
       const x = W / 2 + mid.off * PX, far = distanceText(mid.m.far ?? mid.d);
       text(g, mid.m.kind === 'players' && mid.m.label ? `${mid.m.label} · ${far}` : far, x, FAR_Y, 10.5, '#ffffff');
     }
+    this.drawnDeg = deg;
+    this.drawnX = me.x; this.drawnY = me.y;
+    this.drawnUnits = units;
+    this.drawnMarks = marks.map((m) => ({ ...m }));
   }
 }
 

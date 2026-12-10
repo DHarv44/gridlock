@@ -20,3 +20,6 @@ assert.equal(areaText(93), '93 m²');
 setUnitSystem('us');
 assert.equal(storage.get('gridlock.units'), 'us');
 console.log('U.S. and metric displays convert and save the selected units.');
+
+// Compass reuses gradients and skips only frames with identical drawing inputs.
+await import('./compass-cache');
