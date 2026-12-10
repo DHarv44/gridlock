@@ -190,7 +190,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Clients and servers must update together. No world wipe or character reset is required.',
   ] },
   { id: 522, date: '2026-12-08', title: 'New Bayhaven signage, lighting & holiday streets', items: [
-    'Rebuilt Gas & Go stations with dark basalt and crimson-amber canopies, illuminated corner price pylons, multi-grade fuel pumps, and a twin-spire storefront entrance.',
+    'Rebuilt Gas & Go stations with dark basalt and crimson-amber canopies, illuminated corner price pylons, and a twin-spire storefront entrance.',
     'Upgraded For Sale signs to colonial wooden hanging-arm posts and added illuminated Bayhaven L elevated station entrance marquees.',
     'Named Bayhaven\'s streets with backlit mast-arm street-name lightboxes, stacked corner signposts, matched 25/35/45 MPH speed limits, crosswalk signs, and full school zones with live flashing amber beacons during weekday drop-off and pick-up hours.',
     'Upgraded traffic lights with tapered bolted mast poles, modular signal heads, readable pedestrian push-button plaques, and live Walk / flashing countdown crosswalk displays, alongside smoother cobra-head street lamps and gooseneck alley wall lamps.',
@@ -206,7 +206,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'World updates and city rebuilds keep the saved date, time of day and month length instead of jumping to the real-world month.',
     'A compatible backup can recover a game even when its primary save belongs to an older layout. Recovery tells you when an earlier checkpoint was used.',
     'Continue refuses to replace a missing or unreadable saved game. Check the original server and save folder, or restore a backup before trying again.',
-    'Recovery preserves the original save files outside the rotating backup. New games and server calendars keep their own settings.',
+    'Recovery preserves the original save files outside the rotating backup. New games still start in the month you choose.',
     'No world wipe is required. Dates already overwritten by an older build need a surviving backup to recover.',
   ] },
   { id: 519, date: '2026-12-07', title: 'Straighter, sharper street signs', items: [
