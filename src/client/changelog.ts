@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 548, date: '2026-12-09', title: 'Coastal parks and waterfront fittings', items: [
+    'Bayhaven parks and plazas now feature coastal-teal curved cast-iron benches with warm cedar slats, heritage lantern lamps with brass finials, minimalist limestone planters, and three styles of pet waste stations near park entrances.',
+    'Park trails now carry flared coastal-teal trash baskets paired with blue recycling bins at junctions and entrances, while downtown plazas get matching square teal-and-wood trash and recycling pairs.',
+    'Waterfront promenades and docks now have coastal-teal compass-medallion railings, horned mooring bollards wrapped in rope, and round banded harbor timber pilings.',
+  ] },
   { id: 547, date: '2026-12-09', title: 'Lighter saves', items: [
     'Games save less often when little has changed, and each save is about a third smaller, so busy servers stay smoother.',
     'Buying, selling and goods from a deleted game are still saved right away.',
