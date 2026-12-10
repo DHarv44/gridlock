@@ -14,8 +14,12 @@ export class StreetPropPass {
   private offsets: Int32Array;
   private revisions: Float64Array;
   private count = 0;
+  /** Stable tile order for this shape, including tiles whose instances are currently hidden. */
+  private populated: readonly number[];
 
-  constructor(source: THREE.InstancedMesh, tiles: number, private shadow: boolean) {
+  constructor(source: THREE.InstancedMesh, tiles: number, private shadow: boolean, populated?: readonly number[]) {
+    // Preserve the full scan for standalone callers; shared TileBatches supplies a sparse list.
+    this.populated = populated ?? Array.from({ length: tiles }, (_, i) => i);
     const mesh = this.mesh = new THREE.InstancedMesh(source.geometry, source.material, 0);
     this.offsets = new Int32Array(tiles).fill(-1);
     this.revisions = new Float64Array(tiles);
@@ -36,7 +40,7 @@ export class StreetPropPass {
   update(source: THREE.InstancedMesh, ranges: PropRange[], frustum: THREE.Frustum): void {
     const mesh = this.mesh;
     let count = 0, first = Infinity, end = 0;
-    for (let i = 0; i < ranges.length; i++) {
+    for (const i of this.populated) {
       const r = ranges[i];
       const offset = r.count && (r.bounds.isEmpty() || frustum.intersectsSphere(r.bounds)) ? count : -1;
       if (offset >= 0) {
@@ -63,7 +67,7 @@ export class StreetPropPass {
       first = 0; end = count;
     }
     if (first >= end) return;
-    for (let i = 0; i < ranges.length; i++) {
+    for (const i of this.populated) {
       const at = this.offsets[i], r = ranges[i];
       if (at < first || at >= end) continue;
       const from = r.first, to = from + r.count;

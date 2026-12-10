@@ -59,6 +59,8 @@ class Group {
   /** The instances by tile (`order`, from `start[t]` to `start[t + 1]` for tile t). */
   private order!: Int32Array;
   private start!: Int32Array;
+  /** Tiles containing an instance of this shape, regardless of visibility. */
+  private populatedTiles: number[] = [];
   dirty = true;
   private ranges: PropRange[] = [];
   private main!: StreetPropPass;
@@ -77,6 +79,9 @@ class Group {
     this.start = new Int32Array(tileCount + 1);
     for (const t of this.tiles) this.start[t.index + 1]++;
     for (let t = 0; t < tileCount; t++) this.start[t + 1] += this.start[t];
+    this.populatedTiles.length = 0;
+    for (let t = 0; t < tileCount; t++)
+      if (this.start[t + 1] !== this.start[t]) this.populatedTiles.push(t);
     const next = this.start.slice(0, tileCount);
     this.order = new Int32Array(n);
     this.tiles.forEach((t, i) => { this.order[next[t.index]++] = i; });
@@ -84,7 +89,7 @@ class Group {
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
     mesh.count = 0;
     this.ranges = Array.from({ length: tileCount }, () => ({ first: 0, count: 0, revision: 0, bounds: new THREE.Sphere() }));
-    this.main = new StreetPropPass(mesh, tileCount, false);
+    this.main = new StreetPropPass(mesh, tileCount, false, this.populatedTiles);
     scene.add(this.main.mesh);
     if (!this.geo.boundingSphere) this.geo.computeBoundingSphere();
   }
@@ -93,7 +98,7 @@ class Group {
     const source = this.source;
     if (source.count && !source.boundingSphere) source.computeBoundingSphere();
     if (!primary && !this.other) {
-      this.other = new StreetPropPass(source, this.ranges.length, false);
+      this.other = new StreetPropPass(source, this.ranges.length, false, this.populatedTiles);
       scene.add(this.other.mesh);
     }
     if (primary && this.other) this.other.mesh.visible = false;
@@ -101,7 +106,7 @@ class Group {
     (primary ? this.main : this.other!).update(source, this.ranges, view);
     if (light && this.shadow) {
       if (!this.sun) {
-        this.sun = new StreetPropPass(source, this.ranges.length, true);
+        this.sun = new StreetPropPass(source, this.ranges.length, true, this.populatedTiles);
         scene.add(this.sun.mesh);
       }
       this.sun.update(source, this.ranges, light);

@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 562, date: '2026-12-10', title: 'Less work drawing street props', items: [
+    'The game checks fewer empty map tiles when drawing street furniture and traffic lights. They still appear at the same distances, with their usual colors, shadows and knock-down behavior.',
+  ] },
   { id: 561, date: '2026-12-10', title: 'Finding nearby rooms in Bayhaven', items: [
     'As you walk around Bayhaven, the game now checks nearby rooms instead of searching the whole city. The camera and roof cutaways still change at the same spots.',
   ] },
