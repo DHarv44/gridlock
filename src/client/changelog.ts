@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 561, date: '2026-12-10', title: 'Finding nearby rooms in Bayhaven', items: [
+    'As you walk around Bayhaven, the game now checks nearby rooms instead of searching the whole city. The camera and roof cutaways still change at the same spots.',
+  ] },
   { id: 560, date: '2026-12-10', title: 'Less work inside hidden rooms', items: [
     'The game now skips updating the positions of walls, furniture and fixtures in ground-floor rooms you can’t see. Rooms still come into view at the same distance.',
   ] },

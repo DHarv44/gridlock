@@ -3,6 +3,7 @@
 import { EK, PF } from '../../shared/protocol';
 import type { City } from '../../shared/world/cityTypes';
 import type { Interior } from '../../shared/world/interiors';
+import { roomsNear } from '../roomIndex';
 import { outdoorSeatsNear, type SeatRoom, seatRoomAt, spotsIn } from '../../shared/world/seats';
 import type { EntityStore } from '../net/entities';
 import { useSeatCity } from '../render/pedPoses';
@@ -29,7 +30,12 @@ export class SeatPrompt {
 
   /** The walk-in room (ground floor) a point's in, if any. */
   roomAt(x: number, y: number): Interior | undefined {
-    return this.city.interiors.find(({ room: q }) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1);
+    const all = this.city.interiors;
+    for (const k of roomsNear(all, x, y)) {
+      const q = all[k].room;
+      if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1) return all[k];
+    }
+    return undefined;
   }
 
   /** Every HUD tick on foot: the prompt for sitting down or getting up, or null. */

@@ -4,6 +4,7 @@ import { markBuilding } from './buildingPicking';
 import * as THREE from 'three';
 import type { City } from '../../shared/world/cityTypes';
 import type { Interior, PropKind } from '../../shared/world/interiors';
+import { DOOR_EYE, DOOR_EYE_PLAIN, DOOR_TOP_PLAIN, NEAR, roomsNear } from '../roomIndex';
 import { furnitureParts, shaded } from './furniture';
 import { dressRoom } from './interiorDressing';
 import { stockRoom } from './fixtureStock';
@@ -83,10 +84,6 @@ const FELT = '#1f6b3e';
 /** A room's floor and walls: its hand-made plan's own colors, else the layout's, else plain. */
 const floorOf = (i: Interior) => INTERIOR_PLANS[i.layout]?.floor ?? FLOOR[i.layout] ?? '#8f8a80';
 const wallOf = (i: Interior) => INTERIOR_PLANS[i.layout]?.wall ?? WALL[i.layout] ?? '#d8d4cc';
-/** How close (m) outside a walk-in place you must be for it to open up. At eye level the building
- *  stays up round it and you see in through the door: a place opens this near its door, a plain
- *  building this near. */
-const NEAR = 3.2, DOOR_EYE = 8, DOOR_EYE_PLAIN = 2.5;
 /** How far the shell's walls reach out from the room: the wall's thickness less a hair. */
 const SHELL = 0.28;
 /** A room's under its roof: the sun's shadows never fall on anything in it (it still casts them out
@@ -246,7 +243,7 @@ export class Interiors {
     const r = i.room, door = Math.hypot(x - i.place.x, y - i.place.y);
     if (this.eyes) return inRoom(i, x, y) || door < (i.generic ? DOOR_EYE_PLAIN : DOOR_EYE);
     if (!i.generic) return x > r.x0 - NEAR && x < r.x1 + NEAR && y > r.y0 - NEAR && y < r.y1 + NEAR;
-    return inRoom(i, x, y) || door < 1.2;
+    return inRoom(i, x, y) || door < DOOR_TOP_PLAIN;
   }
 
   /** The room whose building is cut away (and the floor you were on), and whether you're inside the
@@ -281,7 +278,7 @@ export class Interiors {
     let want = -1, inside: Interior | undefined;
     if (onFoot || f > 0) {
       const all = this.city.interiors;
-      for (let k = 0; k < all.length; k++) if (this.at(all[k], x, y)) { want = k; inside = all[k]; break; }
+      for (const k of roomsNear(all, x, y)) if (this.at(all[k], x, y)) { want = k; inside = all[k]; break; }
     }
     this.showFloor(f > 0 && inside ? inside : null, f, want);
     this.flights.update(inside ?? null, f, inside ? wallOf(inside) : '');
