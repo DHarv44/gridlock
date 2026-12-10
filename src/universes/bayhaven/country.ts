@@ -51,6 +51,7 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
     id: 'farmland', name: 'Farmland', mapColor: '#8a8a4a', ground: '#7d9050', sidewalk: '#7d9050', lot: noLot, layout: 'wild',
     wild: { rocks: 0, rockSize: [4, 8], rockHeight: [1, 2], rockColor: ['#8a8578'], ponds: 0.04, pondSize: [12, 30],
       ground: ['#7d9050', '#86975a', '#748a4a', '#8f9a5e'], trail: '#8a7356', roads: 'paved', plots: [100, 170],
+      brush: { density: 0.72, colors: ['#486938', '#567640', '#3f5d33', '#667a44'], size: [0.95, 1.85] },
       farms: {
         crops: ['#c9b062', '#6f9a3e', '#5f8a3a', '#7a5c3e', '#86a548', '#a89a5a', '#b8a050'],
         bare: 4,

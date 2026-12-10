@@ -10,11 +10,11 @@ import { PED_RADIUS } from '../../shared/sim/physics';
 import type { Hedges } from '../../shared/world/hedges';
 import { groundAt } from '../../shared/world/terrain';
 import type { EntityStore } from '../net/entities';
-import { UNIT } from './instancing';
+import { hedgeGeo, hedgeMaterial, seasonalHedgeLeafRGB } from './hedgeLook';
 import type { ParticleLayer } from './particles';
 import type { BatchSlot, TileBatches } from './tileBatches';
 
-const GREEN = new THREE.Color('#5d8a3c'), TWIGS = new THREE.Color('#6e6038');
+const GREEN = new THREE.Color('#537e37'), TWIGS = new THREE.Color('#6e6038');
 /** Flattened all the way, a length stands this share of its height. */
 const STUBBLE = 0.22;
 /** A shaken length rocks this far (rad) at most, this many times a second, settling in SETTLE s. */
@@ -38,6 +38,7 @@ export class HedgeView {
   private known = new Set<number>();
   private m = new THREE.Matrix4();
   private r = new THREE.Matrix4();
+  private ry = new THREE.Matrix4().makeRotationY(Math.PI / 2);
   private c = new THREE.Color();
   private clock = 0;
 
@@ -47,8 +48,8 @@ export class HedgeView {
 
   /** Asks `batches` for a place for each length; call before they're built. */
   constructor(public hedges: Hedges, batches: TileBatches, private leaves: ParticleLayer | null = null) {
-    const box = UNIT.box();
-    hedges.list.forEach((h, i) => { this.slots[i] = batches.add((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, 'solid', box); });
+    const geo = hedgeGeo(), mat = hedgeMaterial();
+    hedges.list.forEach((h, i) => { this.slots[i] = batches.add((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, 'solid', geo, mat); });
     batches.afterBuild(() => { for (let i = 0; i < this.slots.length; i++) this.place(i); });
   }
 
@@ -125,33 +126,38 @@ export class HedgeView {
     const h = this.hedges.list[i], f = this.hedges.flat[i], slot = this.slots[i];
     if (!slot) return;
     const tall = h.h * (1 - (1 - STUBBLE) * f);
-    // Flattened, it's spread wider than it stood.
+    // Flattened, it's spread wider than it stood. Orient sculpted length along the hedge run.
     const spread = 1 + 0.5 * f;
-    const w = h.along ? h.x1 - h.x0 + 0.06 : (h.x1 - h.x0 + h.jit) * spread;
-    const d = h.along ? (h.y1 - h.y0 + h.jit) * spread : h.y1 - h.y0 + 0.06;
+    const len = (h.along ? h.x1 - h.x0 : h.y1 - h.y0) + 0.08;
+    const thick = ((h.along ? h.y1 - h.y0 : h.x1 - h.x0) + h.jit) * spread;
     const cx = (h.x0 + h.x1) / 2, cy = (h.y0 + h.y1) / 2;
     const t = this.shaken.get(i);
     const lean = t === undefined ? 0 : ROCK * (1 - t / SETTLE) * Math.sin(this.clock * ROCK_HZ * Math.PI * 2 + i);
     // Rocking about the base, across its run (+x in the world is +x in the scene, +y is +z).
-    if (h.along) this.r.makeRotationX(lean); else this.r.makeRotationZ(lean);
-    this.m.makeScale(w, tall, d).premultiply(this.r).setPosition(cx, groundAt(cx, cy), cy);
+    this.m.makeScale(len, tall, thick);
+    if (!h.along) this.m.premultiply(this.ry);
+    if (lean !== 0) {
+      if (h.along) this.r.makeRotationX(lean); else this.r.makeRotationZ(lean);
+      this.m.premultiply(this.r);
+    }
+    this.m.setPosition(cx, groundAt(cx, cy), cy);
     slot.setMatrix(this.m);
-    slot.setColor(this.c.copy(GREEN).multiplyScalar(h.shade).lerp(TWIGS, 0.6 * f));
+    slot.setColor(this.c.copy(GREEN).multiplyScalar(h.shade).lerp(TWIGS, 0.65 * f));
   }
 
   private leaf(x: number, y: number, top: number, vx: number, vy: number): void {
-    const g = groundAt(x, y);
+    const g = groundAt(x, y), [lr, lg, lb] = seasonalHedgeLeafRGB();
     this.leaves?.spawn({ x: x + rnd(-0.4, 0.4), y: y + rnd(-0.4, 0.4), z: g + rnd(0.5, top), vx: vx * 0.3 + rnd(-1.2, 1.2), vy: vy * 0.3 + rnd(-1.2, 1.2), vz: rnd(0.5, 1.8),
-      size: rnd(0.14, 0.22), max: rnd(2.5, 4), r: 0.2 * rnd(0.8, 1.15), g: 0.34 * rnd(0.85, 1.1), b: 0.12, a: 1, drag: 2.2, fall: 3, spin: rnd(-6, 6), land: g + 0.03, keep: true });
+      size: rnd(0.14, 0.22), max: rnd(2.5, 4), r: lr * rnd(0.85, 1.15), g: lg * rnd(0.85, 1.12), b: lb * rnd(0.85, 1.15), a: 1, drag: 2.2, fall: 3, spin: rnd(-6, 6), land: g + 0.03, keep: true });
   }
 
   /** A length broken through: a burst of leaves and twigs out over where it stood. */
   private burst(i: number): void {
-    const h = this.hedges.list[i];
+    const h = this.hedges.list[i], [lr, lg, lb] = seasonalHedgeLeafRGB();
     for (let k = 0; k < BURST; k++) {
       const x = rnd(h.x0, h.x1), y = rnd(h.y0, h.y1), g = groundAt(x, y), a = rnd(0, Math.PI * 2), s = rnd(2, 7), twig = k % 4 === 0;
       this.leaves?.spawn({ x, y, z: g + rnd(0.3, h.h), vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnd(1.5, 4), size: twig ? rnd(0.25, 0.4) : rnd(0.22, 0.34), stretch: twig ? 3 : 1,
-        rot: a, max: rnd(5, 8), r: twig ? 0.36 : 0.2 * rnd(0.8, 1.2), g: twig ? 0.27 : 0.34 * rnd(0.85, 1.1), b: twig ? 0.15 : 0.12, a: 1, drag: 1.6, fall: 5, spin: rnd(-8, 8), land: g + 0.03, keep: true });
+        rot: a, max: rnd(5, 8), r: twig ? 0.36 : lr * rnd(0.85, 1.18), g: twig ? 0.27 : lg * rnd(0.85, 1.12), b: twig ? 0.15 : lb * rnd(0.85, 1.15), a: 1, drag: 1.6, fall: 5, spin: rnd(-8, 8), land: g + 0.03, keep: true });
     }
   }
 }

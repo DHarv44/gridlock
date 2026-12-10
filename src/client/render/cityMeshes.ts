@@ -26,6 +26,7 @@ import { withSnow } from './seasonLook';
 import { buildRocks } from './rocks';
 import { buildTrestles } from './trestles';
 import { modelTrees } from './treeModels';
+import { buildShrubs } from './shrubView';
 import { modelContainers } from './containerModels';
 import { docksModel } from './models';
 import { industrialKit } from './industrialKit';
@@ -244,6 +245,7 @@ export class CityMeshes {
     // A fishing harbor's wharf, piers, breakwater and light (render/harbourView.ts).
     scene.add(this.monuments);
     this.lamps = [...this.furniture.lamps, ...buildParks(scene, city, this.monuments), ...buildHarbours(scene, city)];
+    buildShrubs(scene, city);
     // Civic buildings' porticos (render/civicView.ts).
     buildPorticos(scene, city);
     // Homeless camps under the L (render/campView.ts).

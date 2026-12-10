@@ -11,6 +11,7 @@ import random
 from mathutils import Vector
 
 import materials as M
+import shrubs
 from tree_shapes import (bezier_pts, cloud, coastal_pine, coastal_spruce, continuous_trunk,
                          fuse_canopy, skeleton, spine_at, taper, willow_drape)
 
@@ -257,6 +258,7 @@ MODELS = {
     "tree_willow": weeping_willow,
     "tree_pine": coastal_pine,
     "tree_spruce": coastal_spruce,
+    **shrubs.MODELS,
 }
 
 

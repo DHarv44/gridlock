@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 556, date: '2026-12-10', title: 'Four-season yard hedges, coastal shrubs and country brush', items: [
+    'Suburban yard hedges now have organically rounded, undulating boxwood foliage that shifts through spring shoots, summer dapple, autumn bronzing, and frosted snow-capped winter — while still rocking on foot and flattening into woody stubble with seasonally colored leaf bursts when cars smash through.',
+    'Suburban house fronts, parks, and town squares now feature seasonal coastal landscaping: sculpted boxwoods, Cape Cod hydrangeas blooming in coastal blues, pinks, lavender and cream, spring-flushing azaleas, and arching ornamental grasses that turn golden-wheat in autumn and winter.',
+    'Bayhaven farmland roadsides and field borders now feature layered four-season wild hedgerow brush.',
+  ] },
   { id: 555, date: '2026-12-09', title: 'Four-season Temperate Atlantic trees', items: [
     'Bayhaven now features ten distinct Mid-Atlantic and New England tree species — sugar maples, London planes, arching American elms, gnarled coastal oaks, columnar hornbeams, clump paper birches, flowering cherries, coastal pines, blue spruces, and weeping willows in inland parks (never on saltwater waterfronts).',
     'Trees now transform across all four seasons: swelling March buds, full pink-and-blush April cherry blossoms with drifting petals, lush sunlit summer canopies that sway gently in wind and storms, fiery New England autumn colors with golden fallen leaf carpets and tumbling leaves, and bare winter trees with continuous trunks, curved branches, and silvery frosted twigs beside snow-capped evergreens.',
