@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 559, date: '2026-12-10', title: 'Less work for doors out of sight', items: [
+    'As you explore Bayhaven, the game skips updating the hinges, panels and handles of doors too far away to see. Doors still open, close and rattle as before.',
+  ] },
   { id: 558, date: '2026-12-10', title: 'Holiday lights in Bayhaven', items: [
     'As you drive through decorated streets or turn the camera, the game now updates groups of holiday lights together. This takes less work without changing how far you can see the lights or how they twinkle.',
   ] },
@@ -203,7 +206,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'World updates and city rebuilds keep the saved date, time of day and month length instead of jumping to the real-world month.',
     'A compatible backup can recover a game even when its primary save belongs to an older layout. Recovery tells you when an earlier checkpoint was used.',
     'Continue refuses to replace a missing or unreadable saved game. Check the original server and save folder, or restore a backup before trying again.',
-    'Recovery preserves the original save files outside the rotating backup. New games still start in the month you choose.',
+    'Recovery preserves the original save files outside the rotating backup. New games and server calendars keep their own settings.',
     'No world wipe is required. Dates already overwritten by an older build need a surviving backup to recover.',
   ] },
   { id: 519, date: '2026-12-07', title: 'Straighter, sharper street signs', items: [
