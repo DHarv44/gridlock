@@ -48,8 +48,23 @@ assert.equal(saved.cash, pl.cash, 'the last save agrees with the server cash-out
 assert.equal(loadRoom('TEST')?.profiles[pl.ownerKey].cash, pl.cash);
 connected = true;
 const reopened = new Room('TEST', RULES.citySeed);
-assert.deepEqual(reopened.census, room.census, 'a room keeps its citywide census');
-assert.deepEqual(loadRoom('TEST')?.census, room.census);
+// Compare durable state one resident at a time. The codec drops the walk
+// in progress and regenerates outings. A former walker may have arrived.
+const raw = loadRoom('TEST')!.census!;
+const original = room.census, restored = reopened.census;
+for (const snapshot of [raw, restored]) {
+  assert.equal(snapshot.residents.length, original.residents.length);
+  assert.deepEqual({ ...snapshot, residents: [] }, { ...original, residents: [] });
+}
+for (const [i, person] of original.residents.entries()) {
+  const { walk, outings, ...durable } = person;
+  assert.deepEqual(raw.residents[i], durable, 'saved resident ' + person.id);
+  const { occupiedLot, ...kept } = restored.residents[i];
+  const { occupiedLot: was, ...stable } = durable;
+  assert.deepEqual(kept, { ...stable, outings }, 'reopened resident ' + person.id);
+  if (!walk) assert.equal(occupiedLot, was, 'resident location ' + person.id);
+  else if (occupiedLot !== undefined) assert.ok(reopened.world.city.lots[occupiedLot], 'valid destination after a walk');
+}
 const namesake = seat(reopened, { ...character, id: 'rook-two' });
 assert.deepEqual(namesake.owned, [], 'a different character with the same name has no claim');
 reopened.leave(namesake);

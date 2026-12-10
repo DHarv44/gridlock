@@ -185,6 +185,9 @@ export class KidLife implements KidsOut {
     // The children's home's kids, out front of it.
     if (care && dist(care.x, care.y, x, y) < RANGE) {
       this.fill(care, AT_HOME, this.inCare, 5);
+      // Give a pair a chance to come out together before ambient walkers
+      // fill the remaining district capacity. Each spawn still checks sight.
+      if (roomToWalk(w) && this.countAt(care.x, care.y, 11, care.lot) < 2) this.fill(care, AT_HOME, this.inCare, 5);
     }
     let near = 0;
     for (const [id, k] of this.kids) {
@@ -221,16 +224,22 @@ export class KidLife implements KidsOut {
     }
   }
 
-  private countAt(x: number, y: number, r: number): number {
+  private countAt(x: number, y: number, r: number, anchorLot?: number): number {
     let n = 0;
-    for (const id of this.kids.keys()) { const p = this.w.peds.get(id); if (p && dist(p.body.x, p.body.y, x, y) < r) n++; }
+    for (const [id, kid] of this.kids) {
+      if (anchorLot !== undefined && kid.safe !== anchorLot) continue;
+      const p = this.w.peds.get(id);
+      if (p && dist(p.body.x, p.body.y, x, y) < r) n++;
+    }
     return n;
   }
 
   /** Kids out front of a place (a school, the children's home): up to `most`, playing about its door
    *  (a few tries: half the ground about a door is the building). */
   private fill(place: Place, most: number, from: Resident[], r: number): void {
-    if (this.countAt(place.x, place.y, r + 6) >= most) return;
+    // The home shares its street with other families. Neighbours playing
+    // nearby don't fill places reserved for the home's own residents.
+    if (this.countAt(place.x, place.y, r + 6, place.verb === 'childrens_home' ? place.lot : undefined) >= most) return;
     const kid = from.find((o) => !this.out.has(o));
     if (!kid) return;
     for (let t = 0; t < 4; t++) {

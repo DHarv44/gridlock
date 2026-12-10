@@ -10,14 +10,8 @@ import { accountOf, answer, guarded, readJson } from './http';
 
 /** Recovery tries a peer gets an hour, right or wrong. */
 const TRIES_PER_PEER = 20;
-const tried = new Map<string, number[]>();
-const peerOut = (peer: string, now = Date.now()) => {
-  const recent = (tried.get(peer) ?? []).filter((t) => now - t < 3_600_000);
-  tried.set(peer, recent);
-  if (recent.length >= TRIES_PER_PEER) return true;
-  recent.push(now);
-  return false;
-};
+import { peerWindow } from './peerWindow';
+const peerOut = peerWindow(TRIES_PER_PEER, 3_600_000);
 const WRONG = 'That login and recovery code don\'t match an account.';
 
 /** A new code for the account (the old one stops working): shown to the player once. */
@@ -52,7 +46,7 @@ export function recoveryRoute(req: IncomingMessage, res: ServerResponse, url: UR
     }
     // Checked even with no such account (against nothing), so a wrong login takes as long as a wrong code.
     const right = await recoveryMatches(code, rec?.hash ?? 'scrypt$AAAAAAAAAAAAAAAAAAAAAA==$AAAA');
-    const key = rec ? await store.recoveryTried(rec.account, right && !!rec.hash) : null;
+    const key = rec ? await store.recoveryTried(rec.account, right && !!rec.hash, rec.hash) : null;
     if (!key) { answer(res, 401, { error: WRONG }); return; }
     answer(res, 200, { key, login });
   });

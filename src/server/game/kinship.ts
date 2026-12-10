@@ -31,14 +31,37 @@ export function relation(census: Census, me: Resident, other: Resident): string 
   return undefined;
 }
 
+// Local to one synchronous census pass. No stale index after a household move.
+export function kinIndex(census: Census) {
+  const children = new Map<number, number[]>(), residents = new Map<number, Resident[]>();
+  for (const h of census.households) if (h.from) {
+    const list = children.get(h.from) ?? [];
+    list.push(h.id);
+    children.set(h.from, list);
+  }
+  const order = new Map<Resident, number>();
+  for (const r of census.residents) {
+    const list = residents.get(r.household) ?? [];
+    list.push(r);
+    residents.set(r.household, list);
+    order.set(r, order.size);
+  }
+  return { children, residents, order };
+}
+
 /** Everyone `me` is related to, in and out of their home, with what they are to them. */
-export function relatives(census: Census, me: Resident): { r: Resident; as: string }[] {
+export function relatives(census: Census, me: Resident, index?: ReturnType<typeof kinIndex>): { r: Resident; as: string }[] {
   const homes = new Set([me.household]);
   const mine = census.households[me.household - 1];
   if (mine.from) homes.add(mine.from);
-  for (const h of census.households) if (h.from && (h.from === me.household || h.from === mine.from)) homes.add(h.id);
+  if (index) {
+    for (const parent of [me.household, mine.from]) if (parent)
+      for (const id of index.children.get(parent) ?? []) homes.add(id);
+  } else for (const h of census.households) if (h.from && (h.from === me.household || h.from === mine.from)) homes.add(h.id);
   const out: { r: Resident; as: string }[] = [];
-  for (const r of census.residents) {
+  const candidates = index ? [...homes].flatMap(h => index.residents.get(h) ?? [])
+    .sort((a, b) => index.order.get(a)! - index.order.get(b)!) : census.residents;
+  for (const r of candidates) {
     if (r === me || !homes.has(r.household)) continue;
     const as = relation(census, me, r);
     if (as) out.push({ r, as });

@@ -82,7 +82,7 @@ const second = w.vehicles.get(pl.mount ?? 0), r2 = second && registry.get(second
 check(!!second && second !== horse && !!r2 && !r2.stored && !r2.boxedIn && r2.vin === V.boxed && second.calledBy === pl.id,
   `the Cars app brings the other, out of the stored trailer (${r2?.model}, ${r2?.boxedIn ? 'still boxed' : 'out'})`);
 run(20);
-check(!!second && far(second) < 20, `and it comes too (${second ? Math.round(far(second)) : '-'} m)`);
+check(!!second && registry.get(second)?.vin === V.boxed && far(second) < 20, `and it comes too (${second ? Math.round(far(second)) : '-'} m)`);
 
 // The Cars app: the rig is driven up by a valet.
 pl.callT = 0;

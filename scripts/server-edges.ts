@@ -55,7 +55,7 @@ await sleep(300);
 check(exited === null && ws.readyState === ws.OPEN, 'null, numbers, strings, lists and t-less objects: the server and the socket carry on');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol');
 const { netHi } = await import('./players');
-const edge = await netHi(`http://127.0.0.1:${PORT}`, 'Edge');
+const edge = await netHi(`http://127.0.0.1:${PORT}`, `Edge${Date.now().toString(36)}`);
 ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, universe: 'bayhaven', room: '', create: true, key: edge.key, charId: edge.charId }));
 for (let k = 0; k < 240 && !got.some((m) => m.t === 'welcome'); k++) await sleep(250);
 check(got.some((m) => m.t === 'welcome'), 'and a hello after them still gets in');

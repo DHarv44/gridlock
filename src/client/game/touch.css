@@ -24,7 +24,9 @@ body.touch {
 #view { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .touch-layer { display: none; position: absolute; inset: 0; pointer-events: none; }
 body.touch .touch-layer { display: block; }
-body.touch .hud-prompt, body.touch .crosshair { display: none; }
+body.touch .hud-prompt { display: none; }
+/* Top-down the thumb aims, so no crosshair; out of your eyes and in the chase view it's how you aim. */
+body.touch:not(.touch-look) .crosshair { display: none; }
 
 /* Thumbs. */
 .touch-ring { position: absolute; left: -56px; top: -56px; width: 112px; height: 112px; border-radius: 50%;
@@ -48,6 +50,17 @@ body.touch .hud-prompt, body.touch .crosshair { display: none; }
   background: var(--warn); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); }
 .touch-chat { left: calc(var(--t-edge) + var(--t-radar) + 2 * var(--t-btn) + 24px); }
 .touch-phone[hidden] + .touch-chat { left: calc(var(--t-edge) + var(--t-radar) + var(--t-btn) + 16px); }
+/* The camera view (\ on a keyboard), last in the row. */
+.touch-view { left: calc(var(--t-edge) + var(--t-radar) + 3 * var(--t-btn) + 32px); }
+.touch-phone[hidden] ~ .touch-view { left: calc(var(--t-edge) + var(--t-radar) + 2 * var(--t-btn) + 24px); }
+
+/* First person and the chase view: the fire button (game/touchFire.ts), where the right thumb rests,
+   above the action chip. Press to fire, drag it to keep looking round. */
+.touch-fire { position: absolute; right: calc(var(--t-edge-r) + 26px); bottom: max(92px, 27vh); width: 68px; height: 68px;
+  pointer-events: auto; display: grid; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, 0.38);
+  box-shadow: inset 0 0 0 2px rgba(230, 70, 60, 0.75); }
+.touch-fire svg { width: 30px; height: 30px; stroke: rgba(255, 255, 255, 0.92); }
+.touch-fire.down { background: rgba(200, 50, 40, 0.45); }
 
 /* Left: the radar and a thin health (and armor) line under it. */
 body.touch .hud-bl { left: var(--t-edge); top: var(--t-top); bottom: auto; gap: 4px; }

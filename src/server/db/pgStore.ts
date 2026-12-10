@@ -63,14 +63,14 @@ export class PgStore implements Store {
   accountFor(key: string) { return A.accountFor(this.db, key); }
   setRecovery(account: string, hash: string) { return A.setRecovery(this.db, account, hash); }
   recoveryOf(login: string) { return A.recoveryOf(this.db, login); }
-  recoveryTried(account: string, right: boolean) { return A.recoveryTried(this.db, account, right); }
+  recoveryTried(account: string, right: boolean, expected: string | null) { return A.recoveryTried(this.db, account, right, expected); }
   characters(account: string, universe: string) { return A.characters(this.db, account, universe); }
   ownedCharacter(account: string, id: string) { return A.ownedCharacter(this.db, account, id); }
   createCharacter(account: string, c: CharacterSave) { return A.createCharacter(this.db, account, c); }
   claimCharacter(account: string, c: CharacterSave) { return A.claimCharacter(this.db, account, c); }
   editCharacter(account: string, id: string, edit: CharacterEdit) { return A.editCharacter(this.db, account, id, edit); }
   deleteCharacter(account: string, id: string) { return A.deleteCharacter(this.db, account, id); }
-  resetCharacter(id: string, fresh: CharacterSave) { return A.resetCharacter(this.db, id, fresh); }
+  resetCharacter(id: string, fresh: CharacterSave, at: number) { return A.resetCharacter(this.db, id, fresh, at); }
   writeCharacter(w: CharacterWrite) { return this.db.tx((q) => writeCharactersIn(q, this.instance, [w])); }
 
   joinPass(character: string, universe: string, code: string): Promise<JoinPass> { return C.joinPass(this.db, character, universe, code); }

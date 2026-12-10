@@ -124,6 +124,26 @@ if (process.env.DATABASE_URL) {
       inject: async (id, garage, gear) => { await a.db.query('UPDATE characters SET garage = $2, gear = $3 WHERE id = $1', [id, JSON.stringify(garage), JSON.stringify(gear)]); },
       read: async (id) => (await a.db.query('SELECT garage, gear FROM characters WHERE id = $1', [id])).rows[0],
     });
+    // Inject a failure after each reset statement, inside the real transaction.
+    // A different connection must still see the old character and reset time.
+    const { character } = await import('./players');
+    const owner = await a.createAccount(), initial = character('Rollback', { cash: 54321 });
+    assert.equal(await a.claimCharacter(owner.id, initial), 'claimed');
+    const originalTx = a.db.tx;
+    for (const failAt of [1, 2, 3]) {
+      let writes = 0;
+      try {
+        a.db.tx = work => originalTx.call(a.db, q => work(async (sql, values) => {
+          const result = await q(sql, values);
+          if (++writes === failAt) throw Error('interrupted reset');
+          return result;
+        })) as ReturnType<typeof work>;
+        await assert.rejects(a.resetCharacter(initial.id, { ...initial, cash: 0 }, 12345), /interrupted reset/);
+      } finally { a.db.tx = originalTx; }
+      assert.equal((await b.ownedCharacter(owner.id, initial.id))?.cash, 54321);
+      assert.equal((await b.joinPass(initial.id, U, 'TEST')).startOverAt, 0);
+    }
+    console.log('postgres: an interrupted reset rolls back after every write');
     await reviewContract(a, 'postgres', { hold: async (id) => { assert.equal(await b.holdCharacter(id), true); }, letGo: (id) => b.releaseCharacter(id) });
     await reviewPostgres(a);
 

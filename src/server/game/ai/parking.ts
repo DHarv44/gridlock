@@ -261,9 +261,20 @@ function clearParkingApproach(w: World, v: Vehicle, pose: Pose, local: Vehicle[]
     for (const box of boxes) {
       const halfLength = box.hl;
       box.hl = halfLength + extraHalfLength;
-      for (const wall of walls) if (obbVsAabb(box.x, box.y, c, s, box.hl, box.hw, wall)) return false;
-      for (const trunk of trunks) if (obbVsCircle(box.x, box.y, c, s, box.hl, box.hw, trunk)) return false;
-      for (const obstacle of obstacles) if (boxesOverlap(box, obstacle)) return false;
+      // Reject distant objects using the current footprint, including the
+      // length of the merged straight section, before exact overlap tests.
+      const rx = Math.abs(c) * box.hl + Math.abs(s) * box.hw;
+      const ry = Math.abs(s) * box.hl + Math.abs(c) * box.hw;
+      const left = box.x - rx, right = box.x + rx, top = box.y - ry, bottom = box.y + ry;
+      for (const wall of walls) if (wall.x1 >= left && wall.x0 <= right && wall.y1 >= top && wall.y0 <= bottom &&
+        obbVsAabb(box.x, box.y, c, s, box.hl, box.hw, wall)) return false;
+      for (const trunk of trunks) if (trunk.x + trunk.r >= left && trunk.x - trunk.r <= right &&
+        trunk.y + trunk.r >= top && trunk.y - trunk.r <= bottom && obbVsCircle(box.x, box.y, c, s, box.hl, box.hw, trunk)) return false;
+      for (const obstacle of obstacles) {
+        const reach = obstacle.hl + obstacle.hw;
+        if (Math.abs(obstacle.x - box.x) <= rx + reach && Math.abs(obstacle.y - box.y) <= ry + reach &&
+            boxesOverlap(box, obstacle)) return false;
+      }
       box.hl = halfLength;
     }
   }

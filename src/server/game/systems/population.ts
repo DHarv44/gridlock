@@ -346,8 +346,10 @@ export class Population {
     this.w.traceStep?.(pl.pid, 'District services');
     // A zone's bums: the camps' people who're out, or (no camp within reach) people of nowhere.
     this.camps?.keep(pos.x, pos.y);
+    this.w.traceStep?.(pl.pid, 'District children');
     this.kids?.keep(pos.x, pos.y);
     if (!this.camps?.reaches(pos.x, pos.y)) keepDrifters(this.w, pos.x, pos.y);
+    this.w.traceStep?.(pl.pid, 'District rovers');
     keepRovers(this.w, pos.x, pos.y);
     keepUnit(this.w, pos.x, pos.y, pl);
   }

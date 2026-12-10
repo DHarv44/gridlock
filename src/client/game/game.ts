@@ -484,6 +484,8 @@ export class Game {
       nextWeapon: () => this.input.nextWeapon(), tapFire: () => this.input.tap('fire'),
       phone: RULES.cellPhone ? () => this.ui('phone') : null, phoneUnread: () => this.phone.unread,
       chat: () => this.openChat(true),
+      looking: () => this.viewMode !== 'top', look: (dx, dy) => this.input.touchLook(dx, dy), switchView: () => this.ui('view'),
+      splitDrive: () => this.viewMode === 'chase' && this.you?.mode === Mode.Driver,
     });
     // The pad drives whichever overlay is up: the paint shop, the map (B closes it) or a menu.
     this.input.onNav = (c) => {

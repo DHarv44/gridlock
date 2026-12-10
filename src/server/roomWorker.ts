@@ -97,7 +97,8 @@ const run = (m: ToWorker) => {
       // and browser, and includes time spent waiting behind a long room tick.
       host.room.noteQueueDelay(performance.now() - m.queuedAt);
       const s = seats.get(m.cid);
-      if (s) host.onMessage(s, m.msg);
+      try { if (s) host.onMessage(s, m.msg); }
+      finally { if (m.acknowledge) post({ t: 'consumed', cid: m.cid }); }
       break;
     }
     case 'leave': {

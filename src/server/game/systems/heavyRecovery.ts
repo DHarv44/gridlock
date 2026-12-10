@@ -180,13 +180,19 @@ export function clearTowJunction(w: World, truck: Vehicle, driver: Ped, job: Hea
   return true;
 }
 
+// Keep the local planner in control while backing into the entrance, even
+// if its first arc takes the cab back outside the approach radius.
+const parkingAtYard = new WeakSet<Vehicle>();
 export function heavyHome(w: World, yard: Yard, truck: Vehicle, driver: Ped, dt: number, standby = yard.standby) {
-  if (dist(truck.body, yard) > 32 && !rectContains(w.city.lots[yard.lot].rect, truck.body.x, truck.body.y)) {
+  if ((!parkingAtYard.has(truck) || dist(truck.body, yard) > 36) && dist(truck.body, yard) > 12 && !rectContains(w.city.lots[yard.lot].rect, truck.body.x, truck.body.y)) {
     const { pose, seg } = street(w, yard);
     driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 1, ram: false, speed: 12, frontage: seg, returning: true });
     return false;
   }
-  return manoeuvre(w, truck, standby, dt, { lot: yard.lot });
+  parkingAtYard.add(truck);
+  if (!manoeuvre(w, truck, standby, dt, { lot: yard.lot })) return false;
+  parkingAtYard.delete(truck);
+  return true;
 }
 
 export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle, driver: Ped,

@@ -1,15 +1,20 @@
 // Touch play, the way phone action games do it: no gamepad drawn on screen. The left half of the
 // screen is a floating stick that starts wherever your thumb lands: it points where to go, on foot
-// or in a vehicle (game/pointDrive.ts turns that into gas, brake and steering); the right half aims where you drag and fires while you hold (a quick tap fires
-// once; in a car a still hold is the handbrake). Everything else is a tap on what's already there:
+// or in a vehicle (game/pointDrive.ts turns that into gas, brake and steering), the way the camera
+// looks in first person and the chase view. Top-down, the right half aims where you drag and fires
+// while you hold (a quick tap fires once); out of your eyes and in the chase view it drags to look
+// round, like a mouse, and a fire button shows (game/touchFire.ts). In a car a still hold on the
+// right is the handbrake, except at the wheel in the chase view, where the thumbs split the work:
+// the left is gas and brake (up and down only), the right a stick that steers (pulled down, the
+// handbrake). Everything else is a tap on what's already there:
 // the radar opens the map, the weapon readout switches weapons, and a single action chip appears
 // only when there's something to do (get in, get out, a door, someone to talk to). A faint ring
-// marks a thumb only while it's down. It feeds the controller path (Input merges it into the pad's
-// sticks, or Input.driveStick in a vehicle), so keyboard, mouse and controller play are untouched; it switches itself
-// off the moment a key, the mouse or a controller is used, and back on at the next touch.
+// marks a thumb only while it's down. It feeds the controller path (Input.mergeTouch), so keyboard,
+// mouse and controller play are untouched; a key, the mouse or a controller switches it off.
 
 import './touch.css';
 import { EK } from '../../shared/protocol';
+import { FireButton } from './touchFire';
 import type { EntityStore } from '../net/entities';
 
 /** Is there a vehicle close enough on foot that the action would get you in? (The server decides
@@ -54,6 +59,14 @@ export interface TouchHooks {
   phoneUnread(): boolean;
   /** Opens the chat box (T or Enter on a keyboard). */
   chat(): void;
+  /** First person or the chase view (the right thumb looks, a fire button shows), not top-down. */
+  looking(): boolean;
+  /** Turns the view by a drag (CSS px across, down): Input.touchLook. */
+  look(dx: number, dy: number): void;
+  /** The next camera view (\ on a keyboard). */
+  switchView(): void;
+  /** At the wheel in the chase view: the left thumb is gas and brake, the right steers. */
+  splitDrive(): boolean;
 }
 
 // Icons are drawn, not typed: a symbol font may not have ❚❚ (Android shows a box).
@@ -62,6 +75,7 @@ const ICON = {
   close: '<svg viewBox="0 0 16 16"><path d="M3.2 1.8 8 6.6l4.8-4.8 1.4 1.4L9.4 8l4.8 4.8-1.4 1.4L8 9.4l-4.8 4.8-1.4-1.4L6.6 8 1.8 3.2z"/></svg>',
   phone: '<svg viewBox="0 0 16 16"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zM5 2.5v10h6v-10zM8 13.4a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></svg>',
   chat: '<svg viewBox="0 0 16 16"><path d="M2.5 1.5h11A1.5 1.5 0 0 1 15 3v7.5a1.5 1.5 0 0 1-1.5 1.5H7l-3.6 3v-3H2.5A1.5 1.5 0 0 1 1 10.5V3a1.5 1.5 0 0 1 1.5-1.5z"/></svg>',
+  view: '<svg viewBox="0 0 16 16"><path d="M5.4 2.5h5.2l1.1 1.8h2A1.3 1.3 0 0 1 15 5.6v7.1A1.3 1.3 0 0 1 13.7 14H2.3A1.3 1.3 0 0 1 1 12.7V5.6a1.3 1.3 0 0 1 1.3-1.3h2zM8 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>',
 };
 
 const el = (tag: string, cls: string, parent: HTMLElement): HTMLElement => {
@@ -77,6 +91,9 @@ export class TouchControls {
   lx = 0; ly = 0; rx = 0; ry = 0;
   fire = false;
   handbrake = false;
+  /** Split driving (hooks.splitDrive): the right thumb across, -1..1. */
+  split = false;
+  steer = 0;
   sprint = false;
   /** A finger on the action chip (held: getting a downed player up, systems/revive.ts). */
   action = false;
@@ -88,6 +105,8 @@ export class TouchControls {
   private pause: HTMLElement;
   private phone: HTMLElement;
   private chat: HTMLElement;
+  private viewBtn: HTMLElement;
+  private fireBtn: FireButton;
   private pauseClose = false;
   private layer: HTMLElement;
 
@@ -115,6 +134,11 @@ export class TouchControls {
     this.chat = el('div', 'touch-btn touch-chat', layer);
     this.chat.innerHTML = ICON.chat;
     tap(this.chat, () => this.hooks.chat());
+    // The camera view (\ on a keyboard): top-down, out of your eyes, the chase view.
+    this.viewBtn = el('div', 'touch-btn touch-view', layer);
+    this.viewBtn.innerHTML = ICON.view;
+    tap(this.viewBtn, () => this.hooks.switchView());
+    this.fireBtn = new FireButton(layer, { tap: () => this.hooks.tapFire(), look: (dx, dy) => this.hooks.look(dx, dy) });
     const opts = { passive: false } as const;
     canvas.addEventListener('touchstart', (e) => this.start(e), opts);
     canvas.addEventListener('touchmove', (e) => this.move(e), opts);
@@ -138,6 +162,7 @@ export class TouchControls {
   release(): void {
     this.left = this.right = null;
     this.action = false;
+    this.fireBtn.release();
     this.rings.left.hidden = this.rings.right.hidden = true;
     this.compute();
   }
@@ -151,7 +176,12 @@ export class TouchControls {
       this.pause.innerHTML = close ? ICON.close : ICON.pause;
       this.phone.hidden = close || !this.hooks.phone;
       this.chat.hidden = close;
+      this.viewBtn.hidden = close;
     }
+    const looking = this.hooks.looking();
+    document.body.classList.toggle('touch-look', looking);
+    this.fireBtn.show(!close && looking);
+    if (this.fireBtn.held !== this.fire && looking) this.compute();
     this.phone.classList.toggle('unread', this.hooks.phoneUnread());
     const label = this.hooks.actionLabel() ?? '';
     if (label === this.chipText) return;
@@ -176,6 +206,8 @@ export class TouchControls {
     for (const t of Array.from(e.changedTouches)) {
       const th = this.left?.id === t.identifier ? this.left : this.right?.id === t.identifier ? this.right : null;
       if (!th) continue;
+      // Out of your eyes or in the chase view the right thumb looks round, by how far it moved.
+      if (th === this.right && this.hooks.looking() && !this.split) this.hooks.look(t.clientX - th.x, t.clientY - th.y);
       th.x = t.clientX; th.y = t.clientY;
       const d = Math.hypot(th.x - th.ox, th.y - th.oy);
       if (d > AIM_MIN) th.moved = true;
@@ -194,9 +226,9 @@ export class TouchControls {
     for (const t of Array.from(e.changedTouches)) {
       if (this.left?.id === t.identifier) this.left = null;
       else if (this.right?.id === t.identifier) {
-        // A quick tap on the right fires once on foot.
+        // A quick tap on the right fires once on foot, top-down (looking round, the fire button does).
         const r = this.right;
-        if (!r.moved && e.timeStamp - r.t0 < TAP_MS && !this.hooks.inVehicle()) this.hooks.tapFire();
+        if (!r.moved && e.timeStamp - r.t0 < TAP_MS && !this.hooks.inVehicle() && !this.hooks.looking()) this.hooks.tapFire();
         this.right = null;
       }
     }
@@ -219,21 +251,34 @@ export class TouchControls {
   private compute(): void {
     const car = this.hooks.inVehicle();
     const l = this.left, r = this.right;
+    this.split = car && this.hooks.splitDrive();
     if (l) {
-      let dx = (l.x - l.ox) / R, dy = (l.y - l.oy) / R;
+      // Split driving reads only up and down on the left, so a thumb drifting sideways keeps full gas.
+      let dx = this.split ? 0 : (l.x - l.ox) / R, dy = (l.y - l.oy) / R;
       const m = Math.hypot(dx, dy);
       this.sprint = m > 1.15; // on foot a run; on a horse a gallop
       if (m < DEAD) dx = dy = 0;
       else if (m > 1) { dx /= m; dy /= m; }
       this.lx = dx; this.ly = dy;
     } else { this.lx = this.ly = 0; this.sprint = false; }
-    const aiming = !!r && r.moved;
+    // Top-down a drag on the right aims and fires; looking round, it only looks (and the fire
+    // button fires).
+    const looking = this.hooks.looking();
+    const aiming = !looking && !!r && r.moved;
     if (aiming && r) {
       const m = Math.hypot(r.x - r.ox, r.y - r.oy);
       this.rx = (r.x - r.ox) / m; this.ry = (r.y - r.oy) / m;
     } else this.rx = this.ry = 0;
-    this.fire = aiming;
+    this.fire = aiming || (looking && this.fireBtn.held);
     this.handbrake = car && !!r && !r.moved;
+    // Split driving: the right thumb steers by how far across it is, and pulled well down is the
+    // handbrake (a thumb resting on it only holds the wheel straight).
+    this.steer = 0;
+    if (this.split) {
+      const sx = r ? Math.max(-1, Math.min(1, (r.x - r.ox) / R)) : 0;
+      this.steer = Math.abs(sx) < DEAD ? 0 : sx;
+      this.handbrake = !!r && (r.y - r.oy) / R > 0.6;
+    }
     this.draw(this.rings.left, l);
     this.draw(this.rings.right, r);
   }

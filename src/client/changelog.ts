@@ -3,10 +3,37 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 548, date: '2026-12-09', title: 'Coastal parks and waterfront fittings', items: [
+  { id: 554, date: '2026-12-09', title: 'Coastal parks and waterfront fittings', items: [
     'Bayhaven parks and plazas now feature coastal-teal curved cast-iron benches with warm cedar slats, heritage lantern lamps with brass finials, minimalist limestone planters, and three styles of pet waste stations near park entrances.',
     'Park trails now carry flared coastal-teal trash baskets paired with blue recycling bins at junctions and entrances, while downtown plazas get matching square teal-and-wood trash and recycling pairs.',
     'Waterfront promenades and docks now have coastal-teal compass-medallion railings, horned mooring bollards wrapped in rope, and round banded harbor timber pilings.',
+  ] },
+  { id: 553, date: '2026-12-09', title: 'Bayhaven character saves and tow trucks', items: [
+    'Bringing in a character from before accounts? Your host now needs to approve the import. This browser keeps a backup while you wait, so keep your site data until the character appears on your account.',
+    'If the server stops during Start Over, your progress and property now reset together or both stay as they were.',
+    'Heavy wreckers have more room to turn with a load and can steer around parked cars. Empty tow trucks can turn back when a blocked intersection cuts off the way home.',
+    'Calling a horse from a stored trailer now tries more places to bring out the horse you picked.',
+    'Bayhaven does less work when families move, change jobs or grow older. Saving a busy city also spreads more of the work across updates.',
+  ] },
+  { id: 552, date: '2026-12-09', title: 'Third-person phone steering is a stick again', items: [
+    'The steering wheel is gone. Driving in third person, slide your right thumb left or right to steer, and pull it down for the handbrake.',
+  ] },
+  { id: 550, date: '2026-12-09', title: 'Two-thumb driving in third person on a phone', items: [
+    'Driving in third person, your left thumb is gas and brake: push up to go, pull down to brake and then back up.',
+    'Your right thumb steers: slide it left or right. Pull it down for the handbrake.',
+    'First person and top-down driving are unchanged.',
+  ] },
+  { id: 549, date: '2026-12-09', title: 'Calmer phone driving in first person and third person', items: [
+    'Behind the car, your left thumb works like a steering stick: push up for gas, pull down to brake and then back up.',
+    'Small thumb slips barely turn the wheel now. Push all the way over for a hard turn.',
+    'Steering eases off at speed. Top-down driving is unchanged.',
+  ] },
+  { id: 548, date: '2026-12-09', title: 'Playing on a phone in first person and third person', items: [
+    'Drag your right thumb across the screen to look around, the way you would with a mouse. It no longer fires.',
+    'A fire button shows on the right. Tap it for one shot, hold it to keep firing, and drag it to keep looking while you shoot.',
+    'Driving in third person or first person, your left thumb works from the camera: push up to drive ahead, left or right to turn, and pull back to brake and then reverse.',
+    'A camera button in the top row switches between top-down, first person and third person, like the \\ key.',
+    'The crosshair shows on a phone in first person and third person.',
   ] },
   { id: 547, date: '2026-12-09', title: 'Lighter saves', items: [
     'Games save less often when little has changed, and each save is about a third smaller, so busy servers stay smoother.',
