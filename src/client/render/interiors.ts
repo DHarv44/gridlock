@@ -93,9 +93,15 @@ const SHELL = 0.28;
  *  onto the street, which its building would). */
 const INDOORS = { cast: true, receive: false };
 
-/** Whether (x, y) is inside a room's walls (not in its doorway). */
-/** Shows or hides a room's group. Hidden, it's also left out of the frame's matrix update, which
- *  otherwise walks every shut room in the city each frame. */
+/** Turning off a group's own world matrix does not stop Three.js from visiting
+ *  its children. Skip that walk only for closed, cached ground-floor rooms. */
+class RoomRoot extends THREE.Group {
+  override updateMatrixWorld(force?: boolean): void {
+    if (this.visible) super.updateMatrixWorld(force);
+  }
+}
+
+/** Shows or hides a room's group. */
 export function shown(o: THREE.Object3D, on: boolean): void {
   o.visible = on;
   o.matrixWorldAutoUpdate = on;
@@ -104,6 +110,7 @@ export function shown(o: THREE.Object3D, on: boolean): void {
 /** What draws the game tables as models (render/gameTables.ts). */
 interface Furnished { drawn: ReadonlySet<object>; show(interior: number, on: boolean): void }
 
+/** Whether (x, y) is inside a room's walls (not in its doorway). */
 const inRoom = (i: Interior, x: number, y: number): boolean => x > i.room.x0 && x < i.room.x1 && y > i.room.y0 && y < i.room.y1;
 /** How far (m) in from the room's walls you are (their inner face): below 0 outside, -SHELL..0 in a
  *  doorway, just over 0 with your shoulders still in its frame. */
@@ -166,7 +173,7 @@ export class Interiors {
   }
 
   private build(i: Interior, k: number): THREE.Group {
-    const group = new THREE.Group();
+    const group = new RoomRoot();
     shown(group, false);
     this.rooms.set(k, group);
     this.scene.add(group);

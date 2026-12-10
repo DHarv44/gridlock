@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 560, date: '2026-12-10', title: 'Less work inside hidden rooms', items: [
+    'The game now skips updating the positions of walls, furniture and fixtures in ground-floor rooms you can’t see. Rooms still come into view at the same distance.',
+  ] },
   { id: 559, date: '2026-12-10', title: 'Less work for doors out of sight', items: [
     'As you explore Bayhaven, the game skips updating the hinges, panels and handles of doors too far away to see. Doors still open, close and rattle as before.',
   ] },
