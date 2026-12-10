@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 557, date: '2026-12-10', title: 'Seasonal growing corn, wheat and sunflower fields', items: [
+    'Bayhaven farmland fields now grow full 3D Corn, Wheat, and Sunflowers in parallel rows that ripple in the wind and storms across the seasons: tender green sprouts in spring, tall lush emerald corn, bristling green wheat, and radiant blooming sunflower fields in summer, golden-tan corn and honey-straw harvest wheat in autumn, and empty freshly plowed dark soil furrows ready for winter snow.',
+    'Wild open-country hedgerow bushes are now smooth-shaded.',
+  ] },
   { id: 556, date: '2026-12-10', title: 'Four-season yard hedges, coastal shrubs and country brush', items: [
     'Suburban yard hedges now have organically rounded, undulating boxwood foliage that shifts through spring shoots, summer dapple, autumn bronzing, and frosted snow-capped winter — while still rocking on foot and flattening into woody stubble with seasonally colored leaf bursts when cars smash through.',
     'Suburban house fronts, parks, and town squares now feature seasonal coastal landscaping: sculpted boxwoods, Cape Cod hydrangeas blooming in coastal blues, pinks, lavender and cream, spring-flushing azaleas, and arching ornamental grasses that turn golden-wheat in autumn and winter.',

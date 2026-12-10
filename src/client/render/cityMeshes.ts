@@ -27,6 +27,7 @@ import { buildRocks } from './rocks';
 import { buildTrestles } from './trestles';
 import { modelTrees } from './treeModels';
 import { buildShrubs } from './shrubView';
+import { buildFarmCrops } from './farmCrops';
 import { modelContainers } from './containerModels';
 import { docksModel } from './models';
 import { industrialKit } from './industrialKit';
@@ -246,6 +247,7 @@ export class CityMeshes {
     scene.add(this.monuments);
     this.lamps = [...this.furniture.lamps, ...buildParks(scene, city, this.monuments), ...buildHarbours(scene, city)];
     buildShrubs(scene, city);
+    buildFarmCrops(scene, city);
     // Civic buildings' porticos (render/civicView.ts).
     buildPorticos(scene, city);
     // Homeless camps under the L (render/campView.ts).

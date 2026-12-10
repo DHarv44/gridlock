@@ -3,7 +3,7 @@
 // caps. Scattered deterministically per ground chunk from the world seed, keeping strictly clear of
 // roads, water, boardwalks, cliffs, rocks, farm fields/yards, and reserve/service sites.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rectContains, type Rect } from '../../shared/math';
 import { ZONES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
@@ -37,8 +37,8 @@ function bushGeo(): THREE.BufferGeometry {
   const col = new THREE.Color();
 
   for (const [cx, cy, cz, rx, ry, rz] of lobes) {
-    const raw = new THREE.IcosahedronGeometry(1, 1);
-    const g = raw.index ? raw.toNonIndexed() : raw;
+    // Merge duplicate vertices so computeVertexNormals() produces silky smooth organic shading!
+    const g = mergeVertices(new THREE.IcosahedronGeometry(1, 1), 1e-4);
     const p = g.getAttribute('position') as THREE.BufferAttribute;
     const seen = new Map<string, number>();
     const colors = new Float32Array(p.count * 3);

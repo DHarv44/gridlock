@@ -32,9 +32,14 @@ export const winterFrost = { value: 0 };
 export const autumnCarpet = { value: 0 };
 /** Live wind state for canopy sway & drifting leaves/petals: x time(s), y strength(0..1), zw dir. */
 export const windState = { value: new THREE.Vector4(0, 0.25, 0.85, 0.52) };
+/** Farmland crops: x growth height (0 plowed winter .. 1 full autumn harvest), y ripen to harvest
+ *  gold (0..1), z mature blooms/heads/tassels (0..1), w spring-sprout freshness (0..1). */
+export const cropSeason = { value: new THREE.Vector4(0, 0, 0, 0) };
 
 /** The deciduous trees' leaf materials (treeModels.ts): not drawn at all while the trees are bare. */
 export const deciduousLeaves: THREE.Material[] = [];
+/** Seasonal 3D farmland crop materials (farmCrops.ts): hidden completely in plowed winter months. */
+export const farmCropMats: THREE.Material[] = [];
 
 /** Snow builds to full cover in about this long (s) in a steady snow (a blizzard twice as fast)... */
 const BUILD_S = 120;
@@ -83,6 +88,18 @@ export function updateSeason(dt: number, yearT: number, cold: number, snow: numb
   autumnCarpet.value = k * carpet * (1 - ss(snowCover.value, 0.08, 0.42));
   const leaves = leafSeason.value.x > 0.06;
   for (const m of deciduousLeaves) m.visible = leaves;
+  // Farmland crops (Corn, Wheat, Sunflowers):
+  //   Dec-Feb plowed empty winter soil (0) | Mar-May tiny spring sprouts -> growing green rows
+  //   Jun-Aug nearly full summer height + glowing sunflower blooms | Sep-Oct peak golden harvest
+  //   Late Nov post-harvest plow-down back to empty furrowed winter fields.
+  const sprout = ss(y, 0.19, 0.27);
+  const grow = sprout * (0.24 + 0.76 * ss(y, 0.25, 0.68)) * (1 - ss(y, 0.86, 0.92));
+  const ripen = ss(y, 0.58, 0.78);
+  const cropBloom = ss(y, 0.37, 0.48) * (1 - ss(y, 0.86, 0.92));
+  const cropFresh = sprout * (1 - ss(y, 0.36, 0.48));
+  cropSeason.value.set(k * grow + (1 - k) * 0.85, k * ripen, k * cropBloom + (1 - k) * 0.85, k * cropFresh);
+  const showCrops = cropSeason.value.x > 0.03;
+  for (const m of farmCropMats) m.visible = showCrops;
   // Lawns: dry and brown in winter cold, vibrant emerald in spring, warm golden-green in late summer/fall.
   const dry = ss(cold, 0.58, 0.95), late = ss(y, 0.62, 0.76) * (1 - ss(y, 0.88, 0.96));
   grassTint.value.set(
