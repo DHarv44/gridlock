@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 579, date: '2026-12-11', title: 'Impacts follow the car instead of snapping', items: [
+    'The first visual response to a collision now tracks how far the struck car could actually move over time rather than showing its whole overlap correction at once. Repeated contacts that do not transfer new momentum no longer stack extra visual pushes.',
+  ] },
   { id: 578, date: '2026-12-11', title: 'Pileups move together instead of jumping', items: [
     'When several vehicles collide at once, the server now gathers their contacts and settles the whole group in small, shared steps. Each impact still transfers its momentum once, while large overlapping cars stop making sudden independent position jumps.',
   ] },
