@@ -294,4 +294,42 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   assert.ok(third.y < before[0] - .01, 'middle vehicle cannot pass through third without moving it');
 }
 
-console.log('Vehicle collisions: centered/quarter spin, effective mass, swept side chains, pedestrians and angled impacts passed.');
+// Regression: a side hit must travel through an entire row of vehicles, not
+// merely animate the first struck vehicle. Check penetration between EVERY
+// pair, since checking only that the third car moved missed the earlier bug.
+{
+  const e = (id: number, y: number): ViewEntity => ({
+    id, kind: EK.Veh, samples: [], data: [id, EK.Veh, type],
+    x: 1000, y, angle: 0, alt: 0, vx: 0, vy: 0, turret: 0, trailer: 0, seen: 1,
+  } as ViewEntity);
+  const spacing = spec.width + .04;
+  const cars = Array.from({ length: 5 }, (_, i) => e(i + 1, 1000 + i * spacing));
+  const original = cars.map(v => v.y);
+  const kicker = cars[4], dy = -2.8;
+  kicker.y += dy;
+  const store = { all: new Map(cars.map(v => [v.id, v])) } as unknown as EntityStore;
+  propagateVehicleKicks(store, new Map([[kicker.id, { dx: 0, dy }]]), 99,
+    { groundAt: () => 0 } as unknown as StaticWorld);
+  for (let i = 0; i < 4; i++) {
+    assert.ok(cars[i].y < original[i] - .1, `side impact reaches vehicle ${i + 1}`);
+    const a = { x: cars[i].x, y: cars[i].y, angle: 0, hl: L / 2, hw: spec.width / 2 };
+    const b = { x: cars[i + 1].x, y: cars[i + 1].y, angle: 0, hl: L / 2, hw: spec.width / 2 };
+    assert.ok((obbVsObb(a, b)?.depth ?? 0) < .03,
+      `vehicles ${i + 1} and ${i + 2} must not pass through one another`);
+  }
+}
+// The server also needs to settle all members of a multi-vehicle row in the
+// same tick, including the last pair beyond the initial direct collision.
+{
+  const spacing = spec.width + .04;
+  const cars = Array.from({ length: 5 }, (_, i) => vehicle(i + 1, 1000, 1000 + i * spacing));
+  cars[4].body.y -= 1.3;
+  cars[4].body.vy = -5;
+  resolveContacts(fakeWorld(...cars));
+  for (let i = 0; i < cars.length - 1; i++) {
+    assert.ok(depth(cars[i], cars[i + 1]) < .03,
+      `server side-chain pair ${i + 1}/${i + 2} remains separated`);
+  }
+}
+
+console.log('Vehicle collisions: all-angle impact, size-weighted spin, four-link side chain and pedestrian cases passed.');
