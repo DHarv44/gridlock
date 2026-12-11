@@ -49,11 +49,33 @@ export function resolveContacts(w: World): void {
     }
     const otherFloor = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
     if (otherFloor >= roof || floor >= otherFloor + b.spec.height) return;
-    const h = vehicleContact(contactBox(a,b), contactBox(b,a));
+    const endA = contactBox(a, b), endB = contactBox(b, a);
+    const h = vehicleContact(endA, endB);
     if (h) {
+      let contact = h;
+      // SAT can select the far side when a fast car ends deeply inside
+      // another. Prefer the first face crossed this tick, but never rewind
+      // a car already moved by a different impact in this same pass.
+      const startA = w.vehicleStarts?.get(a), startB = w.vehicleStarts?.get(b);
+      if (!touchedIds.has(a.id) && !touchedIds.has(b.id) &&
+          startA?.time === w.time && startB?.time === w.time) {
+        const dxA = A.x - startA.x, dyA = A.y - startA.y;
+        const dxB = b.body.x - startB.x, dyB = b.body.y - startB.y;
+        const motion = Math.hypot(dxA - dxB, dyA - dyB);
+        if (motion > .25 && Math.hypot(dxA, dyA) <= 12 && Math.hypot(dxB, dyB) <= 12) {
+          const fromA = contactBox(a, b, startA), fromB = contactBox(b, a, startB);
+          const first = sweptVehicleContact(endA, fromA.x, fromA.y, endB, fromB.x, fromB.y);
+          if (first) {
+            const t = Math.max(0, first.t - 1e-4);
+            A.x = startA.x + dxA * t; A.y = startA.y + dyA * t;
+            b.body.x = startB.x + dxB * t; b.body.y = startB.y + dyB * t;
+            contact = { nx: first.nx, ny: first.ny, depth: .002 };
+          }
+        }
+      }
       handled.add(`${a.id}:${b.id}`);
       touch(a); touch(b);
-      vehicleHit(w, a, b, h);
+      vehicleHit(w, a, b, contact);
     }
   };
   let path: ReturnType<typeof drivePath>;
