@@ -134,15 +134,45 @@ function tinted(p: ModelPart, body: string, wrecked: boolean): THREE.BufferGeome
   return g;
 }
 
+/** The parked semi-trailer GLB has two lowered landing legs. The attached
+ * trailer deliberately reuses that art, so remove only the support-leg and
+ * foot triangles at their exact known locations. This happens once while
+ * building a cached mesh, never in the animation/render loop. The standalone
+ * trailer retains its deployed landing gear.
+ *
+ * Coordinates are the Bayhaven semi-trailer's local meters: X forward, Y up,
+ * Z across. Chassis beams and tires lie outside the narrow leg footprints.
+ */
+function retractSemiLandingGear(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const pos = g.getAttribute('position');
+  const index = g.getIndex();
+  const count = index ? index.count : pos.count;
+  const kept: number[] = [];
+  for (let i = 0; i + 2 < count; i += 3) {
+    const i0 = index ? index.getX(i) : i;
+    const i1 = index ? index.getX(i + 1) : i + 1;
+    const i2 = index ? index.getX(i + 2) : i + 2;
+    const support = (n: number) => {
+      const x = pos.getX(n), y = pos.getY(n), z = Math.abs(pos.getZ(n));
+      return x >= 2.74 && x <= 3.16 && y >= -0.02 && y <= 1.29 &&
+        z >= 0.62 && z <= 1.06;
+    };
+    if (support(i0) && support(i1) && support(i2)) continue;
+    kept.push(i0, i1, i2);
+  }
+  if (kept.length !== count) g.setIndex(kept);
+  return g;
+}
+
 /** A Blender model split into the same draw groups as the box models: body (paint and fixed parts),
  *  shiny (glass, chrome), lamp lenses, and the moving parts (rotors, turret, siren halves). */
-function fromModel(m: Model, body: string, wrecked: boolean): Built {
+function fromModel(m: Model, body: string, wrecked: boolean, retractGear = false): Built {
   const statics: THREE.BufferGeometry[] = [], shiny: THREE.BufferGeometry[] = [], lights: THREE.BufferGeometry[] = [];
   const glass: THREE.BufferGeometry[] = [], doorGlass: THREE.BufferGeometry[] = [];
   const animated: Built['animated'] = [];
   let wheels: THREE.BufferGeometry | null = null;
   for (const p of m.parts) {
-    const g = tinted(p, body, wrecked);
+    const g = retractGear ? retractSemiLandingGear(tinted(p, body, wrecked)) : tinted(p, body, wrecked);
     if (p.role === 'siren_red' || p.role === 'siren_blue') {
       if (wrecked) statics.push(g);
       else animated.push({ tag: 'siren', geo: g, offset: new THREE.Vector3(), glb: true, blue: p.role === 'siren_blue' });
@@ -202,7 +232,9 @@ function build(type: number, colorIdx: number, wrecked: boolean): Built {
   const body = PALETTE[colorIdx] ?? '#888888';
   const built = model ? fromModel(model, body, wrecked) : buildParts(spec, spec.model, body, wrecked);
   const trailerModel = spec.trailer ? vehicleModel(`${spec.id}_trailer`) : undefined;
-  if (trailerModel) built.trailer = fromModel(trailerModel, body, wrecked);
+  // The same detailed GLB is also a freestanding trailer. Hide its lowered
+  // landing gear only when it is attached to the semi's fifth wheel.
+  if (trailerModel) built.trailer = fromModel(trailerModel, body, wrecked, spec.id === 'semi');
   else if (spec.trailer) {
     // The trailer is built as its own "vehicle" with only rear axles.
     const t = spec.trailer;
