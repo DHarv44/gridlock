@@ -70,7 +70,11 @@ export function stepTrailer(b: RigBody, spec: VehicleSpec, trailerAngle: number,
   let a: number;
   if (m) {
     const d = Math.min(t.length / 2, axle * 0.9);
-    if (m.at !== trailerAngle) Object.assign(m, restMotion(b, off, trailerAngle, d, follow));
+    // Network trailer angles are quantized. Small mismatches must not reset
+    // the full pin/axle velocity state on every predicted tick, or the hitch
+    // visibly stutters. A real re-hitch/teleport still resets the motion.
+    if (!Number.isFinite(m.at) || Math.abs(wrapAngle(m.at - trailerAngle)) > 0.02)
+      Object.assign(m, restMotion(b, off, trailerAngle, d, follow));
     a = settleTrailer(b, spec, m, trailerAngle, off, axle, dt, drive.braking ?? 0, drive.surface ?? 0);
   } else a = trailerAngle + follow * dt;
   // The fold stop: its nose against the cab. Pulled forward it swings off it; backed further into
