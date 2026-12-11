@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 567, date: '2026-12-10', title: 'More reliable collisions from every direction', items: [
+    'Side-on, angled and chain-reaction crashes now carry visible pushes through nearby vehicles. Pedestrians are checked after cars finish moving in a chain, with immediate visual clearance when a struck car moves into someone on foot.',
+  ] },
   { id: 566, date: '2026-12-10', title: 'More solid chain collisions between cars', items: [
     'When one car is knocked into another, the collision carries through the line of traffic in the same simulation step. Nearby cars also show that follow-on push immediately rather than briefly overlapping while network updates catch up.',
   ] },
