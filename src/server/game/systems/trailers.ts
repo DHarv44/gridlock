@@ -1,15 +1,21 @@
 // Articulated trailers: swing behind the tractor (shared/sim/trailer.ts, as the client predicts
 // them), stop or drag the rig against walls, shove cars, flatten people.
-import { flies } from '../../../shared/sim/kinds';
+import { flies, floats } from '../../../shared/sim/kinds';
 import { PED_RADIUS, stepTrailer, trailerBraking, trailerCentre, trailerFold } from '../../../shared/sim/physics';
 import { wrapAngle } from '../../../shared/math';
 import { obbVsCircle } from '../../../shared/world/collision';
+import { bump, vehicleContact } from '../../../shared/sim/dynamic';
+import { tunedSpec } from '../../../shared/sim/tuning';
+import { settleTrailerContacts } from './contacts';
 import { damagePed, wallCrash } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
 import { untouchable } from '../../../shared/kids';
 
 export function updateTrailers(w: World, dt: number): void {
+  const hitVehicles: Vehicle[] = [];
+  const hitIds = new Set<number>();
+  const remember = (v: Vehicle) => { if (!hitIds.has(v.id)) { hitIds.add(v.id); hitVehicles.push(v); } };
   for (const v of w.vehicles.values()) {
     const t = v.spec.trailer;
     if (!t) continue;
@@ -28,8 +34,11 @@ export function updateTrailers(w: World, dt: number): void {
       jackknife(w, v, step.bound, step.folded);
     }
     const ctr = trailerCentre(v.body, v.spec, v.trailer);
-    shove(w, v, ctr.x, ctr.y, Math.cos(v.trailer), Math.sin(v.trailer), t.length / 2, t.width / 2);
+    shove(w, v, ctr.x, ctr.y, Math.cos(v.trailer), Math.sin(v.trailer), t.length / 2, t.width / 2, remember);
   }
+  // Trailers move after the ordinary vehicle-contact phase. Immediately
+  // revisit only impacted traffic, including any car-to-car chain they start.
+  settleTrailerContacts(w, hitVehicles);
 }
 
 /** Folded hard against the tractor (shared/sim/trailer.ts), backed into the stop (the rig binds) or
@@ -45,20 +54,42 @@ function jackknife(w: World, v: Vehicle, bound: boolean, hit: boolean): void {
   if (pl) w.notify('info', 'Jackknifed. Pull forward to straighten it out.', pl);
 }
 
-/** Pushes cars and people out of the trailer's box; a fast-swinging trailer knocks people down. */
-function shove(w: World, v: Vehicle, x: number, y: number, c: number, s: number, hl: number, hw: number): void {
+/** Full oriented-box trailer contacts (the old three circles could miss
+ * long-car corners). The trailer remains tied to its tractor while the hit
+ * shares momentum by actual mass. Only active contacts construct a scratch
+ * body or run the regular vehicle collision solver. */
+function shove(w: World, v: Vehicle, x: number, y: number, c: number, s: number,
+    hl: number, hw: number, remember: (v: Vehicle) => void): void {
   const speed = Math.hypot(v.body.vx, v.body.vy);
-  w.vehHash.query(x, y, hl + 6, (o) => {
-    if (o === v || (flies(o.spec) && o.body.alt > 2)) return;
-    // Treat the other vehicle as a circle of its half-width at a few points along its length.
-    const oc = Math.cos(o.body.angle), os = Math.sin(o.body.angle);
-    for (const k of [-0.35, 0, 0.35]) {
-      const px = o.body.x + oc * o.spec.length * k, py = o.body.y + os * o.spec.length * k;
-      const h = obbVsCircle(x, y, c, s, hl, hw, { x: px, y: py, r: o.spec.width / 2 });
-      if (!h) continue;
-      o.body.x -= h.nx * h.depth; o.body.y -= h.ny * h.depth;
-      o.body.vx -= h.nx * Math.min(6, speed * 0.4); o.body.vy -= h.ny * Math.min(6, speed * 0.4);
-    }
+  const t = v.spec.trailer!;
+  const trailer = { x, y, angle: v.trailer, hl, hw };
+  const mass = { mass: v.spec.mass + (t.mass ?? v.spec.mass), length: t.length,
+    width: t.width, movement: 'wheels' };
+  // The index holds vehicle centers in 16 m cells. Include their possible
+  // lengths, not only the trailer half-length, before exact OBB testing.
+  w.vehHash.query(x, y, hl + 24, (o) => {
+    if (o === v || (o.towedBy && !o.liftedEnd) ||
+        o.towedBy === v.id || v.towedBy === o.id ||
+        (flies(o.spec) && o.body.alt > 2) || floats(o.spec)) return;
+    const span = hl + hw + (o.spec.length + o.spec.width) / 2;
+    if (Math.abs(x - o.body.x) > span || Math.abs(y - o.body.y) > span) return;
+    const floor = w.statics.groundAt(x, y) + v.body.alt;
+    const otherFloor = w.statics.groundAt(o.body.x, o.body.y) + o.body.alt;
+    if (floor >= otherFloor + o.spec.height ||
+        otherFloor >= floor + t.height) return;
+    const h = vehicleContact(trailer, { x: o.body.x, y: o.body.y,
+      angle: o.body.angle, hl: o.spec.length / 2, hw: o.spec.width / 2 });
+    if (!h) return;
+    // A scratch trailer body receives the equal/opposite collision impulse;
+    // pass its resulting motion back to the rigid towing tractor.
+    const proxy = { ...v.body, x, y, angle: v.trailer };
+    const fromVx = proxy.vx, fromVy = proxy.vy, fromAv = proxy.av;
+    bump(proxy, mass, o.body, tunedSpec(o.spec, o.mods), h, false,
+      !!(v.liftedEnd || v.wheelLoad), !!(o.liftedEnd || o.wheelLoad));
+    v.body.x += proxy.x - x; v.body.y += proxy.y - y;
+    v.body.vx += proxy.vx - fromVx; v.body.vy += proxy.vy - fromVy;
+    v.body.av += (proxy.av - fromAv) * 0.5;
+    remember(o);
   });
   w.pedHash.query(x, y, hl + 2, (p) => {
     if (p.vehicle || p.dead || p.jumpT > 0) return;
