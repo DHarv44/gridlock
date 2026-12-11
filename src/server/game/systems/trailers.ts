@@ -77,23 +77,28 @@ function shove(w: World, v: Vehicle, x: number, y: number, c: number, s: number,
     const otherFloor = w.statics.groundAt(o.body.x, o.body.y) + o.body.alt;
     if (floor >= otherFloor + o.spec.height ||
         otherFloor >= floor + t.height) return;
+    if ((v.liftedEnd || v.wheelLoad) && (o.liftedEnd || o.wheelLoad)) return;
     const h = vehicleContact(trailer, { x: o.body.x, y: o.body.y,
       angle: o.body.angle, hl: o.spec.length / 2, hw: o.spec.width / 2 });
     if (!h) return;
     // A scratch trailer body receives the equal/opposite collision impulse;
     // pass its resulting motion back to the rigid towing tractor.
-    const proxy = { ...v.body, x, y, angle: v.trailer };
+    const proxy = { ...v.body, x: trailer.x, y: trailer.y, angle: v.trailer };
     const fromVx = proxy.vx, fromVy = proxy.vy, fromAv = proxy.av;
     bump(proxy, mass, o.body, tunedSpec(o.spec, o.mods), h, false,
       !!(v.liftedEnd || v.wheelLoad), !!(o.liftedEnd || o.wheelLoad));
-    v.body.x += proxy.x - x; v.body.y += proxy.y - y;
+    v.body.x += proxy.x - trailer.x; v.body.y += proxy.y - trailer.y;
+    trailer.x = proxy.x; trailer.y = proxy.y;
     v.body.vx += proxy.vx - fromVx; v.body.vy += proxy.vy - fromVy;
     v.body.av += (proxy.av - fromAv) * 0.5;
     remember(o);
   });
-  w.pedHash.query(x, y, hl + 2, (p) => {
+  w.pedHash.query(trailer.x, trailer.y, hl + 2, (p) => {
     if (p.vehicle || p.dead || p.jumpT > 0) return;
-    const h = obbVsCircle(x, y, c, s, hl, hw, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
+    const foot = w.statics.groundAt(p.body.x, p.body.y) + p.body.alt;
+    const bottom = w.statics.groundAt(trailer.x, trailer.y) + v.body.alt;
+    if (foot >= bottom + t.height || foot + 1.8 <= bottom) return;
+    const h = obbVsCircle(trailer.x, trailer.y, c, s, hl, hw, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
     if (!h) return;
     p.body.x -= h.nx * h.depth; p.body.y -= h.ny * h.depth;
     if (speed > (p.player ? 7 : 5) && !untouchable(p.spec)) {
