@@ -7,7 +7,7 @@ import { freshParts } from '../src/shared/sim/parts';
 import { bumperContact, bump, bumpMasses, movingVehicleContact, obbVsObb, rollingContact, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
 import { sweptAgainstMovingVehicle, sweptVehicleContact } from '../src/shared/sim/sweptContact';
 import { SpatialHash } from '../src/server/game/spatial';
-import { boundedCorrection, CONTACT_STEP_MAX, resolveContacts } from '../src/server/game/systems/contacts';
+import { boundedCorrection, CONTACT_STEP_MAX, CONTACT_TICK_MAX, resolveContacts } from '../src/server/game/systems/contacts';
 import { updateTrailers } from '../src/server/game/systems/trailers';
 import { trailerCentre } from '../src/shared/sim/physics';
 import type { Vehicle, Ped } from '../src/server/game/entities';
@@ -654,5 +654,43 @@ console.log('Vehicle collisions: bounded contact islands and order-independent f
     'old prediction hands back entirely to authoritative snapshots');
 }
 console.log('Vehicle collisions: first-impact visuals follow momentum without overlap teleports.');
+
+// The same island can run 32 relaxation waves. All those waves must share a
+// single per-tick displacement budget: a deeply overlapping car should be
+// nudged over successive ticks, never teleported several meters at once.
+{
+  const a = vehicle(61, 1000);
+  const b = vehicle(62, 1000 + .3);
+  const w = fakeWorld(a, b);
+  const before = [a.body.x, b.body.x];
+  resolveContacts(w);
+  assert.ok(Math.abs(a.body.x - before[0]) <= CONTACT_TICK_MAX + 1e-8,
+    'first body stays within one tick of contact motion budget');
+  assert.ok(Math.abs(b.body.x - before[1]) <= CONTACT_TICK_MAX + 1e-8,
+    'second body stays within one tick of contact motion budget');
+  assert.ok(depth(a, b) > 0,
+    'extreme overlap is not removed by a single teleport');
+  for (let tick = 0; tick < 5; tick++) resolveContacts(w);
+  assert.ok(depth(a, b) < .03, 'deep overlap clears progressively over subsequent ticks');
+}
+// The swinging trailer uses its own weight and bounded penetration, not
+// a composite tractor-plus-trailer proxy that ejects cars in a single step.
+{
+  const semi = VEHICLES[vehicleIndex('semi')];
+  const rig = { ...vehicle(70, 1000), spec: semi, hp: semi.hp,
+    trailer: 0, plannedTrailer: 0, body: newBody(1000, 1000, 0) } as Vehicle;
+  const center = trailerCentre(rig.body, semi, 0);
+  const car = vehicle(71, center.x, center.y + .15);
+  rig.body.vy = 8;
+  const initial = [rig.body.y, car.body.y];
+  updateTrailers(fakeWorld(rig, car), 1 / 30);
+  assert.ok(Math.abs(car.body.y - initial[1]) < .35,
+    'deep trailer contact cannot teleport a struck sedan');
+  assert.ok(Math.abs(rig.body.y - initial[0]) < .35,
+    'deep trailer overlap cannot teleport the tractor');
+  assert.ok(car.body.vy > 0,
+    'trailer still transfers actual momentum at speed');
+}
+console.log('Vehicle collisions: per-tick island and semi-trailer impact displacement bounded.');
 
 
