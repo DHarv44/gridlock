@@ -2,7 +2,7 @@
 // local prediction. Contacts must use the same pose the player sees.
 import { VEHICLES } from '../../shared/packs';
 import { EK } from '../../shared/protocol';
-import { bumpMasses, movingVehicleContact, vehicleContact, type Obb } from '../../shared/sim/dynamic';
+import { bumpMasses, movingVehicleContact, type Obb } from '../../shared/sim/dynamic';
 import { sweptVehicleContact } from '../../shared/sim/sweptContact';
 import { pedTop } from '../../shared/sim/aimRay';
 import { DT, PED_RADIUS } from '../../shared/sim/physics';
