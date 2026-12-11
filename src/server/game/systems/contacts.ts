@@ -88,6 +88,18 @@ export function resolveContacts(w: World): void {
     hw = a.spec.width / 2;
     const reach = hl + 7;
     w.vehHash.query(A.x, A.y, reach, carContact);
+  }
+  // Complete vehicle-to-vehicle chains before checking walkers. Otherwise a
+  // car pushed sideways by another car can land on a pedestrian after its
+  // one pedestrian query has already run for this tick.
+  if (touched.length) settleChain(w, touched, handled);
+  for (a of w.vehicles.values()) {
+    if (a.towedBy && !a.liftedEnd) continue;
+    A = a.body;
+    floor = w.statics.groundAt(A.x, A.y) + A.alt;
+    roof = floor + a.spec.height;
+    hl = a.spec.length / 2;
+    hw = a.spec.width / 2;
     if (flying(a)) continue;
     pedestrianReach = hl + hw + PED_RADIUS;
     path = drivePath(a, w.time);
@@ -128,7 +140,6 @@ export function resolveContacts(w: World): void {
   for (p of w.peds.values()) {
     if (!p.vehicle && !p.dead) w.pedHash.query(p.body.x, p.body.y, 1, separate);
   }
-  if (touched.length) settleChain(w, touched, handled);
 }
 
 /** A rear impact can move a middle car into the car in front AFTER that pair's
