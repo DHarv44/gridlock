@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 576, date: '2026-12-10', title: 'High-speed impacts stay on their collision path', items: [
+    'Your vehicle now predicts the first contact along its actual movement rather than jumping sideways from a deep end-frame overlap. Speculative chain movement is limited so distant cars no longer make abrupt visual leaps before their authoritative collision arrives.',
+  ] },
   { id: 575, date: '2026-12-10', title: 'Steadier semis with trailer clearance', items: [
     'The attached box trailer now hides its lowered landing supports while parked trailers keep them deployed. Semi articulation stops before the trailer corners overlap the cab, and small network-heading differences no longer reset the trailer\'s momentum as it follows the fifth wheel.',
   ] },
