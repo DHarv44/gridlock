@@ -146,5 +146,30 @@ const driver = (v: Rig) => backingSteer(v.body, v.spec, v.trailer, rollingYawRat
   check(Math.abs(relOf(v)) < 0.3 && !v.jackknifed, `pulled forward it straightens out (${deg(relOf(v))})`);
 }
 
+// The fifth-wheel pivots under the cab, but a full-width trailer box must
+// stop turning before its near front corner swings through the sleeper.
+{
+  const spec = rig().spec;
+  const fold = trailerFold(spec), hitch = hitchOffset(spec);
+  const cabBack = -0.1 * spec.length; // semiTractor cabin rear in vehicleModels.ts
+  const frontCorner = -hitch + spec.trailer!.width / 2 * Math.sin(fold);
+  check(frontCorner < cabBack - 0.05,
+    `fifth-wheel limit leaves ${(cabBack - frontCorner).toFixed(2)} m of cab clearance`);
+}
+// A very small difference between a rounded network heading and the live
+// predicted heading must not throw away the trailer's pin/axle velocity.
+{
+  const v = rig(), a = v.trailer;
+  const one = { ...v.body }, two = { ...v.body };
+  const { stepTrailer } = await import('../src/shared/sim/physics');
+  const m1 = { rate: .14, vx: 7, vy: .3, at: a };
+  const m2 = { ...m1, at: a + .005 };
+  const b1 = stepTrailer(one, v.spec, a, DT, undefined, { motion: m1 });
+  const b2 = stepTrailer(two, v.spec, a, DT, undefined, { motion: m2 });
+  check(Math.abs(b1.angle - b2.angle) < 1e-10 &&
+    Math.abs(one.vx - two.vx) < 1e-10 && Math.abs(one.av - two.av) < 1e-10,
+    'rounded network heading does not reset hitch momentum');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall trailer-backing checks passed');
 process.exit(failures ? 1 : 0);

@@ -239,6 +239,13 @@ export function resolveContacts(w: World): void {
   }
 }
 
+/** A swinging trailer can shove a nearby vehicle after the ordinary
+ * contact phase. Settle only those affected cars before snapshots, so their
+ * next car-to-car contact is not delayed a tick. No extra work without hits. */
+export function settleTrailerContacts(w: World, moved: Vehicle[]): void {
+  if (moved.length) settleChain(w, moved, new Set<string>());
+}
+
 /** A rear impact can move a middle car into the car in front AFTER that pair's
  *  one ordered contact check. Revisit only the affected cluster, not all traffic;
  *  rebuild the moving-vehicle hash between waves so a pushed car is found at its

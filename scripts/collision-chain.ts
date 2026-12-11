@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
 import { newBody, PED_RADIUS, type Body } from '../src/shared/sim/physics';
 import { freshParts } from '../src/shared/sim/parts';
-import { bumperContact, bump, bumpMasses, obbVsObb, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
+import { bumperContact, bump, bumpMasses, obbVsObb, rollingContact, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
 import { sweptVehicleContact } from '../src/shared/sim/sweptContact';
 import { SpatialHash } from '../src/server/game/spatial';
 import { resolveContacts } from '../src/server/game/systems/contacts';
+import { updateTrailers } from '../src/server/game/systems/trailers';
+import { trailerCentre } from '../src/shared/sim/physics';
 import type { Vehicle, Ped } from '../src/server/game/entities';
 import type { World } from '../src/server/game/world';
 import { propagateVehicleKicks } from '../src/client/game/obstacles';
@@ -467,4 +469,42 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   assert.ok(impactPushBlend(.3, lag) < 1, 'snapshot takeover fades visual corrections');
   assert.equal(impactPushBlend(.4, lag), 0, 'old predicted contact no longer offsets the car');
 }
-console.log('Vehicle collisions: initial impact offset eases in and hands over without a full-frame jump.');
+// Bike and tracked collisions must use the same mass-weighted contact-point
+// impulse as cars, not the generic response that previously ignored rig locks.
+{
+  const bike = VEHICLES[vehicleIndex('streetbike')];
+  const car = VEHICLES[vehicleIndex('sedan')];
+  const tank = VEHICLES[vehicleIndex('tank')];
+  assert.ok(rollingContact(bike, car), 'motorcycle versus car uses grounded impulse');
+  assert.ok(rollingContact(bike, bike), 'two motorcycles share the same impulse path');
+  assert.ok(rollingContact(tank, bike), 'tracked vehicle versus motorcycle uses grounded impulse');
+  assert.equal(rollingContact({ ...car, movement: 'boat' }, bike), false,
+    'boats cannot accidentally use the ground-vehicle response');
+  const target = newBody(0, 0), striker = newBody(-3, .25);
+  striker.vx = 11;
+  const impact = bump(target, car, striker, bike, { nx: 1, ny: 0, depth: .15 });
+  assert.ok(impact > 0 && target.vx > 0 && striker.vx < 11, 'bike delivers impulse to a car');
+  assert.ok(target.av !== 0, 'off-center bike strike rotates a car');
+  const fixed = newBody(0, 0), rider = newBody(-3, 0);
+  rider.vx = 9;
+  bump(fixed, { ...car, movement: 'legs' }, rider, bike,
+    { nx: 1, ny: 0, depth: .1 }, false, true, false);
+  assert.equal(fixed.vx, 0, 'general impulse does not accelerate a locked rig');
+}
+// Articulated trailer contacts must detect a corner of an entire car and
+// transfer momentum by mass rather than the old three circle probes.
+{
+  const semi = VEHICLES[vehicleIndex('semi')];
+  const tractor = {
+    ...vehicle(30, 1000), spec: semi, hp: semi.hp,
+    trailer: 0, plannedTrailer: 0, body: newBody(1000, 1000, 0),
+  } as Vehicle;
+  const ctr = trailerCentre(tractor.body, semi, 0);
+  const car = vehicle(31, ctr.x, ctr.y + (semi.trailer!.width + spec.width) / 2 - .25);
+  tractor.body.vy = 7;
+  const before = car.body.y;
+  updateTrailers(fakeWorld(tractor, car), 1 / 30);
+  assert.ok(car.body.y > before, 'trailer pushes an overlapping car out of its footprint');
+  assert.ok(car.body.vy > 0, 'trailer transfers momentum to the struck car');
+}
+console.log('Vehicle classes: motorcycle, tracked, locked contacts and trailer OBB impact passed.');

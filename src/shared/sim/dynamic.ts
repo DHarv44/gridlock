@@ -140,6 +140,16 @@ const BOUNCE = 0.25, SPIN = 0.03;
 /** The longest a hit leaves a car skidding (s), and the share of the impact (m/s) that does it. */
 const SKID_TIME = 0.8, SKID_HARD = 6;
 
+/** Ground vehicles use the same relative-mass impulse/contact-point spin
+ * regardless of how many wheels or tracks they have. Boats retain their
+ * distinct low-friction coefficient; legged mounts and aircraft use the
+ * existing general response. */
+export function rollingContact(a: Heft, b: Heft): boolean {
+  const ground = (h: Heft) => h.movement === 'wheels' || h.movement === 'bike' ||
+    h.movement === 'tracks' || h.movement === 'sled';
+  return ground(a) && ground(b);
+}
+
 /** Two vehicles that overlap (`h`: from obbVsObb(a, b), pointing from b toward a): pushed apart by
  *  weight, then the impact. Two wheeled cars, or two boats, take sim/impact.ts's: the closing speed
  *  and a scrape along the contact limited by it, and a turn from how the hit meets each one's
@@ -162,7 +172,7 @@ export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, afloat = fals
   const side = (body: Body) => Math.abs(Math.cos(body.angle) * h.ny - Math.sin(body.angle) * h.nx);
   a.skid = Math.max(a.skid ?? 0, SKID_TIME * Math.min(1, (impact * ka * side(a)) / SKID_HARD));
   b.skid = Math.max(b.skid ?? 0, SKID_TIME * Math.min(1, (impact * kb * side(b)) / SKID_HARD));
-  if (afloat || (ha.movement === 'wheels' && hb.movement === 'wheels')) {
+  if (afloat || rollingContact(ha, hb)) {
     const imp = contactImpulse(a.vx - b.vx, a.vy - b.vy, h.nx, h.ny, afloat);
     // Off-center force creates angular momentum. Use each vehicle's actual
     // footprint for the lever arm and yaw inertia, not direction-only yaw:
@@ -177,14 +187,17 @@ export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, afloat = fals
     if (!rigB) b.av += Math.max(-2.5, Math.min(2.5, torqueB * kb / inertiaB));
     return impact;
   }
-  const j = (-(1 + BOUNCE) * vn) / (1 / ma + 1 / mb);
-  a.vx += (j / ma) * h.nx; a.vy += (j / ma) * h.ny;
-  b.vx -= (j / mb) * h.nx; b.vy -= (j / mb) * h.ny;
+  // The general path must respect the same rig locks and effective masses
+  // as positional separation. Previously it ignored both (and crusher
+  // weighting), which could accelerate a fixed tow-lift load.
+  const impulse = -(1 + BOUNCE) * vn;
+  if (!rigA) { a.vx += ka * impulse * h.nx; a.vy += ka * impulse * h.ny; }
+  if (!rigB) { b.vx -= kb * impulse * h.nx; b.vy -= kb * impulse * h.ny; }
   // Head on, center to center, no spin; the more the blow glances off to one side, the more.
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
   const glance = (dx / d) * h.ny - (dy / d) * h.nx;
-  a.av += glance * impact * SPIN * ka;
-  b.av += glance * impact * SPIN * kb;
+  if (!rigA) a.av += glance * impact * SPIN * ka;
+  if (!rigB) b.av += glance * impact * SPIN * kb;
   return impact;
 }
 
