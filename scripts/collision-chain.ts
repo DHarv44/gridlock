@@ -123,6 +123,15 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   const side = { ...a, x: a.x + .1, y: a.y + spec.width - .15 };
   assert.equal(bumperContact(a, side), null, 'side-swipe must not become a bumper collision');
   assert.deepEqual(vehicleContact(a, side), obbVsObb(a, side));
+  // Server pairs sort by ID; local prediction puts our car first. The
+  // contact must be independent of that ordering, even on a gentle bend.
+  const angled = { ...b, angle: .2, y: b.y + .1 };
+  const ab = bumperContact(a, angled)!, ba = bumperContact(angled, a)!;
+  assert.ok(ab && ba, 'slightly angled, centered bumpers still share a forward contact');
+  assert.ok(Math.abs(ab.nx + ba.nx) < 1e-10 && Math.abs(ab.ny + ba.ny) < 1e-10,
+    'swapped pair has opposite normal');
+  assert.ok(Math.abs(ab.depth - ba.depth) < 1e-10,
+    'swapped pair has identical penetration depth');
   const crossing = { ...a, x: a.x + 1, y: a.y + .1, angle: Math.PI / 2 };
   assert.equal(bumperContact(a, crossing), null, 'crossing traffic keeps the SAT normal');
 }

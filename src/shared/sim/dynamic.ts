@@ -67,20 +67,28 @@ export function bumperContact(a: Obb, b: Obb, overlap: Hit | null = obbVsObb(a, 
   if (!overlap) return null;
   const ca = Math.cos(a.angle), sa = Math.sin(a.angle);
   const cb = Math.cos(b.angle), sb = Math.sin(b.angle);
-  const parallel = Math.abs(ca * cb + sa * sb);
-  if (parallel < 0.96) return null;
+  const dot = ca * cb + sa * sb;
+  if (Math.abs(dot) < 0.96) return null;
+  // A symmetric shared axis: the server visits pairs in ID order, while
+  // client prediction visits the player's car first. Averaging the parallel
+  // headings means both orders yield the same normal and depth.
+  const align = dot < 0 ? -1 : 1;
+  const ax = ca + align * cb, ay = sa + align * sb;
+  const invLength = 1 / Math.hypot(ax, ay);
+  const ux = ax * invLength, uy = ay * invLength;
   const dx = a.x - b.x, dy = a.y - b.y;
-  const along = dx * ca + dy * sa, aside = dy * ca - dx * sa;
+  const along = dx * ux + dy * uy, aside = dy * ux - dx * uy;
   // Centers should be in a front/rear relationship, in the same lane.
   // Do not redirect real side-swipe or almost-coincident contacts.
   if (Math.abs(along) < Math.max(0.5, Math.min(a.hw, b.hw) * 0.5) ||
       Math.abs(along) < Math.abs(aside) * 1.5 ||
       Math.abs(aside) >= (a.hw + b.hw) * 0.42) return null;
-  const across = Math.abs(ca * sb - sa * cb);
-  const depth = a.hl + b.hl * parallel + b.hw * across - Math.abs(along);
+  const reachA = a.hl * Math.abs(ca * ux + sa * uy) + a.hw * Math.abs(-sa * ux + ca * uy);
+  const reachB = b.hl * Math.abs(cb * ux + sb * uy) + b.hw * Math.abs(-sb * ux + cb * uy);
+  const depth = reachA + reachB - Math.abs(along);
   if (depth <= 0) return null;
   const sign = along < 0 ? -1 : 1;
-  return { nx: ca * sign, ny: sa * sign, depth };
+  return { nx: ux * sign, ny: uy * sign, depth };
 }
 
 /** Shared contact normal for server bumps and local car prediction: choose
