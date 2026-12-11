@@ -607,5 +607,26 @@ console.log('Vehicle collisions: relative-motion sweeps and velocity-aware side 
     assert.ok(Math.abs(forward[i] - reverse[i]) < .005,
       `collision island placement does not depend on insertion order at car ${i + 1}`);
 }
+
+// Simultaneous impulses also need deterministic ordering, not merely the
+// final positional correction. Two cars meet one middle vehicle at once.
+{
+  const run = (order: number[]) => {
+    const cars = [vehicle(1, 1000 - L + .4),
+      vehicle(2, 1000), vehicle(3, 1000 + L - .4)];
+    cars[0].body.vx = 7;
+    cars[2].body.vx = -5;
+    resolveContacts(fakeWorld(...order.map(i => cars[i])));
+    return cars.map(c => [c.body.x, c.body.vx]);
+  };
+  const normal = run([0, 1, 2]);
+  const reverse = run([2, 1, 0]);
+  for (let i = 0; i < 3; i++) {
+    assert.ok(Math.abs(normal[i][0] - reverse[i][0]) < .005,
+      `simultaneous impact position is insertion independent at car ${i + 1}`);
+    assert.ok(Math.abs(normal[i][1] - reverse[i][1]) < 1e-8,
+      `simultaneous impact impulse is insertion independent at car ${i + 1}`);
+  }
+}
 console.log('Vehicle collisions: bounded contact islands and order-independent five-car pileups passed.');
 
