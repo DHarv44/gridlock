@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 577, date: '2026-12-11', title: 'Better collisions with moving traffic', items: [
+    'Fast collisions now predict the other vehicle\'s movement too, so oncoming cars and passing traffic meet at the correct point. Sideways shoves follow the actual impact direction instead of occasionally throwing nearly parallel cars forward or backward.',
+  ] },
   { id: 576, date: '2026-12-10', title: 'High-speed impacts stay on their collision path', items: [
     'Your vehicle now predicts the first contact along its actual movement rather than jumping sideways from a deep end-frame overlap. Speculative chain movement is limited so distant cars no longer make abrupt visual leaps before their authoritative collision arrives.',
   ] },

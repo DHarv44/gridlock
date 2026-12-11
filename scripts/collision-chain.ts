@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
 import { newBody, PED_RADIUS, type Body } from '../src/shared/sim/physics';
 import { freshParts } from '../src/shared/sim/parts';
-import { bumperContact, bump, bumpMasses, obbVsObb, rollingContact, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
-import { sweptVehicleContact } from '../src/shared/sim/sweptContact';
+import { bumperContact, bump, bumpMasses, movingVehicleContact, obbVsObb, rollingContact, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
+import { sweptAgainstMovingVehicle, sweptVehicleContact } from '../src/shared/sim/sweptContact';
 import { SpatialHash } from '../src/server/game/spatial';
 import { resolveContacts } from '../src/server/game/systems/contacts';
 import { updateTrailers } from '../src/server/game/systems/trailers';
@@ -531,3 +531,47 @@ console.log('Vehicle classes: motorcycle, tracked, locked contacts and trailer O
   assert.equal(vehicleContact(at, car), null, 'pre-contact rewind does not leave a deep overlap');
 }
 console.log('Vehicle collisions: bounded high-speed preview and first-face contact passed.');
+
+// Two moving cars may cross completely while both end frames look clear.
+// Treating the target as stationary at its endpoint can falsely classify the
+// starting pair as overlapping and miss the impact entirely.
+{
+  const dt = 1 / 30;
+  const a = { x: 9, y: 1000, angle: 0, hl: L / 2, hw: spec.width / 2 };
+  const b = { x: -9, y: 1000, angle: 0, hl: L / 2, hw: spec.width / 2,
+    vx: -18 / dt, vy: 0 };
+  assert.equal(vehicleContact(a, b), null, 'two crossing cars end separated');
+  assert.equal(vehicleContact({ ...a, x: -9 }, { ...b, x: 9 }), null,
+    'two crossing cars start separated');
+  assert.equal(sweptVehicleContact(a, -9, 1000, b, b.x, b.y), null,
+    'incorrect stationary-target sweep misses a crossing car');
+  const impact = sweptAgainstMovingVehicle(a, -9, 1000, b, dt);
+  assert.ok(impact && impact.t > 0 && impact.t < 1 && impact.nx < 0,
+    'relative-motion sweep detects a passing oncoming vehicle');
+  const same = { x: 9, y: 1020, angle: 0, hl: L / 2, hw: spec.width / 2,
+    vx: 18 / dt, vy: 0 };
+  assert.equal(sweptAgainstMovingVehicle(a, -9, 1000, same, dt), null,
+    'parallel cars in another lane do not create false side impacts');
+}
+// Geometry alone can mistake a sideways, deep near-parallel collision for a
+// nose-to-tail bumper contact. The real closing velocity decides which face
+// is physically being hit; actual rear impacts keep the bumper response.
+{
+  const b = { x: 0, y: 0, angle: 0, hl: L / 2, hw: spec.width / 2 };
+  const a = { ...b, x: .6, y: .2 };
+  const staticHit = vehicleContact(a, b)!;
+  assert.ok(staticHit.nx > .99 && Math.abs(staticHit.ny) < .01,
+    'static bumper preference initially selects the long axis');
+  const side = movingVehicleContact(a, b, 0, -8, 0, 0)!;
+  assert.ok(side.ny > .99 && Math.abs(side.nx) < .01,
+    'lateral closing direction uses the side face instead of a lengthwise teleport');
+  const rear = movingVehicleContact(a, b, -8, 0, 0, 0)!;
+  assert.ok(rear.nx > .99 && Math.abs(rear.ny) < .01,
+    'genuine longitudinal closing retains bumper contact');
+  const parked = movingVehicleContact(a, b, 0, 0, 0, 0)!;
+  assert.ok(parked.nx > .99, 'stationary piles have stable existing contact normals');
+  const reverse = movingVehicleContact(b, a, 0, 0, 0, -8)!;
+  assert.ok(reverse.ny < -.99, 'reversing pair order reverses the side normal');
+}
+console.log('Vehicle collisions: relative-motion sweeps and velocity-aware side impacts passed.');
+

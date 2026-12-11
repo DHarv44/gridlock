@@ -12,8 +12,8 @@ import { BTN, INPUT_HISTORY, type InputMsg, Mode, VF, type YouState } from '../.
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, trailerBraking, type TrailerMotion, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
 import { RoadSnow } from '../../shared/sim/snow';
-import { blockBy, bump, type Obb, vehicleContact } from '../../shared/sim/dynamic';
-import { sweptVehicleContact } from '../../shared/sim/sweptContact';
+import { blockBy, bump, movingVehicleContact, type Obb, vehicleContact } from '../../shared/sim/dynamic';
+import { sweptAgainstMovingVehicle } from '../../shared/sim/sweptContact';
 import { flies, floats } from '../../shared/sim/kinds';
 import { type Move, moveFromWire, planPress, stepMove } from '../../shared/sim/parkour';
 import type { StreetPropsView } from '../render/breakables';
@@ -149,7 +149,7 @@ export class Predictor {
       for (const o of this.obstacles) {
         if (o.id === this.vid || !o.heft) continue;
         const end = { x: b.x, y: b.y, angle: b.angle, hl: spec.length / 2, hw: spec.width / 2 };
-        let h = vehicleContact(end, o);
+        let h = movingVehicleContact(end, o, b.vx, b.vy, o.vx ?? 0, o.vy ?? 0);
         if (!this.overlapsHeight(o, spec.height)) continue;
         const moveX = b.x - startX, moveY = b.y - startY;
         // Only moving obstacles use the costlier continuous test. At first
@@ -157,7 +157,7 @@ export class Predictor {
         // a deep overlap's shortest-axis normal flip to an unrelated side.
         if (moveX * moveX + moveY * moveY > .04 * .04 &&
             !vehicleContact({ ...end, x: startX, y: startY }, o)) {
-          const first = sweptVehicleContact(end, startX, startY, o, o.x, o.y);
+          const first = sweptAgainstMovingVehicle(end, startX, startY, o, DT);
           if (first) {
             const t = Math.max(0, first.t - .0001);
             b.x = startX + moveX * t;

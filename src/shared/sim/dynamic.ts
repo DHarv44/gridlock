@@ -98,6 +98,30 @@ export function vehicleContact(a: Obb, b: Obb): Hit | null {
   return hit ? bumperContact(a, b, hit) ?? hit : null;
 }
 
+/** Static geometry alone cannot tell a rear-end from a lateral shove when
+ * deeply overlapping parallel cars sit nearly center-to-center. Keep the
+ * bumper override for genuine closing along the length, but choose the SAT
+ * side normal if the pair is moving predominantly into that side. This
+ * avoids teleporting a side-struck vehicle forward or backward.
+ *
+ * The server and local predictor use this same decision for live contacts;
+ * clearance checks can continue using ordinary vehicleContact(). */
+export function movingVehicleContact(a: Obb, b: Obb, avx: number, avy: number,
+    bvx: number, bvy: number): Hit | null {
+  const sat = obbVsObb(a, b);
+  if (!sat) return null;
+  const bumper = bumperContact(a, b, sat);
+  if (!bumper) return sat;
+  const vx = avx - bvx, vy = avy - bvy;
+  const sideClosing = -(vx * sat.nx + vy * sat.ny);
+  const bumperClosing = -(vx * bumper.nx + vy * bumper.ny);
+  // Only override when there's meaningful motion INTO the side. A stopped
+  // pile or a hard rear hit keeps the old bumper direction, avoiding jitter.
+  return sideClosing > 0.5 && sideClosing > Math.max(0, bumperClosing) * 1.5
+    ? sat : bumper;
+}
+
+
 /** What a vehicle brings to a bump: its mass; a tank (`crushes`) counts others as a tenth; how it
  *  moves and its length (wheeled cars scrape and turn by the geometry of the hit: sim/impact.ts). */
 export interface Heft { mass: number; crushes?: boolean; movement?: string; length?: number; width?: number; height?: number }

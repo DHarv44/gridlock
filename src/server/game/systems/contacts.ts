@@ -10,7 +10,7 @@ import { pedTop } from '../../../shared/sim/aimRay';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { exposed } from '../../../shared/sim/truckBed';
 import { obbVsCircle } from '../../../shared/world/collision';
-import { bump, bumpMasses, separateContact, type Hit, vehicleContact } from '../../../shared/sim/dynamic';
+import { bump, bumpMasses, movingVehicleContact, separateContact, type Hit, vehicleContact } from '../../../shared/sim/dynamic';
 import { sweptVehicleContact } from '../../../shared/sim/sweptContact';
 import { tunedSpec } from '../../../shared/sim/tuning';
 import { damagePed, damageVehicle, protectedPlayer } from '../combat/damage';
@@ -50,7 +50,7 @@ export function resolveContacts(w: World): void {
     const otherFloor = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
     if (otherFloor >= roof || floor >= otherFloor + b.spec.height) return;
     const endA = contactBox(a, b), endB = contactBox(b, a);
-    const h = vehicleContact(endA, endB);
+    const h = movingVehicleContact(endA, endB, A.vx, A.vy, b.body.vx, b.body.vy);
     if (h) {
       let contact = h;
       // SAT can select the far side when a fast car ends deeply inside
@@ -291,7 +291,8 @@ function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
         const za = w.statics.groundAt(a.body.x, a.body.y) + a.body.alt;
         const zb = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
         if (za >= zb + b.spec.height || zb >= za + a.spec.height) return;
-        const h = vehicleContact(contactBox(a, b), contactBox(b, a));
+        const h = movingVehicleContact(contactBox(a, b), contactBox(b, a),
+          a.body.vx, a.body.vy, b.body.vx, b.body.vy);
         if (!h || h.depth <= SLOP) return;
         if (handled.has(key)) separateContact(a.body, tunedSpec(a.spec, a.mods), b.body, tunedSpec(b.spec, b.mods), h, lockedA, lockedB);
         else { handled.add(key); vehicleHit(w, a, b, h); }
