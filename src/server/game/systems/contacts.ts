@@ -154,7 +154,9 @@ export function resolveContacts(w: World): void {
  *  new position. New chain contacts get one impulse; already-hit pairs receive
  *  positional separation only (never duplicate damage or skid impulses). */
 function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
-  const MAX_WAVES = 8, SLOP = 0.001;
+  // Only active collision clusters enter this loop; give longer rows enough
+  // relaxation waves to settle instead of leaving the last cars overlapping.
+  const MAX_WAVES = 12, SLOP = 0.001;
   const moved = new Set<Vehicle>();
   const rebuild = () => {
     w.vehHash.clear();
