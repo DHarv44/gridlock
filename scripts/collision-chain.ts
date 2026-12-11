@@ -220,15 +220,18 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   } as ViewEntity);
   const front = e(1, 1000), middle = e(2, 1000 + spec.width + .05);
   const striker = e(3, middle.y + spec.width + .15, Math.PI / 2);
+  const walker = { ...e(10, 1000 - spec.width / 2 - PED_RADIUS - .1), kind: EK.Ped };
+  const priorFootY = walker.y;
   const priorFrontY = front.y;
-  const dy = -1.4;
+  const dy = -.8;
   striker.y += dy;
-  const store = { all: new Map([front, middle, striker].map(v => [v.id, v])) } as unknown as EntityStore;
+  const store = { all: new Map([front, middle, striker, walker].map(v => [v.id, v])) } as unknown as EntityStore;
   propagateVehicleKicks(store, new Map([[striker.id, { dx: 0, dy }]]), 99,
     { groundAt: () => 0 } as unknown as StaticWorld);
   assert.ok(middle.y < 1000 + spec.width - .1, 'side hit moves its immediate neighbor');
   assert.ok(front.y < priorFrontY - .01, 'side hit propagates beyond the next car');
   assert.equal(front.x, 1000, 'side impact does not invent an x-axis jump');
+  assert.ok(walker.y < priorFootY, 'walker visually gives way to freshly displaced car');
 }
 // Glancing/diagonal collisions must use the real OBB normal rather than a
 // bumper-only shortcut, and the induced penetration must be nonnegative.
