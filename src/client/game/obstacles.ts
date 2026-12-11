@@ -3,9 +3,10 @@
 import { VEHICLES } from '../../shared/packs';
 import { EK } from '../../shared/protocol';
 import { vehicleContact, type Obb } from '../../shared/sim/dynamic';
-import { DT } from '../../shared/sim/physics';
+import { pedTop } from '../../shared/sim/aimRay';
+import { DT, PED_RADIUS } from '../../shared/sim/physics';
 import { flies, floats } from '../../shared/sim/kinds';
-import type { StaticWorld } from '../../shared/world/collision';
+import { obbVsCircle, type StaticWorld } from '../../shared/world/collision';
 import { circleVsObb2 } from '../../shared/world/shapes';
 import type { EntityStore, ViewEntity } from '../net/entities';
 
@@ -57,17 +58,19 @@ export function vehicleObstacles(store: EntityStore, x: number, y: number, ownVi
  *  Operates only on frame-local interpolated poses, never authoritative
  *  physics, damage or snapshot history. No local kick means no work. */
 export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<number, { dx: number; dy: number }>,
-    ownVid: number, statics: StaticWorld): void {
+    ownVid: number, statics: StaticWorld, ownPid = 0): void {
   if (!kicks.size) return;
   // Every queued displacement records how far THIS frame moved the source.
   // Only increased penetration due to that movement may propagate; a stale
   // snapshot overlap must never teleport an unrelated vehicle sideways.
   const queue: { e: ViewEntity; dx: number; dy: number }[] = [];
   const roots = new Set<number>(), checked = new Set<string>();
+  const displaced = new Map<number, { dx: number; dy: number }>();
   for (const [id, k] of kicks) {
     const e = store.all.get(id);
     if (!e || e.kind !== EK.Veh || id === ownVid || Math.hypot(k.dx, k.dy) < 1e-5) continue;
     roots.add(id);
+    displaced.set(id, { dx: k.dx, dy: k.dy });
     queue.push({ e, dx: k.dx, dy: k.dy });
   }
   if (!queue.length) return;
@@ -106,7 +109,44 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       const ox = -hit.nx * extra, oy = -hit.ny * extra;
       b.x += ox; b.y += oy;
       checked.add(key);
+      const total = displaced.get(b.id) ?? { dx: 0, dy: 0 };
+      total.dx += ox; total.dy += oy;
+      displaced.set(b.id, total);
       queue.push({ e: b, dx: ox, dy: oy });
+    }
+  }
+
+  // A freshly displaced vehicle may now overlap someone on foot. Show only
+  // that newly caused penetration, as the server does after solving vehicle
+  // chains. Never move the local predicted player or a passenger in a car.
+  const seated = new Set<number>();
+  for (const v of vehicles) if (v.occ) {
+    for (let i = 0; i < v.occ.length; i += 3) if (v.occ[i]) seated.add(v.occ[i]);
+  }
+  for (const [id, delta] of displaced) {
+    const v = store.all.get(id);
+    if (!v || !delta.dx && !delta.dy) continue;
+    const spec = VEHICLES[v.data[2]];
+    if (!spec || (flies(spec) && v.alt > 2)) continue;
+    const bottom = statics.groundAt(v.x, v.y) + v.alt;
+    const c = Math.cos(v.angle), sin = Math.sin(v.angle);
+    for (const p of store.all.values()) {
+      if (p.kind !== EK.Ped || p.id === ownPid || seated.has(p.id)) continue;
+      if (Math.abs(p.x - v.x) > spec.length / 2 + spec.width / 2 + PED_RADIUS ||
+          Math.abs(p.y - v.y) > spec.length / 2 + spec.width / 2 + PED_RADIUS) continue;
+      const foot = statics.groundAt(p.x, p.y) + p.alt;
+      if (foot >= bottom + spec.height || foot + pedTop(false) <= bottom) continue;
+      const circle = { x: p.x, y: p.y, r: PED_RADIUS };
+      const hit = obbVsCircle(v.x, v.y, c, sin, spec.length / 2, spec.width / 2, circle);
+      if (!hit) continue;
+      const approach = -(delta.dx * hit.nx + delta.dy * hit.ny);
+      if (approach <= 1e-4) continue;
+      const prior = obbVsCircle(v.x - delta.dx, v.y - delta.dy, c, sin,
+        spec.length / 2, spec.width / 2, circle);
+      const extra = Math.min(approach, hit.depth - (prior?.depth ?? 0));
+      if (extra <= 1e-4) continue;
+      p.x -= hit.nx * extra;
+      p.y -= hit.ny * extra;
     }
   }
 }
