@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 574, date: '2026-12-10', title: 'Steadier semis with trailer clearance', items: [
+    'The attached box trailer now hides its lowered landing supports while parked trailers keep them deployed. Semi articulation stops before the trailer corners overlap the cab, and small network-heading differences no longer reset the trailer\'s momentum as it follows the fifth wheel.',
+  ] },
   { id: 573, date: '2026-12-10', title: 'Motorcycles and trailers take more natural hits', items: [
     'Motorcycles, snowmobiles and tracked vehicles now share the weight-based, off-center impact response used by cars. Articulated trailers use their full box shape rather than a few approximate probes, transferring pushes into nearby traffic in the same step.',
   ] },
