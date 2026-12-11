@@ -25,7 +25,7 @@ const afloat = (v: Vehicle) => floats(v.spec);
 export function resolveContacts(w: World): void {
   // Spatial queries run synchronously. Share the three visitors for this pass
   // instead of allocating closures and captured locals for every actor.
-  let a: Vehicle, A: Vehicle['body'], floor: number, roof: number;
+  let a: Vehicle, A: Vehicle['body'], floor: number, roof: number, elevationReady = false;
   // Most ticks have no car contacts: only allocate/revisit a local cluster
   // when an actual overlapping pair was resolved.
   const touched: Vehicle[] = [], touchedIds = new Set<number>(), handled = new Set<string>();
@@ -38,6 +38,13 @@ export function resolveContacts(w: World): void {
     if (!a.spec.fifthWheel && !b.spec.fifthWheel) {
       const limit = hl + hw + b.spec.length / 2 + b.spec.width / 2;
       if (Math.abs(A.x - b.body.x) > limit || Math.abs(A.y - b.body.y) > limit) return;
+    }
+    // Do not sample terrain for every vehicle on a no-contact tick. Only
+    // near-enough candidates need the first car's elevation.
+    if (!elevationReady) {
+      floor = w.statics.groundAt(A.x, A.y) + A.alt;
+      roof = floor + a.spec.height;
+      elevationReady = true;
     }
     const otherFloor = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
     if (otherFloor >= roof || floor >= otherFloor + b.spec.height) return;
@@ -82,8 +89,7 @@ export function resolveContacts(w: World): void {
   for (a of w.vehicles.values()) {
     if (a.towedBy && !a.liftedEnd) continue;
     A = a.body;
-    floor = w.statics.groundAt(A.x, A.y) + A.alt;
-    roof = floor + a.spec.height;
+    elevationReady = false;
     hl = a.spec.length / 2;
     hw = a.spec.width / 2;
     const reach = hl + 7;
