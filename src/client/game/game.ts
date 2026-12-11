@@ -1020,7 +1020,7 @@ export class Game {
     }
     // A just-hit car can immediately push the next car visually, rather than
     // showing its nose inside that car while its authoritative snapshot arrives.
-    if (kicks.size) propagateVehicleKicks(this.store, kicks, this.you?.vid ?? 0, this.statics);
+    if (kicks.size) propagateVehicleKicks(this.store, kicks, this.you?.vid ?? 0, this.statics, this.you?.pid ?? 0);
     this.acc += dt;
     this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
     let n = 0;
