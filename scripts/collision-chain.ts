@@ -7,7 +7,7 @@ import { freshParts } from '../src/shared/sim/parts';
 import { bumperContact, bump, bumpMasses, movingVehicleContact, obbVsObb, rollingContact, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
 import { sweptAgainstMovingVehicle, sweptVehicleContact } from '../src/shared/sim/sweptContact';
 import { SpatialHash } from '../src/server/game/spatial';
-import { resolveContacts } from '../src/server/game/systems/contacts';
+import { boundedCorrection, CONTACT_STEP_MAX, resolveContacts } from '../src/server/game/systems/contacts';
 import { updateTrailers } from '../src/server/game/systems/trailers';
 import { trailerCentre } from '../src/shared/sim/physics';
 import type { Vehicle, Ped } from '../src/server/game/entities';
@@ -574,4 +574,38 @@ console.log('Vehicle collisions: bounded high-speed preview and first-face conta
   assert.ok(reverse.ny < -.99, 'reversing pair order reverses the side normal');
 }
 console.log('Vehicle collisions: relative-motion sweeps and velocity-aware side impacts passed.');
+
+// Deep static pileups must relax by bounded corrections, not teleport an
+// intermediate car several meters when two neighbors press on it together.
+{
+  const deep = boundedCorrection(10, -10);
+  assert.ok(Math.abs(Math.hypot(deep.dx, deep.dy) - CONTACT_STEP_MAX) < 1e-10,
+    'deep corrections are bounded per wave');
+  assert.deepEqual(boundedCorrection(.1, -.2), { dx: .1, dy: -.2 },
+    'shallow contact corrections remain exact');
+  assert.deepEqual(boundedCorrection(0, 0), { dx: 0, dy: 0 },
+    'resting contacts do not create drift');
+}
+// Island settlement must not depend on vehicle storage/hash insertion order.
+// Each car is overlapping both its neighbors; processing those independently
+// used to shift a middle car, then resolve against the already-shifted pose.
+{
+  const run = (order: number[]) => {
+    const cars = Array.from({ length: 5 }, (_, i) =>
+      vehicle(i + 1, 1000 + i * (L - .55)));
+    const w = fakeWorld(...order.map(i => cars[i]));
+    resolveContacts(w);
+    const poses = cars.map(c => c.body.x);
+    for (let i = 0; i < cars.length - 1; i++)
+      assert.ok(depth(cars[i], cars[i + 1]) < .035,
+        'active five-car island fully separates by the end of the tick');
+    return poses;
+  };
+  const forward = run([0,1,2,3,4]);
+  const reverse = run([4,3,2,1,0]);
+  for (let i = 0; i < forward.length; i++)
+    assert.ok(Math.abs(forward[i] - reverse[i]) < .005,
+      `collision island placement does not depend on insertion order at car ${i + 1}`);
+}
+console.log('Vehicle collisions: bounded contact islands and order-independent five-car pileups passed.');
 
