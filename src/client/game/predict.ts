@@ -39,6 +39,14 @@ const PUSH_EASE = 0.055;
  * not cap the vehicle's real velocity or the server's collision response. */
 export const IMPACT_VISUAL_SLACK = 0.12;
 export const IMPACT_VISUAL_TRACK = 0.65;
+/** Client-only body correction per nearby hit. The server's contact islands
+ * own the full penetration recovery. Never let local prediction move the
+ * driven car across an entire neighboring vehicle on one input tick. */
+export const LOCAL_CONTACT_MAX = 0.3;
+export function localContactDepth(depth: number): number {
+  return Math.max(0, Math.min(depth, LOCAL_CONTACT_MAX));
+}
+
 export function trackedImpactPush(push: number, speed: number, age: number, lag: number): number {
   const limit = IMPACT_VISUAL_SLACK + Math.max(0, speed) * Math.max(0, age) * IMPACT_VISUAL_TRACK;
   return Math.sign(push) * Math.min(Math.abs(push), limit) * impactPushBlend(age, lag);
@@ -180,7 +188,11 @@ export class Predictor {
         if (!h) continue;
         const other = this.other;
         other.x = o.x; other.y = o.y; other.angle = o.angle; other.vx = o.vx ?? 0; other.vy = o.vy ?? 0; other.av = 0;
-        const impact = bump(b, spec, other, o.heft, h, floats(spec));
+        // All vehicle classes use the same limited *predicted* positional
+        // response. Preserve the original normal and full closing velocity
+        // for the impulse; authoritative island relaxation finishes the push.
+        const impact = bump(b, spec, other, o.heft,
+          { ...h, depth: localContactDepth(h.depth) }, floats(spec));
         // Persistent overlap is not a new impact. Recording positional-only
         // shoves every prediction tick made a struck vehicle acquire several
         // stacked visual corrections even while both bodies were separating.
