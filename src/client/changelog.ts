@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 568, date: '2026-12-10', title: 'Heavier hits and more natural crash spins', items: [
+    'Side-impact chains follow the first contact across a moving car instead of letting a hard shove appear to pass through the next vehicle. Bigger vehicles resist collision pushes more, while off-center hits near the front or rear generate a spin based on the impact point and vehicle size.',
+  ] },
   { id: 567, date: '2026-12-10', title: 'More reliable collisions from every direction', items: [
     'Side-on, angled and chain-reaction crashes now carry visible pushes through nearby vehicles. Pedestrians are checked after cars finish moving in a chain, with immediate visual clearance when a struck car moves into someone on foot.',
   ] },
