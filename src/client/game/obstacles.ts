@@ -64,7 +64,7 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
   // Every queued displacement records how far THIS frame moved the source.
   // Only increased penetration due to that movement may propagate; a stale
   // snapshot overlap must never teleport an unrelated vehicle sideways.
-  const queue: { e: ViewEntity; dx: number; dy: number }[] = [];
+  const queue: { e: ViewEntity; dx: number; dy: number; x: number; y: number }[] = [];
   const roots = new Set<number>(), pairPasses = new Map<string, number>();
   const displaced = new Map<number, { dx: number; dy: number }>();
   for (const [id, k] of kicks) {
@@ -72,7 +72,7 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
     if (!e || e.kind !== EK.Veh || id === ownVid || Math.hypot(k.dx, k.dy) < 1e-5) continue;
     roots.add(id);
     displaced.set(id, { dx: k.dx, dy: k.dy });
-    queue.push({ e, dx: k.dx, dy: k.dy });
+    queue.push({ e, dx: k.dx, dy: k.dy, x: e.x, y: e.y });
   }
   if (!queue.length) return;
   const vehicles: ViewEntity[] = [];
@@ -83,11 +83,13 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
   // A collision may run across more than three queued cars. The cap limits
   // pathological piles while keeping ordinary traffic entirely unchanged.
   for (let i = 0; i < queue.length && i < 96; i++) {
-    const { e: a, dx, dy } = queue[i], sa = VEHICLES[a.data[2]];
+    const { e: a, dx, dy, x, y } = queue[i], sa = VEHICLES[a.data[2]];
     if (!sa) continue;
     const floatA = floats(sa), airA = flies(sa) && a.alt > 2;
-    const movedFrom = { x: a.x - dx, y: a.y - dy, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
-    const current = { x: a.x, y: a.y, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
+    // This queued kick owns the pose at which it happened. Another hit may
+    // have moved the same actor again before this entry is visited.
+    const movedFrom = { x: x - dx, y: y - dy, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
+    const current = { x, y, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
     for (const b of vehicles) {
       if (roots.has(b.id) || b.id === a.id) continue;
       const key = a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`;
@@ -98,9 +100,9 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       // Broad phase covers the source's whole kick path, not only its final
       // position. A large T-bone displacement can cross a narrow vehicle
       // completely between rendered frames.
-      const prevX = a.x - dx, prevY = a.y - dy;
-      if (Math.abs((a.x + prevX) / 2 - b.x) > span + Math.abs(dx) / 2 ||
-          Math.abs((a.y + prevY) / 2 - b.y) > span + Math.abs(dy) / 2) continue;
+      const prevX = x - dx, prevY = y - dy;
+      if (Math.abs((x + prevX) / 2 - b.x) > span + Math.abs(dx) / 2 ||
+          Math.abs((y + prevY) / 2 - b.y) > span + Math.abs(dy) / 2) continue;
       const za = statics.groundAt(a.x, a.y) + a.alt, zb = statics.groundAt(b.x, b.y) + b.alt;
       if (za >= zb + sb.height || zb >= za + sa.height) continue;
       const other = { x: b.x, y: b.y, angle: b.angle, hl: sb.length / 2, hw: sb.width / 2 };
@@ -152,7 +154,7 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       const total = displaced.get(b.id) ?? { dx: 0, dy: 0 };
       total.dx += ox; total.dy += oy;
       displaced.set(b.id, total);
-      queue.push({ e: b, dx: ox, dy: oy });
+      queue.push({ e: b, dx: ox, dy: oy, x: b.x, y: b.y });
     }
   }
 
