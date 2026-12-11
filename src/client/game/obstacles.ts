@@ -3,6 +3,7 @@
 import { VEHICLES } from '../../shared/packs';
 import { EK } from '../../shared/protocol';
 import { vehicleContact, type Obb } from '../../shared/sim/dynamic';
+import { sweptVehicleContact } from '../../shared/sim/sweptContact';
 import { pedTop } from '../../shared/sim/aimRay';
 import { DT, PED_RADIUS } from '../../shared/sim/physics';
 import { flies, floats } from '../../shared/sim/kinds';
@@ -105,21 +106,14 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       const other = { x: b.x, y: b.y, angle: b.angle, hl: sb.length / 2, hw: sb.width / 2 };
       const prior = vehicleContact(movedFrom, other);
       const end = vehicleContact(current, other);
-      // SAT on an already-crossed vehicle can choose the wrong face, or
-      // report no overlap at all. Find the first touch along this frame's
-      // actual displacement and retain THAT normal for the entire shove.
-      let hit = end, remaining = 1;
-      if (!prior) {
-        const samples = Math.min(24, Math.max(1,
-          Math.ceil(Math.hypot(dx, dy) / Math.max(.2, Math.min(sa.width, sb.width) * .25))));
-        hit = null;
-        for (let step = 1; step <= samples; step++) {
-          const t = step / samples;
-          const first = vehicleContact({ ...movedFrom, x: movedFrom.x + dx * t, y: movedFrom.y + dy * t }, other);
-          if (first) { hit = first; remaining = 1 - (step - 1) / samples; break; }
-        }
-      }
+      // Exact swept SAT cannot step over a narrow car when the visual
+      // correction crosses the entire footprint between rendered frames.
+      // Keep the first incoming normal even when final SAT flips faces.
+      const swept = prior ? null : sweptVehicleContact(
+        current, movedFrom.x, movedFrom.y, other, other.x, other.y);
+      const hit = prior ?? (swept ? { nx: swept.nx, ny: swept.ny, depth: 0 } : end);
       if (!hit) continue;
+      const remaining = swept ? 1 - swept.t : 1;
       // hit.normal points from b toward a. Only kick b when a moves INTO it.
       const approach = -(dx * hit.nx + dy * hit.ny);
       if (approach <= 1e-4) continue;
@@ -145,7 +139,12 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       const signedDistance = (current.x - other.x) * hit.nx +
         (current.y - other.y) * hit.ny;
       const penetration = projectA + projectB - signedDistance;
-      const extra = Math.min(approach, Math.max(induced, penetration > 0 ? penetration : 0));
+      // A car that has passed *through* another needs the full separation
+      // distance measured on the entry face. Clamping to approach alone
+      // leaves the downstream car inside the next one and breaks long chains.
+      const extra = prior
+        ? Math.min(approach, Math.max(0, induced))
+        : Math.max(induced, penetration > 0 ? penetration : 0);
       if (extra <= 1e-4) continue;
       const ox = -hit.nx * extra, oy = -hit.ny * extra;
       b.x += ox; b.y += oy;
