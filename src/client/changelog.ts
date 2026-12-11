@@ -4,7 +4,7 @@ export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
   { id: 579, date: '2026-12-11', title: 'Impacts follow the car instead of snapping', items: [
-    'First contact is predicted from the impact point and momentum, not an arbitrary positional shove. The immediate visual response integrates the struck vehicle's velocity over elapsed time, for cars, motorcycles, tanks and semis alike. Contact islands handle authoritative overlap correction, and repeated overlap-only contacts no longer stack extra visual pushes. Trailer mass is counted separately from tractor mass.',
+    'First contact is predicted from the impact point and momentum, not an arbitrary positional shove. The immediate visual response integrates the struck vehicle\'s velocity over elapsed time, for cars, motorcycles, tanks and semis alike. Contact islands handle authoritative overlap correction, and repeated overlap-only contacts no longer stack extra visual pushes. Trailer mass is counted separately from tractor mass.',
   ] },
   { id: 578, date: '2026-12-11', title: 'Pileups move together instead of jumping', items: [
     'When several vehicles collide at once, the server now gathers their contacts and settles the whole group in small, shared steps. Each impact still transfers its momentum once, while large overlapping cars stop making sudden independent position jumps.',
