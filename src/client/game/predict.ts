@@ -13,7 +13,7 @@ import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBod
 import { unpackParts } from '../../shared/sim/parts';
 import { RoadSnow } from '../../shared/sim/snow';
 import { blockBy, bump, type Obb, vehicleContact } from '../../shared/sim/dynamic';
-import { sweptVehicleContact } from '../../shared/sim/sweptContact';
+import { sweptAgainstMovingVehicle } from '../../shared/sim/sweptContact';
 import { flies, floats } from '../../shared/sim/kinds';
 import { type Move, moveFromWire, planPress, stepMove } from '../../shared/sim/parkour';
 import type { StreetPropsView } from '../render/breakables';
@@ -157,7 +157,7 @@ export class Predictor {
         // a deep overlap's shortest-axis normal flip to an unrelated side.
         if (moveX * moveX + moveY * moveY > .04 * .04 &&
             !vehicleContact({ ...end, x: startX, y: startY }, o)) {
-          const first = sweptVehicleContact(end, startX, startY, o, o.x, o.y);
+          const first = sweptAgainstMovingVehicle(end, startX, startY, o, DT);
           if (first) {
             const t = Math.max(0, first.t - .0001);
             b.x = startX + moveX * t;
