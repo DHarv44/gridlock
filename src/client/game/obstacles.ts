@@ -64,7 +64,7 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
   // Only increased penetration due to that movement may propagate; a stale
   // snapshot overlap must never teleport an unrelated vehicle sideways.
   const queue: { e: ViewEntity; dx: number; dy: number }[] = [];
-  const roots = new Set<number>(), checked = new Set<string>();
+  const roots = new Set<number>(), pairPasses = new Map<string, number>();
   const displaced = new Map<number, { dx: number; dy: number }>();
   for (const [id, k] of kicks) {
     const e = store.all.get(id);
@@ -79,7 +79,7 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
   // Follow bumper, angled and side contacts in the direction of the source
   // kick. A pair is handled once, but a car may receive kicks from two
   // different neighbors during the same chain.
-  for (let i = 0; i < queue.length && i < 24; i++) {
+  for (let i = 0; i < queue.length && i < 48; i++) {
     const { e: a, dx, dy } = queue[i], sa = VEHICLES[a.data[2]];
     if (!sa) continue;
     const floatA = floats(sa), airA = flies(sa) && a.alt > 2;
@@ -88,27 +88,49 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
     for (const b of vehicles) {
       if (roots.has(b.id) || b.id === a.id) continue;
       const key = a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`;
-      if (checked.has(key)) continue;
+      if ((pairPasses.get(key) ?? 0) >= 3) continue;
       const sb = VEHICLES[b.data[2]];
       if (!sb || floats(sb) !== floatA || (flies(sb) && b.alt > 2) !== airA) continue;
       const span = (sa.length + sa.width + sb.length + sb.width) / 2;
-      if (Math.abs(a.x - b.x) > span || Math.abs(a.y - b.y) > span) continue;
+      // Broad phase covers the source's whole kick path, not only its final
+      // position. A large T-bone displacement can cross a narrow vehicle
+      // completely between rendered frames.
+      const prevX = a.x - dx, prevY = a.y - dy;
+      if (Math.abs((a.x + prevX) / 2 - b.x) > span + Math.abs(dx) / 2 ||
+          Math.abs((a.y + prevY) / 2 - b.y) > span + Math.abs(dy) / 2) continue;
       const za = statics.groundAt(a.x, a.y) + a.alt, zb = statics.groundAt(b.x, b.y) + b.alt;
       if (za >= zb + sb.height || zb >= za + sa.height) continue;
       const other = { x: b.x, y: b.y, angle: b.angle, hl: sb.length / 2, hw: sb.width / 2 };
-      const hit = vehicleContact(current, other);
+      const prior = vehicleContact(movedFrom, other);
+      const end = vehicleContact(current, other);
+      // SAT on an already-crossed vehicle can choose the wrong face, or
+      // report no overlap at all. Find the first touch along this frame's
+      // actual displacement and retain THAT normal for the entire shove.
+      let hit = end, remaining = 1;
+      if (!prior) {
+        const samples = Math.min(24, Math.max(1,
+          Math.ceil(Math.hypot(dx, dy) / Math.max(.2, Math.min(sa.width, sb.width) * .25))));
+        hit = null;
+        for (let step = 1; step <= samples; step++) {
+          const t = step / samples;
+          const first = vehicleContact({ ...movedFrom, x: movedFrom.x + dx * t, y: movedFrom.y + dy * t }, other);
+          if (first) { hit = first; remaining = 1 - (step - 1) / samples; break; }
+        }
+      }
       if (!hit) continue;
-      // hit.normal points from b toward a. Only kick b if a moved INTO it.
+      // hit.normal points from b toward a. Only kick b when a moves INTO it.
       const approach = -(dx * hit.nx + dy * hit.ny);
       if (approach <= 1e-4) continue;
-      // If the two cars were already overlapping before this frame, push only
-      // the INCREASE in penetration caused by the immediate predicted kick.
-      const prior = vehicleContact(movedFrom, other);
-      const extra = Math.min(approach, hit.depth - (prior?.depth ?? 0));
+      // Pre-existing interpolation overlap is not a new impact. For a new
+      // intersection, use travel remaining after first touch; this also
+      // handles a fast side hit that fully crossed the neighbor's footprint.
+      const extra = prior
+        ? Math.min(approach, Math.max(0, (end?.depth ?? 0) - prior.depth))
+        : approach * remaining;
       if (extra <= 1e-4) continue;
       const ox = -hit.nx * extra, oy = -hit.ny * extra;
       b.x += ox; b.y += oy;
-      checked.add(key);
+      pairPasses.set(key, (pairPasses.get(key) ?? 0) + 1);
       const total = displaced.get(b.id) ?? { dx: 0, dy: 0 };
       total.dx += ox; total.dy += oy;
       displaced.set(b.id, total);
