@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
 import { newBody, PED_RADIUS, type Body } from '../src/shared/sim/physics';
 import { bumperContact, bump, bumpMasses, obbVsObb, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
+import { sweptVehicleContact } from '../src/shared/sim/sweptContact';
 import { SpatialHash } from '../src/server/game/spatial';
 import { resolveContacts } from '../src/server/game/systems/contacts';
 import type { Vehicle, Ped } from '../src/server/game/entities';
@@ -31,6 +32,7 @@ function fakeWorld(...vehicles: Vehicle[]): World {
     vehicles: new Map(vehicles.map(v => [v.id, v])),
     peds: new Map(),
     vehHash, pedHash, time: 1,
+    vehicleStarts: new WeakMap<Vehicle, { x: number; y: number; angle: number; alt: number; time: number }>(),
     statics: { groundAt: () => 0 },
     map: { isWater: () => false },
     emit: () => {},
@@ -332,4 +334,58 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   }
 }
 
-console.log('Vehicle collisions: all-angle impact, size-weighted spin, four-link side chain and pedestrian cases passed.');
+// Continuous SAT: two cars that are separated at BOTH ends of a fast
+// movement still touch somewhere along the path. Without this check the
+// regular endpoint SAT reports no collision at all.
+{
+  const b = { x: 1000, y: 1000, angle: 0, hl: L / 2, hw: spec.width / 2 };
+  const a = { ...b, x: 1000 + L + .7 };
+  const startX = 1000 - L - .7;
+  assert.equal(vehicleContact(a, b), null, 'endpoints are separated');
+  assert.equal(vehicleContact({ ...a, x: startX }, b), null, 'starting pose is separated');
+  const hit = sweptVehicleContact(a, startX, a.y, b, b.x, b.y);
+  assert.ok(hit && hit.t > 0 && hit.t < 1, 'sweep finds the skipped collision');
+  assert.ok(hit.nx < -.99 && Math.abs(hit.ny) < .01, 'contact enters on the near bumper');
+  assert.equal(sweptVehicleContact({ ...a, y: 1020 }, startX, 1020, b, b.x, b.y),
+    null, 'a parallel pass in another lane stays collision-free');
+}
+// Server integration: high-speed step crossing a parked car must not exit
+// on its far side. We intentionally create a movement longer than a vehicle
+// (for example a lagged physics step) to test the tunneling failure.
+{
+  const parked = vehicle(1, 1000);
+  const incoming = vehicle(2, 1000 + L + .7);
+  const from = 1000 - L - .7;
+  incoming.body.vx = 30;
+  const w = fakeWorld(parked, incoming);
+  w.vehicleStarts.set(parked, { x: parked.body.x, y: parked.body.y, angle: 0, alt: 0, time: w.time });
+  w.vehicleStarts.set(incoming, { x: from, y: incoming.body.y, angle: 0, alt: 0, time: w.time });
+  resolveContacts(w);
+  assert.ok(incoming.body.x < parked.body.x, 'fast car stops at its FIRST contact rather than crossing');
+  assert.ok(parked.body.vx > 0, 'swept impact transfers an impulse to the target');
+  assert.ok(depth(parked, incoming) < .03, 'rewound contact does not leave an overlap');
+}
+// Five-car visual side row with one vehicle crossing two complete widths;
+// every pair must remain separated, even beyond the first struck vehicle.
+{
+  const e = (id: number, y: number): ViewEntity => ({
+    id, kind: EK.Veh, samples: [], data: [id, EK.Veh, type],
+    x: 1000, y, angle: 0, alt: 0, vx: 0, vy: 0, turret: 0, trailer: 0, seen: 1,
+  } as ViewEntity);
+  const spacing = spec.width + .03;
+  const cars = Array.from({ length: 5 }, (_, i) => e(i + 1, 1000 + i * spacing));
+  const source = cars[4], prior = source.y, kick = -spec.width * 2.5;
+  source.y += kick;
+  const store = { all: new Map(cars.map(v => [v.id, v])) } as unknown as EntityStore;
+  propagateVehicleKicks(store, new Map([[source.id, { dx: 0, dy: kick }]]), 99,
+    { groundAt: () => 0 } as unknown as StaticWorld);
+  for (let i = 0; i < cars.length - 1; i++) {
+    const left = { x: cars[i].x, y: cars[i].y, angle: 0, hl: L / 2, hw: spec.width / 2 };
+    const right = { x: cars[i+1].x, y: cars[i+1].y, angle: 0, hl: L / 2, hw: spec.width / 2 };
+    assert.ok((obbVsObb(left, right)?.depth ?? 0) < .03,
+      `every secondary pair must separate: ${i+1}/${i+2}`);
+  }
+  assert.ok(cars[0].y < 1000, 'impact propagates all the way through the row');
+  assert.ok(source.y < prior, 'source truly crosses the original near-side position');
+}
+console.log('Vehicle collisions: swept server anti-tunneling and multi-car visual separation scenarios passed.');
