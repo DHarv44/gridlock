@@ -260,6 +260,10 @@ export function settleTrailerContacts(w: World, moved: Vehicle[]): void {
  * cap prevents a single deeply overlapped pair from teleporting apart.
  * Momentum and crash damage are still applied once per new contact. */
 export const CONTACT_STEP_MAX = 0.8;
+/** Total positional correction allowed in one authoritative tick. A cluster
+ * may require many small solver waves, but those waves must not add up to an
+ * instant multi-meter teleport. Residual penetration settles next tick. */
+export const CONTACT_TICK_MAX = 1.5;
 export function boundedCorrection(dx: number, dy: number): { dx: number; dy: number } {
   const length = Math.hypot(dx, dy);
   const scale = length > CONTACT_STEP_MAX ? CONTACT_STEP_MAX / length : 1;
@@ -269,6 +273,7 @@ export function boundedCorrection(dx: number, dy: number): { dx: number; dy: num
 function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
   const MAX_WAVES = 32, SLOP = 0.001;
   const moved = new Set<Vehicle>();
+  const firstPose = new Map<Vehicle, { x: number; y: number }>();
   const rebuild = () => {
     w.vehHash.clear();
     for (const v of w.vehicles.values()) w.vehHash.insert(v, v.body.x, v.body.y);
@@ -332,8 +337,21 @@ function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
     // A car between two contacts receives their combined push, never two
     // independent teleports. Clamping affects only crowded active islands.
     for (const [v, delta] of shifts) {
+      let origin = firstPose.get(v);
+      if (!origin) {
+        origin = { x: v.body.x, y: v.body.y };
+        firstPose.set(v, origin);
+      }
       const correction = boundedCorrection(delta.dx, delta.dy);
-      v.body.x += correction.dx; v.body.y += correction.dy;
+      // The normal per-wave cap is not enough: repeated relaxation waves
+      // could add to several meters in one 30 Hz tick. Limit the net motion
+      // from this vehicle's original position, preserving its direction.
+      const fromX = v.body.x + correction.dx - origin.x;
+      const fromY = v.body.y + correction.dy - origin.y;
+      const length = Math.hypot(fromX, fromY);
+      const scale = length > CONTACT_TICK_MAX ? CONTACT_TICK_MAX / length : 1;
+      v.body.x = origin.x + fromX * scale;
+      v.body.y = origin.y + fromY * scale;
       moved.add(v);
     }
     frontier = [...affected].sort((a, b) => a.id - b.id);
