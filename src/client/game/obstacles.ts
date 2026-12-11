@@ -2,7 +2,7 @@
 // local prediction. Contacts must use the same pose the player sees.
 import { VEHICLES } from '../../shared/packs';
 import { EK } from '../../shared/protocol';
-import { bumperContact, type Obb } from '../../shared/sim/dynamic';
+import { vehicleContact, type Obb } from '../../shared/sim/dynamic';
 import { DT } from '../../shared/sim/physics';
 import { flies, floats } from '../../shared/sim/kinds';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -49,33 +49,33 @@ export function vehicleObstacles(store: EntityStore, x: number, y: number, ownVi
   return out;
 }
 
-/** Visual-only continuation of an immediate predicted impact. The predictor
- *  already shows a car taking the hit before the server snapshot arrives, but
- *  the car in front has not yet received that snapshot: without a short local
- *  chain, the pushed car appears to pass through the next bumper.
+/** Visual-only continuation of an immediate predicted impact in any direction.
+ *  The predictor shows a struck car moving before the server snapshot arrives;
+ *  propagate only the NEW overlap caused by that motion through neighboring
+ *  vehicles (including side impacts), not stale snapshot intersections.
  *
- *  Operates only on frame-local interpolated poses, not the physics bodies,
- *  server state or snapshot history. With no local kick it does zero work. */
+ *  Operates only on frame-local interpolated poses, never authoritative
+ *  physics, damage or snapshot history. No local kick means no work. */
 export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<number, { dx: number; dy: number }>,
     ownVid: number, statics: StaticWorld): void {
   if (!kicks.size) return;
   // Every queued displacement records how far THIS frame moved the source.
-  // Only a new bumper penetration due to that movement may propagate: never
-  // clear a stale snapshot overlap by teleporting an unrelated car sideways.
+  // Only increased penetration due to that movement may propagate; a stale
+  // snapshot overlap must never teleport an unrelated vehicle sideways.
   const queue: { e: ViewEntity; dx: number; dy: number }[] = [];
-  const anchored = new Set<number>();
+  const roots = new Set<number>(), checked = new Set<string>();
   for (const [id, k] of kicks) {
     const e = store.all.get(id);
     if (!e || e.kind !== EK.Veh || id === ownVid || Math.hypot(k.dx, k.dy) < 1e-5) continue;
-    anchored.add(id);
+    roots.add(id);
     queue.push({ e, dx: k.dx, dy: k.dy });
   }
   if (!queue.length) return;
   const vehicles: ViewEntity[] = [];
   for (const e of store.all.values()) if (e.kind === EK.Veh && e.id !== ownVid) vehicles.push(e);
-  // Follow only nose-to-tail contacts in the direction of the source kick.
-  // An actual side impact or an old interpolation overlap remains the server's
-  // job; it must not trigger an arbitrary lateral 2m visual correction.
+  // Follow bumper, angled and side contacts in the direction of the source
+  // kick. A pair is handled once, but a car may receive kicks from two
+  // different neighbors during the same chain.
   for (let i = 0; i < queue.length && i < 24; i++) {
     const { e: a, dx, dy } = queue[i], sa = VEHICLES[a.data[2]];
     if (!sa) continue;
@@ -83,7 +83,9 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
     const movedFrom = { x: a.x - dx, y: a.y - dy, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
     const current = { x: a.x, y: a.y, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
     for (const b of vehicles) {
-      if (anchored.has(b.id) || b.id === a.id) continue;
+      if (roots.has(b.id) || b.id === a.id) continue;
+      const key = a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`;
+      if (checked.has(key)) continue;
       const sb = VEHICLES[b.data[2]];
       if (!sb || floats(sb) !== floatA || (flies(sb) && b.alt > 2) !== airA) continue;
       const span = (sa.length + sa.width + sb.length + sb.width) / 2;
@@ -91,19 +93,19 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       const za = statics.groundAt(a.x, a.y) + a.alt, zb = statics.groundAt(b.x, b.y) + b.alt;
       if (za >= zb + sb.height || zb >= za + sa.height) continue;
       const other = { x: b.x, y: b.y, angle: b.angle, hl: sb.length / 2, hw: sb.width / 2 };
-      const hit = bumperContact(current, other);
-      if (!hit) continue; // never propagate a sidelong separation
+      const hit = vehicleContact(current, other);
+      if (!hit) continue;
       // hit.normal points from b toward a. Only kick b if a moved INTO it.
       const approach = -(dx * hit.nx + dy * hit.ny);
       if (approach <= 1e-4) continue;
       // If the two cars were already overlapping before this frame, push only
       // the INCREASE in penetration caused by the immediate predicted kick.
-      const prior = bumperContact(movedFrom, other);
+      const prior = vehicleContact(movedFrom, other);
       const extra = Math.min(approach, hit.depth - (prior?.depth ?? 0));
       if (extra <= 1e-4) continue;
       const ox = -hit.nx * extra, oy = -hit.ny * extra;
       b.x += ox; b.y += oy;
-      anchored.add(b.id);
+      checked.add(key);
       queue.push({ e: b, dx: ox, dy: oy });
     }
   }
