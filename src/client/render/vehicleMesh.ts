@@ -198,6 +198,7 @@ function fromModel(m: Model, body: string, wrecked: boolean, retractGear = false
     const steel = new THREE.Color('#555b60');
     for (const side of [-1, 1]) {
       const g = new THREE.BoxGeometry(0.12, 0.28, 0.13);
+      g.deleteAttribute('uv'); // match the loaded model's position/normal/color set
       g.translate(2.95, 1.06, side * 0.82);
       const values = new Float32Array(g.attributes.position.count * 3);
       for (let i = 0; i < g.attributes.position.count; i++)
