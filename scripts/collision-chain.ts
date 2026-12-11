@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
 import { newBody, PED_RADIUS, type Body } from '../src/shared/sim/physics';
+import { freshParts } from '../src/shared/sim/parts';
 import { bumperContact, bump, bumpMasses, obbVsObb, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
 import { sweptVehicleContact } from '../src/shared/sim/sweptContact';
 import { SpatialHash } from '../src/server/game/spatial';
@@ -23,7 +24,7 @@ const shape = (v: { body: Body }) => ({
 const depth = (a: { body: Body }, b: { body: Body }) => obbVsObb(shape(a), shape(b))?.depth ?? 0;
 const vehicle = (id: number, x: number, y = 1000): Vehicle => ({
   id, spec, body: newBody(x, y, 0), seats: [], mods: undefined,
-  hp: spec.hp, dents: [0, 0, 0, 0], burning: -1, parts: undefined,
+  hp: spec.hp, dents: [0, 0, 0, 0], burning: -1, parts: freshParts(),
   towedBy: undefined, liftedEnd: undefined, wheelLoad: undefined,
 } as unknown as Vehicle);
 function fakeWorld(...vehicles: Vehicle[]): World {
