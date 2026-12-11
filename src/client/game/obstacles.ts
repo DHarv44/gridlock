@@ -79,7 +79,9 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
   // Follow bumper, angled and side contacts in the direction of the source
   // kick. A pair is handled once, but a car may receive kicks from two
   // different neighbors during the same chain.
-  for (let i = 0; i < queue.length && i < 48; i++) {
+  // A collision may run across more than three queued cars. The cap limits
+  // pathological piles while keeping ordinary traffic entirely unchanged.
+  for (let i = 0; i < queue.length && i < 96; i++) {
     const { e: a, dx, dy } = queue[i], sa = VEHICLES[a.data[2]];
     if (!sa) continue;
     const floatA = floats(sa), airA = flies(sa) && a.alt > 2;
@@ -88,7 +90,7 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
     for (const b of vehicles) {
       if (roots.has(b.id) || b.id === a.id) continue;
       const key = a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`;
-      if ((pairPasses.get(key) ?? 0) >= 3) continue;
+      if ((pairPasses.get(key) ?? 0) >= 8) continue;
       const sb = VEHICLES[b.data[2]];
       if (!sb || floats(sb) !== floatA || (flies(sb) && b.alt > 2) !== airA) continue;
       const span = (sa.length + sa.width + sb.length + sb.width) / 2;
@@ -124,9 +126,26 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       // Pre-existing interpolation overlap is not a new impact. For a new
       // intersection, use travel remaining after first touch; this also
       // handles a fast side hit that fully crossed the neighbor's footprint.
-      const extra = prior
-        ? Math.min(approach, Math.max(0, (end?.depth ?? 0) - prior.depth))
+      // Along the *first* face, find how much of the kick has gone beyond
+      // contact. A later SAT result may switch to a different face in a deep
+      // side hit; using that changed depth can send the second car through
+      // the third. Preserve only NEW displacement when already intersecting.
+      const induced = prior
+        ? Math.max(0, (end?.depth ?? 0) - prior.depth)
         : approach * remaining;
+      // The final box must also clear the struck car. In a deep overlap the
+      // shortest-axis normal may point across the wrong side, so project
+      // both boxes onto the first contact's normal instead.
+      const ca = Math.cos(current.angle), saSin = Math.sin(current.angle);
+      const cb = Math.cos(other.angle), sbSin = Math.sin(other.angle);
+      const projectA = current.hl * Math.abs(ca * hit.nx + saSin * hit.ny) +
+        current.hw * Math.abs(-saSin * hit.nx + ca * hit.ny);
+      const projectB = other.hl * Math.abs(cb * hit.nx + sbSin * hit.ny) +
+        other.hw * Math.abs(-sbSin * hit.nx + cb * hit.ny);
+      const signedDistance = (current.x - other.x) * hit.nx +
+        (current.y - other.y) * hit.ny;
+      const penetration = projectA + projectB - signedDistance;
+      const extra = Math.min(approach, Math.max(induced, penetration > 0 ? penetration : 0));
       if (extra <= 1e-4) continue;
       const ox = -hit.nx * extra, oy = -hit.ny * extra;
       b.x += ox; b.y += oy;
