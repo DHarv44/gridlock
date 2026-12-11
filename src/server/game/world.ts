@@ -64,6 +64,19 @@ export class World {
 
   readonly pedHash = new SpatialHash<Ped>();
   readonly vehHash = new SpatialHash<Vehicle>();
+  /** Previous vehicle poses for continuous car contacts. Objects are reused
+   * by vehicle identity rather than allocated every tick, and removed vehicles
+   * can be collected normally. */
+  readonly vehicleStarts = new WeakMap<Vehicle, { x: number; y: number; angle: number; alt: number; time: number }>();
+
+  captureVehicleStarts(): void {
+    for (const v of this.vehicles.values()) {
+      const b = v.body;
+      const at = this.vehicleStarts.get(v);
+      if (at) { at.x = b.x; at.y = b.y; at.angle = b.angle; at.alt = b.alt; at.time = this.time; }
+      else this.vehicleStarts.set(v, { x: b.x, y: b.y, angle: b.angle, alt: b.alt, time: this.time });
+    }
+  }
 
   /** FX events since the last snapshot: [type, ...data]. */
   fx: number[][] = [];
