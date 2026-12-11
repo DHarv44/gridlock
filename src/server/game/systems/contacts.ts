@@ -10,7 +10,7 @@ import { pedTop } from '../../../shared/sim/aimRay';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { exposed } from '../../../shared/sim/truckBed';
 import { obbVsCircle } from '../../../shared/world/collision';
-import { bump, bumpMasses, GROUND_CRASH_PULSE, movingVehicleContact, type Hit, vehicleContact } from '../../../shared/sim/dynamic';
+import { bump, bumpMasses, GROUND_CRASH_PULSE, movingVehicleContact, rollingContact, type Hit, vehicleContact } from '../../../shared/sim/dynamic';
 import { sweptVehicleContact } from '../../../shared/sim/sweptContact';
 import { tunedSpec } from '../../../shared/sim/tuning';
 import { damagePed, damageVehicle, protectedPlayer } from '../combat/damage';
@@ -389,7 +389,7 @@ function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
   const sa = tunedSpec(a.spec, a.mods), sb = tunedSpec(b.spec, b.mods);
   const impact = bump(a.body, sa, b.body, sb, h, afloat(a), !!(a.liftedEnd || a.wheelLoad), !!(b.liftedEnd || b.wheelLoad));
   if (impact <= 0) return;
-  if (rollingCrashRepeat(a, b, w.time)) return;
+  if (rollingContact(sa, sb) && rollingCrashRepeat(a, b, w.time)) return;
   const [ma, mb] = bumpMasses(sa, sb);
   if (impact > RULES.crashSafe) {
     const base = (impact - RULES.crashSafe) * RULES.crashDamage;
