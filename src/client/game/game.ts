@@ -1016,7 +1016,7 @@ export class Game {
     const kicks = this.predict.kickOffsets(now, contactLead);
     for (const [id, k] of kicks) {
       const e = this.store.all.get(id);
-      if (e) { e.x += k.dx; e.y += k.dy; }
+      if (e) { e.x += k.dx; e.y += k.dy; e.angle += k.da; }
     }
     // A just-hit car can immediately push the next car visually, rather than
     // showing its nose inside that car while its authoritative snapshot arrives.
