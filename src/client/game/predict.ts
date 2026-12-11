@@ -27,35 +27,12 @@ interface Pending { seq: number; inp: InputMsg; held: boolean; obstacles: Obb[] 
 
 /** How quickly a hit car loses the speed your hit gave it (s), for drawing it ahead of the snapshots. */
 const KICK_FADE = 0.6;
-/** The very first positional correction arrives in one prediction tick.
- * Ease only its presentation over a few frames; the impulse, collision
- * damage and chain-contact physics still happen immediately. */
-const PUSH_EASE = 0.055;
-/** First-impact pose preview is only a lead on the next server snapshot.
- * A deep OBB overlap can require meters of authoritative island separation;
- * drawing that entire distance immediately looks like a teleport. Limit the
- * additional correction using the actual relative impact speed and elapsed
- * time, with a small starting allowance for touching geometry. This does
- * not cap the vehicle's real velocity or the server's collision response. */
-export const IMPACT_VISUAL_SLACK = 0.12;
-export const IMPACT_VISUAL_TRACK = 0.65;
-/** Client-only body correction per nearby hit. The server's contact islands
- * own the full penetration recovery. Never let local prediction move the
- * driven car across an entire neighboring vehicle on one input tick. */
-export const LOCAL_CONTACT_MAX = 0.3;
-export function localContactDepth(depth: number): number {
-  return Math.max(0, Math.min(depth, LOCAL_CONTACT_MAX));
-}
-
-export function trackedImpactPush(push: number, speed: number, age: number, lag: number): number {
-  const limit = IMPACT_VISUAL_SLACK + Math.max(0, speed) * Math.max(0, age) * IMPACT_VISUAL_TRACK;
-  return Math.sign(push) * Math.min(Math.abs(push), limit) * impactPushBlend(age, lag);
-}
-export function impactPushBlend(age: number, lag: number): number {
-  const t = Math.max(0, Math.min(1, age / PUSH_EASE));
-  const eased = t * t * (3 - 2 * t);
-  const handoff = age < lag ? 1 : Math.max(0, 1 - (age - lag) / 0.15);
-  return eased * handoff;
+/** How far an impact-velocity preview travels during the time it leads the
+ * latest authoritative snapshot. Integral of an exponentially decaying
+ * velocity: continuous from zero with no arbitrary distance cap. */
+export function impactTravel(age: number, lag: number, decay = KICK_FADE): number {
+  const integrated = (time: number) => decay * (1 - Math.exp(-Math.max(0, time) / decay));
+  return integrated(age) - integrated(age - lag);
 }
 
 export class Predictor {
@@ -94,7 +71,7 @@ export class Predictor {
   /** A scratch body standing in for the vehicle you bump. */
   private other: Body = newBody(0, 0);
   /** Hits your car has just given other vehicles (kickOffsets); only live ticks add them. */
-  private kicks: { id: number; t0: number; px: number; py: number; dvx: number; dvy: number; dav: number }[] = [];
+  private kicks: { id: number; t0: number; dvx: number; dvy: number; dav: number }[] = [];
   private live = false;
   /** The clock kicks are timed by (ms; a headless check runs its own). */
   clock = (): number => performance.now();
@@ -188,11 +165,12 @@ export class Predictor {
         if (!h) continue;
         const other = this.other;
         other.x = o.x; other.y = o.y; other.angle = o.angle; other.vx = o.vx ?? 0; other.vy = o.vy ?? 0; other.av = 0;
-        // All vehicle classes use the same limited *predicted* positional
-        // response. Preserve the original normal and full closing velocity
-        // for the impulse; authoritative island relaxation finishes the push.
+        // A local input cannot know the whole authoritative contact island.
+        // It predicts first contact and impulse, not a guessed penetration
+        // separation that would jump the driver's car or its neighbor.
+        // Reconciliation and buffered snapshots own positional corrections.
         const impact = bump(b, spec, other, o.heft,
-          { ...h, depth: localContactDepth(h.depth) }, floats(spec));
+          { ...h, depth: 0 }, floats(spec));
         // Persistent overlap is not a new impact. Recording positional-only
         // shoves every prediction tick made a struck vehicle acquire several
         // stacked visual corrections even while both bodies were separating.
@@ -202,7 +180,6 @@ export class Predictor {
           const now = this.clock();
           const recent = this.kicks.some(k => k.id === o.id && now - k.t0 < 75);
           if (!recent) this.kicks.push({ id: o.id, t0: now,
-            px: other.x - o.x, py: other.y - o.y,
             dvx: other.vx - (o.vx ?? 0), dvy: other.vy - (o.vy ?? 0), dav: other.av });
         }
       }
@@ -295,19 +272,17 @@ export class Predictor {
    *  round trip) before the snapshots show it themselves; then it hands back to them. */
   kickOffsets(now: number, lag: number): Map<number, { dx: number; dy: number; da: number; vx: number; vy: number }> {
     const out = new Map<number, { dx: number; dy: number; da: number; vx: number; vy: number }>();
-    const run = (a: number) => KICK_FADE * (1 - Math.exp(-Math.max(0, a) / KICK_FADE));
+
     this.kicks = this.kicks.filter((k) => (now - k.t0) / 1000 < lag + KICK_FADE * 4);
     for (const k of this.kicks) {
       const age = (now - k.t0) / 1000;
       // The way it's gone since the hit, less what the snapshots already show (from `lag` ago).
-      const moved = run(age) - run(age - lag);
-      // The island solver may separate a deep overlap by meters, while the
-      // preview must follow an actual trajectory. Do not replay the entire
-      // speculative positional separation in one visual ease.
-      const speed = Math.hypot(k.dvx, k.dvy);
+      const moved = impactTravel(age, lag);
+      // A kick has only momentum: no speculative overlap displacement.
+      // Integrating its velocity produces a continuous drawn trajectory.
       const o = out.get(k.id) ?? { dx: 0, dy: 0, da: 0, vx: 0, vy: 0 };
-      o.dx += k.dvx * moved + trackedImpactPush(k.px, speed, age, lag);
-      o.dy += k.dvy * moved + trackedImpactPush(k.py, speed, age, lag);
+      o.dx += k.dvx * moved;
+      o.dy += k.dvy * moved;
       // The struck car starts turning before its next snapshot; retain the
       // same decay as the translational speed so the visual pose hands over.
       o.da += k.dav * moved;
