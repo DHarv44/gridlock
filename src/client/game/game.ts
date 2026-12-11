@@ -1013,14 +1013,6 @@ export class Game {
     const focus = this.predict.active ? this.ownState(1) : null;
     const contactLead = obstacleLead(this.conn.rtt, this.store.delay);
     this.store.update(now, focus ? { x: focus.x, y: focus.y, vid: focus.vid, leadMs: contactLead * 1000 } : undefined);
-    const kicks = this.predict.kickOffsets(now, contactLead);
-    for (const [id, k] of kicks) {
-      const e = this.store.all.get(id);
-      if (e) { e.x += k.dx; e.y += k.dy; e.angle += k.da; }
-    }
-    // A just-hit car can immediately push the next car visually, rather than
-    // showing its nose inside that car while its authoritative snapshot arrives.
-    if (kicks.size) propagateVehicleKicks(this.store, kicks, this.you?.vid ?? 0, this.statics, this.you?.pid ?? 0);
     this.acc += dt;
     this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
     let n = 0;
@@ -1030,6 +1022,16 @@ export class Game {
       this.tick(this.ownState(1));
     }
     if (this.acc > STEP * 4) this.acc = 0;
+    // Apply collision predictions AFTER this frame's local input ticks.
+    // Otherwise a fresh impact is displayed one render frame late.
+    const kicks = this.predict.kickOffsets(now, contactLead);
+    for (const [id, k] of kicks) {
+      const e = this.store.all.get(id);
+      if (e) { e.x += k.dx; e.y += k.dy; e.angle += k.da; }
+    }
+    // A just-hit car can immediately push the next car visually, rather than
+    // showing its nose inside that car while its authoritative snapshot arrives.
+    if (kicks.size) propagateVehicleKicks(this.store, kicks, this.you?.vid ?? 0, this.statics, this.you?.pid ?? 0);
     this.predict.decay(dt);
     this.snotify.update(dt, this.sound.musicLevel);
     this.radio.quiet = this.snotify.playing;
