@@ -13,7 +13,7 @@ import { trailerCentre } from '../src/shared/sim/physics';
 import type { Vehicle, Ped } from '../src/server/game/entities';
 import type { World } from '../src/server/game/world';
 import { CHAIN_PREVIEW_MAX, previewPush, propagateVehicleKicks } from '../src/client/game/obstacles';
-import { impactPushBlend, trackedImpactPush } from '../src/client/game/predict';
+import { impactPushBlend, trackedImpactPush, LOCAL_CONTACT_MAX, localContactDepth } from '../src/client/game/predict';
 import type { EntityStore, ViewEntity } from '../src/client/net/entities';
 import type { StaticWorld } from '../src/shared/world/collision';
 import { EK } from '../src/shared/protocol';
@@ -692,5 +692,25 @@ console.log('Vehicle collisions: first-impact visuals follow momentum without ov
     'trailer still transfers actual momentum at speed');
 }
 console.log('Vehicle collisions: per-tick island and semi-trailer impact displacement bounded.');
+
+// The player's predicted contact uses the same positional safety bound
+// whether the driven vehicle is a sedan, a motorcycle, a tank or a semi.
+// The authoritative solver, not a speculative frame, resolves the rest.
+{
+  for (const id of ['sedan', 'streetbike', 'tank', 'semi']) {
+    const vehicleSpec = VEHICLES[vehicleIndex(id)];
+    const overlap = Math.min(vehicleSpec.length, 3);
+    const depth = localContactDepth(overlap);
+    assert.ok(depth <= LOCAL_CONTACT_MAX,
+      `${id}: first local correction is bounded`);
+    assert.ok(depth >= 0 && localContactDepth(0) === 0,
+      `${id}: stationary contact cannot create a push`);
+  }
+  assert.equal(localContactDepth(.1), .1,
+    'small overlaps still resolve normally without an artificial spring');
+  assert.equal(localContactDepth(6), LOCAL_CONTACT_MAX,
+    'large overlaps are not teleported out in one client prediction tick');
+}
+console.log('Vehicle collisions: all vehicle types share bounded initial prediction.');
 
 
