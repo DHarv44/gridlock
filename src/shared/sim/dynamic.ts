@@ -3,7 +3,7 @@
 // `blockBy` to stop at other vehicles where they're drawn, instead of driving or walking into them
 // and being pulled back out by the server a moment later.
 import { obbVsCircle, rayAabb } from '../world/collision';
-import { contactImpulse, impactYaw } from './impact';
+import { contactImpulse } from './impact';
 import type { Body } from './physics';
 
 /** A vehicle's footprint: center, heading, half length and half width (`id`: which vehicle);
@@ -100,14 +100,38 @@ export function vehicleContact(a: Obb, b: Obb): Hit | null {
 
 /** What a vehicle brings to a bump: its mass; a tank (`crushes`) counts others as a tenth; how it
  *  moves and its length (wheeled cars scrape and turn by the geometry of the hit: sim/impact.ts). */
-export interface Heft { mass: number; crushes?: boolean; movement?: string; length?: number }
+export interface Heft { mass: number; crushes?: boolean; movement?: string; length?: number; width?: number; height?: number }
 
 /** The two masses a bump works with (a crusher against anything else: the other at a tenth). */
+/** Keep designed vehicle masses (including armor and upgrades), but scale
+ * collision inertia gently with the footprint. This makes a large truck harder
+ * to shove than a compact of identical nominal mass without multiplying the
+ * very large differences already encoded in vehicle specs. The same calculation
+ * runs on server and client, only for actual contacts. */
+export function collisionMass(h: Heft): number {
+  const footprint = Math.max(0.5, (h.length ?? 4.5) * (h.width ?? 1.8));
+  const scale = Math.max(0.65, Math.min(1.8, Math.sqrt(footprint / 8.1)));
+  return Math.max(1, h.mass) * scale;
+}
+
 export function bumpMasses(a: Heft, b: Heft): [number, number] {
-  let ma = a.mass, mb = b.mass;
+  let ma = collisionMass(a), mb = collisionMass(b);
   if (a.crushes && !b.crushes) mb *= 0.1;
   if (b.crushes && !a.crushes) ma *= 0.1;
   return [ma, mb];
+}
+
+/** Lever arm of the surface nearest the other vehicle's center. A rear-corner
+ * hit has a long sideways lever arm; a blow through the center has none.
+ * No allocations in this hot path. */
+function contactTorque(body: Body, heft: Heft, other: Body, nx: number, ny: number): number {
+  const c = Math.cos(body.angle), s = Math.sin(body.angle);
+  const dx = other.x - body.x, dy = other.y - body.y;
+  const hl = (heft.length ?? 4.5) * 0.5, hw = (heft.width ?? 1.8) * 0.5;
+  const along = Math.max(-hl, Math.min(hl, dx * c + dy * s));
+  const aside = Math.max(-hw, Math.min(hw, -dx * s + dy * c));
+  const rx = along * c - aside * s, ry = along * s + aside * c;
+  return rx * ny - ry * nx;
 }
 
 /** Restitution of a bump between anything but two wheeled cars or two boats; the spin a glancing
@@ -140,10 +164,17 @@ export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, afloat = fals
   b.skid = Math.max(b.skid ?? 0, SKID_TIME * Math.min(1, (impact * kb * side(b)) / SKID_HARD));
   if (afloat || (ha.movement === 'wheels' && hb.movement === 'wheels')) {
     const imp = contactImpulse(a.vx - b.vx, a.vy - b.vy, h.nx, h.ny, afloat);
+    // Off-center force creates angular momentum. Use each vehicle's actual
+    // footprint for the lever arm and yaw inertia, not direction-only yaw:
+    // a corner strike spins, a centered bumper strike does not.
+    const torqueA = contactTorque(a, ha, b, imp.x, imp.y);
+    const torqueB = contactTorque(b, hb, a, -imp.x, -imp.y);
     a.vx += ka * imp.x; a.vy += ka * imp.y;
     b.vx -= kb * imp.x; b.vy -= kb * imp.y;
-    a.av += ka * impactYaw(a.angle, h.nx, h.ny, impact, ha.length ?? 4.5);
-    b.av += kb * impactYaw(b.angle, -h.nx, -h.ny, impact, hb.length ?? 4.5);
+    const inertiaA = Math.max(1, ((ha.length ?? 4.5) ** 2 + (ha.width ?? 1.8) ** 2) / 12);
+    const inertiaB = Math.max(1, ((hb.length ?? 4.5) ** 2 + (hb.width ?? 1.8) ** 2) / 12);
+    if (!rigA) a.av += Math.max(-2.5, Math.min(2.5, torqueA * ka / inertiaA));
+    if (!rigB) b.av += Math.max(-2.5, Math.min(2.5, torqueB * kb / inertiaB));
     return impact;
   }
   const j = (-(1 + BOUNCE) * vn) / (1 / ma + 1 / mb);
