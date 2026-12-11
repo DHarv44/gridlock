@@ -23,3 +23,6 @@ console.log('U.S. and metric displays convert and save the selected units.');
 
 // Compass reuses gradients and skips only frames with identical drawing inputs.
 await import('./compass-cache');
+
+// The minimap follows facing, even if you strafe or drive backward.
+await import('./minimap-facing');

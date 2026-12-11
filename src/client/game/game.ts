@@ -38,7 +38,6 @@ import { burstHydrants } from './hydrants';
 import { KidCries } from './kidCries';
 import { ObjectiveBadge } from '../hud/objectiveBadge';
 import { cameraFacing, Compass } from '../hud/compass';
-import { compassFacing } from './compassFacing';
 import { type CompassMark, compassMarks, compassPins } from '../hud/compassMarks';
 import type { PlacePin } from '../hud/placePins';
 import { Phone } from '../hud/phone';
@@ -93,7 +92,7 @@ import type { Water } from '../render/water';
 import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { downedInReach, type Patient, revivePrompt } from '../hud/revivePrompt';
-import { RadarHeading } from './radarSettings';
+import { radarFacing } from './radarSettings';
 import { drawShot, routeFx } from './fxRouter';
 import { ShotLag } from './shotLag';
 import { ThrowAim } from './throwAim';
@@ -214,7 +213,6 @@ export class Game {
   private performancePanel = new PerformancePanel(this.hud.root);
   private net = new NetStats();
   private radar: Minimap;
-  private radarHeading = new RadarHeading();
   /** How far to your waypoint and your job's objective (m, by road where there's a route). */
   private heading: { waypoint: number | null; job: number | null } = { waypoint: null, job: null };
   /** Whether this game is public, and whether you're its host (server gameDirectory.ts). */
@@ -1282,13 +1280,13 @@ export class Game {
     } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName, this.viewMode === 'top');
     this.offscreen.update(this.stage.camera, { players: this.players, meId: this.myId, at: (p) => this.playerSpot(p), me: up ?? null,
       it: this.jobs.it, follow: this.waypoint.following?.id });
-    // The compass follows your actual facing, not the camera's eased position/rotation.
-    // On foot this is fpYaw (including strafing); in a vehicle it is the hull's heading.
+    // The compass bar retains its original camera-facing behavior. Only the
+    // minimap (below) uses the player's facing instead of movement velocity.
     const facing = own && disp && this.seatView.inside && this.you?.mode !== Mode.Dead
-      ? compassFacing(own, this.input.fpYaw, sat?.angle) : null;
+      ? (own.vid ? own.angle : cameraFacing(this.stage.camera)) : null;
     this.compass.update(facing, disp ?? { x: 0, y: 0 }, this.compassMarks);
     this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
-    this.updateHud(own, disp, formatHudDateTime(this.gameMinutes, this.calendarDay));
+    this.updateHud(own, disp, formatHudDateTime(this.gameMinutes, this.calendarDay), sat?.angle);
     this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
   }
 
@@ -1382,7 +1380,7 @@ export class Game {
   }
 
   /** `own` where you really are (elevators, doors); `disp` where you are over the map (radar, map, route). */
-  private updateHud(own: OwnState | null, disp: OwnState | null, clock: string): void {
+  private updateHud(own: OwnState | null, disp: OwnState | null, clock: string, seatAngle?: number): void {
     const you = this.you;
     if (!you || !own || !disp) return;
     const seen = you.wl > 0;
@@ -1451,11 +1449,14 @@ export class Game {
     const it = this.itSpot();
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
-    this.radar.heading = this.radarHeading.of(own); // on foot, the way you're going, not your aim
+    // In first/chase views the radar follows your facing rather than velocity,
+    // even when standing still or strafing. The camera orbit does not steer it.
+    // Top-down remains north-up, with its original character-arrow direction.
+    this.radar.heading = this.viewMode === 'top' ? own.angle : radarFacing(own, this.input.fpYaw, seatAngle);
     this.radar.works = you.works;
     // Looking down on the city, the radar keeps north up like the view does (game/radarSettings.ts).
     this.radar.northUp = this.viewMode === 'top';
-    this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor, this.bigMap.hidden);
+    this.radar.drawRadar(ctx, 220, disp.x, disp.y, this.radar.heading, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor, this.bigMap.hidden);
     // How far you've to go (by road where there's a route; close by, as the crow flies, since the
     // route runs out to the middle of the street and back): the objective badge shows it.
     const far = (to: Pt | null, route: Pt[]) => {

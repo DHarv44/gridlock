@@ -45,8 +45,8 @@ export class Minimap {
   /** How far the radar's turned (radians, eased toward `heading`; 0: north-up), and when it last was (ms). */
   private turn = 0;
   private turnedAt = 0;
-  /** The way the radar turns to put at the top (radians from east; game/radarSettings.ts RadarHeading:
-   *  on foot the way you're going, not where you aim). Unset, it's the `angle` you're drawn facing. */
+  /** Direction to put at the top (radians from east; game/radarSettings.ts radarFacing).
+   *  On foot this is where you face, not your velocity. Unset: use the drawn angle. */
   heading?: number;
   /** The road crews' trucks out on the streets (hud/worksMarks.ts). */
   works?: YouState['works'];
