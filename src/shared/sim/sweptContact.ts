@@ -50,3 +50,19 @@ export function sweptVehicleContact(
   if (!initiallySeparated || entry >= 1 || entry < 0 || exit <= entry || (nx === 0 && ny === 0)) return null;
   return { t: entry, nx, ny };
 }
+
+/** Client-side companion for a vehicle whose current displayed pose and
+ * velocity are known, but whose previous tick pose is not. Use the same
+ * relative-motion sweep as the server: a moving target is not a stationary
+ * wall. This is only called for nearby predicted contacts, not all traffic.
+ *
+ * Velocity is in world meters/second; the target's estimated start is one
+ * fixed physics tick behind its current displayed pose. */
+export function sweptAgainstMovingVehicle(
+  moving: Obb, startX: number, startY: number,
+  target: Obb, dt: number,
+): SweptHit | null {
+  const fromX = target.x - (target.vx ?? 0) * dt;
+  const fromY = target.y - (target.vy ?? 0) * dt;
+  return sweptVehicleContact(moving, startX, startY, target, fromX, fromY);
+}
