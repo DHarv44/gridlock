@@ -17,6 +17,15 @@ const NEAR = 30;
 /** Maximum time bias for both the displayed vehicle and its contact box. */
 const MAX_LEAD = 0.3;
 
+/** Speculative motion is for indicating an upcoming chain hit, not advancing
+ * another car by a full network frame before the authoritative snapshot.
+ * Limit only the forecasted displacement; actual overlapping contacts still
+ * get their full separation and preserve the existing anti-clipping behavior. */
+export const CHAIN_PREVIEW_MAX = .24;
+export function previewPush(distance: number): number {
+  return Math.max(0, Math.min(CHAIN_PREVIEW_MAX, distance));
+}
+
 /** Advance from the usual interpolation clock toward input arrival, in seconds. */
 export function obstacleLead(rttMs: number, delayMs: number): number {
   return Math.min(MAX_LEAD, (delayMs + rttMs) / 1000 + DT);
@@ -162,7 +171,7 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       const [ma, mb] = bumpMasses(sa, sb);
       const share = ma / (ma + mb);
       const transferredSpeed = Math.max(0, closing) * 1.14 * share;
-      const anticipated = forecast ? transferredSpeed * LOOKAHEAD * (1 - forecast.t) : 0;
+      const anticipated = forecast ? previewPush(transferredSpeed * LOOKAHEAD * (1 - forecast.t)) : 0;
       const extra = forecast ? anticipated : prior
         ? Math.min(approach, Math.max(0, induced))
         : Math.max(induced, penetration > 0 ? penetration : 0);
