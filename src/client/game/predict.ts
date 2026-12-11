@@ -63,7 +63,7 @@ export class Predictor {
   /** A scratch body standing in for the vehicle you bump. */
   private other: Body = newBody(0, 0);
   /** Hits your car has just given other vehicles (kickOffsets); only live ticks add them. */
-  private kicks: { id: number; t0: number; px: number; py: number; dvx: number; dvy: number }[] = [];
+  private kicks: { id: number; t0: number; px: number; py: number; dvx: number; dvy: number; dav: number }[] = [];
   private live = false;
   /** The clock kicks are timed by (ms; a headless check runs its own). */
   clock = (): number => performance.now();
@@ -141,7 +141,7 @@ export class Predictor {
         bump(b, spec, other, o.heft, h, floats(spec));
         // What that did to them, so they're seen to take the hit at once (kickOffsets), not a
         // round trip later when the server's word of it comes back.
-        if (this.live && o.id) this.kicks.push({ id: o.id, t0: this.clock(), px: other.x - o.x, py: other.y - o.y, dvx: other.vx - (o.vx ?? 0), dvy: other.vy - (o.vy ?? 0) });
+        if (this.live && o.id) this.kicks.push({ id: o.id, t0: this.clock(), px: other.x - o.x, py: other.y - o.y, dvx: other.vx - (o.vx ?? 0), dvy: other.vy - (o.vy ?? 0), dav: other.av });
       }
       const f = this.furniture;
       if (f && !floats(spec) && !(flies(spec) && b.alt > 1)) {
@@ -230,8 +230,8 @@ export class Predictor {
   /** How far each vehicle you've just hit should be drawn from where the snapshots have it: the
    *  push and the speed your hit gave it, over the time (`lag`, s: the interpolation delay and the
    *  round trip) before the snapshots show it themselves; then it hands back to them. */
-  kickOffsets(now: number, lag: number): Map<number, { dx: number; dy: number }> {
-    const out = new Map<number, { dx: number; dy: number }>();
+  kickOffsets(now: number, lag: number): Map<number, { dx: number; dy: number; da: number }> {
+    const out = new Map<number, { dx: number; dy: number; da: number }>();
     const run = (a: number) => KICK_FADE * (1 - Math.exp(-Math.max(0, a) / KICK_FADE));
     this.kicks = this.kicks.filter((k) => (now - k.t0) / 1000 < lag + KICK_FADE * 4);
     for (const k of this.kicks) {
@@ -240,9 +240,12 @@ export class Predictor {
       const moved = run(age) - run(age - lag);
       // The push out of the overlap, until the snapshots carry it (a quick hand-over after).
       const pushed = age < lag ? 1 : Math.max(0, 1 - (age - lag) / 0.15);
-      const o = out.get(k.id) ?? { dx: 0, dy: 0 };
+      const o = out.get(k.id) ?? { dx: 0, dy: 0, da: 0 };
       o.dx += k.dvx * moved + k.px * pushed;
       o.dy += k.dvy * moved + k.py * pushed;
+      // The struck car starts turning before its next snapshot; retain the
+      // same decay as the translational speed so the visual pose hands over.
+      o.da += k.dav * moved;
       out.set(k.id, o);
     }
     return out;
