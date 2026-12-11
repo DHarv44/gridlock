@@ -660,7 +660,7 @@ console.log('Vehicle collisions: first-impact visuals follow momentum without ov
 // nudged over successive ticks, never teleported several meters at once.
 {
   const a = vehicle(61, 1000);
-  const b = vehicle(62, 1000 + .3);
+  const b = vehicle(62, 1000 + .65);
   const w = fakeWorld(a, b);
   const before = [a.body.x, b.body.x];
   resolveContacts(w);
