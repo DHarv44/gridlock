@@ -12,7 +12,7 @@ import { updateTrailers } from '../src/server/game/systems/trailers';
 import { trailerCentre } from '../src/shared/sim/physics';
 import type { Vehicle, Ped } from '../src/server/game/entities';
 import type { World } from '../src/server/game/world';
-import { propagateVehicleKicks } from '../src/client/game/obstacles';
+import { CHAIN_PREVIEW_MAX, previewPush, propagateVehicleKicks } from '../src/client/game/obstacles';
 import { impactPushBlend } from '../src/client/game/predict';
 import type { EntityStore, ViewEntity } from '../src/client/net/entities';
 import type { StaticWorld } from '../src/shared/world/collision';
@@ -508,3 +508,26 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   assert.ok(car.body.vy > 0, 'trailer transfers momentum to the struck car');
 }
 console.log('Vehicle classes: motorcycle, tracked, locked contacts and trailer OBB impact passed.');
+// The visual follow-on prediction must not teleport a car several meters just
+// because the initial collision predicts a large speed. Actual contact
+// separation still uses the existing accurate geometry path.
+{
+  assert.equal(previewPush(0), 0, 'stationary preview stays stationary');
+  assert.equal(previewPush(-1), 0, 'negative prediction never pushes backwards');
+  assert.equal(previewPush(.1), .1, 'gentle chain contacts keep their small movement');
+  assert.equal(previewPush(5), CHAIN_PREVIEW_MAX,
+    'high speed preview is limited to a small visual displacement');
+  assert.ok(CHAIN_PREVIEW_MAX < .3, 'no one-frame multi-meter forecast');
+}
+// A high-speed path into a wide car must retain the first incoming face,
+// not use a perpendicular shallowest-axis ejection at the endpoint.
+{
+  const car = { x: 1000, y: 1000, angle: 0, hl: L/2, hw: spec.width/2 };
+  const incoming = { ...car, x: 1000 + L*.45 };
+  const first = sweptVehicleContact(incoming, 1000 - L - .3, 1000, car, car.x, car.y);
+  assert.ok(first && first.nx < -.99, 'swept contact preserves incoming bumper normal');
+  const t = Math.max(0, first!.t - .0001);
+  const at = { ...incoming, x: 1000 - L - .3 + (incoming.x - (1000 - L - .3)) * t };
+  assert.equal(vehicleContact(at, car), null, 'pre-contact rewind does not leave a deep overlap');
+}
+console.log('Vehicle collisions: bounded high-speed preview and first-face contact passed.');

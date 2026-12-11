@@ -13,6 +13,7 @@ import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBod
 import { unpackParts } from '../../shared/sim/parts';
 import { RoadSnow } from '../../shared/sim/snow';
 import { blockBy, bump, type Obb, vehicleContact } from '../../shared/sim/dynamic';
+import { sweptVehicleContact } from '../../shared/sim/sweptContact';
 import { flies, floats } from '../../shared/sim/kinds';
 import { type Move, moveFromWire, planPress, stepMove } from '../../shared/sim/parkour';
 import type { StreetPropsView } from '../render/breakables';
@@ -138,14 +139,33 @@ export class Predictor {
       // nitrous while the gallop action's held (the bottle as the server last said).
       const spec = driveSpec(VEHICLES[this.vtype], this.mods, (btn & BTN.sprint) !== 0, throttle);
       const surface = this.snow.at(this.map, b.x, b.y);
+      // Keep the previous center only for this tick's nearby collision checks.
+      // Deep end-of-tick SAT intersections can otherwise eject the driver's
+      // car sideways or through the car it just struck.
+      const startX = b.x, startY = b.y;
       stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear, surface);
       // Other vehicles: the same bump the server gives you (shared/sim/dynamic.ts), against a
       // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).
       for (const o of this.obstacles) {
         if (o.id === this.vid || !o.heft) continue;
-        const h = vehicleContact({ x: b.x, y: b.y, angle: b.angle, hl: spec.length / 2, hw: spec.width / 2 }, o);
-        if (!h) continue;
+        const end = { x: b.x, y: b.y, angle: b.angle, hl: spec.length / 2, hw: spec.width / 2 };
+        let h = vehicleContact(end, o);
         if (!this.overlapsHeight(o, spec.height)) continue;
+        const moveX = b.x - startX, moveY = b.y - startY;
+        // Only moving obstacles use the costlier continuous test. At first
+        // contact, stop the driver at the incoming face rather than letting
+        // a deep overlap's shortest-axis normal flip to an unrelated side.
+        if (moveX * moveX + moveY * moveY > .04 * .04 &&
+            !vehicleContact({ ...end, x: startX, y: startY }, o)) {
+          const first = sweptVehicleContact(end, startX, startY, o, o.x, o.y);
+          if (first) {
+            const t = Math.max(0, first.t - .0001);
+            b.x = startX + moveX * t;
+            b.y = startY + moveY * t;
+            h = { nx: first.nx, ny: first.ny, depth: .002 };
+          }
+        }
+        if (!h) continue;
         const other = this.other;
         other.x = o.x; other.y = o.y; other.angle = o.angle; other.vx = o.vx ?? 0; other.vy = o.vy ?? 0; other.av = 0;
         bump(b, spec, other, o.heft, h, floats(spec));
