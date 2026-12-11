@@ -1,0 +1,108 @@
+// Three-car rear-end chain: exact server contacts and the immediate client
+// presentation while snapshots of the second impact are still in flight.
+import assert from 'node:assert/strict';
+import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
+import { newBody, type Body } from '../src/shared/sim/physics';
+import { obbVsObb, separateContact } from '../src/shared/sim/dynamic';
+import { SpatialHash } from '../src/server/game/spatial';
+import { resolveContacts } from '../src/server/game/systems/contacts';
+import type { Vehicle, Ped } from '../src/server/game/entities';
+import type { World } from '../src/server/game/world';
+import { propagateVehicleKicks } from '../src/client/game/obstacles';
+import type { EntityStore, ViewEntity } from '../src/client/net/entities';
+import type { StaticWorld } from '../src/shared/world/collision';
+import { EK } from '../src/shared/protocol';
+
+const type = vehicleIndex('sedan'), spec = VEHICLES[type], L = spec.length;
+const shape = (v: { body: Body }) => ({
+  x: v.body.x, y: v.body.y, angle: v.body.angle,
+  hl: L / 2, hw: spec.width / 2,
+});
+const depth = (a: { body: Body }, b: { body: Body }) => obbVsObb(shape(a), shape(b))?.depth ?? 0;
+const vehicle = (id: number, x: number, y = 1000): Vehicle => ({
+  id, spec, body: newBody(x, y, 0), seats: [], mods: undefined,
+  towedBy: undefined, liftedEnd: undefined, wheelLoad: undefined,
+} as unknown as Vehicle);
+function fakeWorld(...vehicles: Vehicle[]): World {
+  const vehHash = new SpatialHash<Vehicle>();
+  const pedHash = new SpatialHash<Ped>();
+  for (const v of vehicles) vehHash.insert(v, v.body.x, v.body.y);
+  return {
+    vehicles: new Map(vehicles.map(v => [v.id, v])),
+    peds: new Map(),
+    vehHash, pedHash, time: 1,
+    statics: { groundAt: () => 0 },
+    map: { isWater: () => false },
+    emit: () => {},
+  } as unknown as World;
+}
+
+// Front vehicle ID 1 is visited before the middle vehicle (ID 2); the first
+// impact from the rear car (ID 3) moves the middle into ID 1. A single sorted
+// contact pass misses that new ID 1/2 collision until the next tick.
+{
+  const front = vehicle(1, 1000), middle = vehicle(2, 1000 - L - .02);
+  const rear = vehicle(3, middle.body.x - L + .9);
+  rear.body.vx = Math.max(.8, Math.min(2, RULES.crashSafe / 2));
+  assert.equal(depth(front, middle), 0, 'front and middle initially have a visible gap');
+  assert.ok(depth(middle, rear) > .8, 'rear car has just hit the middle');
+  const w = fakeWorld(front, middle, rear);
+  resolveContacts(w);
+  assert.ok(front.body.vx > 0, 'impact impulse reaches the front vehicle in the same tick');
+  assert.ok(depth(front, middle) < .015, 'front bumper cannot be penetrated');
+  assert.ok(depth(middle, rear) < .015, 'rear bumper cannot be penetrated');
+  const before = [front.body.x, middle.body.x, rear.body.x, front.body.vx];
+  // With no new movement, the solver must not fabricate speed or drift.
+  resolveContacts(w);
+  assert.ok(depth(front, middle) < .015 && depth(middle, rear) < .015);
+  assert.ok(Math.abs(front.body.x - before[0]) < .02);
+  assert.ok(Math.abs(middle.body.x - before[1]) < .02);
+  assert.ok(Math.abs(rear.body.x - before[2]) < .02);
+  assert.equal(front.body.vx, before[3]);
+}
+// In free space no positional relaxation, extra impulses or traffic changes.
+{
+  const a = vehicle(1, 1000), b = vehicle(2, 1030);
+  b.body.vx = 1.5;
+  const before = [a.body.x, b.body.x, a.body.vx, b.body.vx];
+  resolveContacts(fakeWorld(a, b));
+  assert.deepEqual([a.body.x, b.body.x, a.body.vx, b.body.vx], before);
+}
+// Already-resolved contact uses original mass shares, but never generates a
+// second impulse or a second crash event when the chain solver revisits it.
+{
+  const a = newBody(0, 0), b = newBody(2, 0);
+  a.vx = -5; b.vx = 5;
+  separateContact(a, spec, b, spec, { nx: -1, ny: 0, depth: .4 });
+  assert.equal(a.vx, -5); assert.equal(b.vx, 5);
+  assert.ok(Math.abs((a.x - 0) + (b.x - 2)) < 1e-10, 'equal masses split penetration equally');
+}
+// Client's immediate kick to the middle car must propagate through the next
+// bumpers before any authoritative snapshot for the other cars arrives.
+{
+  const e = (id: number, x: number, alt = 0): ViewEntity => ({
+    id, kind: EK.Veh, samples: [], data: [id, EK.Veh, type],
+    x, y: 1000, angle: 0, alt, vx: 0, vy: 0, turret: 0,
+    trailer: 0, seen: 1,
+  } as ViewEntity);
+  const front = e(1, 1000), middle = e(2, 1000 - L - .05);
+  const far = e(4, 1000 + L + .05), airborne = e(5, 1000 + 2 * L, 20);
+  const localCar = e(9, middle.x - L);
+  const all = new Map([front, middle, far, airborne, localCar].map(v => [v.id, v]));
+  const store = { all } as unknown as EntityStore;
+  const statics = { groundAt: () => 0 } as unknown as StaticWorld;
+  const kicks = new Map([[2, { dx: 1.3, dy: 0 }]]);
+  middle.x += 1.3; // game applies the predictor's immediate visible kick first
+  propagateVehicleKicks(store, kicks, localCar.id, statics);
+  assert.ok(front.x > 1000.8, 'front car is pushed out of the middle car');
+  assert.ok(far.x > 1000 + L + .4, 'third car receives a propagated visual kick');
+  assert.equal(airborne.x, 1000 + 2 * L, 'vehicle at another altitude is untouched');
+  assert.equal(localCar.x, middle.x - 1.3 - L, 'local predicted car is not repositioned');
+  assert.ok((obbVsObb(
+    { x: front.x, y: front.y, angle: 0, hl: L / 2, hw: spec.width / 2 },
+    { x: middle.x, y: middle.y, angle: 0, hl: L / 2, hw: spec.width / 2 })?.depth ?? 0) < 1e-3);
+  const unchanged = [front.x, middle.x, far.x];
+  propagateVehicleKicks(store, new Map(), localCar.id, statics);
+  assert.deepEqual([front.x, middle.x, far.x], unchanged, 'no kick means no render work');
+}
+console.log('Vehicle chain: rear-end impulse propagation, non-penetrating bumpers, no duplicate impulses and client visual handoff passed.');

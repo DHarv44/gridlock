@@ -114,6 +114,16 @@ export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, afloat = fals
   return impact;
 }
 
+/** Finish a previously processed car contact without applying a second impulse or
+ *  repeat crash damage. Uses the same mass shares and tow-lift rules as bump().
+ *  A chain solver may revisit a pair after another car pushes into it. */
+export function separateContact(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, rigA = false, rigB = false): void {
+  const [ma, mb] = bumpMasses(ha, hb);
+  const ka = rigA ? 0 : rigB ? 1 : mb / (ma + mb), kb = rigB ? 0 : rigA ? 1 : ma / (ma + mb);
+  a.x += h.nx * h.depth * ka; a.y += h.ny * h.depth * ka;
+  b.x -= h.nx * h.depth * kb; b.y -= h.ny * h.depth * kb;
+}
+
 /** Pushes a body out of the boxes in `others` (which don't move) and takes away its speed into
  *  them: a vehicle (`box`: its half length and width) or a ped (`r`: its radius). `self`: the
  *  vehicle being moved, never in its own way. */

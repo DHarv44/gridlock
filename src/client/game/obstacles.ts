@@ -2,12 +2,12 @@
 // local prediction. Contacts must use the same pose the player sees.
 import { VEHICLES } from '../../shared/packs';
 import { EK } from '../../shared/protocol';
-import type { Obb } from '../../shared/sim/dynamic';
+import { obbVsObb, type Obb } from '../../shared/sim/dynamic';
 import { DT } from '../../shared/sim/physics';
 import { flies, floats } from '../../shared/sim/kinds';
 import type { StaticWorld } from '../../shared/world/collision';
 import { circleVsObb2 } from '../../shared/world/shapes';
-import type { EntityStore } from '../net/entities';
+import type { EntityStore, ViewEntity } from '../net/entities';
 
 /** Only vehicles this close (m) can be in the way within a tick. */
 const NEAR = 30;
@@ -47,4 +47,46 @@ export function vehicleObstacles(store: EntityStore, x: number, y: number, ownVi
     out.push({ x: e.x, y: e.y, angle: e.angle, hl: spec.length / 2, hw: spec.width / 2, id: e.id, vx: e.vx, vy: e.vy, heft: spec, h: spec.height, alt: e.alt });
   }
   return out;
+}
+
+/** Visual-only continuation of an immediate predicted impact. The predictor
+ *  already shows a car taking the hit before the server snapshot arrives, but
+ *  the car in front has not yet received that snapshot: without a short local
+ *  chain, the pushed car appears to pass through the next bumper.
+ *
+ *  Operates only on frame-local interpolated poses, not the physics bodies,
+ *  server state or snapshot history. With no local kick it does zero work. */
+export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<number, { dx: number; dy: number }>,
+    ownVid: number, statics: StaticWorld): void {
+  if (!kicks.size) return;
+  const queue: ViewEntity[] = [], anchored = new Set<number>();
+  for (const [id, k] of kicks) {
+    const e = store.all.get(id);
+    if (!e || e.kind !== EK.Veh || id === ownVid || Math.abs(k.dx) + Math.abs(k.dy) < 1e-5) continue;
+    anchored.add(id); queue.push(e);
+  }
+  if (!queue.length) return;
+  const vehicles: ViewEntity[] = [];
+  for (const e of store.all.values()) if (e.kind === EK.Veh && e.id !== ownVid) vehicles.push(e);
+  // Each newly pushed car can push the one ahead; cap the propagation to
+  // nearby vehicles so a pathological pile-up cannot stall a render frame.
+  for (let i = 0; i < queue.length && i < 24; i++) {
+    const a = queue[i], sa = VEHICLES[a.data[2]];
+    if (!sa) continue;
+    const floatA = floats(sa), airA = flies(sa) && a.alt > 2;
+    for (const b of vehicles) {
+      if (anchored.has(b.id) || b.id === a.id) continue;
+      const sb = VEHICLES[b.data[2]];
+      if (!sb || floats(sb) !== floatA || (flies(sb) && b.alt > 2) !== airA) continue;
+      const span = (sa.length + sa.width + sb.length + sb.width) / 2;
+      if (Math.abs(a.x - b.x) > span || Math.abs(a.y - b.y) > span) continue;
+      const za = statics.groundAt(a.x, a.y) + a.alt, zb = statics.groundAt(b.x, b.y) + b.alt;
+      if (za >= zb + sb.height || zb >= za + sa.height) continue;
+      const h = obbVsObb({ x: a.x, y: a.y, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 },
+        { x: b.x, y: b.y, angle: b.angle, hl: sb.length / 2, hw: sb.width / 2 });
+      if (!h || h.depth <= 1e-4) continue;
+      b.x -= h.nx * h.depth; b.y -= h.ny * h.depth;
+      anchored.add(b.id); queue.push(b);
+    }
+  }
 }

@@ -56,7 +56,7 @@ import { warmShaders } from '../render/shaderWarm';
 import { gearItems } from '../hud/inventory/view';
 import { Builder } from './build';
 import { floats } from '../../shared/sim/kinds';
-import { eyeClear, obstacleLead, vehicleObstacles } from './obstacles';
+import { eyeClear, obstacleLead, propagateVehicleKicks, vehicleObstacles } from './obstacles';
 import { MAP_H, MAP_W, type Place } from '../../shared/world/cityTypes';
 import { BigMap } from '../hud/bigMap';
 import { Minimap } from '../hud/minimap';
@@ -1013,10 +1013,14 @@ export class Game {
     const focus = this.predict.active ? this.ownState(1) : null;
     const contactLead = obstacleLead(this.conn.rtt, this.store.delay);
     this.store.update(now, focus ? { x: focus.x, y: focus.y, vid: focus.vid, leadMs: contactLead * 1000 } : undefined);
-    for (const [id, k] of this.predict.kickOffsets(now, contactLead)) {
+    const kicks = this.predict.kickOffsets(now, contactLead);
+    for (const [id, k] of kicks) {
       const e = this.store.all.get(id);
       if (e) { e.x += k.dx; e.y += k.dy; }
     }
+    // A just-hit car can immediately push the next car visually, rather than
+    // showing its nose inside that car while its authoritative snapshot arrives.
+    if (kicks.size) propagateVehicleKicks(this.store, kicks, this.you?.vid ?? 0, this.statics);
     this.acc += dt;
     this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
     let n = 0;

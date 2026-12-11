@@ -88,6 +88,7 @@ export const CHECKS = [
   { script: 'netcode', weight: 4, covers: ['src/server/game/systems/{players,inputBudget,snapshot}.ts', 'src/client/game/game.ts'] },
   { script: 'snapshot-sharing', covers: ['src/server/game/systems/{movement,pedestrianSweep}.ts'] },
   { script: 'multiplayer-motion', engine: false, covers: ['src/client/game/{game,predict,obstacles}.ts', 'src/client/net/entities.ts'] },
+  { script: 'collision-chain', engine: false, covers: ['src/server/game/systems/contacts.ts', 'src/shared/sim/dynamic.ts', 'src/client/game/{game,obstacles}.ts', 'src/server/game/spatial.ts'] },
   { script: 'room-geometry', covers: INDOORS },
   { script: 'asset-settlement', covers: ['src/server/{reset,deleteGame,handovers,persist}.ts', 'src/server/game/items/{gear,gearSave,stashes,trunks}.ts'] },
   { script: 'trade-parts', covers: ['src/server/game/items/{inventory,trade,gear,gearGuns,gearSave}.ts'] },

@@ -10,7 +10,7 @@ import { pedTop } from '../../../shared/sim/aimRay';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { exposed } from '../../../shared/sim/truckBed';
 import { obbVsCircle } from '../../../shared/world/collision';
-import { bump, bumpMasses, type Hit, obbVsObb } from '../../../shared/sim/dynamic';
+import { bump, bumpMasses, separateContact, type Hit, obbVsObb } from '../../../shared/sim/dynamic';
 import { tunedSpec } from '../../../shared/sim/tuning';
 import { damagePed, damageVehicle, protectedPlayer } from '../combat/damage';
 import type { Ped, Vehicle } from '../entities';
@@ -26,6 +26,10 @@ export function resolveContacts(w: World): void {
   // Spatial queries run synchronously. Share the three visitors for this pass
   // instead of allocating closures and captured locals for every actor.
   let a: Vehicle, A: Vehicle['body'], floor: number, roof: number;
+  // Most ticks have no car contacts: only allocate/revisit a local cluster
+  // when an actual overlapping pair was resolved.
+  const touched: Vehicle[] = [], touchedIds = new Set<number>(), handled = new Set<string>();
+  const touch = (v: Vehicle) => { if (!touchedIds.has(v.id)) { touchedIds.add(v.id); touched.push(v); } };
   let hl: number, hw: number, pedestrianReach: number, c: number, s: number;
   const carContact = (b: Vehicle) => {
     if ((b.towedBy && !b.liftedEnd) || b.towedBy === a.id || a.towedBy === b.id || b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
@@ -38,7 +42,11 @@ export function resolveContacts(w: World): void {
     const otherFloor = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
     if (otherFloor >= roof || floor >= otherFloor + b.spec.height) return;
     const h = obbVsObb(contactBox(a,b), contactBox(b,a));
-    if (h) vehicleHit(w, a, b, h);
+    if (h) {
+      handled.add(`${a.id}:${b.id}`);
+      touch(a); touch(b);
+      vehicleHit(w, a, b, h);
+    }
   };
   let path: ReturnType<typeof drivePath>;
   const pedestrianContact = (p: Ped) => {
@@ -119,6 +127,69 @@ export function resolveContacts(w: World): void {
   };
   for (p of w.peds.values()) {
     if (!p.vehicle && !p.dead) w.pedHash.query(p.body.x, p.body.y, 1, separate);
+  }
+  if (touched.length) settleChain(w, touched, handled);
+}
+
+/** A rear impact can move a middle car into the car in front AFTER that pair's
+ *  one ordered contact check. Revisit only the affected cluster, not all traffic;
+ *  rebuild the moving-vehicle hash between waves so a pushed car is found at its
+ *  new position. New chain contacts get one impulse; already-hit pairs receive
+ *  positional separation only (never duplicate damage or skid impulses). */
+function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
+  const MAX_WAVES = 8, SLOP = 0.001;
+  const moved = new Set<Vehicle>();
+  const rebuild = () => {
+    w.vehHash.clear();
+    for (const v of w.vehicles.values()) w.vehHash.insert(v, v.body.x, v.body.y);
+  };
+  let frontier = initial;
+  for (let pass = 0; pass < MAX_WAVES && frontier.length; pass++) {
+    rebuild();
+    const checked = new Set<string>(), next: Vehicle[] = [], queued = new Set<number>();
+    const queue = (v: Vehicle) => {
+      moved.add(v);
+      if (!queued.has(v.id)) { queued.add(v.id); next.push(v); }
+    };
+    for (const source of frontier) {
+      if (source.towedBy && !source.liftedEnd) continue;
+      const center = source.body;
+      // A 16-m cell indexes vehicle centers, not their full footprints.
+      // This generous search covers long vehicles and contact displacement.
+      w.vehHash.query(center.x, center.y, source.spec.length / 2 + 24, (other) => {
+        if (other.id === source.id) return;
+        const a = source.id < other.id ? source : other;
+        const b = source.id < other.id ? other : source;
+        const key = `${a.id}:${b.id}`;
+        if (checked.has(key)) return;
+        checked.add(key);
+        if ((b.towedBy && !b.liftedEnd) || b.towedBy === a.id || a.towedBy === b.id ||
+            (a.towedBy && !a.liftedEnd) || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
+        const lockedA = !!(a.liftedEnd || a.wheelLoad), lockedB = !!(b.liftedEnd || b.wheelLoad);
+        if (lockedA && lockedB) return;
+        if (!a.spec.fifthWheel && !b.spec.fifthWheel) {
+          const span = (a.spec.length + a.spec.width + b.spec.length + b.spec.width) / 2;
+          if (Math.abs(a.body.x - b.body.x) > span || Math.abs(a.body.y - b.body.y) > span) return;
+        }
+        const za = w.statics.groundAt(a.body.x, a.body.y) + a.body.alt;
+        const zb = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
+        if (za >= zb + b.spec.height || zb >= za + a.spec.height) return;
+        const h = obbVsObb(contactBox(a, b), contactBox(b, a));
+        if (!h || h.depth <= SLOP) return;
+        if (handled.has(key)) separateContact(a.body, tunedSpec(a.spec, a.mods), b.body, tunedSpec(b.spec, b.mods), h, lockedA, lockedB);
+        else { handled.add(key); vehicleHit(w, a, b, h); }
+        queue(a); queue(b);
+      });
+    }
+    frontier = next;
+  }
+  if (!moved.size) return;
+  // The next systems query current positions, and passengers must follow their
+  // vehicle in this very snapshot rather than remaining at its pre-impact pose.
+  rebuild();
+  for (const v of moved) for (const sid of v.seats) {
+    const ped = sid ? w.peds.get(sid) : undefined;
+    if (ped) { ped.body.x = v.body.x; ped.body.y = v.body.y; ped.body.alt = v.body.alt; }
   }
 }
 
