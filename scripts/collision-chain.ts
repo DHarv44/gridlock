@@ -730,6 +730,8 @@ console.log('Vehicle collisions: every vehicle class predicts impulse without po
   assert.ok(crashImpulseShare(1 / 60) < crashImpulseShare(1 / 30) &&
     crashImpulseShare(0) === 0,
     'pulse share depends on physical elapsed time, not arbitrary distance');
+  assert.ok(crashImpulseShare(1 / 30) < -Math.expm1(-(1 / 30) / .075),
+    'the tuned 90ms pulse transfers less momentum on the first tick than the previous 75ms response');
   const boat = { ...car, movement: 'boat' };
   const boatA = newBody(0, 0), boatB = newBody(-6, 0);
   boatB.vx = 18;
