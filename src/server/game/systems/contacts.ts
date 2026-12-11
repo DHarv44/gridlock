@@ -30,6 +30,10 @@ export function resolveContacts(w: World): void {
   // Most ticks have no car contacts: only allocate/revisit a local cluster
   // when an actual overlapping pair was resolved.
   const touched: Vehicle[] = [], touchedIds = new Set<number>(), handled = new Set<string>();
+  // Gather the initial impulses before changing anybody's velocity. Sort
+  // once by IDs so a vehicle map's iteration order cannot decide which
+  // crash in a simultaneous pileup happens first.
+  const initialHits: { a: Vehicle; b: Vehicle; h: Hit }[] = [];
   const touch = (v: Vehicle) => { if (!touchedIds.has(v.id)) { touchedIds.add(v.id); touched.push(v); } };
   let hl: number, hw: number, pedestrianReach: number, c: number, s: number;
   const carContact = (b: Vehicle) => {
@@ -77,7 +81,7 @@ export function resolveContacts(w: World): void {
       touch(a); touch(b);
       // Apply collision momentum now, but defer all positional corrections
       // to the simultaneous contact-island relaxation below.
-      vehicleHit(w, a, b, { ...contact, depth: 0 });
+      initialHits.push({ a, b, h: { ...contact, depth: 0 } });
     }
   };
   let path: ReturnType<typeof drivePath>;
@@ -120,6 +124,8 @@ export function resolveContacts(w: World): void {
     const reach = hl + 7;
     w.vehHash.query(A.x, A.y, reach, carContact);
   }
+  initialHits.sort((x, y) => x.a.id - y.a.id || x.b.id - y.b.id);
+  for (const hit of initialHits) vehicleHit(w, hit.a, hit.b, hit.h);
   // A fast car can enter and leave another vehicle's footprint between
   // ticks. Static SAT sees no overlap at the end, so use continuous SAT only
   // for moving pairs that the ordinary pass did not touch. This is a narrow
