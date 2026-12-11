@@ -4,7 +4,7 @@ export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
   { id: 579, date: '2026-12-11', title: 'Impacts follow the car instead of snapping', items: [
-    'The first visual response now tracks the struck car's momentum instead of flashing the full overlap correction. Deep multi-car overlaps have a total movement limit per physics tick, and semi-trailers no longer double-count tractor mass or eject a car from a large overlap in one step. Repeated overlap-only contacts no longer stack extra visual pushes.',
+    'First contacts across cars, motorcycles, tanks and semis now limit predicted one-frame position jumps while keeping the impact impulse. Deep multi-car overlaps resolve within a total movement budget per physics tick; loaded trailers no longer double-count tractor mass. Visible reaction tracks actual momentum, and resting overlap cannot stack extra visual pushes.',
   ] },
   { id: 578, date: '2026-12-11', title: 'Pileups move together instead of jumping', items: [
     'When several vehicles collide at once, the server now gathers their contacts and settles the whole group in small, shared steps. Each impact still transfers its momentum once, while large overlapping cars stop making sudden independent position jumps.',
