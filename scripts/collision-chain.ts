@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
 import { newBody, PED_RADIUS, type Body } from '../src/shared/sim/physics';
 import { freshParts } from '../src/shared/sim/parts';
-import { bumperContact, bump, bumpMasses, movingVehicleContact, obbVsObb, rollingContact, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
+import { bumperContact, bump, bumpMasses, crashImpulseShare, movingVehicleContact, obbVsObb, rollingContact, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
 import { sweptAgainstMovingVehicle, sweptVehicleContact } from '../src/shared/sim/sweptContact';
 import { SpatialHash } from '../src/server/game/spatial';
 import { boundedCorrection, CONTACT_STEP_MAX, CONTACT_TICK_MAX, resolveContacts } from '../src/server/game/systems/contacts';
@@ -702,5 +702,42 @@ console.log('Vehicle collisions: per-tick island and semi-trailer impact displac
   }
 }
 console.log('Vehicle collisions: every vehicle class predicts impulse without position jumps.');
+
+// Crash pulses, not arbitrary teleport limits: momentum transfers from a
+// heavy rig to a small car over consecutive contacts. The initial velocity
+// change is a fraction of the full rigid-body shock, followed by a gradually
+// diminishing transfer rather than a one-tick jump.
+{
+  const semi = VEHICLES[vehicleIndex('semi')];
+  const car = VEHICLES[vehicleIndex('sedan')];
+  const initial = newBody(0, 0), truck = newBody(-6, 0);
+  truck.vx = 18;
+  const h = { nx: 1, ny: 0, depth: 0 };
+  const first = bump(initial, car, truck, semi, h);
+  const early = initial.vx;
+  assert.equal(first, 18, 'impact severity still reflects actual closing speed');
+  assert.ok(early > 0 && early < 18 * .65,
+    'semi impact initially transfers only part of its speed to the sedan');
+  let previous = early;
+  for (let tick = 0; tick < 5; tick++) {
+    bump(initial, car, truck, semi, h);
+    assert.ok(initial.vx >= previous - 1e-8,
+      'compressing contact continues transferring forward momentum');
+    previous = initial.vx;
+  }
+  assert.ok(initial.vx > early,
+    'impact pulse continues over the following contact steps');
+  assert.ok(crashImpulseShare(1 / 60) < crashImpulseShare(1 / 30) &&
+    crashImpulseShare(0) === 0,
+    'pulse share depends on physical elapsed time, not arbitrary distance');
+  const boat = { ...car, movement: 'boat' };
+  const boatA = newBody(0, 0), boatB = newBody(-6, 0);
+  boatB.vx = 18;
+  bump(boatA, boat, boatB, boat, h, true);
+  assert.ok(boatA.vx > early,
+    'boats keep their independent original impact behavior');
+}
+console.log('Vehicle collisions: first-hit velocity follows a multi-tick crash pulse.');
+
 
 
