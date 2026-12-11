@@ -3,8 +3,8 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 565, date: '2026-12-10', title: 'Less work drawing the compass', items: [
-    'The compass reuses its soft fades and skips drawing again when its heading and markers have not changed. Turning, driving, and moving markers still update straight away.',
+  { id: 565, date: '2026-12-10', title: 'Compass faces the way you do', items: [
+    'In first- and third-person views, the compass follows the direction you or your vehicle faces rather than camera motion. It also reuses its fades and skips drawing unchanged frames.',
   ] },
   { id: 564, date: '2026-12-10', title: 'Property photos show the right place', items: [
     'Sellow now uses a property’s actual plot to take its listing photo, including businesses whose map waypoint is down the street. Photos can finish loading without losing their detailed ground.',

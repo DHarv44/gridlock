@@ -38,6 +38,7 @@ import { burstHydrants } from './hydrants';
 import { KidCries } from './kidCries';
 import { ObjectiveBadge } from '../hud/objectiveBadge';
 import { cameraFacing, Compass } from '../hud/compass';
+import { compassFacing } from './compassFacing';
 import { type CompassMark, compassMarks, compassPins } from '../hud/compassMarks';
 import type { PlacePin } from '../hud/placePins';
 import { Phone } from '../hud/phone';
@@ -1281,8 +1282,10 @@ export class Game {
     } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName, this.viewMode === 'top');
     this.offscreen.update(this.stage.camera, { players: this.players, meId: this.myId, at: (p) => this.playerSpot(p), me: up ?? null,
       it: this.jobs.it, follow: this.waypoint.following?.id });
-    // The compass bar in first and third person: the way the camera looks on foot, the vehicle's in one.
-    const facing = own && disp && this.seatView.inside && this.you?.mode !== Mode.Dead ? (own.vid ? own.angle : cameraFacing(this.stage.camera)) : null;
+    // The compass follows your actual facing, not the camera's eased position/rotation.
+    // On foot this is fpYaw (including strafing); in a vehicle it is the hull's heading.
+    const facing = own && disp && this.seatView.inside && this.you?.mode !== Mode.Dead
+      ? compassFacing(own, this.input.fpYaw, sat?.angle) : null;
     this.compass.update(facing, disp ?? { x: 0, y: 0 }, this.compassMarks);
     this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
     this.updateHud(own, disp, formatHudDateTime(this.gameMinutes, this.calendarDay));

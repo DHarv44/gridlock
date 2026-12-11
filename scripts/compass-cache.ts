@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import type { CompassMark } from '../src/client/hud/compassMarks';
 import { setCompassOn } from '../src/client/game/compassSettings';
+import { compassFacing } from '../src/client/game/compassFacing';
 import { setUnitSystem } from '../src/client/game/units';
 
 type Call = { op: string; args: unknown[] };
@@ -90,6 +91,22 @@ try {
   // No markers: the avatar's position has no effect on the drawn compass bar.
   still(0, { x: 8, y: -9 }, []);
   changed(0.001, origin, []); // even a subpixel heading change must be drawn
+
+  // Travel velocity and the smoothing of the chase/first-person camera must not
+  // influence north: the compass uses the controlled facing in both views.
+  const walking = { vid: 0, angle: 2.5, vx: 4, vy: 0 };
+  changed(compassFacing(walking, Math.PI / 2), origin, []);
+  walking.angle = -1; walking.vx = -5; walking.vy = 9;
+  still(compassFacing(walking, Math.PI / 2), origin, []);
+  changed(compassFacing(walking, Math.PI / 3), origin, []); // turning yourself does
+  const car = { vid: 11, angle: -Math.PI / 2, vx: 0, vy: 0 };
+  changed(compassFacing(car, 1.5), origin, []);
+  car.vy = 20; car.vx = -30;
+  still(compassFacing(car, -2.1), origin, []); // head look and driving do not rotate the compass
+  car.angle = -Math.PI / 3;
+  changed(compassFacing(car, -2.1), origin, []); // turning the car does
+  assert.equal(compassFacing({ vid: 0, angle: 2 }, -1, 0), 0, 'seated player faces the chair');
+  changed(compassFacing({ vid: 0, angle: 2 }, -1, 0), origin, []);
 
   const waypoint: CompassMark = {
     x: 100, y: 0, color: '#ffd23f', glyph: '◆', kind: 'waypoint', edge: true, far: 100,
