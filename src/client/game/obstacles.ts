@@ -2,7 +2,7 @@
 // local prediction. Contacts must use the same pose the player sees.
 import { VEHICLES } from '../../shared/packs';
 import { EK } from '../../shared/protocol';
-import { bumpMasses, vehicleContact, type Obb } from '../../shared/sim/dynamic';
+import { bumpMasses, movingVehicleContact, vehicleContact, type Obb } from '../../shared/sim/dynamic';
 import { sweptVehicleContact } from '../../shared/sim/sweptContact';
 import { pedTop } from '../../shared/sim/aimRay';
 import { DT, PED_RADIUS } from '../../shared/sim/physics';
@@ -123,8 +123,14 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       const za = statics.groundAt(a.x, a.y) + a.alt, zb = statics.groundAt(b.x, b.y) + b.alt;
       if (za >= zb + sb.height || zb >= za + sa.height) continue;
       const other = { x: b.x, y: b.y, angle: b.angle, hl: sb.length / 2, hw: sb.width / 2 };
-      const prior = vehicleContact(movedFrom, other);
-      const end = vehicleContact(current, other);
+      // The visual solver must agree with the authoritative and driver
+      // solvers on side versus bumper contacts. For momentum-only kicks,
+      // use the propagated velocity; for positional corrections use the
+      // actual displacement direction of this queued contact.
+      const motionX = Math.abs(vx) + Math.abs(vy) > 1e-4 ? vx : dx / DT;
+      const motionY = Math.abs(vx) + Math.abs(vy) > 1e-4 ? vy : dy / DT;
+      const prior = movingVehicleContact(movedFrom, other, motionX, motionY, b.vx, b.vy);
+      const end = movingVehicleContact(current, other, motionX, motionY, b.vx, b.vy);
       // Exact swept SAT cannot step over a narrow car when the visual
       // correction crosses the entire footprint between rendered frames.
       // Keep the first incoming normal even when final SAT flips faces.
