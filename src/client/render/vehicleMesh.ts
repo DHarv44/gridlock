@@ -191,6 +191,21 @@ function fromModel(m: Model, body: string, wrecked: boolean, retractGear = false
     else if ((p.role === 'head' || p.role === 'tail') && !wrecked) lights.push(g);
     else statics.push(g);
   }
+  if (retractGear) {
+    // The lower legs are retracted under the trailer deck rather than left
+    // touching the road. Merge these short folded supports into the existing
+    // static body: no additional scene objects or draw calls per semi.
+    const steel = new THREE.Color('#555b60');
+    for (const side of [-1, 1]) {
+      const g = new THREE.BoxGeometry(0.12, 0.28, 0.13);
+      g.translate(2.95, 1.06, side * 0.82);
+      const values = new Float32Array(g.attributes.position.count * 3);
+      for (let i = 0; i < g.attributes.position.count; i++)
+        values.set([steel.r, steel.g, steel.b], i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(values, 3));
+      statics.push(g);
+    }
+  }
   for (const a of m.anim) {
     if (a.tag === 'wheels' && a.hubs) { wheels = hubbed(mergeGeometries(a.parts.map((p) => tinted(p, body, wrecked)))!, a.hubs); continue; }
     // The cabin (art/cabin.py): its dash face apart, to take the live dials, the rear-view mirror's
