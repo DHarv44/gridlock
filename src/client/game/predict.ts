@@ -31,6 +31,18 @@ const KICK_FADE = 0.6;
  * Ease only its presentation over a few frames; the impulse, collision
  * damage and chain-contact physics still happen immediately. */
 const PUSH_EASE = 0.055;
+/** First-impact pose preview is only a lead on the next server snapshot.
+ * A deep OBB overlap can require meters of authoritative island separation;
+ * drawing that entire distance immediately looks like a teleport. Limit the
+ * additional correction using the actual relative impact speed and elapsed
+ * time, with a small starting allowance for touching geometry. This does
+ * not cap the vehicle's real velocity or the server's collision response. */
+export const IMPACT_VISUAL_SLACK = 0.12;
+export const IMPACT_VISUAL_TRACK = 0.65;
+export function trackedImpactPush(push: number, speed: number, age: number, lag: number): number {
+  const limit = IMPACT_VISUAL_SLACK + Math.max(0, speed) * Math.max(0, age) * IMPACT_VISUAL_TRACK;
+  return Math.sign(push) * Math.min(Math.abs(push), limit) * impactPushBlend(age, lag);
+}
 export function impactPushBlend(age: number, lag: number): number {
   const t = Math.max(0, Math.min(1, age / PUSH_EASE));
   const eased = t * t * (3 - 2 * t);
@@ -168,10 +180,19 @@ export class Predictor {
         if (!h) continue;
         const other = this.other;
         other.x = o.x; other.y = o.y; other.angle = o.angle; other.vx = o.vx ?? 0; other.vy = o.vy ?? 0; other.av = 0;
-        bump(b, spec, other, o.heft, h, floats(spec));
-        // What that did to them, so they're seen to take the hit at once (kickOffsets), not a
-        // round trip later when the server's word of it comes back.
-        if (this.live && o.id) this.kicks.push({ id: o.id, t0: this.clock(), px: other.x - o.x, py: other.y - o.y, dvx: other.vx - (o.vx ?? 0), dvy: other.vy - (o.vy ?? 0), dav: other.av });
+        const impact = bump(b, spec, other, o.heft, h, floats(spec));
+        // Persistent overlap is not a new impact. Recording positional-only
+        // shoves every prediction tick made a struck vehicle acquire several
+        // stacked visual corrections even while both bodies were separating.
+        // The server owns contact-island separation; preview only genuine
+        // new momentum and a short, speed-tracked positional lead.
+        if (this.live && o.id && impact > .1) {
+          const now = this.clock();
+          const recent = this.kicks.some(k => k.id === o.id && now - k.t0 < 75);
+          if (!recent) this.kicks.push({ id: o.id, t0: now,
+            px: other.x - o.x, py: other.y - o.y,
+            dvx: other.vx - (o.vx ?? 0), dvy: other.vy - (o.vy ?? 0), dav: other.av });
+        }
       }
       const f = this.furniture;
       if (f && !floats(spec) && !(flies(spec) && b.alt > 1)) {
@@ -268,13 +289,13 @@ export class Predictor {
       const age = (now - k.t0) / 1000;
       // The way it's gone since the hit, less what the snapshots already show (from `lag` ago).
       const moved = run(age) - run(age - lag);
-      // Ease the initial pose correction instead of teleporting the struck
-      // car by the full separation on the first rendered impact frame.
-      // The server still sees the complete separation immediately.
-      const pushed = impactPushBlend(age, lag);
+      // The island solver may separate a deep overlap by meters, while the
+      // preview must follow an actual trajectory. Do not replay the entire
+      // speculative positional separation in one visual ease.
+      const speed = Math.hypot(k.dvx, k.dvy);
       const o = out.get(k.id) ?? { dx: 0, dy: 0, da: 0, vx: 0, vy: 0 };
-      o.dx += k.dvx * moved + k.px * pushed;
-      o.dy += k.dvy * moved + k.py * pushed;
+      o.dx += k.dvx * moved + trackedImpactPush(k.px, speed, age, lag);
+      o.dy += k.dvy * moved + trackedImpactPush(k.py, speed, age, lag);
       // The struck car starts turning before its next snapshot; retain the
       // same decay as the translational speed so the visual pose hands over.
       o.da += k.dav * moved;
