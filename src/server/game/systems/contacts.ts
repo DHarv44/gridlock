@@ -10,7 +10,7 @@ import { pedTop } from '../../../shared/sim/aimRay';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { exposed } from '../../../shared/sim/truckBed';
 import { obbVsCircle } from '../../../shared/world/collision';
-import { bump, bumpMasses, movingVehicleContact, type Hit, vehicleContact } from '../../../shared/sim/dynamic';
+import { bump, bumpMasses, GROUND_CRASH_PULSE, movingVehicleContact, type Hit, vehicleContact } from '../../../shared/sim/dynamic';
 import { sweptVehicleContact } from '../../../shared/sim/sweptContact';
 import { tunedSpec } from '../../../shared/sim/tuning';
 import { damagePed, damageVehicle, protectedPlayer } from '../combat/damage';
@@ -22,6 +22,13 @@ import { untouchable } from '../../../shared/kids';
 const flying = (v: Vehicle) => flies(v.spec) && v.body.alt > 2;
 /** Boats only meet boats (and swimmers): a boat passing under a bridge never touches the cars on it. */
 const afloat = (v: Vehicle) => floats(v.spec);
+
+/** A single physical crash can apply impulses across several fixed ticks.
+ * Keep the resulting damage/sparks/occupant injury as one event, rather
+ * than charging the full original closing speed on every pulse step.
+ * Weak keys are released when vehicles despawn. */
+const recentCrash = new WeakMap<Vehicle, WeakMap<Vehicle, number>>();
+
 
 export function resolveContacts(w: World): void {
   // Spatial queries run synchronously. Share the three visitors for this pass
@@ -364,6 +371,17 @@ function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
   }
 }
 
+function rollingCrashRepeat(a: Vehicle, b: Vehicle, time: number): boolean {
+  // Stable ID order in both the primary and island passes.
+  const first = a.id < b.id ? a : b, second = a.id < b.id ? b : a;
+  let times = recentCrash.get(first);
+  if (!times) { times = new WeakMap<Vehicle, number>(); recentCrash.set(first, times); }
+  const prev = times.get(second);
+  if (prev !== undefined && time - prev >= 0 && time - prev < GROUND_CRASH_PULSE) return true;
+  times.set(second, time);
+  return false;
+}
+
 function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
   // The same bump a player's own car is predicted with (shared/sim/dynamic.ts). A wheel lift holds
   // its car to the rig: that end doesn't give way, the other vehicle takes it all. Each at its tuned
@@ -371,6 +389,7 @@ function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
   const sa = tunedSpec(a.spec, a.mods), sb = tunedSpec(b.spec, b.mods);
   const impact = bump(a.body, sa, b.body, sb, h, afloat(a), !!(a.liftedEnd || a.wheelLoad), !!(b.liftedEnd || b.wheelLoad));
   if (impact <= 0) return;
+  if (rollingCrashRepeat(a, b, w.time)) return;
   const [ma, mb] = bumpMasses(sa, sb);
   if (impact > RULES.crashSafe) {
     const base = (impact - RULES.crashSafe) * RULES.crashDamage;
