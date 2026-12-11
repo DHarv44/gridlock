@@ -152,8 +152,15 @@ export function resolveContacts(w: World): void {
               afloat(source) !== afloat(other)) return;
           const begin = starts.get(other);
           if (!begin || begin.time !== w.time) return;
-          const otherTravel = Math.hypot(other.body.x - begin.x, other.body.y - begin.y);
+          const ox = other.body.x - begin.x, oy = other.body.y - begin.y;
+          const otherTravel = Math.hypot(ox, oy);
           if (otherTravel > 12) return; // teleport, recovery placement or scripted jump
+          // Cheap swept-center rejection before terrain sampling and oriented
+          // contact boxes. This pass is only for pairs close enough to cross.
+          const span = (source.spec.length + source.spec.width +
+                        other.spec.length + other.spec.width) / 2;
+          if (Math.abs(midX - (other.body.x + begin.x) / 2) > span + (Math.abs(sx) + Math.abs(ox)) / 2 ||
+              Math.abs(midY - (other.body.y + begin.y) / 2) > span + (Math.abs(sy) + Math.abs(oy)) / 2) return;
           const za = w.statics.groundAt(source.body.x, source.body.y) + source.body.alt;
           const zb = w.statics.groundAt(other.body.x, other.body.y) + other.body.alt;
           if (za >= zb + other.spec.height || zb >= za + source.spec.height) return;
