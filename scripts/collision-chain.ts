@@ -13,7 +13,7 @@ import { trailerCentre } from '../src/shared/sim/physics';
 import type { Vehicle, Ped } from '../src/server/game/entities';
 import type { World } from '../src/server/game/world';
 import { CHAIN_PREVIEW_MAX, previewPush, propagateVehicleKicks } from '../src/client/game/obstacles';
-import { impactPushBlend } from '../src/client/game/predict';
+import { impactPushBlend, trackedImpactPush } from '../src/client/game/predict';
 import type { EntityStore, ViewEntity } from '../src/client/net/entities';
 import type { StaticWorld } from '../src/shared/world/collision';
 import { EK } from '../src/shared/protocol';
@@ -629,4 +629,30 @@ console.log('Vehicle collisions: relative-motion sweeps and velocity-aware side 
   }
 }
 console.log('Vehicle collisions: bounded contact islands and order-independent five-car pileups passed.');
+
+// A deep first overlap can be several meters; presenting that correction
+// instantly is not the visible path the struck car actually travels.
+// The renderer should lead the snapshot by an amount that grows smoothly
+// with elapsed time and momentum, then hand control back to snapshots.
+{
+  const lag = .25;
+  assert.equal(trackedImpactPush(4, 16, 0, lag), 0,
+    'no positional jump on the first contact frame');
+  const early = trackedImpactPush(4, 16, .016, lag);
+  const later = trackedImpactPush(4, 16, .06, lag);
+  assert.ok(early > 0 && early < .2,
+    'first frame correction is small even with meters of deep overlap');
+  assert.ok(later > early && later < 1,
+    'initial correction follows the impact trajectory instead of teleporting');
+  assert.ok(trackedImpactPush(4, 32, .06, lag) > later,
+    'genuinely faster collisions may respond farther within the same time');
+  assert.equal(trackedImpactPush(4, 0, .1, lag) <= .12, true,
+    'a stationary overlap cannot create meters of fake visible motion');
+  assert.ok(trackedImpactPush(-4, 16, .06, lag) < 0,
+    'correction retains the physical incoming direction');
+  assert.equal(trackedImpactPush(4, 16, .5, lag), 0,
+    'old prediction hands back entirely to authoritative snapshots');
+}
+console.log('Vehicle collisions: first-impact visuals follow momentum without overlap teleports.');
+
 
