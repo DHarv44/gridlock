@@ -10,7 +10,7 @@ import { pedTop } from '../../../shared/sim/aimRay';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { exposed } from '../../../shared/sim/truckBed';
 import { obbVsCircle } from '../../../shared/world/collision';
-import { bump, bumpMasses, movingVehicleContact, separateContact, type Hit, vehicleContact } from '../../../shared/sim/dynamic';
+import { bump, bumpMasses, movingVehicleContact, type Hit, vehicleContact } from '../../../shared/sim/dynamic';
 import { sweptVehicleContact } from '../../../shared/sim/sweptContact';
 import { tunedSpec } from '../../../shared/sim/tuning';
 import { damagePed, damageVehicle, protectedPlayer } from '../combat/damage';
@@ -75,7 +75,9 @@ export function resolveContacts(w: World): void {
       }
       handled.add(`${a.id}:${b.id}`);
       touch(a); touch(b);
-      vehicleHit(w, a, b, contact);
+      // Apply collision momentum now, but defer all positional corrections
+      // to the simultaneous contact-island relaxation below.
+      vehicleHit(w, a, b, { ...contact, depth: 0 });
     }
   };
   let path: ReturnType<typeof drivePath>;
@@ -181,7 +183,7 @@ export function resolveContacts(w: World): void {
           other.body.y = begin.y + (other.body.y - begin.y) * t;
           handled.add(key);
           touch(source); touch(other);
-          vehicleHit(w, source, other, { nx: hit.nx, ny: hit.ny, depth: .002 });
+          vehicleHit(w, source, other, { nx: hit.nx, ny: hit.ny, depth: 0 });
         });
       }
     }
@@ -246,15 +248,20 @@ export function settleTrailerContacts(w: World, moved: Vehicle[]): void {
   if (moved.length) settleChain(w, moved, new Set<string>());
 }
 
-/** A rear impact can move a middle car into the car in front AFTER that pair's
- *  one ordered contact check. Revisit only the affected cluster, not all traffic;
- *  rebuild the moving-vehicle hash between waves so a pushed car is found at its
- *  new position. New chain contacts get one impulse; already-hit pairs receive
- *  positional separation only (never duplicate damage or skid impulses). */
+/** Position-only correction for active contact islands. Each wave samples
+ * every pair BEFORE moving any body. Applying all changes together avoids
+ * making a vehicle's outcome depend on hash iteration order. The per-wave
+ * cap prevents a single deeply overlapped pair from teleporting apart.
+ * Momentum and crash damage are still applied once per new contact. */
+export const CONTACT_STEP_MAX = 0.8;
+export function boundedCorrection(dx: number, dy: number): { dx: number; dy: number } {
+  const length = Math.hypot(dx, dy);
+  const scale = length > CONTACT_STEP_MAX ? CONTACT_STEP_MAX / length : 1;
+  return { dx: dx * scale, dy: dy * scale };
+}
+
 function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
-  // Only active collision clusters enter this loop; give longer rows enough
-  // relaxation waves to settle instead of leaving the last cars overlapping.
-  const MAX_WAVES = 12, SLOP = 0.001;
+  const MAX_WAVES = 32, SLOP = 0.001;
   const moved = new Set<Vehicle>();
   const rebuild = () => {
     w.vehHash.clear();
@@ -263,17 +270,13 @@ function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
   let frontier = initial;
   for (let pass = 0; pass < MAX_WAVES && frontier.length; pass++) {
     rebuild();
-    const checked = new Set<string>(), next: Vehicle[] = [], queued = new Set<number>();
-    const queue = (v: Vehicle) => {
-      moved.add(v);
-      if (!queued.has(v.id)) { queued.add(v.id); next.push(v); }
-    };
+    const checked = new Set<string>();
+    const contacts: { a: Vehicle; b: Vehicle; h: Hit; key: string;
+      lockedA: boolean; lockedB: boolean }[] = [];
+    const affected = new Set<Vehicle>();
     for (const source of frontier) {
       if (source.towedBy && !source.liftedEnd) continue;
-      const center = source.body;
-      // A 16-m cell indexes vehicle centers, not their full footprints.
-      // This generous search covers long vehicles and contact displacement.
-      w.vehHash.query(center.x, center.y, source.spec.length / 2 + 24, (other) => {
+      w.vehHash.query(source.body.x, source.body.y, source.spec.length / 2 + 24, (other) => {
         if (other.id === source.id) return;
         const a = source.id < other.id ? source : other;
         const b = source.id < other.id ? other : source;
@@ -294,16 +297,42 @@ function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
         const h = movingVehicleContact(contactBox(a, b), contactBox(b, a),
           a.body.vx, a.body.vy, b.body.vx, b.body.vy);
         if (!h || h.depth <= SLOP) return;
-        if (handled.has(key)) separateContact(a.body, tunedSpec(a.spec, a.mods), b.body, tunedSpec(b.spec, b.mods), h, lockedA, lockedB);
-        else { handled.add(key); vehicleHit(w, a, b, h); }
-        queue(a); queue(b);
+        contacts.push({ a, b, h, key, lockedA, lockedB });
+        affected.add(a); affected.add(b);
       });
     }
-    frontier = next;
+    if (!contacts.length) break;
+    // Pair order is deterministic regardless of vehicle insertion order.
+    contacts.sort((x, y) => x.a.id - y.a.id || x.b.id - y.b.id);
+    const shifts = new Map<Vehicle, { dx: number; dy: number }>();
+    const add = (v: Vehicle, dx: number, dy: number) => {
+      const prior = shifts.get(v);
+      if (prior) { prior.dx += dx; prior.dy += dy; }
+      else shifts.set(v, { dx, dy });
+    };
+    for (const { a, b, h, key, lockedA, lockedB } of contacts) {
+      if (!handled.has(key)) {
+        handled.add(key);
+        // Zero positional depth: solve the one-time impulse without mutating
+        // positions while other contacts are still being gathered.
+        vehicleHit(w, a, b, { ...h, depth: 0 });
+      }
+      const [ma, mb] = bumpMasses(tunedSpec(a.spec, a.mods), tunedSpec(b.spec, b.mods));
+      const ka = lockedA ? 0 : lockedB ? 1 : mb / (ma + mb);
+      const kb = lockedB ? 0 : lockedA ? 1 : ma / (ma + mb);
+      add(a, h.nx * h.depth * ka, h.ny * h.depth * ka);
+      add(b, -h.nx * h.depth * kb, -h.ny * h.depth * kb);
+    }
+    // A car between two contacts receives their combined push, never two
+    // independent teleports. Clamping affects only crowded active islands.
+    for (const [v, delta] of shifts) {
+      const correction = boundedCorrection(delta.dx, delta.dy);
+      v.body.x += correction.dx; v.body.y += correction.dy;
+      moved.add(v);
+    }
+    frontier = [...affected].sort((a, b) => a.id - b.id);
   }
   if (!moved.size) return;
-  // The next systems query current positions, and passengers must follow their
-  // vehicle in this very snapshot rather than remaining at its pre-impact pose.
   rebuild();
   for (const v of moved) for (const sid of v.seats) {
     const ped = sid ? w.peds.get(sid) : undefined;
