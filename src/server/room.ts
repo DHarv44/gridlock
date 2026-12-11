@@ -1256,6 +1256,8 @@ export class Room {
     if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
     g.run('Spatial index', () => w.rebuildHashes());
     mark?.('Spatial index');
+    // Record starting poses before player and NPC movement for swept car contacts.
+    g.run('Vehicle collision starts', () => w.captureVehicleStarts());
     g.run('Doorways', () => this.doorways.update());
     // Who's on skates on a rink, before anyone moves (game/systems/rinks.ts).
     g.run('Rinks', () => this.rinks.update());
