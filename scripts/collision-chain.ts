@@ -2,7 +2,7 @@
 // presentation while snapshots of the second impact are still in flight.
 import assert from 'node:assert/strict';
 import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
-import { newBody, type Body } from '../src/shared/sim/physics';
+import { newBody, PED_RADIUS, type Body } from '../src/shared/sim/physics';
 import { bumperContact, obbVsObb, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
 import { SpatialHash } from '../src/server/game/spatial';
 import { resolveContacts } from '../src/server/game/systems/contacts';
@@ -187,4 +187,60 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   assert.ok(Math.abs(front.x - prior - kick) < 1e-8, 'only newly induced overlap is shown immediately');
 }
 
-console.log('Vehicle chain: lengthwise deep impacts, no lateral teleports, side-swipe parity, induced-only visual offsets and chain propagation passed.');
+// T-bone chain: a perpendicular vehicle shoves a second car into the side
+// of a third, and the pedestrian beyond the third must be resolved AFTER
+// the chain (not against the third car's pre-impact position).
+{
+  const front = vehicle(1, 1000);
+  const middle = vehicle(2, 1000, 1000 + spec.width + .05);
+  const striker = vehicle(3, 1000, middle.body.y + spec.width + .15);
+  striker.body.angle = Math.PI / 2;
+  striker.body.vy = -2;
+  const pedestrian = {
+    id: 10, spec: {}, body: newBody(1000, 1000 - spec.width / 2 - PED_RADIUS - .1),
+    seats: [], jumpT: 0, down: 0, dead: false,
+  } as unknown as Ped;
+  const footY = pedestrian.body.y;
+  const w = fakeWorld(front, middle, striker);
+  w.peds.set(pedestrian.id, pedestrian);
+  w.pedHash.insert(pedestrian, pedestrian.body.x, pedestrian.body.y);
+  assert.equal(depth(front, middle), 0, 'side neighbors begin separated');
+  resolveContacts(w);
+  assert.ok(front.body.y < 999.99, 'side chain reaches the outer vehicle');
+  assert.ok(depth(front, middle) < .015, 'side collision chain is separated in this tick');
+  assert.ok(pedestrian.body.y < footY, 'walker beyond the displaced vehicle is cleared in the same tick');
+}
+// Immediate side kick must carry through to neighboring vehicle visuals,
+// without granting a spontaneous kick to a pre-existing contact.
+{
+  const e = (id: number, y: number, angle = 0): ViewEntity => ({
+    id, kind: EK.Veh, samples: [], data: [id, EK.Veh, type],
+    x: 1000, y, angle, alt: 0, vx: 0, vy: 0, turret: 0,
+    trailer: 0, seen: 1,
+  } as ViewEntity);
+  const front = e(1, 1000), middle = e(2, 1000 + spec.width + .05);
+  const striker = e(3, middle.y + spec.width + .15, Math.PI / 2);
+  const priorFrontY = front.y;
+  const dy = -1.4;
+  striker.y += dy;
+  const store = { all: new Map([front, middle, striker].map(v => [v.id, v])) } as unknown as EntityStore;
+  propagateVehicleKicks(store, new Map([[striker.id, { dx: 0, dy }]]), 99,
+    { groundAt: () => 0 } as unknown as StaticWorld);
+  assert.ok(middle.y < 1000 + spec.width - .1, 'side hit moves its immediate neighbor');
+  assert.ok(front.y < priorFrontY - .01, 'side hit propagates beyond the next car');
+  assert.equal(front.x, 1000, 'side impact does not invent an x-axis jump');
+}
+// Glancing/diagonal collisions must use the real OBB normal rather than a
+// bumper-only shortcut, and the induced penetration must be nonnegative.
+{
+  const a = { x: 1000, y: 1000, angle: .35, hl: L / 2, hw: spec.width / 2 };
+  const b = { x: 1000 + spec.width * .65, y: 1000 + spec.width * .7,
+    angle: -.5, hl: L / 2, hw: spec.width / 2 };
+  const hit = vehicleContact(a, b);
+  assert.ok(hit && hit.depth > 0, 'diagonal intersection produces a contact');
+  const reverse = vehicleContact(b, a)!;
+  assert.ok(Math.abs(hit.nx + reverse.nx) < 1e-8 &&
+    Math.abs(hit.ny + reverse.ny) < 1e-8, 'diagonal contacts reverse their normal when order flips');
+}
+
+console.log('Vehicle chain: bumper, side/T-bone, pedestrian handoff, diagonal, visual and stale-overlap scenarios passed.');
