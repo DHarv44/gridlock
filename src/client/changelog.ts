@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 570, date: '2026-12-10', title: 'Cars stop crossing through other cars', items: [
+    'Fast moving vehicles now check their full path between simulation steps, catching impacts that an end-position check could miss. Collision chains reuse the first contact direction and keep secondary vehicles separated without changing ordinary driving physics.',
+  ] },
   { id: 569, date: '2026-12-10', title: 'Chain crashes keep pushing through traffic', items: [
     'Follow-on collisions now keep their original contact direction through deeper side impacts, helping the second, third and later cars stay separated instead of briefly passing through each other. Longer chains also receive extra local physics settling when a crash occurs.',
   ] },
