@@ -365,6 +365,24 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   assert.ok(parked.body.vx > 0, 'swept impact transfers an impulse to the target');
   assert.ok(depth(parked, incoming) < .03, 'rewound contact does not leave an overlap');
 }
+// Deep overlap at the end of a step: plain static SAT picks the side as
+// the shortest exit, but the first swept bumper must hold the incoming car
+// on its original side and transfer momentum lengthwise.
+{
+  const parked = vehicle(1, 1000);
+  const incoming = vehicle(2, 1000 + L / 2);
+  const from = 1000 - L - .5;
+  incoming.body.vx = 22;
+  assert.ok(Math.abs(obbVsObb(shape(incoming), shape(parked))!.ny) > .9,
+    'deep final overlap would choose a sideways SAT normal');
+  const w = fakeWorld(parked, incoming);
+  w.vehicleStarts.set(parked, { x: parked.body.x, y: parked.body.y, angle: 0, alt: 0, time: w.time });
+  w.vehicleStarts.set(incoming, { x: from, y: incoming.body.y, angle: 0, alt: 0, time: w.time });
+  resolveContacts(w);
+  assert.ok(incoming.body.x < parked.body.x, 'first bumper is retained instead of flipping sides');
+  assert.ok(Math.abs(incoming.body.y - parked.body.y) < 1e-5, 'deep impact stays in lane');
+  assert.ok(parked.body.vx > 0, 'bumper impulse reaches parked vehicle');
+}
 // Five-car visual side row with one vehicle crossing two complete widths;
 // every pair must remain separated, even beyond the first struck vehicle.
 {
