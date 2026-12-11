@@ -2,7 +2,7 @@
 // local prediction. Contacts must use the same pose the player sees.
 import { VEHICLES } from '../../shared/packs';
 import { EK } from '../../shared/protocol';
-import { obbVsObb, type Obb } from '../../shared/sim/dynamic';
+import { bumperContact, type Obb } from '../../shared/sim/dynamic';
 import { DT } from '../../shared/sim/physics';
 import { flies, floats } from '../../shared/sim/kinds';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -59,21 +59,29 @@ export function vehicleObstacles(store: EntityStore, x: number, y: number, ownVi
 export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<number, { dx: number; dy: number }>,
     ownVid: number, statics: StaticWorld): void {
   if (!kicks.size) return;
-  const queue: ViewEntity[] = [], anchored = new Set<number>();
+  // Every queued displacement records how far THIS frame moved the source.
+  // Only a new bumper penetration due to that movement may propagate: never
+  // clear a stale snapshot overlap by teleporting an unrelated car sideways.
+  const queue: { e: ViewEntity; dx: number; dy: number }[] = [];
+  const anchored = new Set<number>();
   for (const [id, k] of kicks) {
     const e = store.all.get(id);
-    if (!e || e.kind !== EK.Veh || id === ownVid || Math.abs(k.dx) + Math.abs(k.dy) < 1e-5) continue;
-    anchored.add(id); queue.push(e);
+    if (!e || e.kind !== EK.Veh || id === ownVid || Math.hypot(k.dx, k.dy) < 1e-5) continue;
+    anchored.add(id);
+    queue.push({ e, dx: k.dx, dy: k.dy });
   }
   if (!queue.length) return;
   const vehicles: ViewEntity[] = [];
   for (const e of store.all.values()) if (e.kind === EK.Veh && e.id !== ownVid) vehicles.push(e);
-  // Each newly pushed car can push the one ahead; cap the propagation to
-  // nearby vehicles so a pathological pile-up cannot stall a render frame.
+  // Follow only nose-to-tail contacts in the direction of the source kick.
+  // An actual side impact or an old interpolation overlap remains the server's
+  // job; it must not trigger an arbitrary lateral 2m visual correction.
   for (let i = 0; i < queue.length && i < 24; i++) {
-    const a = queue[i], sa = VEHICLES[a.data[2]];
+    const { e: a, dx, dy } = queue[i], sa = VEHICLES[a.data[2]];
     if (!sa) continue;
     const floatA = floats(sa), airA = flies(sa) && a.alt > 2;
+    const movedFrom = { x: a.x - dx, y: a.y - dy, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
+    const current = { x: a.x, y: a.y, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
     for (const b of vehicles) {
       if (anchored.has(b.id) || b.id === a.id) continue;
       const sb = VEHICLES[b.data[2]];
@@ -82,11 +90,21 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
       if (Math.abs(a.x - b.x) > span || Math.abs(a.y - b.y) > span) continue;
       const za = statics.groundAt(a.x, a.y) + a.alt, zb = statics.groundAt(b.x, b.y) + b.alt;
       if (za >= zb + sb.height || zb >= za + sa.height) continue;
-      const h = obbVsObb({ x: a.x, y: a.y, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 },
-        { x: b.x, y: b.y, angle: b.angle, hl: sb.length / 2, hw: sb.width / 2 });
-      if (!h || h.depth <= 1e-4) continue;
-      b.x -= h.nx * h.depth; b.y -= h.ny * h.depth;
-      anchored.add(b.id); queue.push(b);
+      const other = { x: b.x, y: b.y, angle: b.angle, hl: sb.length / 2, hw: sb.width / 2 };
+      const hit = bumperContact(current, other);
+      if (!hit) continue; // never propagate a sidelong separation
+      // hit.normal points from b toward a. Only kick b if a moved INTO it.
+      const approach = -(dx * hit.nx + dy * hit.ny);
+      if (approach <= 1e-4) continue;
+      // If the two cars were already overlapping before this frame, push only
+      // the INCREASE in penetration caused by the immediate predicted kick.
+      const prior = bumperContact(movedFrom, other);
+      const extra = Math.min(approach, hit.depth - (prior?.depth ?? 0));
+      if (extra <= 1e-4) continue;
+      const ox = -hit.nx * extra, oy = -hit.ny * extra;
+      b.x += ox; b.y += oy;
+      anchored.add(b.id);
+      queue.push({ e: b, dx: ox, dy: oy });
     }
   }
 }

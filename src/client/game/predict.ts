@@ -12,7 +12,7 @@ import { BTN, INPUT_HISTORY, type InputMsg, Mode, VF, type YouState } from '../.
 import { type Body, type Controls, copyBody, DT, emptyControls, footPace, newBody, PED_RADIUS, stepFoot, stepTrailer, stepVehicle, trailerBraking, type TrailerMotion, wearOf } from '../../shared/sim/physics';
 import { unpackParts } from '../../shared/sim/parts';
 import { RoadSnow } from '../../shared/sim/snow';
-import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
+import { blockBy, bump, type Obb, vehicleContact } from '../../shared/sim/dynamic';
 import { flies, floats } from '../../shared/sim/kinds';
 import { type Move, moveFromWire, planPress, stepMove } from '../../shared/sim/parkour';
 import type { StreetPropsView } from '../render/breakables';
@@ -133,7 +133,7 @@ export class Predictor {
       // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).
       for (const o of this.obstacles) {
         if (o.id === this.vid || !o.heft) continue;
-        const h = obbVsObb({ x: b.x, y: b.y, angle: b.angle, hl: spec.length / 2, hw: spec.width / 2 }, o);
+        const h = vehicleContact({ x: b.x, y: b.y, angle: b.angle, hl: spec.length / 2, hw: spec.width / 2 }, o);
         if (!h) continue;
         if (!this.overlapsHeight(o, spec.height)) continue;
         const other = this.other;

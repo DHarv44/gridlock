@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
 import { newBody, type Body } from '../src/shared/sim/physics';
-import { obbVsObb, separateContact } from '../src/shared/sim/dynamic';
+import { bumperContact, obbVsObb, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
 import { SpatialHash } from '../src/server/game/spatial';
 import { resolveContacts } from '../src/server/game/systems/contacts';
 import type { Vehicle, Ped } from '../src/server/game/entities';
@@ -105,4 +105,77 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   propagateVehicleKicks(store, new Map(), localCar.id, statics);
   assert.deepEqual([front.x, middle.x, far.x], unchanged, 'no kick means no render work');
 }
-console.log('Vehicle chain: rear-end impulse propagation, non-penetrating bumpers, no duplicate impulses and client visual handoff passed.');
+
+// Reproduce the regression reported after the first chain patch: when bumper
+// penetration exceeds the width of the car, generic SAT chooses the SIDE as
+// the shortest path out, teleporting the lead car across its lane.
+{
+  const a = { x: 1000, y: 1000, angle: 0, hl: L / 2, hw: spec.width / 2 };
+  const b = { ...a, x: a.x - L + spec.width + .25 };
+  const raw = obbVsObb(a, b)!;
+  assert.ok(Math.abs(raw.ny) > .99, 'plain SAT reproduces the sideward jump from a deep rear hit');
+  const bumper = bumperContact(a, b)!;
+  assert.ok(Math.abs(bumper.nx) > .99 && Math.abs(bumper.ny) < 1e-10,
+    'collinear cars must separate lengthwise even with deep overlap');
+  assert.ok(bumper.depth > spec.width);
+  assert.deepEqual(vehicleContact(a, b), bumper, 'server and local prediction share the corrected contact');
+  // An actual side impact is still allowed to separate sideways.
+  const side = { ...a, x: a.x + .1, y: a.y + spec.width - .15 };
+  assert.equal(bumperContact(a, side), null, 'side-swipe must not become a bumper collision');
+  assert.deepEqual(vehicleContact(a, side), obbVsObb(a, side));
+  const crossing = { ...a, x: a.x + 1, y: a.y + .1, angle: Math.PI / 2 };
+  assert.equal(bumperContact(a, crossing), null, 'crossing traffic keeps the SAT normal');
+}
+// Even the authoritative solver used to slide the front car sideways if the
+// overlap was already deep when its first contact was examined.
+{
+  const front = vehicle(1, 1000);
+  const middle = vehicle(2, 1000 - L + spec.width + .25);
+  middle.body.vx = 2;
+  assert.ok(Math.abs(obbVsObb(shape(front), shape(middle))!.ny) > .99);
+  resolveContacts(fakeWorld(front, middle));
+  assert.ok(Math.abs(front.body.y - 1000) < 1e-10, 'server must not eject the lead car sideways');
+  assert.ok(Math.abs(middle.body.y - 1000) < 1e-10, 'server must not eject the middle car sideways');
+  assert.ok(front.body.x > 1000, 'front car is pushed forward instead');
+  assert.ok(depth(front, middle) < .015);
+}
+// Client visual propagation: the middle car can receive a several-meter kick
+// while the front car's server snapshot is delayed. Push forward, not sideways.
+{
+  const e = (id: number, x: number, y = 1000): ViewEntity => ({
+    id, kind: EK.Veh, samples: [], data: [id, EK.Veh, type],
+    x, y, angle: 0, alt: 0, vx: 0, vy: 0, turret: 0,
+    trailer: 0, seen: 1,
+  } as ViewEntity);
+  const front = e(1, 1000), middle = e(2, 1000 - L - .05);
+  const side = e(3, middle.x + spec.width + 1, 1000 + spec.width - .15);
+  const local = e(9, middle.x - L);
+  const store = { all: new Map([front, middle, side, local].map(v => [v.id, v])) } as unknown as EntityStore;
+  const statics = { groundAt: () => 0 } as unknown as StaticWorld;
+  const dx = spec.width + 1.25;
+  middle.x += dx;
+  side.x = middle.x; // neighbor beside the middle car, not another car ahead
+  propagateVehicleKicks(store, new Map([[middle.id, { dx, dy: 0 }]]), local.id, statics);
+  assert.ok(front.x > 1000 + spec.width, 'deep impact pushes the front car along the lane');
+  assert.equal(front.y, 1000, 'deep overlap must not teleport the front car sideways');
+  assert.equal(side.y, 1000 + spec.width - .15, 'side-by-side car is not kicked into another lane');
+  assert.equal(local.x, middle.x - dx - L, 'the local predicted car remains untouched');
+}
+// Don't clear pre-existing interpolation overlap in one frame. Only new
+// penetration introduced by the player's immediate kick may propagate.
+{
+  const e = (id: number, x: number): ViewEntity => ({
+    id, kind: EK.Veh, samples: [], data: [id, EK.Veh, type], x, y: 1000, angle: 0,
+    alt: 0, vx: 0, vy: 0, turret: 0, trailer: 0, seen: 1,
+  } as ViewEntity);
+  const front = e(1, 1000), middle = e(2, 1000 - L + .8), me = e(3, middle.x - L);
+  const prior = front.x;
+  const kick = .5;
+  middle.x += kick;
+  const store = { all: new Map([front, middle, me].map(v => [v.id, v])) } as unknown as EntityStore;
+  propagateVehicleKicks(store, new Map([[middle.id, { dx: kick, dy: 0 }]]), me.id,
+    { groundAt: () => 0 } as unknown as StaticWorld);
+  assert.ok(Math.abs(front.x - prior - kick) < 1e-8, 'only newly induced overlap is shown immediately');
+}
+
+console.log('Vehicle chain: lengthwise deep impacts, no lateral teleports, side-swipe parity, induced-only visual offsets and chain propagation passed.');

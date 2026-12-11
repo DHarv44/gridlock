@@ -55,6 +55,41 @@ export function obbVsObb(a: Obb, b: Obb): Hit | null {
   return { nx, ny, depth: best };
 }
 
+/** A deeply overlapping nose-to-tail pair should separate along the cars'
+ *  length, not across a door. SAT normally picks its shallowest axis, which
+ *  becomes a sideways 2m jump if a fast rear hit drives one car deep inside
+ *  another. Only override SAT for nearly parallel, centered bumper contacts;
+ *  side-swipes, crossing traffic and angled hits keep their original normals.
+ *
+ *  Requires an actual SAT overlap, and returns null for non-bumper contacts.
+ *  The normal still points from b toward a (the convention of obbVsObb). */
+export function bumperContact(a: Obb, b: Obb, overlap: Hit | null = obbVsObb(a, b)): Hit | null {
+  if (!overlap) return null;
+  const ca = Math.cos(a.angle), sa = Math.sin(a.angle);
+  const cb = Math.cos(b.angle), sb = Math.sin(b.angle);
+  const parallel = Math.abs(ca * cb + sa * sb);
+  if (parallel < 0.96) return null;
+  const dx = a.x - b.x, dy = a.y - b.y;
+  const along = dx * ca + dy * sa, aside = dy * ca - dx * sa;
+  // Centers should be in a front/rear relationship, in the same lane.
+  // Do not redirect real side-swipe or almost-coincident contacts.
+  if (Math.abs(along) < Math.max(0.5, Math.min(a.hw, b.hw) * 0.5) ||
+      Math.abs(along) < Math.abs(aside) * 1.5 ||
+      Math.abs(aside) >= (a.hw + b.hw) * 0.42) return null;
+  const across = Math.abs(ca * sb - sa * cb);
+  const depth = a.hl + b.hl * parallel + b.hw * across - Math.abs(along);
+  if (depth <= 0) return null;
+  const sign = along < 0 ? -1 : 1;
+  return { nx: ca * sign, ny: sa * sign, depth };
+}
+
+/** Shared contact normal for server bumps and local car prediction: choose
+ *  the longitudinal bumper direction only for centered nose-to-tail cars. */
+export function vehicleContact(a: Obb, b: Obb): Hit | null {
+  const hit = obbVsObb(a, b);
+  return hit ? bumperContact(a, b, hit) ?? hit : null;
+}
+
 /** What a vehicle brings to a bump: its mass; a tank (`crushes`) counts others as a tenth; how it
  *  moves and its length (wheeled cars scrape and turn by the geometry of the hit: sim/impact.ts). */
 export interface Heft { mass: number; crushes?: boolean; movement?: string; length?: number }
