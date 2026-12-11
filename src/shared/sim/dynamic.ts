@@ -168,7 +168,7 @@ const SKID_TIME = 0.8, SKID_HARD = 6;
  * pair remains in contact and completes the impulse across subsequent
  * simulation ticks; this is a temporal response, not a distance clamp.
  * Boats and non-rolling bodies retain their original impact rules. */
-export const GROUND_CRASH_PULSE = 0.075; // seconds, a short vehicle crush pulse
+export const GROUND_CRASH_PULSE = 0.09; // seconds: slightly softer initial transfer, same mass response
 export function crashImpulseShare(dt: number): number {
   return -Math.expm1(-Math.max(0, dt) / GROUND_CRASH_PULSE);
 }
