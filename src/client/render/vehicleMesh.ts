@@ -160,7 +160,10 @@ function retractSemiLandingGear(g: THREE.BufferGeometry): THREE.BufferGeometry {
     if (support(i0) && support(i1) && support(i2)) continue;
     kept.push(i0, i1, i2);
   }
-  if (kept.length !== count) g.setIndex(kept);
+  // All parts of this attached GLB must remain indexed: Three's geometry
+  // merger rejects a mixture of indexed and non-indexed material meshes.
+  // This is a one-time build cost, not a per-frame render operation.
+  g.setIndex(kept);
   return g;
 }
 
