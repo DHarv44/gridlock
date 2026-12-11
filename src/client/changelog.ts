@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 573, date: '2026-12-10', title: 'Motorcycles and trailers take more natural hits', items: [
+    'Motorcycles, snowmobiles and tracked vehicles now share the weight-based, off-center impact response used by cars. Articulated trailers use their full box shape rather than a few approximate probes, transferring pushes into nearby traffic in the same step.',
+  ] },
   { id: 572, date: '2026-12-10', title: 'Smoother first impact in car crashes', items: [
     'The first struck car now eases into its immediate collision correction over a few frames instead of visibly jumping. Follow-on vehicle momentum and authoritative collision physics remain unchanged.',
   ] },
