@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
 import { newBody, PED_RADIUS, type Body } from '../src/shared/sim/physics';
-import { bumperContact, obbVsObb, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
+import { bumperContact, bump, bumpMasses, obbVsObb, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
 import { SpatialHash } from '../src/server/game/spatial';
 import { resolveContacts } from '../src/server/game/systems/contacts';
 import type { Vehicle, Ped } from '../src/server/game/entities';
@@ -246,4 +246,52 @@ function fakeWorld(...vehicles: Vehicle[]): World {
     Math.abs(hit.ny + reverse.ny) < 1e-8, 'diagonal contacts reverse their normal when order flips');
 }
 
-console.log('Vehicle chain: bumper, side/T-bone, pedestrian handoff, diagonal, visual and stale-overlap scenarios passed.');
+// Dimensional mass: a longer/wider body carries more collision inertia
+// even when the baseline nominal mass is identical.
+{
+  const compact = { mass: 1500, length: 3.5, width: 1.6, movement: 'wheels' };
+  const heavyBody = { mass: 1500, length: 7, width: 2.5, movement: 'wheels' };
+  assert.ok(bumpMasses(heavyBody, compact)[0] > bumpMasses(heavyBody, compact)[1],
+    'larger footprint has greater effective mass at the same nominal weight');
+  const hit = { nx: 1, ny: 0, depth: .2 };
+  const large = newBody(0, 0), small = newBody(0, 0);
+  const strikerA = newBody(-3, 0), strikerB = newBody(-3, 0);
+  strikerA.vx = strikerB.vx = 10;
+  bump(large, heavyBody, strikerA, compact, hit);
+  bump(small, compact, strikerB, compact, hit);
+  assert.ok(large.vx < small.vx, 'larger car gets less velocity from an identical collision');
+}
+// Centered bumper impact stays straight, but hitting the same end near a
+// corner produces yaw and the struck car starts rotating immediately.
+{
+  const h = { nx: 1, ny: 0, depth: .2 };
+  const centered = newBody(0, 0), centeredStriker = newBody(-L, 0);
+  centeredStriker.vx = 9;
+  bump(centered, spec, centeredStriker, spec, h);
+  const corner = newBody(0, 0), cornerStriker = newBody(-L, spec.width * .3);
+  cornerStriker.vx = 9;
+  bump(corner, spec, cornerStriker, spec, h);
+  assert.ok(Math.abs(centered.av) < 1e-8, 'centered rear impact has no invented torque');
+  assert.ok(Math.abs(corner.av) > .01, 'rear quarter strike imparts angular velocity');
+}
+// Even when a visual side kick is longer than the width of the hit car,
+// follow the FIRST contact along the swept path, not the opposite face at
+// the final (already crossed) position.
+{
+  const e = (id: number, y: number): ViewEntity => ({
+    id, kind: EK.Veh, samples: [], data: [id, EK.Veh, type],
+    x: 1000, y, angle: 0, alt: 0, vx: 0, vy: 0, turret: 0, trailer: 0, seen: 1,
+  } as ViewEntity);
+  const third = e(1, 1000), middle = e(2, 1000 + spec.width + .05);
+  const side = e(3, middle.y + spec.width + .05);
+  const before = [third.y, middle.y];
+  const dy = -spec.width * 2.1;
+  side.y += dy;
+  const store = { all: new Map([third, middle, side].map(v => [v.id, v])) } as unknown as EntityStore;
+  propagateVehicleKicks(store, new Map([[side.id, { dx: 0, dy }]]), 99,
+    { groundAt: () => 0 } as unknown as StaticWorld);
+  assert.ok(middle.y < before[1] - .1, 'intermediate vehicle takes the sideways hit');
+  assert.ok(third.y < before[0] - .01, 'middle vehicle cannot pass through third without moving it');
+}
+
+console.log('Vehicle collisions: centered/quarter spin, effective mass, swept side chains, pedestrians and angled impacts passed.');
