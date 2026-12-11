@@ -15,7 +15,9 @@ const STILL = 1.5;
 /** How near the team's tail must be to a wagon's pole (m), and how square to it (rad). */
 const REACH = 3.5, SQUARE = 0.9;
 const FREIGHT_ANGLE = 35 * Math.PI / 180;
-const FREIGHT_REACH = 3.2, FREIGHT_LATERAL = 1.25;
+// A fifth wheel should be nearly under the trailer's kingpin before
+// coupling. Allowing several meters caused a visible teleport of the cab.
+const FREIGHT_REACH = 1.1, FREIGHT_LATERAL = 0.55;
 
 export function toggleHitch(w: World, pl: Player, v: Vehicle): void {
   if (v.spec.comesWhenCalled) { loadHorse(w, pl, v); return; } // riding: up a horse trailer's ramp
@@ -101,11 +103,16 @@ export function hitch(w: World, v: Vehicle, target?: Vehicle): boolean {
     if (mate) delete mate.recoveryMate;
     delete cab.recoveryMate; delete cab.trailerBay;
   }
+  const freight = v.spec.movement === 'wheels';
   retype(w, v, best.as);
-  // The team's hitch onto the pole; the wagon trails from it at its own heading.
-  const off = hitchOffset(v.spec);
-  v.body.x = px + Math.cos(v.body.angle) * off;
-  v.body.y = py + Math.sin(v.body.angle) * off;
+  // Wagon teams still line their hitch up with the pole. A semi's fifth wheel
+  // is already under the kingpin: leave its cab exactly where it is instead
+  // of teleporting the driver and camera when the trailer is attached.
+  if (!freight) {
+    const off = hitchOffset(v.spec);
+    v.body.x = px + Math.cos(v.body.angle) * off;
+    v.body.y = py + Math.sin(v.body.angle) * off;
+  }
   v.body.vx = 0; v.body.vy = 0;
   v.trailer = o.body.angle;
   delete v.trailerMotion; // the wagon starts at rest on the pole
