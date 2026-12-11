@@ -63,7 +63,10 @@ function shove(w: World, v: Vehicle, x: number, y: number, c: number, s: number,
   const speed = Math.hypot(v.body.vx, v.body.vy);
   const t = v.spec.trailer!;
   const trailer = { x, y, angle: v.trailer, hl, hw };
-  const mass = { mass: v.spec.mass + (t.mass ?? v.spec.mass), length: t.length,
+  // The trailer's own mass acts at its box. The tractor is connected by a
+  // hitch constraint and already participates in separate cab collisions;
+  // counting its mass here again overstates the force of trailer impacts.
+  const mass = { mass: t.mass ?? v.spec.mass * .5, length: t.length,
     width: t.width, movement: 'wheels' };
   // The index holds vehicle centers in 16 m cells. Include their possible
   // lengths, not only the trailer half-length, before exact OBB testing.
@@ -85,7 +88,12 @@ function shove(w: World, v: Vehicle, x: number, y: number, c: number, s: number,
     // pass its resulting motion back to the rigid towing tractor.
     const proxy = { ...v.body, x: trailer.x, y: trailer.y, angle: v.trailer };
     const fromVx = proxy.vx, fromVy = proxy.vy, fromAv = proxy.av;
-    bump(proxy, mass, o.body, tunedSpec(o.spec, o.mods), h, false,
+    // A trailer can overlap the side of a small car by several meters in
+    // one step, especially while swinging. Resolve contact incrementally;
+    // do not teleport the struck car or the entire tractor across that
+    // distance in a single 30 Hz update. Repeated ticks remove the rest.
+    const contact = { ...h, depth: Math.min(h.depth, 0.3) };
+    bump(proxy, mass, o.body, tunedSpec(o.spec, o.mods), contact, false,
       !!(v.liftedEnd || v.wheelLoad), !!(o.liftedEnd || o.wheelLoad));
     v.body.x += proxy.x - trailer.x; v.body.y += proxy.y - trailer.y;
     trailer.x = proxy.x; trailer.y = proxy.y;
