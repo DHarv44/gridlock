@@ -90,6 +90,10 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
     // have moved the same actor again before this entry is visited.
     const movedFrom = { x: x - dx, y: y - dy, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
     const current = { x, y, angle: a.angle, hl: sa.length / 2, hw: sa.width / 2 };
+    // Resolve the earliest downstream contact FIRST. Moving every car on the
+    // swept path independently creates a pile of cars at the same position
+    // instead of passing the shove from one bumper/side to the next.
+    let nearest: { e: ViewEntity; key: string; t: number; dx: number; dy: number } | undefined;
     for (const b of vehicles) {
       if (roots.has(b.id) || b.id === a.id) continue;
       const key = a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`;
@@ -148,9 +152,15 @@ export function propagateVehicleKicks(store: EntityStore, kicks: ReadonlyMap<num
         ? Math.min(approach, Math.max(0, induced))
         : Math.max(induced, penetration > 0 ? penetration : 0);
       if (extra <= 1e-4) continue;
-      const ox = -hit.nx * extra, oy = -hit.ny * extra;
+      const t = prior ? 0 : swept?.t ?? 1;
+      if (!nearest || t < nearest.t) nearest = {
+        e: b, key, t, dx: -hit.nx * extra, dy: -hit.ny * extra,
+      };
+    }
+    if (nearest) {
+      const b = nearest.e, ox = nearest.dx, oy = nearest.dy;
       b.x += ox; b.y += oy;
-      pairPasses.set(key, (pairPasses.get(key) ?? 0) + 1);
+      pairPasses.set(nearest.key, (pairPasses.get(nearest.key) ?? 0) + 1);
       const total = displaced.get(b.id) ?? { dx: 0, dy: 0 };
       total.dx += ox; total.dy += oy;
       displaced.set(b.id, total);
