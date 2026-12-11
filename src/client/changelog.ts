@@ -3,6 +3,12 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 579, date: '2026-12-11', title: 'Impacts follow the car instead of snapping', items: [
+    'Collision momentum now transfers across a slightly gentler 90 ms crash pulse instead of one abrupt physics tick, including heavy semi-to-car impacts. First-contact visuals follow the resulting velocity rather than inventing a positional shove, for all ground vehicles. Contact islands handle overlap recovery; trailer mass is counted separately from tractor mass.',
+  ] },
+  { id: 578, date: '2026-12-11', title: 'Pileups move together instead of jumping', items: [
+    'When several vehicles collide at once, the server now gathers their contacts and settles the whole group in small, shared steps. Each impact still transfers its momentum once, while large overlapping cars stop making sudden independent position jumps.',
+  ] },
   { id: 577, date: '2026-12-11', title: 'Better collisions with moving traffic', items: [
     'Fast collisions now predict the other vehicle\'s movement too, so oncoming cars and passing traffic meet at the correct point. Sideways shoves follow the actual impact direction instead of occasionally throwing nearly parallel cars forward or backward.',
   ] },

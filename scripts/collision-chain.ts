@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 import { VEHICLES, vehicleIndex, RULES } from '../src/shared/packs';
 import { newBody, PED_RADIUS, type Body } from '../src/shared/sim/physics';
 import { freshParts } from '../src/shared/sim/parts';
-import { bumperContact, bump, bumpMasses, movingVehicleContact, obbVsObb, rollingContact, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
+import { bumperContact, bump, bumpMasses, crashImpulseShare, movingVehicleContact, obbVsObb, rollingContact, separateContact, vehicleContact } from '../src/shared/sim/dynamic';
 import { sweptAgainstMovingVehicle, sweptVehicleContact } from '../src/shared/sim/sweptContact';
 import { SpatialHash } from '../src/server/game/spatial';
-import { resolveContacts } from '../src/server/game/systems/contacts';
+import { boundedCorrection, CONTACT_STEP_MAX, CONTACT_TICK_MAX, resolveContacts } from '../src/server/game/systems/contacts';
 import { updateTrailers } from '../src/server/game/systems/trailers';
 import { trailerCentre } from '../src/shared/sim/physics';
 import type { Vehicle, Ped } from '../src/server/game/entities';
 import type { World } from '../src/server/game/world';
 import { CHAIN_PREVIEW_MAX, previewPush, propagateVehicleKicks } from '../src/client/game/obstacles';
-import { impactPushBlend } from '../src/client/game/predict';
+import { impactTravel } from '../src/client/game/predict';
 import type { EntityStore, ViewEntity } from '../src/client/net/entities';
 import type { StaticWorld } from '../src/shared/world/collision';
 import { EK } from '../src/shared/protocol';
@@ -60,13 +60,15 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   assert.ok(depth(front, middle) < .015, 'front bumper cannot be penetrated');
   assert.ok(depth(middle, rear) < .015, 'rear bumper cannot be penetrated');
   const before = [front.body.x, middle.body.x, rear.body.x, front.body.vx];
-  // With no new movement, the solver must not fabricate speed or drift.
+  // A crash pulse can transfer remaining momentum on a second contact
+  // pass, but it cannot invent arbitrary velocity or move settled poses.
   resolveContacts(w);
   assert.ok(depth(front, middle) < .015 && depth(middle, rear) < .015);
   assert.ok(Math.abs(front.body.x - before[0]) < .02);
   assert.ok(Math.abs(middle.body.x - before[1]) < .02);
   assert.ok(Math.abs(rear.body.x - before[2]) < .02);
-  assert.equal(front.body.vx, before[3]);
+  assert.ok(front.body.vx >= before[3] && front.body.vx <= rear.body.vx + middle.body.vx + before[3] + 2,
+    'continued crash compression transfers momentum without runaway acceleration');
 }
 // In free space no positional relaxation, extra impulses or traffic changes.
 {
@@ -454,20 +456,21 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   assert.equal(near.y, 1000, 'unrelated vehicle is unaffected');
 }
 
-// Initial impact presentation must not jump a full car-separation distance
-// on the very first frame, but must reach its complete offset quickly and
-// hand back to authoritative snapshots after the normal interpolation lag.
+// Visual impact distance is an integral of momentum, not a magic
+// teleport-distance clamp. It begins at zero, is continuous in elapsed
+// time, grows with true impact speed, then yields to server snapshots.
 {
   const lag = .25;
-  assert.equal(impactPushBlend(0, lag), 0, 'no teleport on the impact frame');
-  assert.ok(impactPushBlend(.016, lag) > 0 && impactPushBlend(.016, lag) < .3,
-    'first frame begins smoothly, without a large correction');
-  assert.ok(impactPushBlend(.035, lag) > impactPushBlend(.016, lag),
-    'impact correction grows smoothly');
-  assert.equal(impactPushBlend(.055, lag), 1, 'the full contact separation arrives promptly');
-  assert.equal(impactPushBlend(.2, lag), 1, 'contact stays resolved before the snapshot');
-  assert.ok(impactPushBlend(.3, lag) < 1, 'snapshot takeover fades visual corrections');
-  assert.equal(impactPushBlend(.4, lag), 0, 'old predicted contact no longer offsets the car');
+  assert.equal(impactTravel(0, lag), 0, 'first impact frame has no position jump');
+  const first = impactTravel(.016, lag), later = impactTravel(.035, lag);
+  assert.ok(first > 0 && first < .016 && later > first,
+    'predicted contact follows velocity continuously through early frames');
+  assert.ok(Math.abs(impactTravel(.016, lag, .6) * 20) <= 20 * .016,
+    'visual distance cannot exceed speed multiplied by elapsed time');
+  assert.ok(impactTravel(.3, lag) < impactTravel(.25, lag),
+    'prediction transfers motion to authoritative snapshot on handoff');
+  assert.ok(impactTravel(1, lag) < impactTravel(.3, lag),
+    'old momentum preview decays without snapping');
 }
 // Bike and tracked collisions must use the same mass-weighted contact-point
 // impulse as cars, not the generic response that previously ignored rig locks.
@@ -574,4 +577,171 @@ console.log('Vehicle collisions: bounded high-speed preview and first-face conta
   assert.ok(reverse.ny < -.99, 'reversing pair order reverses the side normal');
 }
 console.log('Vehicle collisions: relative-motion sweeps and velocity-aware side impacts passed.');
+
+// Deep static pileups must relax by bounded corrections, not teleport an
+// intermediate car several meters when two neighbors press on it together.
+{
+  const deep = boundedCorrection(10, -10);
+  assert.ok(Math.abs(Math.hypot(deep.dx, deep.dy) - CONTACT_STEP_MAX) < 1e-10,
+    'deep corrections are bounded per wave');
+  assert.deepEqual(boundedCorrection(.1, -.2), { dx: .1, dy: -.2 },
+    'shallow contact corrections remain exact');
+  assert.deepEqual(boundedCorrection(0, 0), { dx: 0, dy: 0 },
+    'resting contacts do not create drift');
+}
+// Island settlement must not depend on vehicle storage/hash insertion order.
+// Each car is overlapping both its neighbors; processing those independently
+// used to shift a middle car, then resolve against the already-shifted pose.
+{
+  const run = (order: number[]) => {
+    const cars = Array.from({ length: 5 }, (_, i) =>
+      vehicle(i + 1, 1000 + i * (L - .55)));
+    const w = fakeWorld(...order.map(i => cars[i]));
+    resolveContacts(w);
+    const poses = cars.map(c => c.body.x);
+    for (let i = 0; i < cars.length - 1; i++)
+      assert.ok(depth(cars[i], cars[i + 1]) < .035,
+        'active five-car island fully separates by the end of the tick');
+    return poses;
+  };
+  const forward = run([0,1,2,3,4]);
+  const reverse = run([4,3,2,1,0]);
+  for (let i = 0; i < forward.length; i++)
+    assert.ok(Math.abs(forward[i] - reverse[i]) < .005,
+      `collision island placement does not depend on insertion order at car ${i + 1}`);
+}
+
+// Simultaneous impulses also need deterministic ordering, not merely the
+// final positional correction. Two cars meet one middle vehicle at once.
+{
+  const run = (order: number[]) => {
+    const cars = [vehicle(1, 1000 - L + .4),
+      vehicle(2, 1000), vehicle(3, 1000 + L - .4)];
+    cars[0].body.vx = 7;
+    cars[2].body.vx = -5;
+    resolveContacts(fakeWorld(...order.map(i => cars[i])));
+    return cars.map(c => [c.body.x, c.body.vx]);
+  };
+  const normal = run([0, 1, 2]);
+  const reverse = run([2, 1, 0]);
+  for (let i = 0; i < 3; i++) {
+    assert.ok(Math.abs(normal[i][0] - reverse[i][0]) < .005,
+      `simultaneous impact position is insertion independent at car ${i + 1}`);
+    assert.ok(Math.abs(normal[i][1] - reverse[i][1]) < 1e-8,
+      `simultaneous impact impulse is insertion independent at car ${i + 1}`);
+  }
+}
+console.log('Vehicle collisions: bounded contact islands and order-independent five-car pileups passed.');
+
+// Predicted movement is entirely velocity-driven. An enormous overlap
+// must not manufacture another positional kick on top of the physical hit.
+{
+  const lag = .25;
+  const early = 16 * impactTravel(.016, lag);
+  const later = 16 * impactTravel(.06, lag);
+  assert.ok(early > 0 && early < 16 * .016 && later > early,
+    'newly struck car moves no farther than its impact velocity allows');
+  assert.ok(32 * impactTravel(.06, lag) > later,
+    'a more violent collision reacts faster, without distance caps');
+  assert.equal(0 * impactTravel(.06, lag), 0,
+    'resting overlap cannot produce fake visual motion');
+  assert.ok(-16 * impactTravel(.06, lag) < 0,
+    'impact direction follows the real velocity');
+}
+console.log('Vehicle collisions: first contact uses integrated momentum, not pose teleport.');
+// The same island can run 32 relaxation waves. All those waves must share a
+// single per-tick displacement budget: a deeply overlapping car should be
+// nudged over successive ticks, never teleported several meters at once.
+{
+  const a = vehicle(61, 1000);
+  const b = vehicle(62, 1000 + .65);
+  const w = fakeWorld(a, b);
+  const before = [a.body.x, b.body.x];
+  resolveContacts(w);
+  assert.ok(Math.abs(a.body.x - before[0]) <= CONTACT_TICK_MAX + 1e-8,
+    'first body stays within one tick of contact motion budget');
+  assert.ok(Math.abs(b.body.x - before[1]) <= CONTACT_TICK_MAX + 1e-8,
+    'second body stays within one tick of contact motion budget');
+  assert.ok(depth(a, b) > 0,
+    'extreme overlap is not removed by a single teleport');
+  for (let tick = 0; tick < 5; tick++) resolveContacts(w);
+  assert.ok(depth(a, b) < .03, 'deep overlap clears progressively over subsequent ticks');
+}
+// The swinging trailer uses its own weight and bounded penetration, not
+// a composite tractor-plus-trailer proxy that ejects cars in a single step.
+{
+  const semi = VEHICLES[vehicleIndex('semi')];
+  const rig = { ...vehicle(70, 1000), spec: semi, hp: semi.hp,
+    trailer: 0, plannedTrailer: 0, body: newBody(1000, 1000, 0) } as Vehicle;
+  const center = trailerCentre(rig.body, semi, 0);
+  const car = vehicle(71, center.x, center.y + .15);
+  rig.body.vy = 8;
+  const initial = [rig.body.y, car.body.y];
+  updateTrailers(fakeWorld(rig, car), 1 / 30);
+  assert.ok(Math.abs(car.body.y - initial[1]) < .35,
+    'deep trailer contact cannot teleport a struck sedan');
+  assert.ok(Math.abs(rig.body.y - initial[0]) < .35,
+    'deep trailer overlap cannot teleport the tractor');
+  assert.ok(car.body.vy > 0,
+    'trailer still transfers actual momentum at speed');
+}
+console.log('Vehicle collisions: per-tick island and semi-trailer impact displacement bounded.');
+
+// No first-contact displacement limit is tied to a vehicle class or its
+// size. Shared bump() can transfer velocity without moving either pose.
+{
+  for (const id of ['sedan', 'streetbike', 'tank', 'semi']) {
+    const heft = VEHICLES[vehicleIndex(id)];
+    const target = newBody(0, 0), striker = newBody(-heft.length, 0);
+    striker.vx = 12;
+    const before = [target.x, target.y, striker.x, striker.y];
+    const impulse = bump(target, spec, striker, heft,
+      { nx: 1, ny: 0, depth: 0 });
+    assert.ok(impulse > 0 && target.vx > 0,
+      `${id}: first hit transfers physical momentum`);
+    assert.deepEqual([target.x, target.y, striker.x, striker.y], before,
+      `${id}: first impulse has no speculative positional teleport`);
+  }
+}
+console.log('Vehicle collisions: every vehicle class predicts impulse without position jumps.');
+
+// Crash pulses, not arbitrary teleport limits: momentum transfers from a
+// heavy rig to a small car over consecutive contacts. The initial velocity
+// change is a fraction of the full rigid-body shock, followed by a gradually
+// diminishing transfer rather than a one-tick jump.
+{
+  const semi = VEHICLES[vehicleIndex('semi')];
+  const car = VEHICLES[vehicleIndex('sedan')];
+  const initial = newBody(0, 0), truck = newBody(-6, 0);
+  truck.vx = 18;
+  const h = { nx: 1, ny: 0, depth: 0 };
+  const first = bump(initial, car, truck, semi, h);
+  const early = initial.vx;
+  assert.equal(first, 18, 'impact severity still reflects actual closing speed');
+  assert.ok(early > 0 && early < 18 * .65,
+    'semi impact initially transfers only part of its speed to the sedan');
+  let previous = early;
+  for (let tick = 0; tick < 5; tick++) {
+    bump(initial, car, truck, semi, h);
+    assert.ok(initial.vx >= previous - 1e-8,
+      'compressing contact continues transferring forward momentum');
+    previous = initial.vx;
+  }
+  assert.ok(initial.vx > early,
+    'impact pulse continues over the following contact steps');
+  assert.ok(crashImpulseShare(1 / 60) < crashImpulseShare(1 / 30) &&
+    crashImpulseShare(0) === 0,
+    'pulse share depends on physical elapsed time, not arbitrary distance');
+  assert.ok(crashImpulseShare(1 / 30) < -Math.expm1(-(1 / 30) / .075),
+    'the tuned 90ms pulse transfers less momentum on the first tick than the previous 75ms response');
+  const boat = { ...car, movement: 'boat' };
+  const boatA = newBody(0, 0), boatB = newBody(-6, 0);
+  boatB.vx = 18;
+  bump(boatA, boat, boatB, boat, h, true);
+  assert.ok(boatA.vx > early,
+    'boats keep their independent original impact behavior');
+}
+console.log('Vehicle collisions: first-hit velocity follows a multi-tick crash pulse.');
+
+
 

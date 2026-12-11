@@ -163,6 +163,16 @@ function contactTorque(body: Body, heft: Heft, other: Body, nx: number, ny: numb
 const BOUNCE = 0.25, SPIN = 0.03;
 /** The longest a hit leaves a car skidding (s), and the share of the impact (m/s) that does it. */
 const SKID_TIME = 0.8, SKID_HARD = 6;
+/** Collision deformation takes a short time, rather than transferring a
+ * vehicle's entire relative speed in one 30 Hz step. A partially closing
+ * pair remains in contact and completes the impulse across subsequent
+ * simulation ticks; this is a temporal response, not a distance clamp.
+ * Boats and non-rolling bodies retain their original impact rules. */
+export const GROUND_CRASH_PULSE = 0.09; // seconds: slightly softer initial transfer, same mass response
+export function crashImpulseShare(dt: number): number {
+  return -Math.expm1(-Math.max(0, dt) / GROUND_CRASH_PULSE);
+}
+
 
 /** Ground vehicles use the same relative-mass impulse/contact-point spin
  * regardless of how many wheels or tracks they have. Boats retain their
@@ -198,13 +208,18 @@ export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, afloat = fals
   b.skid = Math.max(b.skid ?? 0, SKID_TIME * Math.min(1, (impact * kb * side(b)) / SKID_HARD));
   if (afloat || rollingContact(ha, hb)) {
     const imp = contactImpulse(a.vx - b.vx, a.vy - b.vy, h.nx, h.ny, afloat);
+    // Rolling vehicle structures compress over a crash pulse. Resolve part
+    // of the velocity difference this step; successive actual contacts
+    // continue the transfer without a one-frame velocity teleport.
+    const share = afloat ? 1 : crashImpulseShare(1 / 30);
+    const ix = imp.x * share, iy = imp.y * share;
     // Off-center force creates angular momentum. Use each vehicle's actual
     // footprint for the lever arm and yaw inertia, not direction-only yaw:
     // a corner strike spins, a centered bumper strike does not.
-    const torqueA = contactTorque(a, ha, b, imp.x, imp.y);
-    const torqueB = contactTorque(b, hb, a, -imp.x, -imp.y);
-    a.vx += ka * imp.x; a.vy += ka * imp.y;
-    b.vx -= kb * imp.x; b.vy -= kb * imp.y;
+    const torqueA = contactTorque(a, ha, b, ix, iy);
+    const torqueB = contactTorque(b, hb, a, -ix, -iy);
+    a.vx += ka * ix; a.vy += ka * iy;
+    b.vx -= kb * ix; b.vy -= kb * iy;
     const inertiaA = Math.max(1, ((ha.length ?? 4.5) ** 2 + (ha.width ?? 1.8) ** 2) / 12);
     const inertiaB = Math.max(1, ((hb.length ?? 4.5) ** 2 + (hb.width ?? 1.8) ** 2) / 12);
     if (!rigA) a.av += Math.max(-2.5, Math.min(2.5, torqueA * ka / inertiaA));
