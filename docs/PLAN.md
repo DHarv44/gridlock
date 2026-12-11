@@ -101,8 +101,14 @@ The user wants the game playable on a phone, using mobile best practice for this
 a gamepad drawn on screen (a visible pad only ever as a testing aid) and without changing desktop play.
 No app install or radio re-encodes unless asked.
 - G1-G3 done (the lobby on phones, touch play, the phone HUD): see docs/PLAN-DONE.md.
+- G4 done (2026-12-09, #548-#552): touch play in first person and the chase view. The right thumb
+  drags to look (Input.touchLook), a fire button fires (game/touchFire.ts), a camera button switches
+  views. Walking follows the camera. Driving behind the car (game/analogDrive.ts): in the chase view
+  the left thumb is gas and brake and the right thumb steers, pulled down for the handbrake; in first
+  person the left thumb steers on a curve, easing off at speed. Top-down still points where to go
+  (game/pointDrive.ts). A steering wheel under the right thumb (#551) was tried and reverted (#552).
 - Next: pausing and reconnecting when the app is backgrounded; mobile graphics defaults; climb and
-  descend for aircraft on touch.
+  descend for aircraft on touch; tuning look and steering sensitivity from play on a phone.
 
 ## L. Bonnie & Clyde proof of concept (started 2026-11-29; branch bonnie-clyde-poc) → parked (Dallas), see docs/PLAN-DONE.md
 
@@ -471,7 +477,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   brands. Races players start and join, with lap timing and NPC fields; ties in with the tuning garage and
   street races. Start after Worker A's feature/east-country lands; needs a plot agreed with them.
   (East country, #436, reserves a plot for it.)
-  - Done: slice 1, the site (#478), and slice 2, races (#481) (Worker E, 2026-12-06).
+  - Done: slice 1, the site (#478), and slice 2, races (#481) (Worker E, 2026-12-06); cleaner AI
+    passing (#517, TK, 2026-12-07).
   - What's left on races (the user, 2026-12-06: to the backlog, not now):
     - **Slice 3, the pit tuning stop and race classes.** Stopping in front of the pit garages opens the
       tuning garage (parts only, no paint). Races get classes (Stock, Sport, Open) from the tuned car's
@@ -489,35 +496,40 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Big asks on the sprint board** (the user, 2026-12-05/06). Each has its detail in docs/SPRINT.md;
   these lines only point there so the backlog lists them:
   - A jail timeskip, then a jailbreak (SPRINT queue 12). The prison itself is done (#458).
-  - Ranching, then the livestock auction and the slaughterhouse (SPRINT queue 13).
+  - Ranching, then the livestock auction and the slaughterhouse (SPRINT queue 13). Not started: the
+    horse ranches are in (#256), and the auction's sale barn and the packing plant stand as
+    buildings with nothing to do yet (#475, pinned #482). No livestock to raise or sell.
   - Nicky Claus: in December he and his reindeer fly over the city dropping gifts, chased (SPRINT
     queue 20; docs/SANTA.md).
   - El Gordo de Navidad, a December mission escorting Nicky Claus (SPRINT queue 25; docs/SANTA.md).
     The user will take it up later.
   - Kids in the city and the Bayhaven Children's Home; kids can never be hurt (SPRINT queue 24).
-    Built; in the integrator's batch, not on staging yet.
-  - Snow plows and street sweepers from a utilities depot, shown on the maps (SPRINT queue 5). Built;
-    in the integrator's batch.
-  - New games start in the real-world month, on the 1st (SPRINT queue 46). Built; in the batch.
+    Done (#460).
+  - Snow plows and street sweepers from a utilities depot, shown on the maps (SPRINT queue 5). Done
+    (#461, #477); leftovers in SPRINT queue 54.
+  - New games start in the real-world month, on the 1st (SPRINT queue 46). Done (#463, #480).
   - Rural traffic for the east country: no Swifty bots, Swiftbox vans and trucks, country vehicles
     (SPRINT queue 40).
   - The save is over the perf guard's size limit: find what grew and shrink it (SPRINT queue 43).
+    Saves are about a third smaller since #547; re-measure.
   - Ambulances stuck in stopped traffic, the medics check's spot 0 (SPRINT queue 44).
   - Christmas songs only in the game's December, and Holiday FM hidden in other months (SPRINT queue
-    45; Worker C, in progress).
-  - Map pins for the country sites, and the prison's own icon and legend row (SPRINT queue 47).
+    45). Done (#466).
+  - Map pins for the country sites, and the prison's own icon and legend row (SPRINT queue 47). Done
+    (#482).
   - Ambulances and fire engines as moving icons on the big map and the minimap (SPRINT queue 48).
   - The Bayhaven Children's Home Choir out caroling in December with candles (SPRINT queue 49;
-    Worker A, after the batch; docs/SANTA.md).
+    docs/SANTA.md). Done (#472).
   - The Swift watch, a Swiftbox smartwatch that tracks you and talks (SPRINT queue 36).
-  - Crouching (SPRINT queue 32).
+  - Crouching (SPRINT queue 32). Done (#523-#529, TK): Ctrl crouch, shelter and peek behind cover.
   - Blunt melee overhaul (SPRINT queue 37). Slices done: swings #423, animations #426, block and
     dodge #434; NPC and police melee still to do.
   - Working bay doors on the industrial roller shutters (SPRINT queue 33).
   - Fireworks on New Year's Eve and the Fourth of July (SPRINT queue 22).
-  - Corn fields on the farms, and a scarecrow (SPRINT queue 23).
+  - Corn fields on the farms, and a scarecrow (SPRINT queue 23). The fields are done (#557: corn,
+    wheat and sunflowers through the seasons); the scarecrow is left.
   - Horse-drawn sleighs and sleigh horses on snow (SPRINT queue 19).
-  - An ice rink (SPRINT queue 14).
+  - An ice rink (SPRINT queue 14). Done (#473); leftovers in SPRINT queue 52.
 - **Speed: save size, tick time and download size** (the user, 2026-12-06: "No postgres yet, add
   those to the road map, save size, tick time and download size"). Owner: Perf when work restarts.
   Measure first, then fix the biggest of each.
@@ -533,8 +545,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     3.7 MB with the vehicle interiors (#467-#471). List the biggest assets (models, textures,
     audio, fonts, JS), then trim them: interior LOD or lazy-loading interiors until you're inside,
     compression (meshopt/Draco, KTX2), and splitting rarely used assets out of the first load.
-  - Not Postgres: the user decided against a database for now (2026-12-06). Worlds stay as files on
-    the Railway volume. A database comes back only with player accounts.
+  - Postgres came with player accounts (#536, 2026-12-08; docs/ACCOUNTS-DB.md): characters live in
+    the database; world saves are written in parts and streamed through gzip a piece per tick (#537,
+    #541, #547).
 - **Better bus routes and better train routes** (the user, 2026-12-06: "add to backlog better bus
   routes and better train routes"). Open for the user to say what "better" means before anyone
   starts; play the current routes and bring them a short list first. Likely questions: do routes
@@ -774,7 +787,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   throughput) in the engine.
 - **The countryside: rural land and farms** (asked 2026-12-04; before the farm game below; the land
   done #414 and #436: country houses, two trailer parks, farms with their farmhouses, barns and silos,
-  the junkyard; not yet: the feed store, the equipment dealer, the grain elevator, the village and
+  the junkyard; fields of corn, wheat and sunflowers and country brush through the seasons #556-#557;
+  not yet: the feed store, the equipment dealer, the grain elevator, the village and
   the sheriff). Past the
   suburbs, a rural district: farmland in fields with hedgerows and fences, farmhouses with yards,
   barns, machine sheds, silos and grain bins, a feed store and a farm-equipment dealer, a grain

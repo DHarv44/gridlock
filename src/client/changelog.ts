@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 573, date: '2026-12-10', title: 'The roadmap, brought up to date', items: [
+    'Snow plows, the loading screen, name changes and corn fields are done, so they\'ve left the Roadmap.',
+    'Snowmen are in the yards; the parks are next. The speedway, the countryside and ranching show their latest progress.',
+  ] },
   { id: 572, date: '2026-12-10', title: 'Smoother first impact in car crashes', items: [
     'The first struck car now eases into its immediate collision correction over a few frames instead of visibly jumping. Follow-on vehicle momentum and authoritative collision physics remain unchanged.',
   ] },

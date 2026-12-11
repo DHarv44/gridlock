@@ -1,14 +1,18 @@
 # Status
 
-## Start here (handover, 2026-12-06)
+## Start here (2026-12-10)
 
-Nobody is working on GRIDLOCK right now: every session finished its feature and stopped. main, staging
-and testing hold the same game (changelog #504, PROTOCOL 88, SAVE_VERSION 19).
+main, staging and testing hold the same game: changelog #572, PROTOCOL 96, SAVE_VERSION 21. The
+numbered team (Workers A-F, the artists, the integrator) stopped on 2026-12-06 and hasn't restarted.
+This week's work came from TK (TlKGames: combat, multiplayer netcode, server
+stalls, crash physics, render budget), DH's own sessions (accounts and Postgres, phone controls) and
+Ken (XeirzosDaVice: bug reports and ideas added to PLAN.md section O). The old team's queue in
+docs/SPRINT.md still holds the user's exact asks for what's next.
 
 Read in this order:
 1. This file: what works (below) and the known gaps (at the end).
-2. docs/SPRINT.md "HANDOVER STATE": open branches, flaky checks, and the numbered queue of next items
-   with their owners and the user's exact asks.
+2. docs/SPRINT.md "STATE": open branches, flaky checks, and the numbered queue of next items with
+   the user's exact asks.
 3. docs/PLAN.md: the backlog (section O and the big asks). "Backlog" always means this file.
 4. docs/TEAM.md: roles, branches, checking out an item, the READY checklist, merging and testing.
 5. Feature designs: docs/SPEEDWAY.md, SANTA.md, INTERIORS.md, CITY-BUILDER.md, ENGINE.md (packs hold
@@ -27,7 +31,42 @@ docs/ACCOUNTS-DB.md "Running locally"). Checks: `npm run typecheck`, `npm run bu
 --jobs 8 <check names>`. GitHub's matrix CI is the gate for main. PROTOCOL_VERSION is in
 shared/protocol.ts, SAVE_VERSION in server/persist.ts.
 
-### Shipped on 2026-12-06 (newest; not all in the list below yet)
+### Shipped 2026-12-07 to 2026-12-10 (newest; not in the list below yet)
+- Accounts (#536, docs/ACCOUNTS-DB.md): characters live on the server in a Postgres account, made by
+  the browser on its first visit (no sign-up). Older browser characters import, with the host's OK
+  (#553). World saves go in parts and stream through gzip a piece per tick (#537, #541, #547: about a
+  third smaller, and only when something changed). PROTOCOL 96, SAVE_VERSION 20 then 21.
+- Multiplayer under load (TK, #515-#518, #537-#546): a broken or backed-up connection no longer takes
+  others down; busy hosts limit games opening at once; inputs can't be sent faster than the tick;
+  the server keeps up to four seconds of steering through a stall; resident, census, parking and tow
+  work is spread across ticks; the performance panel shows ping, queues, GC and send time.
+- Calendars (#507, #509, #520, #521): real month lengths with leap years, or 1 to 31 days a month
+  chosen by the host; a world keeps its date through updates and rebuilds; the title scene and
+  splash follow the last world you played.
+- Combat (TK, #523-#530; docs/COMBAT-*.md): crouch (Ctrl, toggles by default), shelter and peek
+  behind cover (C), head, torso and limb hits with height-aware bullets in every view, top-down
+  aim at center mass with V (head) and B (legs), reloads that belong to the gun, cover-aware throws,
+  friendly fire protection for crashes and blasts.
+- Crash physics (TK, #566-#572): chain collisions carry through traffic in one step, swept checks
+  stop fast cars passing through each other, spins from off-center hits, a short predicted push on
+  struck cars before the next snapshot.
+- Phones (#548-#552, client/game/touch.ts, touchFire.ts, analogDrive.ts): in first person and the
+  chase view the right thumb drags to look, a fire button fires, and a camera button switches views.
+  Driving behind the car, the left thumb is gas and brake; in the chase view the right thumb steers
+  (pulled down for the handbrake), in first person the left thumb steers on a curve. Top-down still
+  points where to go (pointDrive.ts). A steering wheel was tried in #551 and reverted.
+- Graphics quality is High, Medium or Low and never changes by itself (#545).
+- Bayhaven's look (#519, #522, #531, #533, #535, #554-#557): new signs, gas stations, mailboxes,
+  newsstands, bus shelters, park fittings, holiday light bridges; ten tree species, hedges, shrubs
+  and country brush through four seasons; corn, wheat and sunflower fields that grow through the
+  year and are plowed for winter.
+- Render budget (#558-#563): lights, doors, hidden rooms, street props and off-screen people and
+  traffic do less work at the same draw distances. The minimap follows the way you face (#565).
+- Title screen: a slow pan over the waterfront, in the season of your last world (#510-#512).
+- Holiday FM: three more December songs (#532, #534).
+- Car cabins (#505, #514): door mirrors, headroom for hats, the speedometer in the dash.
+
+### Shipped on 2026-12-06 (not all in the list below yet)
 - From TK's fork (#490-#504, fast-forwarded from remote `buddy`, PROTOCOL 88):
   - Deleting a game hands refunds, stored cars and bought items over durably: a server stop mid-move
     recovers, a retried delete pays once, a damaged save falls back to the backup, and a failed final
@@ -657,11 +696,13 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
 ## Known gaps / next
 - **The plan: docs/PLAN.md** (milestones A–G, agreed 2026-11-23). Work milestone by milestone.
   Who's on what, what waits to merge and the queue: docs/SPRINT.md.
-- **Everyone stopped (2026-12-06):** no work in flight. The queue and open branches are in
-  docs/SPRINT.md "HANDOVER STATE". feature/melee-blunt (slice 4, NPC and police melee) is parked on
-  origin with its handoff.
-- The corn, scarecrow and farm fence models are in rural.glb, waiting on their features (SPRINT
-  queue 23). The rural buildings are generated (#475).
+- **Branches (2026-12-10):** nothing is in flight. Unmerged work sits on six old branches, all parked:
+  feature/melee-blunt (slice 4, NPC and police melee), art/trees (QA's two must-fixes open),
+  art/packing-plant (superseded by the generated plant, #475), perf/limits-street-props and
+  qa/rent-fixes-property-test (superseded), perf/wide-map-notes (notes only). Seventeen more
+  branches are fully merged and could be deleted. The queue is in docs/SPRINT.md "STATE".
+- The fields grow corn, wheat and sunflowers (#557). The scarecrow ("something in the corn") isn't
+  built; its model is in rural.glb (SPRINT queue 23). The rural buildings are generated (#475).
 - The speedway's slice 3 (pit tuning stop and race classes) and an art pass on its buildings are in
   PLAN.md; until then any car enters any race.
 - Snow plows have no fuel, one depth per street's cuts, and side streets wait in steady snow (SPRINT
@@ -675,8 +716,8 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   solid buildings. (The hospital is walk-in since #150.)
 - Redrock and Dallas have no items, so only their guns go in the inventory (no rigs, backpacks or
   item pictures there).
-- Over the ~300-line ceiling: client/hud/phone.ts (~500), server/room.ts (~1,110), client/game/game.ts
-  (~1,450), client/game/input.ts (~530). Split when next touched.
+- Over the ~300-line ceiling: client/hud/phone.ts (~500), server/room.ts (~1,430), client/game/game.ts
+  (~1,600), client/game/input.ts (~570). Split when next touched.
 - The connection (client/net/connection.ts) holds messages that arrive before the game listens and
   hands them over just after it's built (the bag, homes and profile on joining used to be lost).
 - Known CI flakes: scripts/bums.ts and scripts/indoors.ts ("the car stopped outside the door"), and
@@ -687,5 +728,6 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
 - Parked checks (`skip` in scripts/tests/manifest.mjs; docs/BACKLOG-LEFTOVERS.md "Failing checks"):
   service-shifts, shop-staff (Redrock), and since 2026-12-04 heavy-tow and tow-yards (each its own
   item at the end of PLAN.md section O). npc-tow is back in every run since fixes/towing-checks.
-- The save is over the perf guard's 4,300 KiB limit (SPRINT queue 43).
+- The save was over the perf guard's 4,300 KiB limit (SPRINT queue 43). Saves are about a third
+  smaller since #547; re-measure before calling it done.
 - Hosting for internet play: see README (port-forward, or deploy; ask the user before deploying).

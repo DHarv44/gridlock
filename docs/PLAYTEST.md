@@ -213,8 +213,8 @@ runs only those its changes need, and `node scripts/test-all.mjs <name>` runs on
 ### Already failing or flaky
 
 Parked (the `skip` entries in `scripts/tests/manifest.mjs`; no run picks them): `service-shifts`,
-`shop-staff`, `heavy-tow`, `tow-yards`. Known flaky on GitHub's CI (docs/SPRINT.md "HANDOVER
-STATE" has the current list): the kids "out front of it" check, medics (an ambulance stuck in
+`shop-staff`, `heavy-tow`, `tow-yards`. Known flaky on GitHub's CI (docs/SPRINT.md
+"STATE" has the current list): the kids "out front of it" check, medics (an ambulance stuck in
 traffic, SPRINT queue 44), the rinks kid draw, and revive kneel. Others in the old lists
 (`npc-driving`, `npc-commute`, `placing`, `citystats`, `indoors`) have failed on busy runs before.
 If one fails, run it again, then on `origin/staging`, before blaming the branch.
