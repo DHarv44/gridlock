@@ -13,6 +13,7 @@ import { propagateVehicleKicks } from '../src/client/game/obstacles';
 import type { EntityStore, ViewEntity } from '../src/client/net/entities';
 import type { StaticWorld } from '../src/shared/world/collision';
 import { EK } from '../src/shared/protocol';
+import { defaultSettings } from '../src/shared/roomSettings';
 
 const type = vehicleIndex('sedan'), spec = VEHICLES[type], L = spec.length;
 const shape = (v: { body: Body }) => ({
@@ -22,6 +23,7 @@ const shape = (v: { body: Body }) => ({
 const depth = (a: { body: Body }, b: { body: Body }) => obbVsObb(shape(a), shape(b))?.depth ?? 0;
 const vehicle = (id: number, x: number, y = 1000): Vehicle => ({
   id, spec, body: newBody(x, y, 0), seats: [], mods: undefined,
+  hp: spec.hp, dents: [0, 0, 0, 0], burning: -1, parts: undefined,
   towedBy: undefined, liftedEnd: undefined, wheelLoad: undefined,
 } as unknown as Vehicle);
 function fakeWorld(...vehicles: Vehicle[]): World {
@@ -31,7 +33,7 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   return {
     vehicles: new Map(vehicles.map(v => [v.id, v])),
     peds: new Map(),
-    vehHash, pedHash, time: 1,
+    vehHash, pedHash, time: 1, settings: defaultSettings(),
     vehicleStarts: new WeakMap<Vehicle, { x: number; y: number; angle: number; alt: number; time: number }>(),
     statics: { groundAt: () => 0 },
     map: { isWater: () => false },
