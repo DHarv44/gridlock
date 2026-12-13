@@ -3,6 +3,12 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 604, date: '2026-12-13', title: 'More room on the main menu', items: [
+    'The main menu adjusts to your screen when you have an invite or a game to continue.',
+    'Long control names and update titles wrap, and the new game name gets its own line.',
+    'Nearby doors draw their frames and handles together to reduce rendering work downtown.',
+    'The Performance monitor shows driving frame times by camera and the last and worst camera switches.',
+  ] },
   { id: 603, date: '2026-12-13', title: 'Bayhaven harbor businesses', items: [
     'Bait & Tackle, the Chowder Hut and the missing Net Loft now have space on the waterfront. Bait & Tackle is available to buy for $22,000.',
     'Harbor workplaces have business interiors, and all four buyers’ vans fit on the wharf during the morning fish market.',

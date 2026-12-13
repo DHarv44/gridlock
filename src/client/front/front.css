@@ -301,3 +301,27 @@ body.fr-building .fr-card h3 { font-size: 20px; }
   .fr-error { left: 26px; bottom: 14px; }
   .fr-shade { background: linear-gradient(90deg, rgba(4,6,9,0.9), rgba(4,6,9,0.55)); }
 }
+
+/* Size the title rows from the space left after the logo, live news and character credit.
+   Invites and Continue each take one more slot. Keep scrolling available at extreme zoom. */
+body.fr-title .fr-col { container-type: size; }
+body.fr-title .fr-rows { --slot: calc(100cqh / var(--title-rows, 9)); }
+body.fr-title .fr-col .fr-row {
+  padding-block: clamp(1px, calc((var(--slot) - 40px) * 0.25), 9px);
+}
+body.fr-title .fr-label span { font-size: clamp(19px, calc(var(--slot) * 0.44), 30px); }
+body.fr-title .fr-label small { font-size: clamp(13px, calc(var(--slot) * 0.26), 14px); line-height: 1.2; }
+@media (max-width: 760px) {
+  body.fr-title .fr-label span { font-size: clamp(19px, calc(var(--slot) * 0.44), 24px); }
+}
+/* Break the value onto its own line before a long binding crowds out the action. */
+.fr-col.sub .fr-row.binding .fr-label { flex-basis: 250px; }
+.fr-col.sub .fr-value { max-width: 100%; }
+.fr-col.sub .fr-value span { overflow-wrap: anywhere; }
+.fr-col.sub .fr-box.wide { flex-basis: 100%; box-sizing: border-box; }
+.fr-head, .fr-card h3, .fr-group { overflow-wrap: anywhere; }
+.fr-col.sub .fr-row.long-label .fr-label span {
+  font-size: 16px;
+  letter-spacing: normal;
+  text-transform: none;
+}

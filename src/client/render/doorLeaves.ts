@@ -33,6 +33,8 @@ class DoorRoot extends THREE.Group {
 
 export class DoorLeaves {
   private drawn = new Map<number, Drawn>();
+  // Share geometry across matching doors for the lifetime of this city.
+  private templates = new Map<string, THREE.Group>();
   private seen = new Set<number>();
   private lastRattle = -9;
 
@@ -45,12 +47,18 @@ export class DoorLeaves {
     const g = groundOf(d.x, d.y);
     root.position.set(g.x, d.z, g.y);
     const w = d.leaves === 2 ? d.half : d.half * 2;
+    const key = [look, w, d.h, look === 'panel' ? paint : ''].join('/');
+    let template = this.templates.get(key);
+    if (!template) {
+      template = leaf(look, w, d.h, paint);
+      this.templates.set(key, template);
+    }
     for (let k = 0; k < d.leaves; k++) {
       const pivot = new THREE.Group();
       // Hinged at the doorway's ends: the first at -u, the second (a pair) at +u.
       const s = k === 0 ? -1 : 1;
       pivot.position.set(d.ux * d.half * s, 0, d.uy * d.half * s);
-      pivot.add(leaf(look, w, d.h, paint));
+      pivot.add(template.clone());
       root.add(pivot);
       leaves.push(pivot);
     }

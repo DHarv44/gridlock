@@ -1,3 +1,5 @@
+import { DrivingFrames } from './drivingFrames';
+import type { ViewMode } from '../game/viewMode';
 import { lengthText } from '../game/units';
 import type { WebGLInfo } from 'three';
 import { type PlayerNet, SNAP_EVERY, TICK_BUDGET_MS, TICK_HZ, type RoomPerformance } from '../../shared/protocol';
@@ -49,11 +51,13 @@ export class PerformancePanel {
     this.reset();
   }
 
+  private driving?: DrivingFrames;
   private gc = 0;
   private gap = 0;
   private queue = 0;
 
   private reset = (): void => {
+    this.driving = this.enabled ? new DrivingFrames() : undefined;
     this.start = this.lastFrame = this.frames = this.worst = this.snapshots = this.lastSnapshot = 0;
     this.room = undefined;
     this.recent.length = 0;
@@ -78,8 +82,9 @@ export class PerformancePanel {
     this.roomAt = performance.now();
   }
 
-  frame(now: number, info: WebGLInfo, ping: number): void {
+  frame(now: number, info: WebGLInfo, ping: number, drivingView?: ViewMode): void {
     if (!this.enabled || document.hidden) return;
+    this.driving?.frame(now, drivingView);
     if (!this.start) { this.start = this.lastFrame = now; return; }
     this.frames++;
     this.worst = Math.max(this.worst, now - this.lastFrame);
@@ -106,6 +111,7 @@ export class PerformancePanel {
     const population = Object.entries(slowest?.budget?.population ?? {}).sort((a, b) => b[1][1] - a[1][1])[0];
     this.panel.textContent = [
       `${fps.toFixed(fps < 10 ? 1 : 0)} FPS · ${(elapsed / this.frames).toFixed(1)} ms/frame · 1m worst ${Math.round(worstFrame)} ms`,
+      ...(this.driving?.lines() ?? []),
       `Browser JS heap  ${heap === undefined ? 'unavailable' : heap + ' MiB · peak ' + this.peakHeap + ' MiB'}`,
       `Renderer  ${info.render.calls} draws · ${info.render.triangles.toLocaleString()} triangles · ${info.memory.geometries} geometries · ${info.memory.textures} textures`,
       `Network  ${Math.round(this.snapshots * 1000 / elapsed)}/${TICK_HZ / SNAP_EVERY} snapshots/s · last ${age} · ping ${ping ? Math.round(ping) + ' ms' : '…'}`,
