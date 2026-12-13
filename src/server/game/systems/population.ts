@@ -37,6 +37,7 @@ import { CampLife } from '../campLife';
 import { KidLife } from '../kids/kidLife';
 import { keepDrifters } from './drifters';
 import { keepRovers, noteFirms, runRovers } from './rovers';
+import { keepSalvage } from './salvage';
 import { keepUnit } from './unit404';
 import { runOrders } from './roverOrders';
 
@@ -320,6 +321,7 @@ export class Population {
       while (this.ambientQueue.length) this.fillNext();
     }
     this.w.traceStep?.('population', 'Rovers on their rounds');
+    keepSalvage(this.w);
     runRovers(this.w);
     runOrders(this.w);
   }

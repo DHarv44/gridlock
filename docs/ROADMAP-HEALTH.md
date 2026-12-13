@@ -1,26 +1,28 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #591**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #592**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **16 meet their original goals, 2 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **19 meet their original goals, 1 has part of the promised feature working and 36 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 16 | The original player experience works, even if follow-ups remain | What’s New |
+| Shipped | 19 | The original player experience works, even if follow-ups remain | What’s New |
 | Close | 0 | One specific behavior remains to finish or verify | In progress |
-| Partial | 2 | A promised part works, with substantial gameplay still missing | In progress |
-| Foundation | 24 | A relevant asset, setting or related system exists | Planned |
+| Partial | 1 | A promised part works, with substantial gameplay still missing | In progress |
+| Foundation | 22 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
 ## What to tackle next
 
-1. **Review the last two partial systems.** Weed grow and Swiftbox secrets remain.
+1. **Weed grow** is the last original partial card. Review the design questions in [GROW.md](GROW.md) before building on the placement system.
 2. **Resolve the airport separation failure** before adding more airport jobs. The ranch business check passes with #589.
 3. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #591. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #592. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Update #592.** Swiftbox secrets is the tenth of the original eleven partial systems. Its storm and salvage encounter also fulfill two related foundation cards. There are 37 active cards on main. Testing has 38 including speedway tuning. The [multiplayer test](../scripts/swiftbox-secrets.ts) exercises the pickup, disconnect, handoff, saved city, music and a second independent room.
 
 **Update #591.** A bigger Bayhaven is the ninth of the original eleven partial systems completed. There are 40 active cards on main. Testing has 41 including speedway tuning. The [east Bayhaven check](../scripts/east-bayhaven.ts) covers village interiors, track clearance, sheriff dispatch, traffic and robot delivery refunds. Dirt tracks are for player driving. NPCs use the paved road network.
 
@@ -60,14 +62,14 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Menus | 1 | 0 | 0 | 0 | 0 | 1 |
 | Getting around | 2 | 0 | 0 | 4 | 1 | 7 |
 | Seasons and holidays | 3 | 0 | 0 | 2 | 3 | 8 |
-| The city | 3 | 0 | 0 | 6 | 1 | 10 |
+| The city | 5 | 0 | 0 | 4 | 1 | 10 |
 | Crime and the law | 1 | 0 | 0 | 3 | 2 | 6 |
 | Work and money | 2 | 0 | 1 | 4 | 1 | 8 |
 | You and your phone | 1 | 0 | 0 | 1 | 2 | 4 |
 | The people of Bayhaven | 2 | 0 | 0 | 1 | 1 | 4 |
-| Story | 1 | 0 | 1 | 1 | 1 | 4 |
+| Story | 2 | 0 | 0 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 16 | 0 | 2 | 24 | 14 | 56 |
+| Total | 19 | 0 | 1 | 22 | 14 | 56 |
 
 ### Menus
 
@@ -106,8 +108,8 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 |---|---|---|---|
 | A bigger Bayhaven | Shipped | 414, 436, 453, 475, 557, 591 · Clover Bend, field tracks, tractors and sheriff patrols join the existing farms, trailers and salvage yard. | Drive east from the suburbs and check the handoff to county patrols. |
 | Staying dry | Foundation | 27, 535 · Indoor rain suppression and bus shelters exist. | Check cover height under tracks, shelters and awnings and place rain impacts on top. |
-| Lightning bolts | Foundation | 27, 29 · `render/weather.ts` flashes the city and triggers thunder. | Choose shared strike locations, render bolts and apply local effects. |
-| Something at the salvage yard | Foundation | 436 · The location exists. [Plan §S](PLAN.md) describes the separate event. | Verify that a player can trigger and finish the encounter at the yard. |
+| Lightning bolts | Shipped | 592 · The server picks shared strike points, including couriers. Forked bolts precede distance-timed thunder. | Check storm visibility with reduced flashes. |
+| Something at the salvage yard | Shipped | 592 · A storm can start a shared disposal job. | Visit Dorsey Salvage on foot with the job active. |
 | Corn fields | Shipped | 557, 581 · Seasonal rows leave cut stalks through winter. Snow covers them and spring growth replaces them. | Working the fields yourself is tracked separately under A farm. |
 | Something in the corn | Foundation | 557 · The seasonal field is available as a setting. | Implement and test the encounter independently of the crop renderer. |
 | Traffic lights in the night haze | Shipped | 494, 581 · Signal colors stay synchronized beyond the pole cutoff at night and fade into fog. | Check the approach from both street cameras when changing draw distance. |
@@ -164,7 +166,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Story missions | Shipped | 69, 76, 118, 590 · Act 1 has giver portraits, synchronized scenes, shared retries, rewards and phone replay. | Playtest the six missions with a crew. Cross-map travel and later acts remain separate work. |
 | Garages and back yards | Foundation | 185 · Suburban yards, hedges and driveways exist. | Connect attached garages, gates, rear entrances and cul-de-sacs to navigation. |
 | New gangs | Planned | The current gangs and missions predate this proposal. | Define and place the new factions, turf, rivalries and distinct behaviors. |
-| Swiftbox secrets | Partial | 303, 378 · The existing robot encounter remembers player choices. | Complete the follow-up story in [Plan §S](PLAN.md). Keep its outcome out of the menu. |
+| Swiftbox secrets | Shipped | 303, 378, 592 · Shared story state, courier variants, deliveries and radio rotation. | Check a late join and revisit the yard. Keep outcomes out of the menu. |
 
 ### Game modes
 

@@ -30,7 +30,7 @@
 import { RADIO, RULES, UNIVERSE } from '../../shared/packs';
 import { onAir, type RadioListing, type StationList } from '../../shared/radioSchedule';
 import { seasonal } from '../../shared/radioSeason';
-import { currentSeason } from '../game/season';
+import { awakened, currentSeason } from '../game/season';
 import { setListing } from './radioDial';
 import { RadioClock } from './radioClock';
 import { RadioDisplay } from './radioDisplay';
@@ -68,6 +68,7 @@ export class Radio {
   private all: Record<string, StationList> = {};
   private stations: Record<string, StationList> = {};
   private month = 0;
+  private awake = false;
   /** The server's (RadioListing): which station each car comes tuned to. */
   private salt = 0;
   private clock = new RadioClock();
@@ -132,7 +133,7 @@ export class Radio {
       if (!list?.stations || typeof list.stations !== 'object') return;
       this.all = list.stations;
       setListing(this.all);
-      this.stations = seasonal(this.all, this.month = currentSeason().month);
+      this.stations = seasonal(this.all, this.month = currentSeason().month, this.awake = awakened());
       this.salt = list.salt >>> 0;
     } catch { /* offline: no radio */ }
     await this.clock.sync();
@@ -144,7 +145,12 @@ export class Radio {
     // A new month: the song on air plays to its end; what follows is this month's, and a station
     // left with nothing to play gives way to the next (join).
     const month = currentSeason().month;
-    if (month !== this.month) { this.month = month; this.stations = seasonal(this.all, month); }
+    if (month !== this.month || this.awake !== awakened()) {
+      const unlock = this.awake !== awakened();
+      this.month = month; this.awake = awakened();
+      this.stations = seasonal(this.all, month, this.awake);
+      if (unlock && this.hearing) this.tune();
+    }
     if (vehicle && vehicle !== this.vehicle) {
       // Into a car (or straight from one into another): your phone's music stops and the car's
       // radio comes on, on its station (its phone slot: the phone's music again, through the car).

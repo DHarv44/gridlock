@@ -41,7 +41,7 @@ export class Jukeboxes {
     private till: (propId: number, dollars: number) => void, saved: SavedBox[] = []) {
     const now = Date.now();
     for (const s of saved) {
-      const box = loadBox(s, (code) => songOf(this.listing(), code), now);
+      const box = loadBox(s, (code) => songOf(this.listing(), code, undefined, this.w.salvage?.phase === 'awake'), now);
       this.boxes.set(s.id, box);
       this.seq = Math.max(this.seq, ...box.queue.map((q) => q.seq + 1));
     }
@@ -119,7 +119,7 @@ export class Jukeboxes {
     const spec = TABLES[spot.spec], now = Date.now(), lists = this.listing();
     // Only songs in season (holiday songs in their months of the game's calendar: shared/radioSeason.ts).
     const month = dateOf(this.w.calendarDay, this.w.gameMinutes, this.w.calendar).month;
-    const wanted = codes.slice(0, MAX_PICKS).map((c) => songOf(lists, c, month)).filter((s): s is JukeboxSong => !!s);
+    const wanted = codes.slice(0, MAX_PICKS).map((c) => songOf(lists, c, month, this.w.salvage?.phase === 'awake')).filter((s): s is JukeboxSong => !!s);
     if (!wanted.length) { say('Pick a song first.'); return; }
     const queued: string[] = [], recent: string[] = [], seen = new Set<number>(), ok: JukeboxSong[] = [];
     for (const s of wanted) {

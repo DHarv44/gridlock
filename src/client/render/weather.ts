@@ -3,6 +3,7 @@
 // fog and the light under them are the Stage's (render/scene.ts applyWeather).
 import * as THREE from 'three';
 import { skyOf, type Sky } from '../../shared/world/weather';
+import { Rng } from '../../shared/rng';
 import { Snowfall } from './snowfall';
 import { flashScale } from '../game/accessSettings';
 
@@ -68,11 +69,21 @@ export class WeatherView {
   readonly snowfall: Snowfall;
   private clock = 0;
   private tile = FULL_TILE;
-  /** Seconds to the next lightning strike, and where in a strike's flickers we are. */
-  private nextStrike = 8;
+  /** Several snapshots can carry the same strike. Animate and sound it only once. */
+  private lastBolt = -1;
+  private pending?: [number, number, number, number];
+  distance = 0;
+  private arc = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
+    color: 0xddeaff, transparent: true, fog: false, depthWrite: false, toneMapped: false,
+  }));
+
+  bolt(b?: [number, number, number, number]) {
+    if (b && b[0] !== this.lastBolt) { this.pending = b; this.lastBolt = b[0]; }
+  }
   private strike = -1;
 
   constructor(scene: THREE.Scene) {
+    this.arc.visible = false; scene.add(this.arc);
     const seed = new Float32Array(DROPS * 6), tip = new Float32Array(DROPS * 2);
     for (let i = 0; i < DROPS; i++) {
       const sx = Math.random(), sy = Math.random(), sz = Math.random();
@@ -112,7 +123,29 @@ export class WeatherView {
     if (s[0] !== f || s[1] !== t) { s[0] = f; s[1] = t; s[2] = k; }
     s[2] += Math.max(-dt / 2, Math.min(dt / 2, k - s[2]));
     skyOf(s[0], s[1], s[2], this.sky, this.freezing);
+    if (this.pending) {
+      const [time, x, z, h] = this.pending;
+      this.pending = undefined;
+      this.distance = Math.hypot(x - (vr.x0 + vr.x1) / 2, z - (vr.y0 + vr.y1) / 2);
+      const points: THREE.Vector3[] = [];
+      const rng = new Rng(Math.round(time * 1000));
+      let a = new THREE.Vector3(x, h, z);
+      for (let i = 1; i <= 24; i++) {
+        const b = a.clone().add(new THREE.Vector3(rng.range(-3, 3), 5, rng.range(-3, 3)));
+        points.push(a, b);
+        if (i % 5 === 0) {
+          const c = b.clone().add(new THREE.Vector3(rng.range(-7, 7), -3, rng.range(-7, 7)));
+          points.push(b, c, c, c.clone().add(new THREE.Vector3(3, -8, -3)));
+        }
+        a = b;
+      }
+      this.arc.geometry.setFromPoints(points);
+      this.arc.geometry.computeBoundingSphere();
+      this.strike = 0; this.strikes++;
+    }
     this.lightning(dt);
+    this.arc.visible = this.flash > 0 && !room;
+    this.arc.material.opacity = this.flash;
     const rain = this.sky.rain, snow = this.sky.snow, u = this.mat.uniforms;
     this.mesh.visible = rain > 0.01;
     if (!this.mesh.visible && snow <= 0.01) { this.snowfall.update(this.clock, 0, 0, night, 0, this.tile, 0, u.uFocus.value, 0, null); return; }
@@ -135,7 +168,6 @@ export class WeatherView {
 
   /** A storm throws lightning every so often: two or three quick flickers, then dark again. */
   private lightning(dt: number): void {
-    const storm = this.sky.storm;
     if (this.strike >= 0) {
       this.strike += dt;
       const s = this.strike;
@@ -144,11 +176,5 @@ export class WeatherView {
       return;
     }
     this.flash = 0;
-    if (storm < 0.5 || this.sky.snow > 0.3) return; // (a blizzard has no lightning)
-    this.nextStrike -= dt;
-    if (this.nextStrike > 0) return;
-    this.strike = 0;
-    this.strikes++;
-    this.nextStrike = 5 + Math.random() * 16 / storm;
   }
 }

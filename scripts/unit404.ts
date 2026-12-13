@@ -31,10 +31,12 @@ if (typeof joined === 'string') throw new Error(joined);
 const pl = joined;
 room.stop();
 const w = room.world;
+// The first encounter now happens after the city finishes the disposal run.
+w.salvage = { phase: 'awake', x: 0, y: 0, deliveries: 0 };
 const me = w.peds.get(pl.pid)!;
 const SWIFTY = pedIndex('swifty');
 const awake = PEDS[SWIFTY].rover!.awake!;
-const robots = () => [...w.peds.values()].filter((p) => p.arch === SWIFTY && !p.dead);
+const robots = () => [...w.peds.values()].filter((p) => (p.arch === SWIFTY || p.spec.id === 'swifty_404') && !p.dead);
 const said = (name: string) => sent.some((m) => m.includes('storyLines') && m.includes(name));
 
 const block = w.city.blocks.find((b) => b.zone === ZONES.findIndex((z) => z.id === 'commercial'))!;

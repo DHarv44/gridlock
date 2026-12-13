@@ -18,12 +18,12 @@ export class WeatherSound {
 
   /** Every frame: `beds` (audio/ambience.ts) with the rain added; thunder `strikes` (a count) since
    *  last time get theirs a moment later. */
-  update(dt: number, sky: Sky, strikes: number, where: 'out' | 'in' | 'car', beds: Map<string, number>, sound: Sound): Map<string, number> {
+  update(dt: number, sky: Sky, strikes: number, where: 'out' | 'in' | 'car', beds: Map<string, number>, sound: Sound, distance?: number): Map<string, number> {
     this.clock += dt;
     if (strikes !== this.seen) {
       this.seen = strikes;
-      const close = Math.random() < CLOSE;
-      this.thunder = { at: this.clock + (close ? 0.2 + Math.random() * 0.8 : 1.5 + Math.random() * 3), voice: close ? 'thunder_close' : 'thunder_far' };
+      const close = distance === undefined ? Math.random() < CLOSE : distance < 220;
+      this.thunder = { at: this.clock + (distance === undefined ? (close ? 0.5 : 3) : Math.min(6, distance / 343)), voice: close ? 'thunder_close' : 'thunder_far' };
     }
     if (this.thunder && this.clock >= this.thunder.at) { sound.play(this.thunder.voice); this.thunder = null; }
     const k = where === 'in' ? INDOORS : where === 'car' ? IN_CAR : 1;

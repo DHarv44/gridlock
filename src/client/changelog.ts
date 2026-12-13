@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 592, date: '2026-12-12', title: 'Storms over Bayhaven', items: [
+    'Watch for lightning over the rooftops during a thunderstorm. The farther away it strikes, the longer you’ll wait for the thunder.',
+    'Swiftbox has a new model on the sidewalk. If a courier goes offline, look for the orange star and approach on foot.',
+    'Dorsey Salvage is open for drop-offs out in the country.',
+  ] },
   { id: 591, date: '2026-12-12', title: 'Clover Bend and the county roads', items: [
     'Head east past the suburbs and look for the gold star on the map. Clover Bend has a sheriff’s office, a diner, a corner store and cottages.',
     'Take the dirt tracks around the fields. Watch for slow Fieldhand tractors, pickups and Swiftbox delivery trucks on the country roads.',

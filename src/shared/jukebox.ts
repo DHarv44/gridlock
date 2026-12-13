@@ -5,7 +5,7 @@
 // out of season (shared/radioSeason.ts) are left out, every other keeping its code.
 import { RADIO } from './packs';
 import type { StationList } from './radioSchedule';
-import { inSeason } from './radioSeason';
+import { inSeason, released } from './radioSeason';
 
 export interface JukeboxSong { code: number; st: string; file: string; title: string; artist?: string; album?: string; dur: number }
 
@@ -13,10 +13,10 @@ const PER = 100000;
 export const songCode = (station: number, song: number) => station * PER + song;
 
 /** The catalog, station by station (the sections the jukebox's browser shows). */
-export function jukeboxCatalogue(lists: Record<string, StationList>, month?: number): { station: string; name: string; songs: JukeboxSong[] }[] {
+export function jukeboxCatalogue(lists: Record<string, StationList>, month?: number, awake = false): { station: string; name: string; songs: JukeboxSong[] }[] {
   return RADIO.flatMap((s, si) => {
     if (s.talk) return [];
-    const songs = (lists[s.id]?.songs ?? []).flatMap((t, ti) => (t.dur > 0 && (month === undefined || inSeason(t.file, month))
+    const songs = (lists[s.id]?.songs ?? []).flatMap((t, ti) => (t.dur > 0 && (month === undefined ? released(t.file, awake) : inSeason(t.file, month, awake))
       ? [{ code: songCode(si, ti), st: s.id, file: t.file, title: t.title ?? t.file.replace(/\.[^.]+$/, ''), ...(t.artist ? { artist: t.artist } : {}), ...(t.album ? { album: t.album } : {}), dur: t.dur }]
       : []));
     return songs.length ? [{ station: s.id, name: s.name, songs }] : [];
@@ -24,9 +24,9 @@ export function jukeboxCatalogue(lists: Record<string, StationList>, month?: num
 }
 
 /** The song a code names, if it's there (and in season, given the `month`). */
-export function songOf(lists: Record<string, StationList>, code: number, month?: number): JukeboxSong | null {
+export function songOf(lists: Record<string, StationList>, code: number, month?: number, awake = false): JukeboxSong | null {
   const si = Math.floor(code / PER), ti = code % PER, s = RADIO[si];
   const t = s && !s.talk ? lists[s.id]?.songs[ti] : undefined;
-  if (t && month !== undefined && !inSeason(t.file, month)) return null;
+  if (t && !(month === undefined ? released(t.file, awake) : inSeason(t.file, month, awake))) return null;
   return t && t.dur > 0 ? { code, st: s.id, file: t.file, title: t.title ?? t.file.replace(/\.[^.]+$/, ''), ...(t.artist ? { artist: t.artist } : {}), ...(t.album ? { album: t.album } : {}), dur: t.dur } : null;
 }

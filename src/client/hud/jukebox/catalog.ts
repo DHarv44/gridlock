@@ -4,7 +4,7 @@
 import { RADIO, UNIVERSE } from '../../../shared/packs';
 import { jukeboxCatalogue, type JukeboxSong } from '../../../shared/jukebox';
 import type { RadioListing } from '../../../shared/radioSchedule';
-import { currentSeason } from '../../game/season';
+import { awakened, currentSeason } from '../../game/season';
 import { coverUrl } from './covers';
 
 export interface Album { key: string; artist: string; title: string; st: string; songs: JukeboxSong[]; mins: number }
@@ -15,17 +15,19 @@ let cat: Catalog | null = null;
 let loading = false;
 /** The game month it was made for: holiday songs are in it only in theirs (shared/radioSeason.ts). */
 let catMonth = 0;
+let catAwake = false;
 
 /** The catalog, or null while it loads (asked for again on the next redraw). */
 export function catalog(): Catalog | null {
   const month = currentSeason().month;
-  if (cat && catMonth !== month && !loading) cat = null;
+  if (cat && (catMonth !== month || catAwake !== awakened()) && !loading) cat = null;
   if (!cat && !loading) {
     loading = true;
     fetch(`/api/radio?u=${encodeURIComponent(UNIVERSE.id)}`).then((r) => r.json() as Promise<RadioListing>)
       .then((l) => {
         catMonth = month;
-        cat = build(jukeboxCatalogue(l.stations, month));
+        catAwake = awakened();
+        cat = build(jukeboxCatalogue(l.stations, month, catAwake));
         // Every sleeve drawn now, in the background, so browsing never waits on one.
         for (const al of cat.albums) coverUrl(al.artist, al.title, al.st);
       })

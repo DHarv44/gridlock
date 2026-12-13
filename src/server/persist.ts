@@ -57,6 +57,7 @@ export interface RoomSave {
   /** Days the calendar runs ahead of the game day (World.calendarShift: a starting month, the `month` cheat). */
   calendarShift?: number;
   /** Snow off the roads, in half inches. Omitted for bare ground and older saves. */
+  salvage?: import('../shared/protocol').SalvageSave;
   groundSnow?: number;
   /** Older saves kept the month length here. New saves include it in settings. */
   daysPerMonth?: number;

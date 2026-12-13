@@ -10,6 +10,7 @@ import type { Ped, Player, TaskName } from '../entities';
 import type { Face, Missions } from '../missions/engine';
 import { type Part, talk } from '../missions/talk';
 import type { World } from '../world';
+import { salvageTalk } from './salvage';
 import { roverChat } from './roverChat';
 
 /** How close you have to be (m). */
@@ -37,6 +38,7 @@ export function faceTalk(w: World, missions: Missions, pl: Player, pedId: number
   if (!p || p.dead || p.vehicle || pl.mode !== Mode.Foot || w.time < (pl.talkT ?? 0)) return null;
   if (!o || o.dead || o.player || !o.ai || o.vehicle) return null;
   if (Math.hypot(o.body.x - p.body.x, o.body.y - p.body.y) > TALK_REACH) return null;
+  if (salvageTalk(w, pl, o)) { pl.talkT = w.time + GAP; return null; }
   if (o.spec.rover) { pl.talkT = w.time + GAP; return roverChat(w, pl, p, o); }
   if (o.down > 0) return null;
   // Anyone else without lines of their own: their card and a word back (systems/meet.ts).

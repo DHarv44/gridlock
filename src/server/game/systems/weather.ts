@@ -6,7 +6,9 @@
 // bury the roads), and some kinds ease off into another (`tapers`: a blizzard into snow, snow into
 // cloud) rather than snapping to clear. Everyone in the room sees the same sky (snapshots carry `wx`).
 import { dateOf } from '../../../shared/calendar';
-import { RULES } from '../../../shared/packs';
+import { onRoute } from './rovers';
+import { stallCourier } from './salvage';
+import { RULES, UNIVERSE } from '../../../shared/packs';
 import type { ClimateSpec } from '../../../shared/packs/types';
 import { WEATHER_KINDS, climateOf, fallsAs, freezes, oddsIn, type WeatherKind } from '../../../shared/world/weather';
 import { loose } from '../determinism';
@@ -49,6 +51,7 @@ const spell = (w: World, i: number, share = 1): number => {
 
 /** Each tick: on with this spell, or on to the next (what it tapers into, or a fresh pick). */
 export function tickWeather(w: World, dt: number): void {
+  lightning(w);
   const s = w.weather;
   if (s.t < 1) s.t = Math.min(1, s.t + dt / DRIFT);
   if (w.time < s.until) return;
@@ -75,3 +78,40 @@ export function setWeather(w: World, kind: string): boolean {
 
 /** For a snapshot: [from, to, how far between]. */
 export const weatherWire = (w: World): [number, number, number] => [w.weather.from, w.weather.to, Math.round(w.weather.t * 100) / 100];
+
+// One strike per room, sent for a short window so a lost snapshot cannot swallow it.
+function lightning(w: World) {
+  if (w.bolt && w.time - w.bolt[0] > 0.6) w.bolt = undefined;
+  if (w.time < w.nextBolt) return;
+  w.nextBolt = w.time + 1;
+  const { from, to, t } = w.weather;
+  if (WEATHER_KINDS[t < 0.5 ? from : to] !== 'storm' || freezes(dateOf(w.calendarDay, 0, w.calendar).season)) return;
+  const players = [...w.players.values()];
+  if (!players.length) return;
+  const me = w.peds.get(w.rng.pick(players).pid);
+  if (!me) return;
+  w.nextBolt = w.time + w.rng.range(7, 19);
+  const { x, y } = w.pedPos(me);
+  const story = UNIVERSE.salvageStory;
+  if (story && !w.salvage) {
+    const p = [...w.peds.values()].find(q => q.spec.id === story.courier && onRoute(q) &&
+      Math.hypot(q.body.x - x, q.body.y - y) < 180 && !w.map.onRoad(q.body.x, q.body.y));
+    if (p) {
+      w.bolt = [w.time, p.body.x, p.body.y, 0.55];
+      stallCourier(w, p);
+      return;
+    }
+  }
+  const tx = x + w.rng.range(-120, 120), ty = y + w.rng.range(-120, 120);
+  let best = Infinity;
+  const aim = (a: number, b: number, h: number) => {
+    const d = (a - tx) ** 2 + (b - ty) ** 2;
+    if (d < best) { best = d; w.bolt = [w.time, a, b, h]; }
+  };
+  const kind = w.rng.next();
+  if (kind < 0.45) for (const t of w.city.trees) aim(t.x, t.y, t.r * 2);
+  if (kind >= 0.45 && kind < 0.65) for (const o of w.city.obstacles) {
+    if (o.kind === 'pole') aim((o.rect.x0 + o.rect.x1) / 2, (o.rect.y0 + o.rect.y1) / 2, o.h);
+  }
+  if (best > 250 ** 2) for (const b of w.city.buildings) aim((b.rect.x0 + b.rect.x1) / 2, (b.rect.y0 + b.rect.y1) / 2, b.h);
+}
