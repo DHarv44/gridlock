@@ -719,7 +719,7 @@ export class WorldView {
       }
     }
     // Tire marks and smoke when sliding.
-    this.skids.update(this.fx, e.id, spec, x, y, a, mine ? own!.vx : e.vx, mine ? own!.vy : e.vy, above, dt, !!(flags & VF.burnout));
+    this.skids.update(this.fx, e.id, spec, x, y, a, mine ? own!.vx : e.vx, mine ? own!.vy : e.vy, above, dt, !!(flags & VF.burnout), !!mine && this.cabinLive.handbrake);
     // Its tracks in the snow, on the street (not up on a deck or a viaduct).
     this.snowTracks.vehicle(e.id, type, spec, v, x, y, a, trailerAngle, g.f === 0 && above < 0.3 && !wreck);
   }

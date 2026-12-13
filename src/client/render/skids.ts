@@ -17,6 +17,9 @@ import type { Effects } from './effects';
 const MARK_LOAD = 30, SMOKE_LOAD = 38, FULL_LOAD = 50;
 /** Braking as hard as the car can counts as this much load (so only slamming the brakes marks). */
 const BRAKE_LOAD = 46;
+// A straight handbrake stop uses 65% of the normal braking force. At that rate
+// the tires should mark and squeal, just below the smoke threshold.
+const LOCKED_LOAD = 57;
 /** A sideways slide (the handbrake) counts this much per m/s of slip: a couple of m/s marks. */
 const SLIP_LOAD = 11;
 /** Below this speed (m/s) nothing marks. */
@@ -37,7 +40,7 @@ export class Skids {
   forget(id: number): void { this.cars.delete(id); }
 
   /** One car, every frame: position, heading, velocity and height above the road. */
-  update(fx: Effects, id: number, spec: VehicleSpec, x: number, y: number, a: number, vx: number, vy: number, alt: number, dt: number, burnout = false): void {
+  update(fx: Effects, id: number, spec: VehicleSpec, x: number, y: number, a: number, vx: number, vy: number, alt: number, dt: number, burnout = false, handbrake = false): void {
     const speed = Math.hypot(vx, vy);
     let t = this.cars.get(id);
     if (!t) this.cars.set(id, t = { a, speed, load: 0, wheels: null, burnT: 0 });
@@ -46,8 +49,10 @@ export class Skids {
     t.burnT = Math.max(0, t.burnT - dt * 2);
     // Cornering (turn rate x speed) or braking, smoothed so one jumpy frame doesn't mark.
     const slip = Math.abs(-vx * Math.sin(a) + vy * Math.cos(a));
+    // Locked rear wheels slide at a lower deceleration than a full service-brake stop.
+    const braking = (t.speed - speed) / dt / spec.brake;
     const raw = skids(spec) && alt < 0.2 && speed > MIN_SPEED
-      ? Math.max(Math.abs(angleDiff(t.a, a) / dt) * speed, ((t.speed - speed) / dt / spec.brake) * BRAKE_LOAD, slip * SLIP_LOAD) : 0;
+      ? Math.max(Math.abs(angleDiff(t.a, a) / dt) * speed, braking * (handbrake ? LOCKED_LOAD : BRAKE_LOAD), slip * SLIP_LOAD) : 0;
     t.load += (raw - t.load) * Math.min(1, dt * 12);
     t.a = a; t.speed = speed;
     if (t.load < MARK_LOAD) { t.wheels = null; return; }

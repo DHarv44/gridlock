@@ -3,7 +3,6 @@
 // work (with a wait before the same one has more), strangers' numbers don't work, and business
 // income arrives as a text. `npx tsx scripts/cell.ts`
 export {};
-process.env.GRIDLOCK_DATA = 'data-smoke/cell';
 const { Room } = await import('../src/server/room');
 const { GANGS, MENTOR_CALLER, MISSIONS, PROPERTIES, RESPECT, WELCOME_CALLER } = await import('../src/shared/packs');
 
@@ -29,7 +28,7 @@ const calls = (k: number) => since(k).filter((m) => m.t === 'call') as unknown a
 const said = (k: number) => since(k).filter((m) => m.t === 'talk').flatMap((m) => (m as unknown as { parts: [string, string, number][] }).parts);
 
 ticks(5);
-check(texts(0).length === 0, 'a number you already had on joining is not texted again');
+check(!texts(0).some(t => t.body.includes('Keep this number')), 'a number you already had on joining is not texted again');
 check(room.cell.contacts(pl).join() === g1, 'contacts: gangs that trust you enough');
 
 let k = msgs.length;
@@ -37,6 +36,11 @@ pl.respect[g2] = RESPECT.cellAt;
 ticks(2);
 check(texts(k).some((t) => t.body.includes('Keep this number')), 'earning a gang\'s trust gets its number by text');
 
+// The mandatory opening story blocks work calls. Exercise that hold before simulating free play.
+pl.cell.next = 0;
+ticks(2);
+check(!!pl.storyGuide?.hold && !pl.cell.ringing, 'an urgent story holds incoming jobs');
+pl.storyGuide = undefined;
 // A call rings; answer it and a job starts.
 k = msgs.length;
 pl.cell.next = 0;

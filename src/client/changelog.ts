@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 605, date: '2026-12-13', title: 'Handbrake feedback and clearer paths', items: [
+    'Pulling the handbrake at speed in a straight line now leaves skid marks and makes the tires squeal.',
+    'Lamps and planters around the central plaza now leave room for diagonal paths in rectangular town squares.',
+  ] },
   { id: 604, date: '2026-12-13', title: 'More room on the main menu', items: [
     'The main menu adjusts to your screen when you have an invite or a game to continue.',
     'Long control names and update titles wrap, and the new game name gets its own line.',

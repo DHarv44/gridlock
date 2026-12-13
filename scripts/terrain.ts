@@ -3,7 +3,6 @@
 // on every machine; cliffs that stop you, climbs that slow you, ridges that hide you. Bayhaven stays
 // flat. `npx tsx scripts/terrain.ts`
 export {};
-process.env.GRIDLOCK_DATA = 'data-smoke/redrock';
 const { installUniverse } = await import('../src/shared/packs');
 const { loadUniverse } = await import('../src/universes');
 const bayhaven = await loadUniverse('bayhaven');
@@ -104,7 +103,7 @@ const ride = (g: number): number => {
 const up = ride(0.1), flat = ride(0), down = ride(-0.1);
 check(up < flat * 0.85 && down > flat && down < flat * 1.15, `a horse gallops slower up a 10% climb and a little quicker down it (${up.toFixed(1)} / ${flat.toFixed(1)} / ${down.toFixed(1)} m/s)`);
 const walk = (g: number): number => {
-  const slope = { resolveCircle: () => null, gradeAt: () => g, cliff: () => null } as unknown as typeof w.statics;
+  const slope = { resolveCircle: () => null, hedges: { footPace: () => 1 }, doors: { ahead() {} }, stairs: { at: () => null }, gradeAt: () => g, cliff: () => null } as unknown as typeof w.statics;
   const b = { x: 1000, y: 1000, angle: 0, vx: 0, vy: 0, av: 0, alt: 0 };
   stepFoot(b, { mx: 1, my: 0, throttle: 0, steer: 0, handbrake: false, sprint: false, up: false, down: false }, 5, DT, slope);
   return b.vx;

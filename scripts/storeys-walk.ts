@@ -3,7 +3,6 @@
 // the stairs to the elevator, every room's doorway and into every room; and in one building of each
 // kind, up the stairs floor by floor to the top and back down. `npx tsx scripts/storeys-walk.ts`
 export {};
-process.env.GRIDLOCK_DATA = 'data-smoke/storeys-walk';
 const { Room } = await import('../src/server/room');
 const { DIR_VEC } = await import('../src/shared/world/cityTypes');
 const { floorOf } = await import('../src/shared/world/levels');
@@ -44,7 +43,17 @@ function reaches(r: R, from: Pt, targets: Pt[]): boolean[] {
   });
 }
 
-const tall = city.interiors.filter((i) => i.floors.length > 0);
+const { ride } = await import('../src/server/game/systems/lifts');
+const barns = city.interiors.filter(i => i.layout === 'barn');
+check(barns.length > 0, 'barn lofts exist');
+for (const barn of barns) {
+  const k = city.interiors.indexOf(barn);
+  if (!barn.lift || barn.floors.length !== 1) throw Error('Missing ladder or loft in barn ' + k);
+  me.body.x = barn.lift.x; me.body.y = barn.lift.y;
+  check(ride(w, pl, k, 1) === null && floorOf(me.body.x) === 1 &&
+    ride(w, pl, k, 0) === null && floorOf(me.body.x) === 0, 'climb and descend barn ladder ' + k);
+}
+const tall = city.interiors.filter(i => i.floors.length > 0 && i.layout !== 'barn');
 const kind = (i: Interior) => `${i.generic ? '' : 'place:'}${i.layout}`;
 const bad = new Map<string, number>();
 const first = new Map<string, number>();

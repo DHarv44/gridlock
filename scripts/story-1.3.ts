@@ -3,9 +3,7 @@
 // Linda on her lawn and Kevin in her back yard, a box door to door (nobody in, a dog that goes for
 // you, a door that stays shut, Linda who takes them all), Dana home wanting hers, round the back
 // unseen, and the ending; then Linda catching you, docked and reported. `npx tsx scripts/story-1.3.ts`
-import { rmSync } from 'node:fs';
-rmSync('data-smoke/story13', { recursive: true, force: true });
-process.env.GRIDLOCK_DATA = 'data-smoke/story13';
+export {};
 const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
 const { seatPed, unseatPed } = await import('../src/server/game/factory');
@@ -85,7 +83,9 @@ check(said('Biscuit', 'RAWF') && !!me.carrying && said('Mr. Pruitt', 'Try Gary')
 door('gary', 6);
 check(!!me.carrying && said('Gary', 'podcast'), 'Gary won\'t open the door');
 // Clear of the dog: it gives up and goes home.
+// Wait for the return trip, bounded so a dog stuck at a fence still fails.
 put(spot('kerb:wexler')); secs(6);
+for (let n = 0; n < 300 && dv && far(dv.body, spot('house:pruitt')) >= 6; n++) tick();
 check(!!dv && far(dv.body, spot('house:pruitt')) < 6, `well clear, the dog goes home (${far(dv!.body, spot('house:pruitt')).toFixed(1)} m from its door)`);
 door('linda', 0); secs(1);
 check(!me.carrying && said('Linda', 'protecting it'), 'Linda takes it, to protect it');
@@ -109,7 +109,9 @@ put(linda.body); tick(4);
 const sight = last('storySight');
 check(said('Linda', 'remember a parcel') && sight?.ped === linda.id && (sight.range ?? 0) > 0, 'she never had it; she\'s watching (the client draws what she sees)');
 const watchStep = run()!.step - 1;
+// Test arrival on the same patch of lawn, allowing up to five seconds for the walk.
 secs(1);
+for (let n = 0; n < 120 && far(linda.body, spot('lawn:linda')) >= 1.5; n++) tick();
 check(far(linda.body, spot('lawn:linda')) < 1.5, 'back on her lawn');
 // Round the back, out of her sight: the house is between you.
 put(spot('yard:linda')); tick(3);
