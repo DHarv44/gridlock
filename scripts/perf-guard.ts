@@ -109,7 +109,7 @@ try {
     subject = id; operation = next; since = now;
   };
   // Keep the same room markers and thresholds when comparing two builds.
-  const phases = new Map(['NPC AI', 'Movement and transit', 'Collisions'].map(name => [name, [] as number[]]));
+  const phases = new Map(['NPC AI', 'Movement and transit', 'Collisions', 'Snapshots', 'Economy and housing'].map(name => [name, [] as number[]]));
   const mark = (phase: string) => {
     const now = performance.now(), elapsed = now - last;
     if (k >= WARM_S * TICK_HZ) phases.get(phase)?.push(elapsed);
@@ -133,13 +133,14 @@ try {
   // Between ticks the event loop runs, as on the server: an async save write lands (without it the
   // saver stays busy and no save after the first one happens).
   const yieldLoop = () => new Promise((r) => setImmediate(r));
+  let late = 0, measured = 0;
   const run = async (ticks: number) => {
     const wall: number[] = [];
     let c = 0, peak = 0, peakStart = 0, detail = '';
     for (let n = 0; n < ticks; n++, k++) {
       for (const [i, pl] of players.entries()) pl.queue.push(input(i));
       if (traceSlow) { w.traceStep = observe; steps = []; }
-      const before = traceSlow && process.threadCpuUsage?.();
+      const before = process.threadCpuUsage?.();
       const s = performance.now(), cs = cpu();
       last = s; saving = largest = 0; label = '';
       room.tick(mark);
@@ -152,7 +153,9 @@ try {
         if (label === 'Population' && longestStep) detail += `, ${longestStep} ${stepMs.toFixed(1)} ms`;
       }
       c += cpu() - cs;
-      if (traceSlow && elapsed > 33 && k >= WARM_S * TICK_HZ) {
+      if (k >= WARM_S * TICK_HZ) measured++;
+      if (elapsed > 33 && k >= WARM_S * TICK_HZ) {
+        late++;
         const used = before && process.threadCpuUsage(before);
         slow.push({ tick: k, ms: elapsed, start: s, thread: used ? (used.user + used.system) / 1000 : undefined,
           phase: `${label} ${largest.toFixed(1)} ms`, steps });
@@ -207,9 +210,10 @@ try {
     const percentile = (q: number) => samples[Math.ceil(samples.length * q) - 1].toFixed(3);
     console.log(name, samples.length, 'median', percentile(.5), 'p99', percentile(.99), 'max', percentile(1));
   }
-  if (traceSlow) {
-    w.traceStep = undefined;
-    console.log('Instrumented ticks over 33 ms after warm-up (slowest ten, steps >= 3 ms)');
+  console.log('All ticks above 33 ms after warm-up', late, 'of', measured);
+  if (traceSlow) w.traceStep = undefined;
+  if (slow.length) {
+    console.log('Slowest ten late ticks' + (traceSlow ? ' with steps >= 3 ms' : ''));
     for (const t of slow) {
       const overlap = pauses.reduce((ms, p) => ms + Math.max(0,
         Math.min(t.start + t.ms, p.end) - Math.max(t.start, p.start)), 0);

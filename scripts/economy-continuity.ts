@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { Room } from '../src/server/room';
 import { closedCircuitLot } from '../src/server/game/circuitAddresses';
-import { assignEmployers, dailyNet, staffOf } from '../src/server/game/firms';
+import { assignEmployers, employerBatch, dailyNet, staffOf } from '../src/server/game/firms';
 import { inspectBuilding } from '../src/server/game/inspection';
 import { newU, placeIn } from '../src/server/game/items/gear';
 import { homeDoor } from '../src/server/game/housing';
@@ -41,6 +41,13 @@ for (let i = 0; i < 2; i++) {
 assert.deepEqual(jobs(), before);
 assignEmployers(c, [worker]);
 assert(worker.job!.firm);
+// Two families arriving separately should see the preceding hires in the same hour.
+const suites = [{ ...firm, id: 1 }, { ...firm, id: 2 }];
+const hire = employerBatch({ ...c, residents: [], firms: suites });
+const arrivals = [1, 2, 3].map(id => ({ ...worker, id, job: { ...worker.job!, firm: undefined as number | undefined } }));
+hire(arrivals.slice(0, 1));
+hire(arrivals.slice(1));
+assert.deepEqual(arrivals.map(r => r.job.firm), [1, 2, 1]);
 assert.equal(room.firms.buy(player, firm.id), null);
 
 // Even a stale listing cannot charge the player for a closed building.

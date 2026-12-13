@@ -45,7 +45,7 @@ export class Stashes {
   at(pl: Player, p: Ped): StashSpot | null {
     if (p.vehicle || p.dead) return null;
     const w = this.w, { x, y } = p.body;
-    const inside = roomAt(w, x, y)?.place.lot;
+    const room = roomAt(w, x, y), inside = room?.place.lot;
     for (const id of pl.owned) {
       const pr = w.city.properties[id];
       const door = pr.counter ?? pr;
@@ -58,7 +58,6 @@ export class Stashes {
       if (inside === h.lot || Math.hypot(door.x - x, door.y - y) < AT_DOOR) return { key: `${pl.ownerKey}|h${h.id}`, name: `Home, unit ${h.unit}` };
     }
     // What a reset held for them (server/reset.ts): their safe deposit box, in any bank.
-    const room = roomAt(w, x, y);
     if (room && !room.property && SERVICES[room.place.spec]?.verb === 'bank') {
       const box = [...this.store.keys()].find((k) => isDepositOf(k, pl.ownerKey));
       if (box) return { key: box, name: 'Safe deposit box' };

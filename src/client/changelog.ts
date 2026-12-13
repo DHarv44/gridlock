@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 600, date: '2026-12-13', title: 'Bayhaven server performance', items: [
+    'Walkers and drivers spend less time searching nearby streets. Multiplayer updates create fewer temporary lists.',
+    'Checking home storage and moving families into town take less work as the city grows.',
+  ] },
   { id: 599, date: "2026-12-13", title: "Homes and business payrolls", items: [
     "Closed speedway buildings no longer appear as housing or workplaces. Existing households and businesses move to accessible buildings with ownership, leases and staff intact.",
     "Checking a building or browsing businesses no longer changes who works where.",
