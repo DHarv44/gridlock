@@ -500,8 +500,8 @@ cards, including finished features and the remaining work on each system.
   - Public Works plows and sweepers appear on the maps (#461, #477, SPRINT queue 5).
   - New games default to the first of the current month (#463, SPRINT queue 46). Saved games
     keep their date (#520).
-  - Rural traffic (SPRINT queue 40). The country pack already favors pickups and reduces density.
-    Check Swiftbox vans and trucks, tractors and sheriff patrols. Keep Swifty bots out of the country.
+  - Rural traffic (#591, SPRINT queue 40). Tractor and Swiftbox road traffic, sheriff patrols and
+    the robot delivery boundary are in place. The larger farm fleet remains a follow-up.
   - The save is over the perf guard's size limit: find what grew and shrink it (SPRINT queue 43).
   - Ambulances stuck in stopped traffic, the medics check's spot 0 (SPRINT queue 44).
   - Holiday FM and Christmas music run only in December (#466, SPRINT queue 45).
@@ -777,8 +777,8 @@ cards, including finished features and the remaining work on each system.
   throughput) in the engine.
 - **The countryside: rural land and farms** (asked 2026-12-04; before the farm game below; the land
   done #414 and #436: country houses, two trailer parks, farms with their farmhouses, barns and silos,
-  the junkyard; not yet: the feed store, the equipment dealer, the grain elevator, the village and
-  the sheriff). Past the
+  the junkyard. Clover Bend, the sheriff and dirt tracks arrived in #591. The feed store, equipment
+  dealer and grain elevator remain open). Past the
   suburbs, a rural district: farmland in fields with hedgerows and fences, farmhouses with yards,
   barns, machine sheds, silos and grain bins, a feed store and a farm-equipment dealer, a grain
   elevator by the rail line, country roads and dirt tracks between them, and a small village. Slower

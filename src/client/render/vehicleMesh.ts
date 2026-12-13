@@ -74,8 +74,8 @@ function boxWheels(spec: VehicleSpec, axleOverride?: number[]): THREE.BufferGeom
 function wheels(spec: VehicleSpec, axleOverride: number[] | undefined, hubs: number[]): THREE.BufferGeometry[] {
   if (spec.movement === 'rotor' || spec.movement === 'boat' || isJet(spec) || onLegs(spec) || onSkis(spec)) return [];
   const out: THREE.BufferGeometry[] = [];
-  const r = spec.movement === 'bike' ? 0.32 : spec.movement === 'tracks' ? 0 : Math.min(0.48, spec.height * 0.24);
-  if (r === 0) return out;
+  const radius = spec.movement === 'bike' ? 0.32 : spec.movement === 'tracks' ? 0 : Math.min(0.48, spec.height * 0.24);
+  if (radius === 0) return out;
   const tractor = !!spec.trailer || (spec.fifthWheel && VEHICLES.some(other => other.hitch?.team === spec.id));
   const axles = axleOverride ?? (spec.hitchAs && spec.movement === 'wheels' ? [-0.28, -0.4] : spec.length > 9 ? [0.36, -0.2, -0.36] : spec.movement === 'bike' ? [0.38, -0.38] : tractor ? [0.33, -0.25, -0.38] : [0.33, -0.33]);
   const sides = spec.movement === 'bike' ? [0] : [-1, 1];
@@ -88,6 +88,7 @@ function wheels(spec: VehicleSpec, axleOverride: number[] | undefined, hubs: num
     return g.toNonIndexed();
   };
   for (const ax of axles) {
+    const r = spec.wheelRadii?.[ax > 0 ? 0 : 1] ?? radius;
     hubs.push(ax * spec.length, r, 0);
     // Tuck wheels in where a shaped body narrows toward its ends.
     const tuck = spec.shape ? Math.min(1, widthAt({ ...spec.shape, hips: 0 }, ax, 0.3)) : 1;

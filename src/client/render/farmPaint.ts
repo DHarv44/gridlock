@@ -47,6 +47,27 @@ export function paintFarms(ctx: PaintContext, city: City, inView: (x0: number, y
       }
       speckle(ctx, r, farm.lot * 977 + k * 31, undefined, 16);
     });
+    if (farm.village) {
+      fill(farm.village, LAWN);
+      for (const id of city.blocks[city.lots[farm.lot].block].lots) {
+        const l = city.lots[id];
+        if (!l.door || !l.building || l.rect.x0 < farm.village.x0 || l.rect.y0 < farm.village.y0 ||
+            l.rect.x1 > farm.village.x1 + 0.01 || l.rect.y1 > farm.village.y1 + 0.01) continue;
+        if (l.pad) fill(l.rect, GRAVEL);
+        const { x, y } = l.door, r = l.rect;
+        fill(l.front % 2 === 0 ? { ...r, x0: x - 1, x1: x + 1 } : { ...r, y0: y - 1, y1: y + 1 }, '#c3b596');
+      }
+    }
+    for (const track of farm.tracks ?? []) {
+      fill(track, '#a37e56');
+      speckle(ctx, track, farm.lot * 211 + 9);
+      const { x0, y0, x1, y1 } = track;
+      ctx.fillStyle = 'rgba(68,43,25,0.32)';
+      for (const offset of [-1, 1]) {
+        if (x1 - x0 > y1 - y0) ctx.fillRect(x0, (y0 + y1) / 2 + offset - 0.23, x1 - x0, 0.46);
+        else ctx.fillRect((x0 + x1) / 2 + offset - 0.23, y0, 0.46, y1 - y0);
+      }
+    }
     if (farm.lawn) fill(farm.lawn, LAWN);
     if (farm.yard) { fill(farm.yard, GRAVEL); speckle(ctx, farm.yard, farm.lot * 389 + 5); }
     if (farm.drive) fill(farm.drive, DRIVE);

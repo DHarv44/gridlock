@@ -1,6 +1,6 @@
 // Response squads: police/military for wanted players, ambulances for bodies, fire trucks for fires.
 import { dist2 } from '../../../shared/math';
-import { SERVICE_CALLS, type Squad as SquadSpec, VEHICLES, WANTED, pedIndex, vehicleIndex } from '../../../shared/packs';
+import { SERVICES, ZONES, SERVICE_CALLS, type Squad as SquadSpec, VEHICLES, WANTED, pedIndex, vehicleIndex } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
 import { Mode } from '../../../shared/protocol';
 import { BEHAVIOURS } from '../ai/behaviours';
@@ -96,7 +96,12 @@ export class Dispatch {
       let active = 0;
       for (const s of w.squads.values()) if (s.player === playerId && s.key === key) active++;
       if (active >= slot.max) continue;
-      const sq = this.spawnSquad(slot.squad, key, playerId, pos, (d) => setTask(w.peds.get(d)!, 'pursue', target.id));
+      const county = slot.squad.vehicle === WANTED[0].squads[0].squad.vehicle && ZONES[w.map.zoneAt(pos.x, pos.y)]?.rural
+        ? w.city.services.find(p => SERVICES[p.spec].ruralPatrol) : undefined;
+      // Deputies take the first call. City reserves can back them up while one SUV stays on patrol.
+      const pursue = (d: number) => setTask(w.peds.get(d)!, 'pursue', target.id);
+      const local = county && this.spawnSquad(SERVICES[county.spec].ruralPatrol!, key, playerId, pos, pursue);
+      const sq = local ?? this.spawnSquad(slot.squad, key, playerId, pos, pursue);
       if (sq) { this.lastSpawn.set(playerId, w.time); return; }
     }
   }

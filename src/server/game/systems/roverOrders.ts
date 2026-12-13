@@ -23,7 +23,7 @@ import { carried, stowItem } from '../items/gear';
 import { textTo } from '../missions/cell';
 import type { World } from '../world';
 import { roverSays } from './roverTalk';
-import { doors, endErrand, launchErrand, roverCargo, roverOpen, roverOpenedBy, stepOf } from './rovers';
+import { doors, endErrand, launchErrand, outsideRoverArea, roverCargo, roverOpen, roverOpenedBy, stepOf } from './rovers';
 
 /** How near it hands over (m); how far you move before it's set a new course for you (m), and how
  *  often at most it does (s); how far off it looks for a door to head for first (m). */
@@ -114,6 +114,7 @@ export function orderRover(w: World, pl: Player, id: string): string | null {
   const price = spec.price + shop.fee;
   if (pl.cash + pl.bank < price) return 'Not enough money.';
   const pos = w.pedPos(p);
+  if (outsideRoverArea(w, pos.x, pos.y)) return 'Robot delivery ends at the suburbs.';
   const robot = launchErrand(w, pos.x, pos.y, id, pl.pid);
   if (!robot) return 'No robot free just now. Try again in a moment.';
   const fromCash = Math.min(pl.cash, price);
@@ -211,7 +212,8 @@ export function runOrders(w: World): void {
     o.last = w.time;
     // Out too long, or getting no nearer (it can't find its way to you, or you're in a cell): it
     // gives up, as if it were lost.
-    const gaveUp = w.time - o.placed >= MAX_ORDER || o.stuck >= STUCK;
+    const you = w.peds.get(pl.pid), pos = you && w.pedPos(you);
+    const gaveUp = (pos && outsideRoverArea(w, pos.x, pos.y)) || w.time - o.placed >= MAX_ORDER || o.stuck >= STUCK;
     if (gaveUp || !robot || robot.dead || roverOpen(robot) || roverCargo(robot) !== o.item) {
       // Broken open by whoever ordered it: it's theirs already (out of its lid), so no refund.
       const own = !!robot && roverOpen(robot) && roverOpenedBy(robot) === pl.pid;
@@ -220,8 +222,6 @@ export function runOrders(w: World): void {
       close(w, pl, robot);
       continue;
     }
-    // Their ped as it is now (a death or a bust gives them a new one).
-    const you = w.peds.get(pl.pid);
     if (!you || you.dead) continue;
     // Back from a death or a bust (a new ped, likely across town): it sets off for you afresh,
     // whatever the fight left it doing, and how near it's come counts from here.

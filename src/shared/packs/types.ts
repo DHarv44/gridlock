@@ -51,6 +51,8 @@ export interface BodyShape {
 export interface VendorSong { name: string; bpm: number; unit: 8 | 16; melody: string; bass?: string }
 
 export interface VehicleSpec {
+  /** Front and rear wheel radii in metres for unequal axles. */
+  wheelRadii?: [number, number];
   id: string;
   name: string;
   movement: Movement;
@@ -615,6 +617,8 @@ export interface GameMode {
 export interface WeightedId { id: string; weight: number }
 
 export interface ZoneSpec {
+  /** County patrol jurisdiction, outside the sidewalk delivery area. */
+  rural?: boolean;
   id: string;
   name: string;
   mapColor: string;
@@ -924,6 +928,8 @@ export interface RoadCrewSpec {
 }
 
 export interface ServiceSpec {
+  /** A station with its own patrol cars and rural beats. */
+  ruralPatrol?: Squad;
   counterHours?: ShopHours;
   /** What people go there for in their free time (server habits.ts): a shop on an errand, or out to
    *  enjoy themselves. Without it, nobody goes there but to work. */
@@ -1401,6 +1407,8 @@ export interface WildSpec {
   /** Its land is cut into lots along its roads, `plots` m wide (a range), each running back from
    *  its road: farms, ranches (world/lotgen.ts). Absent: one lot of open ground. */
   plots?: [number, number];
+  /** Rural street on a field with enough road frontage. */
+  village?: { name: string; station: string; shops: string[] };
   /** A farm on each plot no place took (world/farms.ts): fields of `crops` (colors), and on all but
    *  one plot in `bare` a farmyard by the road with these buildings, the first (the farmhouse)
    *  nearest the road. */

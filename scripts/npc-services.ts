@@ -42,8 +42,11 @@ const body = spawnPed(w, pedIndex('civilian'), x, y);
 body.dead = true; body.deadT = 4;
 // Patrols exist before calls, with two two-officer units at each Bayhaven precinct.
 poll();
-assert.equal(squads('patrol').length, 6);
-assert.equal(new Set(squads('patrol').map(s => w.vehicles.get(s.vehicle)!.stationLot)).size, 3);
+const patrols = squads('patrol'), cityCars = patrols.filter(s => w.vehicles.get(s.vehicle)!.spec.id === 'police');
+assert.equal(cityCars.length, 6);
+assert.equal(new Set(cityCars.map(s => w.vehicles.get(s.vehicle)!.stationLot)).size, 3);
+assert.equal(patrols.length, 8);
+assert.equal(patrols.filter(s => w.vehicles.get(s.vehicle)!.spec.id === 'county_suv').length, 2);
 poll(10);
 assert.equal(squads('medic').length, 1);
 assert.equal(squads('fire').length, 1);

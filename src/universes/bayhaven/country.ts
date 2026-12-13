@@ -11,7 +11,8 @@ const noLot = { min: 999, max: 999, setback: [0, 0] as [number, number], height:
 const ruralTraffic = [
   { id: 'pickup', weight: 8 }, { id: 'suv', weight: 4 }, { id: 'sedan', weight: 3 }, { id: 'wagon', weight: 2 },
   { id: 'minivan', weight: 1.5 }, { id: 'hatchback', weight: 1.5 }, { id: 'dually', weight: 2 }, { id: 'van', weight: 1 },
-  { id: 'dirtbike', weight: 0.6 }, { id: 'boxtruck', weight: 0.8 }, { id: 'police', weight: 0.8 }, { id: 'police_suv', weight: 1 },
+  { id: 'dirtbike', weight: 0.6 }, { id: 'boxtruck', weight: 0.8 }, { id: 'farm_tractor', weight: 2.5 },
+  { id: 'swiftbox_van', weight: 1.8 }, { id: 'swiftbox_truck', weight: 1.2 },
   // Out riding only while there's snow on the ground (server systems/sledYards.ts).
   { id: 'snowmobile', weight: 1.5 },
 ];
@@ -20,10 +21,18 @@ const ruralParked = [
   { id: 'hatchback', weight: 1.5 }, { id: 'dually', weight: 2 }, { id: 'dirtbike', weight: 0.8 }, { id: 'muscle', weight: 0.6 },
 ];
 
+// Placed on the village street after the seeded city has been built.
+export const COUNTY_OFFICE: ServiceSpec = {
+  id: 'county_office', name: 'Sheriff’s Office', verb: 'police', zones: ['farmland'], count: 0, late: true,
+  sign: '#765331', signText: 'SHERIFF', interior: 'precinct',
+  icon: { label: 'Sheriff’s Office', color: '#e6b650', glyph: '★', group: 'services' },
+  ruralPatrol: { vehicle: 'county_suv', crew: ['deputy', 'deputy'] },
+};
+
 export const COUNTRY_ZONES: ZoneSpec[] = [
   {
     // Houses well back on big plots, a pickup in the drive, trees between them.
-    id: 'countryside', name: 'Countryside', mapColor: '#5f7a45', ground: '#76924f', sidewalk: '#a9a79a',
+    id: 'countryside', rural: true, name: 'Countryside', mapColor: '#5f7a45', ground: '#76924f', sidewalk: '#a9a79a',
     lot: { min: 32, max: 54, setback: [8, 16], height: [4.5, 7], coverage: 0.3, width: [10, 15], yard: { hedges: false, pool: 0.12 } }, layout: 'houses',
     wall: ['#e8e2d0', '#d8ccb0', '#c8a888', '#b8c4c8', '#e0d4b8', '#a8b898', '#c86a4a'], roof: ['#5a3a30', '#3f4a55', '#4a4a4a', '#6b4a3a', '#7a7f85'],
     trees: 1.6, parkingChance: 0, plazaChance: 0, pedDensity: 0.6,
@@ -34,7 +43,7 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
   },
   {
     // A trailer park: single- and double-wides, end on to the lane, close together.
-    id: 'trailers', name: 'Trailer park', mapColor: '#7a7a62', ground: '#7f8a5a', sidewalk: '#a39f90',
+    id: 'trailers', rural: true, name: 'Trailer park', mapColor: '#7a7a62', ground: '#7f8a5a', sidewalk: '#a39f90',
     lot: { min: 11, max: 14, setback: [2, 4], height: [3.6, 4.2], coverage: 0.5, width: [6.2, 8.6], depth: [15, 19], yard: { hedges: false, pool: 0 },
       // Artist 3's trailer homes (art/trailers.py, rural.glb): single-wides, and double-wides on the wider plots.
       models: ['trailer_single', 'trailer_single_deck', 'trailer_single_blocks', 'trailer_double', 'trailer_double_deck'] }, layout: 'houses',
@@ -48,10 +57,11 @@ export const COUNTRY_ZONES: ZoneSpec[] = [
   },
   {
     // Farmland: open fields in strips, a farmyard by the road, paved country roads between.
-    id: 'farmland', name: 'Farmland', mapColor: '#8a8a4a', ground: '#7d9050', sidewalk: '#7d9050', lot: noLot, layout: 'wild',
+    id: 'farmland', rural: true, name: 'Farmland', mapColor: '#8a8a4a', ground: '#7d9050', sidewalk: '#7d9050', lot: noLot, layout: 'wild',
     wild: { rocks: 0, rockSize: [4, 8], rockHeight: [1, 2], rockColor: ['#8a8578'], ponds: 0.04, pondSize: [12, 30],
       ground: ['#7d9050', '#86975a', '#748a4a', '#8f9a5e'], trail: '#8a7356', roads: 'paved', plots: [100, 170],
       brush: { density: 0.72, colors: ['#486938', '#567640', '#3f5d33', '#667a44'], size: [0.95, 1.85] },
+      village: { name: 'Clover Bend', station: 'county_office', shops: ['corner_store', 'diner'] },
       farms: {
         crops: ['#c9b062', '#6f9a3e', '#5f8a3a', '#7a5c3e', '#86a548', '#a89a5a', '#b8a050'],
         bare: 4,

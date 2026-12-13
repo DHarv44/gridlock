@@ -52,6 +52,7 @@ export const SERVICE_CALLS: { medic: ServiceCall; fire: ServiceCall } = {
 export const ROLE_CREWS: Record<string, RoleCrew> = {
   police: { driver: 'cop', partner: 'cop', partnerChance: 0.5, crew: true },
   military: { driver: 'soldier' },
+  farm: { driver: 'ranch_hand', firm: true },
   // Swiftbox's trucks out on the industrial roads: a courier from the depot at the wheel.
   delivery: { driver: 'courier', firm: true },
 };
