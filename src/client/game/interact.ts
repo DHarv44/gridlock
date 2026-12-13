@@ -1,4 +1,6 @@
 // Finds the shop/property the player is standing at and drives its menu (hud/menuModal.ts).
+import { livestockMenu } from '../hud/livestock';
+import { stockStops, type StockStop } from '../../shared/livestock';
 import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
 import { PROPERTIES, RINK, SERVICES, SQUARES } from '../../shared/packs';
 import { rinks } from '../../shared/world/rinks';
@@ -28,8 +30,10 @@ export class Interact {
 
   /** ATMs as places to walk up to (verb 'atm'; id -1 - the ATM's id, which the server expects). */
   private atms: Place[];
+  private stock: StockStop[];
 
   constructor(private city: City, private menu: MenuModal, private minutes: () => number, private day: () => number) {
+    this.stock = stockStops(city);
     this.atms = atmsOf(city).map((a) => ({ id: -1 - a.id, lot: -1, verb: 'atm', spec: -1, x: a.x, y: a.y, name: 'ATM' }));
     // Every elevator stop (lobby and each floor, in world coords): id the interior, lot the floor, spec
     // the floors above. Stairwells are walked, not picked from a menu (world/stairs.ts).
@@ -99,6 +103,7 @@ export class Interact {
       if (Math.abs(c.x - x) <= MARKET_REACH && Math.hypot(c.x - x, c.y - y) <= MARKET_REACH
         && marketOn(c.square, this.day(), this.minutes())) consider(c, false);
     }
+    if (you.mode === Mode.Foot && !you.down) for (const c of this.stock) consider(c, false);
     // Tables stand close together (a row of slot machines): only the one you're right at.
     if (!driving) for (const t of this.tables) if (Math.hypot(t.x - x, t.y - y) < 1.4) { const d = Math.hypot(t.x - x, t.y - y) - 1; if (d < bd) { bd = d; best = { place: t, property: false }; } }
     return best;
@@ -120,6 +125,10 @@ export class Interact {
     if (this.menu.isOpen && this.openSpot) { this.menu.close(); return; }
     const s = this.current;
     if (!s) return;
+    if (s.place.verb === 'livestock') {
+      this.toggleMenu(s.place, () => livestockMenu(this.city, s.place, this.day(), this.minutes(), buy));
+      return;
+    }
     if (s.place.verb === 'market') {
       const c = marketCounters(this.city)[s.place.id], m = SQUARES[c.square].market!;
       this.toggleMenu(c, () => ({
@@ -172,6 +181,6 @@ export class Interact {
     const p = this.openSpot.place;
     const d = Math.min(Math.hypot(p.x - x, p.y - y), p.pad ? Math.hypot(p.pad.x - x, p.pad.y - y) : Infinity,
       p.counter ? Math.hypot(p.counter.x - x, p.counter.y - y) : Infinity, p.desk ? Math.hypot(p.desk.x - x, p.desk.y - y) : Infinity);
-    if (p.verb === 'market' ? this.current?.place !== p || d > MARKET_REACH : d > 11) this.menu.close();
+    if (p.verb === 'market' ? this.current?.place !== p || d > MARKET_REACH : p.verb === 'livestock' ? d > 3.2 : d > 11) this.menu.close();
   }
 }

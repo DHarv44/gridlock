@@ -6,30 +6,34 @@
 // then the owner's bank and pocket; what can't be paid is owed in the till. The owner empties the
 // till at the counter (economy 'till').
 import { PROFESSIONS, RULES, SERVICES } from '../../shared/packs';
-import type { OwnedView } from '../../shared/protocol';
+import { type Batch, buyers, freight, type Herd, offer, stageOf, stockHour, stockStops } from '../../shared/livestock';
+import { payCashFirst } from './systems/economy';
+import { Mode, type OwnedView } from '../../shared/protocol';
 import type { Player } from './entities';
 import { textTo } from './missions/cell';
 import type { ServicePost } from './serviceRoster';
 import type { World } from './world';
 
 /** One owned service as it's saved: its place (City.services id), owner (room profile key), till. */
-export interface SavedOwned { place: number; owner: string; till: number; wages?: number; takings?: number }
+export interface SavedOwned { herd?: Herd; place: number; owner: string; till: number; wages?: number; takings?: number }
 
-interface Book { place: number; owner: string | null; till: number; wages: number; takings: number }
+interface Book { herd?: Herd; place: number; owner: string | null; till: number; wages: number; takings: number }
 
 const $ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 export class OwnedServices {
   private books = new Map<number, Book>();
   private hour = -1;
+  private stops: ReturnType<typeof stockStops>;
   /** Something changed: `pl` whose money moved (resend their save), and everyone's view of it. */
   onChange: (pl?: Player) => void = () => {};
 
   constructor(private w: World, saved: SavedOwned[] | undefined, private ownerName: (key: string) => string) {
+    this.stops = stockStops(w.city);
     for (const p of w.city.services) {
       if (!SERVICES[p.spec]?.owned) continue;
       const s = saved?.find((b) => b.place === p.id);
-      this.books.set(p.id, { place: p.id, owner: s?.owner ?? null, till: s?.till ?? 0, wages: s?.wages ?? 0, takings: s?.takings ?? 0 });
+      this.books.set(p.id, { place: p.id, owner: s?.owner ?? null, till: s?.till ?? 0, wages: s?.wages ?? 0, takings: s?.takings ?? 0, herd: structuredClone(s?.herd) });
     }
   }
 
@@ -37,12 +41,12 @@ export class OwnedServices {
    *  tills emptied. */
   release(key: string): void {
     let any = false;
-    for (const b of this.books.values()) if (b.owner === key) { Object.assign(b, { owner: null, till: 0, wages: 0, takings: 0 }); any = true; }
+    for (const b of this.books.values()) if (b.owner === key) { Object.assign(b, { owner: null, herd: undefined, till: 0, wages: 0, takings: 0 }); any = true; }
     if (any) this.onChange();
   }
 
   save(): SavedOwned[] {
-    return [...this.books.values()].filter((b) => b.owner).map((b) => ({ place: b.place, owner: b.owner!, till: b.till, wages: b.wages, takings: b.takings }));
+    return [...this.books.values()].filter((b) => b.owner).map((b) => ({ place: b.place, owner: b.owner!, till: b.till, wages: b.wages, takings: b.takings, herd: structuredClone(b.herd) }));
   }
 
   private name(b: Book): string { return this.w.city.services[b.place]?.name ?? 'the business'; }
@@ -94,7 +98,7 @@ export class OwnedServices {
       pl.cash -= fromCash; pl.bank -= price - fromCash;
       Object.assign(b, { owner: pl.ownerKey, till: 0, wages: 0, takings: 0 });
       this.w.notify('info', `${pl.name} bought ${this.name(b)}`);
-      textTo(pl, this.name(b), `${this.name(b)} is yours, with ${this.posts(b).length} staff on the books. Wages are settled at midnight, from the till first.`);
+      textTo(pl, this.name(b), `${this.name(b)} is yours, with ${this.posts(b).length} staff on the books. Wages come from the till first at midnight. Manage livestock at the first round pen across from the barn.`);
     } else {
       if (b.owner !== pl.ownerKey) return 'That\'s not your till.';
       if (b.till <= 0) return b.till < 0 ? `The till owes ${$(-b.till)} in wages.` : 'The till is empty.';
@@ -102,6 +106,48 @@ export class OwnedServices {
       this.w.notify('money', `+${$(b.till)} from ${this.name(b)}`, pl);
       b.till = 0;
     }
+    this.onChange(pl);
+    return null;
+  }
+
+  livestock(pl: Player, command: string, place: number): string | null {
+    const w = this.w, book = this.books.get(place), p = w.peds.get(pl.pid);
+    if (!book?.owner || book.owner !== pl.ownerKey) return 'You need to own this ranch.';
+    if (!p || p.dead || p.down > 0 || pl.down || pl.mode !== Mode.Foot) return 'Stand on foot to handle livestock.';
+    const [act, kind, rev, quotedDay, extra] = command.split(':');
+    if (quotedDay !== (act === 'auction' ? String(w.gameDay) : undefined)) return 'Check today’s auction bid.';
+    const spec = SERVICES[w.city.services[place].spec].livestock?.find(s => s.kind === kind);
+    const herd: Herd = book.herd ?? { revision: 0, batches: {} };
+    if (!spec || extra !== undefined || rev !== String(herd.revision)) return 'Check the current stock list.';
+    const b = herd.batches[spec.kind], now = stockHour(w.gameDay, w.gameMinutes);
+    const stop = this.stops.find(c => act === 'sell' ? !!c.buyer && c.buyer === b?.shipment?.buyer : !c.buyer && c.id === place);
+    if (!stop || Math.hypot(p.body.x - stop.x, p.body.y - stop.y) > 3.5) return 'Go to the correct livestock counter.';
+    const stage = b ? stageOf(b, now) : 0;
+    if (act === 'buy' && !b) {
+      if (!payCashFirst(pl, spec.price)) return 'Not enough money.';
+      herd.batches[spec.kind] = { stage: 0 };
+    } else if (act === 'sell' && b?.shipment && now >= b.shipment.arrives) {
+      delete herd.batches[spec.kind];
+      w.earn(pl, b.shipment.value);
+      w.notify('money', '+' + $(b.shipment.value) + ' for ' + kind, pl);
+    } else if (b && !b.shipment && stage === spec.stages && (act === 'plant' || act === 'auction')) {
+      if (!this.stops.some(c => c.buyer === act)) return 'No buyer available.';
+      if (!payCashFirst(pl, freight)) return 'Not enough for the hauler.';
+      const value = offer(spec, act, w.gameDay);
+      herd.batches[spec.kind] = { stage, shipment: { buyer: act, arrives: now + 1, value } };
+      textTo(pl, this.name(book), 'Your ' + kind + ' arrive in one game hour. Collect ' + $(value) + ' outside the main entrance at ' + buyers[act] + ' (map → Work).');
+    } else if (b && !b.shipment && stage < spec.stages && (b.due === undefined || now >= b.due)) {
+      const next: Batch = stage === b.stage ? { ...b } : { stage };
+      if (act === 'feed' && !next.fed) {
+        if (!payCashFirst(pl, spec.feed)) return 'Not enough for feed.';
+        next.fed = true;
+      } else if (act === 'clean' && !next.clean) next.clean = true;
+      else return 'Check the chores for this pen.';
+      if (next.fed && next.clean) next.due = now + spec.hours;
+      herd.batches[spec.kind] = next;
+    } else return 'This batch is not ready.';
+    herd.revision++;
+    book.herd = herd;
     this.onChange(pl);
     return null;
   }
@@ -141,7 +187,12 @@ export class OwnedServices {
   private view(b: Book, pl: Player): OwnedView {
     const mine = !!b.owner && b.owner === pl.ownerKey;
     const staff = this.posts(b).length, on = this.onShift(b).people;
-    return { place: b.place, owner: b.owner ? this.ownerName(b.owner) : null, staff, on, ...(mine ? { mine, till: b.till } : {}) };
+    const now = stockHour(this.w.gameDay, this.w.gameMinutes);
+    const pens = SERVICES[this.w.city.services[b.place].spec].livestock?.map(s => {
+      const batch = b.herd?.batches[s.kind];
+      return batch && !batch.shipment ? stageOf(batch, now) : -1;
+    });
+    return { pens, place: b.place, owner: b.owner ? this.ownerName(b.owner) : null, staff, on, ...(mine ? { mine, till: b.till, herd: b.herd } : {}) };
   }
 
   /** Each as the property app lists it (game/sellow.ts): its place, price, owner (profile key), what

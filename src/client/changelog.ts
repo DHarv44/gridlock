@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 589, date: '2026-12-12', title: 'Raising livestock', items: [
+    'Buy a ranch at the barn’s tack counter. Walk to the first round pen across from the barn to buy calves, lambs or chicks. Feed them and muck out each round to help them grow.',
+    'Choose the livestock auction’s daily bid or the packing plant’s fixed price. A hauler charges $100 per batch and takes one game hour. Collect payment outside the main entrance at your chosen buyer.',
+    'Ranch hands, stable hands and vets now keep the correct profession when hired and when reopening a city.',
+  ] },
   { id: 588, date: '2026-12-12', title: 'Talking with people', items: [
     'Walk up and press Interact to ask about work, family, recent events, nearby places, neighbors, jobs or rumors. Players close by can hear the answers.',
     'Open Contacts on your phone and choose Conversation log to revisit what you learned. The log is private to your character in this city.',

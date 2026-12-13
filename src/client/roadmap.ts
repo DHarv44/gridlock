@@ -158,18 +158,6 @@ export const ROADMAP: RoadmapItem[] = [
     details: 'Parked and driven cars can be locked, and the pricier the car, the likelier it is. Learn to pick locks and to hot-wire as skills of your own, or buy a lock pick gun to help.',
     progress: [] },
   // Work and money
-  { id: 'ranch-staff-professions', group: 'Work and money', title: 'Fix ranch staff professions', state: 'Planned',
-    summary: 'Match ranch hands, stable hands and vets to the jobs they work.',
-    details: 'A worker can have the right title at the ranch but a different profession on record. Check both jobs when someone works two shifts, so the ranch role is accurate and their other job stays intact.',
-    progress: [] },
-  { id: 'ranching', group: 'Work and money', title: 'Ranching', state: 'In progress',
-    summary: 'Raise livestock on your ranch and take the animals to auction.',
-    details: 'Raise livestock on a ranch of your own. Sell your animals at the livestock auction, or to the meat-packing plant.',
-    progress: [
-      { change: 256, line: 'Horse ranches opened with horses for sale at the barn door.' },
-      { change: 277, line: 'Buy a ranch, pay the hands and collect a share of horse sales.' },
-      { change: 475, line: 'The sale barn and packing plant are in place for future livestock sales.' },
-    ] },
   { id: 'weed-grow', group: 'Work and money', title: 'Weed grow', state: 'In progress',
     summary: 'Set up a grow, tend the plants and sell the harvest as a business.',
     details: 'Grow in a place of your own: plant, tend, harvest, dry and bag it, and mix strains of your own. Sell to regular customers who text you, hire people from town to help, and watch out for rivals who want to wreck it.',

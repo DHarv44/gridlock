@@ -498,9 +498,7 @@ cards, including finished features and the remaining work on each system.
 - **Big asks on the sprint board** (the user, 2026-12-05/06). Each has its detail in docs/SPRINT.md;
   these lines only point there so the backlog lists them:
   - A jail timeskip remains in SPRINT queue 12. Coldwater (#458) now has a five-move breakout puzzle (#586). `scripts/breakout.ts` checks saved attempts, the escape felony and pursuit.
-  - Ranching, then the livestock auction and the slaughterhouse (SPRINT queue 13). Not started: the
-    horse ranches are in (#256), and the auction's sale barn and the packing plant stand as
-    buildings with nothing to do yet (#475, pinned #482). No livestock to raise or sell.
+  - Ranching, livestock auction and packing plant sales completed in #589 (SPRINT queue 13).
   - Nicky Claus: in December he and his reindeer fly over the city dropping gifts, chased (SPRINT
     queue 20; docs/SANTA.md).
   - El Gordo de Navidad, a December mission escorting Nicky Claus (SPRINT queue 25; docs/SANTA.md).
@@ -721,11 +719,10 @@ cards, including finished features and the remaining work on each system.
   Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (306); horse trailers that hitch, swing,
   jackknife backing up and carry your horses (311); the walk-in barn (317); riding bareback and
   leading on foot (403); stored horses and trailers called to you from anywhere (424).
-  - **Fix ranch staff professions (planned, #585).** Trace the mismatch between ranch post titles
-    and resident professions in `scripts/ranch-business.ts`. Check both primary and secondary jobs
-    for ranch hands, stable hands and vets at both ranches. Preserve a second job holder’s primary
-    profession. Verify the correct role on each shift and after reloading, and run the ranch business
-    check with its wage, staffing and sales assertions intact.
+  - **Ranching and staff professions (complete, #589).** The first round pen manages batches of
+    cattle, sheep and chickens. Feed and muck out for each growth stage. Hire a hauler and collect
+    the agreed price at the auction or packing plant. Primary staff posts restore the correct
+    trade by lot and post on hire and reload. A second job leaves the primary trade intact.
   - **Walk-in barn and boarding (complete).**
     1. Walk in. A grounds building with an interior spec gets an Interior like a street building's,
        drawn by its own model rather than plain boxes: the barn's aisle open at both ends, the
@@ -814,8 +811,8 @@ cards, including finished features and the remaining work on each system.
     seasons; weeds and a missed spray cost yield.
   - **Selling.** The harvest goes in a trailer to the grain elevator or the feed store, at prices that
     move; bales and produce to buyers in town. Hired hands can drive a machine down a field for a wage.
-  - **Later.** Livestock (cows, sheep, chickens; feed and muck out), and the grow operation (section R)
-    hidden among the crops. (Ranching and the livestock auction are queued: SPRINT queue 13.)
+  - **Later.** The grow operation (section R) hidden among the crops. Livestock care and sales
+    are available at the ranches (#589).
   Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
   selling) in the engine, so Redrock could farm with horses and a plow.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
