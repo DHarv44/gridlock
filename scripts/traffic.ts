@@ -1,10 +1,18 @@
 // Traffic health check: idle players around the city, the sim runs for a few minutes, and we
 // report how many AI cars are stuck, for how long, why, and where the jams are.
-// `npx tsx scripts/traffic.ts [seconds]`
+// `npx tsx scripts/traffic.ts [seconds] [--deterministic]`
 import { RULES } from '../src/shared/packs';
 import type { Vehicle } from '../src/server/game/entities';
 import { Room } from '../src/server/room';
 import { FX } from '../src/shared/protocol';
+import { deterministic } from '../src/server/game/determinism';
+import { Rng } from '../src/shared/rng';
+
+if (process.argv.includes('--deterministic')) {
+  deterministic();
+  const rng = new Rng(1337);
+  Math.random = () => rng.next();
+}
 
 process.env.GRIDLOCK_DATA = 'data-smoke';
 const SECONDS = Number(process.argv[2] ?? 180);
@@ -30,6 +38,7 @@ w.emit = (...e: number[]) => { if (e[0] === FX.Horn) honks++; emit(...e); };
 const stopped = new Map<number, number>(); // vehicle -> seconds stopped
 const driverOf = (v: Vehicle) => (v.seats[0] ? w.peds.get(v.seats[0]) : undefined);
 const inNode = (v: Vehicle) => w.city.nodes.some((n) => Math.abs(v.body.x - n.x) < n.wv / 2 && Math.abs(v.body.y - n.y) < n.wh / 2);
+let longestHeadOn = 0;
 let peakJam = 0, sumStuckFrac = 0, samples = 0, crashes = 0;
 const hpBefore = new Map<number, number>();
 const crashWhy = new Map<string, number>();
@@ -50,10 +59,16 @@ for (let k = 0; k < SECONDS * 30; k++) {
     if (!d || d.player || !d.ai || d.ai.task !== 'drive') { stopped.delete(v.id); continue; }
     const sp = Math.hypot(v.body.vx, v.body.vy);
     stopped.set(v.id, sp < 0.5 ? (stopped.get(v.id) ?? 0) + 1 / 30 : 0);
+    if (d.ai.drive?.why === 'head-on standoff') longestHeadOn = Math.max(longestHeadOn, stopped.get(v.id)!);
   }
   if (k % (30 * 15) === 0 && k > 0) {
     const traffic = [...w.vehicles.values()].filter((v) => { const d = driverOf(v); return d && !d.player && d.ai?.task === 'drive'; });
     const long = traffic.filter((v) => (stopped.get(v.id) ?? 0) > 12);
+    for (const v of long) {
+      const d = driverOf(v)?.ai?.drive;
+      if (d?.why === 'head-on standoff') console.log('Head-on', v.id, v.spec.id, v.body.x.toFixed(1), v.body.y.toFixed(1),
+        'stop', stopped.get(v.id)?.toFixed(1), 'target', d.pts[0]?.x, d.pts[0]?.y);
+    }
     const why = new Map<string, number>();
     for (const v of long) { const r = driverOf(v)!.ai!.drive?.why ?? '?'; why.set(r, (why.get(r) ?? 0) + 1); }
     // What's at the head of each stuck queue? Follow 'car' blockers to the front.
@@ -85,6 +100,7 @@ for (let k = 0; k < SECONDS * 30; k++) {
       `why=${JSON.stringify(Object.fromEntries(why))} wrecks=${[...w.vehicles.values()].filter((v) => v.wrecked).length}`);
   }
 }
+console.log('Longest stop observed during a head-on standoff (s)', longestHeadOn.toFixed(2));
 console.log('crashes by state:', JSON.stringify(Object.fromEntries([...crashWhy].sort((a, b) => b[1] - a[1]).slice(0, 12))));
 console.log(`avg stuck share ${(100 * sumStuckFrac / Math.max(1, samples)).toFixed(0)}%, peak jam ${peakJam} cars, AI crash hits ${crashes}, cap ${RULES.carCap}`);
 console.log(`horns: ${honks} in ${SECONDS}s (${(honks / SECONDS * 60).toFixed(1)} a minute across the city)`);
