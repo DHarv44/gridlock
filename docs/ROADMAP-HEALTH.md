@@ -1,0 +1,155 @@
+# Gridlock roadmap health
+
+**December 12, 2026 · TlKGames/gridlock · [main at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614)**
+
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **4 meet their original goals, 14 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+
+| Stage | Cards | Evidence required | In-game location |
+|---|---:|---|---|
+| Shipped | 4 | The original player experience works, even if follow-ups remain | What’s New |
+| Close | 3 | One specific behavior remains to finish or verify | In progress |
+| Partial | 11 | A promised part works, with substantial gameplay still missing | In progress |
+| Foundation | 24 | A relevant asset, setting or related system exists | Planned |
+| Planned | 14 | No dedicated implementation found on main | Planned |
+
+## What to tackle next
+
+1. **Finish the three close cards.** Place snowmen in parks and leave stubble after harvest. Both can be checked across seasons. For signals, compare the same approach before and after the pole disappears at night. Budget the extra distant lights on Low before calling it done.
+2. **Make market stalls usable.** The trading schedule and vendors work. One purchase that survives reconnect and fails cleanly after closing would prove the missing interaction.
+3. **Resolve the ranch and airport test failures** before building more jobs on those systems. Both failures also occur on unchanged main.
+4. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
+
+## Evidence and limits
+
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. No unmerged branches are credited. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Roadmap checks.** All 52 active cards opened and 51 progress links resolved to their intended updates. A focused browser check opened the list and five detail cards at five sizes from 390×844 to 1366×768 without clipped labels. The broader menu walk stalled in character customization on desktop, so only the focused layout check is credited.
+
+**13 of 15 focused gameplay checks passed.** Run each with `node --import tsx scripts/<name>.ts`. The passing checks were `speedway`, `races`, `snow-plows`, `weather-months`, `prison`, `bail`, `market`, `missions`, `crew-story`, `character-alias`, `unit404`, `rover-orders` and `rinks`. The remaining findings rely on code, content and changelog review. This was not a complete playthrough.
+
+| Failing check | Same result on clean main | What still worked |
+|---|---|---|
+| [ranch-business](../scripts/ranch-business.ts) | At least one staff profession fell outside the expected ranch hand, stable hand or vet IDs. | Staffing, ownership, horse sales, wages and till collection passed. |
+| [airliners](../scripts/airliners.ts) | Closest separation away from stands rounded to 38 m. The check requires more than 40 m. | Landing, servicing, pushback and departure passed. |
+
+## Coverage by area
+
+| Area | Shipped | Close | Partial | Foundation | Planned | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Menus | 1 | 0 | 0 | 0 | 0 | 1 |
+| Getting around | 1 | 0 | 1 | 4 | 1 | 7 |
+| Seasons and holidays | 1 | 1 | 1 | 2 | 3 | 8 |
+| The city | 0 | 2 | 1 | 6 | 1 | 10 |
+| Crime and the law | 0 | 0 | 1 | 3 | 2 | 6 |
+| Work and money | 1 | 0 | 2 | 4 | 1 | 8 |
+| You and your phone | 0 | 0 | 1 | 1 | 2 | 4 |
+| The people of Bayhaven | 0 | 0 | 2 | 1 | 1 | 4 |
+| Story | 0 | 0 | 2 | 1 | 1 | 4 |
+| Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
+| Total | 4 | 3 | 11 | 24 | 14 | 56 |
+
+### Menus
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| Joining and creating games | Shipped | 506 · `front/launch.ts` shows connection, load and entry stages. | Covered for create, join and reopen. Keep all three in UI regression tests. |
+
+### Getting around
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| Cars that take off | Foundation | 476 · Jump physics in `sim/sled.ts` apply to snowmobiles. | Launch a car from a ramp, replicate its flight and resolve landing damage across vehicle types. |
+| Drive through fences | Planned | Solid fence scenery exists. No drive-through behavior found. | Break a struck section for every player and preserve speed loss and debris. |
+| Stable your horse | Partial | 317, 424 · Barn stalls, horse storage and whistle recall work. | Assign an actual stall at the tack room, keep it across saves and fill spare stalls at night. |
+| Gas station extras | Foundation | Gas & Go has a kiosk and automatic forecourt service in `shared/verbs.ts`. | Finish counter purchases, dashboard fuel and reactive pumps. |
+| Fly your own plane | Foundation | 280, 305 · Runways, hangars and scheduled airliners exist. | Buy and store a controllable plane, take off, land and handle crashes. |
+| Street races | Foundation | 481 · Circuit entry and results work at Saltmarsh. | Offer city routes, invitations and transport to street grids, then validate checkpoints in traffic. |
+| A speedway | Shipped | 478, 481, 517 · Three courses, multiplayer entries, AI fields, timing and payouts. | Original card covered. Pit tuning, classes and art remain separate follow-ups in [Speedway](SPEEDWAY.md). |
+
+### Seasons and holidays
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| Snow plows | Shipped | 461, 477 · Depot crews dispatch, clear blade-width strips, improve grip and return. | Core service covered. Moving snow into visible berms and improving side-street coverage remain refinements. |
+| Nicky Claus over the city | Planned | [Santa design](SANTA.md) and December content exist. No seasonal flight event found. | Schedule the flight, synchronize the chase and let players affect its outcome. |
+| Fireworks | Planned | The calendar exists. No holiday show found. | Trigger both holidays once per event and synchronize the display and sound. |
+| Igloos in the camps | Foundation | 331 · Occupied camps exist. `art/igloo.py` provides model source. | Switch selected shelters with snow depth and restore occupied tents on thaw. |
+| Snowmen in yards | Close | 486, 491 · `holidayLights.ts` places yard snowmen and `holidayView.ts` hides them on thaw. | Add park placements clear of paths and verify both locations through a thaw. |
+| Snowballs | Planned | Snow depth exists. No snowball interaction found. | Gate collection on snow, handle throws and hits, and add NPC responses. |
+| Deep-winter snow | Partial | 387, 433 · Snow accumulates. `roadSnow.ts` still melts ground snow at least 0.25 inches per dry game hour in midwinter. | Keep a snow cover through dry cold spells, allow cleared roads and verify a spring thaw. |
+| Horse-drawn sleighs | Foundation | Horses and `art/sleigh.py` exist separately. | Connect hitching, runners, passenger seats and synchronized handling on snow. |
+
+### The city
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| A bigger Bayhaven | Partial | 414, 436, 453, 475, 557 · The east has farms, interiors, trailer parks, salvage and seasonal crops. `country.ts` favors pickups. | Add a village, dirt tracks, tractor traffic and sheriff patrols. Verify the change at the suburban boundary. |
+| Staying dry | Foundation | 27, 535 · Indoor rain suppression and bus shelters exist. | Check cover height under tracks, shelters and awnings and place rain impacts on top. |
+| Lightning bolts | Foundation | 27, 29 · `render/weather.ts` flashes the city and triggers thunder. | Choose shared strike locations, render bolts and apply local effects. |
+| Something at the salvage yard | Foundation | 436 · The location exists. [Plan §S](PLAN.md) describes the separate event. | Verify that a player can trigger and finish the encounter at the yard. |
+| Corn fields | Close | 557 · `farmCrops.ts` grows rows through fall, then hides them in winter. | Show cut stalks after harvest and check the transition under snow. |
+| Something in the corn | Foundation | 557 · The seasonal field is available as a setting. | Implement and test the encounter independently of the crop renderer. |
+| Traffic lights in the night haze | Close | 494 · `signalHeads.ts` updates colored halos with the cycle. `breakables.ts` culls their tiles at 450 m. | Keep only the points visible past the poles up to the fog limit. Check dusk, daylight and downed signals. |
+| Arcade cabinets, upgraded | Foundation | 244, 255 · Mudline has four circuits and Paper Route has daily scoring. | Add track and vehicle choices, sound, throw arcs, jumping and a final Sunday results screen. |
+| The Moon and planets | Foundation | 369 · `starMap.ts` and sky rendering support stars. | Add lunar phases, light and planet positions. The dark-sky extension belongs to the parked world. |
+| Telescopes | Planned | No telescope item or viewing mode found. | Link placed optics to sky and street views, visibility, reactions and resale. |
+
+### Crime and the law
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| A state prison | Partial | 408, 458, 482 · Long sentences route to Coldwater. Bail and map pins work. | Add a playable escape with persistent consequences and test rejoining during custody. |
+| Court dates, fines and parole | Foundation | 302, 304, 408 · Staffed court and post-sentence bail exist. | Book hearings, handle pleas, trials, missed dates and fines, then track good behavior and parole. |
+| A casino heist | Foundation | Casino rooms and the separate bank system in `systems/vaults.ts` exist. | Build the casino-specific crew job, objectives and payout. |
+| Police sweeps of the camps | Foundation | 331, 344 · Camps and residents persist. | Add a police event, dispersal and repopulation over several days. |
+| Street workers | Planned | No dedicated street-worker schedule found. | Implement district schedules, off-screen interactions, affiliations and stings. |
+| Locked cars | Planned | No priced lock probability or entry skill progression found. | Apply locks to occupied and parked vehicles and connect entry attempts to skills. |
+
+### Work and money
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| Ranching | Partial | 256, 277, 482 · Ranch ownership, staff, horse sales and mapped livestock sites exist. | Raise persistent livestock and complete sales at auction and the packing plant. |
+| Weed grow | Partial | 220 · Players can place and save pots and lamps in owned rooms. | Complete the crop lifecycle, processing, customers, staffing and rivalry systems. |
+| Fishing | Foundation | 251, 274, 287 · Boats, market staff and harbor activity exist. | Deliver a first recorded catch and sale, then gear, commercial crews and enforcement. |
+| A farm | Foundation | 436, 557 · Fields change with the season in the renderer. | Persist player-worked fields, connect implements to harvests, then add buyers, pricing and help. |
+| Character name changes | Shipped | 506 · Character edits retain identity. Act 1 mission 1.6 uses the remembered name. | Original card covered. Keep alias, late-save, rejoin and reset checks. |
+| The Swiftbox warehouse | Foundation | 116 · Trucks, parcels and a depot exist. | Build a shared editable line with jams, targets and unlocks. |
+| Ships | Planned | Port scenery exists. No scheduled playable voyage found. | Run a dock-to-dock voyage with player transfers, crew work and passenger return. |
+| Work at the airport | Foundation | 291, 305 · `groundCrew.ts` automates baggage, fuel and pushback. | Turn those tasks into paid player shifts, staff the terminal roles and add charter work. |
+
+### You and your phone
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| Shop at the market | Partial | 314 · `systems/market.ts` schedules stalls and assigns traders. | Add a purchase that debits once, grants the item and respects closing time. |
+| Send cash | Planned | `banking.ts` supports personal deposits and withdrawals. | Implement player transfers, requests, notes and a durable history with duplicate protection. |
+| Swiftbox to your door | Foundation | 313, 349 · Phone orders, tracking and handoff to the player work. | Accept counter orders and route to a saved home door even when the customer moves. |
+| Walk styles | Planned | No selectable gait found in character creation. | Preview, save and replicate distinct walk and run styles. |
+
+### The people of Bayhaven
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| Talking with people | Partial | 327, 371, 385, 390 · NPC greetings and remembered relationships work. | Add selectable topics, conversation history, job contacts and nearby responses. |
+| Residents' health | Planned | No lasting resident condition model matching the card found. | Persist conditions and reflect them in routines, presentation and dialogue. |
+| Commuters from out of town | Foundation | Local work trips exist in `residentPool.ts`. Visitors alone do not fill shifts. | Bring in nonresidents for vacancies, send them back and support settling locally. |
+| People moving in and out | Partial | 307, 331 · `housing.ts` moves households in and out and assigns openings. | Connect moves to affordability and prolonged hardship, model understaffing and expose arrival history. |
+
+### Story
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| Story missions | Partial | 69, 76, 118 · Act 1 missions, crew invitations, objective markers and shared rewards work. | Finish giver portraits, cutscene and checkpoint flow, party retries and phone replay. |
+| Garages and back yards | Foundation | 185 · Suburban yards, hedges and driveways exist. | Connect attached garages, gates, rear entrances and cul-de-sacs to navigation. |
+| New gangs | Planned | The current gangs and missions predate this proposal. | Define and place the new factions, turf, rivalries and distinct behaviors. |
+| Swiftbox secrets | Partial | 303, 378 · The existing robot encounter remembers player choices. | Complete the follow-up story in [Plan §S](PLAN.md). Keep its outcome out of the menu. |
+
+### Game modes
+
+| Original card | Stage | Evidence on main | Remaining work or follow-up |
+|---|---|---|---|
+| Dallas, 1930 | Foundation | Parked prototype in `universes/dallas/index.ts` has a map, cars and law. | Outside Bayhaven. Ambient traffic, period content and a dedicated story remain. |
+| Build a city | Planned | [City design](CITY-BUILDER.md) exists. No playable mode found. | Start with zoning, roads, budget and a walkable populated city before linked regions. |
+| Life | Planned | Shared jobs, revival and jail exist separately. No dedicated Life mode found. | Create a persistent ruleset with player occupations, emergency response, licensing, courts and economy. |
+| 3v3 hockey | Foundation | 473 · Rink skating and rentals work. | Add team assignment, puck possession, passing, goals, scoring and match reset. |
