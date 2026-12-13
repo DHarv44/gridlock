@@ -3,6 +3,7 @@
   "title": "Special Handling",
   "giver": "Benny",
   "color": "#3d7fb8",
+  "checkpoints": [4, 7, 8, 11, 14, 16],
   "needs": ["1.3"],
   "start": {
     "at": "place:swiftbox",

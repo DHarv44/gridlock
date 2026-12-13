@@ -654,6 +654,9 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   vet, vet_nurse (at property:vet_office) and vet_receptionist (counter); peds vet_nurse,
   vet_reception. shopStaff.ts counterWages also counts those trade spots, so the owner pays all three.
   `npx tsx scripts/vet-office.ts`.
+- Act 1 (#590). The Story phone app pins checkpoints and replays at the depot. Crew members can
+  rejoin a retry before the host boards. A disconnect passes leadership to the next member. The
+  chapter record persists with the character. A host's retry lasts for this session.
 - Swiftbox's Swifties (2026-12-04/05; server systems/rovers.ts, roverOrders.ts, roverTrouble.ts,
   roverMinds.ts, unit404.ts, universes/bayhaven/swifties.ts): delivery robots on the sidewalks running
   real orders (#286, #293); rob, tip or wreck them and your character keeps count (#301); Unit 404 and

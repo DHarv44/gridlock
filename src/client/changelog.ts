@@ -3,6 +3,12 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 590, date: '2026-12-12', title: 'Act 1 checkpoints and replay', items: [
+    'Look for Swifty or Benny on the map and radar. Enter the marker to start. Hold E or press and hold the skip button to skip a scene. Your crew can finish watching.',
+    'If a run fails after a checkpoint, return to the marker and board a replacement ride. Completed drops still count. Answer the crew call before the driver boards.',
+    'Open Story on your phone to pin a retry or replay a completed mission. Checkpoints last for this session. Completed missions stay with your character.',
+    'If the leader disconnects, the next crew member takes over. Everyone who finishes gets paid.',
+  ] },
   { id: 589, date: '2026-12-12', title: 'Raising livestock', items: [
     'Buy a ranch at the barn’s tack counter. Walk to the first round pen across from the barn to buy calves, lambs or chicks. Feed them and muck out each round to help them grow.',
     'Choose the livestock auction’s daily bid or the packing plant’s fixed price. A hauler charges $100 per batch and takes one game hour. Collect payment outside the main entrance at your chosen buyer.',

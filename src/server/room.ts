@@ -793,6 +793,7 @@ export class Room {
         if (text) this.world.broadcast({ t: 'msg', kind: 'chat', text: `${pl.name}: ${text}` } satisfies S2C);
         break;
       }
+      case 'chapters': this.story.chapters(pl, msg.op, msg.id); break;
       case 'storyAck': this.story.ack(pl, Number(msg.id)); break;
       case 'job': {
         const err = this.missions.answer(pl, Number(msg.booth));

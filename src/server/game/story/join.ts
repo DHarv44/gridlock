@@ -15,6 +15,7 @@ export type Ring = (pl: Player, id: string, name: string, sub: string, answered:
 
 /** Whether a run is still getting going: no step yet that sets off. */
 export function opening(run: Run): boolean {
+  if (run.retrying) return run.step === run.mission.checkpoints?.[0];
   const off = run.mission.steps.findIndex((s) => s.do === 'go' || s.do === 'deliver');
   return off < 0 || run.step < off;
 }
@@ -22,7 +23,7 @@ export function opening(run: Run): boolean {
 /** Able to be asked along: here, alive, not busted. */
 export function able(w: World, pl: Player): boolean {
   const p = w.peds.get(pl.pid);
-  return !!p && !p.dead && pl.mode !== Mode.Busted && pl.mode !== Mode.Dead;
+  return !!p && !p.dead && !pl.down && !pl.jailed && pl.mode !== Mode.Busted && pl.mode !== Mode.Dead;
 }
 
 /** What a crewmate is busy with that joining would end (a job, or a story mission of their own),
@@ -55,7 +56,7 @@ export function askCrew(w: World, run: Run, mates: Player[], ring: Ring, busy: B
 }
 
 /** A crewmate joining late sees what they missed: every comic panel so far, then the scenes so far
- *  as one (the last one's camera). Nobody waits on it (id 0 matches no ack). */
+ *  as one (the last one's camera). Joining during a scene adds them to its wait. */
 export function catchUp(w: World, run: Run, pl: Player): void {
   const seen = run.mission.steps.slice(0, run.step + 1);
   const panels = seen.flatMap((s) => (s.do === 'panels' ? s.panels : []));
@@ -63,7 +64,8 @@ export function catchUp(w: World, run: Run, pl: Player): void {
   const last = scenes[scenes.length - 1];
   if (!panels.length && !last) return;
   const scene = last && { focus: sceneFocus(w, run, last), zoom: last.zoom ?? 1, lines: bubbles(w, run, scenes.flatMap((s) => s.lines)) };
-  pl.send({ t: 'storyPlay', id: 0, ...(panels.length ? { panels } : {}), ...(scene ? { scene } : {}) } satisfies S2C);
+  run.ack?.waiting.add(pl.id);
+  pl.send({ t: 'storyPlay', id: run.ack?.id ?? 0, ...(panels.length ? { panels } : {}), ...(scene ? { scene } : {}) } satisfies S2C);
 }
 
 /** Brings a joining crewmate to the mission's start: out of any vehicle, standing near the host. */

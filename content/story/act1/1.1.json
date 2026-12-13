@@ -3,6 +3,7 @@
   "title": "Four Minutes",
   "giver": "Swifty",
   "color": "#f08a24",
+  "checkpoints": [4, 6, 7],
   "needs": [],
   "start": {
     "at": "place:swiftbox",

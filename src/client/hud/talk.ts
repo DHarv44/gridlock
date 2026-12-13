@@ -118,6 +118,16 @@ export class Talk {
     });
   }
 
+  /** Clear only scripted story dialogue, leaving calls and street talk alone. */
+  stopStory(): void {
+    this.queue = this.queue.filter(call => {
+      if (!call.done) return true;
+      call.done();
+      return false;
+    });
+    if (this.current?.done) { this.cut = true; this.next(); }
+  }
+
   /** Skips to the next bubble (a click or a key through a story scene). */
   next(): void { this.skip?.(); }
   private skip: (() => void) | null = null;

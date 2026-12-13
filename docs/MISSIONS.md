@@ -57,6 +57,16 @@ mission needs something no verb does, and then every later mission gets it too.
   Multiplayer); one run of a (non-repeat) mission at a time in a room. A crewmate busy with their
   own story mission or a job is still rung, told answering drops it: picking up is choosing to
   (`scripts/crew-story.ts`).
+- `checkpoints` lists zero-based step indices. The first must be the first boarding step. On a
+  retry the host returns to the marker and the crew can rejoin until boarding. The engine sets up
+  the original cast and vehicle, then restores the last checkpoint. Only spawn, dismiss, dog and
+  meter setup steps are reconstructed between boarding and the checkpoint. Pick steps that can
+  start without prior pickups or other temporary entities. Check indices after reordering steps.
+  Delivery routes retain completed stops, signatures, remaining time and deductions. The latest
+  retry is available until the host leaves or starts another chapter. Repeat shifts are separate.
+- Phone → Story pins a retry or completed chapter at its original marker. Unpin restores normal
+  markers. Completion still requires playing the mission. Replay pays the crew without changing
+  the original completion time. Hold E or the skip button to finish watching a scene early.
 - `cast`: everyone who speaks or appears. `arch` is their ped archetype, `name` is what their bubbles
   say (an alias badge counts: Benny is "Kenny Butz" in 1.1).
 - Passed missions are kept with the character (as `story:<id>` in their saved contacts).

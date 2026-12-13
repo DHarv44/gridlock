@@ -12,7 +12,19 @@ import { findSpot, type Spot } from '../missions/helpers';
 import { freeBay } from './bays';
 import type { World } from '../world';
 
+export interface Checkpoint {
+  mission: StoryMission;
+  step: number;
+  vars: Record<string, number>;
+  docked: number;
+  route?: { state: Run['s']; remaining?: number; meters: Meter[] };
+}
+
 export interface Run {
+  checkpoint?: Checkpoint;
+  /** A retry regroups at the first boarding step before resuming. */
+  resume?: Checkpoint;
+  retrying?: boolean;
   mission: StoryMission;
   /** Whoever started it, and everyone playing it with them (the host first). */
   host: Player;

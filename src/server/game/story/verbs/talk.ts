@@ -22,6 +22,9 @@ function play(w: World, run: Run, secs: number, msg: Omit<Extract<S2C, { t: 'sto
 /** Done once everyone's seen it, or it's run out of time (someone tabbed away). */
 const seen = (w: World, run: Run): 'run' | 'done' => {
   if (run.ack && run.ack.waiting.size && w.time < run.ack.until) return 'run';
+  if (run.ack) for (const m of run.members) {
+    if (run.ack.waiting.has(m.id)) m.send({ t: 'storyCut', id: run.ack.id } satisfies S2C);
+  }
   run.ack = null;
   return 'done';
 };

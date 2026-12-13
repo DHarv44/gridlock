@@ -5,11 +5,11 @@
 // still walks you while it's out. The server decides everything (missions/cell.ts).
 import { TOPICS, type Encounter, type SocialReply, type SocialRequest } from '../../shared/conversations';
 import './conversations.css';
-import { CHATTER, CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT, RULES, VEHICLES } from '../../shared/packs';
+import { STORY, CHATTER, CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT, RULES, VEHICLES } from '../../shared/packs';
 import type { CarCover } from '../../shared/packs/characters';
 import { callable } from '../../shared/sim/kinds';
 import { CoverApp, type CoverSend } from './phoneCover';
-import { PHONE_BANK, type S2C, type YouState } from '../../shared/protocol';
+import { PHONE_BANK, type C2S, type S2C, type YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
 import { CrewApp, type CrewSend, PLAYER } from './phoneCrew';
 import { SellowApp, type SellowSend } from './phoneSellow';
@@ -20,7 +20,7 @@ import { gridStep } from './phoneNav';
 import { faceOf } from '../render/faceThumbs';
 import type { SnotifyApp } from './snotify';
 
-type Screen = 'topics' | 'journal' | 'note' | 'resident' | 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'sellow' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player' | 'insure' | 'orders' | 'bail';
+type Screen = 'chapters' | 'topics' | 'journal' | 'note' | 'resident' | 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'sellow' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player' | 'insure' | 'orders' | 'bail';
 export interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
@@ -34,6 +34,7 @@ const COLS_WIDE = 6;
 const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'contacts', label: 'Contacts', glyph: '☎' },
   { id: 'messages', label: 'Messages', glyph: '✉' },
+  { id: 'chapters', label: 'Story', glyph: '★' },
   { id: 'voicemail', label: 'Voicemail', glyph: '◉' },
   { id: 'bank', label: 'Bank', glyph: '$' },
   { id: 'cars', label: 'Cars', glyph: '⛟' },
@@ -48,7 +49,7 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
 /** A caller as the phone shows them: a gang, a person (packs/calls.ts), in their gang's color. */
 /** The apps this universe has (no insurer, no Insurance app; no robot fleet, no delivery app), the
  *  property and delivery apps under their own names. */
-const apps = () => APPS.filter((a) => (a.id !== 'insure' || RULES.insurer) && (a.id !== 'orders' || orderShop()) && (a.id !== 'bail' || RULES.bail))
+const apps = () => APPS.filter((a) => (a.id !== 'chapters' || STORY.length) && (a.id !== 'insure' || RULES.insurer) && (a.id !== 'orders' || orderShop()) && (a.id !== 'bail' || RULES.bail))
   .map((a) => (a.id === 'sellow' ? { ...a, label: RULES.listings.name } : a.id === 'orders' ? { ...a, label: orderShop()!.app } : a));
 const gangOf = (id: string) => Object.entries(GANG_CALLERS).find(([, crew]) => crew.includes(id))?.[0] ?? id;
 const FRIEND_NAMES = new Map<string, string>();
@@ -75,6 +76,7 @@ export class Phone {
   private people: string[] = [];
   private topics?: Extract<SocialReply, { t: 'topics' }>;
   private until = 0;
+  private chapters: Extract<S2C, { t: 'chapters' }>['entries'] = [];
   private book?: Extract<SocialReply, { t: 'journal' }>;
   private note?: Encounter;
   private resident?: [number, string];
@@ -87,7 +89,7 @@ export class Phone {
   private clock = '';
   private keys = (e: KeyboardEvent) => this.onKey(e);
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
-  send: (m: SocialRequest | { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | Parameters<SellowSend>[0]
+  send: (m: Extract<C2S, { t: 'chapters' }> | SocialRequest | { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | Parameters<SellowSend>[0]
     | { t: 'buy'; kind: 'deposit'; id: string; place: number }
     | { t: 'callcar'; model: number } | CoverSend | OrderSend | Parameters<CrewSend>[0]) => void = () => {};
   /** The vehicle types you own (your profile's garage), for the Cars app. */
@@ -204,6 +206,11 @@ export class Phone {
 
   /** Server messages for the phone. */
   onMessage(m: S2C): boolean {
+    if (m.t === 'chapters') {
+      this.chapters = m.entries;
+      if (this.isOpen && this.screen === 'chapters') { this.sel = 0; this.draw(); }
+      return true;
+    }
     if (m.t === 'topics') {
       if (!this.ringing && (!this.isOpen || this.screen === 'topics')) {
         this.topics = m;
@@ -328,6 +335,7 @@ export class Phone {
     if (s === 'bag') { this.close(); this.openBag(); return; }
     this.screen = s;
     this.root.classList.toggle('asking', s === 'topics');
+    if (s === 'chapters') { this.chapters = []; this.send({ t: 'chapters', op: 'list' }); }
     if (s === 'contacts' && CHATTER.topics) this.send({ t: 'journal', page: 0 });
     if (s !== 'talk') this.called = '';
     this.sel = 0;
@@ -344,6 +352,7 @@ export class Phone {
 
   private count(): number {
     switch (this.screen) {
+      case 'chapters': return this.chapters.length;
       case 'topics': return TOPICS.length + this.topics!.firms.length + 1;
       case 'journal': return (this.book?.entries.length ?? 0) + Number(!!this.book?.page) + Number(!!this.book?.more);
       case 'resident': return 2;
@@ -416,6 +425,11 @@ export class Phone {
 
   private choose(): void {
     switch (this.screen) {
+      case 'chapters': {
+        const entry = this.chapters[this.sel];
+        if (entry) { this.send({ t: 'chapters', op: entry.op, id: entry.id }); this.close(); }
+        break;
+      }
       case 'topics': {
         const { ped, firms } = this.topics!, topic = TOPICS[this.sel], firm = firms[this.sel - TOPICS.length - 1];
         if (topic) this.send({ t: 'ask', ped, topic });
@@ -529,6 +543,13 @@ export class Phone {
         const b = row(i, `<span class="ph-icon">${a.glyph}${n ? `<b class="ph-badge">${n}</b>` : ''}</span><span>${a.label}</span>`, () => this.choose());
         b.classList.add('ph-app');
         grid.appendChild(b);
+      });
+    } else if (s === 'chapters') {
+      box.innerHTML = head('Story') + '<p class="ph-empty">Choose a mission, then enter its marker. Your crew can join by phone.</p>';
+      if (!this.chapters.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">Finish a mission to unlock replay.</p>');
+      this.chapters.forEach(({ op, title, detail }, i) => {
+        const label = op === 'retry' ? 'Retry' : op === 'cancel' ? 'Unpin' : 'Replay';
+        box.appendChild(row(i, `<span class="ph-from">${label} · ${esc(title)}</span><span class="ph-preview">${esc(detail)}</span>`, () => this.choose()));
       });
     } else if (s === 'topics') {
       const { name, firms } = this.topics!;

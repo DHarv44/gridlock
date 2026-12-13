@@ -18,4 +18,4 @@ export const STORY: StoryMission[] = [
   howsMyDriving,
   // Swiftbox shifts: open after the first, again and again, until you're fired (1.6).
   shift,
-] as StoryMission[];
+].map(m => ({ ...m, portrait: m.giver === 'Benny' ? 'driver' : 'courier' })) as StoryMission[];

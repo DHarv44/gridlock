@@ -1,3 +1,4 @@
+import { portrait } from '../story/portrait';
 import { drawTow, drawTractor, drawYard } from './impoundIcon';
 import { drawWorks } from './worksMarks';
 // Radar: the baked city map around you, place pins, players, hostiles, job blips, and waypoint
@@ -147,6 +148,10 @@ export class Minimap {
       const [px, py] = b.shape === 'star' || b.shape === 'phone' ? clampEdge(...to(b.x, b.y)) : to(b.x, b.y);
       if (px < -6 || py < -6 || px > size + 6 || py > size + 6) continue;
       if (b.shape === 'phone') { phoneBlip(ctx, px, py, 6.5, b.color); continue; }
+      if (b.portrait) {
+        portrait(ctx, px, py, 9, b.color, b.portrait);
+        continue;
+      }
       if (b.kind === 'yours') { smallPin(ctx, px, py, b.color, b.glyph ?? '⌂'); continue; }
       ctx.fillStyle = b.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
       ctx.beginPath();
