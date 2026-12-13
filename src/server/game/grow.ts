@@ -65,6 +65,19 @@ export class Grow {
     if (this.spec) this.display();
   }
 
+  /** Older saves can have workers left behind in a room the player gave up. */
+  reconcile(owners: ReadonlyMap<number, string>) {
+    for (const b of this.books.values()) {
+      const homes = this.places.housing?.homesOf(b.owner) ?? [];
+      for (const h of [...b.staff]) {
+        const room = this.w.city.interiors[h.k];
+        if (room?.property && owners.get(room.place.id) === b.owner) continue;
+        if (room?.generic && homes.some(home => home.lot === room.place.lot)) continue;
+        this.fire(b, h);
+      }
+    }
+  }
+
   save(): GrowSave | undefined { return this.books.size ? structuredClone([...this.books.values()]) : undefined; }
   reset(key: string) {
     const b = this.books.get(key);
@@ -296,7 +309,7 @@ export class Grow {
     };
     if (page === 'home' || (!b && page !== 'crew')) {
       if (!b) {
-        note = 'Use Sellow to rent or buy a place. Start for free, then open Supplies.';
+        note = 'Filter Sellow by Can place gear. Start for free, then open Supplies.';
         add('start', 'Start an operation', 'No story mission required', start);
       } else {
         const ready = all.filter(p => p.stage === 4).length;

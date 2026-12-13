@@ -7,6 +7,7 @@
 //   - target: the budget. Over it, the check only says so.
 // When a fix lands, lower its limit in the same change. Thread CPU is the gate for the steady tick;
 // wall time moves with the machine's load.
+import { PerformanceObserver } from 'node:perf_hooks';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -80,10 +81,37 @@ try {
   const input = (i: number): InputMsg => [++seq, Math.sin(k / 90 + i) * 0.5, Math.cos(k / 90 + i) * 0.5, 0, 0, k / 90, 0, -1];
   // Each tick's save phases, from the room's own marks.
   let last = 0, saving = 0;
+  const savePeaks = new Map<string, number>();
+  const pauses: { start: number; end: number }[] = [];
+  const gc = new PerformanceObserver(list => {
+    for (const e of list.getEntries()) pauses.push({ start: e.startTime, end: e.startTime + e.duration });
+  });
+  gc.observe({ entryTypes: ['gc'] });
   let largest = 0, label = '';
+  // Use the existing population trace only around that phase. Installing it
+  // over the entire tick also instruments every actor and distorts timings.
+  let step = '', stepAt = 0, longestStep = '', stepMs = 0;
+  const trace = (_subject: string | number, next: string) => {
+    const now = performance.now();
+    if (step && now - stepAt > stepMs) { stepMs = now - stepAt; longestStep = step; }
+    step = next;
+    stepAt = now;
+  };
   const mark = (phase: string) => {
     const now = performance.now(), elapsed = now - last;
-    if (phase.startsWith('Save')) saving += elapsed;
+    if (phase === 'Emergencies' && !w.traceStep) {
+      stepMs = 0;
+      longestStep = '';
+      w.traceStep = trace;
+      trace('room', 'Population setup');
+    } else if (phase === 'Population' && w.traceStep === trace) {
+      trace('room', '');
+      w.traceStep = undefined;
+    }
+    if (phase.startsWith('Save')) {
+      saving += elapsed;
+      savePeaks.set(phase, Math.max(savePeaks.get(phase) ?? 0, elapsed));
+    }
     if (elapsed > largest) { largest = elapsed; label = phase; }
     last = now;
   };
@@ -92,7 +120,7 @@ try {
   const yieldLoop = () => new Promise((r) => setImmediate(r));
   const run = async (ticks: number) => {
     const wall: number[] = [];
-    let c = 0, peak = 0, detail = '';
+    let c = 0, peak = 0, peakStart = 0, detail = '';
     for (let n = 0; n < ticks; n++, k++) {
       for (const [i, pl] of players.entries()) pl.queue.push(input(i));
       const s = performance.now(), cs = cpu();
@@ -102,12 +130,17 @@ try {
       wall.push(elapsed);
       if (elapsed > peak) {
         peak = elapsed;
+        peakStart = s;
         detail = `tick ${k}, largest marked phase ${label} ${largest.toFixed(1)} ms`;
+        if (label === 'Population' && longestStep) detail += `, ${longestStep} ${stepMs.toFixed(1)} ms`;
       }
       c += cpu() - cs;
       worstSave = Math.max(worstSave, saving);
       await yieldLoop();
     }
+    const overlap = pauses.reduce((ms, p) => ms + Math.max(0,
+      Math.min(peakStart + peak, p.end) - Math.max(peakStart, p.start)), 0);
+    detail += `, recorded GC overlap ${overlap.toFixed(1)} ms`;
     return { wall, cpuMean: c / ticks, peak, detail };
   };
   await run(WARM_S * TICK_HZ);
@@ -142,6 +175,8 @@ try {
     }
     if (d === 0) after1 = records();
   }
+  gc.disconnect();
+  for (const [phase, ms] of savePeaks) console.log(phase, 'peak', ms.toFixed(1), 'ms');
   console.log('Worst hour window', hourDetail);
   console.log('Worst midnight window', midnightDetail);
   record('worst hour tick', worstHour);

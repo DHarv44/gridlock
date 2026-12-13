@@ -237,9 +237,16 @@ export class RoomSaver<T> {
     for (let k = 0; k < d.n; k++) {
       s += '[';
       const out = job.out[d.from + k];
-      for (let i = 0; i < out.length; i++) {
-        s += i ? ',' + out[i] : out[i];
-        if (s.length >= CHUNK) { yield s; s = ''; }
+      for (let i = 0; i < out.length;) {
+        const first = i;
+        let length = s.length;
+        do {
+          length += out[i].length + (i ? 1 : 0);
+          i++;
+        } while (i < out.length && length < CHUNK);
+        if (first) s += ',';
+        s += out.slice(first, i).join(',');
+        if (length >= CHUNK) { yield s; s = ''; }
       }
       s += ']' + d.pieces[k + 1];
     }

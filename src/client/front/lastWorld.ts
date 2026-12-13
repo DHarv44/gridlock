@@ -3,7 +3,7 @@
 import { calendarFor, dateOf, realMonth, SEASONS, shiftToMonth, type Season } from '../../shared/calendar';
 import { RULES, UNIVERSE } from '../../shared/packs';
 import type { S2C } from '../../shared/protocol';
-import { DEFAULT_UNIVERSE, UNIVERSE_INFO } from '../../universes';
+import { UNIVERSE_INFO } from '../../universes';
 
 export const LAST_WORLD_KEY = 'gridlock.lastWorld.v1';
 const WRITE_EVERY_MS = 5000, AFTERNOON = 16 * 60 + 40;
@@ -42,7 +42,7 @@ export function readLastWorld(storage = store()): LastWorld | null {
 /** An explicit universe URL wins; otherwise reopen the last played universe, not always Bayhaven. */
 export function titleUniverse(search: string, last = readLastWorld()): string {
   const asked = new URLSearchParams(search).get('u');
-  return knownUniverse(asked) ? asked : last?.universe ?? DEFAULT_UNIVERSE.id;
+  return knownUniverse(asked) ? asked : last?.universe ?? UNIVERSE_INFO[0].id;
 }
 
 /** Call after installing the universe, before importing/rendering the menu. No stored data means

@@ -216,14 +216,18 @@ tick(4);
 check(seen().every(([, ped]) => !ped), 'they\'re gone when nobody\'s near');
 me.body.x -= r.axis === 'v' ? 600 : 0; me.body.y -= r.axis === 'v' ? 0 : 600;
 tick(3);
-const again = seen();
+// Traffic can kill a walker during the day. Check every surviving identity and never
+// require the population streamer to resurrect a deceased resident.
+const returned = seen();
+check(returned.every(([p, ped]) => !p.deceased || !ped), 'no deceased resident respawned');
+const again = returned.filter(([p]) => !p.deceased);
 const missing = again.filter(([, ped]) => !ped).map(([p]) => {
   const s = life.spot(p)!, live = pool.live(p);
   return `${p.id}${live ? ` (live ${live.id}, not in the world)` : ''}${w.statics.resolveCircle({ x: s.x, y: s.y }, 0.4) ? ' spot blocked' : ''}`;
 });
 check(!missing.length, `and back at their spots when someone comes${missing.length ? `: ${missing.join(', ')} missing, ${w.peds.size} peds` : ''}`);
 const bound = [...w.peds.values()].filter((p) => p.resident && mine.includes(p.resident));
-check(bound.length === mine.length, `each of them once (${bound.length})`);
+check(again.length > 0 && bound.length === again.length && new Set(bound.map(p => p.resident)).size === again.length, `each of them once (${bound.length})`);
 
 // 7. Someone killed stays dead: nobody stands in for them.
 const victim = again[0][1]!;
@@ -233,7 +237,7 @@ me.body.x += r.axis === 'v' ? 600 : 0; me.body.y += r.axis === 'v' ? 0 : 600;
 tick(4);
 me.body.x -= r.axis === 'v' ? 600 : 0; me.body.y -= r.axis === 'v' ? 0 : 600;
 tick(3);
-check(!!again[0][0].deceased && !seen()[0][1], 'one killed isn\'t back');
+check(!!again[0][0].deceased && !pool.live(again[0][0]), 'one killed isn\'t back');
 
 console.log(failures ? `${failures} check(s) failed` : 'all camp checks passed');
 process.exit(failures ? 1 : 0);

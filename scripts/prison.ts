@@ -9,6 +9,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RESERVES, RULES, SERVICES } from '../src/shared/packs';
+import { historicalCity } from './historicalCity';
 import { generateCity } from '../src/shared/world/city';
 import { StaticWorld } from '../src/shared/world/collision';
 import type { Block, Lot } from '../src/shared/world/cityTypes';
@@ -118,12 +119,7 @@ if (prison) {
   // added after the prison (the schools and children's home) are left out of both towns: this is
   // about what came before it.
   const i = SERVICES.findIndex((s) => s.walled);
-  const later = SERVICES.splice(i + 1);
-  const [spec] = SERVICES.splice(i, 1);
-  const before = generateCity(seed) as unknown as Record<string, unknown>;
-  SERVICES.push(spec);
-  const withIt = later.length ? generateCity(seed) : city;
-  SERVICES.push(...later);
+  const { before, withIt, spec } = historicalCity(seed, i);
   const after = withIt as unknown as Record<string, unknown>;
   const plot = (before.lots as Lot[]).find((l) => l.reserve !== undefined && RESERVES[l.reserve].id === spec.walled!.reserve);
   const moved: string[] = [];

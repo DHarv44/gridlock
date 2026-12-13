@@ -381,6 +381,7 @@ export class Room {
     for (const [id, amount] of save?.safes ?? []) this.business.safes.set(id, amount);
     this.rounds = new Rounds(save?.mode ?? mode);
     for (const [id, name] of save?.owners ?? []) this.econ.owners.set(id, name);
+    this.grow.reconcile(this.econ.owners);
     this.econ.onChange = () => { this.sendOwners(); this.checkpoint(); for (const pl of w.players.values()) this.sendProfile(pl); };
     this.clearStartedOver(new Set([...Object.keys(this.profiles), ...this.econ.owners.values()]));
     w.onKill = (killer, victim) => {
@@ -1347,14 +1348,18 @@ export class Room {
     mark?.('Movement and transit');
     w.traceStep?.('room', 'Rebuild spatial index');
     g.run('Spatial index', () => w.rebuildHashes());
+    mark?.('Spatial index');
     w.traceStep?.('room', 'Entity collisions');
     g.run('Collisions', () => resolveContacts(w));
+    mark?.('Collisions');
     w.traceStep?.('room', 'Furniture');
     g.run('Furniture', () => this.furniture.update(DT));
+    mark?.('Furniture');
     g.run('Hedges', () => this.hedges.update(DT));
+    mark?.('Hedges');
     w.traceStep?.('room', 'Trailer movement');
     g.run('Trailers', () => updateTrailers(w, DT));
-    mark?.('Contacts and trailers');
+    mark?.('Trailers');
     g.run('Projectiles', () => updateProjectiles(w, DT));
     g.run('Fires', () => updateFires(w, DT));
     g.run('Wanted', () => updateWanted(w, DT));

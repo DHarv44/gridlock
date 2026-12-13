@@ -8,7 +8,10 @@ import { busEnter, busLeave, busPositions, updateBuses, planBusTrip } from '../s
 import { trainPositions, updateTrains } from '../src/server/game/systems/trains';
 import type { Player } from '../src/server/game/entities';
 import { drawTransit } from '../src/client/hud/transitMap';
-import { Population } from '../src/server/game/systems/population';
+import { deterministic } from '../src/server/game/determinism';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createCensus } from '../src/server/game/census';
 import { inspectEntity } from '../src/server/game/inspection';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
@@ -75,23 +78,30 @@ assert.equal(pins.length, line.stops.length + 4);
 for (const [x, y] of [...live.buses, ...live.trains]) assert(pins.some(pin => pin.x === x && pin.y === y));
 console.log('Feeder loop served all ' + served.size + ' stops, handed a passenger to the L and reported live vehicle positions.');
 
-// Use the production population system (including household parking), with an
-// observer across town. A bus approaching its stop should still collect commuters.
-const city = new World(RULES.citySeed);
-const population = new Population(city, createCensus(city.city, city.seed));
-const distant = spawnPed(city, pedWith('civilian'), 20, 20);
-distant.ai = null;
-const observer = { pid: distant.id, sent: new Map(), snapCount: 0, respect: {} } as Player;
-city.players.set(1, observer);
-updateBuses(city, 0.01);
+// Boarding depends on the full simulation, including AI and pedestrian movement.
+const dir = mkdtempSync(join(tmpdir(), 'gridlock-transit-'));
+process.env.GRIDLOCK_DATA = dir;
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+const { Room } = await import('../src/server/room');
+deterministic();
+const room = new Room('NBBZ', RULES.citySeed), city = room.world;
+const joined = room.join('Observer', { send() {}, close() {} });
+assert(typeof joined !== 'string');
+const observer = joined;
+room.stop();
+observer.god = true;
+const stops = feederRoute(city.city)!.stops;
+const far = city.city.parking.find(p => stops.every(s => Math.hypot(s.x - p.x, s.y - p.y) > 700))!;
+Object.assign(city.peds.get(observer.pid)!.body, { x: far.x, y: far.y });
 let occupied: typeof bus | undefined;
-for (let i = 0; i < 14 && !occupied; i++) {
-  city.time += 0.5;
-  population.update(0.5);
-  updateBuses(city, 0.5);
+for (let i = 0; i < 30 * 120 && !occupied; i++) {
+  room.tick();
   occupied = [...city.vehicles.values()].find(v => v.feeder && v.seats.slice(1).some(id => city.peds.get(id)?.resident));
 }
+const distant = city.peds.get(observer.pid)!;
+assert(stops.every(s => Math.hypot(s.x - distant.body.x, s.y - distant.body.y) > 500));
 assert(occupied, 'a named resident boarded an offscreen feeder through normal population updates');
+assert(freeSeat(occupied, 1) > 0);
 seatPed(city, distant, occupied, freeSeat(occupied, 1));
 const passengers = occupied.seats.slice(1).filter(id => id && id !== distant.id);
 assert(passengers.length > 0);

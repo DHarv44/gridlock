@@ -1,6 +1,7 @@
 // A position belongs to a workplace. Each daily shift has its own resident, including reserve crews.
 import { ZONES, PEDS, PROFESSIONS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
 import type { PlanJob } from '../../shared/packs/types';
+import { householdResidents } from '../censusSnapshot';
 import { settleProfession } from './professions';
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
@@ -67,6 +68,18 @@ export class ServiceRoster {
   private spread?: ReadonlySet<number>;
 
   constructor(private w: World, readonly census: Census) {
+    // Older saves may have a service worker recorded as a roommate in a formerly
+    // vacant unit. Repair that specific case without changing established families.
+    const lone = new Map<number, Resident | null>();
+    for (const r of census.residents) if (!r.deceased && !r.moved)
+      lone.set(r.household, lone.has(r.household) ? null : r);
+    for (const r of lone.values()) {
+      if (r?.role !== 'roommate' || r.job?.role !== 'service') continue;
+      const h = census.households[r.household - 1];
+      if (!h || h.gone || h.owner || h.tenant || h.sale || h.let || h.unit <= 0) continue;
+      r.role = 'head';
+      if (r.surname) h.surname = r.surname;
+    }
     // Hands hired for one job (missions/crew.ts) work it alone: one that outlived it (a restart
     // mid-job) is let go.
     for (const r of census.residents) for (const job of [r.side, r.job]) if (job?.role === 'service' && job.post?.startsWith(GIG)) {
@@ -280,8 +293,20 @@ export class ServiceRoster {
       // Small towns and long-running rooms can exhaust their unassigned residents.
       // Add the new hire to a real household, keeping every existing job and vehicle assignment.
       const homes = this.census.households.filter(h => h.lot !== post.lot && !h.gone && !h.owner && !h.sale && !h.let && !h.tenant);
+      // Preserve the original deterministic choice when eligible. Look up only the
+      // candidate families, rather than scanning the city again for each hire.
       if (!homes.length) return;
-      const household = homes[(this.census.residents.length + post.lot) % homes.length];
+      const first = (this.census.residents.length + post.lot) % homes.length;
+      let household;
+      for (let i = 0; i < homes.length; i++) {
+        const h = homes[(first + i) % homes.length];
+        if (h.unit <= 0 || this.w.city.lots[h.lot].use === 'camp') continue;
+        if (householdResidents(this.census, h.id).some(p => p.role === 'head' && !p.moved && !p.deceased)) {
+          household = h;
+          break;
+        }
+      }
+      if (!household) return;
       r = { id: this.census.residents.reduce((max, p) => Math.max(max, p.id), 0) + 1, household: household.id, job: null,
         age: 20 + (post.lot % 30), role: 'roommate', identity: { name: '', gender: gender ?? (post.lot % 2 ? 'male' : 'female') } };
       this.census.residents.push(r);

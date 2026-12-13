@@ -143,6 +143,13 @@ try {
   again.stop();
   assert.deepEqual(again.placements.save(),list());
   assert.deepEqual(again.grow.save(),room.grow.save());
+  // Reproduce a pre-fix save with payroll but no title. Reopen it through the
+  // normal loader so startup order (after ownership restoration) is covered.
+  again.econ.owners.delete(place.id);
+  again.persist();
+  const vacated = new Room('GROW',RULES.citySeed,undefined,undefined,undefined,true);
+  vacated.stop();
+  assert.equal(vacated.grow.save()![0].staff.length,0,'stale payroll removed on load');
   room.crews.handle(b,'leave',a.id);
   doIt(b,'home','start');
   advance(80);
@@ -166,8 +173,26 @@ try {
   assert.equal(paid.float,0,'two wages paid at midnight');
   assert.equal(paid.staff.length,2);
   const worker = room.census.residents.find(r => r.id === paid.staff[0].id)!;
-  P.clearOn(a.ownerKey,place.lot);
+  for (const p of [...P.placed].reverse()) {
+    at(a,p.x-1,p.y);
+    room.onMessage(a,{t:'place',op:'take',id:p.id});
+  }
+  assert.equal(P.countOn(place.lot),0);
+  assert.equal(room.grow.save()![0].staff.length,2);
+  doIt(a,'staff','fund');
+  assert.equal(room.grow.save()![0].float,120);
+  const key = 'prop:' + place.id;
+  b.bank = 100000;
+  room.onMessage(a,{t:'sellow',op:'ask',key,amount:100000});
+  room.onMessage(b,{t:'sellow',op:'offer',key,amount:90000});
+  const offer = room.deals.save().offers.find(o => o.key === key)!;
+  assert(offer);
+  room.onMessage(a,{t:'sellow',op:'accept',id:offer.id});
+  assert.equal(room.econ.owners.get(place.id),b.ownerKey);
   assert.equal(room.grow.save()![0].staff.length,0);
+  assert.equal(room.grow.save()![0].float,120);
+  advance(1440-w.gameMinutes);
+  assert.equal(room.grow.save()![0].float,120,'vacated site costs nothing at midnight');
   assert(![worker.job,worker.side].some(job => job?.post?.startsWith('grow/')));
   console.log('weed-grow: ok');
 } finally {

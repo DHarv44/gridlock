@@ -43,8 +43,15 @@ if (!boot || !front || !game) {
   process.exit(1);
 }
 const bootSet = upFront(boot), frontSet = upFront(front);
+// Boot selects a universe. Count the selected packs and assets along with the
+// lobby, even though alternate cities are no longer in the browser entry point.
+const bayhaven = holding('src/universes/bayhaven/index.ts');
+const assets = holding('src/universes/bayhaven/client.ts');
+if (!bayhaven || !assets) throw new Error('Missing Bayhaven pack or browser assets');
+for (const c of [boot, bayhaven, assets]) upFront(c, frontSet);
+check(!bootSet.has(bayhaven), 'boot waits for city selection before loading Bayhaven');
 check(size(bootSet) <= BUDGET.boot, `boot: ${size(bootSet)} KB (budget ${BUDGET.boot})`);
-check(size(frontSet) <= BUDGET.front, `front end up front: ${size(frontSet)} KB over ${frontSet.size} chunks (budget ${BUDGET.front})`);
+check(size(frontSet) <= BUDGET.front, `Bayhaven front end including boot and city packs: ${size(frontSet)} KB over ${frontSet.size} chunks (budget ${BUDGET.front})`);
 check(game !== front && !frontSet.has(game) && !bootSet.has(game), `the game's code is its own chunk, loaded on demand (${game.fileName}, ${Math.round(Buffer.byteLength(game.code) / KB)} KB)`);
 check(!!(front.dynamicImports.includes(game.fileName) || [...frontSet].some((c) => c.dynamicImports.includes(game.fileName))), 'the front end imports the game on demand');
 console.log(failed ? `${failed} failed` : 'all ok');

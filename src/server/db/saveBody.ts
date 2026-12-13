@@ -13,7 +13,12 @@ const KEY: Record<Exclude<SavePart, 'world'>, string> = { npcs: 'census', vehicl
 
 /** The whole save's text from its parts' (the world part never holds the others' keys). */
 export function joinParts(t: SaveTexts): string {
-  const more = SAVE_PARTS.filter((p) => p !== 'world' && t[p]).map((p) => `${JSON.stringify(KEY[p as keyof typeof KEY])}:${t[p]}`).join(',');
+  let more = '';
+  for (const part of SAVE_PARTS) {
+    if (part === 'world' || !t[part]) continue;
+    if (more) more += ',';
+    more += `${JSON.stringify(KEY[part])}:${t[part]}`;
+  }
   if (!more) return t.world;
   const w = t.world.trimEnd();
   return w === '{}' ? `{${more}}` : `${w.slice(0, -1)},${more}}`;

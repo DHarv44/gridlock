@@ -5,6 +5,7 @@
 // straights flat), and a car turns tighter on the banking; and adding it moved no index a save keeps.
 // `npx tsx scripts/speedway.ts [seed]`
 import { RESERVES, RULES, SERVICES, VEHICLES, vehicleIndex } from '../src/shared/packs';
+import { historicalCity } from './historicalCity';
 import { generateCity } from '../src/shared/world/city';
 import { StaticWorld } from '../src/shared/world/collision';
 import type { Block, Lot } from '../src/shared/world/cityTypes';
@@ -82,12 +83,7 @@ if (site) {
   // by array, the start of the one with it. The one change is the plot's own lot, kept for it
   // before: it's the race office's lot now.
   const i = SERVICES.findIndex((s) => s.circuit);
-  const later = SERVICES.splice(i + 1);
-  const [spec] = SERVICES.splice(i, 1);
-  const before = generateCity(seed) as unknown as Record<string, unknown>;
-  SERVICES.push(spec);
-  const withIt = later.length ? generateCity(seed) : city;
-  SERVICES.push(...later);
+  const { before, withIt, spec } = historicalCity(seed, i);
   const after = withIt as unknown as Record<string, unknown>;
   const plot = (before.lots as Lot[]).find((l) => l.reserve !== undefined && RESERVES[l.reserve].id === spec.circuit!.reserve);
   const moved: string[] = [];

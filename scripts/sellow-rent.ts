@@ -55,6 +55,7 @@ try {
   say(b, { op: 'list' });
   const forRent = b.app().filter(l => l.rent !== undefined && !l.owner);
   const forSale = b.app().filter(l => l.key.startsWith('home:') && l.close === 'app');
+  for (const l of [...forRent, ...forSale]) assert.equal(l.canPlace, room0(l.lot) >= 0, l.key);
   assert.ok(forRent.length > 10 && forSale.length > 10, `market homes to rent (${forRent.length}) and buy (${forSale.length})`);
   assert.ok(forRent.every(l => l.close === ''), 'a home for rent isn\'t bought');
 
