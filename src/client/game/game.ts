@@ -408,6 +408,8 @@ export class Game {
     this.inspect = new Inspect(this.store, (m) => this.conn.send(m));
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
     this.jailCard = new JailCard(this.hud.root.querySelector('.hud-tr')!, city);
+    this.jailCard.onSheetChange = () => this.pane.refresh();
+    this.jailCard.onBreakout = (tile, revision) => conn.send({ t: 'breakout', tile, revision });
     this.jailCard.onCheckOut = () => conn.send({ t: 'checkOut' });
     setBailSend((who, bond, place) => conn.send({ t: 'bail', who, bond, ...(place !== undefined ? { place } : {}) }), () => this.myId);
     setRaceSend((id, place) => conn.send({ t: 'buy', kind: 'race', id, place }), () => this.myId, () => city);
@@ -820,6 +822,7 @@ export class Game {
         // Out (time served, bail): the charge sheet, if it's up, goes with the sentence.
         const was = !!this.jailCard.sentence;
         this.jailCard.set(m.fate?.jail ?? null);
+        if (m.fate?.jail?.breakout && this.pane.isOpen) this.pane.refresh();
         if (was && !this.jailCard.sentence && this.pane.isOpen) this.pane.close();
         // Checked out: fade to black on the card before the game lets go (lobby/checkOutExit.ts).
         if (m.fate?.gone) holdExit(checkedOutCard());

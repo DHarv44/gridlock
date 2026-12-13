@@ -247,9 +247,11 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   `jail.minDays`, systems/jail.ts nearestJail): a walled site in the east country (Artist 3's double
   fence, gate, booth, towers and yard; two more cell blocks and the mess are plain boxes until
   they're modeled) around a walk-in cellhouse (prisonPlan.ts: intake, sally port, day room, 27
-  locked cells, 10 inmates who never leave), staffed by residents (scripts/prison.ts). Not
-  yet: the jail timeskip and breakouts (SPRINT queue 12); court dates, fines, parole
-  (docs/TOWN-SQUARE.md, slice 4). The prison's map pin still uses the county jail's icon (SPRINT queue 47).
+  locked cells, 10 inmates who never leave), staffed by residents (scripts/prison.ts).
+  Coldwater has its own map pin (#482). Solve the five-move charge sheet puzzle to escape
+  without bail (#586). Attempts, the 60-second retry delay, escape record and one-minute
+  pursuit survive reconnects (scripts/breakout.ts). A jail timeskip (SPRINT queue 12),
+  court dates, fines and parole (docs/TOWN-SQUARE.md, slice 4) remain planned.
 - Console and cheats (server systems/console.ts, cheats.ts; client hud/devConsole.ts): the console's
   output is yours alone, with auto-complete at every step (#391); every cheat, typed or dialed, is
   announced to everyone, and a game that has used one shows "Cheats used" for good (#401).

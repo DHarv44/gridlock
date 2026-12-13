@@ -35,7 +35,12 @@ export interface WorldRecord {
 }
 
 /** What hardcore rules have made of a character (server/fate.ts), as the store keeps it. */
-export interface CharacterFate extends Fate { rules?: HardRules }
+export interface CharacterFate extends Fate {
+  rules?: HardRules;
+  /** Server record survives reconnects with an older character card. */
+  escapes?: number;
+  pursuitUntil?: number;
+}
 
 /** A deleted game's goods for one character (server/handovers.ts), as staged in the store. */
 export interface Parcel extends Handover {

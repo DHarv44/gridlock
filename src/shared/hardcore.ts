@@ -34,7 +34,11 @@ export interface Fate {
   gone?: { at: number };
 }
 
+// Saved by the server only. cleanSentence intentionally ignores client-supplied puzzles.
+export interface Breakout { mask: number; left: number; revision: number; retry?: number }
+
 export interface Sentence {
+  breakout?: Breakout;
   until: number; days: number; at?: [number, number]; jail?: number; cell?: number;
   charges?: Record<string, number>; stars?: number;
 }

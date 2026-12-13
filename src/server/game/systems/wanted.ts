@@ -97,6 +97,13 @@ export function addHeat(pl: Player, add: number): void {
   refreshLevel(pl);
 }
 
+// A prison escape starts a one-minute pursuit, followed by normal heat decay.
+export function pursuit(pl: Player, now: number): boolean {
+  if (!pl.hard?.kept?.pursuitUntil || pl.hard.kept.pursuitUntil <= now || pl.jailed || pl.mode >= Mode.Dead) return false;
+  if (pl.heat < CRIMES.escape.heat) addHeat(pl, CRIMES.escape.heat - pl.heat);
+  return true;
+}
+
 /** Busted: everything done since the last bust or death goes on the record. */
 export function chargePending(pl: Player): void {
   for (const [k, n] of Object.entries(pl.pending)) pl.felonies[k] = (pl.felonies[k] ?? 0) + n;
@@ -119,6 +126,8 @@ export function updateWanted(w: World, dt: number): void {
   for (const pl of w.players.values()) {
     const p = w.peds.get(pl.pid);
     if (!p || p.dead) continue;
+    const until = pl.hard?.kept?.pursuitUntil;
+    if (until && pursuit(pl, Date.now())) pl.seenT = 0;
     pl.seenCheckT -= dt;
     if (pl.seenCheckT <= 0) {
       pl.seenCheckT = 0.5;

@@ -1028,7 +1028,7 @@ export interface ServiceSpec {
   jail?: { uniform: Partial<Record<import('./characters').LookKey, string>>;
     /** Only sentences this many days or longer are served here (a state prison); a shorter one
      *  goes to the nearest place that keeps prisoners without it (server/fate.ts). */
-    minDays?: number };
+    minDays?: number; breakout?: boolean };
   /** It takes a plot kept for it (a RESERVES id) and fences it in (world/walledSite.ts). */
   walled?: WalledSpec;
   /** It takes a plot kept for it (a RESERVES id) and lays a racing circuit out on it (world/circuit.ts). */
@@ -1257,7 +1257,7 @@ export interface ServiceCall { squad: Squad; maxActive: number }
 
 /** Crimes the engine reports (its verbs); a universe gives each its heat and felony label. */
 export type CrimeKind = 'gunfire' | 'assault' | 'assaultLaw' | 'murder' | 'murderLaw' | 'vehicularHomicide'
-  | 'carjack' | 'vehicleTheft' | 'explosion' | 'trespass' | 'bankRobbery' | 'robbery';
+  | 'carjack' | 'vehicleTheft' | 'explosion' | 'trespass' | 'bankRobbery' | 'robbery' | 'escape';
 
 /**
  * The map a universe plays on: the engine's grid generator (GTA2-style: straight roads between

@@ -31,6 +31,7 @@ export const CRIMES: Record<CrimeKind, CrimeSpec> = {
   assaultLaw: { heat: 25, felony: 'Assaulting an officer', bail: 2500 },
   murder: { heat: 18, felony: 'Murder', bail: 10000 },
   murderLaw: { heat: 60, felony: 'Murdering an officer', bail: 25000 },
+  escape: { heat: 100, felony: 'Prison escape' },
   vehicularHomicide: { heat: 18, felony: 'Vehicular homicide', bail: 5000 },
   // A cop who sees you take a car makes you wanted; a passer-by only reports it (half: no star alone).
   carjack: { heat: 14, felony: 'Carjacking', bail: 1500 },

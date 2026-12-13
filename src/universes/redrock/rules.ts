@@ -25,6 +25,7 @@ export const CRIMES: Record<CrimeKind, CrimeSpec> = {
   assaultLaw: { heat: 25, felony: 'Assaulting a lawman' },
   murder: { heat: 18, felony: 'Murder' },
   murderLaw: { heat: 60, felony: 'Killing a lawman' },
+  escape: { heat: 0 },
   vehicularHomicide: { heat: 18, felony: 'Trampling a man' },
   carjack: { heat: 8, felony: 'Highway robbery' },
   vehicleTheft: { heat: 6, felony: 'Horse theft' },

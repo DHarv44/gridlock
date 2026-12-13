@@ -12,7 +12,7 @@ export const PRISONS: ServiceSpec[] = [
     late: true, interior: 'prison', jobs: 18,
     // Its own pin and legend row, apart from the county jail's.
     icon: { color: '#d0683a', glyph: '▦', label: 'State prison', group: 'services' },
-    jail: { minDays: 5, uniform: { top: 'Long sleeve', topColor: '#5c7fa3', bottom: 'Track pants', bottomColor: '#2c3e57', shoes: 'Sneakers', shoesColor: '#f2f2ee', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } },
+    jail: { minDays: 5, breakout: true, uniform: { top: 'Long sleeve', topColor: '#5c7fa3', bottom: 'Track pants', bottomColor: '#2c3e57', shoes: 'Sneakers', shoesColor: '#f2f2ee', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } },
     walled: {
       reserve: 'prison',
       building: { id: 'prison_cellhouse', size: [44, 34, 9], setback: 24, wall: '#b8b1a1', roof: '#6f7275' },

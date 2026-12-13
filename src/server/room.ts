@@ -79,7 +79,8 @@ import { updateMounts } from './game/systems/mounts';
 import { updateStalkers } from './game/systems/stalker';
 import { buildSnapshot, playerList, SnapshotRows } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
-import { updateWanted } from './game/systems/wanted';
+import { breakout } from './game/systems/breakout';
+import { pursuit, updateWanted } from './game/systems/wanted';
 import { TickGuard } from './game/systems/tickGuard';
 import { createCensus, type Census } from './game/census';
 import { HousingMarket, homeDoor } from './game/housing';
@@ -553,6 +554,11 @@ export class Room {
       }
       else { this.strikeOff(pl); fate.fate = {}; } // nowhere in this town to keep them
     }
+    if (fate?.kept.escapes) {
+      pl.felonies.escape = Math.max(pl.felonies.escape ?? 0, fate.kept.escapes);
+      pl.crimes.escape = Math.max(pl.crimes.escape ?? 0, pl.felonies.escape);
+      pursuit(pl, Date.now());
+    }
     ensureOwned(w, pl);
     // Build the first district while joining, before the client starts sending
     // inputs and before the simulation clock runs. No elapsed game time, no
@@ -843,6 +849,26 @@ export class Room {
       }
       case 'giveUp': giveUp(this.world, pl); break; // down: WASTED now (systems/revive.ts)
       case 'bail': this.bail(pl, Number(msg.who), msg.bond === true, typeof msg.place === 'number' ? msg.place : undefined); break;
+      case 'breakout': {
+        const now = Date.now(), result = breakout(this.world, pl, msg, now);
+        const kept = pl.hard?.kept;
+        if (!result || !kept?.jail || !pl.character || !pl.jailed) break;
+        if (result === 'escaped') {
+          const escapes = (pl.felonies.escape ?? 0) + 1;
+          pl.felonies.escape = escapes;
+          pl.crimes.escape = (pl.crimes.escape ?? 0) + 1;
+          this.keepFate(pl, { ...kept, jail: undefined, escapes, pursuitUntil: now + 60000 });
+          this.release(pl, 'You broke out. Prison escape added to your record. Three stars for at least one minute.');
+          pursuit(pl, now);
+          this.sendProfile(pl);
+          this.checkpoint();
+        } else {
+          const jail = { ...kept.jail, jail: pl.jailed.jail, cell: pl.jailed.cell, breakout: result };
+          this.keepFate(pl, { ...kept, jail });
+          pl.send({ t: 'fate', id: pl.character.id, rules: pl.hard?.rules, fate: { jail } } satisfies S2C);
+        }
+        break;
+      }
       case 'checkOut': {
         // Done for good (server/checkOut.ts): their browser deletes the card, and they're out.
         const out = checkOut(pl);

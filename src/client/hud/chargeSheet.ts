@@ -4,6 +4,7 @@
 // stars you were caught at, the sentence and the time left. The sentence comes from the server's
 // 'fate' message, which the browser also keeps with the character (lobby/characterStore.ts).
 import { chargeLines, GAME_DAY_MS, type Sentence } from '../../shared/hardcore';
+import { SERVICES } from '../../shared/packs';
 import type { Rect } from '../../shared/math';
 import type { City, Place } from '../../shared/world/cityTypes';
 import { bailRows, ownBail } from './bailRows';
@@ -40,6 +41,9 @@ export class JailCard {
   private spot: Place | null = null;
   /** The sheet's asking whether you're sure you'll check out (server/checkOut.ts). */
   private asking = false;
+  private playing = false;
+  onSheetChange: () => void = () => {};
+  onBreakout: (tile: number, revision: number) => void = () => {};
   /** Checks out, for good (game.ts sends it). */
   onCheckOut: () => void = () => {};
 
@@ -92,7 +96,33 @@ export class JailCard {
   }
 
   /** The charge sheet as it opens (not still asking). */
-  opened(): void { this.asking = false; }
+  opened(): void { this.asking = false; this.playing = false; }
+
+  private puzzle(s: Sentence): MenuContent {
+    const b = s.breakout, rows: MenuRow[] = [];
+    const back = () => { this.playing = false; this.onSheetChange(); };
+    if (b?.left) {
+      for (let y = 0; y < 3; y++) rows.push({
+        name: 'Row ' + (y + 1),
+        slots: [0, 1, 2].map(x => {
+          const tile = y * 3 + x, lit = !!(b.mask & (1 << tile));
+          return { text: (tile + 1) + (lit ? ' ON' : ' OFF'), active: lit, onClick: () => this.onBreakout(tile, b.revision) };
+        }),
+      });
+      return { title: 'Lights out', subtitle: this.jailName(),
+        html: '<div class="breakout-instructions">Turn every tile off. Each tap flips the tile and its neighbors above, below, left and right.</div>' +
+          '<div class="breakout-moves">' + b.left + (b.left === 1 ? ' move left' : ' moves left') + '</div>',
+        rows, back, closeText: 'Back' };
+    }
+    const seconds = Math.max(0, Math.ceil(((b?.retry ?? 0) - Date.now()) / 1000));
+    rows.push({ name: seconds ? 'Try again in ' + seconds + 's' : 'Start puzzle', disabled: !!seconds,
+      sub: 'Five moves to turn all nine tiles off. Failure means a one-minute wait.',
+      onClick: () => this.onBreakout(-1, b?.revision ?? 0) });
+    rows.push({ name: 'Return to charge sheet', onClick: back });
+    return { title: b ? 'Attempt failed' : 'Break out of prison', subtitle: this.jailName(),
+      html: '<div class="breakout-instructions">Escape without paying bail. You get a permanent felony and three wanted stars for at least one minute.</div>',
+      rows, back, closeText: 'Back' };
+  }
 
   /** The charge sheet, in the menu box; your bail on it, paid from `bank` (hud/bailRows.ts), and
    *  checking out early, asked once. */
@@ -103,6 +133,9 @@ export class JailCard {
       { name: 'Check out', sub: 'This character\'s done for good. Everything they own stays behind.', onClick: () => { this.asking = false; this.onCheckOut(); } },
       { name: 'Not now', onClick: () => { this.asking = false; } },
     ] };
+    const prison = s.jail === undefined ? undefined : this.city.interiors[s.jail];
+    const canEscape = prison && SERVICES[prison.place.spec]?.jail?.breakout;
+    if (canEscape && this.playing) return this.puzzle(s);
     const charges = chargeLines(s.charges);
     const rows: MenuRow[] = charges.length
       ? charges.map((c) => ({ name: c.label, fixed: `×${c.n}`, group: 'Charges' }))
@@ -112,6 +145,8 @@ export class JailCard {
       { name: 'Sentence', fixed: days(s.days), group: 'Time' },
       { name: 'Time left', ticking: () => timeLeft(s.until), tickingSub: () => realLeft(s.until), group: 'Time' },
     );
+    if (canEscape) rows.push({ name: s.breakout?.left ? 'Resume breakout' : 'Attempt breakout',
+      group: 'Breakout', sub: 'Lights out · Five moves · Escape adds a felony and three stars', onClick: () => { this.playing = true; } });
     const own = ownBail();
     if (own) rows.push(...bailRows(own, bank, `Bail · ${bank.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })} in the bank`));
     rows.push({ name: 'Check out early', gap: true, onClick: () => { this.asking = true; } });
