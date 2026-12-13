@@ -85,7 +85,7 @@ export class ServiceRoster {
     // Hands hired for one job (missions/crew.ts) work it alone: one that outlived it (a restart
     // mid-job) is let go.
     for (const r of census.residents) for (const job of [r.side, r.job]) if (job?.role === 'service' && job.post?.startsWith(GIG)) {
-      letGo(r, job.lot, job.post);
+      letGo(this.pool, r, job.lot, job.post);
       if (!r.job && !r.deceased) settleProfession(r, PROFESSIONS.find(s => s.life === 'unemployed'));
     }
     // Those free to work, and those with a day job who could take a second (hire() checks the shifts).
@@ -221,7 +221,7 @@ export class ServiceRoster {
       if (!r) continue;
       const p = this.pool?.live(r);
       if (p?.duty === key) this.release(p);
-      letGo(r, lot, key);
+      letGo(this.pool, r, lot, key);
       if (!r.job && !r.deceased) {
         settleProfession(r, PROFESSIONS.find(s => s.life === 'unemployed'));
         this.available.push({ person: r, view: residentView(this.census, r) });
@@ -237,11 +237,11 @@ export class ServiceRoster {
     for (const start of starts) {
       let r = this.employees.get([lot, key, start].join('/'));
       // A post only one sex works, held by someone else (hired before it was): they're let go.
-      if (r && gender && r.identity?.gender !== gender) { letGo(r, lot, key); r = undefined; }
+      if (r && gender && r.identity?.gender !== gender) { letGo(this.pool, r, lot, key); r = undefined; }
       // A prisoner's spot held by a shift worker, or the other way about (the plan's spots moved): rehired.
-      if (r && (postJob(r, lot, key)?.duration === 1440) !== !!post.held) { letGo(r, lot, key); r = undefined; }
+      if (r && (postJob(r, lot, key)?.duration === 1440) !== !!post.held) { letGo(this.pool, r, lot, key); r = undefined; }
       // Someone's second job on a post that's nobody's second (hired before it was a trade's): rehired.
-      if (r && !post.second && r.side && r.side === postJob(r, lot, key)) { letGo(r, lot, key); r = undefined; }
+      if (r && !post.second && r.side && r.side === postJob(r, lot, key)) { letGo(this.pool, r, lot, key); r = undefined; }
       // Hired before posts were called what they are: the post's title now.
       const held = r && postJob(r, lot, key);
       if (held && r) { held.title = postTitle(post, r); this.applyTrade(post, r); }
@@ -326,7 +326,7 @@ export class ServiceRoster {
     r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
     // Someone new to town: their haunts and outings, as everyone's (and as a reload would give them).
     if (nearest < 0) setHabits(this.w.city, this.census, [r]);
-    this.pool?.indexHire(r);
+    this.pool?.refresh(r);
     return r;
   }
 
@@ -403,7 +403,7 @@ export class ServiceRoster {
       if (live?.dead && live.deadT < 120) return;
       const next = this.hire(post, post.starts[i]);
       if (next) {
-        if (r) letGo(r, post.lot, post.key);
+        if (r) letGo(this.pool, r, post.lot, post.key);
         post.staff[i] = next;
       }
     });
@@ -488,7 +488,8 @@ function postJob(r: Resident, lot: number, key: string): Job | undefined {
 }
 
 /** Lets a resident go from a post: their second job goes, or their first (the second moving up). */
-function letGo(r: Resident, lot: number, key: string): void {
+function letGo(pool: ResidentPool | undefined, r: Resident, lot: number, key: string): void {
   if (r.side && r.side === postJob(r, lot, key)) r.side = null;
   else { r.job = r.side ?? null; r.side = null; }
+  pool?.refresh(r);
 }

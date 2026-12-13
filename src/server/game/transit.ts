@@ -79,10 +79,13 @@ export class TransitIndex {
   }
 
   add(r: Resident): void {
-    this.visible.clear();
-    const job = r.job, old = this.trips.get(r);
+    // Keep historical jobs in the save, but never rebuild a departed commuter.
+    const job = r.deceased || r.moved ? null : r.job, old = this.trips.get(r);
+    if (!job && !old) return;
     const home = this.census.households[r.household - 1].lot;
     const lead = job && !job.role && home !== job.lot ? job.travelMinutes : undefined;
+    if (!old && !lead) return;
+    this.visible.clear();
     if (old) {
       if (job && lead && old.home === home && old.work === job.lot) {
         old.hours = this.hours(job.start, job.duration, lead);

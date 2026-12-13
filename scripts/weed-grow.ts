@@ -173,6 +173,11 @@ try {
   assert.equal(paid.float,0,'two wages paid at midnight');
   assert.equal(paid.staff.length,2);
   const worker = room.census.residents.find(r => r.id === paid.staff[0].id)!;
+  const pool = w.services!.pool as unknown as { cells: Map<string, { resident: typeof worker; lot: number }[]> };
+  const former = new Set(paid.staff.map(h => h.id));
+  const indexedStaff = () => new Set([...pool.cells.values()].flat()
+    .filter(e => former.has(e.resident.id) && e.lot === place.lot).map(e => e.resident.id));
+  assert.equal(indexedStaff().size, 2, 'both employees indexed at the workroom before sale');
   for (const p of [...P.placed].reverse()) {
     at(a,p.x-1,p.y);
     room.onMessage(a,{t:'place',op:'take',id:p.id});
@@ -194,6 +199,7 @@ try {
   advance(1440-w.gameMinutes);
   assert.equal(room.grow.save()![0].float,120,'vacated site costs nothing at midnight');
   assert(![worker.job,worker.side].some(job => job?.post?.startsWith('grow/')));
+  assert.equal(indexedStaff().size, 0, 'former workroom removed from both street entries');
   console.log('weed-grow: ok');
 } finally {
   rmSync(dir,{recursive:true,force:true});

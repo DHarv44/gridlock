@@ -67,6 +67,13 @@ try {
   const kids = members(fam.id);
   hour();
   assert.ok(kids.every(k => k.household !== fam.id && k.history?.at(-1)?.includes('lost their family')), 'orphans are taken in');
+  const cells = (pool as unknown as { cells: Map<string, { resident: typeof head; lot: number }[]> }).cells;
+  const indexed = [...cells.values()].flat();
+  assert(!indexed.some(e => e.resident === head || e.resident === partner), 'departed parents left the street index');
+  for (const kid of kids) {
+    const home = census.households[kid.household - 1].lot;
+    assert.deepEqual(indexed.filter(e => e.resident === kid).map(e => e.lot), [home], 'child indexed only at new home');
+  }
   // The years turn.
   const teen = census.residents.find(r => r.age === 17 && !r.deceased && !census.households[r.household - 1].gone)!;
   const before = census.residents.length, old = census.residents.filter(r => (r.age ?? 0) >= 80 && !r.deceased).length;

@@ -17,7 +17,7 @@ for (const seed of [RULES.citySeed, RULES.citySeed + 1]) {
   // Repeating a hire or moving back to the same address cannot multiply
   // a commuter's odds of being picked or retain years of superseded routes.
   const pool = (room as unknown as { pop: { residents: {
-    hired(r: typeof c.residents[number]): void;
+    refresh(r: typeof c.residents[number]): void;
     cells: Map<string, { resident: typeof c.residents[number] }[]>;
     transit: { cells: Map<string, { person: typeof c.residents[number] }[]> };
   } } }).pop.residents;
@@ -31,7 +31,7 @@ for (const seed of [RULES.citySeed, RULES.citySeed + 1]) {
   const work = commuteJob.lot;
   for (let i = 0; i < 100; i++) {
     commuteJob.lot = i % 2 ? work : c.households[commuter.household - 1].lot;
-    pool.hired(commuter);
+    pool.refresh(commuter);
     if (!i) assert.equal(sizes()[1], 0, 'working at home clears the old commute');
   }
   assert.deepEqual(sizes(), original, 'repeated changes keep only current locations and route');
@@ -85,7 +85,7 @@ for (const seed of [RULES.citySeed, RULES.citySeed + 1]) {
   const rental = { id: 1, lot: home.lot, unit: home.unit, let: { since: 0, rent: 100000 } };
   const address = { lot, homes: 0, jobs: 0 };
   const small: typeof c = { households: [rental], addresses: [address], residents: [] };
-  const isolated = new HousingMarket(w, small, { live: () => false, hired() {}, rehome() {} });
+  const isolated = new HousingMarket(w, small, { live: () => false, refresh() {}, rehome() {} });
   Object.assign(RULES, { homeSalePerHour: 1, homeSaleQuietPerHour: 1, homeMoveOutPerHour: 0 });
   const advance = () => {
     w.gameMinutes += 60;

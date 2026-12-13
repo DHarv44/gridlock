@@ -115,6 +115,7 @@ export class ResidentPool {
     setHabits(w.city, census);
     this.transit = new TransitIndex(w.city, census);
     for (const resident of census.residents) {
+      if (resident.deceased || resident.moved) continue;
       if (resident.occupiedLot !== undefined) this.occupants.add(resident);
       if (resident.walk) this.walking.add(resident);
       this.indexLocations(resident);
@@ -137,7 +138,7 @@ export class ResidentPool {
 
   // Repeated moves and shift changes must not leave old locations or extra
   // chances of selecting the same person. Preserve the other residents' order.
-  private refresh(r: Resident): void {
+  refresh(r: Resident): void {
     for (let entry = this.locations.get(r); entry; entry = entry.next) {
       const cell = this.cellOf(entry.lot), list = this.cells.get(cell)!;
       const i = list.indexOf(entry);
@@ -145,7 +146,14 @@ export class ResidentPool {
       if (!list.length) this.cells.delete(cell);
     }
     this.locations.delete(r);
-    this.indexLocations(r);
+    if (r.deceased || r.moved) {
+      this.occupants.delete(r);
+      this.walking.delete(r);
+    } else {
+      this.indexLocations(r);
+      if (r.occupiedLot !== undefined) this.occupants.add(r);
+      if (r.walk) this.walking.add(r);
+    }
     this.transit.add(r);
   }
 
@@ -735,9 +743,6 @@ export class ResidentPool {
 
   live(r: Resident) { return this.w.peds.get(this.active.get(r.id) ?? 0); }
 
-  /** A resident with a new job (lifeEvents.ts): found at work, and on the commute. */
-  hired(r: Resident): void { this.refresh(r); }
-
   /** Update the home, workplace, outings and route together after a move. */
   rehome(r: Resident, newcomer = false): void {
     delete r.haunt;
@@ -754,11 +759,6 @@ export class ResidentPool {
   }
 
   trackOccupant(r: Resident): void { this.occupants.add(r); }
-
-  indexHire(r: Resident): void {
-    this.refresh(r);
-    if (r.occupiedLot !== undefined) this.occupants.add(r);
-  }
 
   unload(p: Ped): void {
     if (p.resident) this.active.delete(p.resident.id);

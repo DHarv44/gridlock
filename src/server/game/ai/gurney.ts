@@ -81,7 +81,7 @@ function admit(w: World, v: Vehicle, body: Ped): void {
       const [lo, hi] = RULES.medics.ward;
       r.ward = Math.round(w.gameDay * 1440 + w.gameMinutes + (lo + w.rng.next() * (hi - lo)) * 60);
       r.occupiedLot = home.lot;
-      pool.trackOccupant(r);
+      pool.refresh(r);
       pool.unload(body);
       return;
     }

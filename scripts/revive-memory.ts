@@ -125,10 +125,14 @@ const family = new Set(relatives(room.census, r).map((k) => k.r));
 const r2 = room.census.residents.find((x) => !x.deceased && x.identity && x !== r && !family.has(x) && !x.feelings)!;
 const other = spawnPed(w, anyone, at.x + 100, at.y);
 other.resident = r2; other.npcName = r2.identity!.name;
+const locations = (w.services!.pool as unknown as { locations: WeakMap<Resident, unknown> }).locations;
+check(locations.has(r2), 'resident starts in the street index');
 killPed(w, other, null);
+check(!locations.has(r2), 'inactive resident leaves the street index');
 const medicArch = PEDS.findIndex((p) => p.behaviour === 'medic');
 const medic = spawnPed(w, medicArch >= 0 ? medicArch : anyone, other.body.x + 1, other.body.y);
 reviveNpc(w, other, medic);
+check(locations.has(r2), 'recovered resident returns to the street index');
 check(!other.dead && !r2.deceased && !r2.savedBy?.length && !(r2.feelings && Object.keys(r2.feelings).length), `a medic's revive: up, and no player credited (${other.dead} ${r2.deceased} ${JSON.stringify(r2.savedBy)} ${JSON.stringify(r2.feelings)})`);
 
 // 6. Saved with the room: a restart remembers it all.

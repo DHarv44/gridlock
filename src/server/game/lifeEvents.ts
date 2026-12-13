@@ -19,7 +19,7 @@ import { setTravelTimes } from './transit';
 import type { World } from './world';
 
 /** The street's side (ResidentPool): who's out now, and someone with a new job to be found at. */
-export interface Street { live(r: Resident): unknown; hired(r: Resident): void }
+export interface Street { live(r: Resident): unknown; refresh(r: Resident): void; rehome(r: Resident): void }
 
 export class LifeEvents {
   private hour = -1;
@@ -66,6 +66,7 @@ export class LifeEvents {
   /** Someone's gone for good: the household carries on without them. */
   mourn(r: Resident): void {
     r.mourned = true;
+    this.street.refresh(r);
     const h = this.census.households[r.household - 1];
     if (h.gone) return;
     const left = this.members(h.id);
@@ -99,7 +100,7 @@ export class LifeEvents {
       home = this.census.households.find(o => o.id !== h.id && grown(o.id) && this.w.city.blocks[this.w.city.lots[o.lot].block].district === district)?.id;
     }
     if (!home) return;
-    for (const k of kids) { k.household = home; k.role = 'child'; remember(k, `lost their family and ${where}`, this.w.gameDay); }
+    for (const k of kids) { k.household = home; k.role = 'child'; this.street.rehome(k); remember(k, `lost their family and ${where}`, this.w.gameDay); }
   }
 
   private newYear(rng: Rng): void {
@@ -120,10 +121,11 @@ export class LifeEvents {
       if (view.deceased || view.age === undefined || this.census.households[view.household - 1].gone) continue;
       const age = r.age = view.age + 1;
       if (age === ADULT && canWork(r)) hired.push(r);
-      if (age === RETIRE && r.job && !r.job.role) { r.job = null; settleProfession(r, PROFESSIONS.find(p => p.life === 'retired')); }
+      if (age === RETIRE && r.job && !r.job.role) { r.job = null; this.street.refresh(r); settleProfession(r, PROFESSIONS.find(p => p.life === 'retired')); }
       // Old age: a little likelier every year.
       if (age >= RULES.oldAge && !this.street.live(r) && rng.chance((r.age - RULES.oldAge + 1) * RULES.oldAgeRisk)) {
         r.deceased = true;
+        this.street.refresh(r);
         remember(r, `died, aged ${r.age}`, day);
         for (const { r: kin } of relatives(this.census, r, family)) if (!kin.deceased) remember(kin, `${relation(this.census, kin, r) ?? 'relative'} ${r.identity?.name ?? ''} died, aged ${r.age}`, day);
       }
@@ -135,7 +137,11 @@ export class LifeEvents {
       const available = hired.filter(canWork);
       assignJobs(rng, this.w.city, available, openJobSlots(this.census));
       setTravelTimes(this.w.city, this.census, available);
-      for (const r of available) if (r.job) this.street.hired(r); else settleProfession(r, PROFESSIONS.find(p => p.life === idleLife(r)));
+      for (const r of available) {
+        if (!r.job) settleProfession(r, PROFESSIONS.find(p => p.life === idleLife(r)));
+        // Adults can now go out alone, including those still looking for work.
+        this.street.rehome(r);
+      }
     }
     yield;
     // Gather couples in slices, then create and name all babies together.
@@ -161,6 +167,7 @@ export class LifeEvents {
       const baby: Resident = { id: ++id, household: h, job: null, age: 0, role: 'child', identity: { name: '', gender } };
       settleProfession(baby, PROFESSIONS.find(p => p.life === 'child'));
       this.census.residents.push(baby);
+      this.street.refresh(baby);
       for (const p of pair) remember(p, `had a baby ${gender === 'male' ? 'boy' : 'girl'}`, this.w.gameDay);
       born = true;
     }

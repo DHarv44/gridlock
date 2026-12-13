@@ -82,7 +82,7 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false,
   if (v.player?.hard) v.player.hard.diedOf = { cause: causeOf(w, v, killer, byVehicle), cash: v.player.cash };
   cancelWeaponAction(v);
   v.dead = true;
-  if (v.resident) v.resident.deceased = true;
+  if (v.resident) { v.resident.deceased = true; w.services?.pool?.refresh(v.resident); }
   // Run down, or burning: too badly hurt to get up where they lie, so the gurney (ai/gurney.ts); now
   // and then anyone else too. Never a player (always got up where they lie: systems/revive.ts).
   if (!v.player) v.badlyHurt = byVehicle || v.burning > 0 || w.rng.chance(RULES.medics.gurney);

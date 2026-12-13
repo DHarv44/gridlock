@@ -79,7 +79,7 @@ export function affordable(h: Household, members: Resident[]): boolean {
 }
 
 /** Hooks into the people on the street (ResidentPool): who's out right now, and a resident's new address. */
-export interface Street { hired(r: Resident): void; live(r: Resident): unknown; rehome(r: Resident, newcomer: boolean): void }
+export interface Street { refresh(r: Resident): void; live(r: Resident): unknown; rehome(r: Resident, newcomer: boolean): void }
 
 export class HousingMarket {
   /** Listings or player homes changed: tell the players, save. */
@@ -192,6 +192,7 @@ export class HousingMarket {
       } else if (!view.job.role && view.job.firm && !this.census.firms?.[view.job.firm - 1]?.player &&
           rng.chance(rules.turnover) && !this.busy(r)) {
         r.job = null;
+        this.street.refresh(r);
         settleProfession(r, idle);
         changed = true;
       }
@@ -201,7 +202,7 @@ export class HousingMarket {
     const hired = applicants.filter(r => r.job);
     setTravelTimes(this.w.city, this.census, hired);
     for (const r of hired) {
-      this.street.hired(r);
+      this.street.refresh(r);
       const home = this.census.households[r.household - 1];
       home.means = Math.max(home.means ?? 0, professionOf(r)?.means ?? 0);
       delete home.joblessSince;
@@ -310,7 +311,7 @@ export class HousingMarket {
 
   /** Only for households cleared to move together. Keep history and release all their positions. */
   depart(h: Household, members: Resident[], now = this.now()): void {
-    for (const r of members) { r.deceased = true; r.moved = true; r.mourned = true; }
+    for (const r of members) { r.deceased = true; r.moved = true; r.mourned = true; this.street.refresh(r); }
     delete h.behind; delete h.joblessSince; delete h.roughSince;
     this.list(h, now);
   }
