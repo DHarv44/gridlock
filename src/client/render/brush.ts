@@ -178,6 +178,8 @@ function clearedRects(city: City): Rect[] {
     if (f.yard) rects.push(f.yard);
     if (f.lawn) rects.push(f.lawn);
     if (f.drive) rects.push(f.drive);
+    if (f.village) rects.push(f.village);
+    if (f.tracks) rects.push(...f.tracks);
   }
   for (const l of city.lots) {
     if (l.use === 'reserve' || l.use === 'airfield' || l.use === 'pad' || l.use === 'parking' || l.service !== undefined) {

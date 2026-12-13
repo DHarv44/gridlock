@@ -467,6 +467,8 @@ export class Population {
         : laneSpawn(w, x, y, RULES.spawnRadius[0] + 10, RULES.spawnRadius[1]);
       if (!s) continue;
       const sz = w.map.zoneAt(s.x, s.y);
+      // An unzoned lane beyond the boundary must not inherit a farm traffic pool.
+      if (sz < 0 && z.rural) continue;
       const zone = sz < 0 ? zi : sz;
       // On gang turf the gang's own rides cruise too, in the gang's colors.
       const gang = turfGang(w.map.districtAt(s.x, s.y));
@@ -474,7 +476,7 @@ export class Population {
       let type = vehicleIndex(w.rng.weighted(pool).id);
       let sp = VEHICLES[type];
       if (w.services && (sp.roles.some(role => role === 'police' || role === 'military') ||
-          w.services.units.some(u => u.model === sp.id))) continue;
+          (w.services.units.some(u => u.model === sp.id) && !(ZONES[zone].rural && roleCrew(type)?.firm)))) continue;
       const gangRide = gang && sp.roles.includes('gang');
       const driver = this.driverFor(type, zone, gang);
       // A snowmobile: a resident out riding while there's snow (systems/sledYards.ts).

@@ -19,7 +19,7 @@ export interface Field { rect: Rect; crop: string; rowsX: boolean }
 /** A farm building: its model's id (FarmBuildingSpec), footprint, height and facing (rad: the way
  *  its front looks, toward the road). */
 export interface FarmBuilding { id: string; rect: Rect; h: number; angle: number; building: Building }
-export interface Farm { lot: number; fields: Field[]; yard?: Rect; lawn?: Rect; drive?: Rect; buildings: FarmBuilding[] }
+export interface Farm { tracks?: Rect[]; village?: Rect; lot: number; fields: Field[]; yard?: Rect; lawn?: Rect; drive?: Rect; buildings: FarmBuilding[] }
 
 /** Each strip of crop's width (m, along the road) at the least and most, the margin left round the
  *  plot (grass along the road and fence lines), the drive's middle and half width (m along the road). */

@@ -7,7 +7,7 @@
 // Kept topped up out of sight one at a time, like a camp's people out for the day (game/campLife.ts); the usual
 // despawn takes them away once nobody can see them. Names, moods and lines: systems/roverTalk.ts.
 import { dist } from '../../../shared/math';
-import { pedIndex, PEDS, RULES, SERVICES } from '../../../shared/packs';
+import { pedIndex, PEDS, RULES, SERVICES, ZONES } from '../../../shared/packs';
 import type { ServiceSpec } from '../../../shared/packs/types';
 import { type City, DIR_VEC, type Lot } from '../../../shared/world/cityTypes';
 import { frontStep } from '../../../shared/world/frontDoor';
@@ -52,12 +52,16 @@ const roundOf = (p: Ped): Round | undefined => {
   return r;
 };
 
+export function outsideRoverArea(w: World, x: number, y: number): boolean {
+  return !!ZONES[w.map.zoneAt(x, y)]?.rural;
+}
+
 const doorsOf = new WeakMap<City, Lot[]>();
 /** Every front door on a street: where a robot collects or drops. */
 export function doors(city: City): Lot[] {
   let list = doorsOf.get(city);
   if (!list) {
-    list = city.lots.filter((l) => l.building && l.front >= 0 && !l.building.obb && l.building.kind !== 'hangar');
+    list = city.lots.filter((l) => l.building && !ZONES[l.zone]?.rural && l.front >= 0 && !l.building.obb && l.building.kind !== 'hangar');
     doorsOf.set(city, list);
   }
   return list;
@@ -151,6 +155,7 @@ export const roverCargo = (p: Ped): string | undefined => rounds.get(p)?.cargo;
 /** Called with each player's street position as the population ticks: one more robot out of sight
  *  if there are fewer than the fleet keeps round them. */
 export function keepRovers(w: World, x: number, y: number): void {
+  if (outsideRoverArea(w, x, y)) return;
   if (w.peds.size >= RULES.pedCap) return;
   for (const f of fleets()) {
     let have = 0;
@@ -164,8 +169,9 @@ export function keepRovers(w: World, x: number, y: number): void {
 
 /** One of a fleet's robots out of sight of (x, y), named and off on its first order. */
 function launch(w: World, f: Fleet, x: number, y: number): Ped | undefined {
+  if (outsideRoverArea(w, x, y)) return undefined;
   const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
-  if (!s) return undefined;
+  if (!s || outsideRoverArea(w, s.spot.x, s.spot.y)) return undefined;
   const p = spawnPed(w, f.arch, s.spot.x, s.spot.y, s.spot.angle);
   christen(w, p);
   p.ai!.block = s.block.id;
@@ -177,10 +183,15 @@ function launch(w: World, f: Fleet, x: number, y: number): Ped | undefined {
 /** A robot of the fleet that takes orders (`rovers.shop`), out of sight of (x, y), with `cargo` in
  *  its lid for player `pid` (systems/roverOrders.ts takes it from there). */
 export function launchErrand(w: World, x: number, y: number, cargo: string, pid: number): Ped | undefined {
+  if (outsideRoverArea(w, x, y)) return undefined;
   const f = fleets().find((k) => k.shop);
   if (!f || w.peds.size >= RULES.pedCap) return undefined;
-  let s = pedSpawn(w, x, y, ERRAND[0], ERRAND[1]);
-  for (let k = 0; !s && k < 6; k++) s = pedSpawn(w, x, y, ERRAND[0], ERRAND[1]);
+  let s;
+  for (let k = 0; k < 7; k++) {
+    s = pedSpawn(w, x, y, ERRAND[0], ERRAND[1]);
+    if (s && !outsideRoverArea(w, s.spot.x, s.spot.y)) break;
+    s = undefined;
+  }
   if (!s) return undefined;
   const p = spawnPed(w, f.arch, s.spot.x, s.spot.y, s.spot.angle);
   christen(w, p);

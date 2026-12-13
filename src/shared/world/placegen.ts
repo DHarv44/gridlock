@@ -22,7 +22,7 @@ function frontDepth(lot: Lot): number {
 }
 
 /** Door point on the building's street side, and a pad point for vehicles. */
-function frontPoints(lot: Lot): { door: { x: number; y: number }; pad: { x: number; y: number; angle: number } } {
+export function frontPoints(lot: Lot): { door: { x: number; y: number }; pad: { x: number; y: number; angle: number } } {
   const b = lot.building!.rect, r = lot.rect;
   const f = lot.front === -1 ? Dir.S : lot.front;
   const [dx, dy] = DIR_VEC[f];
@@ -135,6 +135,7 @@ export class PlaceBuilder {
 
   private place(si: number): void {
       const spec = SERVICES[si];
+      if (!spec.count) return;
       const zones = new Set(spec.zones.map(zoneIndex));
       const t = VERBS[spec.verb];
       const fits = (l: Lot) => serviceFits(spec, l);

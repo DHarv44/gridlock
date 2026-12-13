@@ -1,5 +1,5 @@
 // A position belongs to a workplace. Each daily shift has its own resident, including reserve crews.
-import { PEDS, PROFESSIONS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
+import { ZONES, PEDS, PROFESSIONS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
 import type { PlanJob } from '../../shared/packs/types';
 import { settleProfession } from './professions';
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
@@ -79,11 +79,12 @@ export class ServiceRoster {
       this.employees.set([job.lot, job.post, job.start].join('/'), r);
     const stations = (verb: string) => w.city.services.filter(p => SERVICES[p.spec].verb === verb);
     const police = stations('police'), bases = stations('military');
-    const patrol = WANTED[0].squads[0].squad;
+    const cityPolice = police.filter(p => !SERVICES[p.spec].ruralPatrol);
     for (const station of police) {
+      const patrol = SERVICES[station.spec].ruralPatrol ?? WANTED[0].squads[0].squad;
       for (let n = 0; n < 2; n++) this.unit(station.lot, 'patrol', n, patrol.vehicle, patrol.crew);
       const desk = w.city.interiors.find(i => i.place.lot === station.lot);
-      if (desk?.clerkArch) this.add(station.lot, 'desk', 'Desk officer', desk.clerkArch);
+      if (desk?.clerkArch) this.add(station.lot, 'desk', 'Desk officer', SERVICES[station.spec].ruralPatrol?.crew[0] ?? desk.clerkArch);
     }
     for (const place of w.city.services) {
       const spec = SERVICES[place.spec];
@@ -123,7 +124,7 @@ export class ServiceRoster {
     }
     let cursor = 0;
     for (const { model, crew, count } of reserve.values()) {
-      const places = PEDS[pedIndex(crew[0])].behaviour === 'military' ? bases : police;
+      const places = PEDS[pedIndex(crew[0])].behaviour === 'military' ? bases : cityPolice;
       if (!places.length) continue;
       for (let n = 0; n < count; n++) {
         const station = places[cursor % places.length];
@@ -314,12 +315,20 @@ export class ServiceRoster {
     const patrols = this.units.filter(u => u.kind === 'patrol');
     if (!patrols.length) return;
     const stations = this.w.city.services.filter(p => SERVICES[p.spec].verb === 'police');
-    // Divide the road network by nearest precinct, then split each area between its two cars.
-    const roads = this.w.city.segs.filter(s => !s.bridge).map(s => ({ x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 }));
+    // Assign jurisdiction first, then the nearest precinct and finally each car's sector.
+    const county = stations.filter(s => SERVICES[s.spec].ruralPatrol);
+    const urban = stations.filter(s => !SERVICES[s.spec].ruralPatrol);
+    const roads = this.w.city.segs.filter(s => !s.bridge).map(s => {
+      const x = (s.x0 + s.x1) / 2, y = (s.y0 + s.y1) / 2;
+      return { x, y, rural: county.length > 0 && ZONES[this.w.map.zoneAt(x, y)]?.rural };
+    });
     const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
     for (const station of stations) {
       const beats = patrols.filter(u => u.lot === station.lot);
-      const area = roads.filter(p => stations.every(other => distance(p, station) <= distance(p, other)));
+      const area = roads.filter(p => {
+        const offices = p.rural ? county : urban;
+        return offices.includes(station) && offices.every(other => distance(p, station) <= distance(p, other));
+      });
       if (!area.length) continue;
       const farthest = (from: { x: number; y: number }) => area.reduce((a, b) => distance(a, from) > distance(b, from) ? a : b);
       const anchors = [farthest(station), farthest(farthest(station))];

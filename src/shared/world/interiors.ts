@@ -139,7 +139,7 @@ function frame(lot: Lot) {
 
 /** A walk-in ground floor, with its stories above it when the building has them, or stairs to the
  *  roof (world/storeys.ts). */
-function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout, seed: number): Interior | null {
+export function buildInterior(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout, seed: number): Interior | null {
   const i = buildRoom(place, property, building, lot, layout, seed);
   // (Not over locked cells: a stairwell up would open one. Not in a generated building, a farm's: its
   // generator draws no floors above.)
@@ -335,7 +335,7 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
   const add = (place: Place, property: boolean, layout: InteriorLayout | undefined, to = out) => {
     const lot = city.lots[place.lot];
     if (!layout || !lot?.building || lot.front < 0) return;
-    const i = build(place, property, bIndex.get(lot.id) ?? -1, lot, layout, city.seed);
+    const i = buildInterior(place, property, bIndex.get(lot.id) ?? -1, lot, layout, city.seed);
     if (i && i.building >= 0) to.push(i);
   };
   // A walled site's (a state prison: world/walledSite.ts) or a circuit's race office (world/
@@ -358,7 +358,7 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
     const [dx, dy] = DIR_VEC[lot.front], r = b.rect;
     const x = dx > 0 ? r.x1 : dx < 0 ? r.x0 : (r.x0 + r.x1) / 2, y = dy > 0 ? r.y1 : dy < 0 ? r.y0 : (r.y0 + r.y1) / 2;
     const door: Place = { id: -1, lot: lot.id, verb: 'building', spec: -1, x: x + dx * 0.9, y: y + dy * 0.9, name: '' };
-    const i = build(door, false, bi, lot, layout, city.seed);
+    const i = buildInterior(door, false, bi, lot, layout, city.seed);
     if (i) (b.front !== undefined ? tail : out).push(i);
   });
   // (The generated ones before the walled site's: its halls come after every other building.)

@@ -84,7 +84,7 @@ const LIST: VehicleSpec[] = [
   { ...heavy, id: 'ambulance', name: 'Ambulance', length: 6.2, width: 2.2, height: 2.7, mass: 3500, maxSpeed: 34, accel: 8, hp: 600, seats: 2, price: 0, colors: [0], roles: ['ambulance'], siren: true, model: [...M.boxTruck('white'), ...M.stripe('red', 0.45, 0.55), ...M.crossMark('red'), ...M.lightbar(0.35)] },
   { ...heavy, id: 'firetruck', towAxles: [0.36, 0.28], name: 'Fire Truck', length: 9, width: 2.5, height: 3, mass: 12000, maxSpeed: 30, accel: 6, hp: 1200, seats: 2, price: 0, colors: [5], roles: ['fire'], siren: true, model: [...M.boxTruck('body'), ...M.ladder(), ...M.lightbar(0.35)] },
 
-  // Swiftbox's delivery vans: navy, the orange band and roof box (only the depot runs them).
+  // Swiftbox's delivery vans: navy, the orange band and roof box on depot and country runs.
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'swiftbox_van', glass: 'privacy', name: 'Swiftbox Van', length: 5.2, width: 2.0, height: 2.2, mass: 2400, maxSpeed: 29, accel: 7, hp: 500, price: 0, colors: [6], roles: ['delivery'], shape: S.boxy,
     model: [...M.van(), ...M.stripe('#f08a24', 0.3, 0.42), ...M.roofSign('#f08a24', -0.15, 0.98)] },
   // And its box trucks between the hub and the depots, on the industrial roads: a few bullets in the
@@ -157,6 +157,14 @@ const LIST: VehicleSpec[] = [
     mass: 6400, seats: 1, hp: 700, price: 0, colors: [11], roles: [], eye: { x: 1.35, y: -0.48, z: 2.12 }, model: M.yardTractor() },
 ];
 
+const COUNTRY: VehicleSpec[] = [
+  { ...car, id: 'farm_tractor', name: 'Fieldhand Tractor', engine: 'engine_suv', horn: 'horn_deep',
+    length: 4.6, width: 2.35, height: 2.85, mass: 3800, seats: 1, wheelRadii: [0.48, 0.79],
+    maxSpeed: 10, accel: 3, reverse: 4, hp: 540, colors: [0], price: 0, roles: ['farm'], model: M.farmTractor() },
+  { ...LIST.find(v => v.id === 'police_suv')!, id: 'county_suv', name: 'County Sheriff SUV',
+    model: [...M.suv(), ...M.stripe('#70502b', 0.28, 0.51), ...M.stripe('#efc558', 0.45, 0.5), ...M.lightbar()] },
+];
+
 /** Bayhaven Public Works: the plows and the sweeper (art/plow.py, art/sweeper.py). The plow's blade
  *  (art/specs/vehicles.json): 3.4 m angled to throw the snow off, a 3 m strip, in the front 1.5 m. */
 const PUBLIC_WORKS: VehicleSpec[] = [
@@ -173,4 +181,4 @@ export const VEHICLES: VehicleSpec[] = LIST.map((v) => (DASHES[v.id] ? { ...v, d
   // (snowmobiles.ts); then Public Works' plows and sweeper. New vehicles go on the end, so saved
   // garages' type indices keep their meaning.
   .concat(ZOO_ANIMALS, PETS, HORSES, [...WORKBOATS, ...HORSE_TRUCKS].map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)), AIRPORT_VEHICLES, SNOWMOBILES,
-    PUBLIC_WORKS.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)));
+    PUBLIC_WORKS.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)), COUNTRY);

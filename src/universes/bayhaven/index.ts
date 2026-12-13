@@ -45,7 +45,7 @@ import { ARMOR_MODEL } from './weaponModels';
 import { WEAPONS } from './weapons';
 import { DISTRICTS, ZONES } from './zones';
 import { AMBIENCE } from './ambience';
-import { JUNKYARDS, RESERVES } from './country';
+import { COUNTY_OFFICE, JUNKYARDS, RESERVES } from './country';
 import { PRISONS } from './prison';
 import { SPEEDWAYS } from './speedway';
 
@@ -65,7 +65,10 @@ export const BAYHAVEN: Universe = {
   vehicles: VEHICLES,
   weapons: WEAPONS,
   // Herring Quay's working people, their trades and their firms (harbourWork.ts).
-  peds: [...PEDS, ...HARBOUR_PEDS],
+  peds: [...PEDS, ...HARBOUR_PEDS, {
+    ...PEDS.find(p => p.id === 'cop')!, id: 'deputy', name: 'Sheriff’s deputy',
+    look: { skin: SKIN, top: ['#c9ac77'], bottom: ['#4d3a27'], hat: ['#67482d'], hatChance: 1 },
+  }],
   factions: FACTIONS,
   zones: ZONES,
   districts: DISTRICTS,
@@ -73,9 +76,8 @@ export const BAYHAVEN: Universe = {
   // glueWorks.ts, tack.ts, country.ts): placed late, after everything else in town.
   // (The prison next: a late service, so adding it moved nothing else.) The schools and the
   // children's home after all of them (places.ts KIDS_PLACES), so nothing before them moves.
-  // New services go on the end: a place's index is its id, and saves hold ids. (The speedway last:
-  // speedway.ts.)
-  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY, ...JUNKYARDS, ...PRISONS, ...KIDS_PLACES, ...SPEEDWAYS],
+  // New services go on the end: a place's index is its id, and saves hold ids.
+  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY, ...JUNKYARDS, ...PRISONS, ...KIDS_PLACES, ...SPEEDWAYS, COUNTY_OFFICE],
   properties: PROPERTIES,
   professions: [...PROFESSIONS, ...HARBOUR_PROFESSIONS],
   carsByMeans: CARS_BY_MEANS,

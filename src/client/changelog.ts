@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 591, date: '2026-12-12', title: 'Clover Bend and the county roads', items: [
+    'Head east past the suburbs and look for the gold star on the map. Clover Bend has a sheriff’s office, a diner, a corner store and cottages.',
+    'Take the dirt tracks around the fields. Watch for slow Fieldhand tractors, pickups and Swiftbox delivery trucks on the country roads.',
+    'Sheriff’s deputies patrol the countryside and take local calls. Swiftbox robots stay on city rounds. Cross into the country with a delivery pending and you’ll get a refund.',
+  ] },
   { id: 590, date: '2026-12-12', title: 'Act 1 checkpoints and replay', items: [
     'Look for Swifty or Benny on the map and radar. Enter the marker to start. Hold E or press and hold the skip button to skip a scene. Your crew can finish watching.',
     'If a run fails after a checkpoint, return to the marker and board a replacement ride. Completed drops still count. Answer the crew call before the driver boards.',

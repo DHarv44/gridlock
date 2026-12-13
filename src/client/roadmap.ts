@@ -80,15 +80,6 @@ export const ROADMAP: RoadmapItem[] = [
     details: 'Hitch a horse to a sleigh and glide across the snow, with room for friends on the bench behind you.',
     progress: [] },
   // The city
-  { id: 'bigger-bayhaven', group: 'The city', title: 'A bigger Bayhaven', state: 'In progress',
-    summary: 'Add a village, tractors and a sheriff to the rural east.',
-    details: 'The map grows east past the suburbs into open country: fields with hedgerows and fences, farmhouses, barns and silos, country roads and dirt tracks, and a small village. Out there you\'ll meet pickups and tractors on the road, fewer people, and a sheriff instead of city patrols. Trailer parks and a junkyard sit out there too.',
-    progress: [
-      { change: 414, line: 'The island runs on east, with new suburbs and Wolf Creek park, ready for the country beyond.' },
-      { change: 436, line: 'Out east: country houses, two trailer parks, farms along paved country roads, and a junkyard.' },
-      { change: 475, line: 'You can walk into farmhouses, barns and machine sheds.' },
-      { change: 557, line: 'Fields of corn, wheat and sunflowers grow through the seasons.' },
-    ] },
   { id: 'staying-dry', group: 'The city', title: 'Staying dry', state: 'Planned',
     summary: 'Rain that stops under the L, bridges, awnings and other cover.',
     details: 'Stand under the elevated tracks, a bus shelter or an awning and the rain stops around you, landing on top of the cover instead of falling through it.',

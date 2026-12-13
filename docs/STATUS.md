@@ -654,6 +654,9 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   vet, vet_nurse (at property:vet_office) and vet_receptionist (counter); peds vet_nurse,
   vet_reception. shopStaff.ts counterWages also counts those trade spots, so the owner pays all three.
   `npx tsx scripts/vet-office.ts`.
+- East Bayhaven (#591). Find Clover Bend at the gold sheriff star. Village lots, buildings, shops
+  and interiors append after existing city generation to preserve saved references. NPCs use paved
+  roads. Players can take the dirt loops through farmland. Run `node --import tsx scripts/east-bayhaven.ts`.
 - Act 1 (#590). The Story phone app pins checkpoints and replays at the depot. Crew members can
   rejoin a retry before the host boards. A disconnect passes leadership to the next member. The
   chapter record persists with the character. A host's retry lasts for this session.

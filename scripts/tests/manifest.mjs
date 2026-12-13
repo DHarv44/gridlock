@@ -166,6 +166,7 @@ export const CHECKS = [
   { script: 'livestock', covers: ['src/shared/{livestock,verbs}.ts', 'src/universes/bayhaven/{country,ranches}.ts', 'src/server/game/{serviceRoster,ownedServices,systems/economy}.ts', 'src/client/{game/interact,hud/livestock,render/livestock}.ts'] },
   { script: 'stables', covers: ['src/shared/world/barnLayout.ts', 'src/server/game/systems/{stables,population,economy,horseboxes,snapshot}.ts', 'src/server/game/vehicleRegistry.ts', 'src/server/roomSaver.ts', 'src/client/hud/places.ts'] },
   { script: 'stored-animals', weight: 2, covers: ['src/server/reset.ts', 'src/server/game/systems/{carDelivery,valet,mounts,horseboxes,hitching}.ts', 'src/shared/sim/{kinds,physics}.ts'] },
+  { script: 'east-bayhaven', covers: ['src/shared/world/{country,city,farms}.ts', 'src/universes/bayhaven/{country,vehicles,vehicleModels}.ts', 'src/server/game/{serviceRoster,systems/dispatch,systems/population,systems/rovers,systems/roverOrders}.ts', 'src/client/render/{farmPaint,brush,vehicleMesh}.ts'] },
   { script: 'npc-services', covers: [...POLICE, 'src/server/game/ownedServices.ts', 'src/server/game/ai/medicalScene.ts'] },
   { script: 'building-inspection', covers: ['src/server/game/inspection.ts', 'src/shared/world/buildingUse.ts'] },
   { script: 'building-inspection', via: 'redrock', covers: ['src/server/game/inspection.ts', 'src/shared/world/buildingUse.ts'] },

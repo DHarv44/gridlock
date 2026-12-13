@@ -13,6 +13,7 @@ import { inPoly } from './mapTypes';
 import { WORLD } from './worldSpec';
 import { LotBuilder } from './lotgen';
 import { placeFixtures } from './fixtures';
+import { layoutCountry } from './country';
 import { layoutFarms } from './farms';
 import { layoutReserveSites } from './reserveSite';
 import { generatedPlaces } from './placeLooks';
@@ -170,6 +171,7 @@ export function generateCity(seed: number): City {
   for (const p of city.parking) if (p.zone < 0) p.zone = map.zoneAt(p.x, p.y);
   // Card and casino tables (world/tables.ts): the floors laid out for them, gangs' back rooms, friends' yards.
   placeTables(city, (x, y) => map.districtAt(x, y));
+  layoutCountry(city);
   return city;
 }
 

@@ -508,8 +508,8 @@ cards, including finished features and the remaining work on each system.
   - Snow plows and street sweepers from a utilities depot, shown on the maps (SPRINT queue 5). Done
     (#461, #477); leftovers in SPRINT queue 54.
   - New games start in the real-world month, on the 1st (SPRINT queue 46). Done (#463, #480). Saved dates persist (#520).
-  - Rural traffic already favors pickups at lower density. Remaining checks for the east country include no Swifty bots, Swiftbox vans and trucks, country vehicles
-    (SPRINT queue 40).
+  - Rural traffic (#591, SPRINT queue 40). Tractor and Swiftbox road traffic, sheriff patrols and
+    the robot delivery boundary are in place. The larger farm fleet remains a follow-up.
   - The save is over the perf guard's size limit: find what grew and shrink it (SPRINT queue 43).
     Saves are about a third smaller since #547; re-measure.
   - Ambulances stuck in stopped traffic, the medics check's spot 0 (SPRINT queue 44).
@@ -790,9 +790,9 @@ cards, including finished features and the remaining work on each system.
   throughput) in the engine.
 - **The countryside: rural land and farms** (asked 2026-12-04; before the farm game below; the land
   done #414 and #436: country houses, two trailer parks, farms with their farmhouses, barns and silos,
-  the junkyard; fields of corn, wheat and sunflowers and country brush through the seasons #556-#557;
-  not yet: the feed store, the equipment dealer, the grain elevator, the village and
-  the sheriff). Past the
+  the junkyard, fields of corn, wheat and sunflowers and country brush through the seasons #556-#557.
+  Clover Bend, the sheriff and dirt tracks arrived in #591. The feed store, equipment
+  dealer and grain elevator remain open). Past the
   suburbs, a rural district: farmland in fields with hedgerows and fences, farmhouses with yards,
   barns, machine sheds, silos and grain bins, a feed store and a farm-equipment dealer, a grain
   elevator by the rail line, country roads and dirt tracks between them, and a small village. Slower
