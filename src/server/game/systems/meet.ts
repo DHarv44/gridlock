@@ -104,7 +104,9 @@ export function meet(w: World, pl: Player, p: Ped, o: Ped, scared: boolean): voi
     else setTask(o, 'chat', p.id, CHAT_S);
     talk(w, pl, 'face', [[YOU, 'greet']], o.id);
   }
-  const says = lines.length ? fill(w.rng.pick(lines), o, pl) : '';
+  const intro = !scared && o.ai!.task === 'chat' && o.resident?.arrived && moodOf(o, pl.ownerKey) === 'stranger';
+  const says = intro ? `Hi, I'm ${(o.npcName ?? o.spec.name).split(' ')[0]}. I moved here on ${o.resident!.arrived}.`
+    : lines.length ? fill(w.rng.pick(lines), o, pl) : '';
   pl.send({ t: 'meet', ped: o.id, card: cardOf(w, o, pl.ownerKey), says } satisfies S2C);
   know(o, pl.ownerKey, scared);
 }

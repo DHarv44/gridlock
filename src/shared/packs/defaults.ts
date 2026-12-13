@@ -95,6 +95,9 @@ export const DEFAULT_RULES = {
   homeVacancy: 0.04,
   homeSaleQuietPerHour: 0.004,
   homeMoveOutPerHour: 1,
+  /** Local job search, rent budget and household departure pressures per game day. */
+  migration: null as null | { turnover: number; search: number; jobPull: number; rentShare: number; joblessDays: number; leaveJobless: number;
+    crimeHeat: number; roughDays: number; leaveRough: number },
   /** The most a household at each means (0 hard up .. 3 wealthy) pays for a home. */
   homeMeansCeiling: [45000, 110000, 260000] as number[],
   /** Losing a home and finding one (server game/homelessness.ts): each day a household with nobody

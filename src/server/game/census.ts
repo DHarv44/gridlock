@@ -50,6 +50,9 @@ export interface Household {
   tenant?: { key: string; rent: number; owed: number; in?: number; seen?: number };
   /** Days behind with the rent, with nobody earning (homelessness.ts): evicted at evictDays. */
   behind?: number;
+  /** First game day without income or under sustained district crime pressure. */
+  joblessSince?: number;
+  roughSince?: number;
 }
 
 /** A member's place in their household. */
@@ -77,6 +80,8 @@ export interface Resident {
   /** Gone from the city: died, or (`moved`) moved away with their household (housing.ts). */
   deceased?: boolean;
   moved?: boolean;
+  /** Calendar label at arrival, independent of later calendar setting changes. */
+  arrived?: string;
   /** Their habit (habits.ts): the place they stop by and when (minute of the day); null: none. */
   haunt?: { lot: number; at: number } | null;
   /** Their errand and their time out each day (outings.ts); null: none. */
@@ -207,8 +212,10 @@ export function createCensus(city: City, seed: number): Census {
 export function openJobSlots(census: Census): number[] {
   const workers = new Map<number, number>();
   for (const r of census.residents) {
-    const { job, deceased } = residentView(census, r);
-    if (job && !deceased) workers.set(job.lot, (workers.get(job.lot) ?? 0) + 1);
+    const { job, side, deceased } = residentView(census, r);
+    if (deceased) continue;
+    if (job) workers.set(job.lot, (workers.get(job.lot) ?? 0) + 1);
+    if (side) workers.set(side.lot, (workers.get(side.lot) ?? 0) + 1);
   }
   const slots: number[] = [];
   for (const a of census.addresses) for (let n = workers.get(a.lot) ?? 0; n < a.jobs; n++) slots.push(a.lot);

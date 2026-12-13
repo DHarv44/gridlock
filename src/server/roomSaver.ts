@@ -35,7 +35,7 @@ function residentNow(r: Resident): Resident {
     id: r.id, household: r.household, identity: r.identity && { ...r.identity }, age: r.age, role: r.role,
     surname: r.surname, profession: r.profession, commuteVin: r.commuteVin, pickupVin: r.pickupVin,
     occupiedLot: r.occupiedLot, ward: r.ward, walk: undefined, archetype: r.archetype,
-    deceased: r.deceased, moved: r.moved, haunt: r.haunt && { ...r.haunt }, outings: undefined,
+    deceased: r.deceased, moved: r.moved, arrived: r.arrived, haunt: r.haunt && { ...r.haunt }, outings: undefined,
     feelings: r.feelings && { ...r.feelings }, met: r.met?.slice(), savedBy: r.savedBy?.slice(),
     killedBy: r.killedBy?.slice(), spent: r.spent && { ...r.spent }, history: r.history?.slice(),
     mourned: r.mourned, job: r.job && { ...r.job }, side: r.side && { ...r.side },
@@ -46,7 +46,7 @@ function householdNow(h: Household): Household {
   return {
     id: h.id, lot: h.lot, unit: h.unit, surname: h.surname, from: h.from, means: h.means,
     carless: h.carless, gone: h.gone, emptySince: h.emptySince, owner: h.owner,
-    paid: h.paid, behind: h.behind, sale: h.sale && { ...h.sale },
+    paid: h.paid, behind: h.behind, joblessSince: h.joblessSince, roughSince: h.roughSince, sale: h.sale && { ...h.sale },
     tenant: h.tenant && { ...h.tenant }, let: h.let && { ...h.let },
   } satisfies Snapshot<Household>;
 }

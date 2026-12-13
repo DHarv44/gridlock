@@ -1,26 +1,28 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #586**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #587**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **11 meet their original goals, 7 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **12 meet their original goals, 6 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 11 | The original player experience works, even if follow-ups remain | What’s New |
+| Shipped | 12 | The original player experience works, even if follow-ups remain | What’s New |
 | Close | 0 | One specific behavior remains to finish or verify | In progress |
-| Partial | 7 | A promised part works, with substantial gameplay still missing | In progress |
+| Partial | 6 | A promised part works, with substantial gameplay still missing | In progress |
 | Foundation | 24 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
 ## What to tackle next
 
-1. **People moving in and out.** Connect household moves to affordability and prolonged hardship, then check job vacancies and arrival history.
+1. **Talking with people.** Build on introductions with selectable topics and a conversation log, then test job contacts and nearby responses.
 2. **Resolve the ranch and airport test failures** before building more jobs on those systems. Both failures also occur on unchanged main.
 3. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #586. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #587. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Update #587.** Household migration leaves 44 original cards active, plus the ranch staffing fix. The [migration check](../scripts/migration.ts) advances the housing, employment, district and rent systems for 30 game days per seed. Seed 1337 gained 50 residents (164 in, 114 out) and seed 1338 gained 24 (146 in, 122 out). Both retained job seekers and open positions. These runs isolate migration from births, deaths and street traffic.
 
 **Update #586.** Coldwater breakouts leave 45 active cards from the original list and 46 including the ranch staffing fix. The [breakout check](../scripts/breakout.ts) covers puzzle solutions, failed attempts, bail, rejoining and a restart after escape.
 
@@ -54,10 +56,10 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Crime and the law | 1 | 0 | 0 | 3 | 2 | 6 |
 | Work and money | 1 | 0 | 2 | 4 | 1 | 8 |
 | You and your phone | 1 | 0 | 0 | 1 | 2 | 4 |
-| The people of Bayhaven | 0 | 0 | 2 | 1 | 1 | 4 |
+| The people of Bayhaven | 1 | 0 | 1 | 1 | 1 | 4 |
 | Story | 0 | 0 | 2 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 11 | 0 | 7 | 24 | 14 | 56 |
+| Total | 12 | 0 | 6 | 24 | 14 | 56 |
 
 ### Menus
 
@@ -145,7 +147,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Talking with people | Partial | 327, 371, 385, 390 · NPC greetings and remembered relationships work. | Add selectable topics, conversation history, job contacts and nearby responses. |
 | Residents' health | Planned | No lasting resident condition model matching the card found. | Persist conditions and reflect them in routines, presentation and dialogue. |
 | Commuters from out of town | Foundation | Local work trips exist in `residentPool.ts`. Visitors alone do not fill shifts. | Bring in nonresidents for vacancies, send them back and support settling locally. |
-| People moving in and out | Partial | 307, 331 · `housing.ts` moves households in and out and assigns openings. | Connect moves to affordability and prolonged hardship, model understaffing and expose arrival history. |
+| People moving in and out | Shipped | 307, 331, 587 · New households need work and affordable housing. Prolonged hardship can drive departures. Inspections show vacancies and arrival dates. | Watch population drift in longer live games. Out-of-town commuters have a separate card. |
 
 ### Story
 

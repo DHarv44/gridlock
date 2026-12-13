@@ -6,7 +6,7 @@
 // one the camps can't take, moves out of town. Their home goes on the market. The other way: each
 // day someone of working age in a camp may find work (a job opening: RULES.homeless.hiredPerDay)
 // and, with a listed home they can afford, moves out of the camp into it.
-import { residentView } from '../censusSnapshot';
+import { householdResidents, residentView } from '../censusSnapshot';
 import { CAMPS, PROFESSIONS, RULES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { CampLife } from './campLife';
@@ -62,9 +62,28 @@ export class Homelessness {
       else if (family) family.push(r);
       else families.set(id, [r]);
     }
+    const rules = RULES.migration, day = this.w.gameDay;
+    const moves = new Rng(this.w.seed ^ Math.imul(day + 1, 0x57bc9123));
     for (const [id, people] of families) {
       const h = this.census.households[id - 1];
       if (!this.housing.market(h)) continue;
+      if (rules) {
+        if (people) h.joblessSince ??= day;
+        else if (h.joblessSince !== undefined) delete h.joblessSince;
+        if ((this.w.estimates?.crimeHeat(h.lot) ?? 0) >= rules.crimeHeat) h.roughSince ??= day;
+        else if (h.roughSince !== undefined) delete h.roughSince;
+        const outOfWork = h.joblessSince !== undefined && day - h.joblessSince >= rules.joblessDays && moves.chance(rules.leaveJobless);
+        const rough = h.roughSince !== undefined && day - h.roughSince >= rules.roughDays && moves.chance(rules.leaveRough);
+        if (outOfWork || rough) {
+          const members = people ?? householdResidents(this.census, id).filter(r => !r.deceased);
+          if (members.some(outAlone) && !members.some(r => outAlone(r) && this.housing.busy(r))) {
+            for (const r of members) remember(r, outOfWork ? 'left town to find work' : 'moved away after a run of local crime', day);
+            this.housing.depart(h, members);
+            evicted = true;
+            continue;
+          }
+        }
+      }
       if (!people) { if (h.behind !== undefined) delete h.behind; continue; }
       if (!rng.chance(RULES.homeless.behindPerDay)) continue;
       h.behind = (h.behind ?? 0) + 1;
@@ -98,7 +117,7 @@ export class Homelessness {
         remember(r, 'lost their home and moved out of town', day);
       }
     }
-    delete h.behind;
+    delete h.behind; delete h.joblessSince; delete h.roughSince;
     this.housing.list(h);
     return true;
   }

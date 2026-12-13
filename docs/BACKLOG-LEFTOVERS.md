@@ -55,15 +55,9 @@ place. Its done sub-items are in docs/PLAN-DONE.md. "Further down" and "below" m
     - The tow scripts still hard-code places in some scenarios (heavy-tow's junction scenes,
       tow-yards). The next layout change will break them again unless they find their places by
       shape (heavy-tow's curb scenes now slide with the recorded curb space).
-  - Organic population, not started: local hiring first, and a post can stay vacant (the place
-    runs thin). Out-of-town commuters fill open jobs (see "Out-of-town commuters" below).
-    Migration ticks over game days: people move in for open jobs and affordable homes, leave
-    after long joblessness, unpaid rent or a rough city, and the broke can end up in the
-    homeless camps. The levers are pack RULES (job pull, rent pressure, crime push), not targets.
-    Inspection adds "Moved here <date>" and "Commutes from <Town>". Checks: population drifts
-    plausibly over N days on two seeds, unemployment is above zero, and commuters appear when
-    labor runs short. Today the census has no jobless working-age adults at all (assignJobs
-    plus room-load hiring take everyone).
+  - Organic population (#587). Bayhaven now has local hiring, vacancies, household migration,
+    rent and district crime pressure, and arrival dates. See `scripts/migration.ts` for two
+    30-day runs. Commuters who live outside the city and their town labels remain in PLAN.md.
   - Bug: characterStore.saveProgress never saves `tack`/`groom` to the browser.
   - Horse country leftovers (horse trailers shipped, changelog 311):
     - Horses aren't drawn inside a trailer: they're kept in the registry while boxed
