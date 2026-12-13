@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 602, date: '2026-12-13', title: 'Swiftbox ranch and speedway deliveries', items: [
+    'At Silver Spur and Cottonwood Creek, park by the ranch gate and carry the box through the tack-room door.',
+    'At Saltmarsh Motor Speedway, pull up on pit road outside the race office to deliver your box.',
+  ] },
   { id: 601, date: '2026-12-13', title: 'Traffic standstills and semi turns', items: [
     'Drivers facing each other can ask a queued car to back up when there is room, giving one driver space to pass.',
     'A semi with a trailer loses speed in a tight turn. Slow down before turning onto a narrow street.',

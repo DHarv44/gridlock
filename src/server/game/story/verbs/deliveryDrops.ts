@@ -4,8 +4,9 @@
 // where you pull up, and where the box is handed over (the house's step, the one painted with its
 // path and doormat; the business's counter, in through its door). Only drops a courier can stand at
 // are listed, so a route never sends you somewhere you can't finish.
-import type { Rect } from '../../../../shared/math';
+import { clamp, type Rect } from '../../../../shared/math';
 import { PED_RADIUS } from '../../../../shared/sim/physics';
+import { circuitSpec, toWorld } from '../../../../shared/world/circuit';
 import type { Interior } from '../../../../shared/world/interiors';
 import { doorOf, roomAt } from '../../ai/doors';
 import { placeName } from '../../missions/helpers';
@@ -62,12 +63,26 @@ export function allDrops(w: World): { houses: Drop[]; businesses: Drop[] } {
   }).filter((d) => standable(d.door));
   const businesses = w.city.interiors.filter((i) => !i.generic && !i.vault && !NOT_A_DROP.has(i.layout) && i.counter).flatMap((i): Drop[] => {
     const lot = w.city.lots[i.place.lot], entry = { x: i.place.x, y: i.place.y };
-    const gap = doorOf(w, i), inner = { x: gap.x - gap.fx * INNER, y: gap.y - gap.fy * INNER };
+    // The barn's AI door opens onto the horse aisle. Deliveries use the marked tack-room entrance.
+    const ranch = i.layout === 'barn' ? w.city.grounds?.find((g) => g.lot === lot.id) : undefined;
+    const out = ranch?.rooms?.find((r) => r.layout === 'barn')?.out;
+    const gap = out ? {
+      x: clamp(entry.x, i.room.x0, i.room.x1), y: clamp(entry.y, i.room.y0, i.room.y1), fx: out.x, fy: out.y,
+    } : doorOf(w, i);
+    const inner = { x: gap.x - gap.fx * INNER, y: gap.y - gap.fy * INNER };
     if (!standable(entry) || !standable(inner) || roomAt(w, inner.x, inner.y) !== i) return [];
     // The counter, or (furniture round it) the nearest spot to it you can walk to from the door.
     const door = walkUpTo(w, i.room, inner, i.counter);
     if (!door) return [];
-    return [{ what: 'business', name: i.place.name || `a business in ${placeName(w, entry.x, entry.y)}`, door, entry, inner, room: i, street: kerbFor(w, lot, entry) }];
+    // The race office faces pit road. Snapping to the public street network lands outside the walls.
+    const site = w.city.circuits?.find((c) => c.lot === lot.id);
+    let street;
+    if (site) {
+      const { office, oval, pit } = circuitSpec(site);
+      const [x, y] = toWorld(site, office.at[0], oval.radius - oval.width / 2 - pit.offset - pit.width / 2);
+      street = { x, y, angle: site.flip > 0 ? 0 : Math.PI };
+    } else street = kerbFor(w, lot, ranch?.gate ?? entry);
+    return [{ what: 'business', name: i.place.name || `a business in ${placeName(w, entry.x, entry.y)}`, door, entry, inner, room: i, street }];
   });
   p = { houses, businesses };
   pools.set(w, p);
