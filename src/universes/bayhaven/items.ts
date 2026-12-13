@@ -80,6 +80,13 @@ export const ITEMS: ItemSpec[] = ([
   { id: 'weights_pro', name: 'Tournament shuffleboard weights', weight: 1.5, play: { game: 'shuffleboard', levels: 1, steady: 0.3 }, sold: ['verb:pawnshop'], price: 420, value: 130 },
   // Grow gear (docs/GROW.md): put down in a room of yours. Sold at the corner store until the
   // hardware store opens (GROW.md slice 3).
-  { id: 'pot_plastic', name: 'Plastic plant pot', weight: 0.9, place: { cells: [1, 1], h: 0.34, model: 'pot_plastic', tag: 'pot', solid: true }, sold: ['property:corner_store'], price: 15, value: 3 },
+  { id: 'pot_plastic', name: 'Plastic plant pot', weight: 0.9, place: { cells: [1, 1], h: 0.34, model: 'pot_plastic', tag: 'pot', solid: true }, sold: ['property:corner_store', 'market:1'], price: 15, value: 3 },
   { id: 'clamp_lamp', name: 'Clamp grow lamp', weight: 0.7, place: { cells: [1, 1], h: 0.95, model: 'clamp_lamp', on: 'pot', light: 1.4 }, sold: ['property:corner_store'], price: 45, value: 10 },
-] as ItemSpec[]).map(I).concat(GUN_PARTS, AIRPORT_FOOD);
+] as ItemSpec[]).map(I).concat(GUN_PARTS, AIRPORT_FOOD, [
+  // Append to keep existing inventory indices stable. The number matches the awning in world/stalls.ts.
+  { id: 'apple', name: 'Apple', weight: 0.2, use: { heal: 5 }, sold: ['market:0'], price: 2 },
+  { id: 'orange', name: 'Orange', weight: 0.2, use: { heal: 7 }, sold: ['market:0'], price: 3 },
+  { id: 'bouquet', name: 'Wildflower bouquet', weight: 0.3, sold: ['market:1'], price: 8, value: 2 },
+  { id: 'loaf', name: 'Fresh loaf', weight: 0.5, use: { heal: 14 }, sold: ['market:2'], price: 5 },
+  { id: 'cheese', name: 'Farmhouse cheese', weight: 0.3, use: { heal: 18 }, sold: ['market:2'], price: 7 },
+]);

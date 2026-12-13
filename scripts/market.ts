@@ -10,10 +10,13 @@ export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/market';
 const { rmSync } = await import('node:fs');
 rmSync('data-smoke/market', { recursive: true, force: true });
-const { RULES, SQUARES } = await import('../src/shared/packs');
+import type { CharacterProgress } from '../src/shared/packs';
+const { sanitizeCharacter } = await import('../src/server/characters');
+const { everything, isGun, stowItem } = await import('../src/server/game/items/gear');
+const { RULES, SQUARES, UNIVERSE, ITEMS, itemIndex } = await import('../src/shared/packs');
 const { generateCity } = await import('../src/shared/world/city');
 const { parkPlan } = await import('../src/shared/world/parkLayout');
-const { marketOn, marketSquares, DAY_NAMES } = await import('../src/shared/world/market');
+const { marketCounters, marketOn, marketSquares, DAY_NAMES } = await import('../src/shared/world/market');
 const { stallBox, stallKeeper } = await import('../src/shared/world/stalls');
 
 let failures = 0;
@@ -49,7 +52,13 @@ const { Room } = await import('../src/server/room');
 const room = new Room('MRKT', RULES.citySeed);
 room.stop();
 const w = room.world, city = w.city;
-const pl = room.join('Visitor', { send: () => {}, close: () => {} });
+const character = sanitizeCharacter({ name: 'Visitor', id: 'visitor-market', universe: UNIVERSE.id, cash: 1, bank: 100, gear: { slots: { backpack: { i: 'daypack', b: 1 } } } })!;
+const saves: CharacterProgress[] = [], warnings: string[] = [];
+const pl = room.join('Visitor', { send(data: string) {
+  const m = JSON.parse(data);
+  if (m.t === 'save') saves.push(m.p);
+  if (m.t === 'msg' && m.kind === 'warn') warnings.push(m.text);
+}, close() {} }, character);
 if (typeof pl === 'string') throw new Error(pl);
 room.stop();
 const roster = w.services!, census = room.census, ms = marketSquares(city);
@@ -78,11 +87,71 @@ for (const s of ms) {
   check(ps.every((p) => !!p) && staff.length === s.stalls.length && staff.every((r) => r.profession === 'market_trader' || r.side?.post?.startsWith('market/')),
     `${name}: every stall a post, held by a resident (${staff.slice(0, 4).map((r) => r.identity?.name).join(', ')}…)`);
   check(staff.every((r) => [r.job, r.side].some((j) => j?.lot === s.lot && j.start === spec.open * 60)), `${name}: the traders' shift starts at ${spec.open}:00`);
+  // Stand at the front of the counter and let the roster bring the traders on duty.
+  const counters = marketCounters(city).filter(c => c.lot === s.lot);
+  const body = w.peds.get(pl.pid)!.body;
+  const walk = (c: typeof counters[number]) => {
+    const angle = s.stalls[c.pitch].angle;
+    body.x = c.x + Math.cos(angle); body.y = c.y + Math.sin(angle);
+  };
+  const buy = (place: number, id: string) => room.onMessage(pl, { t: 'buy', kind: 'market', place, id });
+  const reject = (place: number, id: string, why: string) => {
+    const before = JSON.stringify([pl.cash, pl.bank, pl.gear, saves.length]);
+    warnings.length = 0;
+    buy(place, id);
+    check(warnings[0] === why && before === JSON.stringify([pl.cash, pl.bank, pl.gear, saves.length]),
+      name + ' rejects without transfer: ' + why + ' (' + warnings[0] + ')');
+  };
+  const fruit = counters.find(c => c.tag === 'market:0')!;
+  walk(fruit);
+  reject(-1, 'apple', 'The market is closed.');
+  reject(0.5, 'apple', 'Invalid market purchase.');
+  for (let tick = 0; tick < 330 && room.squareMarkets.traders().length < ps.length; tick++) room.tick();
+  check(room.squareMarkets.traders().length === ps.length, name + ': traders reach the tables');
+  const keeper = room.squareMarkets.traders().map(id => w.peds.get(id)).find(p => p?.duty === 'market/' + fruit.pitch);
+  if (!keeper) throw Error(name + ' unstaffed after arrival');
+  keeper.body.x += 10;
+  reject(fruit.id, 'apple', 'The trader is away.');
+  keeper.body.x -= 10;
+  reject(fruit.id, 'cheese', 'Not sold here.');
+  body.x += 10;
+  reject(fruit.id, 'apple', 'Step up to the table.');
+  walk(fruit);
+  pl.cash = pl.bank = 0;
+  reject(fruit.id, 'apple', 'Not enough money.');
+  pl.cash = 1; pl.bank = 100;
+  const gear = pl.gear;
+  pl.gear = { pockets: [{ w: 1, h: 1, at: [] }], slots: {} };
+  stowItem(pl.gear.pockets, itemIndex('sandwich'), 1);
+  reject(fruit.id, 'apple', 'No room on you.');
+  pl.gear = gear;
+  for (const id of ['apple', 'orange', 'bouquet', 'pot_plastic', 'loaf', 'cheese']) {
+    const item = ITEMS.find(i => i.id === id)!;
+    const c = counters.find(c => item.sold!.includes(c.tag))!;
+    walk(c);
+    const count = () => [...everything(pl.gear)].reduce((n, { t }) => n + (!isGun(t) && t.bought && ITEMS[t.i].id === id ? t.n : 0), 0);
+    const n = count(), total = pl.cash + pl.bank, sent = saves.length;
+    buy(c.id, id);
+    check(pl.cash === 0 && pl.bank === total - item.price! && count() === n + 1 && saves.length === sent + 1,
+      name + ': one payment, item and save for ' + id);
+  }
+  walk(fruit);
+  w.gameMinutes = spec.close * 60;
+  reject(fruit.id, 'apple', 'The market is closed.');
   at(on, spec.close + 1);
   check(s.stalls.every((st) => !solid(st)) && posts(s).every((p) => !p), `${name}, ${spec.close + 1}:00: packed up, the posts gone`);
   check(staff.every((r) => r.job?.post?.startsWith('market/') !== true && r.side?.post?.startsWith('market/') !== true), `${name}: its traders let go for the week`);
 }
 check(!traders().some((r) => r.job?.post?.startsWith('market/')), `nobody left trading off market hours`);
+
+const balance = pl.bank;
+const saved = sanitizeCharacter({ ...character, ...saves.at(-1) })!;
+await room.leave(pl);
+const back = room.join('Visitor', { send() {}, close() {} }, saved);
+room.stop();
+if (typeof back === 'string') throw Error(back);
+check(back.cash === 0 && back.bank === balance && [...everything(back.gear)].some(({ t }) =>
+  !isGun(t) && ITEMS[t.i].id === 'apple' && t.bought && t.n === ms.length), 'rejoining keeps purchased fruit and balance');
 
 console.log(failures ? `${failures} FAILED` : 'all passed');
 process.exit(failures ? 1 : 0);

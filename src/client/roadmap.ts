@@ -209,12 +209,6 @@ export const ROADMAP: RoadmapItem[] = [
       { change: 305, line: 'Airliners land, park at the gates and take off on a timetable.' },
     ] },
   // You and your phone
-  { id: 'market-stalls', group: 'You and your phone', title: 'Shop at the market', state: 'In progress',
-    summary: 'Buy goods from the traders who set up on market days.',
-    details: 'On market days the stalls fill with traders. Walk up to one and buy what they\'re selling, from food to odds and ends.',
-    progress: [
-      { change: 314, line: 'Traders set up stalls on market mornings and pack up in the afternoon.' },
-    ] },
   { id: 'send-cash', group: 'You and your phone', title: 'Send cash', state: 'Planned',
     summary: 'O-Me, a phone app to send cash to other players and ask them for it.',
     details: 'Pay another player straight from your bank, or send them a request for money. A feed keeps your payments, each with a short note.',

@@ -24,8 +24,8 @@ export function itemNote(it: ItemSpec): string {
   return [what, `${w}×${h}`, weightText(it.weight)].filter(Boolean).join(' · ');
 }
 
-/** The counter's stock: `kind` 'item' at a service, 'goods' at a property. */
-export function shopRows(tag: string, you: YouState, _bag: GearView | null, buy: (kind: BuyKind, id: string) => void, kind: 'item' | 'goods'): MenuRow[] {
+/** The counter's stock: `kind` 'item' at a service, 'goods' at a property, 'market' at a stall. */
+export function shopRows(tag: string, you: YouState, _bag: GearView | null, buy: (kind: BuyKind, id: string) => void, kind: 'item' | 'goods' | 'market'): MenuRow[] {
   // Room is space now (docs/INVENTORY.md): the server says if it won't fit.
   return ITEMS.filter((it) => it.price && it.sold?.includes(tag)).map((it) => ({
     name: it.name, sub: itemNote(it), price: $(it.price!), group: 'To carry',

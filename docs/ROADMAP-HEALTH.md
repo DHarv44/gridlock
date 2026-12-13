@@ -1,26 +1,28 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #582**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #583**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **8 meet their original goals, 10 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **9 meet their original goals, 9 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 8 | The original player experience works, even if follow-ups remain | What’s New |
+| Shipped | 9 | The original player experience works, even if follow-ups remain | What’s New |
 | Close | 0 | One specific behavior remains to finish or verify | In progress |
-| Partial | 10 | A promised part works, with substantial gameplay still missing | In progress |
+| Partial | 9 | A promised part works, with substantial gameplay still missing | In progress |
 | Foundation | 24 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
 ## What to tackle next
 
-1. **Make market stalls usable.** The trading schedule and vendors work. One purchase that survives reconnect and fails cleanly after closing would prove the missing interaction.
+1. **Stable your horse.** Connect the tack room to a saved stall assignment, then fill free stalls with ranch horses at night.
 2. **Resolve the ranch and airport test failures** before building more jobs on those systems. Both failures also occur on unchanged main.
 3. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 and #582. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #583. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Update #583.** Market shopping leaves 47 active cards. The market check covers all three stall types in both squares, declined sales and reconnects.
 
 **Update #582.** Deep-winter snow leaves 48 active cards. Only ground depth is saved. Road snow, wetness and individual plow tracks remain transient.
 
@@ -45,11 +47,11 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | The city | 2 | 0 | 1 | 6 | 1 | 10 |
 | Crime and the law | 0 | 0 | 1 | 3 | 2 | 6 |
 | Work and money | 1 | 0 | 2 | 4 | 1 | 8 |
-| You and your phone | 0 | 0 | 1 | 1 | 2 | 4 |
+| You and your phone | 1 | 0 | 0 | 1 | 2 | 4 |
 | The people of Bayhaven | 0 | 0 | 2 | 1 | 1 | 4 |
 | Story | 0 | 0 | 2 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 8 | 0 | 10 | 24 | 14 | 56 |
+| Total | 9 | 0 | 9 | 24 | 14 | 56 |
 
 ### Menus
 
@@ -125,7 +127,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 | Original card | Stage | Evidence on main | Remaining work or follow-up |
 |---|---|---|---|
-| Shop at the market | Partial | 314 · `systems/market.ts` schedules stalls and assigns traders. | Add a purchase that debits once, grants the item and respects closing time. |
+| Shop at the market | Shipped | 314, 583 · Staffed tables sell produce, flowers, pots, bread and cheese. | Purchases use the standard inventory and payment rules. Sales end at closing time. |
 | Send cash | Planned | `banking.ts` supports personal deposits and withdrawals. | Implement player transfers, requests, notes and a durable history with duplicate protection. |
 | Swiftbox to your door | Foundation | 313, 349 · Phone orders, tracking and handoff to the player work. | Accept counter orders and route to a saved home door even when the customer moves. |
 | Walk styles | Planned | No selectable gait found in character creation. | Preview, save and replicate distinct walk and run styles. |

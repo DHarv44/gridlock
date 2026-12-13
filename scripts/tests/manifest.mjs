@@ -110,7 +110,7 @@ export const CHECKS = [
   { script: 'prison', covers: ['src/shared/world/{walledSite,lotgen,placegen,interiors}.ts', 'src/server/game/systems/jail.ts', 'src/server/fate.ts', 'src/universes/bayhaven/{prison,prisonPlan}.ts'] },
   { script: 'check-out', covers: ['src/server/{checkOut,startOver,fate}.ts', 'src/server/game/systems/jail.ts', 'src/shared/hardcore.ts'] },
   { script: 'jail-restart', covers: ['src/server/fate.ts', 'src/server/characters.ts', 'src/server/game/systems/{jail,players}.ts', 'src/shared/hardcore.ts', 'src/server/game/items/gearSave.ts'] },
-  { script: 'market', covers: ['src/server/game/systems/market.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/{market,stalls,squareLayout}.ts'] },
+  { script: 'market', covers: ['src/client/game/interact.ts', 'src/server/game/items/shop.ts', 'src/universes/bayhaven/{items,squares}.ts', 'src/server/game/systems/market.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/{market,stalls,squareLayout}.ts'] },
   { script: 'invites', engine: false },
   { script: 'snotify-shuffle', engine: false, covers: ['src/client/hud/snotify.ts', 'content/radio/*/tracks.json'] },
   { script: 'holiday-months', covers: ['src/shared/radioSeason.ts', 'src/client/audio/{radio,snotify,venueMusic,radioDefault}.ts', 'src/client/hud/jukebox/catalog.ts', 'src/server/game/systems/jukebox.ts', 'src/universes/bayhaven/radio.ts', 'content/radio/*/tracks.json'] },

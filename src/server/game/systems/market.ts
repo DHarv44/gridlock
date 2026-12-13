@@ -6,7 +6,10 @@
 import { npcObserved } from './streamIn';
 import { vacatePost } from './vacatePost';
 import { SQUARES } from '../../../shared/packs';
-import { marketBoxes, marketOn, marketSquares, marketState, type MarketSquare } from '../../../shared/world/market';
+import { Mode } from '../../../shared/protocol';
+import type { Player } from '../entities';
+import { buyStock } from '../items/shop';
+import { MARKET_REACH, marketCounters, marketBoxes, marketOn, marketSquares, marketState, type MarketSquare } from '../../../shared/world/market';
 import { stallKeeper } from '../../../shared/world/stalls';
 import { setTask } from '../ai/tasks';
 import { removePed } from '../factory';
@@ -48,6 +51,19 @@ export class Market {
 
   /** Whether square `square`'s market is up now. */
   open(square: number): boolean { return marketOn(square, this.w.gameDay, this.w.gameMinutes); }
+
+  buy(pl: Player, counter: number, item: string): string | null {
+    const w = this.w, p = w.peds.get(pl.pid);
+    if (!p || p.dead || p.vehicle || pl.down || pl.mode !== Mode.Foot) return 'Not now.';
+    if (!Number.isSafeInteger(counter) || typeof item !== 'string') return 'Invalid market purchase.';
+    const c = marketCounters(w.city)[counter];
+    if (!c || !this.open(c.square)) return 'The market is closed.';
+    if (Math.hypot(p.body.x - c.x, p.body.y - c.y) > MARKET_REACH) return 'Step up to the table.';
+    const trader = w.peds.get(this.peds.get(c.lot + '/' + keyOf(c.pitch)) ?? -1);
+    if (!trader || trader.dead || trader.down > 0 || trader.vehicle || trader.ai?.task !== 'stand'
+      || Math.hypot(trader.body.x - c.x, trader.body.y - c.y) > MARKET_REACH) return 'The trader is away.';
+    return buyStock(w, pl, item, c.tag);
+  }
 
   private sync(squares: MarketSquare[]): void {
     const w = this.w, roster = w.services;

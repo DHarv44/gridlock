@@ -26,8 +26,13 @@ function counterTag(w: World, pl: Player, property: boolean, placeId: number): {
 export function buyItem(w: World, pl: Player, id: string, property: boolean, placeId: number): string | null {
   const at = counterTag(w, pl, property, placeId);
   if (typeof at === 'string') return at;
+  return buyStock(w, pl, id, at.tag);
+}
+
+/** Only after the server has identified a usable counter and its stock tag. */
+export function buyStock(w: World, pl: Player, id: string, tag: string): string | null {
   const i = itemIndex(id), spec = ITEMS[i];
-  if (!spec?.price || !spec.sold?.includes(at.tag)) return 'Not sold here.';
+  if (!spec?.price || !spec.sold?.includes(tag)) return 'Not sold here.';
   if (pl.cash + pl.bank < spec.price) return 'Not enough money.';
   if (!stowItem(carried(pl.gear), i, 1, { bought: true, gear: pl.gear })) return 'No room on you.';
   const fromCash = Math.min(pl.cash, spec.price);
