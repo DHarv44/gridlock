@@ -21,3 +21,7 @@
 .story-letterbox::before { top: 0; transform: translateY(-100%); }
 .story-letterbox::after { bottom: 0; transform: translateY(100%); }
 .story-letterbox.on::before, .story-letterbox.on::after { transform: translateY(0); }
+.story-retry, .story-skip { position: absolute; right: 4%; bottom: 3%; z-index: 10; pointer-events: auto; touch-action: none;
+  background: #121417; border: 1px solid #fff8; color: #fff; border-radius: 6px; padding: 9px 14px; font-weight: 700; }
+.story-skip:active { background: #ffd21f; color: #121417; }
+.story-retry { right: 50%; transform: translateX(50%); bottom: 18%; width: max-content; max-width: 92%; cursor: pointer; border-color: #ffd21f; }

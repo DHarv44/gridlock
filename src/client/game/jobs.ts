@@ -13,7 +13,7 @@ import type { ParticleLayer } from '../render/particles';
 export interface Blip { x: number; y: number; color: string; shape: 'dot' | 'square' | 'star' | 'phone'; /** Shown hovering it on the map. */ label?: string;
   /** Its legend toggle and pin (hud/placePins.ts BLIP_KIND): a story mission's start, your business
    *  in trouble, a home or firm of yours; `glyph` in place of the kind's. */
-  kind?: 'story' | 'trouble' | 'yours'; glyph?: string }
+  portrait?: import('../../shared/story/types').StoryMission['portrait']; kind?: 'story' | 'trouble' | 'yours'; glyph?: string }
 
 export class Jobs {
   readonly booths: Booth[];

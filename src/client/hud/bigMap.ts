@@ -1,3 +1,4 @@
+import { portrait } from '../story/portrait';
 import { drawTow, drawTractor, drawYard } from './impoundIcon';
 import { drawWorks } from './worksMarks';
 // The city map (M): pan by dragging, zoom with the wheel, click to set a waypoint (click it again
@@ -218,6 +219,11 @@ export class BigMap {
         if (this.hidden.has('phones')) continue;
         phoneBlip(ctx, px, py, 9, b.color);
         this.pins.push({ x: px, y: py, label: RULES.jobPost === 'post' ? 'Job post with work: walk up to it to take it' : 'Payphone ringing: walk into it to answer' });
+        continue;
+      }
+      if (b.portrait) {
+        portrait(ctx, px, py, 15, b.color, b.portrait);
+        if (b.label) this.pins.push({ x: px, y: py, label: b.label });
         continue;
       }
       if (b.kind === 'yours') { pin(ctx, px, py, b.color, b.glyph ?? BLIP_KIND.yours.glyph, 8.5); if (b.label) this.pins.push({ x: px, y: py, label: b.label }); continue; }

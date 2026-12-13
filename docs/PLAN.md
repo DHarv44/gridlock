@@ -979,6 +979,11 @@ player. Top-down and GTA2 feel stay; borrow from
 the later GTAs. Story and cast: docs/STORY.md (Swiftbox above Price; draft). What GTA has that we
 don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
 
+Bayhaven #590 completes the Act 1 roadmap card. The six missions have portraits, shared scene
+timing, checkpoint recovery, crew leadership transfer and replay through the phone. See
+[the mission guide](MISSIONS.md) for retry boundaries. The wider goals below include future
+story work such as travel, voice production and new chapters.
+
 - Q1. **The lore** (docs/STORY.md), built one act at a time with the user: the user's Swiftbox,
   Swifty, Rex Swift and Linda; Act 1 (you start as a Swiftbox driver with Benny); new cast members
   as content/characters/ files with voices; the act.scene mission list.

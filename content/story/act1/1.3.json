@@ -3,6 +3,7 @@
   "title": "Leave With Neighbor",
   "giver": "Swifty",
   "color": "#f08a24",
+  "checkpoints": [5, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 22, 24, 26, 30],
   "needs": ["1.2"],
   "start": {
     "at": "place:swiftbox",

@@ -213,13 +213,6 @@ export const ROADMAP: RoadmapItem[] = [
     details: 'When the city can\'t fill its jobs, people from nearby towns drive in, or come by train or bus, for their shifts and head home after, so the roads into town get a real rush hour. Ask one and they tell you which town they\'re from. Some buy a home in the city and become locals.',
     progress: [] },
   // Story
-  { id: 'story-missions', group: 'Story', title: 'Story missions', state: 'In progress',
-    summary: 'Start at a story marker, retry from checkpoints and replay by phone.',
-    details: 'Story missions start at a marker with the giver\'s face on the map, never on a timer. They play out with cutscenes and checkpoints, so a slip sends you back a step instead of to the start. Bring friends along as a party: everyone shares the objectives and everyone gets paid. Replay a finished mission from your phone.',
-    progress: [
-      { change: 76, line: 'Crew members can join a story mission by phone and share the payout.' },
-      { change: 118, line: 'Ground markers show where to go and what to do during a job.' },
-    ] },
   { id: 'garages-and-back-yards', group: 'Story', title: 'Garages and back yards', state: 'Planned',
     summary: 'Attached garages, back yard fences and gates, and cul-de-sacs.',
     details: 'Some suburban houses get an attached garage you can walk or drive into. Back yards get fences and gates you can hop, houses get back doors, and some streets end in a cul-de-sac.',

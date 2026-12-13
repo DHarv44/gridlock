@@ -10,6 +10,15 @@ const lookTime = (p: StoryPanel) => 2.8 + ((p.caption ?? '') + (p.text ?? '')).l
 
 export class Panels {
   private root = document.createElement('div');
+  private generation = 0;
+  private cancel?: () => void;
+  stop(): void {
+    this.generation++;
+    this.cancel?.();
+    this.root.classList.remove('on');
+    this.root.innerHTML = '';
+  }
+
   private turn: (() => void) | null = null;
 
   constructor(parent: HTMLElement) {
@@ -25,6 +34,7 @@ export class Panels {
 
   /** Plays the panels (`color`: the mission's, for the drawings); resolves after the last. */
   async play(panels: StoryPanel[], color: string): Promise<void> {
+    const generation = ++this.generation;
     this.root.style.setProperty('--story', color);
     this.root.classList.add('on');
     for (const [k, p] of panels.entries()) {
@@ -33,10 +43,15 @@ export class Panels {
       const el = this.root.firstElementChild as HTMLElement;
       requestAnimationFrame(() => el.classList.add('in'));
       await new Promise<void>((r) => {
-        const t = setTimeout(() => { this.turn = null; r(); }, lookTime(p) * 1000);
-        // Not straight away: a press meant for the last panel doesn't skip this one too.
-        setTimeout(() => { this.turn = () => { clearTimeout(t); this.turn = null; r(); }; }, 250);
+        const finish = () => {
+          clearTimeout(t); clearTimeout(guard);
+          this.turn = null; this.cancel = undefined; r();
+        };
+        const t = setTimeout(finish, lookTime(p) * 1000);
+        const guard = setTimeout(() => { this.turn = finish; }, 250);
+        this.cancel = finish;
       });
+      if (generation !== this.generation) return;
     }
     this.root.classList.remove('on');
     this.root.innerHTML = '';

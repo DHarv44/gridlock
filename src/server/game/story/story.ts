@@ -3,7 +3,8 @@
 // after another by the verbs (story/verbs), and the end: passed (paid; kept with the character of
 // each who'd done the missions before it) or failed. One run of a mission at a time in a room.
 import { RULES, STORY } from '../../../shared/packs';
-import { type MissionInfo, Mode, type S2C } from '../../../shared/protocol';
+import { interrupted, record, resume } from './checkpoints';
+import { type C2S, type MissionInfo, Mode, type S2C } from '../../../shared/protocol';
 import type { StoryMarker, StoryMission } from '../../../shared/story/types';
 import { setTask } from '../ai/tasks';
 import { textTo } from '../missions/cell';
@@ -14,7 +15,7 @@ import { gainXp } from '../xp';
 import type { World } from '../world';
 import { askCrew, bringTo, type Busy, catchUp, type Ring } from './join';
 import { markerSpots } from './markers';
-import { actorPed, hostPed, type Run, runVehicle, spotName, spotOf } from './run';
+import { actorPed, hostPed, type Checkpoint, type Run, runVehicle, spotName, spotOf } from './run';
 import { releaseBackground, startStep, tickBackground, tickStep } from './verbs';
 
 /** Markers are refreshed every this many ticks; you start one this close on foot (m), or stopped in
@@ -73,12 +74,48 @@ export class Story {
 
   constructor(private w: World) {}
 
+  private retries = new Map<number, Checkpoint>();
+  private selected = new Map<number, StoryMission>();
+
+  /** The phone selects a marker. Only walking up to it starts the mission. */
+  chapters(pl: Player, op: Extract<C2S, { t: 'chapters' }>['op'], id?: string): void {
+    const cp = this.retries.get(pl.id), selected = this.selected.get(pl.id);
+    const done = STORY.filter(m => !m.repeat && passed(pl, m.id));
+    if (op === 'list') {
+      const entries: Extract<S2C, { t: 'chapters' }>['entries'] = [];
+      if (selected) entries.push({ id: selected.id, title: selected.title, op: 'cancel', detail: 'Restore normal markers' });
+      if (cp) entries.push({ id: cp.mission.id, title: cp.mission.title, op: 'retry',
+        detail: cp.route ? 'Next drop ' + (cp.route.state.i + 1) + ' of ' + cp.route.state.drops.length : 'Checkpoint ' + (cp.mission.checkpoints!.indexOf(cp.step) + 1) });
+      for (const m of done) entries.push({ id: m.id, title: m.title, op: 'replay', detail: m.giver });
+      pl.send({ t: 'chapters', entries } satisfies S2C);
+      return;
+    }
+    const m = op === 'retry' ? cp?.mission : op === 'replay' ? done.find(m => m.id === id) : undefined;
+    if (op === 'cancel') {
+      if (!selected || pl.storyRun) return;
+      this.selected.delete(pl.id);
+    }
+    else {
+      if (!m || m.id !== id || pl.storyRun || pl.mission || this.live.has(m.id)) {
+        this.w.notify('warn', 'That mission is unavailable.', pl);
+        return;
+      }
+      if (op === 'replay' && cp?.mission === m) this.retries.delete(pl.id);
+      this.selected.set(pl.id, m);
+      this.w.notify('info', m.title + ' · Start at ' + (spotName(this.w, pl, m.start.at) || 'the marked location'), pl);
+    }
+    this.marks.delete(pl.id);
+    this.markers(pl);
+  }
+
   /** The room's clock in game minutes since its first day (a mission's `gap` counts on it). */
   private now(): number { return this.w.gameDay * 1440 + Math.floor(this.w.gameMinutes); }
 
   /** The missions this player can start now (next in their story, and nobody's playing it; a
    *  repeat job is anyone's at once). */
   open(pl: Player): StoryMission[] {
+    const selected = this.selected.get(pl.id);
+    if (selected) return this.live.has(selected.id) ? [] : [selected];
     return STORY.filter((m) => due(pl, m, this.now()) && (m.repeat || !this.live.has(m.id)));
   }
 
@@ -102,13 +139,13 @@ export class Story {
     const me = w.peds.get(pl.pid), from = me ? w.pedPos(me) : { x: 0, y: 0 };
     for (const a of at) {
       const d = Math.hypot(a.x - from.x, a.y - from.y);
-      if (a.m.start.text && d < gd) { gd = d; guide = a; }
+      if ((a.m.start.text || this.selected.has(pl.id)) && d < gd) { gd = d; guide = a; }
     }
     pl.storyGuide = guide && { x: guide.x, y: guide.y, hold: !!guide.m.start.urgent };
     this.guidePanel(pl, guide?.m);
     for (const { m } of at) {
       const k = `${pl.ownerKey}|${m.id}`;
-      if (m.start.text && !this.texted.has(k)) { this.texted.add(k); textTo(pl, m.start.text.from, m.start.text.body); }
+      if (m.start.text && !passed(pl, m.id) && !this.texted.has(k)) { this.texted.add(k); textTo(pl, m.start.text.from, m.start.text.body); }
     }
     if (this.marks.get(pl.id)?.key === key) { this.marks.get(pl.id)!.at = at; return; }
     this.marks.set(pl.id, { key, at });
@@ -131,7 +168,7 @@ export class Story {
   /** Walked into a marker (or pulled up on it): it starts. */
   private reach(pl: Player): void {
     const w = this.w, me = w.peds.get(pl.pid), marks = this.marks.get(pl.id);
-    if (!me || me.dead || !marks?.at.length || pl.mission || pl.mode === Mode.Busted) return;
+    if (!me || me.dead || pl.down || pl.jailed || !marks?.at.length || pl.mission || pl.mode === Mode.Busted) return;
     const p = w.pedPos(me), v = w.vehicles.get(me.vehicle);
     const ended = this.away.get(pl.id);
     // (Walking from where you finished straight to a marker a few steps off starts it.)
@@ -139,17 +176,24 @@ export class Story {
     if (v && Math.hypot(v.body.vx, v.body.vy) > 1) return;
     const r = v ? START_CAR : START_FOOT;
     const hit = marks.at.find(({ x, y }) => Math.hypot(p.x - x, p.y - y) <= r);
-    if (hit) this.begin(pl, hit.m);
+    if (hit && this.open(pl).includes(hit.m)) {
+      const cp = this.retries.get(pl.id);
+      this.begin(pl, hit.m, 0, cp?.mission === hit.m ? cp : undefined);
+    }
   }
 
-  private begin(pl: Player, mission: StoryMission, from = 0): void {
+  private begin(pl: Player, mission: StoryMission, from = 0, retry?: Checkpoint): void {
     const w = this.w, me = w.peds.get(pl.pid);
     if (!me || (!mission.repeat && this.live.has(mission.id))) return;
     if (!mission.repeat) this.live.add(mission.id);
+    if (!mission.repeat) this.retries.delete(pl.id);
+    if (retry) from = mission.checkpoints![0];
     const run: Run = {
+      retrying: !!retry, checkpoint: retry, resume: retry && retry.step > from ? retry : undefined,
       mission, host: pl, members: [], step: from, s: {}, actors: new Map(), vehicles: new Map(), spawned: [],
       objective: '', point: null, ack: null, sent: '', vars: {}, clock: null, meters: [], docked: 0,
     };
+    if (!retry) record(run);
     this.enlist(run, pl);
     this.send(run, true);
     if (from) this.skipTo(run, from);
@@ -160,6 +204,7 @@ export class Story {
 
   /** Into a run: its markers and guide go (it has the job panel now). */
   private enlist(run: Run, pl: Player): void {
+    this.selected.delete(pl.id);
     run.members.push(pl);
     pl.storyRun = run;
     pl.storyGuide = undefined;
@@ -175,7 +220,7 @@ export class Story {
     bringTo(this.w, pl, this.w.pedPos(host));
     this.enlist(run, pl);
     pl.send({ t: 'mission', m: this.info(run) } satisfies S2C);
-    catchUp(this.w, run, pl);
+    if (!run.retrying) catchUp(this.w, run, pl);
     this.w.notify('info', `${pl.name} is on it with you.`, run.host);
   }
 
@@ -200,20 +245,25 @@ export class Story {
   private step(run: Run): void {
     const w = this.w, me = hostPed(w, run);
     if (!me || me.dead || run.host.mode === Mode.Busted) { this.end(run, false, me?.dead ? 'You died.' : 'Busted.'); return; }
-    // Anyone else in on it who dies or is busted is out of it.
+    // A failed party attempt restarts together at the same checkpoint.
     for (const m of run.members.slice(1)) {
       const p = w.peds.get(m.pid);
-      if (!p || p.dead || m.mode === Mode.Busted) this.leaveRun(run, m);
+      if (!p || p.dead || m.mode === Mode.Busted) {
+        if (run.checkpoint) { this.end(run, false, m.name + ' went down.'); return; }
+        this.leaveRun(run, m);
+      }
     }
     tickBackground(w, run);
     // Several steps can be done in a tick (putting the cast out, a text): on until one runs.
     for (let n = 0; n < 16 && !run.failed; n++) {
       const step = run.mission.steps[run.step];
       if (!step || tickStep(w, run, step) !== 'done') break;
+      if (run.resume) { resume(w, run); continue; }
       run.step++;
       run.s = {};
       const next = run.mission.steps[run.step];
       if (!next) { this.end(run, true); return; }
+      record(run);
       startStep(w, run, next);
     }
     if (run.failed) { this.end(run, false, run.failed); return; }
@@ -249,6 +299,8 @@ export class Story {
 
   private end(run: Run, ok: boolean, why = ''): void {
     const w = this.w, m = run.mission;
+    const cp = !ok && why ? interrupted(w, run) : undefined;
+    if (cp) this.retries.set(run.host.id, cp);
     this.live.delete(m.id);
     releaseBackground(w, run);
     for (const pl of run.members) {
@@ -256,6 +308,7 @@ export class Story {
       const p = w.peds.get(pl.pid);
       if (p) { p.carrying = false; this.away.set(pl.id, w.pedPos(p)); }
       if (ok) {
+        if (this.retries.get(pl.id)?.mission === m) this.retries.delete(pl.id);
         // Credit for those it was next for; anyone ahead or behind gets the pay and XP all the same.
         if (m.repeat) { /* a job: nothing to keep */ }
         // (Played with a crewmate, it counts whether or not its gap had gone by for them.)
@@ -273,8 +326,11 @@ export class Story {
         if (pay) w.earn(pl, pay);
         if (pay || m.pay) w.notify('money', `+$${pay.toLocaleString('en-US')} · ${m.title}${docked ? ` ($${docked} docked)` : ''}`, pl);
         gainXp(w, pl, m.xp ?? RULES.xp.story);
-      } else if (why) w.notify('warn', why, pl);
-      pl.send({ t: 'mission', m: null, result: ok ? 'passed' : 'failed' } satisfies S2C);
+      } else if (why) {
+        w.notify('warn', why, pl);
+        if (cp) w.notify('info', pl === run.host ? 'Checkpoint saved · Phone → Story → Retry' : run.host.name + ' can retry from the checkpoint and call you back.', pl);
+      }
+      pl.send({ t: 'mission', m: null, result: ok ? 'passed' : 'failed', retry: cp && pl === run.host ? m.id : undefined } satisfies S2C);
       this.marks.delete(pl.id);
     }
     // Let go of everything it put out: the cast wander off, the vehicles are left where they are.
@@ -306,13 +362,28 @@ export class Story {
     this.w.notify('info', why, pl);
   }
 
-  /** A player leaves the room: the run they host ends; one they're in goes on without them. */
+  /** The next active member takes over when the host disconnects. */
   drop(pl: Player): void {
     const run = pl.storyRun;
-    if (run) { if (run.host === pl) this.end(run, false); else this.leaveRun(run, pl); }
+    if (run) {
+      if (run.host === pl && run.members.length === 1) this.end(run, false);
+      else {
+        this.leaveRun(run, pl);
+        if (run.host === pl) {
+          run.host = run.members[0];
+          for (const id of run.vehicles.values()) {
+            const v = this.w.vehicles.get(id);
+            if (v?.authorizedDriver === pl.pid) v.authorizedDriver = run.host.pid;
+          }
+          this.w.notify('info', 'You now lead ' + run.mission.title, run.host);
+        }
+      }
+    }
     this.marks.delete(pl.id);
     this.guided.delete(pl.id);
     this.away.delete(pl.id);
+    this.retries.delete(pl.id);
+    this.selected.delete(pl.id);
   }
 
   /** Dev only ("/story id [step]"): puts you at a mission's marker and starts it (at that step). */

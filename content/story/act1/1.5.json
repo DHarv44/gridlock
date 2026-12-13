@@ -3,6 +3,7 @@
   "title": "Gravity",
   "giver": "Benny",
   "color": "#3d7fb8",
+  "checkpoints": [3, 6, 17],
   "needs": ["1.4"],
   "start": {
     "at": "place:swiftbox",

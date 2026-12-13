@@ -114,6 +114,7 @@ export type C2S =
   | { t: 'job'; booth: number }
   /** Story (server game/story): you've finished seeing panels or a scene (`id` from storyPlay). */
   | { t: 'storyAck'; id: number }
+  | { t: 'chapters'; op: 'list' | 'retry' | 'replay' | 'cancel'; id?: string }
   | { t: 'buy'; kind: BuyKind; id: string; place: number }
   | { t: 'chat'; text: string }
   | { t: 'call'; accept: boolean }        // answer / decline the call that's ringing
@@ -471,7 +472,7 @@ export type S2C =
   | { t: 'profile'; p: Profile }
   | { t: 'msg'; kind: 'info' | 'chat' | 'kill' | 'money' | 'warn'; text: string }
   | { t: 'console'; lines: string[]; words?: Record<string, string[]> } // what a console line printed back (words: what Tab completes, '' the commands)
-  | { t: 'mission'; m: MissionInfo | null; result?: 'passed' | 'failed' }
+  | { t: 'mission'; m: MissionInfo | null; result?: 'passed' | 'failed'; retry?: string }
   /** `ends`: server ms the round ends (timed modes); `it`: the player id who's "it" (tag). */
   | { t: 'mode'; mode: string; round: number; ends?: number; it?: number }
   | { t: 'round'; mode: string; winner: string; standings: [string, number][] }
@@ -494,6 +495,8 @@ export type S2C =
   | { t: 'meet'; ped: number; card: MeetCard; says: string }
   /** Story (server game/story, shared/story/types.ts): the missions you can start, where. */
   | { t: 'story'; markers: StoryMarker[] }
+  | { t: 'chapters'; entries: { id: string; title: string; op: 'retry' | 'replay' | 'cancel'; detail: string }[] }
+  | { t: 'storyCut'; id: number }
   /** Story: comic panels, or a scene (letterbox, the camera on a point or a ped, `zoom` pushing
    *  in, bubbles), to play and then answer with storyAck `id`. */
   | { t: 'storyPlay'; id: number; panels?: StoryPanel[]; scene?: { focus: [number, number] | number; zoom: number; lines: StoryBubble[] } }

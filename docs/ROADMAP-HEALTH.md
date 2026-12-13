@@ -1,26 +1,28 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #589**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #590**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **14 meet their original goals, 4 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **15 meet their original goals, 3 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 14 | The original player experience works, even if follow-ups remain | What’s New |
+| Shipped | 15 | The original player experience works, even if follow-ups remain | What’s New |
 | Close | 0 | One specific behavior remains to finish or verify | In progress |
-| Partial | 4 | A promised part works, with substantial gameplay still missing | In progress |
+| Partial | 3 | A promised part works, with substantial gameplay still missing | In progress |
 | Foundation | 24 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
 ## What to tackle next
 
-1. **Review the four remaining partial systems.** Compare the remaining story, Swiftbox, city expansion and growing tasks by effort before starting the next branch.
+1. **Review the three remaining partial systems.** Compare the remaining Swiftbox, city expansion and growing tasks by effort before starting the next branch.
 2. **Resolve the airport separation failure** before adding more airport jobs. The ranch business check passes with #589.
 3. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #589. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #590. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Update #590.** Act 1 story missions are the eighth of the original eleven partial systems completed. There are 41 active cards. The [checkpoint check](../scripts/story-checkpoints.ts) covers party scene timing, restoring a route after a bust or a wreck, payouts, replay selection and leader handoff. The phone pins a start marker. The latest checkpoint belongs to the current session and the host. Completed chapters stay with the character.
 
 **Update #589.** Ranching is the seventh of the original eleven partial systems completed. The separate ranch staff fix also closes, leaving 42 active cards. The [livestock check](../scripts/livestock.ts) covers both ranches, all three species, both buyers, a restart during delivery, duplicate sales, transfer and reset. The [ranch business check](../scripts/ranch-business.ts) now passes including staff professions, wages, horse sales and till collection.
 
@@ -61,9 +63,9 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Work and money | 2 | 0 | 1 | 4 | 1 | 8 |
 | You and your phone | 1 | 0 | 0 | 1 | 2 | 4 |
 | The people of Bayhaven | 2 | 0 | 0 | 1 | 1 | 4 |
-| Story | 0 | 0 | 2 | 1 | 1 | 4 |
+| Story | 1 | 0 | 1 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 14 | 0 | 4 | 24 | 14 | 56 |
+| Total | 15 | 0 | 3 | 24 | 14 | 56 |
 
 ### Menus
 
@@ -157,7 +159,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 | Original card | Stage | Evidence on main | Remaining work or follow-up |
 |---|---|---|---|
-| Story missions | Partial | 69, 76, 118 · Act 1 missions, crew invitations, objective markers and shared rewards work. | Finish giver portraits, cutscene and checkpoint flow, party retries and phone replay. |
+| Story missions | Shipped | 69, 76, 118, 590 · Act 1 has giver portraits, synchronized scenes, shared retries, rewards and phone replay. | Playtest the six missions with a crew. Cross-map travel and later acts remain separate work. |
 | Garages and back yards | Foundation | 185 · Suburban yards, hedges and driveways exist. | Connect attached garages, gates, rear entrances and cul-de-sacs to navigation. |
 | New gangs | Planned | The current gangs and missions predate this proposal. | Define and place the new factions, turf, rivalries and distinct behaviors. |
 | Swiftbox secrets | Partial | 303, 378 · The existing robot encounter remembers player choices. | Complete the follow-up story in [Plan §S](PLAN.md). Keep its outcome out of the menu. |

@@ -136,6 +136,9 @@ export interface StoryMission {
   /** Who it comes from, as the marker and the job panel show it, and their color. */
   giver: string;
   color: string;
+  /** Safe re-entry steps, beginning at the mission vehicle. */
+  checkpoints?: number[];
+  portrait?: 'courier' | 'driver';
   /** Missions done first. */
   needs: string[];
   /** Remember the name used for this milestone on the character's next rename. */

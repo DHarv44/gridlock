@@ -3,6 +3,7 @@
   "title": "Time Off Task",
   "giver": "Swifty",
   "color": "#f08a24",
+  "checkpoints": [4, 7, 9],
   "needs": ["1.1"],
   "gap": 1,
   "start": {
