@@ -16,6 +16,11 @@ const L = (x0: number, x1: number, cy: number, r: number, mat: WeaponMat): Weapo
   ({ shape: 'cyl', x: [x0, x1], y: [cy - r, cy + r], z: [-r, r], mat });
 
 export const ITEM_MODELS: Record<string, WeaponPart[]> = {
+  fabric_pot: [U(0,0,.32,.2,'#27313b'), U(0,.27,.31,.21,'#48b9a0')],
+  grow_panel: [B(-.22,.22,.3,.37,.28,'#394852'), B(-.2,.2,.26,.3,.25,'#ffdbec'), U(0,0,.3,.02,'#59707c',-.1)],
+  dry_rack: [B(-.4,.4,0,.06,.35,'#27313b'), B(-.4,.4,1.3,1.36,.06,'#efaa41'),
+    U(-.38,0,1.3,.025,'#59707c'), U(.38,0,1.3,.025,'#59707c')],
+  air_filter: [U(0,0,.76,.2,'#59707c'), U(0,.62,.73,.21,'#27313b'), U(0,.25,.3,.21,'#48b9a0')],
   apple: [F(-0.012, 0, 0.031, -0.025, 0.024, '#c5262d'), F(0.012, 0, 0.031, -0.024, 0.025, '#df3532'),
     U(0, 0.021, 0.044, 0.003, '#6e4528'), B(0.002, 0.027, 0.036, 0.047, 0.008, '#699b36', 0, 0.35)],
   orange: [F(0, 0, 0.04, -0.03, 0.03, '#f58917'), B(-0.01, 0.01, 0.036, 0.041, 0.014, '#688638')],
@@ -85,4 +90,15 @@ function cue(butt: WeaponMat, wrap: WeaponMat, shaft: WeaponMat): WeaponPart[] {
 }
 function darts(barrel: WeaponMat, flight: WeaponMat): WeaponPart[] {
   return [-0.03, 0, 0.03].flatMap((x) => [U(x, -0.1, -0.07, 0.0015, 'steel'), U(x, -0.07, -0.02, 0.0045, barrel), U(x, -0.02, 0.04, 0.0025, 'black'), B(x - 0.012, x + 0.012, 0.03, 0.08, 0.002, flight)]);
+}
+
+for (const id of ['trim_table', 'mix_bench']) {
+  ITEM_MODELS[id] = [B(-.48,.48,.7,.78,.46,id === 'trim_table' ? '#b77b48' : '#48b9a0'),
+    U(-.4,0,.7,.04,'#27313b'), U(.4,0,.7,.04,'#27313b')];
+  if (id === 'mix_bench') ITEM_MODELS[id].push(U(-.12,.78,.99,.06,'#efaa41'),U(.1,.78,.99,.06,'#9862b2'));
+}
+for (let grade = 0; grade < 5; grade++) for (const [mix, color] of (['#53a471','#ffaa4c','#ac72cd','#53b9d3'] as const).entries()) {
+  const id = 'crop_' + grade + '_' + mix;
+  ITEM_MODELS[id] = [B(-.07,.07,0,.18,.03,'#ebddba'),B(-.07,.07,.13,.15,.04,color),F(0,.07,.032,.016,.02,color)];
+  ITEM_MODELS[id + '_jar'] = [U(0,0,.2,.09,'#799357'),U(0,.18,.22,.095,'#27313b'),U(0,.05,.13,.093,color)];
 }

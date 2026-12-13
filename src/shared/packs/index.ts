@@ -27,7 +27,7 @@ export { CHATTER, type Chatter, type Mood } from './chatter';
  *  ambience that follows what's around you (client audio/ambience.ts), its night sky (render/starMap.ts)
  *  and its carolers (server kids/choir.ts). */
 const DEFAULT_SKY: SkySpec = { latitude: 40, stars: 4.5 };
-export const UNIVERSE: { id: string; name: string; blurb: string; contentDir: string; ambience?: AmbienceSpec; sky: SkySpec; choir?: ChoirSpec; salvageStory?: Universe['salvageStory'] } = { id: '', name: '', blurb: '', contentDir: '', sky: DEFAULT_SKY };
+export const UNIVERSE: { id: string; name: string; blurb: string; contentDir: string; ambience?: AmbienceSpec; sky: SkySpec; choir?: ChoirSpec; grow?: Universe['grow']; salvageStory?: Universe['salvageStory'] } = { id: '', name: '', blurb: '', contentDir: '', sky: DEFAULT_SKY };
 
 export const VEHICLES: VehicleSpec[] = [];
 export const WEAPONS: WeaponSpec[] = [];
@@ -138,7 +138,7 @@ const lookup = (map: Map<string, number>, kind: string) => (id: string): number 
 /** Makes `u` the universe this process runs. Call it before importing game code (anything that
  *  reads packs at load time); a process never switches universes after that. */
 export function installUniverse(u: Universe): void {
-  Object.assign(UNIVERSE, { id: u.id, name: u.name, blurb: u.blurb, contentDir: u.contentDir, ambience: u.ambience, sky: u.sky ?? DEFAULT_SKY, choir: u.choir, salvageStory: u.salvageStory });
+  Object.assign(UNIVERSE, { id: u.id, name: u.name, blurb: u.blurb, contentDir: u.contentDir, ambience: u.ambience, sky: u.sky ?? DEFAULT_SKY, choir: u.choir, grow: u.grow, salvageStory: u.salvageStory });
   refill(VEHICLES, u.vehicles); refill(WEAPONS, u.weapons); refill(PEDS, u.peds); refill(FACTIONS, u.factions);
   refill(ZONES, u.zones); refill(DISTRICTS, u.districts); refill(SERVICES, u.services); refill(PROPERTIES, u.properties);
   refillObj(INTERIOR_PLANS, u.interiorPlans);

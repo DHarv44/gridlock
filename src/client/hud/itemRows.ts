@@ -28,7 +28,7 @@ export function itemNote(it: ItemSpec): string {
 export function shopRows(tag: string, you: YouState, _bag: GearView | null, buy: (kind: BuyKind, id: string) => void, kind: 'item' | 'goods' | 'market'): MenuRow[] {
   // Room is space now (docs/INVENTORY.md): the server says if it won't fit.
   return ITEMS.filter((it) => it.price && it.sold?.includes(tag)).map((it) => ({
-    name: it.name, sub: itemNote(it), price: $(it.price!), group: 'To carry',
+    name: it.name, sub: itemNote(it), price: $(it.price!), group: it.place ? 'Hardware' : 'To carry',
     affordable: you.cash + you.bank >= it.price!, onClick: () => buy(kind, it.id),
   }));
 }

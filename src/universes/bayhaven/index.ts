@@ -27,6 +27,7 @@ import { GARAGE } from './garage';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { FIRMS } from './firms';
 import { HARBOUR_FIRMS, HARBOUR_PEDS, HARBOUR_PROFESSIONS } from './harbourWork';
+import { GROW, GROW_ITEMS } from './grow';
 import { ITEMS } from './items';
 import { RADIO, RADIO_MONTHS, STUDIOS } from './radio';
 import { CHOIR } from './choir';
@@ -83,7 +84,7 @@ export const BAYHAVEN: Universe = {
   professions: [...PROFESSIONS, ...HARBOUR_PROFESSIONS],
   carsByMeans: CARS_BY_MEANS,
   firms: [...FIRMS, ...HARBOUR_FIRMS],
-  items: ITEMS,
+  items: [...ITEMS, ...GROW_ITEMS], grow: GROW,
   tack: TACK,
   horseGoods: HORSE_GOODS,
   bareRides: BARE_RIDES,

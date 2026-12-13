@@ -21,7 +21,7 @@ export const MAX_RECOVERY_TICKS = 4 * TICK_HZ;
 export const INPUT_HISTORY = MAX_RECOVERY_TICKS + TICK_HZ;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 97; // 97: face-to-face questions, private journals and employee calls
+export const PROTOCOL_VERSION = 98; // 98: Grow phone actions and visible workroom stages
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -114,6 +114,7 @@ export type C2S =
   | { t: 'job'; booth: number }
   /** Story (server game/story): you've finished seeing panels or a scene (`id` from storyPlay). */
   | { t: 'storyAck'; id: number }
+  | import('./grow').GrowRequest
   | { t: 'chapters'; op: 'list' | 'retry' | 'replay' | 'cancel'; id?: string }
   | { t: 'buy'; kind: BuyKind; id: string; place: number }
   | { t: 'chat'; text: string }
@@ -502,6 +503,7 @@ export type S2C =
   | { t: 'meet'; ped: number; card: MeetCard; says: string }
   /** Story (server game/story, shared/story/types.ts): the missions you can start, where. */
   | { t: 'story'; markers: StoryMarker[] }
+  | import('./grow').GrowReply
   | { t: 'chapters'; entries: { id: string; title: string; op: 'retry' | 'replay' | 'cancel'; detail: string }[] }
   | { t: 'storyCut'; id: number }
   /** Story: comic panels, or a scene (letterbox, the camera on a point or a ped, `zoom` pushing

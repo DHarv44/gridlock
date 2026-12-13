@@ -137,10 +137,6 @@ export const ROADMAP: RoadmapItem[] = [
     details: 'Parked and driven cars can be locked, and the pricier the car, the likelier it is. Learn to pick locks and to hot-wire as skills of your own, or buy a lock pick gun to help.',
     progress: [] },
   // Work and money
-  { id: 'weed-grow', group: 'Work and money', title: 'Weed grow', state: 'In progress',
-    summary: 'Set up a grow, tend the plants and sell the harvest as a business.',
-    details: 'Grow in a place of your own: plant, tend, harvest, dry and bag it, and mix strains of your own. Sell to regular customers who text you, hire people from town to help, and watch out for rivals who want to wreck it.',
-    progress: [{ change: 220, line: 'Set things down in your own place, starting with a plant pot and a grow lamp.' }] },
   { id: 'fishing', group: 'Work and money', title: 'Fishing', state: 'Planned',
     summary: 'Fish from the shore, a pier or your own boat, and sell the catch.',
     details: 'Pick a rod, line and bait for the fish you\'re after, cast, and play the fish on the line until you can net it. Every catch has a species, a weight and a length for your log and your records. Buy a boat at the boatyard, from a dinghy up to a shrimp trawler, and fish for a living with pots, lines and nets, with friends as your crew. Sell at the fish market, and mind the fisheries warden.',

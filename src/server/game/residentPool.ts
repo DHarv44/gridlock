@@ -707,6 +707,7 @@ export class ResidentPool {
 
   /** A resident with a new job (lifeEvents.ts): found at work, and on the commute. */
   hired(r: Resident): void {
+    if (r.side && r.side.lot !== this.census.households[r.household - 1].lot) this.index(r, r.side.lot);
     if (r.job && r.job.lot !== this.census.households[r.household - 1].lot) this.index(r, r.job.lot);
     this.transit.add(r);
   }

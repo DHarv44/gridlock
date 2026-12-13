@@ -5,10 +5,36 @@ dry, bag, sell to regulars who text you, hire people, scale up, fight off rivals
 and real-world grow gear; Bayhaven's names, look, people and places are its own (none of that game's
 items, mixes, map or characters).
 
-> **Status (2026-12-06):** only slice 1 (placement: build mode, a plastic pot and a clamp lamp at the
-> corner store, #220; see the Slices list) is built. Growing, selling, mixing, staff and the
-> rest are design only, and nothing on them is in progress. The backlog entry is in docs/PLAN.md
-> section R.
+## Playtest build #593 · December 13, 2026
+
+The original roadmap loop is playable in Bayhaven. The sections below this update preserve the
+larger design. Some details are still proposals.
+
+1. Press **P → Grow → Start an operation**. Use Sellow to rent or buy a walk-in interior.
+   The founder places equipment from Bag. A corner store sells the hardware. The nightly market
+   uses a rotating corner-store entrance from 6 PM until 6 AM. Find both pins in Supplies.
+2. Stand within 3 m of your gear and open Workroom. Use Refresh after moving or waiting.
+   Growth follows the running city clock, including when the owner is away. When the simulation
+   stops, progress stops. The app shows light, moisture and the next available action.
+3. Harvest, transfer to a rack, then use an empty trimming table in the same room. A mixing
+   bench unlocks three fictional effects. Wired shortens the wait for a repeat order, Couch-lock
+   trades a longer wait for a higher premium, and Chatty can introduce another customer. A custom
+   batch name stays on the table. Inventory goods stack by grade, effect and package size.
+4. Take a single bag for a sample. Customers marks doors and lists orders. Regulars text a
+   deadline. Deliver on foot for ordinary game cash. Every third sale calls for three units.
+5. Staff take eight-hour shifts. A resident can take a second shift around an existing job.
+   Hiring covers the first day. Fund payroll before midnight or unpaid workers leave. Growers
+   tend lit pots, trimmers move batches, runners fill unanswered orders and guards defend the room.
+6. Invite a player in Contacts, enable sharing in Crew and have the player join through Grow.
+   The founder must be online. The founder controls the seller’s cut and staff.
+7. Rivals can undercut prices, intercept runner orders at the customer door, sabotage nearby
+   crops, steal packed stock or report a rival. A guard or filter reduces exposure. Resolve an
+   alert before the deadline or lose batches on equipment across the operation. Purchased gear stays.
+
+The first version simulates staff work, delivery windows and police seizures through the room
+clock and phone. Dedicated shop buildings, walking delivery and police scenes, extra equipment,
+customer reaction animations, laundering and other products remain design proposals.
+Run `node --import tsx scripts/weed-grow.ts` for the room regression.
 
 ## Decided with the user (2026-12-04)
 
@@ -261,7 +287,7 @@ through a business you own, the car wash first) is a later slice, if the game wa
 9. **Dirty money and laundering** (if wanted).
 10. **More products** (later, as content on the same props and placement).
 
-## Open questions (the user's call)
+## Original design questions (playtest defaults above)
 
 1. A cheap rented room as the way in, or the first grow needs a bought home?
 2. Do plants grow with nobody in the room, and on whose clock?
