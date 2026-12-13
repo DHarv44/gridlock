@@ -2,6 +2,7 @@
 // a thing from your bag goes down in a room of yours, a property's or a bought home's, and stays
 // there, saved with the room, solid where it's solid, till you pick it back up. Bought things are
 // yours for good (docs/INVENTORY.md): picked up, a bought thing is still bought.
+import type { Batch } from '../../../shared/grow';
 import { ITEMS, itemIndex } from '../../../shared/packs';
 import { fits, type Placed, placeSpec, REACH, solidBoxes } from '../../../shared/placing';
 import { type C2S, type S2C } from '../../../shared/protocol';
@@ -13,14 +14,16 @@ import { carried, emptyGrids, find, isGun, newU, stowItem, type Thing, takeOff }
 
 type PlaceMsg = Extract<C2S, { t: 'place' }>;
 /** A thing put down: whose (owner key), and whether it was bought. */
-type Kept = Placed & { owner: string; bought: boolean };
+export type Kept = Placed & { crop?: Batch; owner: string; bought: boolean };
 /** Saved: [item id, room, x, y, quarter turns, owner key, bought 1/0, what it stands on (its place in
- *  this list) or -1]. */
-export type SavedThing = [string, number, number, number, number, string, number, number];
+ *  this list) or -1, optional in-progress batch]. */
+export type SavedThing = [string, number, number, number, number, string, number, number, Batch?];
 
 export class Placements {
   private list: Kept[] = [];
   private nextId = 1;
+  get placed(): readonly Kept[] { return this.list; }
+  onVacate: (owner: string, k: number) => void = () => {};
   /** Homes on the housing market (rooms in bought homes are yours too). */
   housing?: HousingMarket;
   /** Something was put down or picked up: the room saves, the player's bag and save update. */
@@ -28,11 +31,11 @@ export class Placements {
 
   constructor(private w: World, saved?: SavedThing[]) {
     const ids: number[] = [];
-    for (const [id, k, x, y, r, owner, bought, on] of saved ?? []) {
+    for (const [id, k, x, y, r, owner, bought, on, crop] of saved ?? []) {
       const i = itemIndex(id);
       ids.push(this.nextId);
       if (!placeSpec(i) || !w.city.interiors[k]) { this.nextId++; continue; }
-      this.list.push({ id: this.nextId++, i, k, x, y, r, owner, bought: !!bought, ...(on >= 0 ? { on: ids[on] } : {}) });
+      this.list.push({ id: this.nextId++, i, k, x, y, r, owner, bought: !!bought, ...(crop ? { crop: { ...crop } } : {}), ...(on >= 0 ? { on: ids[on] } : {}) });
     }
     this.list = this.list.filter((p) => p.on === undefined || this.list.some((q) => q.id === p.on));
     this.solid();
@@ -40,7 +43,7 @@ export class Placements {
 
   save(): SavedThing[] {
     const at = new Map(this.list.map((p, n) => [p.id, n]));
-    return this.list.map((p) => [ITEMS[p.i].id, p.k, p.x, p.y, p.r, p.owner, p.bought ? 1 : 0, p.on === undefined ? -1 : at.get(p.on) ?? -1]);
+    return this.list.map((p) => [ITEMS[p.i].id, p.k, p.x, p.y, p.r, p.owner, p.bought ? 1 : 0, p.on === undefined ? -1 : at.get(p.on) ?? -1, ...(p.crop ? [{ ...p.crop }] as const : [])] as SavedThing);
   }
 
   /** The rooms `pl` can put things down in (city.interiors indexes): their properties' rooms and
@@ -75,6 +78,7 @@ export class Placements {
       for (const p of this.list) if (p.on !== undefined && gone.has(p.on) && !gone.has(p.id)) { gone.add(p.id); more = true; }
     }
     if (!gone.size) return [];
+    for (const k of new Set(this.list.filter(p => gone.has(p.id)).map(p => p.k))) this.onVacate(owner, k);
     const out = this.list.filter((p) => gone.has(p.id)).map((p) => {
       const grids = emptyGrids(p.i);
       return { owner: p.owner, t: { u: newU(), i: p.i, n: 1, ...(p.bought ? { bought: true as const } : {}), ...(grids ? { grids } : {}) } };
@@ -120,6 +124,7 @@ export class Placements {
     if (!t) return 'It\'s gone.';
     if (t.owner !== pl.ownerKey) return 'That isn\'t yours.';
     if (Math.hypot(t.x - p.body.x, t.y - p.body.y) > REACH + 0.5) return 'Too far away.';
+    if (t.crop) return 'Finish or clear this batch in Grow first.';
     const top = this.list.find((q) => q.on === t.id);
     if (top) return `Take the ${ITEMS[top.i].name.toLowerCase()} off it first.`;
     if (!stowItem(carried(pl.gear), t.i, 1, { bought: t.bought, gear: pl.gear })) return 'No room in your bag.';
@@ -131,7 +136,7 @@ export class Placements {
   private solid(): void { this.w.statics.placed.set(solidBoxes(this.list)); }
 
   private view(pl: Player): Placed[] {
-    return this.list.map(({ owner, bought: _, ...p }) => (owner === pl.ownerKey ? { ...p, mine: true } : p));
+    return this.list.map(({ owner, bought: _, crop: _crop, ...p }) => (owner === pl.ownerKey ? { ...p, mine: true } : p));
   }
 
   sendTo(pl: Player): void { pl.send({ t: 'placed', list: this.view(pl) } satisfies S2C); }

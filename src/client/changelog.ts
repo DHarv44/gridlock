@@ -3,6 +3,13 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 593, date: '2026-12-13', title: 'Weed Grow in Bayhaven', items: [
+    'Open Grow on your phone and start an operation for free. Use Sellow to rent or buy a place with a walk-in room. No story progress required.',
+    'Supplies marks a corner store for equipment and the night market for seeds. The market moves each night and opens from 6 PM to 6 AM.',
+    'Place gear from your bag, then open Workroom near a pot. Tend the crop, harvest, dry it on a rack and pack it at a trimming table. A mixing bench lets you name a batch.',
+    'Give out samples through Customers. Regulars text orders with a deadline. Hire residents for shifts or share the work and sales with your crew.',
+    'Keep an eye on Rivals. Competing players can steal stock, intercept deliveries or win over customers. A police raid takes batches but leaves your equipment.',
+  ] },
   { id: 592, date: '2026-12-12', title: 'Storms over Bayhaven', items: [
     'Watch for lightning over the rooftops during a thunderstorm. The farther away it strikes, the longer you’ll wait for the thunder.',
     'Swiftbox has a new model on the sidewalk. If a courier goes offline, look for the orange star and approach on foot.',

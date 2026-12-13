@@ -70,6 +70,7 @@ export interface RoomSave {
   /** What players keep at their properties (game/items/stashes.ts): [owner|place, the grid's things]. */
   stashes?: [string, SavedPlaced[]][];
   /** What players have put down in their rooms (game/items/placements.ts). */
+  grow?: import('./game/grow').GrowSave;
   placed?: import('./game/items/placements').SavedThing[];
   /** The zoos' books (game/zoo/zooBook.ts). */
   zoos?: import('./game/zoo/zooBook').SavedZoo[];

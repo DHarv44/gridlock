@@ -615,6 +615,9 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   vet, vet_nurse (at property:vet_office) and vet_receptionist (counter); peds vet_nurse,
   vet_reception. shopStaff.ts counterWages also counts those trade spots, so the owner pays all three.
   `npx tsx scripts/vet-office.ts`.
+- Weed Grow (#593, protocol 98, save version 21). Open Grow on the phone. Buy equipment at a
+  corner store and check Supplies at night. Run `node --import tsx scripts/weed-grow.ts`.
+  Grow data is optional on older saves. Use matching client and server builds.
 - Swiftbox secrets (#592). Use a warm month and a thunderstorm near active sidewalk couriers.
   Follow the orange star and talk on foot. Run `node --import tsx scripts/swiftbox-secrets.ts`.
 - East Bayhaven (#591). Find Clover Bend at the gold sheriff star. Village lots, buildings, shops

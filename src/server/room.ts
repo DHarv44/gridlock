@@ -97,6 +97,7 @@ import { bondLine } from './game/systems/meet';
 import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
 import { Placements } from './game/items/placements';
+import { Grow } from './game/grow';
 import { MovingOut } from './game/movingOut';
 import { ZooBook } from './game/zoo/zooBook';
 import { Market as SquareMarkets } from './game/systems/market';
@@ -370,6 +371,9 @@ export class Room {
     this.arcade = new Arcades(w, (pl) => this.sendSave(pl), this.econ.owners, till, save?.arcade);
     this.crews = new Crews(w, save?.crews);
     this.crews.onChange = () => this.saveSoon();
+    this.grow = new Grow(w, this.placements, this.census, this.crews, save?.grow);
+    this.grow.hired = (r) => this.pop.residents?.hired(r);
+    this.grow.changed = (pl) => { this.items.send(pl); this.sendSave(pl); this.checkpoint(); };
     // Story missions ask crewmates along by phone (game/story/join.ts).
     this.story.mates = (pl) => this.crews.mates(pl);
     this.story.ring = (pl, id, name, sub, answered) => this.cell.ringFrom(pl, id, name, sub, answered);
@@ -437,6 +441,7 @@ export class Room {
   readonly items: Inventory;
   /** What players have put down in their rooms (game/items/placements.ts). */
   readonly placements: Placements;
+  readonly grow: Grow;
   /** Moving out of a home or selling a place: what was kept there to the deposit box; word for players away. */
   readonly movingOut: MovingOut;
   /** The zoos a player can own and run (game/zoo/zooBook.ts, docs/ZOO.md). */
@@ -692,6 +697,7 @@ export class Room {
         enqueueInputs(pl, msg.i);
         break;
       case 'item': this.items.handle(pl, msg); break;
+      case 'grow': this.grow.handle(pl, msg); break;
       case 'place': {
         const err = this.placements.handle(pl, msg);
         if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
@@ -1032,6 +1038,7 @@ export class Room {
     for (const key of keys) {
       const at = key.startsWith('character:') ? this.startOvers[key.slice('character:'.length)] ?? 0 : 0;
       if (at <= (this.profiles[key]?.reset ?? 0)) continue;
+      this.grow.reset(key);
       clearHoldings({ world: this.world, census: this.census, profiles: this.profiles, econ: this.econ, business: this.business, housing: this.housing,
         rentals: this.rentals, firms: this.firms, zoos: this.zoos, owned: this.owned, deals: this.deals, crews: this.crews, placements: this.placements,
         items: this.items, movingOut: this.movingOut }, key, at);
@@ -1181,7 +1188,7 @@ export class Room {
     // Always capture fresh progress for the database. Browser copies already
     // have their own cadence and immediate event notifications.
     for (const pl of this.world.players.values()) this.storeProfile(pl, false);
-    return { vehicles:this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, salvage: this.world.salvage && { ...this.world.salvage }, groundSnow: this.world.snow.ground || undefined, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
+    return { vehicles:this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, ...(this.world.cheated ? { cheated: true } : {}), gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, calendarShift: this.world.calendarShift, salvage: this.world.salvage && { ...this.world.salvage }, groundSnow: this.world.snow.ground || undefined, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), grow: this.grow.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles, bails: this.bails, races: this.races.saved() };
   }
 
   start(): void {
@@ -1308,6 +1315,7 @@ export class Room {
     // Record starting poses before player and NPC movement for swept car contacts.
     g.run('Vehicle collision starts', () => w.captureVehicleStarts());
     g.run('Doorways', () => this.doorways.update());
+    g.run('Grow', () => this.grow.tick());
     // Who's on skates on a rink, before anyone moves (game/systems/rinks.ts).
     g.run('Rinks', () => this.rinks.update());
     g.run('Players', () => processPlayers(w, DT, Math.floor(this.acc / TICK_MS + 1e-7)));

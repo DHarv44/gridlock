@@ -1,26 +1,28 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #592**
+**December 13, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #593**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **19 meet their original goals, 1 has part of the promised feature working and 36 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **20 meet their original goals and 36 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 19 | The original player experience works, even if follow-ups remain | What’s New |
+| Shipped | 20 | The original player experience works, even if follow-ups remain | What’s New |
 | Close | 0 | One specific behavior remains to finish or verify | In progress |
-| Partial | 1 | A promised part works, with substantial gameplay still missing | In progress |
+| Partial | 0 | A promised part works, with substantial gameplay still missing | In progress |
 | Foundation | 22 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
 ## What to tackle next
 
-1. **Weed grow** is the last original partial card. Review the design questions in [GROW.md](GROW.md) before building on the placement system.
+1. **Playtest Weed Grow** with two players. Check the time to the first order, payroll and the balance between runner deliveries and rival interference.
 2. **Resolve the airport separation failure** before adding more airport jobs. The ranch business check passes with #589.
 3. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #592. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #593. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Update #593.** Weed Grow completes the last of the original eleven partial cards on this branch. There are 36 active cards. The [room test](../scripts/weed-grow.ts) covers purchasing equipment, processing a batch, a customer sale, hiring, saving, crew permissions and rival interference. The [design](GROW.md) separates this playable scope from expansion ideas.
 
 **Update #592.** Swiftbox secrets is the tenth of the original eleven partial systems. Its storm and salvage encounter also fulfill two related foundation cards. There are 37 active cards. The [multiplayer test](../scripts/swiftbox-secrets.ts) exercises the pickup, disconnect, handoff, saved city, music and a second independent room.
 
@@ -64,22 +66,22 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Seasons and holidays | 3 | 0 | 0 | 2 | 3 | 8 |
 | The city | 5 | 0 | 0 | 4 | 1 | 10 |
 | Crime and the law | 1 | 0 | 0 | 3 | 2 | 6 |
-| Work and money | 2 | 0 | 1 | 4 | 1 | 8 |
+| Work and money | 3 | 0 | 0 | 4 | 1 | 8 |
 | You and your phone | 1 | 0 | 0 | 1 | 2 | 4 |
 | The people of Bayhaven | 2 | 0 | 0 | 1 | 1 | 4 |
 | Story | 2 | 0 | 0 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 19 | 0 | 1 | 22 | 14 | 56 |
+| Total | 20 | 0 | 0 | 22 | 14 | 56 |
 
 ### Menus
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | Joining and creating games | Shipped | 506 · `front/launch.ts` shows connection, load and entry stages. | Covered for create, join and reopen. Keep all three in UI regression tests. |
 
 ### Getting around
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | Cars that take off | Foundation | 476 · Jump physics in `sim/sled.ts` apply to snowmobiles. | Launch a car from a ramp, replicate its flight and resolve landing damage across vehicle types. |
 | Drive through fences | Planned | Solid fence scenery exists. No drive-through behavior found. | Break a struck section for every player and preserve speed loss and debris. |
@@ -91,7 +93,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 ### Seasons and holidays
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | Snow plows | Shipped | 461, 477 · Depot crews dispatch, clear blade-width strips, improve grip and return. | Core service covered. Moving snow into visible berms and improving side-street coverage remain refinements. |
 | Nicky Claus over the city | Planned | [Santa design](SANTA.md) and December content exist. No seasonal flight event found. | Schedule the flight, synchronize the chase and let players affect its outcome. |
@@ -104,7 +106,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 ### The city
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | A bigger Bayhaven | Shipped | 414, 436, 453, 475, 557, 591 · Clover Bend, field tracks, tractors and sheriff patrols join the existing farms, trailers and salvage yard. | Drive east from the suburbs and check the handoff to county patrols. |
 | Staying dry | Foundation | 27, 535 · Indoor rain suppression and bus shelters exist. | Check cover height under tracks, shelters and awnings and place rain impacts on top. |
@@ -119,7 +121,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 ### Crime and the law
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | A state prison | Shipped | 408, 458, 482, 586 · Long sentences route to Coldwater. Players can post bail or solve a puzzle to escape with a felony and pursuit. | A jail timeskip is tracked separately. |
 | Court dates, fines and parole | Foundation | 302, 304, 408 · Staffed court and post-sentence bail exist. | Book hearings, handle pleas, trials, missed dates and fines, then track good behavior and parole. |
@@ -130,10 +132,10 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 ### Work and money
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | Ranching | Shipped | 256, 277, 482, 589 · Raise cattle, sheep and chickens. Sell at auction or the packing plant. | A hired hauler delivers each batch. Check prices and growth times during playtesting. |
-| Weed grow | Partial | 220 · Players can place and save pots and lamps in owned rooms. | Complete the crop lifecycle, processing, customers, staffing and rivalry systems. |
+| Weed grow | Shipped | 220, 593 · The Grow app connects placed equipment to harvests, named mixes, repeat customers, resident shifts, crew sales and rivals. | Test prices and pacing. Dedicated storefronts and visible runner journeys remain follow-ups. |
 | Fishing | Foundation | 251, 274, 287 · Boats, market staff and harbor activity exist. | Deliver a first recorded catch and sale, then gear, commercial crews and enforcement. |
 | A farm | Foundation | 436, 557 · Fields change with the season in the renderer. | Persist player-worked fields, connect implements to harvests, then add buyers, pricing and help. |
 | Character name changes | Shipped | 506 · Character edits retain identity. Act 1 mission 1.6 uses the remembered name. | Original card covered. Keep alias, late-save, rejoin and reset checks. |
@@ -143,7 +145,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 ### You and your phone
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | Shop at the market | Shipped | 314, 583 · Staffed tables sell produce, flowers, pots, bread and cheese. | Purchases use the standard inventory and payment rules. Sales end at closing time. |
 | Send cash | Planned | `banking.ts` supports personal deposits and withdrawals. | Implement player transfers, requests, notes and a durable history with duplicate protection. |
@@ -152,7 +154,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 ### The people of Bayhaven
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | Talking with people | Shipped | 327, 371, 385, 390, 588 · Seven topics, a private log, employee calls and texts, and nearby replies work. | Additional deals belong to their respective systems. |
 | Residents' health | Planned | No lasting resident condition model matching the card found. | Persist conditions and reflect them in routines, presentation and dialogue. |
@@ -161,7 +163,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 ### Story
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | Story missions | Shipped | 69, 76, 118, 590 · Act 1 has giver portraits, synchronized scenes, shared retries, rewards and phone replay. | Playtest the six missions with a crew. Cross-map travel and later acts remain separate work. |
 | Garages and back yards | Foundation | 185 · Suburban yards, hedges and driveways exist. | Connect attached garages, gates, rear entrances and cul-de-sacs to navigation. |
@@ -170,7 +172,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 ### Game modes
 
-| Original card | Stage | Evidence on main | Remaining work or follow-up |
+| Original card | Stage | Evidence through #593 | Remaining work or follow-up |
 |---|---|---|---|
 | Dallas, 1930 | Foundation | Parked prototype in `universes/dallas/index.ts` has a map, cars and law. | Outside Bayhaven. Ambient traffic, period content and a dedicated story remain. |
 | Build a city | Planned | [City design](CITY-BUILDER.md) exists. No playable mode found. | Start with zoning, roads, budget and a walkable populated city before linked regions. |

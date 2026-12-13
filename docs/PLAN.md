@@ -1067,14 +1067,11 @@ To decide with the user before Q2:
 Checks: `npx tsx scripts/mission-scripts.ts` (every verb headless), `scripts/party.ts` (two players
 through a scene, a checkpoint and a travel and back).
 
-## R. Grow operation: the weed side hustle (asked 2026-12-04; slice 1 done)
+## R. Grow operation (#220, #593)
 
-The genre's grow-and-sell loop (plant, grow, harvest, dry, bag, mix your own strains, sell to
-regulars by text, hire residents, crew, sabotage), weed first, not gated on the story. The design,
-the props list, the hardware store and black market, mixing, and ten slices are in
-[GROW.md](GROW.md), with five open questions for the user. Slice 1 is a placement (build) mode in
-owned interiors, which later furniture and other products reuse.
-- R1 done (placement): see docs/PLAN-DONE.md.
+The original roadmap loop runs in Bayhaven. The phone sends selections to the room, which owns
+the batches, work shifts, orders and payouts. Equipment and products use the inventory system.
+See [GROW.md](GROW.md) for the playtest defaults, remaining design ideas and implementation scope.
 
 ## S. Swifty 404: struck by lightning (#592)
 

@@ -6,11 +6,12 @@ import { DASH_FACES } from './dashFaces';
 import vehicles from '../../client/models/vehicles.glb?url';
 import weapons from '../../client/models/weapons.glb?url';
 
+import { GROW_ITEMS } from './grow';
 import { ITEMS } from './items';
 import { ITEM_MODELS } from './itemModels';
 
 // Inventory illustrations belong to the browser asset chunk.
-for (const item of ITEMS) if (ITEM_MODELS[item.id]) item.model = ITEM_MODELS[item.id];
+for (const item of [...ITEMS, ...GROW_ITEMS]) if (ITEM_MODELS[item.id]) item.model = ITEM_MODELS[item.id];
 
 export const ASSETS: ClientAssets = {
   vehiclesGlb: vehicles,

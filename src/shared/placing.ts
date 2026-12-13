@@ -19,7 +19,7 @@ const SOLID_IN = 0.06;
 
 /** Something put down: `i` the item (ITEMS index), `k` the room (city.interiors index), its middle,
  *  `r` quarter turns, `on` what it stands on (another placed thing's id). `mine`: yours (client). */
-export interface Placed { id: number; i: number; k: number; x: number; y: number; r: number; on?: number; mine?: boolean }
+export interface Placed { id: number; i: number; k: number; x: number; y: number; r: number; on?: number; mine?: boolean; stage?: number; wilt?: boolean }
 
 export const placeSpec = (i: number): PlaceSpec | undefined => ITEMS[i]?.place;
 

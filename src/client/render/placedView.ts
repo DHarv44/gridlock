@@ -6,6 +6,7 @@ import { ITEMS } from '../../shared/packs';
 import { footOf, type Placed, placeSpec } from '../../shared/placing';
 import type { PlaceSpec } from '../../shared/packs/types';
 import { furnitureModel } from './models';
+import { fixture, crop } from './growProps';
 import type { ParticleLayer } from './particles';
 
 /** Metalness and roughness by material name (art/materials.py); anything else is matte. */
@@ -26,8 +27,8 @@ export class PlacedView {
   /** The whole list, as the server sent it. */
   set(list: Placed[]): void {
     this.list = list;
-    const keep = new Set(list.map((p) => p.id));
-    for (const [id, o] of this.drawn) if (!keep.has(id)) { this.root.remove(o); this.drawn.delete(id); }
+    const keep = new Map(list.map((p) => [p.id, p]));
+    for (const [id, o] of this.drawn) if (!keep.has(id) || keep.get(id)?.stage !== o.userData.stage || keep.get(id)?.wilt !== o.userData.wilt) { this.root.remove(o); this.drawn.delete(id); }
     for (const p of list) if (!this.drawn.has(p.id)) this.draw(p);
     this.show(this.open);
   }
@@ -44,6 +45,9 @@ export class PlacedView {
     const spec = placeSpec(p.i);
     if (!spec) return;
     const o = this.model(spec, (part) => this.material(part.material, part.color, part.role));
+    o.userData.stage = p.stage;
+    o.userData.wilt = p.wilt;
+    if (p.stage !== undefined) crop(o, spec.model, p.stage, !!p.wilt, color => this.material(color, new THREE.Color(color), 'fixed'));
     o.position.set(p.x, 0, p.y);
     o.rotation.y = -p.r * Math.PI / 2;
     o.visible = p.k === this.open;
@@ -62,6 +66,7 @@ export class PlacedView {
       }
       return g;
     }
+    if (fixture(g, spec.model, (color, lit) => mat({ material: color, color: new THREE.Color(color), role: lit ? 'lamp' : 'fixed' }))) return g;
     const [w, d] = footOf(spec, 0);
     const box = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, spec.h, d * 0.7), mat({ material: 'stand-in', color: new THREE.Color('#3a3b3e'), role: 'fixed' }));
     box.position.y = spec.h / 2;
