@@ -136,7 +136,7 @@ the coordinator does on GREEN). See "STATE" above for where main is and which br
 13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
 14. (done #473, Worker C; leftovers in 52) feature/ice-rink
 15. (dropped: Bayhaven only) Redrock's doctor too slow (Worker D)
-16. fixes/winter-snow-stays: lying snow keeps through January and February, melting only a little; roads clear by plows and traffic (Worker B)
+16. Deep-winter snow (#582). Ground cover survives dry cold spells and room reloads. Road clearing and spring thaw remain independent.
 17. Snowmen appear in yards (#486) and on park lawns (#581) while snow lies on the ground.
 18. feature/snowballs: players make and throw snowballs (whoever frees first)
 19. feature/sleighs: sleigh horses and horse-drawn sleighs on snow (whoever frees first; models READY on art/sleighs, sizes and seats in art/sleighs-art.md)

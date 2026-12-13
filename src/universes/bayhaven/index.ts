@@ -147,7 +147,7 @@ export const BAYHAVEN: Universe = {
     // with the rain in November, more snow than rain in December, nothing but snow in January and
     // February (blizzards likeliest then), snow and rain in March, April's showers; then gray, wet
     // springs, summer thunderstorms and foggy falls (by season).
-    climate: { odds: { clear: 5, cloudy: 3, rain: 2, storm: 0.8, fog: 1.5 }, months: {
+    climate: { snowHoldCold: 0.84, odds: { clear: 5, cloudy: 3, rain: 2, storm: 0.8, fog: 1.5 }, months: {
       11: { clear: 5, cloudy: 3.5, fog: 2, rain: 1.6, storm: 0.3, snow: 0.7 },
       12: { clear: 4, cloudy: 4, fog: 1, rain: 0.8, snow: 2.4, blizzard: 0.3 },
       1: { clear: 4, cloudy: 4, fog: 1, snow: 3, blizzard: 0.6 },
