@@ -1,5 +1,5 @@
 import { aiNow } from './determinism';
-import { householdResidents, residentView } from '../censusSnapshot';
+import { appendResident, householdResidents, residentView } from '../censusSnapshot';
 // Family life (PLAN M3). A year passes every RULES.yearDays game days: everyone's a year older,
 // school leavers look for work, sixty-five-year-olds retire, the old may die, and young couples may
 // have a baby. A death ripples through the family: the household gets a new head, children left
@@ -166,8 +166,7 @@ export class LifeEvents {
       const gender = rng.chance(0.5) ? 'male' : 'female';
       const baby: Resident = { id: ++id, household: h, job: null, age: 0, role: 'child', identity: { name: '', gender } };
       settleProfession(baby, PROFESSIONS.find(p => p.life === 'child'));
-      this.census.residents.push(baby);
-      this.street.refresh(baby);
+      this.street.refresh(appendResident(this.census, baby));
       for (const p of pair) remember(p, `had a baby ${gender === 'male' ? 'boy' : 'girl'}`, this.w.gameDay);
       born = true;
     }

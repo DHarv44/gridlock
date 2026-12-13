@@ -2,8 +2,13 @@
 // a fixed camera downtown at noon, in top-down, chase and first person. These counts don't move
 // with the machine's load, so they make a merge gate; frame time is printed, not checked.
 // Builds the client, serves it on its own port with a scratch save folder, and drives this
-// machine's Chrome (or Edge) headless over the DevTools protocol (no packages). Under a minute.
+// machine's Chrome (or Edge) headless over the DevTools protocol (no packages). Software WebGL may take several minutes.
 // `node --import tsx scripts/perf-guard-draws.ts [--no-build] [url]`
+// --snapshot takes 40 post-teleport snapshots from the disposable server and
+// holds that scene across all views. This isolates drawing from live network updates.
+// --profile reports the largest draw groups during the last warm-up frame.
+// --quick shortens streaming warm-up for diagnostics and disables budget checks.
+// GUARD_TIMEOUT_MS sets the browser deadline (default ten minutes).
 // With a url, it uses that server instead. The server must allow the `tp` cheat.
 // Exit code 1 if a count is over its limit. Limits are today's counts plus a margin; targets are
 // the budgets. When a fix lands, lower its limits in the same change.
@@ -30,9 +35,15 @@ const BUDGET: Record<string, Record<'calls' | 'trisK' | 'objectsK', [number, num
 };
 
 const args = process.argv.slice(2);
+const quick = args.includes('--quick');
+const timeout = Number(process.env.GUARD_TIMEOUT_MS ?? 600_000);
+if (!Number.isFinite(timeout) || timeout < 1000) throw Error('Invalid GUARD_TIMEOUT_MS');
 const given = args.find((a) => a.startsWith('http'));
+const snapshot = args.includes('--snapshot');
+if (snapshot && given) throw Error('--snapshot requires the disposable local server');
 const PORT = Number(process.env.GUARD_PORT ?? 5254);
 const SPOT = process.env.GUARD_SPOT ?? 'Crown Center', FRAMES = Number(process.env.GUARD_FRAMES ?? 10);
+if (!Number.isSafeInteger(FRAMES) || FRAMES < 1) throw Error('Invalid GUARD_FRAMES');
 const base = given ?? `http://localhost:${PORT}`;
 const started = performance.now();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -40,7 +51,9 @@ const children: ChildProcess[] = [], dirs: string[] = [];
 /** Stops the browser and the server, waits for them to go, deletes their folders (with retries while
  *  Windows lets go of the files), then exits: a Chrome profile is ~180 MB, and they'd pile up in
  *  %TEMP%. */
+let closing = false;
 const exit = async (code: number): Promise<never> => {
+  closing = true;
   await Promise.all(children.map((c) => c.exitCode !== null ? null : Promise.race([new Promise((r) => { c.once('exit', r); c.kill(); }), sleep(5000)])));
   for (const d of dirs) try { rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { console.log(`could not delete ${d}`); }
   process.exit(code);
@@ -57,7 +70,7 @@ if (!given) {
   if (await fetch(`${base}/api/health`).then(() => true, () => false)) { console.log(`FAIL port ${PORT} is in use (GUARD_PORT=another)`); await exit(1); }
   const data = mkdtempSync(join(tmpdir(), 'gridlock-guard-draws-'));
   const server = spawn(process.execPath, ['--import', 'tsx', 'src/server/main.ts'], {
-    env: { ...process.env, GRIDLOCK_PORT: String(PORT), GRIDLOCK_DEV: '1', GRIDLOCK_DATA: data, GRIDLOCK_STORE: 'memory' }, stdio: 'ignore' });
+    env: { ...process.env, GRIDLOCK_PORT: String(PORT), GRIDLOCK_DEV: '1', GRIDLOCK_DATA: data, GRIDLOCK_STORE: 'memory' }, stdio: ['ignore','ignore','inherit'] });
   children.push(server);
   dirs.push(data);
   let up = false;
@@ -89,12 +102,26 @@ for (let i = 0; i < 50 && !page; i++) {
 if (!page) { console.log("FAIL the browser did not start"); await exit(1); }
 const ws = new WebSocket(page);
 await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+ws.addEventListener('close', () => {
+  if (!closing) { console.log('FAIL browser connection closed'); void exit(1); }
+});
 let seq = 0;
 const waiting = new Map<number, (v: any) => void>();
 let loaded = () => {};
 ws.addEventListener('message', (e) => {
   const m = JSON.parse(String(e.data));
   if (m.method === 'Page.loadEventFired') loaded();
+  if (closing) return;
+  if (m.method === 'Inspector.targetCrashed' || m.method === 'Inspector.detached') {
+    console.log('FAIL browser page lost', m.method, m.params?.reason ?? '');
+    void exit(1);
+  }
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.args[0]?.value === 'draw-guard')
+    console.log('draw-guard', m.params.args[1]?.value);
+  if (m.method === 'Page.javascriptDialogOpening') {
+    console.log('FAIL browser dialog', m.params.message);
+    void exit(1);
+  }
   waiting.get(m.id)?.(m.result ?? { exceptionDetails: { text: m.error?.message } });
   waiting.delete(m.id);
 });
@@ -104,10 +131,47 @@ const evaluate = async (expr: string) => {
   if (r.exceptionDetails) return { error: r.exceptionDetails.exception?.description ?? r.exceptionDetails.text };
   return r.result?.value;
 };
-// Whatever happens in the page, give up after two minutes.
-setTimeout(() => { console.log('FAIL timed out'); void exit(1); }, 120_000).unref();
+// Software WebGL can take a minute just to load the city.
+setTimeout(() => { console.log('FAIL timed out'); void exit(1); }, timeout).unref();
 
 await send('Page.enable');
+await send('Runtime.enable');
+await send('Inspector.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false });
+// A software renderer may still be building the city when a live server
+// disconnects the stalled reader. Take a short, ordered stream at the target
+// before loading the city. Close only this disposable session intentionally.
+if (snapshot) await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+  window.WebSocket = class extends WebSocket {
+    constructor(...args) {
+      super(...args);
+      if (new URL(this.url).pathname !== '/ws') return;
+      let count = 0, sent = false, arrived = false;
+      this.addEventListener('message', e => {
+        if (window.__drawSnapshot) { e.stopImmediatePropagation(); return; }
+        const msg = JSON.parse(e.data);
+        if (msg.t === 'console') {
+          console.log('draw-guard', msg.lines.join(' '));
+          if (msg.lines.some(l => l.startsWith('Teleported'))) arrived = true;
+        }
+        if (msg.t === 's' && !sent) {
+          sent = true;
+          for (const line of ['cheat god', ${JSON.stringify('cheat tp ' + SPOT)}])
+            this.send(JSON.stringify({ t: 'console', line }));
+        }
+        if (arrived && msg.t === 's' && ++count === 40) {
+          window.__drawSnapshot = true;
+          console.log('draw-guard', 'captured ' + count + ' snapshots');
+          this.close();
+        }
+      });
+      this.addEventListener('close', e => {
+        if (window.__drawSnapshot) e.stopImmediatePropagation();
+      });
+    }
+  };
+` });
+console.log('draw-guard loading city');
 await new Promise<void>((r) => { loaded = r; void send('Page.navigate', { url: `${base}/?mute&play=Guard` }); });
 
 // In the page: wait for the game and its first snapshot, take frames into our own hands (rAF
@@ -115,28 +179,75 @@ await new Promise<void>((r) => { loaded = r; void send('Page.navigate', { url: `
 // view at a time.
 const MEASURE = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (let i = 0; i < 240 && !(window.__game && window.__game.ownState(1)); i++) await wait(250);
+  for (let i = 0; i < ${Math.ceil(timeout / 250)} && !(window.__game && window.__game.ownState(1)); i++) await wait(250);
   const g = window.__game;
+  console.log('draw-guard', 'first snapshot');
   if (!g || !g.ownState(1)) return { error: 'the game did not start' };
+  const raf = window.requestAnimationFrame.bind(window);
+  const nextFrame = () => new Promise(resolve => raf(resolve));
   window.requestAnimationFrame = () => 0;
   g.stage.setQuality('high');
   window.__forceTime = 720;
   const r = g.stage.renderer, info = r.info;
   info.autoReset = false;
   const gl = r.getContext(), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
-  const step = async (n) => { for (let i = 0; i < n; i++) { await wait(16); g.frame(performance.now()); } };
-  g.conn.send({ t: 'console', line: 'cheat god' });
-  g.conn.send({ t: 'console', line: ${JSON.stringify(`cheat tp ${SPOT}`)} });
-  await step(90);
+  const step = async (n) => {
+    for (let i = 0; i < n; i++) {
+      await wait(16);
+      g.frame(performance.now());
+      if (i % 15 === 0) console.log('draw-guard', 'warm ' + (i+1) + '/' + n);
+    }
+  };
+  if (${snapshot}) {
+    while (!window.__drawSnapshot) await wait(50);
+  } else {
+    const arrived = new Promise(resolve => {
+      const off = g.conn.on(msg => {
+        if (msg.t === 'console' && msg.lines.some(l => l.startsWith('Teleported'))) {
+          off();
+          resolve();
+        }
+      });
+    });
+    g.conn.send({ t: 'console', line: 'cheat god' });
+    g.conn.send({ t: 'console', line: ${JSON.stringify(`cheat tp ${SPOT}`)} });
+    await arrived;
+  }
+  await step(${quick ? 8 : 90});
   const out = {};
+  if (gl.isContextLost()) return { error: 'WebGL context lost at startup' };
   for (const v of ['top', 'chase', 'first']) {
+    console.log('draw-guard', v);
     g.viewMode = v;
     g.input.setFirstPerson(v !== 'top');
     g.input.fpYaw = 0; g.input.fpPitch = 0;
-    await step(30);
+    await nextFrame();
+    const switched = performance.now();
+    g.frame(switched);
+    const switchMs = performance.now() - switched;
+    await step(${quick ? 1 : 28});
+    // Profile outside the timed interval. The shadow pass uses a separate camera.
+    if (${args.includes('--profile')}) {
+      const rows = new Map(), original = r.renderBufferDirect;
+      r.renderBufferDirect = function (camera, scene, geometry, material, object) {
+        let root = object;
+        while (root.parent && root.parent !== g.stage.scene) root = root.parent;
+        const key = [root.name || root.type, object.isInstancedMesh ? 'instances' : object.type,
+          geometry.type, object.material?.type].join('/');
+        const row = rows.get(key) ?? { key, calls: 0, shadows: 0 };
+        rows.set(key, row);
+        row.calls++;
+        if (camera === g.stage.sun.shadow.camera) row.shadows++;
+        return original.apply(this, arguments);
+      };
+      try { await step(1); } finally { r.renderBufferDirect = original; }
+      console.log('draw-guard', JSON.stringify([...rows.values()].sort((a,b) => b.calls-a.calls).slice(0,8)));
+    } else await step(1);
     const calls = [], tris = [], ms = [], queries = [], gpu = [];
+    let start;
     for (let i = 0; i < ${FRAMES}; i++) {
-      await wait(16);
+      await nextFrame();
+      if (!i) start = performance.now();
       info.reset();
       const q = tq ? gl.createQuery() : null;
       if (q) gl.beginQuery(tq.TIME_ELAPSED_EXT, q);
@@ -146,6 +257,9 @@ const MEASURE = `(async () => {
       if (q) { gl.endQuery(tq.TIME_ELAPSED_EXT); queries.push(q); }
       calls.push(info.render.calls); tris.push(info.render.triangles);
     }
+    await nextFrame();
+    const pacedFps = 1000 * ms.length / (performance.now() - start);
+    if (gl.isContextLost() || calls.some(c => !c) || tris.some(t => !t)) return { error: v + ' did not render' };
     // The GPU's time per frame comes back a few frames later.
     for (let k = 0; k < 40 && queries.length; k++) {
       await wait(16);
@@ -159,19 +273,25 @@ const MEASURE = `(async () => {
     g.stage.scene.traverse(() => objects++);
     const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
     const at = g.ownState(1);
+    if (!at || g.viewMode !== v) return { error: v + ' unavailable' };
+    // The named Crown Center target resolves to the penthouse on the benchmark map.
+    if (${SPOT === 'Crown Center'} && !(Math.hypot(at.x - 900, at.y - 796) < 5))
+      return { error: 'wrong Crown Center location ' + at.x + ',' + at.y };
+    const p95 = [...ms].sort((a,b) => a-b)[Math.ceil(ms.length * .95)-1];
     const mean = ms.reduce((a, b) => a + b, 0) / ms.length;
-    out[v] = { calls: med(calls), trisK: Math.round(med(tris) / 1000), objectsK: +(objects / 1000).toFixed(1), ms: +med(ms).toFixed(1), meanMs: +mean.toFixed(1),
+    out[v] = { p95, pacedFps, switchMs, calls: med(calls), trisK: Math.round(med(tris) / 1000), objectsK: +(objects / 1000).toFixed(1), ms: +med(ms).toFixed(1), meanMs: +mean.toFixed(1),
       gpuMs: gpu.length ? +med(gpu).toFixed(1) : null, at: [Math.round(at.x), Math.round(at.y)] };
+    console.log('draw-guard', JSON.stringify(out[v]));
   }
   return out;
 })()`;
-interface View { calls: number; trisK: number; objectsK: number; ms: number; meanMs: number; gpuMs: number | null; at: number[] }
+interface View { p95: number; pacedFps: number; switchMs: number; calls: number; trisK: number; objectsK: number; ms: number; meanMs: number; gpuMs: number | null; at: number[] }
 const res = await evaluate(MEASURE) as Record<string, View> | { error: string };
 if ('error' in res) { console.log(`FAIL ${res.error}`); await exit(1); }
 
 let failed = 0;
-const checked = SPOT === 'Crown Center';
-console.log(`client draw guard: ${base}, ${SPOT} at noon${checked ? '' : ' (not checked)'}, 1024×768, quality high, ${FRAMES} frames, ${((performance.now() - started) / 1000).toFixed(0)} s`);
+const checked = !quick && SPOT === 'Crown Center';
+console.log(`client draw guard: ${snapshot ? 'snapshot' : 'live'} ${base}, ${SPOT} at noon${checked ? '' : ' (not checked)'}, 1024×768, quality high, ${FRAMES} frames, ${((performance.now() - started) / 1000).toFixed(0)} s`);
 for (const [view, r] of Object.entries(res as Record<string, View>)) {
   const parts = (['calls', 'trisK', 'objectsK'] as const).map((k) => {
     const v = r[k], [limit, target] = BUDGET[view][k];
@@ -179,7 +299,7 @@ for (const [view, r] of Object.entries(res as Record<string, View>)) {
     if (v > limit) failed++;
     return `${v > limit ? 'FAIL ' : ''}${k} ${v} (limit ${limit}, target ${target}${v > target && v <= limit ? ', over target' : ''})`;
   });
-  console.log(`${view.padEnd(6)} ${parts.join('; ')}; frame ${r.ms} ms median, ${r.meanMs} mean, GPU ${r.gpuMs ?? '–'} ms (not checked) at ${r.at.join(',')}`);
+  console.log(`${view.padEnd(6)} ${parts.join('; ')}; first frame ${r.switchMs.toFixed(1)} ms, paced ${r.pacedFps.toFixed(2)} fps; frame ${r.ms} ms median, ${r.meanMs} mean, ${r.p95.toFixed(1)} p95, GPU ${r.gpuMs ?? '–'} ms (not checked) at ${r.at.join(',')}`);
 }
-console.log(failed ? `${failed} over the limit` : 'all within limits');
+console.log(!checked ? 'diagnostic only' : failed ? `${failed} over the limit` : 'all within limits');
 await exit(failed ? 1 : 0);

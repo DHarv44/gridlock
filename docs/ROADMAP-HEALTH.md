@@ -1,6 +1,6 @@
 # Gridlock roadmap health
 
-**December 13, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #597**
+**December 13, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #598**
 
 Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **20 meet their original goals and 36 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
@@ -21,6 +21,8 @@ Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/b
 ## Evidence and limits
 
 This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #594. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Update #598.** The [census and camera re-audit](BAYHAVEN-REAUDIT-598.md) covers ten years of household growth, save tracking for new arrivals, and rendering in all three camera views. Roadmap counts are unchanged.
 
 **Update #597.** The [Bayhaven simulation re-audit](BAYHAVEN-SIMULATION-597.md) compares collision, movement, transit and NPC processing with #596. These performance changes leave the roadmap counts unchanged.
 

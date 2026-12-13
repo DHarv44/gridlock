@@ -91,7 +91,9 @@ check((flagsOf(bum.id) & PF.pee) !== 0, 'the snapshot says he\'s peeing (PF.pee)
 const there = { x: bum.body.x, y: bum.body.y };
 tick(PEE_S - 1);
 check(bum.ai!.task === 'pee' && Math.hypot(bum.body.x - there.x, bum.body.y - there.y) < 0.1, 'he stays put while he goes');
-tick(2);
+// Observe the first exit. A new perception roll can start another visit
+// during the remaining second of the tolerance window.
+for (let k = 0; k < 60 && bum.ai!.task === 'pee'; k++) tick(1 / 30);
 check(bum.ai!.task === 'wander' || bum.ai!.task === 'stand', `then back to ${bum.ai!.task}`);
 check((flagsOf(bum.id) & PF.pee) === 0, 'and the flag is off');
 

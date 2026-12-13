@@ -6,7 +6,7 @@
 // one the camps can't take, moves out of town. Their home goes on the market. The other way: each
 // day someone of working age in a camp may find work (a job opening: RULES.homeless.hiredPerDay)
 // and, with a listed home they can afford, moves out of the camp into it.
-import { householdResidents, residentView } from '../censusSnapshot';
+import { appendHousehold, householdResidents, residentView } from '../censusSnapshot';
 import { CAMPS, PROFESSIONS, RULES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { CampLife } from './campLife';
@@ -101,7 +101,7 @@ export class Homelessness {
     if (spots.length >= people.length) {
       for (const [k, r] of people.entries()) {
         const id = this.census.households.length + 1;
-        this.census.households.push({ id, lot: spots[k].lot, unit: spots[k].unit, means: 0, surname: r.surname ?? h.surname });
+        appendHousehold(this.census, { id, lot: spots[k].lot, unit: spots[k].unit, means: 0, surname: r.surname ?? h.surname });
         r.household = id;
         r.role = 'head';
         delete r.surname; delete r.occupiedLot; delete r.walk;

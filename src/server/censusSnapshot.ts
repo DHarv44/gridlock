@@ -3,10 +3,11 @@
 // through to the records. An in-flight save only copies a row if it changes
 // before the incremental encoder reaches it.
 import { encodeResident } from './residentCodec';
-import type { Census, Resident } from './game/census';
+import type { Census, Household, Resident } from './game/census';
 
 type Frame = Map<object, string>;
 interface Tracker {
+  track: <T extends object>(row: T, encode: (o: object) => string, index?: number) => T;
   active: Set<Frame>;
   cached: WeakMap<object, string>;
   raw: WeakMap<object, object>;
@@ -18,7 +19,7 @@ const trackers = new WeakMap<Census, Tracker>();
 
 export function trackCensus(census: Census): void {
   if (trackers.has(census)) return;
-  const tracker: Tracker = { active: new Set(), cached: new WeakMap(), raw: new WeakMap(), households: new Map(), indexed: census.residents.length, indexedHomes: census.households.length };
+  const tracker: Tracker = { track, active: new Set(), cached: new WeakMap(), raw: new WeakMap(), households: new Map(), indexed: census.residents.length, indexedHomes: census.households.length };
   trackers.set(census, tracker);
   function track<T extends object>(row: T, encode: (o: object) => string, index = -1): T {
     const seen = new WeakMap<object, object>();
@@ -71,13 +72,36 @@ export function trackCensus(census: Census): void {
     tracker.raw.set(proxy, row);
     return proxy;
   }
-  // Keep the arrays themselves ordinary arrays for tight loops. New arrivals
-  // can have aliases outside the census and take the eager snapshot path.
+  // Keep the arrays themselves ordinary arrays for tight loops.
   census.residents = census.residents.map((r, i) => {
     moveMember(tracker, i, undefined, r.household);
     return track(r, encodeResident, i);
   });
   census.households = census.households.map(h => track(h, JSON.stringify));
+}
+
+/** Give newly created rows the same identity and write barrier as loaded rows.
+ *  Callers must publish only the returned reference. If an external caller
+ *  already appended an untracked row, keep the entire tail on the safe path. */
+export function appendResident(census: Census, row: Resident): Resident {
+  const t = trackers.get(census), i = census.residents.length;
+  if (t && i === t.indexed) {
+    row = t.track(row, encodeResident, i);
+    moveMember(t, i, undefined, row.household);
+    t.indexed++;
+  }
+  census.residents.push(row);
+  return row;
+}
+
+export function appendHousehold(census: Census, row: Household): Household {
+  const t = trackers.get(census);
+  if (t && census.households.length === t.indexedHomes) {
+    row = t.track(row, JSON.stringify);
+    t.indexedHomes++;
+  }
+  census.households.push(row);
+  return row;
 }
 
 // Births append to the census. Moves edit only the two affected families,

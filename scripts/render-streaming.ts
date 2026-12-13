@@ -403,6 +403,29 @@ driver.zoom = 1; checkTrim(150, 1, false);
 checkTrim(150, 35, true);
 checkTrim(800, 40, true, true);
 checkTrim(800, 1, false); assert.equal(trimAt(0), 701);
+// Two roofs either side of the old 160 m edge share both levels. The next
+// facade tile remains independent, including cutaways at the far edge.
+{
+  const tiles = new BuildingTrim(), town = new THREE.Scene();
+  for (const x of [150, 225, 245]) {
+    const levels = tiles.forBuilding({ x0: x, x1: x+6, y0: 0, y1: 12 }, layers, x, x);
+    for (const level of [levels.near, levels.far]) level.box.add(x, 0, 8, 2, 2, 2, '#ffffff');
+  }
+  tiles.build(town);
+  town.updateMatrixWorld(true);
+  assert.deepEqual(town.children.map(g => (g.children[0] as THREE.InstancedMesh).count), [2, 2, 1, 1]);
+  const pick = (x: number) => buildingAt(new THREE.Raycaster(new THREE.Vector3(x, 1, 20), new THREE.Vector3(0, 0, -1)), town);
+  driver.position.set(300, 1, 8);
+  tiles.update(driver);
+  assert.equal(town.children[0].visible, true, 'eastern footprint still in detail range');
+  assert.equal(pick(225), 225);
+  setHidden(225, true);
+  assert.equal(pick(225), undefined);
+  assert.equal(pick(150), 150);
+  assert.equal(pick(245), 245);
+  setHidden(225, false);
+  assert.equal(pick(225), 225);
+}
 console.log('Roof and canopy levels preserve nearby detail, aerial views, lot picking and walk-in cutaways.');
 
 const { instancedLevels } = await import('../src/client/render/instancedLevels');

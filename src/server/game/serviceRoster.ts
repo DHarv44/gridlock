@@ -1,7 +1,7 @@
 // A position belongs to a workplace. Each daily shift has its own resident, including reserve crews.
 import { ZONES, PEDS, PROFESSIONS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
 import type { PlanJob } from '../../shared/packs/types';
-import { householdResidents, residentView } from '../censusSnapshot';
+import { appendResident, householdResidents, residentView } from '../censusSnapshot';
 import { settleProfession } from './professions';
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
@@ -313,7 +313,7 @@ export class ServiceRoster {
       if (!household) return;
       r = { id: this.census.residents.reduce((max, p) => Math.max(max, p.id), 0) + 1, household: household.id, job: null,
         age: 20 + (post.lot % 30), role: 'roommate', identity: { name: '', gender: gender ?? (post.lot % 2 ? 'male' : 'female') } };
-      this.census.residents.push(r);
+      r = appendResident(this.census, r);
       if (this.pool) assignFamilyNames(this.census, this.w.seed);
       const rect = this.w.city.lots[household.lot].rect;
       distance = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
