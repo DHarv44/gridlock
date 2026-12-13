@@ -3,13 +3,19 @@
 // same input the client sends) wherever the job's arrow points: to the van for a box, up the path to
 // a house's door, or in through a business's door to its counter. Every business in the city and a
 // spread of houses; each must be delivered, by walking, in good time.
-// `npx tsx scripts/deliveries.ts [houses]`
-import { rmSync } from 'node:fs';
-rmSync('data-smoke/deliveries', { recursive: true, force: true });
-process.env.GRIDLOCK_DATA = 'data-smoke/deliveries';
+// `npx tsx scripts/deliveries.ts [houses | --large]`
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { deterministic } from '../src/server/game/determinism';
+const data = mkdtempSync(join(tmpdir(), 'gridlock-deliveries-'));
+process.on('exit', () => rmSync(data, { recursive: true, force: true }));
+process.env.GRIDLOCK_DATA = data;
+deterministic();
+const { BTN } = await import('../src/shared/protocol');
 const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
-const { seatPed, unseatPed } = await import('../src/server/game/factory');
+const { seatPed } = await import('../src/server/game/factory');
 const { allDrops } = await import('../src/server/game/story/verbs/deliveryDrops');
 type Drop = import('../src/server/game/story/verbs/deliveryDrops').Drop;
 
@@ -22,7 +28,7 @@ if (typeof pl === 'string') throw new Error(pl);
 room.stop();
 const w = room.world, me = w.peds.get(pl.pid)!;
 let seq = 1;
-const step = (mx = 0, my = 0) => { room.onMessage(pl, { t: 'in', i: [[seq++, mx, my, 0, 0, 0, 0, -1]] } as never); room.tick(); };
+const step = (mx = 0, my = 0, buttons = 0) => { room.onMessage(pl, { t: 'in', i: [[seq++, mx, my, 0, 0, 0, buttons, -1]] } as never); room.tick(); };
 
 const { houses, businesses } = allDrops(w);
 check(houses.length > 200, `${houses.length} houses take parcels`);
@@ -46,7 +52,9 @@ function standing(p: { x: number; y: number }, r = 0.38): boolean {
   w.vehiclesNear(p.x, p.y, 8, (v) => {
     if (hit || v.body.alt > 2) return;
     const dx = p.x - v.body.x, dy = p.y - v.body.y, c = Math.cos(v.body.angle), s = Math.sin(v.body.angle);
-    if (Math.abs(dx * c + dy * s) < v.spec.length / 2 + r && Math.abs(-dx * s + dy * c) < v.spec.width / 2 + r) hit = true;
+    const along = Math.max(0, Math.abs(dx * c + dy * s) - v.spec.length / 2);
+    const across = Math.max(0, Math.abs(-dx * s + dy * c) - v.spec.width / 2);
+    if (along * along + across * across < r * r) hit = true;
   });
   return !hit;
 }
@@ -56,6 +64,10 @@ function standing(p: { x: number; y: number }, r = 0.38): boolean {
 function way(from: { x: number; y: number }, to: { x: number; y: number }) {
   const M = 12, r = { x0: Math.min(from.x, to.x) - M, y0: Math.min(from.y, to.y) - M, x1: Math.max(from.x, to.x) + M, y1: Math.max(from.y, to.y) + M };
   const G = 0.4, nx = Math.ceil((r.x1 - r.x0) / G), ny = Math.ceil((r.y1 - r.y0) / G);
+  // Centre the starting cell on the courier. A grid that shifts by half a cell on
+  // every replan can bounce between the van corner and an adjacent parked car.
+  r.x0 += from.x - (r.x0 + (Math.floor((from.x - r.x0) / G) + 0.5) * G);
+  r.y0 += from.y - (r.y0 + (Math.floor((from.y - r.y0) / G) + 0.5) * G);
   const cell = (p: { x: number; y: number }) => Math.max(0, Math.min(nx - 1, Math.floor((p.x - r.x0) / G))) + nx * Math.max(0, Math.min(ny - 1, Math.floor((p.y - r.y0) / G)));
   const at = (c: number) => ({ x: r.x0 + (c % nx + 0.5) * G, y: r.y0 + (Math.floor(c / nx) + 0.5) * G });
   const open = (c: number) => standing(at(c));
@@ -91,15 +103,21 @@ function tryDrop(drop: Drop): string | null {
   const kerb = drop.street as typeof drop.street & { angle?: number };
   Object.assign(van.body, { x: kerb.x, y: kerb.y, angle: kerb.angle ?? van.body.angle, vx: 0, vy: 0, av: 0 });
   step(); step();
-  unseatPed(w, me, true);
+  step(0, 0, BTN.enter);
+  let picked = false, goal: { x: number; y: number } | undefined;
   // Around whatever's in the way to the arrow (a fresh look every half second). People get stepped
   // around by sidestepping when they block the way.
   let anchor = { x: me.body.x, y: me.body.y }, since = 0, head: { x: number; y: number } | null = null, aside = 0, side = 0, last = { x: me.body.x, y: me.body.y }, slow = 0;
   const at = () => `"${run().objective}" at (${me.body.x.toFixed(1)}, ${me.body.y.toFixed(1)})`;
   for (let t = 0; t < 30 * 40; t++) {
-    if (s.i > 0) return null;
+    if (s.i > 0) return picked && !me.carrying ? null : 'missing pickup or handoff';
+    if (me.carrying) picked = true;
     if (s.phase === 'drive') { if (t > 30) return `not taken for pulled up, ${at()}`; step(); continue; }
-    const p = run().point;
+    // The main arrow stays at the door during pickup. Follow the cargo hint first,
+    // then walk through the marked doorway until the job points to the counter.
+    const mark = run().point;
+    const entering = me.carrying && mark && drop.entry && far(mark, drop.entry) < 0.1;
+    const p = mark?.hint ?? (entering ? drop.inner : mark);
     if (!p) return `no arrow (${s.phase})`;
     const d = far(me.body, p);
     // Stuck: hardly moved in four seconds (a way around can lead away from the arrow first).
@@ -109,7 +127,10 @@ function tryDrop(drop: Drop): string | null {
       return `stuck ${d.toFixed(1)} m from the arrow${people.length ? `, people in the way (${people.join(', ')})` : ''}, ${at()}`;
     }
     // (No way around to it: straight at it; stuck there fails below.)
-    if (t % 15 === 0 || !head) head = way(me.body, p) ?? p;
+    if (t % 15 === 0 || !head || far(me.body, head) < 0.35 || !goal || far(goal, p) > 0.1) {
+      head = way(me.body, p) ?? p;
+      goal = p;
+    }
     const hd = Math.max(far(me.body, head), 0.01), ux = (head.x - me.body.x) / hd, uy = (head.y - me.body.y) / hd;
     slow = far(me.body, last) < 0.01 ? slow + 1 : 0;
     last = { x: me.body.x, y: me.body.y };
@@ -119,11 +140,21 @@ function tryDrop(drop: Drop): string | null {
   return `out of time, ${at()}`;
 }
 
-const want = Number(process.argv[2] ?? 60);
+const sites = ['Silver Spur Ranch', 'Cottonwood Creek Ranch', 'Saltmarsh Motor Speedway'];
+const large = businesses.filter((d) => sites.includes(d.name.split(',')[0]));
+check(businesses.length >= 71 && sites.every((name) => large.some((d) => d.name.startsWith(name))), 'Bayhaven includes both ranches and the speedway among at least 71 stops');
+check(large.every((d) => far(d.entry!, d.inner!) < 5 && far(d.street, d.entry!) < 40), 'nearby pull-ups and matching doorways at all three sites');
+const onlyLarge = process.argv.includes('--large');
+const want = onlyLarge ? 0 : Number(process.argv[2] ?? 60);
 const pick = <T,>(list: T[], n: number) => { const out: T[] = []; for (let k = 0; k < Math.min(n, list.length); k++) out.push(list[Math.floor((k + 0.5) * list.length / Math.min(n, list.length))]); return out; };
-for (const [kind, list] of [['business', businesses], ['house', pick(houses, want)]] as const) {
+for (const [kind, list] of [['business', onlyLarge ? large : businesses], ['house', pick(houses, want)]] as const) {
+  if (!list.length) continue;
   const bad: string[] = [];
-  for (const d of list) { const why = tryDrop(d); if (why) bad.push(`${d.name}: ${why}`); }
+  for (const d of list) {
+    const why = tryDrop(d);
+    if (large.includes(d)) console.log(d.name, far(d.street, d.entry!).toFixed(1), 'm to entrance', why ?? 'delivered');
+    if (why) bad.push(`${d.name}: ${why}`);
+  }
   check(!bad.length, `${list.length - bad.length} of ${list.length} ${kind} drops delivered by walking from the curb${bad.length ? `\n    ${bad.slice(0, 12).join('\n    ')}` : ''}`);
 }
 

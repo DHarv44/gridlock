@@ -162,6 +162,7 @@ export const CHECKS = [
   { script: 'medics', weight: 3, covers: ['src/server/game/systems/{revive,dispatch,stationFleet,players}.ts', 'src/server/game/ai/{medicalScene,gurney,tasks,brain,driving}.ts', 'src/server/game/residentPool.ts', 'src/server/game/combat/damage.ts', 'src/shared/packs/defaults.ts'] },
   { script: 'revive-memory', covers: ['src/server/game/systems/{revive,meet}.ts', 'src/server/game/{feelings,kinship,inspection,lifeEvents}.ts', 'src/server/game/ai/medicalScene.ts'] },
   { script: 'revive-memory', via: 'redrock', covers: ['src/server/game/systems/{revive,meet}.ts', 'src/server/game/feelings.ts', 'src/universes/redrock/chatter.ts'] },
+  { script: 'deliveries', args: ['--large'], covers: ['src/server/game/story/verbs/{deliver,deliveryDrops}.ts', 'src/server/game/ai/doors.ts', 'src/server/game/systems/deliveryRounds.ts', 'src/shared/world/{ranch,barnLayout,circuit}.ts', 'src/universes/bayhaven/{ranches,speedway}.ts'] },
   { script: 'story-checkpoints', covers: ['src/server/game/story/**', 'src/shared/story/**', 'src/universes/bayhaven/story.ts', 'content/story/**', 'src/client/story/**', 'src/client/hud/{phone,bigMap,minimap,talk}.ts'] },
   { script: 'coop', covers: ['src/server/game/missions/**', 'src/server/game/story/**', 'src/server/game/systems/{crews,meet}.ts', 'src/server/rounds.ts', 'src/universes/*/{missions,story}.ts', 'content/story/**'] },
   { script: 'redrock', universe: 'redrock', weight: 2, covers: ['src/server/game/systems/{mounts,spook,trailers,hitching,tack,tackStore,graze,horseboxes}.ts', 'src/shared/world/{terrain,terrainGen,relief,landforms,ranch,saloonLayout,barnLayout,fixtures}.ts', 'src/server/soundtrack.ts', 'src/shared/soundtrack.ts'] },
@@ -246,4 +247,4 @@ export const CHECKS = [
 export const nameOf = (c) => (c.via ? `${c.via}/${c.script}` : c.script);
 
 /** The command line (after `node --import tsx`) that runs a check. */
-export const argsOf = (c) => (c.via ? ['scripts/universe.ts', c.via, c.script] : [`scripts/${c.script}.ts`]);
+export const argsOf = (c) => (c.via ? ['scripts/universe.ts', c.via, c.script] : [`scripts/${c.script}.ts`, ...(c.args ?? [])]);

@@ -105,7 +105,8 @@ export const deliver: Verb<Step> = {
     const crew = run.members.map((m) => w.peds.get(m.pid)).filter((p): p is Ped => !!p && !p.dead);
     const vanAt = Math.min(far(v.body, drop.street), far(v.body, drop.door));
     if (s.phase === 'drive') {
-      run.objective = `${s.i === 0 ? 'Drive to the first drop' : left === 1 ? 'Drive to the last drop' : 'Drive to the next drop'}: ${drop.name}`;
+      const approach = drop.room?.layout === 'barn' ? ' at the ranch gate' : drop.room?.layout === 'race_office' ? ' on pit road' : '';
+      run.objective = `${s.i === 0 ? 'Drive to the first drop' : left === 1 ? 'Drive to the last drop' : 'Drive to the next drop'}${approach}: ${drop.name}`;
       run.point = dropMark(drop);
       const parked = vanAt < PARKED && Math.hypot(v.body.vx, v.body.vy) < 1;
       if (parked && crew.some((p) => !p.vehicle && far(p.body, v.body) < PARKED)) {
