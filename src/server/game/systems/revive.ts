@@ -65,7 +65,7 @@ export const revivable = (p: Ped): boolean => !p.player && needsMedic(p);
 export function reviveNpc(w: World, body: Ped, by: Ped): void {
   body.dead = false;
   body.deadT = 0;
-  if (body.resident) delete body.resident.deceased;
+  if (body.resident) { delete body.resident.deceased; w.services?.pool?.refresh(body.resident); }
   body.hp = body.spec.hp * RULES.revive.hp;
   body.revived = true;
   body.lastHitT = w.time;

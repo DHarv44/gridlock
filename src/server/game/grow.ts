@@ -53,7 +53,7 @@ export class Grow {
   private readonly spec: GrowPack | undefined = UNIVERSE.grow;
   private readonly shops;
   changed: (p: Player) => void = () => {};
-  hired: (r: Resident) => void = () => {};
+  staffChanged: (r: Resident) => void = () => {};
 
   constructor(private w: World, private places: Placements, private census: Census, private crews: Crews, save?: GrowSave) {
     this.shops = w.city.properties.filter(p => PROPERTIES[p.spec].id === this.spec?.shop);
@@ -94,6 +94,7 @@ export class Grow {
     const r = this.resident(h.id);
     if (r?.side?.post === keyOf(h)) r.side = null;
     else if (r?.job?.post === keyOf(h)) { r.job = r.side ?? null; r.side = null; }
+    if (r) this.staffChanged(r);
     b.staff = b.staff.filter(t => t !== h);
   }
   private working(b: Book, role: Role, k?: number) {
@@ -501,7 +502,7 @@ export class Grow {
             b.staff.push(h);
             const post = { ...job, title: role, post: keyOf(h) };
             if (r.job) r.side = post; else r.job = post;
-            this.hired(r); return name(r) + ' joined as ' + role + '.';
+            this.staffChanged(r); return name(r) + ' joined as ' + role + '.';
           });
         });
         else note = 'No eligible residents available.';

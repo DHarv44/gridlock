@@ -73,6 +73,7 @@ export function seedCare(w: World, census: Census): void {
     settleProfession(r, child);
     remember(r, `lives at ${h.surname}`, w.gameDay);
     census.residents.push(r);
+    w.services?.pool?.refresh(r);
   }
 }
 

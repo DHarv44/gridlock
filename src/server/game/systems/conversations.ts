@@ -191,7 +191,7 @@ export class Conversations {
     acceptOffer(this.w.rng, this.w.city, r, f.lot);
     r.job!.firm = f.id;
     setTravelTimes(this.w.city, this.c, [r]);
-    this.pool.hired(r);
+    this.pool.refresh(r);
     const h = this.c.households[r.household - 1];
     h.means = Math.max(h.means ?? 0, professionOf(r)?.means ?? 0);
     delete h.joblessSince;

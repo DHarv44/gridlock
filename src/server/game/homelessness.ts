@@ -117,6 +117,7 @@ export class Homelessness {
         remember(r, 'lost their home and moved out of town', day);
       }
     }
+    for (const r of people) this.w.services?.pool?.refresh(r);
     delete h.behind; delete h.joblessSince; delete h.roughSince;
     this.housing.list(h);
     return true;
@@ -150,6 +151,7 @@ export class Homelessness {
       if (r.job.role) { posts++; continue; }
       if (this.housing.onTheMove(r)) { busy++; continue; }
       r.job = null;
+      this.w.services?.pool?.refresh(r);
       settleProfession(r, PROFESSIONS.find((p) => p.life === idleLife(r)));
       n++;
     }

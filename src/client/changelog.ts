@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 596, date: '2026-12-13', title: 'Keeping up with Bayhaven residents', items: [
+    'Retired workers and former employees leave their old commute routes. Giving up a Grow site also clears it from former staff schedules.',
+    'The city keeps track of new babies and children who change homes. Residents who leave town no longer return to the commuter list after a reload.',
+  ] },
   { id: 595, date: '2026-12-13', title: 'Smoother city simulation', items: [
     'Residents look up building entrances faster. Changes of address and workplace replace old commute routes.',
     'The city spreads yearly birthdays, retirements and family changes across several updates. A save finishes the year before recording it.',

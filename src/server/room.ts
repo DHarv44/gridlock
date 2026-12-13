@@ -372,7 +372,7 @@ export class Room {
     this.crews = new Crews(w, save?.crews);
     this.crews.onChange = () => this.saveSoon();
     this.grow = new Grow(w, this.placements, this.census, this.crews, save?.grow);
-    this.grow.hired = (r) => this.pop.residents?.hired(r);
+    this.grow.staffChanged = (r) => this.pop.residents?.refresh(r);
     this.grow.changed = (pl) => { this.items.send(pl); this.sendSave(pl); this.checkpoint(); };
     // Story missions ask crewmates along by phone (game/story/join.ts).
     this.story.mates = (pl) => this.crews.mates(pl);
