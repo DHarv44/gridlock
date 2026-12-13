@@ -76,7 +76,7 @@ export function stepNpcPed(w: World, p: Ped, dt: number): void {
     p.ctl.height = locked || !p.crouched ? undefined : pedTop(false) - stanceDrop(p.crouchAmount) + HEAD_GAP;
   }
   stepPedBody(w, p, dt, p.spec.runSpeed * (p.crouched ? CROUCH_PACE : 1) * swingPace(p, w.time));
-  const moving = Math.hypot(p.body.vx, p.body.vy) > 0.3;
+  const moving = p.body.vx * p.body.vx + p.body.vy * p.body.vy > 0.3 ** 2;
   p.body.angle = p.swing ? swingFacing(p, p.aim, w.time) : p.trigger || p.ai?.task === 'attack' || !moving ? p.aim : Math.atan2(p.body.vy, p.body.vx);
   tryFire(w, p);
 }
@@ -85,6 +85,21 @@ export function updateNpcPeds(w: World, dt: number): void {
   for (const p of w.peds.values()) if (!p.vehicle) stepNpcPed(w, p, dt);
   // Keep the original on-foot then vehicle ordering.
   for (const p of w.peds.values()) if (p.vehicle) stepNpcPed(w, p, dt);
+}
+
+// Terrain is fixed for a city. Reuse the grade only for an unchanged
+// parked pose. A new pose still checks terrain and obstacle contacts run
+// every tick, including when a parked vehicle is pushed into a wall.
+const levelParking = new WeakMap<Vehicle, { x: number; y: number; angle: number; terrain: World['statics']['terrain'] }>();
+function parkedLevel(w: World, v: Vehicle): boolean {
+  const terrain = w.statics.terrain;
+  if (!terrain) return true;
+  const { x, y, angle } = v.body;
+  const saved = levelParking.get(v);
+  if (saved && saved.x === x && saved.y === y && saved.angle === angle && saved.terrain === terrain) return true;
+  if (w.statics.gradeAt(x, y, Math.cos(angle), Math.sin(angle)) !== 0) return false;
+  levelParking.set(v, { x, y, angle, terrain });
+  return true;
 }
 
 export function updateVehicles(w: World, dt: number): void {
@@ -106,7 +121,7 @@ export function updateVehicles(w: World, dt: number): void {
         delete v.recoveryPose;
       } else if (!driven && !load && v.spec.movement === 'wheels' && !v.spec.gaits &&
           vx === 0 && vy === 0 && v.body.av === 0 && !v.body.skid &&
-          (!w.statics.terrain || w.statics.gradeAt(v.body.x, v.body.y, Math.cos(v.body.angle), Math.sin(v.body.angle)) === 0)) {
+          parkedLevel(w, v)) {
         // No force or turn at rest. Still resolve freshly placed obstacles,
         // then run contacts, occupants, fires, water and all timers as usual.
         v.surface = 0;
@@ -130,7 +145,7 @@ export function updateVehicles(w: World, dt: number): void {
     // How long this vehicle has been sitting still for no good reason (lights/junctions don't count).
     const why = driver?.player ? undefined : driver?.ai?.drive?.why;
     const waiting = why === 'light' || why === 'stop sign' || why === 'junction' || why === 'car' || why === 'ped' || why === 'siren';
-    v.idleT = Math.hypot(v.body.vx, v.body.vy) < 0.5 && !waiting ? v.idleT + dt : 0;
+    v.idleT = !waiting && v.body.vx * v.body.vx + v.body.vy * v.body.vy < 0.25 ? v.idleT + dt : 0;
     for (const sid of v.seats) {
       const o = sid ? w.peds.get(sid) : undefined;
       if (o) { o.body.x = v.body.x; o.body.y = v.body.y; o.body.alt = v.body.alt; }

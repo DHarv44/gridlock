@@ -76,6 +76,9 @@ export function updateBuses(w: World, dt: number) {
     const pl = w.players.get(id), p = pl && w.peds.get(pl.pid);
     if (!p || p.dead || p.vehicle || distance(p.body, route.stops[si]) > 6) service.queue.delete(id);
   }
+  // Preserve pedestrian insertion order when multiple buses dwell together.
+  // Alighting can remove a bus trip, so recheck eligibility at each bus.
+  let waiting: Ped[] | undefined;
   for (const [i, bus] of service.buses.entries()) {
     const state = bus.feeder;
     if (!state || !w.vehicles.has(bus.id) || bus.wrecked || bus.burning >= 0 || !w.peds.get(bus.seats[0]) || w.peds.get(bus.seats[0])!.dead) {
@@ -101,7 +104,9 @@ export function updateBuses(w: World, dt: number) {
         if (pl) w.notify('info', stop.name + ' · Enter to get off.', pl);
       }
     }
-    for (const pid of bus.seats.slice(1)) {
+    for (let seat = 1; seat < bus.seats.length; seat++) {
+      const pid = bus.seats[seat];
+      if (!pid) continue;
       const p = w.peds.get(pid);
       if (p?.busTrip?.to === state.next) alight(w, p, stop);
     }
@@ -109,9 +114,16 @@ export function updateBuses(w: World, dt: number) {
       const pl = w.players.get(id), p = pl && w.peds.get(pl.pid);
       if (si === state.next && p && board(w, p, bus)) service.queue.delete(id);
     }
-    for (const p of w.peds.values()) {
-      if (p.busTrip?.from === state.next && !p.vehicle && !p.dead && !p.down && p.ai?.task === 'wander' &&
-          distance(p.body, stop) < 5) board(w, p, bus);
+    const seat = freeSeat(bus, 1);
+    if (seat > 0 && seat < bus.seats.length - 1) {
+      if (!waiting) {
+        waiting = [];
+        for (const p of w.peds.values()) if (p.busTrip && !p.vehicle) waiting.push(p);
+      }
+      for (const p of waiting) {
+        if (p.busTrip?.from === state.next && !p.vehicle && !p.dead && !p.down && p.ai?.task === 'wander' &&
+            distance(p.body, stop) < 5 && !board(w, p, bus)) break;
+      }
     }
     state.dwell -= dt;
     if (state.dwell <= 0) state.next = (state.next + 1) % route.stops.length;

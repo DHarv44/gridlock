@@ -2,14 +2,21 @@
 const CELL = 16;
 const STRIP = 16; // Adjacent columns in one row share a lookup.
 const DIM = 2048;
+// A direct table for the first 4096 m square. Offshore cells, upper floors
+// and larger cities use the sparse map with identical traversal order.
+const COLUMNS = 16, ROWS = 256;
+export const sameCell = (x: number, y: number, xx: number, yy: number) =>
+  Math.floor(x / CELL) === Math.floor(xx / CELL) && Math.floor(y / CELL) === Math.floor(yy / CELL);
 
 interface RowStrip<T> {
   key: number;
+  slot: number;
   mask: number;
   cells: T[][];
 }
 
 export class SpatialHash<T extends { id: number }> {
+  private grid: (RowStrip<T> | undefined)[] = new Array(COLUMNS * ROWS);
   private strips = new Map<number, RowStrip<T>>();
   private active: RowStrip<T>[] = [];
   private spare: RowStrip<T>[] = [];
@@ -20,7 +27,8 @@ export class SpatialHash<T extends { id: number }> {
     let kept = 0;
     for (const strip of this.active) {
       if (!strip.mask) {
-        this.strips.delete(strip.key);
+        if (strip.slot >= 0) this.grid[strip.slot] = undefined;
+        else this.strips.delete(strip.key);
         this.spare.push(strip);
         continue;
       }
@@ -38,13 +46,16 @@ export class SpatialHash<T extends { id: number }> {
 
   insert(e: T, x: number, y: number): void {
     const i = Math.floor(x / CELL), j = Math.floor(y / CELL);
-    const key = j * DIM + Math.floor(i / STRIP);
-    let strip = this.strips.get(key);
+    const block = Math.floor(i / STRIP), key = j * DIM + block;
+    const slot = j >= 0 && j < ROWS && block >= 0 && block < COLUMNS ? j * COLUMNS + block : -1;
+    let strip = slot >= 0 ? this.grid[slot] : this.strips.get(key);
     if (!strip) {
-      strip = this.spare.pop() ?? { key, mask: 0, cells: [] };
+      strip = this.spare.pop() ?? { key, slot, mask: 0, cells: [] };
       strip.key = key;
       this.active.push(strip);
-      this.strips.set(key, strip);
+      strip.slot = slot;
+      if (slot >= 0) this.grid[slot] = strip;
+      else this.strips.set(key, strip);
     }
     const column = i & (STRIP - 1);
     strip.mask |= 1 << column;
@@ -59,8 +70,10 @@ export class SpatialHash<T extends { id: number }> {
     const first = Math.floor(i0 / STRIP), last = Math.floor(i1 / STRIP);
     const left = -1 << (i0 & (STRIP - 1)), right = (2 << (i1 & (STRIP - 1))) - 1;
     for (let j = j0; j <= j1; j++) {
+      const row = j >= 0 && j < ROWS ? j * COLUMNS : -1;
       for (let block = first; block <= last; block++) {
-        const strip = this.strips.get(j * DIM + block);
+        const strip = row >= 0 && block >= 0 && block < COLUMNS
+          ? this.grid[row + block] : this.strips.get(j * DIM + block);
         if (!strip) continue;
         let bits = strip.mask;
         if (block === first) bits &= left;

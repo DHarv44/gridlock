@@ -55,9 +55,9 @@ function place(w: World, r: Railway, tr: Train): void {
   const n = tr.cars.length;
   const base = r.axis === 'h' ? 0 : Math.PI / 2;
   const ux = r.axis === 'h' ? 1 : 0, uy = r.axis === 'h' ? 0 : 1;
-  tr.cars.forEach((id, k) => {
-    const v = w.vehicles.get(id);
-    if (!v) return;
+  for (let k = 0; k < n; k++) {
+    const v = w.vehicles.get(tr.cars[k]);
+    if (!v) continue;
     const p = trackPoint(r, tr.s + (k - (n - 1) / 2) * CAR_PITCH, tr.track);
     const b = v.body;
     b.x = p.x + r.strip * LEVEL_BAND; b.y = p.y; b.alt = 0;
@@ -66,7 +66,7 @@ function place(w: World, r: Railway, tr: Train): void {
     b.angle = base + (end && k === 0 ? Math.PI : 0);
     b.vx = ux * tr.dir * tr.v; b.vy = uy * tr.dir * tr.v; b.av = 0;
     v.hp = v.spec.hp; v.burning = -1; v.wrecked = false; // nothing stops a train
-  });
+  }
 }
 
 export function updateTrains(w: World, dt: number): void {
@@ -89,8 +89,12 @@ export function updateTrains(w: World, dt: number): void {
       continue;
     }
     // The next station ahead, braking to stop at it.
-    const next = tr.dir > 0 ? stops.findIndex((s) => s.a > tr.s + 0.1) : stops.map((s) => s.a < tr.s - 0.1).lastIndexOf(true);
-    const ni = next < 0 ? (tr.dir > 0 ? stops.length - 1 : 0) : next;
+    let ni = tr.dir > 0 ? 0 : stops.length - 1;
+    if (tr.dir > 0) {
+      while (ni < stops.length - 1 && stops[ni].a <= tr.s + 0.1) ni++;
+    } else {
+      while (ni > 0 && stops[ni].a >= tr.s - 0.1) ni--;
+    }
     const dist = Math.abs(stops[ni].a - tr.s);
     const want = Math.min(rail.spec.speed, Math.sqrt(2 * BRAKE * Math.max(0, dist - 0.2)));
     tr.v = want > tr.v ? Math.min(want, tr.v + ACC * dt) : Math.max(want, tr.v - BRAKE * 2 * dt);

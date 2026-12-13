@@ -1,3 +1,4 @@
+import { sameCell } from '../spatial';
 import { drivePath, firstImpact } from './pedestrianSweep';
 // Dynamic contacts: vehicle-vehicle, vehicle-ped and ped-ped.
 import { clamp } from '../../../shared/math';
@@ -91,15 +92,26 @@ export function resolveContacts(w: World): void {
       initialHits.push({ a, b, h: { ...contact, depth: 0 } });
     }
   };
+  let orientationReady = false;
   let path: ReturnType<typeof drivePath>;
   const pedestrianContact = (p: Ped) => {
     if (p.vehicle || p.jumpT > 0) return; // hopping peds clear the car
     if (Math.abs(p.body.x - A.x) > pedestrianReach || Math.abs(p.body.y - A.y) > pedestrianReach) return;
+    if (!orientationReady) {
+      c = Math.cos(A.angle);
+      s = Math.sin(A.angle);
+      orientationReady = true;
+    }
     const circle = { x: p.body.x, y: p.body.y, r: PED_RADIUS };
     const overlap = obbVsCircle(A.x, A.y, c, s, hl, hw, circle);
     const entry = path && !p.dead ? firstImpact(path, hl, hw, circle) : undefined;
     const h = entry ?? overlap;
     if (!h) return;
+    if (!elevationReady) {
+      floor = w.statics.groundAt(A.x, A.y) + A.alt;
+      roof = floor + a.spec.height;
+      elevationReady = true;
+    }
     const foot = w.statics.groundAt(p.body.x, p.body.y) + p.body.alt;
     if (foot >= roof || foot + pedTop(p.down > 0 || p.dead) <= floor) return;
     if (afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return;
@@ -143,6 +155,7 @@ export function resolveContacts(w: World): void {
     for (const v of w.vehicles.values()) {
       const st = starts.get(v);
       if (!st || st.time !== w.time) continue;
+      if (v.body.x === st.x && v.body.y === st.y) continue;
       const travel = Math.hypot(v.body.x - st.x, v.body.y - st.y);
       if (travel < 12) longest = Math.max(longest, travel);
     }
@@ -152,6 +165,7 @@ export function resolveContacts(w: World): void {
         const start = starts.get(source);
         if (!start || start.time !== w.time || source.towedBy && !source.liftedEnd) continue;
         const sx = source.body.x - start.x, sy = source.body.y - start.y;
+        if (!sx && !sy) continue;
         const travel = Math.hypot(sx, sy);
         if (travel < .25 || travel > 12 || touchedIds.has(source.id)) continue;
         const midX = (source.body.x + start.x) / 2;
@@ -159,9 +173,6 @@ export function resolveContacts(w: World): void {
         const radius = source.spec.length / 2 + 12 + travel / 2 + longest;
         w.vehHash.query(midX, midY, radius, (other) => {
           if (other.id === source.id || touchedIds.has(other.id)) return;
-          const key = source.id < other.id ? `${source.id}:${other.id}` : `${other.id}:${source.id}`;
-          if (checked.has(key) || handled.has(key)) return;
-          checked.add(key);
           if ((other.towedBy && !other.liftedEnd) || source.towedBy === other.id ||
               other.towedBy === source.id || flying(source) !== flying(other) ||
               afloat(source) !== afloat(other)) return;
@@ -176,6 +187,9 @@ export function resolveContacts(w: World): void {
                         other.spec.length + other.spec.width) / 2;
           if (Math.abs(midX - (other.body.x + begin.x) / 2) > span + (Math.abs(sx) + Math.abs(ox)) / 2 ||
               Math.abs(midY - (other.body.y + begin.y) / 2) > span + (Math.abs(sy) + Math.abs(oy)) / 2) return;
+          const key = source.id < other.id ? `${source.id}:${other.id}` : `${other.id}:${source.id}`;
+          if (checked.has(key) || handled.has(key)) return;
+          checked.add(key);
           const za = w.statics.groundAt(source.body.x, source.body.y) + source.body.alt;
           const zb = w.statics.groundAt(other.body.x, other.body.y) + other.body.alt;
           if (za >= zb + other.spec.height || zb >= za + source.spec.height) return;
@@ -208,8 +222,9 @@ export function resolveContacts(w: World): void {
   for (a of w.vehicles.values()) {
     if (a.towedBy && !a.liftedEnd) continue;
     A = a.body;
-    floor = w.statics.groundAt(A.x, A.y) + A.alt;
-    roof = floor + a.spec.height;
+    // Most vehicles have nobody within reach. Only compute a rotation for
+    // a nearby walker and sample the road height after a geometric hit.
+    orientationReady = elevationReady = false;
     hl = a.spec.length / 2;
     hw = a.spec.width / 2;
     if (flying(a)) continue;
@@ -223,8 +238,6 @@ export function resolveContacts(w: World): void {
       }
       pedestrianReach += extra;
     }
-    c = Math.cos(A.angle);
-    s = Math.sin(A.angle);
     w.pedHash.query(A.x, A.y, pedestrianReach, pedestrianContact);
     if (path) path.count = 0;
   }
@@ -285,9 +298,13 @@ function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
     w.vehHash.clear();
     for (const v of w.vehicles.values()) w.vehHash.insert(v, v.body.x, v.body.y);
   };
+  // The swept pass may have rewound a car. After that the hash holds
+  // live references, so only crossing a cell boundary changes membership.
+  let dirty = true;
   let frontier = initial;
   for (let pass = 0; pass < MAX_WAVES && frontier.length; pass++) {
-    rebuild();
+    if (dirty) rebuild();
+    dirty = false;
     const checked = new Set<string>();
     const contacts: { a: Vehicle; b: Vehicle; h: Hit; key: string;
       lockedA: boolean; lockedB: boolean }[] = [];
@@ -298,9 +315,6 @@ function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
         if (other.id === source.id) return;
         const a = source.id < other.id ? source : other;
         const b = source.id < other.id ? other : source;
-        const key = `${a.id}:${b.id}`;
-        if (checked.has(key)) return;
-        checked.add(key);
         if ((b.towedBy && !b.liftedEnd) || b.towedBy === a.id || a.towedBy === b.id ||
             (a.towedBy && !a.liftedEnd) || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
         const lockedA = !!(a.liftedEnd || a.wheelLoad), lockedB = !!(b.liftedEnd || b.wheelLoad);
@@ -309,6 +323,9 @@ function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
           const span = (a.spec.length + a.spec.width + b.spec.length + b.spec.width) / 2;
           if (Math.abs(a.body.x - b.body.x) > span || Math.abs(a.body.y - b.body.y) > span) return;
         }
+        const key = `${a.id}:${b.id}`;
+        if (checked.has(key)) return;
+        checked.add(key);
         const za = w.statics.groundAt(a.body.x, a.body.y) + a.body.alt;
         const zb = w.statics.groundAt(b.body.x, b.body.y) + b.body.alt;
         if (za >= zb + b.spec.height || zb >= za + a.spec.height) return;
@@ -357,14 +374,16 @@ function settleChain(w: World, initial: Vehicle[], handled: Set<string>): void {
       const fromY = v.body.y + correction.dy - origin.y;
       const length = Math.hypot(fromX, fromY);
       const scale = length > CONTACT_TICK_MAX ? CONTACT_TICK_MAX / length : 1;
-      v.body.x = origin.x + fromX * scale;
-      v.body.y = origin.y + fromY * scale;
+      const x = origin.x + fromX * scale, y = origin.y + fromY * scale;
+      if (!dirty && !sameCell(v.body.x, v.body.y, x, y)) dirty = true;
+      v.body.x = x;
+      v.body.y = y;
       moved.add(v);
     }
     frontier = [...affected].sort((a, b) => a.id - b.id);
   }
   if (!moved.size) return;
-  rebuild();
+  if (dirty) rebuild();
   for (const v of moved) for (const sid of v.seats) {
     const ped = sid ? w.peds.get(sid) : undefined;
     if (ped) { ped.body.x = v.body.x; ped.body.y = v.body.y; ped.body.alt = v.body.alt; }

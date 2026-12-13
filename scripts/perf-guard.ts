@@ -108,8 +108,11 @@ try {
     if (operation && ms >= 3) steps.push(`${operation} (${subject}) ${ms.toFixed(1)} ms`);
     subject = id; operation = next; since = now;
   };
+  // Keep the same room markers and thresholds when comparing two builds.
+  const phases = new Map(['NPC AI', 'Movement and transit', 'Collisions'].map(name => [name, [] as number[]]));
   const mark = (phase: string) => {
     const now = performance.now(), elapsed = now - last;
+    if (k >= WARM_S * TICK_HZ) phases.get(phase)?.push(elapsed);
     if (traceSlow) observe('', '');
     if (phase === 'Emergencies' && !w.traceStep) {
       stepMs = 0;
@@ -197,6 +200,13 @@ try {
     if (d === 0) after1 = records();
   }
   gc.disconnect();
+  console.log('Phase times after warm-up including hourly windows (ms)');
+  for (const [name, samples] of phases) {
+    if (!samples.length) continue;
+    samples.sort((a, b) => a - b);
+    const percentile = (q: number) => samples[Math.ceil(samples.length * q) - 1].toFixed(3);
+    console.log(name, samples.length, 'median', percentile(.5), 'p99', percentile(.99), 'max', percentile(1));
+  }
   if (traceSlow) {
     w.traceStep = undefined;
     console.log('Instrumented ticks over 33 ms after warm-up (slowest ten, steps >= 3 ms)');

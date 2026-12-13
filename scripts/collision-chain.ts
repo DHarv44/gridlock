@@ -45,6 +45,35 @@ function fakeWorld(...vehicles: Vehicle[]): World {
   } as unknown as World;
 }
 
+// Optional isolated solver comparison. Use the same script on each revision.
+// Rebuild the initial index outside the timer. Each sample starts with the
+// same five-car pileup and 395 distant parked cars.
+if (process.argv.includes('--bench-pileup')) {
+  const cars = Array.from({ length: 400 }, (_, i) => i < 5
+    ? vehicle(i + 1, 1000 + i * (L - .55))
+    : vehicle(i + 1, 20 + (i % 20) * 20, 20 + Math.floor(i / 20) * 20));
+  const w = fakeWorld(...cars);
+  const clear = w.vehHash.clear.bind(w.vehHash);
+  let rebuilds = 0;
+  w.vehHash.clear = () => { rebuilds++; clear(); };
+  const samples: number[] = [];
+  for (let i = -100; i < 500; i++) {
+    w.time += 1 / 30;
+    clear();
+    for (let j = 0; j < 5; j++) cars[j].body = newBody(1000 + j * (L - .55), 1000, 0);
+    for (const v of cars) w.vehHash.insert(v, v.body.x, v.body.y);
+    rebuilds = 0;
+    const start = performance.now();
+    resolveContacts(w);
+    const duration = performance.now() - start;
+    if (i >= 0) samples.push(duration);
+    for (let j = 1; j < 5; j++) assert.ok(depth(cars[j-1], cars[j]) < .035);
+  }
+  samples.sort((a,b) => a-b);
+  console.log({ rebuilds, medianMs: samples[249], p99Ms: samples[494], positions: cars.slice(0,5).map(v => v.body.x) });
+  process.exit(0);
+}
+
 // Front vehicle ID 1 is visited before the middle vehicle (ID 2); the first
 // impact from the rear car (ID 3) moves the middle into ID 1. A single sorted
 // contact pass misses that new ID 1/2 collision until the next tick.
@@ -745,3 +774,56 @@ console.log('Vehicle collisions: first-hit velocity follows a multi-tick crash p
 
 
 
+
+// Check direct-grid, offshore and upper-floor strips against an ordered
+// reference, including empty rebuilds that recycle a strip in another region.
+{
+  type Point = { id: number; x: number; y: number };
+  const hash = new SpatialHash<Point>();
+  const cell = (n: number) => Math.floor(n / 16);
+  const points = [-257, -16, -0.1, 0, 15.9, 16, 255.9, 256, 4095.9, 4096, 9000];
+  for (let round = 0; round < 4; round++) {
+    hash.clear();
+    const rows: Point[] = [];
+    for (const x of points) for (const y of points) {
+      if (round === 1 || (round === 2 && x >= 0 && x < 4096)) continue;
+      for (let i = 0; i < 2; i++) {
+        const p = { id: rows.length, x, y };
+        rows.push(p);
+        hash.insert(p, x, y);
+      }
+    }
+    for (const x of points) for (const y of points) for (const r of [0, 12, 108, 257]) {
+      const expected = rows.filter(p => cell(p.x) >= cell(x-r) && cell(p.x) <= cell(x+r) &&
+        cell(p.y) >= cell(y-r) && cell(p.y) <= cell(y+r))
+        .sort((a,b) => cell(a.y)-cell(b.y) || cell(a.x)-cell(b.x));
+      const ids: number[] = [];
+      hash.query(x, y, r, p => ids.push(p.id));
+      assert.deepEqual(ids, expected.map(p => p.id));
+      ids.length = 0;
+      hash.query(x, y, r, p => ids.push(p.id), p => p, r*r);
+      assert.deepEqual(ids, expected.filter(p => (p.x-x)**2 + (p.y-y)**2 <= r*r).map(p => p.id));
+    }
+  }
+}
+
+// A five-car pileup can take many waves. Check that same-cell shifts do
+// not rebuild the entire fleet and that a cross-cell push is visible at once.
+{
+  for (const start of [1000, 1024.1]) {
+    const cars = Array.from({ length: 5 }, (_, i) => vehicle(i+1, start + i * (L - .55)));
+    const w = fakeWorld(...cars);
+    let builds = 0;
+    const clear = w.vehHash.clear.bind(w.vehHash);
+    w.vehHash.clear = () => { builds++; clear(); };
+    resolveContacts(w);
+    assert.ok(builds < 8, 'repeated waves reuse the vehicle index');
+    if (start === 1024.1) assert.ok(cars[0].body.x < 1024, 'first car crossed the strip boundary');
+    for (const v of cars) {
+      const ids: number[] = [];
+      w.vehHash.query(v.body.x, v.body.y, 0, o => ids.push(o.id));
+      assert.deepEqual(ids, cars.filter(o => Math.floor(o.body.x/16) === Math.floor(v.body.x/16)).map(o => o.id));
+    }
+  }
+}
+console.log('Spatial query parity and collision wave membership passed.');

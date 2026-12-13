@@ -68,11 +68,11 @@ function decide(w: World, dt: number, traceWalk?: TraceWalk): void {
     if (!p.ai || p.dead || p.player) continue;
     w.rng = p.ownRng ?? shared;
     const ai = p.ai;
-    if (p.vehicle && w.vehicles.get(p.vehicle)?.spec.movement === 'rail' && p.seat > 0) {
+    const service = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+    if (service?.spec.movement === 'rail' && p.seat > 0) {
       p.trigger = false;
       continue;
     }
-    const service = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
     if (service?.recoveryDriver === p.id) continue;
     if (service && p.resident && p.seat === 0 && (service.spec.hitch || service.spec.fifthWheel)) {
       w.traceStep?.(p.id, 'Freight collection');
