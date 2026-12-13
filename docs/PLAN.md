@@ -642,7 +642,11 @@ cards, including finished features and the remaining work on each system.
   - Drawn at census creation and on life events; saved with the census (SAVE_VERSION bump).
     No treatment, doctors or medication yet; note where they would hook in.
 
-- **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
+- **Talking with people (#327, #588).** Bayhaven now has greetings, questions, a private log,
+  nearby replies and job contacts. See `scripts/conversations.ts`. Player click inspection remains
+  alongside Interact. The proposed click-to-talk change, other deal types and voiced greetings
+  are follow-ups. The original design follows for reference.
+- **Walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
   action button to see who they are and talk to them. Everyone can be talked to.
   - **Meeting.** Close to a person and facing them, the action button (E, the pad's interact,

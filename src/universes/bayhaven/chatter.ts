@@ -3,6 +3,15 @@
 import type { Chatter } from '../../shared/packs';
 
 export const CHATTER: Chatter = {
+  topics: {
+    Work: 'My work? {detail}', Family: '{detail}', Lately: '{detail}', Nearby: 'From here, try {detail}.',
+    Neighbors: '{detail}', 'Job leads': '{detail}', Rumors: '{detail}', hiring: true,
+    rumors: [
+      'Heard you can find a market in Founders Square on Wednesdays and Saturdays.',
+      'They say Lantern Square gets the Sunday market. Go before lunch.',
+      'Someone told me the ranch will board your horse if you take it to the tack counter.',
+    ],
+  },
   greet: {
     hates: [
       "You've got some nerve showing your face around me.",

@@ -9,6 +9,7 @@
 export type Mood = 'hates' | 'wary' | 'stranger' | 'known' | 'friendly' | 'likes' | 'saved' | 'killer';
 
 export interface Chatter {
+  topics?: Record<import('../conversations').Topic, string> & { rumors: string[]; hiring: boolean };
   /** Their answer to you saying hello, by how they feel about you (no `saved` lines: their `likes`;
    *  no `killer` lines: their `hates`). Someone who owes you their life, or whom you killed, also
    *  says their line on seeing you. */
@@ -22,7 +23,7 @@ export interface Chatter {
 }
 
 /** As installed: every list there. */
-export interface Lines { greet: Record<Mood, string[]>; thanks: string[]; scared: string[]; busy: string[] }
+export interface Lines { topics?: Chatter['topics']; greet: Record<Mood, string[]>; thanks: string[]; scared: string[]; busy: string[] }
 
 const none = (): Record<Mood, string[]> => ({ hates: [], wary: [], stranger: [], known: [], friendly: [], likes: [], saved: [], killer: [] });
 
@@ -33,6 +34,7 @@ export function installChatter(c: Chatter | undefined): void {
   const g: Record<Mood, string[]> = { ...none(), ...c?.greet };
   if (!g.saved.length) g.saved = g.likes;
   if (!g.killer.length) g.killer = g.hates;
+  CHATTER.topics = c?.topics;
   CHATTER.greet = g;
   CHATTER.thanks = c?.thanks ?? [];
   CHATTER.scared = c?.scared ?? [];

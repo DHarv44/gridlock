@@ -26,7 +26,9 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
 // v20 in memory before the city-layout checks, without resetting the world.
 export const SAVE_VERSION = 21;
 
-export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
+export interface SavedProfile {
+  journal?: import('../shared/conversations').Encounter[];
+  name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
   /** A horse owner's spare tack and grooming kit (server systems/tackStore.ts). */
   tack?: { id: string; colour: number }[]; groom?: boolean;
   /** What they've done to the sidewalk robots (server systems/roverTrouble.ts). */

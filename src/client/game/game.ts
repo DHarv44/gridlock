@@ -427,6 +427,10 @@ export class Game {
     // A call on your cell: the handset shows who's on the line while they talk.
     this.talk.onLine = (who, via) => { if (via === 'cell') this.phone.line(who); };
     this.phone.send = (msg) => conn.send(msg);
+    this.phone.inReach = id => {
+      const a = this.talk.locate(id), b = this.ownState(1);
+      return !!a && !!b && Math.hypot(a.x - b.x, a.y - b.y) <= 3.25;
+    };
     // On foot the open phone takes the arrows, Enter and Backspace (to move, choose and go back) even
     // where they're the game's keys; in a vehicle they stay the game's. The mouse is let go for it.
     this.phone.gameKey = (code) => (this.input.inVehicle || !PHONE_KEYS.has(code)) && this.input.bindings.actionsFor(code).length > 0;
@@ -785,9 +789,12 @@ export class Game {
       case 'perf': this.performancePanel.server(m.room); break;
       case 'bag': this.bag = m; this.hud.setBag(m); this.inventory.set(m); break;
       // Someone you walked up to: their card, and what they say back (after your hello).
+      case 'overheard':
+        this.talk.reply(m.name, m.says, m.ped, true);
+        break;
       case 'meet':
         this.meetCard.show(m.ped, m.card);
-        if (m.says) void this.talk.say([[m.card[0], m.says, m.ped, this.talk.pedColor(m.ped)]]);
+        if (m.says) this.talk.reply(m.card[0], m.says, m.ped);
         break;
       case 'inspect': this.inspect.answer(m); break;
       case 's':

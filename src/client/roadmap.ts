@@ -214,15 +214,6 @@ export const ROADMAP: RoadmapItem[] = [
     details: 'Pick a walk in the character builder and watch it as you choose: casual, brisk or relaxed, a swagger or a slow roll, a strut, a waddle, a bounce, or a limp. Walking and running both follow it, and everyone else sees it.',
     progress: [] },
   // The people of Bayhaven
-  { id: 'talking-with-people', group: 'The people of Bayhaven', title: 'Talking with people', state: 'In progress',
-    summary: 'Ask people about their lives and town, and keep a log of who you meet.',
-    details: 'Pick a topic when you talk to someone: their work and family, what happened to them lately, what\'s around here, who lives nearby, any work going, and rumors. Everyone you\'ve talked to goes in a log you can read. Some talks turn into a deal, like a job at a business you own, and that person becomes a contact you can call. Other players nearby see the answers too.',
-    progress: [
-      { change: 327, line: 'Walk up and talk to anyone, with a card saying who they are.' },
-      { change: 371, line: 'Talk to people with a weapon in your hand.' },
-      { change: 385, line: 'See someone\'s info card without talking to them.' },
-      { change: 390, line: 'People remember who saved them and can thank you when you meet again.' },
-    ] },
   { id: 'residents-health', group: 'The people of Bayhaven', title: 'Residents\' health', state: 'Planned',
     summary: 'Residents with conditions of their own, from a bad back to depression.',
     details: 'Some people in town live with conditions of the body or the mind, or with an addiction, and it shows only where you\'d notice: a limp, an eye patch, a change in how they talk or where they go. You learn about it by talking to them, in plain and respectful words.',

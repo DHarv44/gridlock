@@ -3,7 +3,9 @@
 // left on missed calls, played as a call) and Bank. A gang calling pops it up
 // with Answer / Decline. Arrows + Enter work it, Backspace goes back, P / Esc puts it away; WASD
 // still walks you while it's out. The server decides everything (missions/cell.ts).
-import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT, RULES, VEHICLES } from '../../shared/packs';
+import { TOPICS, type Encounter, type SocialReply, type SocialRequest } from '../../shared/conversations';
+import './conversations.css';
+import { CHATTER, CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT, RULES, VEHICLES } from '../../shared/packs';
 import type { CarCover } from '../../shared/packs/characters';
 import { callable } from '../../shared/sim/kinds';
 import { CoverApp, type CoverSend } from './phoneCover';
@@ -18,7 +20,7 @@ import { gridStep } from './phoneNav';
 import { faceOf } from '../render/faceThumbs';
 import type { SnotifyApp } from './snotify';
 
-type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'sellow' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player' | 'insure' | 'orders' | 'bail';
+type Screen = 'topics' | 'journal' | 'note' | 'resident' | 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'sellow' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player' | 'insure' | 'orders' | 'bail';
 export interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
@@ -71,6 +73,13 @@ export class Phone {
   private voicemails: Voicemail[] = [];
   /** People whose number you have (the server's list). */
   private people: string[] = [];
+  private topics?: Extract<SocialReply, { t: 'topics' }>;
+  private until = 0;
+  private book?: Extract<SocialReply, { t: 'journal' }>;
+  private note?: Encounter;
+  private resident?: [number, string];
+  private called = '';
+  inReach: (ped: number) => boolean = () => true;
   private reading = 0;
   private ringing = '';
   private talk = { gang: '', text: '', until: 0 };
@@ -78,7 +87,7 @@ export class Phone {
   private clock = '';
   private keys = (e: KeyboardEvent) => this.onKey(e);
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
-  send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | Parameters<SellowSend>[0]
+  send: (m: SocialRequest | { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | Parameters<SellowSend>[0]
     | { t: 'buy'; kind: 'deposit'; id: string; place: number }
     | { t: 'callcar'; model: number } | CoverSend | OrderSend | Parameters<CrewSend>[0]) => void = () => {};
   /** The vehicle types you own (your profile's garage), for the Cars app. */
@@ -189,12 +198,37 @@ export class Phone {
 
   close(): void {
     if (this.ringing) { this.send({ t: 'call', accept: false }); this.ringing = ''; }
-    this.root.classList.remove('open');
+    this.root.classList.remove('open', 'asking');
     window.removeEventListener('keydown', this.keys, true);
   }
 
   /** Server messages for the phone. */
   onMessage(m: S2C): boolean {
+    if (m.t === 'topics') {
+      if (!this.ringing && (!this.isOpen || this.screen === 'topics')) {
+        this.topics = m;
+        this.until = performance.now() + 9000;
+        this.open('topics');
+      }
+      return true;
+    }
+    if (m.t === 'meet' && this.screen === 'topics' && this.isOpen) {
+      if (m.ped !== this.topics?.ped) this.close();
+      else this.until = performance.now() + 9000;
+    }
+    if (m.t === 'journal') {
+      this.book = m;
+      if (this.isOpen && (this.screen === 'journal' || this.screen === 'contacts')) this.draw();
+      return true;
+    }
+    if (m.t === 'callback') {
+      if (this.isOpen && this.screen === 'talk' && this.called === m.name) {
+        this.talk.text = m.says;
+        this.talk.until = performance.now() + 7000;
+        this.draw();
+      }
+      return true;
+    }
     if (m.t === 'text') {
       this.texts.unshift({ from: m.from, body: m.body, read: false, at: this.clock });
       if (this.texts.length > 40) this.texts.pop();
@@ -258,6 +292,7 @@ export class Phone {
   /** Every frame: live balances, the clock, the ringtone, and calls winding up. */
   update(dt: number, you: YouState | null, clock: string): void {
     this.you = you;
+    if (this.screen === 'topics' && this.isOpen && (performance.now() > this.until || !this.inReach(this.topics!.ped))) this.close();
     if (clock !== this.clock) { this.clock = clock; this.clockEl.textContent = clock; }
     if (this.ringing && (this.ringT -= dt) <= 0) { this.ringT = 3; this.ring(); }
     if (this.screen === 'talk' && this.isOpen && performance.now() > this.talk.until) this.close();
@@ -276,7 +311,8 @@ export class Phone {
 
   private contacts(): string[] {
     const rs = this.you?.rs ?? [];
-    return [...this.crew.ids(), ...this.people, ...GANGS.filter((_, i) => (rs[i] ?? 0) >= RESPECT.cellAt), ...this.friendList.map(([id]) => id)];
+    const social = CHATTER.topics ? ['journal', ...(this.book?.contacts.map(([id]) => 'local:' + id) ?? [])] : [];
+    return [...social, ...this.crew.ids(), ...this.people, ...GANGS.filter((_, i) => (rs[i] ?? 0) >= RESPECT.cellAt), ...this.friendList.map(([id]) => id)];
   }
 
   /** Friends with a card game whose number you have ([id 'friend:…', name]); dialing one asks
@@ -291,6 +327,9 @@ export class Phone {
   private go(s: Screen): void {
     if (s === 'bag') { this.close(); this.openBag(); return; }
     this.screen = s;
+    this.root.classList.toggle('asking', s === 'topics');
+    if (s === 'contacts' && CHATTER.topics) this.send({ t: 'journal', page: 0 });
+    if (s !== 'talk') this.called = '';
     this.sel = 0;
     if (s === 'read') this.texts[this.reading].read = true;
     if (s === 'snotify') this.snotify?.reset();
@@ -305,6 +344,9 @@ export class Phone {
 
   private count(): number {
     switch (this.screen) {
+      case 'topics': return TOPICS.length + this.topics!.firms.length + 1;
+      case 'journal': return (this.book?.entries.length ?? 0) + Number(!!this.book?.page) + Number(!!this.book?.more);
+      case 'resident': return 2;
       case 'home': return apps().length;
       case 'contacts': return this.contacts().length;
       case 'messages': return this.texts.length;
@@ -344,6 +386,15 @@ export class Phone {
     if (market) { if (market.nav(c)) this.draw(); else this.go(this.screen === 'player' ? 'contacts' : 'home'); return; }
     if (c === 'back') this.back();
     else if (c === 'ok') this.choose();
+    else if (n && this.screen === 'topics') {
+      const end = TOPICS.length + 1;
+      if (c !== 'up' && c !== 'down' && c !== 'right' && c !== 'left') return;
+      if (n > end && (this.sel >= end || c === 'down' && this.sel >= end - 2 || c === 'up' && this.sel < 2)) {
+        const forward = c === 'down' || c === 'right';
+        this.sel = this.sel < end ? (forward ? end : n - 1) : (this.sel + (forward ? 1 : -1) + n) % n;
+      } else this.sel = gridStep(this.sel, c, end, 2);
+      this.draw();
+    }
     else if (n && this.screen === 'home') { this.sel = gridStep(this.sel, c, n, this.landscape ? COLS_WIDE : COLS); this.draw(); }
     else if (n && (c === 'down' || c === 'right')) { this.sel = (this.sel + 1) % n; this.draw(); }
     else if (n && (c === 'up' || c === 'left')) { this.sel = (this.sel - 1 + n) % n; this.draw(); }
@@ -351,7 +402,10 @@ export class Phone {
 
   private back(): void {
     if (this.screen === 'ring') { this.decline(); return; }
-    if (this.screen === 'read') this.go('messages');
+    if (this.screen === 'topics') this.close();
+    else if (this.screen === 'note') this.go('journal');
+    else if (this.screen === 'journal' || this.screen === 'resident') this.go('contacts');
+    else if (this.screen === 'read') this.go('messages');
     else if (this.screen === 'player') this.go('contacts');
     else if (this.screen === 'snotify' && this.snotify?.back()) this.draw();
     else if (this.market()?.nav('back')) this.draw();
@@ -362,11 +416,46 @@ export class Phone {
 
   private choose(): void {
     switch (this.screen) {
+      case 'topics': {
+        const { ped, firms } = this.topics!, topic = TOPICS[this.sel], firm = firms[this.sel - TOPICS.length - 1];
+        if (topic) this.send({ t: 'ask', ped, topic });
+        else if (firm) { this.send({ t: 'ask', ped, topic: 'Offer', firm: firm[0] }); this.close(); }
+        else this.close();
+        break;
+      }
+      case 'journal': {
+        if (!this.book) break;
+        const { entries, page } = this.book;
+        if (entries[this.sel]) { this.note = entries[this.sel]; this.go('note'); }
+        else if (this.count()) {
+          this.send({ t: 'journal', page: page + (page && this.sel === entries.length ? -1 : 1) });
+          this.sel = 0;
+          this.screenEl.scrollTop = 0;
+        }
+        break;
+      }
+      case 'resident': {
+        const [id, name] = this.resident!;
+        if (this.sel) { this.send({ t: 'reach', via: 'text', id }); this.go('messages'); }
+        else {
+          this.called = name;
+          this.talk = { gang: '', text: 'Calling…', until: performance.now() + 7000 };
+          this.go('talk');
+          this.send({ t: 'reach', via: 'call', id });
+        }
+        break;
+      }
       case 'home': this.go(apps()[this.sel].id); break;
       case 'bank': this.send({ t: 'buy', kind: 'deposit', id: DEPOSITS[this.sel], place: PHONE_BANK }); break;
       case 'cars': { const m = this.cars()[this.sel]; if (m !== undefined) this.send({ t: 'callcar', model: m }); break; }
       case 'contacts': {
         const g = this.contacts()[this.sel];
+        if (g === 'journal') { this.go('journal'); break; }
+        if (g?.startsWith('local:')) {
+          this.resident = this.book?.contacts.find(([id]) => g === 'local:' + id);
+          if (this.resident) this.go('resident');
+          break;
+        }
         if (g?.startsWith(PLAYER)) { this.crew.open(g); this.go('player'); } else if (g) this.call(g);
         break;
       }
@@ -441,11 +530,41 @@ export class Phone {
         b.classList.add('ph-app');
         grid.appendChild(b);
       });
+    } else if (s === 'topics') {
+      const { name, firms } = this.topics!;
+      box.innerHTML = head(name) + '<div class="ask-grid"></div>';
+      const grid = box.lastElementChild!;
+      [...TOPICS, 'Goodbye'].forEach((label, i) => grid.appendChild(row(i, esc(label), () => this.choose())));
+      firms.forEach(([, f], i) => box.appendChild(row(TOPICS.length + 1 + i,
+        `<span>${esc(f)}</span><em>Offer job</em>`, () => this.choose())));
+    } else if (s === 'journal') {
+      box.innerHTML = head('Conversation log');
+      if (!this.book?.entries.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">Greet someone on the street to start your log.</p>');
+      const entries = this.book?.entries ?? [];
+      entries.forEach((e, i) => box.appendChild(row(i, `<span class="ph-from">${esc(e.name)}</span><span class="ph-preview">${esc(e.where)} · ${esc(e.when)}</span>`, () => this.choose())));
+      if (this.book?.page) box.appendChild(row(entries.length, 'Newer', () => this.choose()));
+      if (this.book?.more) box.appendChild(row(entries.length + Number(!!this.book.page), 'Older', () => this.choose()));
+    } else if (s === 'note') {
+      const e = this.note!;
+      box.innerHTML = head(e.name) + `<div class="log-place">${esc(e.when)}<br>${esc(e.where)} · ${esc(e.feeling)}</div>` +
+        Object.entries(e.notes).map(([k, v]) => `<div class="log-line"><b>${esc(k)}</b>${esc(v)}</div>`).join('');
+    } else if (s === 'resident') {
+      box.innerHTML = head(this.resident![1]);
+      box.append(row(0, 'Call about work', () => this.choose()), row(1, 'Text for shift details', () => this.choose()));
     } else if (s === 'contacts') {
       box.innerHTML = head('Contacts');
       const list = this.contacts();
       if (!list.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">No numbers yet. Work the payphones for a gang until they trust you with theirs.</p>');
       list.forEach((g, i) => {
+        if (g === 'journal') {
+          box.appendChild(row(i, '<span>Conversation log</span><em>Read</em>', () => this.choose()));
+          return;
+        }
+        const local = this.book?.contacts.find(([id]) => g === 'local:' + id);
+        if (local) {
+          box.appendChild(row(i, `<span>${esc(local[1])}</span><em>Call / text</em>`, () => this.choose()));
+          return;
+        }
         const p = g.startsWith(PLAYER);
         const name = p ? this.crew.name(g) ?? '' : gangName(g), color = p ? this.crew.color(g) ?? '#ccc' : gangColor(g);
         const face = faceOf(g);
@@ -493,7 +612,7 @@ export class Phone {
     } else if (s === 'talk') {
       // What's said shows as speech bubbles beside you (hud/talk.ts); the handset shows who.
       const g = this.talk.gang;
-      box.innerHTML = `<div class="ph-call">${callFace(g)}<small>${esc(this.talk.text)}</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div><div class="ph-call-btns"></div>`;
+      box.innerHTML = `<div class="ph-call">${callFace(g)}<small>${esc(this.talk.text)}</small><b style="color:${gangColor(g)}">${esc(this.called || gangName(g))}</b></div><div class="ph-call-btns"></div>`;
       const end = row(0, 'Hang up', () => this.endCall());
       end.classList.add('ph-decline');
       box.querySelector('.ph-call-btns')!.append(end);

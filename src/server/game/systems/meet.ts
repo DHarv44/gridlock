@@ -87,7 +87,7 @@ export function bondLine(w: World, pl: Player, o: Ped, why: Bond): void {
 
 /** The player talks to someone with nothing scripted to say. `scared`: they're wanted or have a gun
  *  out. Sends the card and the answer. */
-export function meet(w: World, pl: Player, p: Ped, o: Ped, scared: boolean): void {
+export function meet(w: World, pl: Player, p: Ped, o: Ped, scared: boolean): string {
   const task = o.ai!.task;
   let lines: string[];
   if (scared || PANIC.has(task)) {
@@ -109,4 +109,5 @@ export function meet(w: World, pl: Player, p: Ped, o: Ped, scared: boolean): voi
     : lines.length ? fill(w.rng.pick(lines), o, pl) : '';
   pl.send({ t: 'meet', ped: o.id, card: cardOf(w, o, pl.ownerKey), says } satisfies S2C);
   know(o, pl.ownerKey, scared);
+  return says;
 }

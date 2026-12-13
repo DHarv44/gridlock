@@ -66,7 +66,7 @@ export type Own = (key: string, kind: 'property' | 'home' | 'firm' | 'zoo' | 'bu
  *  hears of each thing a player holds as it's settled. */
 export function settle(old: Partial<RoomSave>, why = 'The city changed', own: Own = () => {}): Settled {
   const profiles: Record<string, SavedProfile> = {};
-  for (const [key, p] of Object.entries(old.profiles ?? {})) if (p && typeof p === 'object') profiles[key] = { ...p, owned: [], ...(p.notes ? { notes: [...p.notes] } : {}) };
+  for (const [key, p] of Object.entries(old.profiles ?? {})) if (p && typeof p === 'object') profiles[key] = { ...p, journal: undefined, owned: [], ...(p.notes ? { notes: [...p.notes] } : {}) };
   const profile = (key: string) => (profiles[key] ??= { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 });
   const refund = (key: string, sum: number, note: string) => {
     const p = profile(key);
