@@ -52,7 +52,12 @@ export function roomAt(w: World, x: number, y: number): Interior | undefined {
     roomsByCell.set(w, cells);
   }
   const key = Math.floor(y / ROOM_CELL) * ROOM_COLUMNS + Math.floor(x / ROOM_CELL);
-  return cells.get(key)?.find(({ room }) => x > room.x0 && x < room.x1 && y > room.y0 && y < room.y1);
+  const rooms = cells.get(key);
+  if (!rooms) return;
+  for (let i = 0; i < rooms.length; i++) {
+    const r = rooms[i].room;
+    if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) return rooms[i];
+  }
 }
 
 /** The building someone is in on any floor (upper floors map back over their building). */

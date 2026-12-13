@@ -72,16 +72,23 @@ function clear(w: World, a: Point, b: Point, sidewalk: boolean, rooms: Rooms, li
   const dx = b.x - a.x, dy = b.y - a.y, distance = Math.hypot(dx, dy);
   if (!distance) return true;
   const length = Math.min(limit, distance);
-  const cars: Vehicle[] = [];
-  w.vehiclesNear(a.x + dx / distance * length / 2, a.y + dy / distance * length / 2, length / 2 + 12, v => {
-    if (v.body.alt < 2 && v.spec.movement !== 'boat') cars.push(v);
+  // Bound the entire sampled segment once. Most vehicles returned by
+  // the broad search cannot touch any sample, even on a diagonal.
+  const mx = dx / distance * length / 2, my = dy / distance * length / 2;
+  const cx = a.x + mx, cy = a.y + my;
+  let cars: Vehicle[] | undefined;
+  w.vehiclesNear(cx, cy, length / 2 + 12, v => {
+    if (v.body.alt >= 2 || v.spec.movement === 'boat') return;
+    const reach = (v.spec.length + v.spec.width) / 2 + PED_RADIUS + 0.08 + 1e-7;
+    if (Math.abs(v.body.x - cx) <= reach + Math.abs(mx) &&
+        Math.abs(v.body.y - cy) <= reach + Math.abs(my)) (cars ??= []).push(v);
   });
   const count = Math.ceil(length / PED_RADIUS);
   const point = { x: a.x, y: a.y };
   for (let i = 1; i <= count; i++) {
     const t = length / distance * i / count;
     point.x = a.x + dx * t; point.y = a.y + dy * t;
-    for (const v of cars) if (touchesCar(point, v)) return false;
+    if (cars) for (const v of cars) if (touchesCar(point, v)) return false;
     if (w.map.isWater(point.x, point.y) || (sidewalk && !w.map.blockAt(point.x, point.y)) ||
         w.statics.resolveCircle(point, PED_RADIUS)) return false;
     if (hedges && w.statics.hedges.densityAt(point.x, point.y, PED_RADIUS) > HEDGE_THICK) return false;
@@ -216,7 +223,7 @@ export function footDirection(w: World, p: Ped, goal: Point, speed: number): Poi
   const dx = target.x - b.x, dy = target.y - b.y, length = Math.hypot(dx, dy);
   if (!length) return { x: 0, y: 0 };
   const mx = dx / length, my = dy / length;
-  const look = Math.min(2.4, 0.9 + speed * 0.35, Math.hypot(goal.x - b.x, goal.y - b.y));
+  const look = Math.min(2.4, 0.9 + speed * 0.35, target === goal ? length : Math.hypot(goal.x - b.x, goal.y - b.y));
   let near = Infinity, side = 1, neighbourId = 0;
   w.pedsNear(b.x, b.y, look + 1, other => {
     if (other === p || other.dead || other.vehicle || (other.id === ai.target && (ai.task === 'attack' || ai.task === 'arrest'))) return;

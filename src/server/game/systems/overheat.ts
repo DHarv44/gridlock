@@ -11,10 +11,10 @@ export const STEAM_FROM = 0.8;
 export function updateOverheat(w: World, dt: number): void {
   for (const v of w.vehicles.values()) {
     if (v.wrecked || v.spec.movement !== 'wheels') continue;
+    if (!v.heat && v.parts.radiator >= RULES.leakFrom) continue;
     const leak = Math.max(0, (RULES.leakFrom - v.parts.radiator) / RULES.leakFrom);
     const working = v.seats[0] ? 0.4 + 0.6 * Math.abs(v.ctl.throttle) : 0;
     const heat = v.heat ?? 0;
-    if (!leak && !heat) continue;
     v.heat = Math.max(0, Math.min(1, heat + (leak * working * RULES.heatRate - (working ? 0 : RULES.coolRate)) * dt));
     if (v.heat >= STEAM_FROM && !v.heatTold) {
       v.heatTold = true;

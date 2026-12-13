@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 597, date: '2026-12-13', title: 'Traffic and collision performance', items: [
+    'Pileups reuse the vehicle grid while cars stay in the same map cells. Nearby traffic and pedestrians take fewer checks to find.',
+    'Drivers plan junctions separately from steering. Buses share a boarding list at stops, and trains check the next station without rebuilding a list.',
+  ] },
   { id: 596, date: '2026-12-13', title: 'Keeping up with Bayhaven residents', items: [
     'Retired workers and former employees leave their old commute routes. Giving up a Grow site also clears it from former staff schedules.',
     'The city keeps track of new babies and children who change homes. Residents who leave town no longer return to the commuter list after a reload.',

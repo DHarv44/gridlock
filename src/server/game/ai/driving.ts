@@ -32,7 +32,10 @@ export function newDrive(w: World, v: Vehicle): DriveState {
   const offset = dir * (seg.axis === 'h' ? P.y - seg.y0 : seg.x0 - P.x);
   const lane = clamp(Math.floor(offset / LANE_W), 0, seg.lanes - 1);
   const L = laneOf(w, seg, dir, lane);
-  return { merging: seg.parking && offset > seg.lanes * LANE_W, pts: [{ x: L.ex, y: L.ey, stop: L.to.id, lanes: seg.lanes, axis: seg.axis }], seg: seg.id, dir, lane, route: [], routeT: 0, stuckT: 0, reverseT: 0, honkT: 0, blockT: 0, passing: 0, bypassT: 0, yieldT: 0, pullT: 0, why: '' };
+  // Keep the same fields as traffic stops, merges and clears a blockage.
+  return { curbBlocker: undefined, borrowedLane: undefined, junctionWait: 0,
+    patrolTarget: undefined, sampledAt: undefined, stoppedSince: undefined, blocker: undefined,
+    lastTrafficStop: undefined, lastPass: undefined, merging: seg.parking && offset > seg.lanes * LANE_W, pts: [{ x: L.ex, y: L.ey, stop: L.to.id, lanes: seg.lanes, axis: seg.axis }], seg: seg.id, dir, lane, route: [], routeT: 0, stuckT: 0, reverseT: 0, honkT: 0, blockT: 0, passing: 0, bypassT: 0, yieldT: 0, pullT: 0, why: '' };
 }
 
 /** Pulling over for a siren: how far right of the lane line to aim (m), and how long to crawl
@@ -564,6 +567,139 @@ function signHold(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', distanc
   return !stop.released;
 }
 
+// Keep junction planning and its point-extension loop separate from steering.
+// Updating the route can commit a turn or replace it entirely. In the latter
+// case the driver holds the brakes until the next right-of-way check.
+function advanceLane(w: World, v: Vehicle, p: Ped, d: DriveState, P: ReturnType<typeof groundOf>,
+    dt: number, towCap: number, panic: boolean, goal?: Destination) {
+  const b = v.body;
+  while (d.pts.length < 5) extend(w, d, goal);
+  const vf = forwardSpeed(b);
+  // Snow or a wet road (sim/snow.ts): slower, and braking gentler and so sooner.
+  // Dry roads need neither a surface lookup nor an adjustment.
+  const care = v.surface ? snowCaution(v.spec, v.surface) : undefined;
+  const brakeFactor = care?.brake ?? 1, speedFactor = care?.speed ?? 1;
+  const amber = 4 * brakeFactor;
+  const stop = d.pts[0];
+  const stopDistance = Math.hypot(stop.x - P.x, stop.y - P.y);
+  const lineDistance = stop.axis === 'h' ? Math.abs(stop.x - P.x) : Math.abs(stop.y - P.y);
+  const atSign = !panic && stop.stop !== undefined && signHold(w, v, w.city.nodes[stop.stop], stop.axis!, lineDistance);
+  const signalHold = stop.stop !== undefined && (stopDistance > 12 ||
+    (!panic && mustStop(w.city.nodes[stop.stop], stop.axis!, w.time, stopDistance, vf, amber)));
+  w.traceStep?.(p.id, 'Plan junction passage');
+  const junctionPass = planJunctionPass(w, v, d, signalHold);
+  const junction = nextJunction(w, d);
+  const nearJunction = junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22;
+  const crossing = junction?.at === d.pts[0] && (nearJunction || Number.isFinite(towCap))
+    ? d.pts.slice(0, 1 + (d.pts[0].crossingPoints ?? 3)) : undefined;
+  const pathBlocked = crossing && junction && Math.abs(vf) < 1 &&
+    nearJunction && obstructedTurn(w,v,junction.node,crossing, false, 0.25, d);
+  // Stop before entering when the truck needs the crossing or the first car length of the exit.
+  let towBlocksExit = false;
+  if (crossing && junction?.exit && Number.isFinite(towCap)) {
+    const exit = junction.exit, node = junction.node;
+    const horizontal = Math.abs(exit.x-node.x) > node.wv/2;
+    const room = v.spec.length + 2;
+    const beyond = {x: exit.x + (horizontal ? Math.sign(exit.x-node.x)*room : 0),
+      y: exit.y + (horizontal ? 0 : Math.sign(exit.y-node.y)*room)};
+    towBlocksExit = Number.isFinite(yieldToFlatbed(w, v, [...crossing, beyond]));
+  }
+  w.traceStep?.(p.id, 'Check junction priority');
+  const blockedEntry = towBlocksExit || pathBlocked || junction && nearJunction
+    && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, crossing, d);
+  if (blockedEntry && junction?.at === d.pts[0] && Math.abs(vf) < 0.6) {
+    d.junctionWait = (d.junctionWait ?? 0) + dt;
+    if (d.junctionWait >= 10 && junction.exit && (pathBlocked || !exitClear(w, v, junction.node, junction.exit))) {
+      d.junctionWait = 0;
+      // A van angled toward the curb may now be nearest the cross street.
+      // Recover from its actual approach lane, as recorded by the stop point.
+      const node = junction.node, horizontal = junction.axis === 'h';
+      const dir = (horizontal ? node.x - junction.at.x : node.y - junction.at.y) > 0 ? 1 : -1;
+      const incoming = node.segs.map(id => w.city.segs[id]).find(s => s.axis === junction.axis &&
+        (dir === 1 ? s.b : s.a) === node.id);
+      if (incoming) {
+        const approach = newDrive(w, v);
+        approach.seg = incoming.id;
+        approach.dir = dir;
+        const offset = dir * (horizontal ? junction.at.y - node.y : node.x - junction.at.x);
+        approach.lane = clamp(Math.floor(offset / LANE_W), 0, incoming.lanes - 1);
+        approach.pts = [d.pts[0]];
+        approach.merging = false;
+        approach.serviceRoads = d.serviceRoads;
+        const blockedSeg = w.map.nearestSegment(junction.exit.x, junction.exit.y).seg.id;
+        extend(w, approach, goal, blockedSeg);
+        const alternate = nextJunction(w, approach);
+        if (alternate?.exit && !obstructedTurn(w,v,junction.node,approach.pts.slice(0,4)) && exitClear(w, v, junction.node, alternate.exit)) {
+          p.ai!.drive = approach;
+          // Recheck the new turn's right of way on the next tick.
+          v.ctl.throttle = 0; v.ctl.handbrake = true;
+          return;
+        }
+      }
+    }
+  } else d.junctionWait = 0;
+  w.traceStep?.(p.id, 'Track lane and signals');
+  // Drop points we've reached or passed, except a stop line whose light still says stop: a car
+  // waiting a few meters short of it must not lose it and roll through the red.
+  for (let k = 0; k < 3 && d.pts.length; k++) {
+    const pt = d.pts[0];
+    const dx = pt.x - P.x, dy = pt.y - P.y;
+    const dd = Math.hypot(dx, dy);
+    const ahead = dx * Math.cos(b.angle) + dy * Math.sin(b.angle);
+    // A stop line only counts as passed once you're clearly into the junction: a car stopped
+    // at the line in a neighboring lane has the point beside it, not behind it.
+    const passed = pt.stop !== undefined ? ahead < -2 && dd < 10 : ahead < 0 && dd < 10;
+    if (pt === stop && atSign || pt === junction?.at && blockedEntry) break;
+    if (!passed && pt.stop !== undefined && !panic && mustStop(w.city.nodes[pt.stop], pt.axis!, w.time, Math.max(0, ahead), vf, amber)) break;
+    if (dd >= 2 + Math.abs(vf) * 0.12 && !passed) break;
+    if (pt.stop !== undefined) { commitJunction(w, v, w.city.nodes[pt.stop]); signStops.delete(v); }
+    d.pts.shift();
+  }
+  if (d.pts.length < 5) extend(w, d, goal);
+  const laneCount = d.pts.find(pt => pt.stop !== undefined)?.lanes ?? 1;
+  let target = (panic ? 18 : laneCount > 1 ? 16 : 11.5) * speedFactor;
+  target = Math.min(target, v.spec.maxSpeed * 0.8, junctionPass ? 3.5 : Infinity, v.crawl ?? Infinity);
+  // Slow for turns ahead.
+  let pathDistance = 0, lastX = P.x, lastY = P.y;
+  for (const pt of d.pts) {
+    pathDistance += Math.hypot(pt.x - lastX, pt.y - lastY);
+    if (pathDistance > 45) break;
+    if (!pt.axis) {
+      const bendSpeed = (panic ? 9 : v.spec.minTurnRadius ? 4 : 6) * speedFactor;
+      target = Math.min(target, Math.sqrt(bendSpeed ** 2 + 6 * brakeFactor * Math.max(0, pathDistance - 6)));
+      break;
+    }
+    lastX = pt.x; lastY = pt.y;
+  }
+  // Lights.
+  let red = false;
+  if (!panic) {
+    let dist = 0, x = P.x, y = P.y;
+    for (let i = 0; i < 4 && i < d.pts.length; i++) {
+      const pt = d.pts[i];
+      dist += Math.hypot(pt.x - x, pt.y - y);
+      x = pt.x; y = pt.y;
+      if (pt.stop === undefined) continue;
+      const node = w.city.nodes[pt.stop];
+      // Measure around the turn: a red signal on the next block is still far away.
+      if ((atSign && pt.stop === stop.stop) || mustStop(node, pt.axis!, w.time, dist, vf, amber)) {
+        // Brake to stop on the line (5 m/s² comfortable, less in the snow), then hold.
+        target = Math.min(target, Math.sqrt(2 * 5 * brakeFactor * Math.max(0, dist - Math.max(1, v.spec.length / 2))));
+        red = target < 2;
+      }
+      break;
+    }
+  }
+  // Junction right-of-way (lights already handled): wait at the line if the box isn't ours.
+  let yielding = false;
+  if (junction && blockedEntry) {
+    const distance = Math.hypot(junction.at.x - P.x, junction.at.y - P.y);
+    target = Math.min(target, Math.sqrt(8 * brakeFactor * Math.max(0, distance - Math.max(2, v.spec.length / 2 + 0.5))));
+    yielding = true;
+  }
+  return { vf, atSign, junctionPass, red, yielding, target };
+}
+
 /** Ordinary traffic: follow lanes, obey lights, keep distance. */
 export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, goal?: Destination): void {
   const ai = p.ai!;
@@ -616,127 +752,10 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const b = v.body;
   // The lane points are ground coordinates.
   const P = groundOf(b.x, b.y);
-  while (d.pts.length < 5) extend(w, d, goal);
-  const vf = forwardSpeed(b);
-  // Snow or a wet road (sim/snow.ts): slower, and braking gentler and so sooner.
-  const care = snowCaution(v.spec, v.surface ?? 0), amber = 4 * care.brake;
-  const stop = d.pts[0];
-  const stopDistance = Math.hypot(stop.x - P.x, stop.y - P.y);
-  const lineDistance = stop.axis === 'h' ? Math.abs(stop.x - P.x) : Math.abs(stop.y - P.y);
-  const atSign = !panic && stop.stop !== undefined && signHold(w, v, w.city.nodes[stop.stop], stop.axis!, lineDistance);
-  const signalHold = stop.stop !== undefined && (stopDistance > 12 ||
-    (!panic && mustStop(w.city.nodes[stop.stop], stop.axis!, w.time, stopDistance, vf, amber)));
-  w.traceStep?.(p.id, 'Plan junction passage');
-  const junctionPass = planJunctionPass(w, v, d, signalHold);
-  const junction = nextJunction(w, d);
-  const nearJunction = junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22;
-  const crossing = junction?.at === d.pts[0] && (nearJunction || Number.isFinite(towCap))
-    ? d.pts.slice(0, 1 + (d.pts[0].crossingPoints ?? 3)) : undefined;
-  const pathBlocked = crossing && junction && Math.abs(vf) < 1 &&
-    nearJunction && obstructedTurn(w,v,junction.node,crossing, false, 0.25, d);
-  // Stop before entering when the truck needs the crossing or the first car length of the exit.
-  let towBlocksExit = false;
-  if (crossing && junction?.exit && Number.isFinite(towCap)) {
-    const exit = junction.exit, node = junction.node;
-    const horizontal = Math.abs(exit.x-node.x) > node.wv/2;
-    const room = v.spec.length + 2;
-    const beyond = {x: exit.x + (horizontal ? Math.sign(exit.x-node.x)*room : 0),
-      y: exit.y + (horizontal ? 0 : Math.sign(exit.y-node.y)*room)};
-    towBlocksExit = Number.isFinite(yieldToFlatbed(w, v, [...crossing, beyond]));
-  }
-  w.traceStep?.(p.id, 'Check junction priority');
-  const blockedEntry = towBlocksExit || pathBlocked || junction && nearJunction
-    && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, crossing, d);
-  if (blockedEntry && junction?.at === d.pts[0] && Math.abs(vf) < 0.6) {
-    d.junctionWait = (d.junctionWait ?? 0) + dt;
-    if (d.junctionWait >= 10 && junction.exit && (pathBlocked || !exitClear(w, v, junction.node, junction.exit))) {
-      d.junctionWait = 0;
-      // A van angled toward the curb may now be nearest the cross street.
-      // Recover from its actual approach lane, as recorded by the stop point.
-      const node = junction.node, horizontal = junction.axis === 'h';
-      const dir = (horizontal ? node.x - junction.at.x : node.y - junction.at.y) > 0 ? 1 : -1;
-      const incoming = node.segs.map(id => w.city.segs[id]).find(s => s.axis === junction.axis &&
-        (dir === 1 ? s.b : s.a) === node.id);
-      if (incoming) {
-        const approach = newDrive(w, v);
-        approach.seg = incoming.id;
-        approach.dir = dir;
-        const offset = dir * (horizontal ? junction.at.y - node.y : node.x - junction.at.x);
-        approach.lane = clamp(Math.floor(offset / LANE_W), 0, incoming.lanes - 1);
-        approach.pts = [d.pts[0]];
-        approach.merging = false;
-        approach.serviceRoads = d.serviceRoads;
-        const blockedSeg = w.map.nearestSegment(junction.exit.x, junction.exit.y).seg.id;
-        extend(w, approach, goal, blockedSeg);
-        const alternate = nextJunction(w, approach);
-        if (alternate?.exit && !obstructedTurn(w,v,junction.node,approach.pts.slice(0,4)) && exitClear(w, v, junction.node, alternate.exit)) {
-          ai.drive = approach;
-          // Recheck the new turn's right of way on the next tick.
-          v.ctl.throttle = 0; v.ctl.handbrake = true;
-          return;
-        }
-      }
-    }
-  } else d.junctionWait = 0;
-  w.traceStep?.(p.id, 'Track lane and signals');
-  // Drop points we've reached or passed, except a stop line whose light still says stop: a car
-  // waiting a few meters short of it must not lose it and roll through the red.
-  for (let k = 0; k < 3 && d.pts.length; k++) {
-    const pt = d.pts[0];
-    const dx = pt.x - P.x, dy = pt.y - P.y;
-    const dd = Math.hypot(dx, dy);
-    const ahead = dx * Math.cos(b.angle) + dy * Math.sin(b.angle);
-    // A stop line only counts as passed once you're clearly into the junction: a car stopped
-    // at the line in a neighboring lane has the point beside it, not behind it.
-    const passed = pt.stop !== undefined ? ahead < -2 && dd < 10 : ahead < 0 && dd < 10;
-    if (pt === stop && atSign || pt === junction?.at && blockedEntry) break;
-    if (!passed && pt.stop !== undefined && !panic && mustStop(w.city.nodes[pt.stop], pt.axis!, w.time, Math.max(0, ahead), vf, amber)) break;
-    if (dd >= 2 + Math.abs(vf) * 0.12 && !passed) break;
-    if (pt.stop !== undefined) { commitJunction(w, v, w.city.nodes[pt.stop]); signStops.delete(v); }
-    d.pts.shift();
-  }
-  if (d.pts.length < 5) extend(w, d, goal);
-  const laneCount = d.pts.find(pt => pt.stop !== undefined)?.lanes ?? 1;
-  let target = (panic ? 18 : laneCount > 1 ? 16 : 11.5) * care.speed;
-  target = Math.min(target, v.spec.maxSpeed * 0.8, junctionPass ? 3.5 : Infinity, v.crawl ?? Infinity);
-  // Slow for turns ahead.
-  let pathDistance = 0, lastX = P.x, lastY = P.y;
-  for (const pt of d.pts) {
-    pathDistance += Math.hypot(pt.x - lastX, pt.y - lastY);
-    if (pathDistance > 45) break;
-    if (!pt.axis) {
-      const bendSpeed = (panic ? 9 : v.spec.minTurnRadius ? 4 : 6) * care.speed;
-      target = Math.min(target, Math.sqrt(bendSpeed ** 2 + 6 * care.brake * Math.max(0, pathDistance - 6)));
-      break;
-    }
-    lastX = pt.x; lastY = pt.y;
-  }
-  // Lights.
-  let red = false;
-  if (!panic) {
-    let dist = 0, x = P.x, y = P.y;
-    for (let i = 0; i < 4 && i < d.pts.length; i++) {
-      const pt = d.pts[i];
-      dist += Math.hypot(pt.x - x, pt.y - y);
-      x = pt.x; y = pt.y;
-      if (pt.stop === undefined) continue;
-      const node = w.city.nodes[pt.stop];
-      // Measure around the turn: a red signal on the next block is still far away.
-      if ((atSign && pt.stop === stop.stop) || mustStop(node, pt.axis!, w.time, dist, vf, amber)) {
-        // Brake to stop on the line (5 m/s² comfortable, less in the snow), then hold.
-        target = Math.min(target, Math.sqrt(2 * 5 * care.brake * Math.max(0, dist - Math.max(1, v.spec.length / 2))));
-        red = target < 2;
-      }
-      break;
-    }
-  }
-  // Junction right-of-way (lights already handled): wait at the line if the box isn't ours.
-  let yielding = false;
-  if (junction && blockedEntry) {
-    const distance = Math.hypot(junction.at.x - P.x, junction.at.y - P.y);
-    target = Math.min(target, Math.sqrt(8 * care.brake * Math.max(0, distance - Math.max(2, v.spec.length / 2 + 0.5))));
-    yielding = true;
-  }
+  const route = advanceLane(w, v, p, d, P, dt, towCap, panic, goal);
+  if (!route) return;
+  const { vf, atSign, junctionPass, red, yielding } = route;
+  let target = route.target;
   // Spooked drivers ignore people in the road but still keep a gap to the car ahead.
   const pt = d.pts[0];
   const straightLook = 4.5 + Math.abs(vf) * 0.35;
@@ -803,16 +822,16 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
         aim.x = shifted.x; aim.y = shifted.y;
         clear = alternate;
         target = Math.min(target, gap ? 4 : 0);
-      } else delete d.curbBlocker;
-    } else delete d.curbBlocker;
-  } else delete d.curbBlocker;
+      } else d.curbBlocker = undefined;
+    } else d.curbBlocker = undefined;
+  } else d.curbBlocker = undefined;
   // Finish the merge at passing speed, even if the next waypoint starts a turn.
   if (d.borrowedLane && !d.curbBlocker) {
-    if (pt.stop === undefined) delete d.borrowedLane;
+    if (pt.stop === undefined) d.borrowedLane = undefined;
     else {
       const horizontal = pt.axis === 'h';
       const across = horizontal ? pt.y - P.y : pt.x - P.x;
-      if (Math.abs(across) < 0.25) delete d.borrowedLane;
+      if (Math.abs(across) < 0.25) d.borrowedLane = undefined;
       else {
         const dir = Math.sign(horizontal ? Math.cos(b.angle) : Math.sin(b.angle));
         aim.x = horizontal ? P.x + dir * 4 : pt.x;
