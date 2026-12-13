@@ -158,6 +158,7 @@ export class Menu {
     this.head.textContent = top.s.title;
     // Past the first screen the rows are a list (smaller type), not the title screen's big menu.
     this.col.classList.toggle('sub', this.stack.length > 1);
+    if (this.stack.length === 1) this.list.style.setProperty('--title-rows', String(Math.max(1, this.rows.length)));
     this.list.innerHTML = '';
     this.els = [];
     this.box = null;
@@ -169,9 +170,11 @@ export class Menu {
       // (Beside the label, so the line under it keeps the column's whole width.)
       if (r.badge) text.appendChild(el('em', `fr-badge${r.badge.hot ? ' hot' : ''}`, r.badge.text));
       text.appendChild(el(r.text ? 'p' : 'span', '', r.label));
+      if (r.label.length > 36) b.classList.add('long-label');
       const sub = typeof r.sub === 'function' ? r.sub() : r.sub;
       if (sub) text.appendChild(el('small', '', sub));
       if (r.value) {
+        if (r.label.length > 18) b.classList.add('binding');
         const v = b.appendChild(el('div', 'fr-value'));
         // ‹ › only where there's a choice to step through.
         const left = el('button', 'fr-step', '‹'), right = el('button', 'fr-step', '›');

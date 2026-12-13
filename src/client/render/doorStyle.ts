@@ -3,6 +3,7 @@
 // out onto a roof, and a saloon's batwing doors swinging at chest height. Each leaf is built hinged
 // at its local origin, running along +x, its faces toward ±z.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Door } from '../../shared/world/doors';
 import type { Interior } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -38,13 +39,21 @@ export function lookOf(d: Door, i: Interior): DoorLook {
 
 /** One leaf, `w` wide and `h` tall, hinged at the origin. `paint`: a panel door's color. */
 export function leaf(look: DoorLook, w: number, h: number, paint: string): THREE.Group {
-  const g = new THREE.Group();
+  // Only parts of one rigid leaf share a draw. Keep panes separate for blending.
+  const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const finish = () => {
+    const g = new THREE.Group();
+    for (const [material, pieces] of parts) {
+      const mesh = new THREE.Mesh(pieces.length === 1 ? pieces[0] : mergeGeometries(pieces)!, material);
+      mesh.castShadow = !material.transparent;
+      g.add(mesh);
+    }
+    return g;
+  };
   const part = (x0: number, x1: number, y0: number, y1: number, t: number, m: THREE.Material, z = 0) => {
-    const o = new THREE.Mesh(box, m);
-    o.position.set(x0, y0, z);
-    o.scale.set(x1 - x0, y1 - y0, t);
-    o.castShadow = m.transparent !== true;
-    g.add(o);
+    let pieces = parts.get(m);
+    if (!pieces) parts.set(m, pieces = []);
+    pieces.push(box.clone().scale(x1 - x0, y1 - y0, t).translate(x0, y0, z));
   };
   const handle = (x: number, y: number, color: string) => { for (const s of [-1, 1]) part(x - 0.06, x + 0.06, y - 0.015, y + 0.015, 0.03, mat(color), s * 0.04); };
   const T = 0.045, gap = 0.012;
@@ -56,7 +65,7 @@ export function leaf(look: DoorLook, w: number, h: number, paint: string): THREE
     part(st, w - st, 0, 0.22, T, f); part(st, w - st, h - st, h, T, f);
     part(st, w - st, 0.22, h - st, 0.012, mat('#b8d4dc', true));
     for (const s of [-1, 1]) part(0.12, w - 0.12, 1.0, 1.04, 0.035, mat(BAR), s * 0.045);
-    return g;
+    return finish();
   }
   if (look === 'batwing') {
     // Louvred half-doors at chest height, slats lit by the gaps between them.
@@ -64,13 +73,13 @@ export function leaf(look: DoorLook, w: number, h: number, paint: string): THREE
     part(0, 0.06, 0.55, 1.65, 0.04, wood); part(w - 0.06, w, 0.55, 1.65, 0.04, wood);
     part(0.06, w - 0.06, 0.55, 0.65, 0.04, wood); part(0.06, w - 0.06, 1.5, 1.65, 0.04, wood);
     for (let y = 0.7; y < 1.45; y += 0.09) part(0.06, w - 0.06, y, y + 0.05, 0.025, dark);
-    return g;
+    return finish();
   }
   if (look === 'steel') {
     part(0, w, 0, h, T, mat(STEEL));
     part(w - 0.16, w - 0.1, 0.95, 1.08, 0.08, mat(BAR));
     part(0.08, w - 0.08, 1.55, 1.95, 0.05, mat('#2d3135'));
-    return g;
+    return finish();
   }
   // Panelled: the slab, then raised panels a hair proud on each face, the handle on the far edge.
   const c = look === 'timber' ? '#6b4a2e' : paint;
@@ -81,7 +90,7 @@ export function leaf(look: DoorLook, w: number, h: number, paint: string): THREE
     part(0.12, w - 0.12, h * 0.5, h - 0.16, 0.006, raised, s * (T / 2 + 0.002));
   }
   handle(w - 0.12, 1.02, look === 'timber' ? BRASS : BAR);
-  return g;
+  return finish();
 }
 
 const tmp = new THREE.Color();

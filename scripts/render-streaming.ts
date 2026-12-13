@@ -1,4 +1,6 @@
 // Exercise the production far-terrain cache and mirror scheduler with the browser boundaries stubbed.
+import { leaf } from '../src/client/render/doorStyle';
+import { DrivingFrames } from '../src/client/hud/drivingFrames';
 import assert from 'node:assert/strict';
 import './actor-visibility';
 import * as THREE from 'three';
@@ -634,3 +636,33 @@ console.log('Distant pedestrians preserve articulated poses, held props and deta
 
 // Guard the actual Sellow photo capture, retry and tile-pinning paths.
 await import('./sellow-photo-lots');
+
+{
+  const drive = new DrivingFrames();
+  drive.frame(0, 'top');
+  drive.frame(16, 'first');
+  drive.frame(80, 'chase');
+  drive.frame(120, 'chase');
+  drive.frame(140, 'chase');
+  drive.frame(150);
+  drive.frame(5000, 'first');
+  for (let i = 1; i <= 260; i++) drive.frame(5000 + i * 10, 'first');
+  assert.deepEqual(drive.lines(), [
+    'Driving p95  top 16.0 ms (1) · first 10.0 ms (256) · chase 20.0 ms (1)',
+    'Last switch  first → chase 40.0 ms · worst 64.0 ms in 2',
+  ]);
+}
+
+// Repeated parts of a swinging door share a draw, without losing faces or casting glass shadows.
+for (const [look, pieces, draws] of [
+  ['glass', 7, 3], ['timber', 7, 3], ['panel', 7, 3], ['steel', 3, 3], ['batwing', 13, 2],
+] as const) {
+  const door = leaf(look, 1, 2.4, '#857465');
+  const meshes = door.children as THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
+  assert.equal(meshes.length, draws, look);
+  assert.equal(meshes.reduce((n, m) => n + m.geometry.index!.count, 0), pieces * 36, look);
+  assert.equal(meshes.filter(m => m.material.transparent).length, look === 'glass' ? 1 : 0);
+  for (const m of meshes) assert.equal(m.castShadow, !m.material.transparent);
+  const bounds = new THREE.Box3().setFromObject(door);
+  assert.ok(Math.abs(bounds.min.x) < 1e-6 && Math.abs(bounds.max.x - 0.988) < 1e-6, look);
+}

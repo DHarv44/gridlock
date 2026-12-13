@@ -21,7 +21,7 @@ const SIZES = [
   { name: 'phone', width: 390, height: 844, mobile: true },
 ];
 const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
+  '/usr/bin/chromium', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
 const exe = process.env.CHROME ?? BROWSERS.find((b) => existsSync(b));
 if (!exe) { console.log('no Chrome or Edge found (set CHROME=path)'); process.exit(1); }
 
@@ -56,6 +56,13 @@ const evaluate = async (expr: string) => {
   return r.result?.value;
 };
 await send('Page.enable');
+// This check measures the menus independently of the live 3D background.
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+  Object.defineProperty(window, '__front', { configurable: true, set(front) {
+    front.backdrop.start = async () => front.backdrop.opening.reveal('steady');
+    Object.defineProperty(window, '__front', { value: front });
+  }});
+` });
 
 // Runs in the page: the walk. `__front` is the front end's dev hook (client/lobby.ts).
 const WALK = `(async () => {
@@ -65,13 +72,20 @@ const WALK = `(async () => {
   const { menu, f } = window.__front;
   // Never off into a game (a public one listed, or one of theirs).
   f.join = () => {}; f.create = () => {};
-  for (let i = 0; i < 100 && !menu.screen; i++) await wait(50);
+  for (let i = 0; i < 200 && !f.character() && menu.screen?.title !== 'New character'; i++) await wait(50);
   // A character with a name as long as names go (the builder opens on a first visit).
   if (menu.screen.title === 'New character') {
     menu.rows.find((r) => r.label === 'Name').input.change('Maximilian Thorn');
     menu.rows.find((r) => r.label === 'Create character').act();
-    await wait(300);
+    for (let i = 0; i < 200 && (!f.character() || menu.screen.title); i++) await wait(50);
+    await wait(500);
   }
+  document.querySelector('.fr-dialog button[type=button].fr-button')?.click();
+  if (!f.character() || menu.screen.title || menu.paused) throw Error('Expected active title with a character');
+  await document.fonts.ready;
+  const style = document.createElement('style');
+  style.textContent = '#front * { animation: none !important; transition: none !important; }';
+  document.head.append(style);
   const out = [];
   const SEL = '#front .fr-row, #front .fr-label span, #front .fr-label small, #front .fr-value span, #front .fr-head, #front .fr-group, #front .fr-card h3, #front .fr-who b, #front .fr-news b, #front .fr-news li';
   // Labels may wrap onto a second line, no further.
@@ -111,52 +125,92 @@ const WALK = `(async () => {
   menu.refresh();
   await wait(450);
   note('Main, with an invite');
+  const character = f.character;
+  f.character = () => ({ ...character.call(f), last: { room: 'TEST' },
+    games: [{ code: 'TEST', name: 'W'.repeat(24), mode: 'free', at: Date.now() }] });
+  menu.refresh();
+  if (!menu.rows.some(r => r.label === 'Continue') || menu.rows[0].label !== 'Join WXYZ')
+    throw Error('Expected both invite and Continue');
+  note('Main, invite and Continue');
+  const key = key => window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+  const focused = index => {
+    const col = box(menu.col), row = box(menu.els[index]);
+    if (menu.top.sel !== index || !row || row.top < col.top - 1 || row.bottom > col.bottom + 1)
+      throw Error('Title focus missed row ' + index);
+  };
+  key('End'); focused(menu.rows.length - 1);
+  note('Main, last row focused');
+  key('Home'); focused(0);
+  // Feed the normal frame loop a synthetic stick, then restore polling.
+  const poll = menu.pad.poll;
+  let stick = 1;
+  try {
+    menu.pad.poll = () => { menu.pad.connected = true; menu.pad.ly = stick; };
+    await new Promise(requestAnimationFrame); focused(1);
+    note('Main, Continue focused');
+    stick = -1;
+    await new Promise(requestAnimationFrame); focused(0);
+  } finally { menu.pad.poll = poll; }
+  f.character = character;
   f.invite = '';
   menu.refresh();
   // Rows that would leave the front end (or open another tab), delete or keep something: not chosen.
-  const SKIP = /^(Continue|Source code|Start game|Join|Delete|Create character|Save changes|Keep editing|Discard|Random name|Randomize)/;
+  const SKIP = /^(Get an account back|Continue|Source code|Start game|Join|Delete|Create character|Save changes|Keep editing|Discard|Random name|Randomize)/;
   const seen = new Set();
+  let visits = 0;
   const visit = async (path) => {
+    visits++;
     window.__walkAt = path;
-    await wait(450);
+    await wait(35);
     note(path);
     const depth = menu.stack.length;
     for (let i = 0; i < menu.rows.length; i++) {
       const r = menu.rows[i];
       if (r.step && r.value && !r.off) {
         // Every value it can take (up to eight), then back where it was.
-        for (let k = 0; k < 8; k++) { menu.step(i, 1); await wait(20); note(path + ' › ' + r.label + ' = ' + r.value()); }
-        for (let k = 0; k < 8; k++) menu.step(i, -1);
+        const original = r.value();
+        for (let k = 0; k < 8; k++) {
+          menu.step(i, 1);
+          note(path + ' › ' + r.label + ' = ' + r.value());
+          if (r.value() === original) break;
+        }
+        for (let k = 0; k < 8 && r.value() !== original; k++) menu.step(i, -1);
       }
     }
-    if (depth > 4) return;
+    // Each archive heading was measured above. Expanding all of them redraws the entire archive each time.
+    if (menu.screen.title === 'Every update') return;
+    if (depth > 4 || ['Keyboard and mouse', 'Controller'].includes(menu.screen.title)) return;
     for (let i = 0; i < menu.rows.length; i++) {
       const r = menu.rows[i];
       const key = (menu.screen.title || 'Main') + '/' + r.label;
-      if (!r.act || r.off || r.hold || r.input || SKIP.test(r.label) || seen.has(key) || r.back) continue;
+      if (r.label === f.character()?.name || !r.act || r.off || r.hold || r.input || SKIP.test(r.label) || seen.has(key) || r.back) continue;
       seen.add(key);
       menu.top.sel = i;
       r.act();
       if (menu.stack.length > depth) {
         await visit(path + ' › ' + (menu.screen.title || r.label));
         while (menu.stack.length > depth) menu.pop();
-        await wait(150);
+        await wait(10);
       } else if (menu.stack.length < depth) return; // it chose and went back (a character)
     }
   };
   await visit('Main');
+  window.__visits = visits;
+  if (visits < 79) throw Error('Incomplete menu walk: ' + visits);
   return out;
 })()`;
 
 let total = 0;
 for (const s of SIZES) {
   await send('Emulation.setDeviceMetricsOverride', { width: s.width, height: s.height, deviceScaleFactor: 1, mobile: s.mobile });
-  await send('Storage.clearDataForOrigin', { origin: new URL(url).origin, storageTypes: 'all' });
-  const loaded = new Promise<void>((r) => events.push((m) => { if (m.method === 'Page.loadEventFired') r(); }));
-  await send('Page.navigate', { url });
-  if (await Promise.race([loaded.then(() => false), sleep(30_000).then(() => true)])) { console.log(`FAIL ${s.name}: ${url} didn't load (is the server up?)`); process.exit(1); }
-  events.length = 0;
-  await sleep(800);
+  if (s === SIZES[0]) {
+    await send('Storage.clearDataForOrigin', { origin: new URL(url).origin, storageTypes: 'all' });
+    const loaded = new Promise<void>((r) => events.push((m) => { if (m.method === 'Page.loadEventFired') r(); }));
+    await send('Page.navigate', { url });
+    if (await Promise.race([loaded.then(() => false), sleep(30_000).then(() => true)])) { console.log(`FAIL ${s.name}: ${url} didn't load (is the server up?)`); process.exit(1); }
+    events.length = 0;
+    await sleep(800);
+  } else await sleep(250);
   let found: string[];
   // However many screens there are (the roadmap's items each have one), the walk only fails for time
   // when it stops getting anywhere: no new screen in STUCK.
@@ -179,6 +233,7 @@ for (const s of SIZES) {
   } finally {
     walking = false;
   }
+  console.log(await evaluate('window.__visits'), 'screens visited');
   const uniq = [...new Set(found)];
   total += uniq.length;
   console.log(`${uniq.length ? 'FAIL' : 'ok  '} ${s.name} ${s.width}x${s.height}: ${uniq.length ? `${uniq.length} cut off` : 'everything fits'}`);

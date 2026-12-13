@@ -67,7 +67,8 @@ const fixedCard = (label: string) => card(label, ['Part of the Default layout. C
 /** An action's name as a row: what's in brackets or after a colon goes on the line under it
  *  ("Previous weapon (Snotify playing: previous song)": "Previous weapon", then the rest). */
 function named(label: string): { label: string; sub?: string } {
-  const m = /^(.+?) \((.+)\)$/.exec(label) ?? /^([^:]+): (.+)$/.exec(label);
+  if (label.startsWith('Gallop (')) return { label: 'Gallop / nitrous', sub: 'Gallop on horseback' };
+  const m = /^([^:(]+): (.+)$/.exec(label) ?? /^(.+?) \((.+)\)$/.exec(label);
   return m ? { label: m[1], sub: m[2][0].toUpperCase() + m[2].slice(1) } : { label };
 }
 

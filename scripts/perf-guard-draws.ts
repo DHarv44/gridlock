@@ -13,6 +13,7 @@
 // Exit code 1 if a count is over its limit. Limits are today's counts plus a margin; targets are
 // the budgets. When a fix lands, lower its limits in the same change.
 // For a before/after: GUARD_SPOT="x y" (or a place's name) measures there instead, unchecked;
+// GUARD_HOUR=22 checks a different hour (0–23, diagnostic only outside noon).
 // GUARD_FRAMES=120 times more frames (default 10).
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -36,6 +37,8 @@ const BUDGET: Record<string, Record<'calls' | 'trisK' | 'objectsK', [number, num
 
 const args = process.argv.slice(2);
 const quick = args.includes('--quick');
+const hour = Number(process.env.GUARD_HOUR ?? 12);
+if (!Number.isInteger(hour) || hour < 0 || hour > 23) throw Error('Invalid GUARD_HOUR');
 const timeout = Number(process.env.GUARD_TIMEOUT_MS ?? 600_000);
 if (!Number.isFinite(timeout) || timeout < 1000) throw Error('Invalid GUARD_TIMEOUT_MS');
 const given = args.find((a) => a.startsWith('http'));
@@ -175,7 +178,7 @@ console.log('draw-guard loading city');
 await new Promise<void>((r) => { loaded = r; void send('Page.navigate', { url: `${base}/?mute&play=Guard` }); });
 
 // In the page: wait for the game and its first snapshot, take frames into our own hands (rAF
-// stubbed, quality pinned high, noon), go to Crown Center, let the city stream in, then count one
+// stubbed, quality pinned high, noon by default), go to Crown Center, let the city stream in, then count one
 // view at a time.
 const MEASURE = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -187,10 +190,12 @@ const MEASURE = `(async () => {
   const nextFrame = () => new Promise(resolve => raf(resolve));
   window.requestAnimationFrame = () => 0;
   g.stage.setQuality('high');
-  window.__forceTime = 720;
+  window.__forceTime = ${hour * 60};
   const r = g.stage.renderer, info = r.info;
   info.autoReset = false;
   const gl = r.getContext(), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  const debug = gl.getExtension('WEBGL_debug_renderer_info');
+  console.log('draw-guard', 'renderer ' + gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   const step = async (n) => {
     for (let i = 0; i < n; i++) {
       await wait(16);
@@ -290,8 +295,8 @@ const res = await evaluate(MEASURE) as Record<string, View> | { error: string };
 if ('error' in res) { console.log(`FAIL ${res.error}`); await exit(1); }
 
 let failed = 0;
-const checked = !quick && SPOT === 'Crown Center';
-console.log(`client draw guard: ${snapshot ? 'snapshot' : 'live'} ${base}, ${SPOT} at noon${checked ? '' : ' (not checked)'}, 1024×768, quality high, ${FRAMES} frames, ${((performance.now() - started) / 1000).toFixed(0)} s`);
+const checked = hour === 12 && !quick && SPOT === 'Crown Center';
+console.log(`client draw guard: ${snapshot ? 'snapshot' : 'live'} ${base}, ${SPOT} at ${hour}:00${checked ? '' : ' (not checked)'}, 1024×768, quality high, ${FRAMES} frames, ${((performance.now() - started) / 1000).toFixed(0)} s`);
 for (const [view, r] of Object.entries(res as Record<string, View>)) {
   const parts = (['calls', 'trisK', 'objectsK'] as const).map((k) => {
     const v = r[k], [limit, target] = BUDGET[view][k];

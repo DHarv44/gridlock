@@ -96,7 +96,7 @@ export function charactersScreen(f: Front): Screen {
         detail: () => card('Edit character', [`Change the name, look or voice of ${sel.name}. Their cash, cars and record stay as they are.`]),
       }, {
         // Everything earned and bought goes, in every game (server/startOver.ts); not while serving time.
-        label: `Start ${sel.name} over`, sub: inside(sel.fate) ? `Once ${sel.name} is out` : "Hold to start over: everything they've earned and bought goes, in every game. This can't be undone.", hold: true, off: inside(sel.fate),
+        label: `Start ${sel.name} over`, sub: inside(sel.fate) ? `Once ${sel.name} is out` : "Hold to erase all progress and purchases in every game permanently.", hold: true, off: inside(sel.fate),
         onFocus: () => f.preview(null),
         act: () => { void f.startOver(sel.id); },
         detail: () => card(`Start ${sel.name} over`, [
