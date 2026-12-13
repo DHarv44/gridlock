@@ -160,6 +160,10 @@ export const ROADMAP: RoadmapItem[] = [
     details: 'Parked and driven cars can be locked, and the pricier the car, the likelier it is. Learn to pick locks and to hot-wire as skills of your own, or buy a lock pick gun to help.',
     progress: [] },
   // Work and money
+  { id: 'ranch-staff-professions', group: 'Work and money', title: 'Fix ranch staff professions', state: 'Planned',
+    summary: 'Match ranch hands, stable hands and vets to the jobs they work.',
+    details: 'A worker can have the right title at the ranch but a different profession on record. Check both jobs when someone works two shifts, so the ranch role is accurate and their other job stays intact.',
+    progress: [] },
   { id: 'ranching', group: 'Work and money', title: 'Ranching', state: 'In progress',
     summary: 'Raise livestock on your ranch and take the animals to auction.',
     details: 'Raise livestock on a ranch of your own. Sell your animals at the livestock auction, or to the meat-packing plant.',

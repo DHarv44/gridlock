@@ -3,6 +3,9 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 585, date: '2026-12-12', title: 'Ranch staffing on the roadmap', items: [
+    'The Roadmap now tracks a planned fix for ranch workers whose recorded profession differs from their job at the ranch.',
+  ] },
   { id: 584, date: '2026-12-12', title: 'Stable your horse at the ranch', items: [
     'Ride your horse into the barn aisle, dismount and choose Stable your horse at the tack counter. Your stall number is listed there when you return.',
     'Whistle on foot to call your horse back with its tack, or pick a horse in the Cars app. Ranch horses use spare stalls from 8 PM to 6 AM.',

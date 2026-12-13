@@ -1,6 +1,6 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #584**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #585**
 
 Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **10 meet their original goals, 8 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
@@ -22,7 +22,9 @@ Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/b
 
 This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #584. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
 
-**Update #584.** Horse boarding leaves 46 active cards. The stables regression covers ownership, a full barn, overnight turnout, save and reload, whistle and phone recall. The ranch staffing check below still fails on both this branch and its parent.
+**Update #585.** The new planned card **Fix ranch staff professions** brings the active list to 47. It tracks the [ranch business check](../scripts/ranch-business.ts) separately from the 56 original cards. Horse boarding is complete.
+
+**Update #584.** Horse boarding leaves 46 active cards from the original list. The stables regression covers ownership, a full barn, overnight turnout, save and reload, whistle and phone recall. The ranch staffing check below still fails on both this branch and its parent.
 
 **Update #583.** Market shopping leaves 47 active cards. The market check covers all three stall types in both squares, declined sales and reconnects.
 

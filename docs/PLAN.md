@@ -702,6 +702,11 @@ cards, including finished features and the remaining work on each system.
   Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (306); horse trailers that hitch, swing,
   jackknife backing up and carry your horses (311); the walk-in barn (317); riding bareback and
   leading on foot (403); stored horses and trailers called to you from anywhere (424).
+  - **Fix ranch staff professions (planned, #585).** Trace the mismatch between ranch post titles
+    and resident professions in `scripts/ranch-business.ts`. Check both primary and secondary jobs
+    for ranch hands, stable hands and vets at both ranches. Preserve a second job holder’s primary
+    profession. Verify the correct role on each shift and after reloading, and run the ranch business
+    check with its wage, staffing and sales assertions intact.
   - **Walk-in barn and boarding (complete).**
     1. Walk in. A grounds building with an interior spec gets an Interior like a street building's,
        drawn by its own model rather than plain boxes: the barn's aisle open at both ends, the
