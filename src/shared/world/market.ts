@@ -4,7 +4,7 @@
 // The same on the server and the client (which has the game day from the snapshot). Pure.
 import { weekday } from '../gameTime';
 import { SQUARES } from '../packs';
-import type { City } from './cityTypes';
+import type { City, Place } from './cityTypes';
 import { parkPlan } from './parkLayout';
 import type { Box2 } from './shapes';
 import { type Stall, stallBox } from './stalls';
@@ -35,6 +35,27 @@ export function marketOn(square: number, day: number, minute: number): boolean {
   if (!m) return false;
   return m.days.includes(weekday(day)) && minute >= m.open * 60 && minute < m.close * 60;
 }
+
+// Counter numbers stay fixed across opening and closing, even on days only one square trades.
+export interface MarketCounter extends Place { square: number; pitch: number; tag: string }
+const counters = new WeakMap<City, MarketCounter[]>();
+const trades = ['Greengrocer', 'Flowers and supplies', 'Bread and cheese'];
+export function marketCounters(city: City): MarketCounter[] {
+  const cached = counters.get(city);
+  if (cached) return cached;
+  const out: MarketCounter[] = [];
+  for (const { lot, square, stalls } of marketSquares(city)) {
+    stalls.forEach((s, pitch) => {
+      const b = stallBox(s);
+      out.push({ id: out.length, lot, square, pitch, verb: 'market', spec: -1, name: trades[s.v],
+        tag: 'market:' + s.v, x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 });
+    });
+  }
+  counters.set(city, out);
+  return out;
+}
+
+export const MARKET_REACH = 2.2;
 
 /** The stalls up now, solid. */
 export function marketBoxes(city: City, day: number, minute: number): Box2[] {

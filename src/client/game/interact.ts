@@ -1,10 +1,12 @@
 // Finds the shop/property the player is standing at and drives its menu (hud/menuModal.ts).
 import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
-import { PROPERTIES, RINK, SERVICES } from '../../shared/packs';
+import { PROPERTIES, RINK, SERVICES, SQUARES } from '../../shared/packs';
 import { rinks } from '../../shared/world/rinks';
 import { type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
 import { VERBS, verbOf } from '../../shared/verbs';
-import { dealsIn } from '../hud/itemRows';
+import { formatGameTime } from '../../shared/gameTime';
+import { MARKET_REACH, marketCounters, marketOn } from '../../shared/world/market';
+import { dealsIn, shopRows } from '../hud/itemRows';
 import { atmsOf } from '../../shared/world/atms';
 import { tablePrompt } from '../../shared/world/tables';
 import type { City, Place } from '../../shared/world/cityTypes';
@@ -27,7 +29,7 @@ export class Interact {
   /** ATMs as places to walk up to (verb 'atm'; id -1 - the ATM's id, which the server expects). */
   private atms: Place[];
 
-  constructor(private city: City, private menu: MenuModal, private minutes: () => number) {
+  constructor(private city: City, private menu: MenuModal, private minutes: () => number, private day: () => number) {
     this.atms = atmsOf(city).map((a) => ({ id: -1 - a.id, lot: -1, verb: 'atm', spec: -1, x: a.x, y: a.y, name: 'ATM' }));
     // Every elevator stop (lobby and each floor, in world coords): id the interior, lot the floor, spec
     // the floors above. Stairwells are walked, not picked from a menu (world/stairs.ts).
@@ -93,6 +95,10 @@ export class Interact {
     if (!driving) for (const o of this.offices) if (Math.hypot(o.x - x, o.y - y) < 3) consider(o, false);
     if (!driving) for (const b of this.benches) if (Math.hypot(b.x - x, b.y - y) < 2) consider(b, false);
     if (!driving) for (const h of this.huts) if (Math.hypot(h.x - x, h.y - y) < 2.5) consider(h, false);
+    if (you.mode === Mode.Foot && !you.down) for (const c of marketCounters(this.city)) {
+      if (Math.abs(c.x - x) <= MARKET_REACH && Math.hypot(c.x - x, c.y - y) <= MARKET_REACH
+        && marketOn(c.square, this.day(), this.minutes())) consider(c, false);
+    }
     // Tables stand close together (a row of slot machines): only the one you're right at.
     if (!driving) for (const t of this.tables) if (Math.hypot(t.x - x, t.y - y) < 1.4) { const d = Math.hypot(t.x - x, t.y - y) - 1; if (d < bd) { bd = d; best = { place: t, property: false }; } }
     return best;
@@ -114,6 +120,14 @@ export class Interact {
     if (this.menu.isOpen && this.openSpot) { this.menu.close(); return; }
     const s = this.current;
     if (!s) return;
+    if (s.place.verb === 'market') {
+      const c = marketCounters(this.city)[s.place.id], m = SQUARES[c.square].market!;
+      this.toggleMenu(c, () => ({
+        title: c.name, subtitle: m.name + ' · Closes at ' + formatGameTime(m.close * 60),
+        rows: shopRows(c.tag, you(), bag(), (kind, id) => buy(kind, id, c.id), 'market'),
+      }));
+      return;
+    }
     this.openSpot = s;
     this.menu.onClose = () => { this.openSpot = null; };
     this.menu.open(() => s.property
@@ -158,6 +172,6 @@ export class Interact {
     const p = this.openSpot.place;
     const d = Math.min(Math.hypot(p.x - x, p.y - y), p.pad ? Math.hypot(p.pad.x - x, p.pad.y - y) : Infinity,
       p.counter ? Math.hypot(p.counter.x - x, p.counter.y - y) : Infinity, p.desk ? Math.hypot(p.desk.x - x, p.desk.y - y) : Infinity);
-    if (d > 11) this.menu.close();
+    if (p.verb === 'market' ? this.current?.place !== p || d > MARKET_REACH : d > 11) this.menu.close();
   }
 }

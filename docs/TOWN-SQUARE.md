@@ -55,7 +55,9 @@ Moved verbatim out of docs/PLAN.md section O on 2026-12-06; PLAN.md keeps a shor
      squareLayout.ts), world/market.ts the schedule, server systems/market.ts puts them up (solid,
      'market' placed layer) and hires a market_trader per stall through roster.addPost, dropped at
      closing; the client gets the game day in the snapshot (`gd`) and shows render/marketView.ts
-     (art/market_pieces.py, three looks). `scripts/market.ts`.) PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
+     (art/market_pieces.py, three looks). Since #583 a player on foot can use a staffed table.
+     Green sells fruit, red sells flowers and pots, and blue sells bread and cheese. The server
+     checks the hours, distance, trader and stock before using the regular inventory checkout. `scripts/market.ts`.) PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
      city hall clerk, postal worker, reporter, bail bondsman, lawyer. Posts through PlanJob
      (serviceRoster.ts): judges and courtroom staff by day, a guard at the doors round the clock,
      the post office's counter on shop hours; census jobs at those places draw these trades.

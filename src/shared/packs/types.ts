@@ -1703,7 +1703,7 @@ export interface ItemSpec {
   /** A vehicle's key: the engine makes one for a particular car (its VIN). It opens that car's
    *  trunk, and taking that car isn't theft. */
   key?: boolean;
-  /** Where it's sold, as workplace tags ('verb:<service verb>', 'property:<property id>'), and the price. */
+  /** Where it's sold, as workplace tags ('verb:<service verb>', 'property:<property id>', 'market:<stall look>'), and the price. */
   sold?: string[];
   price?: number;
   /** What a fence (RULES.fenceAt) pays for one; nothing: nobody buys it. */

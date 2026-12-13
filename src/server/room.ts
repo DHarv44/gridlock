@@ -692,6 +692,12 @@ export class Room {
         break;
       }
       case 'buy': {
+        if (msg.kind === 'market') {
+          const error = this.squareMarkets.buy(pl, msg.place, msg.id);
+          if (error) pl.send({ t: 'msg', kind: 'warn', text: error } satisfies S2C);
+          else { this.items.gave(pl); this.sendProfile(pl); }
+          break;
+        }
         const items = msg.kind === 'item' || msg.kind === 'goods' || msg.kind === 'fence';
         const err = msg.kind === 'lapdance' ? this.lapDances.buy(pl, Number(msg.place))
           : msg.kind === 'race' ? this.races.buy(pl, String(msg.id), Number(msg.place))

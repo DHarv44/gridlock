@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 583, date: '2026-12-12', title: 'Shop at the town markets', items: [
+    'Walk up to a staffed table and use the interact button to buy fruit, flowers, plant pots, bread or cheese. Food restores health from your inventory.',
+    'Founders Square trades Wednesdays and Saturdays from 7 AM to 2 PM. Lantern Square trades Sundays from 8 AM to 1 PM.',
+  ] },
   { id: 582, date: '2026-12-12', title: 'Snow stays through the coldest weeks', items: [
     'In Bayhaven, snow stays on lawns and fields between midwinter storms. Plows and traffic still clear the streets. Rain and warmer spring days bring the thaw.',
     'Saved games now remember the depth of snow off the roads when you return.',
