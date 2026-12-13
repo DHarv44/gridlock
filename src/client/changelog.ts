@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 601, date: '2026-12-13', title: 'Traffic standstills and semi turns', items: [
+    'Drivers facing each other can ask a queued car to back up when there is room, giving one driver space to pass.',
+    'A semi with a trailer loses speed in a tight turn. Slow down before turning onto a narrow street.',
+  ] },
   { id: 600, date: '2026-12-13', title: 'Bayhaven server performance', items: [
     'Walkers and drivers spend less time searching nearby streets. Multiplayer updates create fewer temporary lists.',
     'Checking home storage and moving families into town take less work as the city grows.',

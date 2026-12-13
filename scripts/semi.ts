@@ -26,7 +26,7 @@ if (!nodes.length) throw new Error('no local junctions');
 
 /** One attempt: eastbound in the right lane at `speed`, full right lock from `turnAt` meters before
  *  the junction center. Passes if it ends up heading south down the cross street, still moving. */
-function attempt(n: typeof nodes[number], speed: number, turnAt: number): { ok: boolean; minSpeed: number } {
+function attempt(n: typeof nodes[number], speed: number, turnAt: number, clearance = false): { ok: boolean; minSpeed: number } {
   for (const v of [...w.vehicles.values()]) w.vehicles.delete(v.id);
   const v = spawnVehicle(w, vehicleIndex('semi'), n.x - 45, n.y + LANE_W / 2, 0);
   v.trailer = 0;
@@ -38,9 +38,13 @@ function attempt(n: typeof nodes[number], speed: number, turnAt: number): { ok: 
     const vf = v.body.vx * Math.cos(v.body.angle) + v.body.vy * Math.sin(v.body.angle);
     const steering = !turned && v.body.x >= n.x - turnAt;
     if (v.body.angle >= Math.PI / 2 - 0.05) turned = true;
-    const ctl = { throttle: vf < speed ? 1 : vf > speed + 0.5 ? -0.3 : 0, steer: steering ? 1 : 0, handbrake: false, up: false, down: false };
-    stepVehicle(v.body, v.spec, ctl as never, DT, w.statics, true);
+    const ctl = { throttle: vf < speed ? 1 : vf > speed + 0.5 ? -0.3 : 0, steer: steering ? (clearance && speed < 10 ? 0.9 : 1) : 0, handbrake: false, up: false, down: false };
+    Object.assign(v.ctl, ctl);
+    if (stepVehicle(v.body, v.spec, v.ctl, DT, w.statics, true) && clearance) return { ok: false, minSpeed };
+    const { x, y } = v.body;
     updateTrailers(w, DT);
+    // Wall resolution translates the cab through the hitch, even on a glancing scrape.
+    if (clearance && (x !== v.body.x || y !== v.body.y || v.hp < v.spec.hp)) return { ok: false, minSpeed };
     if (turned) minSpeed = Math.min(minSpeed, Math.hypot(v.body.vx, v.body.vy));
     if (turned && v.body.y > n.y + 25) {
       // ...and comes out on its own side of the cross street, not across in the oncoming lane.
@@ -59,6 +63,16 @@ for (const speed of [5, 8, 10, 12]) {
     if (best) made++;
   }
   check(made === nodes.length, `at ${speed} m/s (${Math.round(speed * 3.6)} km/h) the rig turns right at ${made}/${nodes.length} street corners`);
+}
+
+// Separately require an undamaged rig with no wall corrections. Ease off full
+// lock on the two slow approaches to avoid folding the trailer against its stop.
+for (const speed of [5, 8, 10, 12]) {
+  const clear = nodes.filter(n => {
+    for (let at = 20; at >= -4; at -= 0.5) if (attempt(n, speed, at, true).ok) return true;
+    return false;
+  });
+  check(clear.length === nodes.length, `clean cab and trailer at ${speed} m/s on ${clear.length}/${nodes.length} corners`);
 }
 
 // Still a truck: taken at speed a corner is out of reach (a car makes it).

@@ -181,6 +181,12 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   } else {
     vf = approach(vf, 0, (driven ? 2.2 : 6) * dt);
   }
+  // An articulated rig scrubs speed at hard lock. Ease toward its tightest
+  // sustainable turn speed without changing the steering limit or reverse.
+  if (spec.trailer && spec.minTurnRadius && spec.maxLateral && vf > 0) {
+    const corner = Math.sqrt(spec.minTurnRadius * spec.maxLateral);
+    if (vf > corner) vf = approach(vf, corner, Math.min(spec.maxLateral, vf * 0.8) * steer ** 4 * dt);
+  }
   if (hand) vf = approach(vf, 0, spec.brake * 0.45 * dt);
   vf -= vf * 0.04 * dt;
   if (skis) vf = sledDrag(vf, snow, dt);

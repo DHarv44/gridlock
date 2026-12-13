@@ -1694,11 +1694,13 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number, search?: 'bounded' |
 // One driver creates turning room and steers around the other. Both must keep
 // the same roles until the pass is complete, even as their headings change.
 interface Standoff {
-  a: Vehicle; b: Vehicle; since: number; mover?: Vehicle; retryLast?: Vehicle; startX: number; startY: number;
+  a: Vehicle; b: Vehicle; nextCheck: number; mover?: Vehicle; retryLast?: Vehicle; startX: number; startY: number;
   plan?: Maneuver; backing: boolean; lastX: number; lastY: number; progress: number;
 }
 const standoffs = new WeakMap<Vehicle, Standoff>();
 const participating = new WeakMap<Vehicle, number>();
+interface RearYield { pair: Standoff; leader: Vehicle; driver: number; path?: Maneuver; until: number }
+const rearYields = new WeakMap<Vehicle, RearYield>();
 const reverseMove = {speed: -2, steer: 0};
 
 interface HitchRecovery {
@@ -1895,28 +1897,87 @@ function releasePair(pair: Standoff) {
   standoffs.delete(pair.b);
 }
 
-function facing(v: Vehicle, other: Vehicle) {
+function facing(v: Vehicle, other: Vehicle, gap = 2.5) {
   const dx = other.body.x - v.body.x, dy = other.body.y - v.body.y;
   const hx = Math.cos(v.body.angle), hy = Math.sin(v.body.angle);
   const along = dx * hx + dy * hy;
-  return along > 0 && along < (v.spec.length + other.spec.length) / 2 + 2.5 &&
+  return along > 0 && along < (v.spec.length + other.spec.length) / 2 + gap &&
     Math.abs(dy * hx - dx * hy) < (v.spec.width + other.spec.width) / 2 - 0.15;
+}
+
+// A follower normally closes up again as soon as its leader backs away.
+// Ask one stopped NPC to open a gap and hold it until the leader turns out.
+function requestGap(w: World, pair: Standoff, leader: Vehicle, follower: Vehicle, plan: Maneuver): boolean {
+  const driver = w.peds.get(follower.seats[0]);
+  if (!driver?.ai || driver.player || driver.duty || follower.spec.trailer || follower.recoveryDriver ||
+      standoffs.has(follower) || (participating.get(follower) ?? -Infinity) < w.time - 0.2 ||
+      Math.cos(follower.body.angle - leader.body.angle) < 0.65) return false;
+  const b = follower.body;
+  const behind = (leader.body.x - b.x) * plan.hx + (leader.body.y - b.y) * plan.hy;
+  if (behind <= 0) return false;
+  const active = rearYields.get(follower);
+  if (active && active.until >= w.time) return active.pair === pair && active.leader === leader;
+  if (Math.hypot(b.vx, b.vy) > 0.6 || !rollout(w, follower, b, reverseMove, 22, plan, surroundings(w, follower))) return false;
+  const path = waypoint(b.x, b.y, Math.cos(b.angle), Math.sin(b.angle));
+  path.x = b.x; path.y = b.y;
+  path.onStreet = true;
+  rearYields.set(follower, { pair, leader, driver: driver.id, path, until: w.time + 12 });
+  return true;
+}
+
+function makeRoom(w: World, v: Vehicle, request: RearYield): boolean {
+  const { pair, leader, until, path } = request;
+  if (v.seats[0] !== request.driver || w.time > until || standoffs.get(leader) !== pair ||
+      (pair.mover && pair.mover !== leader) || !w.vehicles.has(leader.id) || w.peds.get(v.seats[0])?.player) {
+    rearYields.delete(v);
+    return false;
+  }
+  if (!path) { waitForPass(v); return true; }
+  const b = v.body;
+  const backed = (path.x - b.x) * path.hx + (path.y - b.y) * path.hy;
+  if (pair.backing && backed < 3.6 && rollout(w, v, b, reverseMove, 5, path, surroundings(w, v))) {
+    v.ctl.throttle = throttle(b, -2); v.ctl.steer = 0; v.ctl.handbrake = false;
+  } else waitForPass(v);
+  return true;
+}
+
+function wrongSide(w: World, car: Vehicle): boolean {
+  const b = car.body, { seg } = w.map.nearestSegment(b.x, b.y);
+  return seg.axis === 'v' ? (b.x - seg.x0) * Math.sin(b.angle) > 0 : (b.y - seg.y0) * Math.cos(b.angle) < 0;
 }
 
 export function resolveStandoff(w: World, v: Vehicle, dt: number): boolean {
   if (v.spec.trailer) return false;
   participating.set(v, w.time);
+  const request = rearYields.get(v);
+  if (request && makeRoom(w, v, request)) return true;
   let pair = standoffs.get(v);
   if (!pair) {
     if (Math.hypot(v.body.vx, v.body.vy) > 0.6 || !w.map.onRoad(v.body.x, v.body.y)) return false;
     let opponent: Vehicle | undefined;
+    let keepGap = false;
     w.vehiclesNear(v.body.x, v.body.y, v.spec.length / 2 + 14, o => {
-      if (o === v || !o.seats[0] || !occupiesRoad(o) || standoffs.has(o) ||
+      if (o === v || !o.seats[0] || !occupiesRoad(o)) return;
+      const queue = standoffs.get(o);
+      if (queue) {
+        // Hold the first space in line before a stopped follower creeps into
+        // the leader's reversing corridor. Cross traffic keeps moving.
+        if (queue.backing && (!queue.mover || queue.mover === o) &&
+            Math.cos(v.body.angle - o.body.angle) > 0.9 && facing(v, o, 8)) {
+          keepGap = true;
+          if (queue.mover === o) rearYields.set(v, { pair: queue, leader: o, driver: v.seats[0], until: w.time + 10 });
+        }
+        return;
+      }
+      if ((rearYields.get(o)?.until ?? -Infinity) > w.time ||
           Math.hypot(o.body.vx, o.body.vy) > 0.6 || Math.cos(v.body.angle - o.body.angle) > -0.85) return;
       if (facing(v, o) && facing(o, v)) opponent = o;
     });
+    if (keepGap) { waitForPass(v); return true; }
     if (!opponent) return false;
-    pair = {a:v, b:opponent, since:w.time, startX:0, startY:0, lastX:0, lastY:0, progress:w.time, backing:true};
+    // Allow the normal three-second pause on ambiguous centerline encounters.
+    const delay = wrongSide(w, v) === wrongSide(w, opponent) ? 3 : 1;
+    pair = {a:v, b:opponent, nextCheck:w.time + delay, startX:0, startY:0, lastX:0, lastY:0, progress:w.time, backing:true};
     standoffs.set(v, pair); standoffs.set(opponent, pair);
   }
   const peer = v === pair.a ? pair.b : pair.a;
@@ -1926,10 +1987,13 @@ export function resolveStandoff(w: World, v: Vehicle, dt: number): boolean {
     releasePair(pair);
     return false;
   }
-  if (!pair.mover && w.time - pair.since >= 3) {
+  if (!pair.mover && w.time >= pair.nextCheck) {
     // Check both rear corridors. Only drivers running this controller can volunteer.
+    const aWrong = wrongSide(w, pair.a), bWrong = wrongSide(w, pair.b);
     const first = pair.retryLast === pair.a ? pair.b : pair.retryLast === pair.b ? pair.a :
+      aWrong !== bWrong ? (aWrong ? pair.a : pair.b) :
       pair.a.id < pair.b.id ? pair.a : pair.b;
+    const blocked: { leader: Vehicle; follower: Vehicle; plan: Maneuver }[] = [];
     for (const car of [first, first === pair.a ? pair.b : pair.a]) {
       if ((participating.get(car) ?? -Infinity) < w.time - 0.2 || w.peds.get(car.seats[0])?.player) continue;
       const other = car === pair.a ? pair.b : pair.a;
@@ -1954,10 +2018,13 @@ export function resolveStandoff(w: World, v: Vehicle, dt: number): boolean {
           if (closing > 0.5 && along > -ahead && along < closing * 6 + vehicle.spec.length &&
               Math.abs(dy * hx - dx * hy) < (vehicle.spec.width + car.spec.width) / 2 + 0.4) closingTraffic = true;
         });
-        if (!closingTraffic && rollout(w, car, car.body, reverseMove, 17, candidate, nearby)) {
+        if (closingTraffic) continue;
+        if (rollout(w, car, car.body, reverseMove, 19, candidate, nearby)) {
           plan = candidate;
           break;
         }
+        const follower = typeof candidate.rejectedBy === 'number' && w.vehicles.get(candidate.rejectedBy);
+        if (follower) { blocked.push({ leader: car, follower, plan: candidate }); break; }
       }
       if (!plan) continue;
       pair.mover = car;
@@ -1966,7 +2033,22 @@ export function resolveStandoff(w: World, v: Vehicle, dt: number): boolean {
       pair.progress = w.time;
       break;
     }
-    if (!pair.mover) pair.since = w.time - 2.4;
+    if (!pair.mover) {
+      for (const b of blocked) if (requestGap(w, pair, b.leader, b.follower, b.plan)) break;
+      pair.nextCheck = w.time + 0.5;
+    }
+  }
+  // A pass can miss the exact waypoint after a detour. Once the two
+  // bodies have fully crossed, release the waiting driver as well.
+  if (pair.mover && pair.plan && !pair.backing) {
+    const mover = pair.mover, waiting = mover === v ? peer : v;
+    const dx = mover.body.x - waiting.body.x, dy = mover.body.y - waiting.body.y;
+    const length = (Math.hypot(mover.spec.length, mover.spec.width) +
+      Math.hypot(waiting.spec.length, waiting.spec.width)) / 2;
+    if (dx * pair.plan.hx + dy * pair.plan.hy > length) {
+      releasePair(pair);
+      return false;
+    }
   }
   if (pair.mover !== v || !pair.plan) { waitForPass(v); return true; }
   if (Math.hypot(v.body.x - pair.lastX, v.body.y - pair.lastY) > 0.4) {
@@ -1977,7 +2059,7 @@ export function resolveStandoff(w: World, v: Vehicle, dt: number): boolean {
     pair.mover = undefined;
     pair.plan = undefined;
     pair.backing = true;
-    pair.since = w.time - 2;
+    pair.nextCheck = w.time + 1;
     waitForPass(v);
     return true;
   }
