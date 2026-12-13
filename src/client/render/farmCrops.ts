@@ -1,6 +1,6 @@
 // Seasonal growing 3D farmland crops (Phase 2 Batch 2D): Corn, Wheat & Sunflowers.
 // Each field deterministically grows one crop in neat rows matched to farmPaint.ts plowed furrows:
-//   - Winter (Dec-Feb): hidden (0 GPU cost) -> freshly plowed empty dark soil furrows (or snow)
+//   - Winter (Dec-Feb): cut corn stalks, plowed soil elsewhere, all subject to snow cover
 //   - Spring (Mar-May): tender bright-green sprouts emerging from the plowed ridges (no blooms yet)
 //   - Summer (Jun-Aug): tall lush corn, ripening wheat, and radiant yellow blooming sunflower fields
 //   - Autumn (Sep-Nov): full-height golden-tan corn, shimmering harvest wheat, rich mature sunflowers
@@ -12,7 +12,7 @@ import { groundAt } from '../../shared/world/terrain';
 import { cropTexture, type CropKind } from './farmCropArt';
 import { FARM_ROW } from './farmPaint';
 import { Batch } from './instancing';
-import { cropSeason, farmCropMats, windState, winterFrost, withSnow } from './seasonLook';
+import { stubbleHeight, cropSeason, farmCropMats, windState, winterFrost, withSnow } from './seasonLook';
 
 const KINDS: CropKind[] = ['corn', 'wheat', 'sunflower'];
 
@@ -86,8 +86,9 @@ function cropPatchGeo(): THREE.BufferGeometry {
 function cropMaterial(kind: CropKind): THREE.MeshLambertMaterial {
   const hit = cachedMats.get(kind);
   if (hit) return hit;
+  const growing = cropTexture(kind);
   const mat = new THREE.MeshLambertMaterial({
-    map: cropTexture(kind),
+    map: growing,
     alphaTest: 0.40,
     side: THREE.DoubleSide,
   });
@@ -98,12 +99,14 @@ function cropMaterial(kind: CropKind): THREE.MeshLambertMaterial {
   mat.onBeforeCompile = (sh, renderer) => {
     prev(sh, renderer);
     sh.uniforms.uCropSeason = cropSeason;
+    if (kind === 'corn') sh.uniforms.uStubbleHeight = stubbleHeight;
     sh.uniforms.uWind = windState;
     sh.uniforms.uWinterFrost = winterFrost;
 
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float aCropPart;
+        ${kid === 0 ? 'uniform float uStubbleHeight;' : ''}
         uniform vec4 uCropSeason;
         uniform vec4 uWind;
         varying float vCropSeed;
@@ -124,9 +127,21 @@ function cropMaterial(kind: CropKind): THREE.MeshLambertMaterial {
           vLocalY = position.y;
 
           // Seasonal growth height: tiny green sprouts in April -> lush summer -> full autumn harvest!
-          float grow = clamp(uCropSeason.x * (0.90 + 0.20 * s1), 0.0, 1.0);
+          float growth = ${kid === 0 ? 'max(uCropSeason.x, uCropSeason.y)' : 'uCropSeason.x'};
+          float grow = clamp(growth * (0.90 + 0.20 * s1), 0.0, 1.0);
           // Hide horizontal canopy cards while seedlings are tiny so neat individual rows & plowed soil show.
           float canopyShow = smoothstep(0.28, 0.62, grow);
+          ${kid === 0 ? `
+          if (uStubbleHeight > 0.0) {
+            // Retain both rows, one top card and no diagonal filler or leafy canopy.
+            if (abs(normal.x) > 0.1 || (aCropPart > 0.5 && position.y > 0.8)) transformed = vec3(0.0);
+            else if (aCropPart > 0.5) {
+              // Align the cut ends with the two vertical rows instead of the overhanging canopy.
+              transformed.x *= 0.51 / 0.56;
+              transformed.z *= 0.94;
+              transformed.y = uStubbleHeight * 0.85;
+            } else transformed.y *= uStubbleHeight;
+          } else` : ''}
           if (aCropPart > 0.5) {
             transformed.xz *= canopyShow;
             transformed.y *= mix(0.0, grow, canopyShow);
@@ -154,6 +169,7 @@ function cropMaterial(kind: CropKind): THREE.MeshLambertMaterial {
 
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
+        ${kid === 0 ? 'uniform float uStubbleHeight;' : ''}
         uniform vec4 uCropSeason;
         uniform float uWinterFrost;
         varying float vCropSeed;
@@ -174,14 +190,16 @@ function cropMaterial(kind: CropKind): THREE.MeshLambertMaterial {
           ${kid === 0 ? `
             // CORN: lush emerald-green stalks & copper silks in Summer (CornMidstage.jpg) ->
             // authentic dry weathered straw-khaki & parchment-brown in Autumn (Cornlatestage.jpg)!
-            float isTassel = smoothstep(0.78, 0.90, vLocalY) * (1.0 - vCropPart);
-            if (isTassel > 0.5 && uCropSeason.z < 0.20) discard;
-            float turn = smoothstep(0.06 + vCropSeed * 0.22, 0.72 + vCropSeed * 0.24, uCropSeason.y);
-            vec3 dryBase = vec3(0.18, 0.13, 0.075);
-            vec3 dryStraw = vec3(0.46, 0.36, 0.21);
-            vec3 dryTip = vec3(0.60, 0.50, 0.34);
-            vec3 harvestCorn = mix(dryBase, mix(dryStraw, dryTip, smoothstep(0.45, 0.95, vLocalY)), smoothstep(0.05, 0.75, vLocalY));
-            c = mix(c, harvestCorn * (0.76 + 1.05 * l), turn * 0.94);
+            if (uStubbleHeight == 0.0) {
+              float isTassel = smoothstep(0.78, 0.90, vLocalY) * (1.0 - vCropPart);
+              if (isTassel > 0.5 && uCropSeason.z < 0.20) discard;
+              float turn = smoothstep(0.06 + vCropSeed * 0.22, 0.72 + vCropSeed * 0.24, uCropSeason.y);
+              vec3 dryBase = vec3(0.18, 0.13, 0.075);
+              vec3 dryStraw = vec3(0.46, 0.36, 0.21);
+              vec3 dryTip = vec3(0.60, 0.50, 0.34);
+              vec3 harvestCorn = mix(dryBase, mix(dryStraw, dryTip, smoothstep(0.45, 0.95, vLocalY)), smoothstep(0.05, 0.75, vLocalY));
+              c = mix(c, harvestCorn * (0.76 + 1.05 * l), turn * 0.94);
+            }
           ` : kid === 1 ? `
             // WHEAT: vibrant meadow emerald-green throughout Summer (WheatMidStage.jpg) ->
             // glowing sun-bleached golden-straw & honey-ochre in Autumn (wheatlatestate.jpg)!
@@ -214,7 +232,7 @@ function cropMaterial(kind: CropKind): THREE.MeshLambertMaterial {
   };
   mat.customProgramCacheKey = () => `${prevKey()}|farmCrop-${kind}v4`;
   cachedMats.set(kind, mat);
-  farmCropMats.push(mat);
+  farmCropMats.push({ mat, growing, cut: kind === 'corn' ? cropTexture('stubble') : undefined });
   return mat;
 }
 

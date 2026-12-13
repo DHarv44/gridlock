@@ -38,8 +38,9 @@ export const cropSeason = { value: new THREE.Vector4(0, 0, 0, 0) };
 
 /** The deciduous trees' leaf materials (treeModels.ts): not drawn at all while the trees are bare. */
 export const deciduousLeaves: THREE.Material[] = [];
-/** Seasonal 3D farmland crop materials (farmCrops.ts): hidden completely in plowed winter months. */
-export const farmCropMats: THREE.Material[] = [];
+/** The corn rows reuse their existing instances after harvest. */
+export const stubbleHeight = { value: 0 };
+export const farmCropMats: { mat: THREE.MeshLambertMaterial; growing: THREE.Texture; cut?: THREE.Texture }[] = [];
 
 /** Snow builds to full cover in about this long (s) in a steady snow (a blizzard twice as fast)... */
 const BUILD_S = 120;
@@ -89,9 +90,9 @@ export function updateSeason(dt: number, yearT: number, cold: number, snow: numb
   const leaves = leafSeason.value.x > 0.06;
   for (const m of deciduousLeaves) m.visible = leaves;
   // Farmland crops (Corn, Wheat, Sunflowers):
-  //   Dec-Feb plowed empty winter soil (0) | Mar-May tiny spring sprouts -> growing green rows
+  //   Dec-Feb cut corn and plowed soil | Mar-May tiny spring sprouts -> growing green rows
   //   Jun-Aug nearly full summer height + glowing sunflower blooms | Sep-Oct peak golden harvest
-  //   Late Nov post-harvest plow-down back to empty furrowed winter fields.
+  //   Late November harvest. Leave stalks until spring planting, including across New Year.
   const sprout = ss(y, 0.19, 0.27);
   const grow = sprout * (0.24 + 0.76 * ss(y, 0.25, 0.68)) * (1 - ss(y, 0.86, 0.92));
   const ripen = ss(y, 0.58, 0.78);
@@ -99,7 +100,13 @@ export function updateSeason(dt: number, yearT: number, cold: number, snow: numb
   const cropFresh = sprout * (1 - ss(y, 0.36, 0.48));
   cropSeason.value.set(k * grow + (1 - k) * 0.85, k * ripen, k * cropBloom + (1 - k) * 0.85, k * cropFresh);
   const showCrops = cropSeason.value.x > 0.03;
-  for (const m of farmCropMats) m.visible = showCrops;
+  const harvested = k === 1 && (y >= 0.89 || y < 0.19);
+  // Ten inches buries the cut rows. Stop drawing them until the thaw uncovers the tips.
+  stubbleHeight.value = harvested ? 0.135 * Math.max(0, 1 - (lying ?? 0) / 10) : 0;
+  for (const { mat, growing, cut } of farmCropMats) {
+    mat.visible = cut && harvested ? stubbleHeight.value > 0 : showCrops;
+    mat.map = harvested && cut ? cut : growing;
+  }
   // Lawns: dry and brown in winter cold, vibrant emerald in spring, warm golden-green in late summer/fall.
   const dry = ss(cold, 0.58, 0.95), late = ss(y, 0.62, 0.76) * (1 - ss(y, 0.88, 0.96));
   grassTint.value.set(

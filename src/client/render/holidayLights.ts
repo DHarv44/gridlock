@@ -13,6 +13,7 @@ import { Rng } from '../../shared/rng';
 import { storyDecorations } from '../../shared/story/streetRow';
 import { type Building, type City, DIR_VEC, type Lot } from '../../shared/world/cityTypes';
 import { type Mass, massesFor } from '../../shared/world/massing';
+import { groundAt } from '../../shared/world/terrain';
 import { parkClear } from '../../shared/world/parkLayout';
 import { WORLD } from '../../shared/world/worldSpec';
 import type { Eave } from './houseModels';
@@ -25,8 +26,8 @@ export interface Bulb { x: number; y: number; z: number; color: number; set: num
 /** A model put up (art/holiday.py, art/snowmen.py): at ground point (x, y), `z` up, its front (+X)
  *  turned `angle` (rad); `owner` as a bulb's. */
 export interface Put { id: string; x: number; y: number; z: number; angle: number; owner: number }
-/** December's lights and models; the houses' laser projectors (render/holidayLaser.ts); and the yards'
- *  snowmen, standing while snow lies. */
+/** December's lights and models; the houses' laser projectors (render/holidayLaser.ts); and the yard
+ *  and park snowmen, standing while snow lies. */
 export interface Decorations { bulbs: Bulb[]; wire: Bulb[]; puts: Put[]; lasers: Laser[]; snowmen: Put[] }
 
 const SNOWMEN = ['snowman', 'snowman_small', 'snowman_lopsided', 'snowman_big'];
@@ -129,6 +130,25 @@ export function holidayDecorations(city: City, eaves: ReadonlyMap<number, Eave[]
           if (parkClear(lot, x, y)) puts.push({ id: 'yard_tree', x, y, z: 0, angle: 0, owner: -1 });
         }
       } else if (lot.use === 'park') {
+        // A separate stream keeps the park decorations independent of the house and light rolls.
+        const local = new Rng(city.seed ^ Math.imul(lot.id + 1, 3571));
+        const start = local.int(0, 3);
+        for (let i = 0, placed = 0; i < 4 && placed < 2; i++) {
+          const [sx, sy] = CORNERS[(start + i) % 4];
+          // Stay in different quadrants, well inside the corner trees. Face the nearest walk.
+          for (let attempt = 0; attempt < 6; attempt++) {
+            const dx = local.range(6, Math.min(20, cx - r.x0 - 7));
+            const dy = local.range(6, Math.min(20, cy - r.y0 - 7));
+            if (dx < 6 || dy < 6) continue;
+            const x = cx + sx * dx, y = cy + sy * dy;
+            if (!parkClear(lot, x, y) || city.trees.some(t => Math.hypot(t.x - x, t.y - y) < t.r + 1.2)) continue;
+            if (city.grounds?.some(({ rect: g }) => x > g.x0 - 2 && x < g.x1 + 2 && y > g.y0 - 2 && y < g.y1 + 2)) continue;
+            const angle = Math.atan2(dy < dx ? -sy : 0, dx <= dy ? -sx : 0) + local.range(-0.35, 0.35);
+            snowmen.push({ id: local.pick(SNOWMEN), x, y, z: groundAt(x, y), angle, owner: -1 });
+            placed++;
+            break;
+          }
+        }
         // A park's lit trees, in from its corners where there's room.
         for (const [sx, sy] of CORNERS) {
           const x = cx + sx * Math.max(0, (r.x1 - r.x0) / 2 - 4), y = cy + sy * Math.max(0, (r.y1 - r.y0) / 2 - 4);

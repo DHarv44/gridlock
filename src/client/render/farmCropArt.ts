@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
 
 export type CropKind = 'corn' | 'wheat' | 'sunflower';
-const cache = new Map<CropKind, THREE.Texture>();
+type CropTexture = CropKind | 'stubble';
+const cache = new Map<CropTexture, THREE.Texture>();
 
 function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string): void {
   ctx.fillStyle = fill;
@@ -230,7 +231,38 @@ function paintSunflower(ctx: CanvasRenderingContext2D): void {
 }
 
 /** Cached 1024x1024 sRGB alpha-cutout crop atlas for `'corn' | 'wheat' | 'sunflower'`. */
-export function cropTexture(kind: CropKind): THREE.Texture {
+// Same two bands as the growing corn. Cut ends catch the light from above, with
+// dry husks at the roots so the rows stay legible from a passing car.
+function paintStubble(ctx: CanvasRenderingContext2D): void {
+  const rng = new Rng(701);
+  for (let i = 0; i < 12; i++) {
+    const x = (i + 0.5) * 1024 / 12 + rng.range(-14, 14);
+    const cut = rng.range(428, 452);
+    ctx.fillStyle = '#936133';
+    ctx.fillRect(x - 11, cut, 22, 1024 - cut);
+    ctx.fillStyle = '#dcad61';
+    ctx.fillRect(x - 8, cut, 9, 1024 - cut);
+    ctx.fillStyle = '#ffe2a1';
+    ctx.fillRect(x - 11, cut, 22, 24);
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = side < 0 ? '#b07b40' : '#cb9a55';
+      ctx.beginPath();
+      ctx.moveTo(x, 980);
+      ctx.lineTo(x + side * rng.range(24, 50), rng.range(510, 820));
+      ctx.lineTo(x + side * 5, 1010);
+      ctx.fill();
+    }
+    for (const y of [90, 246]) {
+      const cy = y + rng.range(-1, 1);
+      ctx.fillStyle = '#926536';
+      ctx.fillRect(x - 14, cy - 6, 28, 12);
+      ctx.fillStyle = '#f3cf87';
+      ctx.fillRect(x - 9, cy - 4, 18, 8);
+    }
+  }
+}
+
+export function cropTexture(kind: CropTexture): THREE.Texture {
   const hit = cache.get(kind);
   if (hit) return hit;
   if (typeof document === 'undefined') {
@@ -243,7 +275,8 @@ export function cropTexture(kind: CropKind): THREE.Texture {
   canvas.width = canvas.height = 1024;
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, 1024, 1024);
-  if (kind === 'corn') paintCorn(ctx);
+  if (kind === 'stubble') paintStubble(ctx);
+  else if (kind === 'corn') paintCorn(ctx);
   else if (kind === 'wheat') paintWheat(ctx);
   else paintSunflower(ctx);
   const tex = new THREE.CanvasTexture(canvas);

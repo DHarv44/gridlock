@@ -4,7 +4,7 @@
 // instanced a map tile at a time, their bulbs (material role `bulb`) glowing in their own colors and a
 // soft halo around each. The town squares' big tree stands in for the monument, hidden meanwhile. A
 // house the story decorates has its laser projector (render/holidayLaser.ts). A building's lights and
-// wreath go with it when the walk-in cutaway hides it (render/hideable.ts). The yards' snowmen
+// wreath go with it when the walk-in cutaway hides it (render/hideable.ts). Yard and park snowmen
 // (art/snowmen.py) are instanced the same way, standing whenever snow lies, December or not.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -73,7 +73,7 @@ export const decemberOnly: THREE.Object3D[] = [];
 
 export class HolidayView {
   private group = new THREE.Group();
-  /** The yards' snowmen, up while snow lies (December or not). */
+  /** Yard and park snowmen, up while snow lies (December or not). */
   private snowmen = new THREE.Group();
   private laser: LaserView | null = null;
   private sets: THREE.PointsMaterial[] = [];

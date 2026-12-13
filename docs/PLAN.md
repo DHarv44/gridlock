@@ -514,7 +514,7 @@ cards, including finished features and the remaining work on each system.
     dodge #434; NPC and police melee still to do.
   - Working bay doors on the industrial roller shutters (SPRINT queue 33).
   - Fireworks on New Year's Eve and the Fourth of July (SPRINT queue 22).
-  - Seasonal corn shipped in #557. Cut stalks after harvest and the scarecrow remain (SPRINT queue 23).
+  - Seasonal corn shipped in #557 and harvest stubble in #581. The scarecrow remains (SPRINT queue 23).
   - Horse-drawn sleighs and sleigh horses on snow (SPRINT queue 19).
   - Seasonal skating rinks shipped in #473. Three-on-three hockey still needs match play.
 - **Speed: save size, tick time and download size** (the user, 2026-12-06: "No postgres yet, add
@@ -574,12 +574,9 @@ cards, including finished features and the remaining work on each system.
   number…") and an older one ("press Hitch"). Reword with the prompts clean-up.
 - **Characters on a phone shows no figure and no details** (tester, 2026-12-04): you can't see a
   character's look or record before picking one. Possibly a compact card for the one with focus.
-- **Traffic lights glow into the haze at night** (partial, #494). Signal colors carry farther, but
-  the halos still share the poles’ tile cutoff. From dusk, draw each lit lens beyond
-  the 450 m cutoff as one colored point (red, amber or green,
-  following the light cycle) out to the fog's end, with no housing, like the lamp halos already do
-  (lampLight.ts, one draw). By day the heads cull with their poles. The artist estimates half a day and
-  one extra draw at eye level at night. Waits for the user's verdict on how the lamp halos look at dusk.
+- **Traffic lights glow into the haze at night** (#494, #581). The poles still disappear at
+  their ordinary tile limit. A single batch draws the lit points through dusk and night, with
+  visibility set by weather, approach direction and the condition of the pole.
 - **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
   "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
   keydown and blur. Check input.isConnected before remove().
