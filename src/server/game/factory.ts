@@ -29,7 +29,7 @@ export function spawnPed(w: World, arch: number, x: number, y: number, angle = 0
     if (w.rng.chance(l.chance)) giveWeapon({ weapons } as Ped, weaponIndex(l.weapon), l.ammo);
   }
   const p: Ped = {
-    id: w.id(), kind: 'ped', arch, spec, faction: spec.faction,
+    id: w.id(), kind: 'ped', walkDeferred: false, arch, spec, faction: spec.faction,
     body: newBody(x, y, angle), ctl: emptyControls(),
     hp: spec.hp, armor: spec.armor, dead: false, deadT: 0, down: 0, burning: 0,
     weapons, wi: weapons.length - 1, fireCd: 0, reloadT: 0, trigger: false, triggerPrev: false, aim: angle,
@@ -70,6 +70,9 @@ export function spawnVehicle(w: World, type: number, x: number, y: number, angle
   const spec = VEHICLES[type];
   const pal = paletteFor(spec.colors);
   const v: Vehicle = {
+    // These fields change throughout a commute. Keep the same object layout
+    // as a car leaves a bay, drives and reserves the next one.
+    parkingTarget: undefined, departureBay: undefined, surface: undefined,
     publicService: registration.publicService, vin: registration.vin ?? newVin(), id: w.id(), kind: 'veh', type, spec, body: newBody(x, y, angle), ctl: emptyControls(),
     color: color >= 0 ? color : pal[Math.floor(w.rng.next() * pal.length)],
     hp: spec.hp, burning: -1, wrecked: false, wreckT: 0,
@@ -111,7 +114,7 @@ export function unseatPed(w: World, p: Ped, place = true): void {
 function leaveSeat(w: World, p: Ped, v: Vehicle | undefined, place: boolean): void {
   if (v) {
     const curbExit = p.seat === 0 && !!v.parkingTarget;
-    if (p.seat === 0) { delete v.parkingTarget; delete v.departureBay; }
+    if (p.seat === 0) { v.parkingTarget = undefined; v.departureBay = undefined; }
     if (v.seats[p.seat] === p.id) v.seats[p.seat] = 0;
     if (place) placeBeside(w, p, v, p.seat % 2 === 0 && !curbExit ? -1 : 1, v.spec.saddles?.[p.seat]?.x ?? 0);
     // Out facing the way the vehicle was.
