@@ -157,10 +157,13 @@ try {
     if (long) await measure(room);
     await room.persist();
     const history = (r: Resident) => [r.id, r.household, r.identity?.name, !!r.deceased, !!r.moved];
+    const employment = (r: Resident) => [r.id, r.job?.lot, r.job?.firm, r.job?.start, r.job?.role, r.side?.lot, r.side?.start];
     const before = room.census.residents.map(history);
+    const roster = room.census.residents.map(employment);
     const reopened = new Room(code, seed, undefined, undefined, undefined, true);
     reopened.stop();
     check(reopened, seed + ' reload');
+    assert.deepEqual(reopened.census.residents.map(employment), roster, 'reload preserves jobs and payroll');
     assert.deepEqual(reopened.census.residents.map(history), before, 'reload preserves resident history');
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }

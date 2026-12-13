@@ -227,6 +227,7 @@ export const CHECKS = [
   { script: 'road-use', weight: 1, covers: ['src/shared/sim/snow.ts', 'src/server/game/systems/{roadSnow,roadUse}.ts'] },
   { script: 'snowmobile', weight: 2, covers: ['src/shared/sim/{sled,snow,physics,kinds}.ts', 'src/server/game/systems/{sledYards,population,snapshot}.ts', 'src/server/game/vehicleRegistry.ts', 'src/client/game/predict.ts', 'src/universes/bayhaven/{snowmobiles,country,zones,places}.ts'] },
   { script: 'snow-plows', weight: 4, covers: ['src/server/game/systems/{roadCrew,roadSnow,weather,stationFleet,depotYard}.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/weather.ts'] },
+  { script: 'economy-continuity', weight: 3, covers: [...LIFE, 'src/server/game/{circuitAddresses,census,firms,firmBook,shopStaff,serviceRoster,rentals,systems/population}.ts'] },
   { script: 'resident-indexes', weight: 4, covers: ['src/server/game/{lifeEvents,transit,residentPool,housing,homelessness,serviceRoster,firmBook}.ts', 'src/server/game/kids/kidPlaces.ts'] },
   { script: 'annual-census', serial: true, weight: 3, covers: ['src/server/game/{lifeEvents,kinship}.ts', 'src/server/{room,roomSaver}.ts'] },
   { script: 'census', weight: 2, covers: ['src/server/game/{census,serviceRoster}.ts'] },

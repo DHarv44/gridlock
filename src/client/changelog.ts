@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 599, date: "2026-12-13", title: "Homes and business payrolls", items: [
+    "Closed speedway buildings no longer appear as housing or workplaces. Existing households and businesses move to accessible buildings with ownership, leases and staff intact.",
+    "Checking a building or browsing businesses no longer changes who works where.",
+    "Reopening a city keeps player employees on the payroll. Vacant shop shifts recruit during play.",
+  ] },
   { id: 598, date: '2026-12-13', title: 'Long-running saves and city rendering', items: [
     'New arrivals, newborns and new homes now join the same household and save tracking as the starting population. Family searches no longer scan everyone who arrived since the last restart.',
     'Family history, former residents and their IDs stay in your save.',

@@ -43,6 +43,7 @@ function applicants(w: World, census: Census) {
     commute: number; occupied?: number; taken: boolean }[] = [];
   for (const r of census.residents) {
     if (r.job?.role || r.side || (!r.job && !canWork(r)) || r.deceased || r.walk || r.pickupVin || r.commuteVin || live.has(r)) continue;
+    if (r.job?.firm && census.firms?.[r.job.firm - 1]?.player) continue;
     const home = census.households[r.household - 1].lot;
     const rect = w.city.lots[home].rect, x = (rect.x0 + rect.x1) / 2, y = (rect.y0 + rect.y1) / 2;
     const prior = r.job?.lot, old = prior === undefined ? undefined : w.city.lots[prior].rect;
@@ -124,7 +125,7 @@ export function counterWages(census: Census, lot: number, minute: number): numbe
   return sum;
 }
 
-export function shopCounters(w: World, census: Census): Map<number, ShopCounter> {
+export function shopCounters(w: World, census: Census, restoring = false): Map<number, ShopCounter> {
   const counters = new Map<number, ShopCounter>();
   const counts = new Map<number, number>(), clerks = new Map<number, Resident[]>();
   let people: ReturnType<typeof applicants> | undefined;
@@ -137,6 +138,7 @@ export function shopCounters(w: World, census: Census): Map<number, ShopCounter>
       if (staff) staff.push(r); else clerks.set(lot, [r]);
     }
   }
+  const restoreShifts = restoring && clerks.size > 0;
   for (const interior of w.city.interiors) {
     const spec = interior.property ? PROPERTIES[interior.place.spec] : SERVICES[interior.place.spec];
     // The shop's own counter staff (a clerk, or a dealer's salesman), not a precinct's desk officer.
@@ -156,6 +158,8 @@ export function shopCounters(w: World, census: Census): Map<number, ShopCounter>
       }
       // A clerk hired before their counter had a trade of its own takes it up.
       if (saved) takeTrade(interior, saved);
+      // On load the resident pool fills vacancies on its normal hiring tick.
+      if (!saved && restoreShifts) { counter.staff.push(undefined); continue; }
       if (!saved) hire ??= rankClerks(w, census, counter, people ??= applicants(w, census), counts);
       const worker = saved ?? hire!(start);
       if (!saved && worker) employees.push(worker);

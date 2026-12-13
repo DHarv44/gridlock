@@ -114,6 +114,7 @@ import { type RoomSave, SAVE_VERSION, type SavedProfile } from './persist';
 import { recoverRoomSave } from './roomRecovery';
 import { RoomSaver } from './roomSaver';
 import { settle } from './reset';
+import { relocateCircuitAddresses } from './game/circuitAddresses';
 import { trackCensus } from './censusSnapshot';
 import { holdingsOf, type Ownership } from './holdings';
 import { cleanSettings } from '../shared/roomSettings';
@@ -265,6 +266,7 @@ export class Room {
     parkingIndex(w);
     sightGrid(w);
     this.census = save?.census ?? createCensus(w.city, seed);
+    if (save?.census) relocateCircuitAddresses(w.city, this.census);
     trackCensus(this.census);
     if (save) {
       w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0;
@@ -298,7 +300,7 @@ export class Room {
       for (const p of w.players.values()) if (keys.includes(p.ownerKey)) { this.sendSellow(p); this.sendProfile(p); this.sendSave(p); }
       this.checkpoint();
     };
-    this.pop = new Population(w, this.census, true);
+    this.pop = new Population(w, this.census, true, !!save?.census);
     this.conversations = new Conversations(w, this.census, this.pop.residents);
     if (this.pop.residents) {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);

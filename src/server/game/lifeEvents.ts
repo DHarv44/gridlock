@@ -13,6 +13,7 @@ import { ADULT, RETIRE } from './families';
 import { assignFamilyNames } from './familyNames';
 import { remember } from './feelings';
 import { kinIndex, relation, relatives } from './kinship';
+import { assignEmployers } from './firms';
 import { assignJobs, idleLife, settleProfession } from './professions';
 import { careLot, newHome } from './kids/kidPlaces';
 import { setTravelTimes } from './transit';
@@ -136,6 +137,7 @@ export class LifeEvents {
       // A school leaver may have taken a job between slices.
       const available = hired.filter(canWork);
       assignJobs(rng, this.w.city, available, openJobSlots(this.census));
+      assignEmployers(this.census, available);
       setTravelTimes(this.w.city, this.census, available);
       for (const r of available) {
         if (!r.job) settleProfession(r, PROFESSIONS.find(p => p.life === idleLife(r)));

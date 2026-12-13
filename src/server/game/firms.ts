@@ -4,6 +4,7 @@
 // it. Whoever owns it pays the wages (RULES.wages by the worker's means) and keeps the takings
 // (FirmSpec.revenue an hour worked); the payroll itself is firmBook.ts.
 import { DISTRICTS, FACTIONS, FIRMS, NAME_PARTS, RULES, type FirmSpec } from '../../shared/packs';
+import { residentView } from '../censusSnapshot';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
 import { turfGang } from '../../shared/world/gangTurf';
@@ -53,7 +54,7 @@ export function createFirms(city: City, census: Census, seed: number): Firm[] {
       firms.push({ id: firms.length + 1, lot: a.lot, suite, spec: spec.id, name, owner });
     }
   }
-  staffOf(census, firms);
+  assignEmployers(census, census.residents, firms);
   return firms;
 }
 
@@ -62,24 +63,37 @@ export function createFirms(city: City, census: Census, seed: number): Firm[] {
 const onBooks = (job: NonNullable<Resident['job']>): boolean =>
   !job.role || (job.role === 'service' && !!job.post?.startsWith('staff/'));
 
-/** Each firm's staff, by firm id. A worker at a workplace with firms who isn't on one's books yet
- *  (a new hire, a newcomer) joins the one with the fewest people. */
+/** Only hiring, generation and legacy save repair can assign a worker to a suite.
+ * Count existing jobs once per batch, keeping census order as the tie breaker. */
+export function assignEmployers(census: Census, hires: Resident[], firms = census.firms ?? []): void {
+  if (!firms.length || !hires.length) return;
+  const byLot = new Map<number, number[]>();
+  for (const f of firms) {
+    const ids = byLot.get(f.lot);
+    if (ids) ids.push(f.id); else byLot.set(f.lot, [f.id]);
+  }
+  const counts = new Uint32Array(firms.length + 1);
+  for (const r of census.residents) {
+    const { job, deceased } = residentView(census, r);
+    if (!deceased && job?.firm && onBooks(job) && firms[job.firm - 1]?.lot === job.lot) counts[job.firm]++;
+  }
+  for (const r of hires) {
+    const job = r.job;
+    if (!job || r.deceased || !onBooks(job)) continue;
+    const ids = byLot.get(job.lot);
+    if (!ids || (job.firm && ids.includes(job.firm))) continue;
+    const id = ids.reduce((a, b) => counts[b] < counts[a] ? b : a);
+    job.firm = id;
+    counts[id]++;
+  }
+}
+
+/** A read-only payroll view, also used by inspections and phone listings. */
 export function staffOf(census: Census, firms = census.firms ?? []): Map<number, Resident[]> {
   const staff = new Map<number, Resident[]>(firms.map(f => [f.id, []]));
-  const byLot = new Map<number, number[]>();
-  for (const f of firms) { const l = byLot.get(f.lot); if (l) l.push(f.id); else byLot.set(f.lot, [f.id]); }
-  const unplaced: Resident[] = [];
   for (const r of census.residents) {
-    const job = r.job;
-    if (!job || !onBooks(job) || r.deceased || !byLot.has(job.lot)) continue;
-    const mine = job.firm !== undefined && byLot.get(job.lot)!.includes(job.firm) ? staff.get(job.firm) : undefined;
-    if (mine) mine.push(r); else unplaced.push(r);
-  }
-  for (const r of unplaced) {
-    const ids = byLot.get(r.job!.lot)!;
-    const id = ids.reduce((a, b) => (staff.get(b)!.length < staff.get(a)!.length ? b : a));
-    r.job!.firm = id;
-    staff.get(id)!.push(r);
+    const { job, deceased } = residentView(census, r);
+    if (job?.firm && !deceased && onBooks(job) && firms[job.firm - 1]?.lot === job.lot) staff.get(job.firm)?.push(r);
   }
   return staff;
 }
