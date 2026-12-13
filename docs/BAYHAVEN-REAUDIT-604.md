@@ -2,7 +2,7 @@
 
 December 13, 2026 · Priority 8 · [Control build #603](https://github.com/TlKGames/gridlock/commit/56fa6e2ff9db1d67e199adef2c7fa7fb3a30c6da)
 
-**Menu checks passed at all five sizes. Physical GPU verification remains open.** The browser here uses SwiftShader. Its frame times cannot predict performance on a gaming laptop.
+**Menus passed at all five sizes and all nine hard rendering limits passed. Physical GPU verification remains open.** The browser here uses SwiftShader. Its frame times cannot predict performance on a gaming laptop.
 
 ## Menu results
 
@@ -36,7 +36,17 @@ These are median draw calls across three frames after a short warm-up. Quick mod
 
 The #603 top-down sample and a repeat before the door change both measured **561 calls against a limit of 560** after the full warm-up. Each moving leaf now groups rigid pieces by material. Glass stays separate, both halves of double doors still pivot independently, and matching doors share geometry within a city. Glass, timber and panel leaves went from seven meshes to three. Steel stayed at three. In 30 comparisons against #603 across five styles, three widths and two heights, triangle positions, normals and texture coordinates matched to five decimal places. Material colors, roughness, metalness, opacity and shadow flags also matched.
 
-**The final hard budget result is unresolved.** Chromium disconnected or crashed before the full run completed, including on an isolated retry with separate browser processes. The short tests cannot establish a pass. No limits were changed. Repeat the full run with `node --import tsx scripts/perf-guard-draws.ts --no-build --snapshot` and check the top-down result first.
+**All nine hard limits passed on the full noon run.** The top-down result was 35 calls lower than #603, with the same 1.122 million triangles. Different traffic snapshots and warm-up pacing can affect the comparison. The tighter optimization targets still need work in every view for calls (400 top-down, 1,000 at street level) and scene objects (7,000). All three views met the 3 million triangle target.
+
+| Camera | Draw calls / limit | Triangles / limit (millions) | Scene objects / limit (thousands) |
+|---|---:|---:|---:|
+| Top-down | 526 / 560 | 1.122 / 5.2 | 14.5 / 14.6 |
+| Chase | 1,197 / 1,500 | 1.681 / 6.6 | 14.5 / 14.6 |
+| First person | 1,147 / 1,500 | 1.667 / 6.6 | 14.5 / 14.6 |
+
+Earlier attempts crashed or disconnected during extended software rendering. The successful run used the same Crown Center location, resolution and High quality as the short checks, with 90 warm-up frames followed by 30 settling frames and 10 measured frames per camera. It took 493 seconds. The optional `--sync-warmup` flag waits for the browser and reads one pixel after each warm-up draw to let the GPU queue drain. It also requests garbage collection every ten warm-up frames if the test browser exposes that function. Timed frames and budget thresholds are unchanged.
+
+Repeat after building with `GUARD_TIMEOUT_MS=1800000 node --import tsx scripts/perf-guard-draws.ts --no-build --snapshot --sync-warmup`. This run used a disposable single-process Chromium 143 profile with SwiftShader and V8 flags `--expose-gc --optimize-for-size`. The benchmark measures a stationary snapshot. The results establish rendering counts for this scene only. GPU timing was unavailable.
 
 ## Hardware playtest
 

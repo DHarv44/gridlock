@@ -7,6 +7,7 @@
 // --snapshot takes 40 post-teleport snapshots from the disposable server and
 // holds that scene across all views. This isolates drawing from live network updates.
 // --profile reports the largest draw groups during the last warm-up frame.
+// --sync-warmup drains the graphics queue during warm-up on slow software renderers.
 // --quick shortens streaming warm-up for diagnostics and disables budget checks.
 // GUARD_TIMEOUT_MS sets the browser deadline (default ten minutes).
 // With a url, it uses that server instead. The server must allow the `tp` cheat.
@@ -196,10 +197,18 @@ const MEASURE = `(async () => {
   const gl = r.getContext(), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   const debug = gl.getExtension('WEBGL_debug_renderer_info');
   console.log('draw-guard', 'renderer ' + gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  const syncWarmup = ${args.includes('--sync-warmup')};
+  const pixel = new Uint8Array(4);
   const step = async (n) => {
     for (let i = 0; i < n; i++) {
-      await wait(16);
+      if (syncWarmup) await nextFrame();
+      else await wait(16);
       g.frame(performance.now());
+      if (syncWarmup) {
+        // Wait for the frame without changing scene resolution, render passes or timed samples.
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        if (i % 10 === 9) window.gc?.();
+      }
       if (i % 15 === 0) console.log('draw-guard', 'warm ' + (i+1) + '/' + n);
     }
   };
