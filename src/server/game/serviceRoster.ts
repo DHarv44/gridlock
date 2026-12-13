@@ -227,13 +227,25 @@ export class ServiceRoster {
       if (r && !post.second && r.side && r.side === postJob(r, lot, key)) { letGo(r, lot, key); r = undefined; }
       // Hired before posts were called what they are: the post's title now.
       const held = r && postJob(r, lot, key);
-      if (held) held.title = postTitle(post, r!);
+      if (held && r) { held.title = postTitle(post, r); this.applyTrade(post, r); }
       r ??= this.hire(post, start);
       if (r && !r.walk && r.occupiedLot === undefined) r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
       post.staff.push(r);
     }
     this.posts.set(lot + '/' + key, post);
     return post;
+  }
+
+  // Tracked census jobs can be proxies. Match the primary assignment by its stable post
+  // and lot, including on reload, without changing a moonlighter's day trade.
+  private applyTrade(post: ServicePost, r: Resident) {
+    if (!post.profession || r.job?.lot !== post.lot || r.job.post !== post.key) return;
+    const trade = PROFESSIONS.find(p => p.id === post.profession);
+    if (trade) {
+      settleProfession(r, trade);
+      const h = this.census.households[r.household - 1];
+      h.means = Math.max(h.means ?? 0, trade.means);
+    }
   }
 
   private hire(post: ServicePost, start: number) {
@@ -280,13 +292,7 @@ export class ServiceRoster {
       ? { lot: post.lot, start: 0, duration: 1440, role: 'service', post: post.key, title: postTitle(post, r), travelMinutes: 0 }
       : { lot: post.lot, start, duration: post.length ?? SHIFT_LENGTH, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
     if (r.job) r.side = job; else r.job = job;
-    // Their only job: they take up its trade, and the household lives on it.
-    const trade = post.profession && r.job === job ? PROFESSIONS.find(p => p.id === post.profession) : undefined;
-    if (trade) {
-      settleProfession(r, trade);
-      const h = this.census.households[r.household - 1];
-      h.means = Math.max(h.means ?? 0, trade.means);
-    }
+    this.applyTrade(post, r);
     r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
     // Someone new to town: their haunts and outings, as everyone's (and as a reload would give them).
     if (nearest < 0) setHabits(this.w.city, this.census, [r]);

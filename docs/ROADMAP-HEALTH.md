@@ -1,26 +1,28 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #588**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #589**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **13 meet their original goals, 5 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **14 meet their original goals, 4 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 13 | The original player experience works, even if follow-ups remain | What’s New |
+| Shipped | 14 | The original player experience works, even if follow-ups remain | What’s New |
 | Close | 0 | One specific behavior remains to finish or verify | In progress |
-| Partial | 5 | A promised part works, with substantial gameplay still missing | In progress |
+| Partial | 4 | A promised part works, with substantial gameplay still missing | In progress |
 | Foundation | 24 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
 ## What to tackle next
 
-1. **Review the five remaining partial systems.** Compare the remaining story, Swiftbox, city expansion, growing and ranching tasks by effort before starting the next branch.
-2. **Resolve the ranch and airport test failures** before building more jobs on those systems. Both failures also occur on unchanged main.
+1. **Review the four remaining partial systems.** Compare the remaining story, Swiftbox, city expansion and growing tasks by effort before starting the next branch.
+2. **Resolve the airport separation failure** before adding more airport jobs. The ranch business check passes with #589.
 3. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #588. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #589. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Update #589.** Ranching is the seventh of the original eleven partial systems completed. The separate ranch staff fix also closes, leaving 42 active cards. The [livestock check](../scripts/livestock.ts) covers both ranches, all three species, both buyers, a restart during delivery, duplicate sales, transfer and reset. The [ranch business check](../scripts/ranch-business.ts) now passes including staff professions, wages, horse sales and till collection.
 
 **Update #588.** Conversations leave 43 active cards from the original list and 44 including the ranch staffing fix. The [conversation check](../scripts/conversations.ts) covers seven topics, nearby listeners, private records, vacancy and ownership changes, and contacting an employee after a restart.
 
@@ -42,7 +44,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 **13 of 15 focused gameplay checks passed.** Run each with `node --import tsx scripts/<name>.ts`. The passing checks were `speedway`, `races`, `snow-plows`, `weather-months`, `prison`, `bail`, `market`, `missions`, `crew-story`, `character-alias`, `unit404`, `rover-orders` and `rinks`. The remaining findings rely on code, content and changelog review. This was not a complete playthrough.
 
-| Failing check | Same result on clean main | What still worked |
+| Original failing check | Same result on clean main | What still worked |
 |---|---|---|
 | [ranch-business](../scripts/ranch-business.ts) | At least one staff profession fell outside the expected ranch hand, stable hand or vet IDs. | Staffing, ownership, horse sales, wages and till collection passed. |
 | [airliners](../scripts/airliners.ts) | Closest separation away from stands rounded to 38 m. The check requires more than 40 m. | Landing, servicing, pushback and departure passed. |
@@ -56,12 +58,12 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Seasons and holidays | 3 | 0 | 0 | 2 | 3 | 8 |
 | The city | 2 | 0 | 1 | 6 | 1 | 10 |
 | Crime and the law | 1 | 0 | 0 | 3 | 2 | 6 |
-| Work and money | 1 | 0 | 2 | 4 | 1 | 8 |
+| Work and money | 2 | 0 | 1 | 4 | 1 | 8 |
 | You and your phone | 1 | 0 | 0 | 1 | 2 | 4 |
 | The people of Bayhaven | 2 | 0 | 0 | 1 | 1 | 4 |
 | Story | 0 | 0 | 2 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 13 | 0 | 5 | 24 | 14 | 56 |
+| Total | 14 | 0 | 4 | 24 | 14 | 56 |
 
 ### Menus
 
@@ -124,7 +126,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 | Original card | Stage | Evidence on main | Remaining work or follow-up |
 |---|---|---|---|
-| Ranching | Partial | 256, 277, 482 · Ranch ownership, staff, horse sales and mapped livestock sites exist. | Raise persistent livestock and complete sales at auction and the packing plant. |
+| Ranching | Shipped | 256, 277, 482, 589 · Raise cattle, sheep and chickens. Sell at auction or the packing plant. | A hired hauler delivers each batch. Check prices and growth times during playtesting. |
 | Weed grow | Partial | 220 · Players can place and save pots and lamps in owned rooms. | Complete the crop lifecycle, processing, customers, staffing and rivalry systems. |
 | Fishing | Foundation | 251, 274, 287 · Boats, market staff and harbor activity exist. | Deliver a first recorded catch and sale, then gear, commercial crews and enforcement. |
 | A farm | Foundation | 436, 557 · Fields change with the season in the renderer. | Persist player-worked fields, connect implements to harvests, then add buyers, pricing and help. |

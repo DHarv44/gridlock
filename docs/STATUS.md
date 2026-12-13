@@ -621,6 +621,10 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   the awake ones (#303). The phone's Swiftbox app sends one to you (#313): refunded if it's robbed or
   you leave, never dropped on the ground (#336, #340), shown on the map with its route (#349), stepping
   round a blocked sidewalk (#360). A knocked-over robot can be helped back up by hand (#378).
+- Bayhaven ranching (#589). The tack counter offers ownership and boarding. At the first round
+  pen, buy calves, lambs or chicks. Each round needs feed and a clean pen. A hired hauler delivers
+  mature animals to the auction or packing plant in one game hour for $100. Collect payment at the
+  main entrance. Stock and deliveries follow the ranch on sale. Staff professions are repaired on load.
 - Horse country (2026-12-04/05; universes/bayhaven/ranches.ts, horses.ts, tack.ts, horseTrailers.ts,
   glueWorks.ts; server systems/tack.ts, horseboxes.ts, trailers.ts): two buyable ranches, Silver Spur
   and Cottonwood Creek, with census staff and six breeds (#256, #277); tack as gear and Cobb's Feed &

@@ -957,6 +957,7 @@ export interface ServiceSpec {
    *  hour while anyone's on shift; `cut` of what it sells into its till. Its `staff` are paid
    *  (RULES.wages by their profession's means) at midnight, from the till and then the owner. */
   owned?: { price: number; income: number; cut: number };
+  livestock?: import('../livestock').StockSpec[];
   price?: number;               // respray cost
   /** Placed after everything else with its own random stream (world/placegen.ts buildLate), so a
    *  service added to a pack moves nothing already placed. */
@@ -1443,7 +1444,7 @@ export interface ReserveSiteSpec {
  *  height, as district seeds), merged into one empty lot with paved roads all around it (Lot
  *  `reserve`; world/roadgen.ts). A service that later goes there takes it by its `id`. */
 /** `icon`: its pin on the maps (named by the icon's label), with its own legend row; none: unmarked. */
-export interface ReserveSpec { id: string; name: string; at: [number, number]; size: [number, number]; site?: ReserveSiteSpec; icon?: MapIcon }
+export interface ReserveSpec { buyer?: import('../livestock').Buyer; id: string; name: string; at: [number, number]; size: [number, number]; site?: ReserveSiteSpec; icon?: MapIcon }
 
 /** A radio station: its folder under the universe's `<contentDir>/radio/`, the name players see,
  *  and `font`, the name's typeface (a CSS font family, bundled by client/audio/radioFonts.ts). */

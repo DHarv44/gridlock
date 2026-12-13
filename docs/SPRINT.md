@@ -106,7 +106,7 @@ here".
 | Worker A | Stopped. Last: the caroling choir (49, #472). Done: kids + Children's Home (24, #460), street crowds (#449), medics fix (#451). Waiting: scarecrow (23), bay doors (33), fireworks (22; the sound download needs the user's OK), rural traffic (40) |
 | Worker B | Stopped. Last: the snow plow finish (#477: orange beacons, blade-width clearing; leftovers in queue 54). Done: snow plows (5, #461). Waiting: snow that stays (16), snowmen in yards (17) and igloos in camps (21) (models on staging, not placed yet), snowballs (18), sleighs (19), ambulances and fire engines on the map (48); then Nicky Claus (20), El Gordo (25) |
 | Worker C | Stopped. Last: skating rinks (14, #473; leftovers in queue 52). Done: holiday songs only in their month (45, #466), driver's arm and 95° arc (#446), north-up minimap (#447), Snotify shuffle dedupe (#448), first person at the wheel (#454). Waiting: Swifty bubbles (35), pad previous station (38), crouch (32), Swift watch (36) |
-| Worker D | Stopped. Last: snowmobiles (11, #476; leftovers in queue 53). Done: Coldwater State Prison (#458) and breakout (#586). Waiting: jail time-skip (12, design to the user first), ranching then auction and slaughterhouse (13). feature/melee-blunt slice 4 stays parked |
+| Worker D | Stopped. Last: snowmobiles (11, #476; leftovers in queue 53). Done: Coldwater State Prison (#458) and breakout (#586). Waiting: jail time-skip (12, design to the user first). Ranching and livestock sales completed (13, #589). feature/melee-blunt slice 4 stays parked |
 | Worker E | Stopped. Last: the speedway, slices 1-2 (#478 site, #481 races; design in docs/SPEEDWAY.md, E's calls per the user). Slice 3 (pit tuning stop, classes) is in PLAN.md, not started. Done: weather grip, wet roads, handbrake, busy vs back roads (28, #452); new games start in the real month, day 1 (46, #463); parallel checks (test-all --jobs). Waiting: bridges like other roads (30) |
 | Worker F (other computer) | Active (team 2). Done: trailer-physics (#438-#440), default volume (#445), towing checks (npc-tow back in every run), trailer wording (#450), rejoin starter kit (#456), starting month (#457) |
 | Artist | Idle. Snowmen and igloo models on staging (art/snowmen, art/igloos) |
@@ -139,7 +139,7 @@ the coordinator does on GREEN). See "HANDOVER STATE" above for where main is and
 10. (done #458, Coldwater State Prison, PROTOCOL 80) feature/prison, after east-country (Worker D)
 11. (done #476, Worker D; leftovers in 53) feature/snowmobiles
 12. feature/jail-timeskip (design to the user first) (Worker D). Coldwater breakouts are done (#586).
-13. feature/ranching, then livestock auction, then slaughterhouse, after east-country (Worker B)
+13. Done #589. Ranch care, livestock auction and packing plant sales. Ranch staff professions fixed.
 14. (done #473, Worker C; leftovers in 52) feature/ice-rink
 15. (dropped: Bayhaven only) Redrock's doctor too slow (Worker D)
 16. Deep-winter snow (#582). Ground cover survives dry cold spells and room reloads. Road clearing and spring thaw remain independent.

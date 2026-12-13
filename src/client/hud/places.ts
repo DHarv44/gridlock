@@ -134,6 +134,7 @@ function ownedRows(place: Place, cash: number, buy: Buy): MenuRow[] {
   if (!v.mine) return [{ name: `Owned by ${v.owner}`, sub: staff, group: 'The business', disabled: true }];
   const till = v.till ?? 0;
   return [
+    ...(SERVICES[place.spec].livestock ? [{ name: 'Raise livestock', sub: 'Visit the first round pen across from the barn.', group: 'The business', disabled: true }] : []),
     { name: 'You own this', sub: `${staff} · wages are settled at midnight, from the till first`, group: 'The business', disabled: true },
     { name: till < 0 ? 'The till owes wages' : 'Empty the till', sub: till < 0 ? 'Paid off from what comes in' : undefined, price: $(Math.abs(till)),
       disabled: till <= 0, group: 'The business', onClick: () => buy('till', '', place.id) },

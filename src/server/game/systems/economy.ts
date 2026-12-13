@@ -170,6 +170,7 @@ export class Economy {
     const w = this.w;
     const p = w.peds.get(pl.pid);
     if (!p || p.dead || pl.mode >= Mode.Dead) return 'Not now.';
+    if (kind === 'livestock') return this.owned ? this.owned.livestock(pl, id, placeId) : 'No ranch here.';
     const isProperty = kind === 'property' || kind === 'garage';
     const place: Place | undefined = isProperty ? w.city.properties[placeId] : w.city.services[placeId];
     if (!place) return 'Nothing here.';

@@ -128,6 +128,7 @@ import { rinkHut } from '../hud/rinkHut';
 import { rinkTune } from '../audio/rinkMusic';
 import { setZoo, standBoxes } from './zooState';
 import { syncMarket } from './marketState';
+import { LivestockView } from '../render/livestock';
 import { setOwned } from './ownedState';
 import { setTackRoom } from './tackState';
 import { worksSteam } from '../render/worksSteam';
@@ -197,6 +198,7 @@ export class Game {
   private view: WorldView;
   private fx: Effects;
   private foliageFx: SeasonalParticles;
+  private livestock: LivestockView;
   private campFires: CampFires;
   /** The caroling kids' candles (render/candles.ts), and the song they're singing at a door (audio/choirSong.ts). */
   private candles: CandleLights;
@@ -350,6 +352,7 @@ export class Game {
     const meshes = cs.meshes;
     this.fx = new Effects(this.stage.scene, this.stage.flash);
     this.foliageFx = new SeasonalParticles(this.stage.scene, city);
+    this.livestock = new LivestockView(this.stage.scene, city);
     this.campFires = new CampFires(this.stage.scene, city);
     this.candles = new CandleLights(this.stage.scene);
     this.railway = cs.railway;
@@ -854,7 +857,7 @@ export class Game {
       case 'combatLab': this.statics.placed.set(m.boxes, 'combatLab'); this.combatDebug.setLab(m.boxes); break;
       case 'placed': this.placed.set(m.list); this.statics.placed.set(solidBoxes(m.list)); break;
       case 'zoo': setZoo(m.g, m.v); this.statics.placed.set(standBoxes(this.map.city), 'zoo'); break;
-      case 'owned': setOwned(m.list); break;
+      case 'owned': setOwned(m.list); this.pane.refresh(); break;
       case 'owners':
         this.owners = new Map(m.list.filter((o): o is [number, string] => o[1] !== null));
         this.storefronts.setOwners(this.owners);
@@ -1235,6 +1238,7 @@ export class Game {
     this.placed.show(this.interiors.openIndex);
     this.placed.putGlows(this.fx.glow);
     // The camps' burn barrels, alight from dusk (render/campView.ts).
+    this.livestock.update(ts, this.cam.x, this.cam.y);
     this.campFires.update(this.fx, this.fx.glow, disp ?? { x: this.cam.x, y: this.cam.y }, night, dt);
     this.candles.update(this.store, this.fx.glow, disp ?? { x: this.cam.x, y: this.cam.y }, night);
     this.view.carTags = this.carTags();
