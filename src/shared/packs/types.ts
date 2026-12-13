@@ -1316,6 +1316,8 @@ export interface WorldSpec {
  *  `odds` (snow only where a cold month or season lists it). `freezes`: the seasons cold enough that
  *  rain falls as snow and a storm comes as a blizzard (for a climate that doesn't name its snow). */
 export interface ClimateSpec {
+  /** Seasonal cold (0..1) above which ground snow lasts between storms. */
+  snowHoldCold?: number;
   odds: Partial<Record<import('../world/weather').WeatherKind, number>>;
   months?: Partial<Record<number, Partial<Record<import('../world/weather').WeatherKind, number>>>>;
   seasons?: Partial<Record<import('../calendar').Season, Partial<Record<import('../world/weather').WeatherKind, number>>>>;

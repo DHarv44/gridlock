@@ -133,6 +133,27 @@ check(s.field.seg.every((v) => v === 12) && s.field.ground === 72, `a long blizz
 let melted = 0;
 for (; melted < 72 * 60 && s.field.seg.some((v) => v > 0); melted++) stepSnow(s, fake, sky(0), 1, 1 / 60);
 const winterMelt = melted / 60;
+const { coldOf, dateOf, calendarFor, calendarDayOf } = await import('../src/shared/calendar');
+for (const days of [0, 1, 7, 31]) {
+  const spec = calendarFor(days);
+  const drift = newSnow(40);
+  stepSnow(drift, fake, sky(1), 1, 3);
+  const before = drift.ground;
+  const jan = calendarDayOf(2028, 1, 1, spec), mar = calendarDayOf(2028, 3, 1, spec);
+  const advance = (day: number) => {
+    for (let hour = 0; hour < 24; hour++) stepSnow(drift, fake, sky(0), coldOf(dateOf(day, hour * 60, spec).yearT), 1);
+  };
+  for (let day = jan; day < mar; day++) advance(day);
+  check(drift.ground === before && drift.field.live && drift.field.seg.every(v => !v), 'January and February keep snow while streets clear, days/month ' + days);
+  stepSnow(drift, fake, sky(0.55), 1, 1);
+  check(drift.ground > before, 'another storm adds to the old cover');
+  const after = drift.ground;
+  stepSnow(drift, fake, sky(0, 0, 1), 1, 1);
+  check(drift.ground < after && drift.ground > 0, 'rain thaws frozen ground gradually');
+  const end = calendarDayOf(2028, 7, 1, spec);
+  for (let day = mar; day < end; day++) advance(day);
+  check(!drift.field.live && drift.ground === 0, 'spring removes snow and returns to dry physics');
+}
 setSnow({ snow: s, city: fake } as never, 6);
 for (melted = 0; melted < 72 * 60 && s.field.seg.some((v) => v > 0); melted++) stepSnow(s, fake, sky(0), 0.4, 1 / 60);
 console.log(`     six inches melts off the streets in ${winterMelt.toFixed(1)} game hours at midwinter, ${(melted / 60).toFixed(1)} in a mild month`);

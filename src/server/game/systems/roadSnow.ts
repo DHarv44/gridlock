@@ -1,7 +1,7 @@
 // How deep the snow lies on each street (shared/sim/snow.ts RoadSnow), which drives grip for
 // everyone (sim/physics.ts) and is drawn by the client. It builds while it snows (a blizzard
 // fastest, and it drifts deeper off the road), up to 6 inches on a street and 3 feet off it, and
-// melts once it stops: slowly at midwinter, quickly in a mild month, faster on a street (traffic
+// stays on frozen ground between storms. It melts in milder months, faster on a street (traffic
 // and salt) and faster still in the rain. Each street fills a little faster or slower than the
 // next (shelter, traffic), so the numbers change a few streets at a time; a snapshot sends only
 // the streets that changed (snapshot.ts snowWire). Rain leaves the roads wet for a while. A busy
@@ -12,7 +12,7 @@ import { coldOf, dateOf } from '../../../shared/calendar';
 import { RULES } from '../../../shared/packs';
 import { GROUND_CAP, MAX_CUTS, PACKED, ROAD_CAP, RoadSnow, SNOW_STEP_IN, stripsBetween } from '../../../shared/sim/snow';
 import { LANE_W, type Segment } from '../../../shared/world/cityTypes';
-import { freezes, type Sky, skyOf } from '../../../shared/world/weather';
+import { climateOf, freezes, type Sky, skyOf } from '../../../shared/world/weather';
 import type { Player, Vehicle } from '../entities';
 import type { World } from '../world';
 import { countUse, type RoadUse, roadUse } from './roadUse';
@@ -59,6 +59,15 @@ export interface SnowState {
 
 export const newSnow = (segments: number): SnowState =>
   ({ field: new RoadSnow(segments), depth: new Float32Array(segments), cutDepth: new Float32Array(segments), ground: 0, wet: 0, version: 0, bumped: 0, changed: [], plowed: [], next: 0 });
+
+/** Restore the off-road depth only. Transient road conditions still start clear. */
+export function restoreGroundSnow(s: SnowState, depth: number | undefined): void {
+  if (depth === undefined || !Number.isFinite(depth) || depth <= 0) return;
+  s.ground = Math.min(depth, GROUND_CAP);
+  s.field.ground = Math.round(s.ground);
+  s.field.live = s.field.any;
+  s.version++; // Include the restored depth in the first snapshot.
+}
 
 /** What a plow leaves (half inches): a thin packed layer. Snow falling on it keeps the packed grip
  *  underneath until it's deeper than PACK_UNDER (half inches) on top. */
@@ -173,7 +182,11 @@ export function stepSnow(s: SnowState, w: Pick<World, 'city'> & Partial<Pick<Wor
   const falling = sky.snow > 0.05 ? FALL * sky.snow ** 1.4 * hours / SNOW_STEP_IN : 0;
   const warm = MELT_WARM * (1 - cold) ** 2, rain = MELT_RAIN * sky.rain;
   const meltRoad = falling ? 0 : (MELT_ROAD + warm + rain) * hours / SNOW_STEP_IN;
-  const meltGround = falling ? 0 : (MELT_GROUND + warm + rain) * hours / SNOW_STEP_IN;
+  // Seasonal cold follows the room calendar. Leave salted streets independent of the
+  // freeze and ramp the ground thaw up over the first warm weeks. Rain always melts snow.
+  const hold = climateOf().snowHoldCold;
+  const thaw = hold === undefined ? 1 : Math.min(1, Math.max(0, (hold - cold) / 0.12));
+  const meltGround = falling ? 0 : ((MELT_GROUND + warm) * thaw + rain) * hours / SNOW_STEP_IN;
   s.changed = s.plowed; s.plowed = [];
   roadUse(s, segs, w.map);
   let moved = false;

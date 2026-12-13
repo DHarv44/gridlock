@@ -76,12 +76,6 @@ export const ROADMAP: RoadmapItem[] = [
     summary: 'Scoop up snow, pack a snowball and throw it.',
     details: 'Where snow is lying you can make a snowball and throw it at a friend, a passerby or a passing car. Expect some to throw one back.',
     progress: [] },
-  { id: 'deep-winter-snow', group: 'Seasons and holidays', title: 'Deep-winter snow', state: 'In progress',
-    summary: 'Snow that stays on the ground through the deep winter.',
-    details: 'In the coldest weeks of the year the snow doesn\'t melt away between storms. It builds up and stays, so the city stays white until the thaw.',
-    progress: [
-      { change: 433, line: 'Snow builds up on roads and drifts against walls and parked cars.' },
-    ] },
   { id: 'horse-drawn-sleighs', group: 'Seasons and holidays', title: 'Horse-drawn sleighs', state: 'Planned',
     summary: 'Sleighs pulled by horses, for a ride across the snow.',
     details: 'Hitch a horse to a sleigh and glide across the snow, with room for friends on the bench behind you.',

@@ -1,14 +1,14 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #581**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #582**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **7 meet their original goals, 11 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **8 meet their original goals, 10 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 7 | The original player experience works, even if follow-ups remain | What’s New |
+| Shipped | 8 | The original player experience works, even if follow-ups remain | What’s New |
 | Close | 0 | One specific behavior remains to finish or verify | In progress |
-| Partial | 11 | A promised part works, with substantial gameplay still missing | In progress |
+| Partial | 10 | A promised part works, with substantial gameplay still missing | In progress |
 | Foundation | 24 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
@@ -20,9 +20,11 @@ Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/b
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits the three features in #581 on this branch. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 and #582. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
 
-**Update #581.** The active list now has 49 cards. The seasonal scenery, rendering and skating checks cover park placement, crop changes, traffic phases and rink clearances. A browser WebGL check confirmed all three signal colors at 550 m after dark and no distant glow by day. The default map used one draw call for 1,936 signal points. This is a rendering check, not a hardware frame-rate benchmark.
+**Update #582.** Deep-winter snow leaves 48 active cards. Only ground depth is saved. Road snow, wetness and individual plow tracks remain transient.
+
+**Update #581.** The active list fell to 49 cards. The seasonal scenery, rendering and skating checks cover park placement, crop changes, traffic phases and rink clearances. A browser WebGL check confirmed all three signal colors at 550 m after dark and no distant glow by day. The default map used one draw call for 1,936 signal points. This is a rendering check, not a hardware frame-rate benchmark.
 
 **Original roadmap checks.** All 52 active cards opened and 51 progress links resolved to their intended updates. A focused browser check opened the list and five detail cards at five sizes from 390×844 to 1366×768 without clipped labels. The broader menu walk stalled in character customization on desktop, so only the focused layout check is credited.
 
@@ -39,7 +41,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 |---|---:|---:|---:|---:|---:|---:|
 | Menus | 1 | 0 | 0 | 0 | 0 | 1 |
 | Getting around | 1 | 0 | 1 | 4 | 1 | 7 |
-| Seasons and holidays | 2 | 0 | 1 | 2 | 3 | 8 |
+| Seasons and holidays | 3 | 0 | 0 | 2 | 3 | 8 |
 | The city | 2 | 0 | 1 | 6 | 1 | 10 |
 | Crime and the law | 0 | 0 | 1 | 3 | 2 | 6 |
 | Work and money | 1 | 0 | 2 | 4 | 1 | 8 |
@@ -47,7 +49,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | The people of Bayhaven | 0 | 0 | 2 | 1 | 1 | 4 |
 | Story | 0 | 0 | 2 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 7 | 0 | 11 | 24 | 14 | 56 |
+| Total | 8 | 0 | 10 | 24 | 14 | 56 |
 
 ### Menus
 
@@ -77,7 +79,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Igloos in the camps | Foundation | 331 · Occupied camps exist. `art/igloo.py` provides model source. | Switch selected shelters with snow depth and restore occupied tents on thaw. |
 | Snowmen in yards | Shipped | 486, 491, 581 · Yards and park lawns share the snow visibility and distance models. | Keep walks, fountains and skating rinks clear as park layouts change. |
 | Snowballs | Planned | Snow depth exists. No snowball interaction found. | Gate collection on snow, handle throws and hits, and add NPC responses. |
-| Deep-winter snow | Partial | 387, 433 · Snow accumulates. `roadSnow.ts` still melts ground snow at least 0.25 inches per dry game hour in midwinter. | Keep a snow cover through dry cold spells, allow cleared roads and verify a spring thaw. |
+| Deep-winter snow | Shipped | 387, 433, 582 · Ground snow lasts through dry winter spells, accumulates across storms and returns on reload. | Keep rain, spring thaw and independent road clearing covered by regression tests. |
 | Horse-drawn sleighs | Foundation | Horses and `art/sleigh.py` exist separately. | Connect hitching, runners, passenger seats and synchronized handling on snow. |
 
 ### The city

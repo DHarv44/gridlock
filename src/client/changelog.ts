@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 582, date: '2026-12-12', title: 'Snow stays through the coldest weeks', items: [
+    'In Bayhaven, snow stays on lawns and fields between midwinter storms. Plows and traffic still clear the streets. Rain and warmer spring days bring the thaw.',
+    'Saved games now remember the depth of snow off the roads when you return.',
+  ] },
   { id: 581, date: '2026-12-12', title: 'Park snowmen, cut corn and lights in the haze', items: [
     'Snowmen now appear on park lawns as well as in front yards. They disappear when the snow melts.',
     'Cornfields show rows of cut stalks after the fall harvest. Deep snow buries them until the thaw, and fresh corn grows in spring.',

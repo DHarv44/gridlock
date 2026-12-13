@@ -58,11 +58,18 @@ try {
     const kind = WEATHER_KINDS[jan.world.weather.to];
     check((climateOdds(jan.world)[kind] ?? 0) > 0, `the sky starts with January's weather (${kind})`);
     check(jan.world.snow.ground > 0 && jan.world.snow.depth.every((x) => x > 0), 'snow already lies on the streets and off them');
-    jan.persist();
+    const { setSnow, snowWire } = await import('../src/server/game/systems/roadSnow');
+    setSnow(jan.world, 5);
+    await jan.persist();
     check(loadRoom('MJAN')?.calendarShift === jan.world.calendarShift, 'the month is saved with the room');
     const reopened = new Room('MJAN', RULES.citySeed, undefined, 7);
     reopened.stop();
     check(monthOf(reopened.world) === 1, 'reopened, it keeps its own month (a month sent then is ignored)');
+
+    assert.equal(reopened.world.snow.ground, 30);
+    assert.equal(snowWire(reopened.world, {} as import('../src/server/game/entities').Player)?.[0], 30);
+    assert.ok(reopened.world.snow.field.live && reopened.world.snow.depth.every(x => x === 0));
+    console.log('ok   saved 15 inches of ground snow restored on first snapshot without refilling the streets');
 
     // Midsummer: no snow, summer's weather.
     const jul = new Room('MJUL', RULES.citySeed, undefined, 7);
