@@ -38,6 +38,8 @@ export interface Registration {
   /** A horse riding in a horse trailer: the trailer's VIN (systems/horseboxes.ts). Kept `stored`
    *  till it's whistled down the ramp. */
   boxedIn?: string;
+  /** Stored in a numbered ranch stall. Order chooses the most recently boarded mount. */
+  stable?: { place: number; bay: number; order: number };
   /** What a tuning garage has done to it (shared/garage.ts). */
   mods?: import('../../shared/packs/garageTypes').CarMods;
   /** A player's car: which of their cars it is (the id their saved mods know it by, CarModsOf.id),
@@ -164,6 +166,7 @@ export class VehicleRegistry {
     if (r.slot) this.slots.set(r.slot, r);
     for (const i of r.parkingSpaces ?? []) this.slots.set('parking:'+i,r);
     this.records.set(r.vin, r);
+    if (r.stable) this.w.stables.restore(r);
     let list = this.byOwner.get(r.owner);
     if (!list) this.byOwner.set(r.owner, list = new Set());
     list.add(r);
@@ -288,6 +291,7 @@ export class VehicleRegistry {
   /** A record that's not out in the world, gone (a character started over: server/startOver.ts). */
   forget(r: Registration): void {
     if (this.live.has(r.vin)) return;
+    this.w.stables.release(r);
     this.releaseSlot(r);
     this.records.delete(r.vin);
     this.byOwner.get(r.owner)?.delete(r);
@@ -524,6 +528,7 @@ export class VehicleRegistry {
   }
   show(r: Registration): Vehicle {
     this.pendingParking.delete(r);
+    this.w.stables.release(r);
     delete r.stored;
     const live = this.live.get(r.vin);
     if (live) return live;

@@ -174,6 +174,17 @@ export function buildSnapshot(w: World, pl: Player, shared?: SnapshotRows): S2C 
     return open && isWayStrip(g.f) && (g.x - below.x) ** 2 + (g.y - below.y) ** 2 < r2;
   };
 
+  // Boarded mounts are visible behind the boards but cannot be entered through a wall.
+  let stalls: YouState['stalls'];
+  for (const [place, barn] of w.stables.barns) {
+    if (!near(barn.room.x, barn.room.y)) continue;
+    for (const s of barn.stalls) {
+      if (!s.row) continue;
+      e.push(s.row);
+      const r = s.ownerHorse;
+      if (r?.stable && r.owner === 'player:' + pl.ownerKey) (stalls ??= []).push([place, r.stable.bay + 1, s.row[2]]);
+    }
+  }
   const names: [number, string][] = [];
   const full = pl.snapCount % FULL_SNAP_EVERY === 0;
   const addPed = (p: Ped) => {
@@ -275,7 +286,7 @@ export function buildSnapshot(w: World, pl: Player, shared?: SnapshotRows): S2C 
   w.traceStep?.(pl.pid, 'Build player state');
   const sn = snowWire(w, pl);
   const ch = w.choir?.wire(center);
-  return { t: 's', hf: recordHitFrame(w, pl, e), st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}), ...(ch ? { ch } : {}) };
+  return { t: 's', hf: recordHitFrame(w, pl, e), st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me, stalls), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}), ...(ch ? { ch } : {}) };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */
@@ -317,7 +328,7 @@ function rigMotion(v: Vehicle | undefined, seat: number): number[] {
   return m && m.at === v!.trailer ? [m.rate, m.vx, m.vy] : [];
 }
 
-function youState(w: World, pl: Player, p: Ped | undefined): YouState {
+function youState(w: World, pl: Player, p: Ped | undefined, stalls: YouState['stalls']): YouState {
   const v = p?.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   const b = v && p!.seat === 0 ? v.body : p?.body;
   return {
@@ -355,6 +366,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     ...(v && !plain(v.mods) ? { vmods: v.mods } : {}),
     ...(v?.heat ? { vheat: a2(v.heat) } : {}),
     // A blown mount reads 0 (no gallop, as the server will have it); otherwise never quite 0.
+    ...(stalls ? { stalls } : {}),
     ...youTack(w, pl, p, v),
     st: v?.spec.stamina ? (v.blown ? 0 : Math.max(0.01, Math.round((v.stamina / v.spec.stamina.gallop) * 100) / 100)) : -1,
     respawn: Math.max(0, a2(pl.respawnT)),

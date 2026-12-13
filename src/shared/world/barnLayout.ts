@@ -21,6 +21,18 @@ const TACK_DOOR = 0.55, TACK_IN = 0.6, TACK_BAYS = [2, 3];
 /** Where the ladder stands at the aisle's end, and the loft's knee walls (headroom under the roof). */
 const LADDER_Y = -12.2, KNEE = 5.6;
 
+// Faces point toward the aisle. The tack room replaces two bays on the yard side.
+export function barnStalls(room: GroundsRoom): Spot[] {
+  const { out, along } = room, stalls: Spot[] = [];
+  for (const side of [-1, 1]) for (let k = 0; k < STALLS; k++) {
+    if (side > 0 && TACK_BAYS.includes(k)) continue;
+    const x = side * (FRONT + BW) / 2, y = STALL0 + (k + 0.5) * STALL;
+    stalls.push({ x: room.x + out.x * x + along.x * y, y: room.y + out.y * x + along.y * y,
+      angle: Math.atan2(-side * out.y, -side * out.x) });
+  }
+  return stalls;
+}
+
 /** The barn's interior: its place is the ranch's (the tack room's door). */
 export function barnRoom(place: Place, room: GroundsRoom): Interior {
   const { out, along } = room;

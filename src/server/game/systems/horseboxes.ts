@@ -8,6 +8,7 @@ import type { Player, Vehicle } from '../entities';
 import { removeVehicle, unseatPed } from '../factory';
 import { newVin, type Registration } from '../vehicleRegistry';
 import type { World } from '../world';
+import { parkingFits } from '../ai/parking';
 import { laneSpawn } from './spawnPoints';
 
 /** How near the ramp a horse must be to walk up it (m), and slower than this (m/s). */
@@ -103,11 +104,25 @@ const FETCH: [number, number] = [45, 80];
 export function storedHorse(w: World, pl: Player, model?: string): Vehicle | undefined {
   const p = w.peds.get(pl.pid);
   if (!p) return;
-  const r = [...w.registry.owned('player:' + pl.ownerKey) ?? []].find((x) => x.stored && !x.taken && !x.holder && x.impoundBay === undefined && (!model || x.model === model) &&
+  const horses = [...w.registry.owned('player:' + pl.ownerKey) ?? []].filter((x) => x.stored && !x.taken && !x.holder && x.impoundBay === undefined && (!model || x.model === model) &&
     !!VEHICLES.find((s) => s.id === x.model)?.comesWhenCalled && !(x.boxedIn && liveBox(w, x.boxedIn)));
   const at = w.pedPos(p);
+  // The last horse put away answers first, even after rejoining without a live mount id.
+  const r = horses.sort((a, b) => (b.stable?.order ?? 0) - (a.stable?.order ?? 0))[0];
+  const barn = r?.stable && w.stables.barns.get(r.stable.place)?.room;
+  // Inside the barn, bring it out into a clear section of the aisle, never through
+  // the boards or on top of someone else's mount. Outside use the normal road approach.
+  let s: { x: number; y: number; angle: number } | null = null;
+  if (barn && Math.abs((at.x - barn.x) * barn.out.x + (at.y - barn.y) * barn.out.y) < 6.5 &&
+      Math.abs((at.x - barn.x) * barn.along.x + (at.y - barn.y) * barn.along.y) < 13) {
+    const { along } = barn, spec = VEHICLES[vehicleIndex(r.model)];
+    for (const offset of [0, -4, 4, -8, 8]) {
+      const spot = { x: barn.x + along.x * offset, y: barn.y + along.y * offset, angle: Math.atan2(along.y, along.x) };
+      if (Math.hypot(spot.x - at.x, spot.y - at.y) > 2 && parkingFits(w, spec, spot, r)) { s = spot; break; }
+    }
+  }
   // A single random lane search can miss every clear road in a busy block.
-  let s = r && laneSpawn(w, at.x, at.y, FETCH[0], FETCH[1], at);
+  if (r && !s) s = laneSpawn(w, at.x, at.y, FETCH[0], FETCH[1], at);
   for (let retry = 0; r && !s && retry < 4; retry++) s = laneSpawn(w, at.x, at.y, FETCH[0], FETCH[1], at);
   if (!r || !s) return;
   w.registry.clearParking(r);

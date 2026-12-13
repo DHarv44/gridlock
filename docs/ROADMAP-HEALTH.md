@@ -1,26 +1,30 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #583**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #585**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **9 meet their original goals, 9 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **10 meet their original goals, 8 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 9 | The original player experience works, even if follow-ups remain | What’s New |
+| Shipped | 10 | The original player experience works, even if follow-ups remain | What’s New |
 | Close | 0 | One specific behavior remains to finish or verify | In progress |
-| Partial | 9 | A promised part works, with substantial gameplay still missing | In progress |
+| Partial | 8 | A promised part works, with substantial gameplay still missing | In progress |
 | Foundation | 24 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
 ## What to tackle next
 
-1. **Stable your horse.** Connect the tack room to a saved stall assignment, then fill free stalls with ranch horses at night.
+1. **Finish the state prison escape.** Test custody through rejoining, then verify escape consequences survive a save.
 2. **Resolve the ranch and airport test failures** before building more jobs on those systems. Both failures also occur on unchanged main.
 3. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #583. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #584. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Update #585.** The new planned card **Fix ranch staff professions** brings the active list to 47 on main. Testing has 48 including speedway tuning and classes. It tracks the [ranch business check](../scripts/ranch-business.ts) separately from the 56 original cards. Horse boarding is complete.
+
+**Update #584.** Horse boarding leaves 46 active cards from the original list. The stables regression covers ownership, a full barn, overnight turnout, save and reload, whistle and phone recall. The ranch staffing check below still fails on both this branch and its parent.
 
 **Update #583.** Market shopping leaves 47 active cards from the original list. Testing has 48 with speedway tuning and classes. The market check covers all three stall types in both squares, declined sales and reconnects.
 
@@ -42,7 +46,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Area | Shipped | Close | Partial | Foundation | Planned | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | Menus | 1 | 0 | 0 | 0 | 0 | 1 |
-| Getting around | 1 | 0 | 1 | 4 | 1 | 7 |
+| Getting around | 2 | 0 | 0 | 4 | 1 | 7 |
 | Seasons and holidays | 3 | 0 | 0 | 2 | 3 | 8 |
 | The city | 2 | 0 | 1 | 6 | 1 | 10 |
 | Crime and the law | 0 | 0 | 1 | 3 | 2 | 6 |
@@ -51,7 +55,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | The people of Bayhaven | 0 | 0 | 2 | 1 | 1 | 4 |
 | Story | 0 | 0 | 2 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 9 | 0 | 9 | 24 | 14 | 56 |
+| Total | 10 | 0 | 8 | 24 | 14 | 56 |
 
 ### Menus
 
@@ -65,7 +69,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 |---|---|---|---|
 | Cars that take off | Foundation | 476 · Jump physics in `sim/sled.ts` apply to snowmobiles. | Launch a car from a ramp, replicate its flight and resolve landing damage across vehicle types. |
 | Drive through fences | Planned | Solid fence scenery exists. No drive-through behavior found. | Break a struck section for every player and preserve speed loss and debris. |
-| Stable your horse | Partial | 317, 424 · Barn stalls, horse storage and whistle recall work. | Assign an actual stall at the tack room, keep it across saves and fill spare stalls at night. |
+| Stable your horse | Shipped | 317, 424, 584 · The tack counter assigns a numbered stall to an owned horse. The same horse returns with its tack. | Ranch horses occupy free stalls overnight. Player horses take priority. |
 | Gas station extras | Foundation | Gas & Go has a kiosk and automatic forecourt service in `shared/verbs.ts`. | Finish counter purchases, dashboard fuel and reactive pumps. |
 | Fly your own plane | Foundation | 280, 305 · Runways, hangars and scheduled airliners exist. | Buy and store a controllable plane, take off, land and handle crashes. |
 | Street races | Foundation | 481 · Circuit entry and results work at Saltmarsh. | Offer city routes, invitations and transport to street grids, then validate checkpoints in traffic. |

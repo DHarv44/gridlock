@@ -13,7 +13,7 @@ import { sledRider } from './sledYards';
 import { type PedArchetype, PEDS, PROFESSIONS, ROLE_CREWS, RULES, SERVICES, VEHICLES, ZONES, pedIndex, pedWith, vehicleIndex } from '../../../shared/packs';
 import { WORLD } from '../../../shared/world/worldSpec';
 import type { PostPose } from '../../../shared/packs/types';
-import type { Ped } from '../entities';
+import type { Ped, Vehicle } from '../entities';
 import { removePed, removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
@@ -49,7 +49,10 @@ const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({
 /** `leash`: how far (m) it may get from its spot before it's let go and another takes its place (default 15).
  *  `hours`: only then (hours of the day; default always). */
 /** `home`, `typeOf`, `clear`: a yard's van's (systems/depotYard.ts YardVan). */
-interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number; leash?: number; hours?: Hours;
+interface FixedSpawn {
+  ranch?: number;
+  boarded?: { horse: Vehicle; stall: import('./stables').Stall };
+  managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number; leash?: number; hours?: Hours;
   home?: () => boolean; typeOf?: () => number; clear?: number }
 /** `indoor`: under a roof (a clerk), so it may appear close by; others only out of sight (60 m+). */
 interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean; pose?: PostPose }
@@ -201,7 +204,7 @@ export class Population {
       const leash = Math.hypot(r.x1 - r.x0, r.y1 - r.y0) + 1;
       for (let n = 0; n < pen.count; n++) {
         const off = (n - (pen.count - 1) / 2) * 6, side = n % 2 ? 3 : -3;
-        this.fixed.push({ x: cx + (wide ? off : side), y: cy + (wide ? side : off), angle: n * 1.7, type: vehicleIndex(pen.animal), veh: 0, readyAt: 0, leash });
+        this.fixed.push({ x: cx + (wide ? off : side), y: cy + (wide ? side : off), angle: n * 1.7, type: vehicleIndex(pen.animal), ranch: g.kind === 'ranch' ? g.place : undefined, veh: 0, readyAt: 0, leash });
       }
     }
     // A harbor market's buyers' vans, at their hours (last: the slots above keep their numbers), and
@@ -655,15 +658,50 @@ export class Population {
 
   private fixedSpawns(): void {
     const w = this.w, hour = (w.gameMinutes / 60) % 24;
+    const night = hour >= 20 || hour < 6;
     for (const [index, f] of this.fixed.entries()) {
       if (f.managed) continue; // The station fleet supplies this vehicle. Keep legacy slot numbering.
       const slot = 'fixed:' + index;
       const near = w.nearestPlayerDist2(f.x, f.y);
-      const v = f.veh ? w.vehicles.get(f.veh) : undefined;
+      let v = f.veh ? w.vehicles.get(f.veh) : undefined;
+      // A paddock slot supplies one horse, either indoors or outside. Return the
+      // same animal at dawn or when a player claims its overnight stall.
+      if (f.boarded) {
+        const { horse, stall } = f.boarded;
+        if (stall.overnight === horse) {
+          if (night) continue;
+          delete stall.row;
+          delete stall.overnight;
+        }
+        delete f.boarded;
+        if (near < LOAD_IN ** 2) {
+          v = horse;
+          w.vehicles.set(v.id, v);
+          f.veh = v.id;
+        }
+      }
       if (v && dist2(v.body.x, v.body.y, f.x, f.y) > (f.leash ?? 15) ** 2) {
         w.registry.leaveSlot(v);
         f.veh = 0; f.readyAt = w.time + 150; v.spot = -1;
         continue;
+      }
+      if (night && f.ranch !== undefined && near < LOAD_IN ** 2 && w.time >= f.readyAt &&
+          w.stables.barns.get(f.ranch)?.stalls.some(s => !s.row)) {
+        // Never take a horse a player has ridden, called or led out of its paddock.
+        if (!v) {
+          v = spawnVehicle(w, f.type, f.x, f.y, f.angle);
+          v.spot = -2;
+          f.veh = v.id;
+        }
+        if (!v.owner && !v.persistent && !v.wrecked && !v.ledBy && !v.calledBy && !v.seats.some(Boolean) && !w.registry.get(v)) {
+          const stall = w.stables.overnight(f.ranch, v);
+          if (stall) {
+            f.boarded = { horse: v, stall };
+            w.vehicles.delete(v.id);
+            f.veh = 0;
+            continue;
+          }
+        }
       }
       if (!v) f.veh = 0;
       if (v && near > 300 * 300 && !v.seats.some((s) => s)) { removeVehicle(w, v, true); f.veh = 0; continue; }
