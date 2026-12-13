@@ -24,13 +24,13 @@ const floorName = (n: number): string => {
 /** While the app's open, the list is asked for again this often (s): homes sell while you look. */
 const FRESH = 10;
 
-type Show = 'all' | SellowKind | 'sale' | 'rent' | 'saved' | 'mine';
+type Show = 'buildable' | 'all' | SellowKind | 'sale' | 'rent' | 'saved' | 'mine';
 type Filter = 'show' | 'where' | 'price';
 const FILTERS: Filter[] = ['show', 'where', 'price'];
 
-const shows = (): Show[] => ['all', ...(Object.keys(RULES.listings.kinds) as SellowKind[]), 'sale', 'rent', 'saved', 'mine'];
+const shows = (): Show[] => ['all', ...(Object.keys(RULES.listings.kinds) as SellowKind[]), 'sale', 'rent', 'buildable', 'saved', 'mine'];
 const showName = (s: Show): string =>
-  s === 'all' ? 'Everything' : s === 'sale' ? 'For sale' : s === 'rent' ? 'For rent' : s === 'saved' ? 'Saved' : s === 'mine' ? 'Yours' : RULES.listings.kinds[s];
+  s === 'buildable' ? 'Can place gear' : s === 'all' ? 'Everything' : s === 'sale' ? 'For sale' : s === 'rent' ? 'For rent' : s === 'saved' ? 'Saved' : s === 'mine' ? 'Yours' : RULES.listings.kinds[s];
 /** The price filter's bands: any, then between each of RULES.listings.bands. */
 const bands = (): [number, number][] => {
   const b = RULES.listings.bands;
@@ -99,6 +99,7 @@ export class SellowApp {
     const show = shows()[this.f.show], where = this.wheres()[this.f.where] ?? '', [lo, hi] = bands()[this.f.price] ?? [0, Infinity];
     const rank = (l: SellowListing) => (l.mine || l.renting ? 0 : l.close || l.rent !== undefined ? 1 : 2);
     return this.all.filter((l) => (show === 'all' || l.kind === show || (show === 'sale' && !!l.close) || (show === 'rent' && l.rent !== undefined && !l.mine)
+      || (show === 'buildable' && !!l.canPlace)
       || (show === 'saved' && this.saved.has(l.key)) || (show === 'mine' && (!!l.mine || !!l.renting)))
       && (!where || l.district === where) && l.price >= lo && l.price < hi)
       .sort((a, b) => rank(a) - rank(b) || a.price - b.price);
@@ -211,6 +212,7 @@ export class SellowApp {
       (l.renting ? fact('Your rent', `${$(l.tenantRent ?? 0)} a day`) + (l.owed ? fact('Rent owed', $(l.owed)) : '')
         : l.tenant ? fact('Rented to',`${l.tenant} · ${$(l.tenantRent ?? 0)} a day`)
         : l.rent !== undefined ? fact(l.mine ? 'Up for rent' : 'Rent', `${$(l.rent)} a day`) : '') +
+      (l.canPlace === undefined ? '' : fact('Equipment', l.canPlace ? 'Can place gear' : 'No walk-in room')) +
       this.history(l) +
       (l.apt ? fact('Apartment', `${l.apt} · ${floorName(l.floor ?? 1)}`) + fact('Building', l.building ?? '') : '') +
       (l.area ? fact('Size', `${areaText(l.area)}${l.rooms ? ` · ${l.rooms} room${l.rooms > 1 ? 's' : ''}` : ''}`) : '') +

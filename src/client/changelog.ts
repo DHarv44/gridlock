@@ -3,6 +3,16 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 595, date: '2026-12-13', title: 'Smoother city simulation', items: [
+    'Residents look up building entrances faster. Changes of address and workplace replace old commute routes.',
+    'The city spreads yearly birthdays, retirements and family changes across several updates. A save finishes the year before recording it.',
+    'Local rooms load choir music information in the background while the city keeps moving.',
+  ] },
+  { id: 594, date: '2026-12-13', title: 'Bayhaven homes and staff', items: [
+    'Choose Can place gear in Sellow to find a walk-in room. Check Equipment on the listing before you pay.',
+    'Giving up your last room on a lot now ends its Grow payroll even if you already took everything home. Older saves release stranded staff on load.',
+    'New service workers join occupied households. Camp residents resume their walk home after a scare.',
+  ] },
   { id: 593, date: '2026-12-13', title: 'Weed Grow in Bayhaven', items: [
     'Open Grow on your phone and start an operation for free. Use Sellow to rent or buy a place with a walk-in room. No story progress required.',
     'Supplies marks a corner store for equipment and the night market for seeds. The market moves each night and opens from 6 PM to 6 AM.',

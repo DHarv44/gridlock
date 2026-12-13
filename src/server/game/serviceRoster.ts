@@ -1,6 +1,7 @@
 // A position belongs to a workplace. Each daily shift has its own resident, including reserve crews.
 import { ZONES, PEDS, PROFESSIONS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
 import type { PlanJob } from '../../shared/packs/types';
+import { householdResidents, residentView } from '../censusSnapshot';
 import { settleProfession } from './professions';
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
@@ -60,13 +61,27 @@ export class ServiceRoster {
   readonly posts = new Map<string, ServicePost>();
   readonly units: Unit[] = [];
   pool!: ResidentPool;
-  private readonly available: Resident[];
+  // Keep the tracked resident for writes. Reading the live view avoids
+  // repeatedly traversing census proxies for every post and shift.
+  private readonly available: { person: Resident; view: Readonly<Resident> }[];
   private readonly employees = new Map<string, Resident>();
   private nextReview = 0;
   /** While addPost hires: households to hire from last. */
   private spread?: ReadonlySet<number>;
 
   constructor(private w: World, readonly census: Census) {
+    // Older saves may have a service worker recorded as a roommate in a formerly
+    // vacant unit. Repair that specific case without changing established families.
+    const lone = new Map<number, Resident | null>();
+    for (const r of census.residents) if (!r.deceased && !r.moved)
+      lone.set(r.household, lone.has(r.household) ? null : r);
+    for (const r of lone.values()) {
+      if (r?.role !== 'roommate' || r.job?.role !== 'service') continue;
+      const h = census.households[r.household - 1];
+      if (!h || h.gone || h.owner || h.tenant || h.sale || h.let || h.unit <= 0) continue;
+      r.role = 'head';
+      if (r.surname) h.surname = r.surname;
+    }
     // Hands hired for one job (missions/crew.ts) work it alone: one that outlived it (a restart
     // mid-job) is let go.
     for (const r of census.residents) for (const job of [r.side, r.job]) if (job?.role === 'service' && job.post?.startsWith(GIG)) {
@@ -74,7 +89,8 @@ export class ServiceRoster {
       if (!r.job && !r.deceased) settleProfession(r, PROFESSIONS.find(s => s.life === 'unemployed'));
     }
     // Those free to work, and those with a day job who could take a second (hire() checks the shifts).
-    this.available = census.residents.filter(r => (canWork(r) || (r.job && !r.job.role && !r.side && !r.deceased)) && !r.walk && !r.commuteVin && !r.pickupVin);
+    this.available = census.residents.filter(r => (canWork(r) || (r.job && !r.job.role && !r.side && !r.deceased)) && !r.walk && !r.commuteVin && !r.pickupVin)
+      .map(person => ({ person, view: residentView(census, person) }));
     for (const r of census.residents) for (const job of [r.job, r.side]) if (job?.role === 'service' && !r.deceased)
       this.employees.set([job.lot, job.post, job.start].join('/'), r);
     const stations = (verb: string) => w.city.services.filter(p => SERVICES[p.spec].verb === verb);
@@ -208,7 +224,7 @@ export class ServiceRoster {
       letGo(r, lot, key);
       if (!r.job && !r.deceased) {
         settleProfession(r, PROFESSIONS.find(s => s.life === 'unemployed'));
-        this.available.push(r);
+        this.available.push({ person: r, view: residentView(this.census, r) });
       }
     }
     this.posts.delete(lot + '/' + key);
@@ -260,8 +276,9 @@ export class ServiceRoster {
     // Households already giving the hirer a hand (addPost `spread`) come last: the next nearest first.
     let nearest = -1, distance = Infinity, best = Infinity;
     for (let i = 0; i < this.available.length; i++) {
-      const r = this.available[i];
-      if (r.deceased || r.walk || r.pickupVin || r.commuteVin || this.pool?.live(r)) continue;
+      const { person, view: r } = this.available[i];
+      if (r.job && !second) continue;
+      if (r.deceased || r.walk || r.pickupVin || r.commuteVin || this.pool?.live(person)) continue;
       if (gender && r.identity?.gender !== gender) continue;
       const home = this.census.households[r.household - 1].lot;
       if (home === post.lot) continue;
@@ -269,19 +286,31 @@ export class ServiceRoster {
       const d = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
       const rank = d + (this.spread?.has(r.household) ? 1e6 : 0);
       if (rank >= best) continue;
-      if (r.job && (!second || r.side || r.job.role ||
+      if (r.job && (r.side || r.job.role ||
         shiftsClash(r.job, { lot: post.lot, start, duration: post.length ?? SHIFT_LENGTH, travelMinutes: travel(d) }))) continue;
       best = rank; distance = d; nearest = i;
     }
     let r: Resident;
     if (nearest >= 0) {
-      [r] = this.available.splice(nearest, 1);
+      r = this.available.splice(nearest, 1)[0].person;
     } else {
       // Small towns and long-running rooms can exhaust their unassigned residents.
       // Add the new hire to a real household, keeping every existing job and vehicle assignment.
       const homes = this.census.households.filter(h => h.lot !== post.lot && !h.gone && !h.owner && !h.sale && !h.let && !h.tenant);
+      // Preserve the original deterministic choice when eligible. Look up only the
+      // candidate families, rather than scanning the city again for each hire.
       if (!homes.length) return;
-      const household = homes[(this.census.residents.length + post.lot) % homes.length];
+      const first = (this.census.residents.length + post.lot) % homes.length;
+      let household;
+      for (let i = 0; i < homes.length; i++) {
+        const h = homes[(first + i) % homes.length];
+        if (h.unit <= 0 || this.w.city.lots[h.lot].use === 'camp') continue;
+        if (householdResidents(this.census, h.id).some(p => p.role === 'head' && !p.moved && !p.deceased)) {
+          household = h;
+          break;
+        }
+      }
+      if (!household) return;
       r = { id: this.census.residents.reduce((max, p) => Math.max(max, p.id), 0) + 1, household: household.id, job: null,
         age: 20 + (post.lot % 30), role: 'roommate', identity: { name: '', gender: gender ?? (post.lot % 2 ? 'male' : 'female') } };
       this.census.residents.push(r);
@@ -297,7 +326,7 @@ export class ServiceRoster {
     r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
     // Someone new to town: their haunts and outings, as everyone's (and as a reload would give them).
     if (nearest < 0) setHabits(this.w.city, this.census, [r]);
-    this.pool?.indexHire(r, post.lot, nearest < 0);
+    this.pool?.indexHire(r);
     return r;
   }
 

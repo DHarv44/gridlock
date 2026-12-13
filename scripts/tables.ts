@@ -104,6 +104,8 @@ for (let i = 0; i < 30 * 120 && hands < 4; i++) {
   if (v.between && view()!.chips <= 0) send({ op: 'rebuy' });
   if (v.yourTurn) send({ op: v.toCall ? 'call' : 'check' });
 }
+// Publish any action sent on the final frame before consulting yourTurn again.
+ticks(1);
 check(hands >= 3, `${hands} hands played at a human pace`);
 // Mid-hand, getting up steps away: the seat's held; back, you play on.
 const toMyTurn = () => { for (let i = 0; i < 30 * 60 && !view()?.poker?.yourTurn; i++) { if (view()?.poker?.between && view()!.chips <= 0) send({ op: 'rebuy' }); ticks(1); } };

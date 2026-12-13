@@ -26,10 +26,12 @@ export interface SaveSink<T = SaveExtras> {
 /** A sink that keeps the pieces as text, handing over each part's whole text at the end (a room in
  *  this thread: the checks). */
 export function textSink<T>(keep: (texts: SaveTexts, extras: T) => Promise<void>): SaveSink<T> {
-  const pieces: Partial<Record<SavePart, string[]>> = {};
+  // Accumulate each part as it arrives. Joining thousands of row strings on
+  // the last tick otherwise forces the whole census to be flattened at once.
+  const texts: SaveTexts = { world: '' };
   return {
-    write: (part, piece) => { (pieces[part] ??= []).push(piece); },
-    end: (extras) => keep(Object.fromEntries(Object.entries(pieces).map(([p, l]) => [p, l!.join('')])) as SaveTexts, extras),
+    write: (part, piece) => { texts[part] = (texts[part] ?? '') + piece; },
+    end: (extras) => keep(texts, extras),
     abort: () => {},
   };
 }

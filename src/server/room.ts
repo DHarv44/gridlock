@@ -381,6 +381,7 @@ export class Room {
     for (const [id, amount] of save?.safes ?? []) this.business.safes.set(id, amount);
     this.rounds = new Rounds(save?.mode ?? mode);
     for (const [id, name] of save?.owners ?? []) this.econ.owners.set(id, name);
+    this.grow.reconcile(this.econ.owners);
     this.econ.onChange = () => { this.sendOwners(); this.checkpoint(); for (const pl of w.players.values()) this.sendProfile(pl); };
     this.clearStartedOver(new Set([...Object.keys(this.profiles), ...this.econ.owners.values()]));
     w.onKill = (killer, victim) => {
@@ -1184,6 +1185,7 @@ export class Room {
 
   /** All the room keeps, as it is now. */
   private capture(): RoomSave {
+    this.life?.finishYear();
     this.pop.checkpoint();
     // Always capture fresh progress for the database. Browser copies already
     // have their own cadence and immediate event notifications.
@@ -1347,14 +1349,18 @@ export class Room {
     mark?.('Movement and transit');
     w.traceStep?.('room', 'Rebuild spatial index');
     g.run('Spatial index', () => w.rebuildHashes());
+    mark?.('Spatial index');
     w.traceStep?.('room', 'Entity collisions');
     g.run('Collisions', () => resolveContacts(w));
+    mark?.('Collisions');
     w.traceStep?.('room', 'Furniture');
     g.run('Furniture', () => this.furniture.update(DT));
+    mark?.('Furniture');
     g.run('Hedges', () => this.hedges.update(DT));
+    mark?.('Hedges');
     w.traceStep?.('room', 'Trailer movement');
     g.run('Trailers', () => updateTrailers(w, DT));
-    mark?.('Contacts and trailers');
+    mark?.('Trailers');
     g.run('Projectiles', () => updateProjectiles(w, DT));
     g.run('Fires', () => updateFires(w, DT));
     g.run('Wanted', () => updateWanted(w, DT));
@@ -1393,7 +1399,9 @@ export class Room {
     g.run('Firms', () => this.firms.update());
     g.run('Estimates', () => this.estimates.update());
     g.run('Deals', () => this.deals.update());
-    g.run('Life events', () => this.life?.update());
+    mark?.('Economy and housing');
+    g.run('Life events', () => this.life?.update(2));
+    mark?.('Life events');
     if (!this.tickCount || slot === SNAP_EVERY) g.run('Homelessness', () => this.homelessness?.update());
     g.run('Feelings', () => this.feelings.update());
     g.run('Missions', () => this.missions.update());
@@ -1471,7 +1479,7 @@ export class Room {
       const spent = performance.now() - tickStart;
       // Avoid starting a routine checkpoint in the middle of recovery.
       const recovering = this.acc >= 3 * TICK_MS && !this.urgentSave && this.saveT < due + 2;
-      if (!recovering && !this.saver.busy && this.saveT > due && (this.saveT >= due + 0.3 ||
+      if (!recovering && (!this.life?.aging || this.urgentSave) && !this.saver.busy && this.saveT > due && (this.saveT >= due + 0.3 ||
           (!sendSnapshot && spent < TICK_MS * 0.5))) {
         this.saveT = 0; this.urgentSave = this.saveDue = false;
         const save = this.capture();

@@ -86,11 +86,13 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
     const di = est.districtOf(lot), extra = est.extra(m.items(lot), takings);
     return { district: DISTRICTS[di]?.name ?? '', di, estimate: priced ? base + extra : est.value(base, di, extra) };
   };
+  const homes = new Set(w.city.interiors.filter(i => i.generic).map(i => i.place.lot));
+  const properties = new Set(w.city.interiors.filter(i => i.property).map(i => i.place.id));
   // The housing market: homes for sale or rent, players' (yours to sell back or let), and rented.
   for (const h of m.housing?.homes() ?? []) {
     const kind = homeKind(w, h.lot), mine = h.key === pl.ownerKey, t = h.tenant, renting = t?.key === pl.ownerKey;
     const flat = kind === 'flat' ? flatPlace(w.city, h.lot, h.unit) : null;
-    out.push({ key: 'home:' + h.id, kind, name: homeName(kind, h.area), what: h.zone, lot: h.lot, x: h.x, y: h.y, ...worth(h.lot, m.housing!.worth(h.id), 0, true),
+    out.push({ key: 'home:' + h.id, canPlace: homes.has(h.lot), kind, name: homeName(kind, h.area), what: h.zone, lot: h.lot, x: h.x, y: h.y, ...worth(h.lot, m.housing!.worth(h.id), 0, true),
       ...(flat ? { building: flat.building, floor: flat.floor, apt: flat.apt } : {}),
       price: h.price, area: h.area, rooms: roomsIn(h.area), ...owner(h.key), close: !h.key && h.forSale ? 'app' : '',
       ...(mine ? { sell: Math.round(h.price * RULES.homeSellBack) } : {}),
@@ -110,7 +112,7 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
   for (const p of w.city.properties) {
     const spec = PROPERTIES[p.spec], home = spec.kind === 'home', kind = home ? homeKind(w, p.lot) : 'business';
     const area = home ? floorOf(w, p.lot) : undefined, key = m.owners.get(p.id), takings = !home && spec.income ? spec.income * 24 : 0;
-    out.push({ key: 'prop:' + p.id, kind, name: p.name || spec.name, what: spec.name, lot: p.lot, x: p.x, y: p.y, price: spec.price, ...worth(p.lot, spec.price, takings),
+    out.push({ key: 'prop:' + p.id, canPlace: properties.has(p.id), kind, name: p.name || spec.name, what: spec.name, lot: p.lot, x: p.x, y: p.y, price: spec.price, ...worth(p.lot, spec.price, takings),
       ...(area ? { area, rooms: roomsIn(area) } : {}), ...(home && spec.garage ? { garage: spec.garage } : {}),
       ...(takings ? { takings } : {}), ...owner(key), close: key ? '' : 'app' });
   }

@@ -8,6 +8,7 @@ import { npcObserved } from '../systems/streamIn';
 import { dist } from '../../../shared/math';
 import { RULES } from '../../../shared/packs';
 import { DIR_VEC, type Dir, type Lot, type Place } from '../../../shared/world/cityTypes';
+import { residentView } from '../../censusSnapshot';
 import type { Census, Resident } from '../census';
 import type { Ped } from '../entities';
 import { removePed, spawnPed } from '../factory';
@@ -81,7 +82,12 @@ export class KidLife implements KidsOut {
     if (hour === this.hour) return;
     this.hour = hour;
     const schools = placesOf(this.w, 'school'), byHouse = new Map<number, Resident[]>();
-    for (const r of this.census.residents) if (isKid(r)) (byHouse.get(r.household) ?? byHouse.set(r.household, []).get(r.household)!).push(r);
+    for (const r of this.census.residents) {
+      const view = residentView(this.census, r);
+      if (!isKid(view)) continue;
+      const family = byHouse.get(view.household);
+      if (family) family.push(r); else byHouse.set(view.household, [r]);
+    }
     this.homes = [];
     this.byHouse = byHouse;
     const care = careLot(this.w);

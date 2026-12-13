@@ -14,6 +14,27 @@ for (const seed of [RULES.citySeed, RULES.citySeed + 1]) {
   const room = new Room(code, seed);
   room.stop();
   const { census: c, world: w } = room, market = room.housing!, rent = room.homelessness!;
+  // Repeating a hire or moving back to the same address cannot multiply
+  // a commuter's odds of being picked or retain years of superseded routes.
+  const pool = (room as unknown as { pop: { residents: {
+    hired(r: typeof c.residents[number]): void;
+    cells: Map<string, { resident: typeof c.residents[number] }[]>;
+    transit: { cells: Map<string, { person: typeof c.residents[number] }[]> };
+  } } }).pop.residents;
+  const commuter = c.residents.find(r => r.job?.travelMinutes && !r.job.role && c.households[r.household - 1].lot !== r.job.lot)!;
+  const sizes = () => [
+    [...pool.cells.values()].reduce((n, list) => n + list.filter(e => e.resident === commuter).length, 0),
+    [...pool.transit.cells.values()].reduce((n, list) => n + list.filter(t => t.person === commuter).length, 0),
+  ];
+  const original = sizes(), commuteJob = commuter.job!;
+  assert(original.every(n => n > 0));
+  const work = commuteJob.lot;
+  for (let i = 0; i < 100; i++) {
+    commuteJob.lot = i % 2 ? work : c.households[commuter.household - 1].lot;
+    pool.hired(commuter);
+    if (!i) assert.equal(sizes()[1], 0, 'working at home clears the old commute');
+  }
+  assert.deepEqual(sizes(), original, 'repeated changes keep only current locations and route');
   const count = () => c.residents.filter(r => !r.deceased).length;
   const start = count(), before = c.residents.length;
   market.update();

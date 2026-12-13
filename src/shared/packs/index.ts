@@ -1,7 +1,7 @@
 // Pack registry: everything the engine reads about the installed universe, plus id -> index
 // lookups. Index order is the wire format. One universe per process (a server room worker, a
 // browser page, a script): installUniverse fills these exports in place, before any game module
-// that reads them at load time is imported. Until then the default universe is installed.
+// that reads them at load time is imported. Node scripts get Bayhaven by default.
 import { DEFAULT_UNIVERSE } from '../../universes';
 import { installCalls } from './calls';
 import { installChatter } from './chatter';
@@ -225,4 +225,4 @@ export function hostile(a: string, b: string): boolean {
   return faction(a).hostile.includes(b) || faction(b).hostile.includes(a);
 }
 
-installUniverse(DEFAULT_UNIVERSE);
+if (DEFAULT_UNIVERSE) installUniverse(DEFAULT_UNIVERSE);

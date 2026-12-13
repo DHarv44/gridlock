@@ -135,7 +135,9 @@ export class CampLife {
         if (state === 'home') { if (p.ai!.post) p.ai!.post = this.rest(r)!; continue; }
         const there = Math.hypot(p.body.x - spot.x, p.body.y - spot.y) < 1.5;
         if (state === 'returning' && (p.arrivedAt === camp.lot || there)) this.settle(p, r);
-        else if (state === 'returning') {
+        // Fleeing can put a commuter inside the alley past the original approach.
+        // Resume from the closest waypoint instead of retracing the block to its entrance.
+        else if (state === 'returning' && !(p.commute && rectContains(camp.rect, p.body.x, p.body.y, 1))) {
           // Late and out of everyone's sight: they make the rest of the way home unseen, and are at
           // their spot when someone next comes by (keep).
           if (this.inCamp(r, minutes) && !npcObserved(w, p.body.x, p.body.y)) this.release(p);

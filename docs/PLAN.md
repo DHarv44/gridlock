@@ -383,8 +383,8 @@ cards, including finished features and the remaining work on each system.
 - **Continue's pane names the owner twice** (QA, 2026-12-04): "Back into Madison Zhang's game (code
   KACC), where Madison Zhang left off" reads better as "where you left off".
 - **Code review section 5, scripts and CI** (the integrator, 2026-12-04; docs/CODE-REVIEW.md §5, 3 must
-  / 20 should / 10 nice): (1) service-shifts.ts runs its handoff block only in Bayhaven, and CI runs only
-  redrock, so shift handoff, relief and the recovery operator's return have no CI coverage. (2) bums.ts:
+  / 20 should / 10 nice): (1) Fixed in #594. The suite runs service-shifts in both Bayhaven and
+  Redrock to cover Bayhaven handoffs, relief and the recovery operator's return. (2) bums.ts:
   flagsOf returns -1 for a missing row, so "he's peeing" passes even when the bum is absent. (3) Fixed
   (chore/smarter-tests): persist.ts reads GRIDLOCK_DATA on each save, so scripts that set it after their
   static imports (smoke.ts and 12 others) no longer touch the real ./data, and the runner gives every

@@ -600,6 +600,7 @@ export type SellowKind = 'house' | 'flat' | 'business' | 'grounds';
  *  Homes to rent (server game/rentals.ts): `rent` a day if it's up for rent; let, `tenant` who rents
  *  it (shown to its owner) and its `tenantRent`; `renting` you do, and `owed` rent you're behind. */
 export interface SellowListing {
+  canPlace?: boolean; // A walk-in equipment room exists at this address.
   /** Exact city lot for the photo (the x/y position remains the navigation waypoint). */
   key: string; kind: SellowKind; name: string; what: string; district: string; lot: number; x: number; y: number; price: number;
   area?: number; rooms?: number; garage?: number; takings?: number; staff?: number;

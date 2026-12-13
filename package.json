@@ -7,6 +7,12 @@
   "engines": {
     "node": ">=22"
   },
+  "imports": {
+    "#initial-universe": {
+      "browser": "./src/universes/browserDefault.ts",
+      "default": "./src/universes/bayhaven/index.ts"
+    }
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "vite build",

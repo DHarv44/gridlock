@@ -77,8 +77,11 @@ export class Placements {
       more = false;
       for (const p of this.list) if (p.on !== undefined && gone.has(p.on) && !gone.has(p.id)) { gone.add(p.id); more = true; }
     }
+    // Staff can still be on payroll after the last piece of equipment was picked up.
+    this.w.city.interiors.forEach((room, k) => {
+      if (room.place.lot === lot) this.onVacate(owner, k);
+    });
     if (!gone.size) return [];
-    for (const k of new Set(this.list.filter(p => gone.has(p.id)).map(p => p.k))) this.onVacate(owner, k);
     const out = this.list.filter((p) => gone.has(p.id)).map((p) => {
       const grids = emptyGrids(p.i);
       return { owner: p.owner, t: { u: newU(), i: p.i, n: 1, ...(p.bought ? { bought: true as const } : {}), ...(grids ? { grids } : {}) } };

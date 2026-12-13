@@ -22,7 +22,8 @@ import type { Ped } from '../entities';
 import { removePed, spawnPed } from '../factory';
 import { streamFor, withRng } from '../ownRng';
 import { roomCatalog } from '../../roomCatalog';
-import { playlists } from '../../radio';
+import { assetIndex } from '../../assetIndex';
+import type { StationList } from '../../../shared/radioSchedule';
 import { inSight } from '../systems/sightLines';
 import type { World } from '../world';
 import { careLot } from './kidPlaces';
@@ -82,17 +83,39 @@ export class Choir {
   /** Out caroling now (the grown-up's ped id, the kids', the doors and where they're at). */
   get now(): Readonly<Outing> | null { return this.outing; }
 
+  private local?: StationList;
+  private scannedAt = -Infinity;
+  private pending?: Promise<void>;
+
+  /** Hosted rooms use the lobby catalog. In standalone rooms a cold scan can
+   * read dozens of audio files. Keep it off the simulation thread too. */
+  prepareSongs(): Promise<void> | undefined {
+    const spec = this.spec;
+    if (!spec || roomCatalog() || this.w.time - this.scannedAt < 60) return this.pending;
+    if (this.pending) return this.pending;
+    this.scannedAt = this.w.time;
+    this.pending = assetIndex('stations', {
+      id: UNIVERSE.id + '/choir/' + spec.station, contentDir: UNIVERSE.contentDir,
+      radio: RADIO.filter(s => s.id === spec.station),
+    }).then(stations => {
+      this.local = stations[spec.station];
+      this.listAt = -Infinity;
+    }).catch(err => console.warn('[choir] station scan failed', err))
+      .finally(() => { this.pending = undefined; });
+    return this.pending;
+  }
+
   /** Their songs in season this month (read from the station's tracks.json, again every minute or so). */
   songs(): Song[] {
     const w = this.w, spec = this.spec;
     if (!spec) return [];
     const month = dateOf(w.calendarDay, w.gameMinutes, w.calendar).month;
-    if (w.time - this.listAt < 60 && month === this.listMonth) return this.list;
     const catalog = roomCatalog();
-    if (catalog && !catalog[spec.station]) return this.list;
+    if (!catalog) void this.prepareSongs();
+    const station = catalog ? catalog[spec.station] : this.local;
+    if (!station || (w.time - this.listAt < 60 && month === this.listMonth)) return this.list;
     this.listAt = w.time;
     this.listMonth = month;
-    const station = catalog?.[spec.station] ?? playlists({ contentDir: UNIVERSE.contentDir, radio: RADIO.filter((s) => s.id === spec.station) })[spec.station];
     this.list = (station?.songs ?? []).filter((t) => t.artist === spec.artist && inSeason(t.file, month)).map((t) => ({ file: t.file, title: t.title ?? t.file, dur: t.dur }));
     return this.list;
   }
