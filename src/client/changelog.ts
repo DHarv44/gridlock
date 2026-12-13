@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 580, date: '2026-12-12', title: 'Roadmap progress in Bayhaven', items: [
+    'The Roadmap now shows what you can already do and what remains, with links to the updates that added each part.',
+    'Look in What’s new for finished features like Saltmarsh racing, snow plows, character name changes and the loading screen.',
+    'Saltmarsh still has pit tuning and race classes to come. Seasonal corn is in, with cut stalks after harvest still planned.',
+  ] },
   { id: 579, date: '2026-12-11', title: 'Impacts follow the car instead of snapping', items: [
     'Collision momentum now transfers across a slightly gentler 90 ms crash pulse instead of one abrupt physics tick, including heavy semi-to-car impacts. First-contact visuals follow the resulting velocity rather than inventing a positional shove, for all ground vehicles. Contact islands handle overlap recovery; trailer mass is counted separately from tractor mass.',
   ] },

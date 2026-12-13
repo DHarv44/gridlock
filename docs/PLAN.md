@@ -135,6 +135,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+See the [December 12 roadmap health report](ROADMAP-HEALTH.md) for all 56 player-facing
+cards, including finished features and the remaining work on each system.
+
 - **Quick wins** (2026-12-04): when an agent finishes a big task, it takes the next of these
   small asks before starting another big one. The user's own requests come first:
   3. Map: owned services (a ranch, say) get the green "yours" ring (hud/placePins.ts).
@@ -475,8 +478,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   grandstands) combined with infield and outer road courses for open-wheel and GT-style racing, sharing
   the oval's straights the way real combined circuits do. Our own name and look, no real series or
   brands. Races players start and join, with lap timing and NPC fields; ties in with the tuning garage and
-  street races. Start after Worker A's feature/east-country lands; needs a plot agreed with them.
-  (East country, #436, reserves a plot for it.)
+  street races. The original circuit racing is complete. Pit tuning and classes remain on the roadmap.
   - Done: slice 1, the site (#478), and slice 2, races (#481) (Worker E, 2026-12-06); cleaner AI
     passing (#517, TK, 2026-12-07).
   - What's left on races (the user, 2026-12-06: to the backlog, not now):
@@ -507,8 +509,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
     Done (#460).
   - Snow plows and street sweepers from a utilities depot, shown on the maps (SPRINT queue 5). Done
     (#461, #477); leftovers in SPRINT queue 54.
-  - New games start in the real-world month, on the 1st (SPRINT queue 46). Done (#463, #480).
-  - Rural traffic for the east country: no Swifty bots, Swiftbox vans and trucks, country vehicles
+  - New games start in the real-world month, on the 1st (SPRINT queue 46). Done (#463, #480). Saved dates persist (#520).
+  - Rural traffic already favors pickups at lower density. Remaining checks for the east country include no Swifty bots, Swiftbox vans and trucks, country vehicles
     (SPRINT queue 40).
   - The save is over the perf guard's size limit: find what grew and shrink it (SPRINT queue 43).
     Saves are about a third smaller since #547; re-measure.
@@ -527,9 +529,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Working bay doors on the industrial roller shutters (SPRINT queue 33).
   - Fireworks on New Year's Eve and the Fourth of July (SPRINT queue 22).
   - Corn fields on the farms, and a scarecrow (SPRINT queue 23). The fields are done (#557: corn,
-    wheat and sunflowers through the seasons); the scarecrow is left.
+    wheat and sunflowers through the seasons); harvest stubble and the scarecrow remain.
   - Horse-drawn sleighs and sleigh horses on snow (SPRINT queue 19).
-  - An ice rink (SPRINT queue 14). Done (#473); leftovers in SPRINT queue 52.
+  - An ice rink (SPRINT queue 14). Done (#473); leftovers in SPRINT queue 52. Hockey matches are still planned.
 - **Speed: save size, tick time and download size** (the user, 2026-12-06: "No postgres yet, add
   those to the road map, save size, tick time and download size"). Owner: Perf when work restarts.
   Measure first, then fix the biggest of each.
@@ -588,8 +590,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   number…") and an older one ("press Hitch"). Reword with the prompts clean-up.
 - **Characters on a phone shows no figure and no details** (tester, 2026-12-04): you can't see a
   character's look or record before picking one. Possibly a compact card for the one with focus.
-- **Traffic lights glow into the haze at night** (the user's idea, 2026-12-04; not decided): past the
-  450 m cull, from dusk, each signal's lit lens draws as one colored point (red, amber or green,
+- **Traffic lights glow into the haze at night** (partial, #494). Signal colors carry farther, but
+  the halos still share the poles’ tile cutoff. From dusk, draw each lit lens beyond
+  the 450 m cutoff as one colored point (red, amber or green,
   following the light cycle) out to the fog's end, with no housing, like the lamp halos already do
   (lampLight.ts, one draw). By day the heads cull with their poles. The artist estimates half a day and
   one extra draw at eye level at night. Waits for the user's verdict on how the lamp halos look at dusk.
