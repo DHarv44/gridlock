@@ -60,6 +60,9 @@ const LIFE = ['src/server/game/{lifeEvents,habits,outings,kinship,housing,moving
 const INDOORS = ['src/server/game/ai/doors.ts', 'src/server/game/systems/{lifts,doorways}.ts', 'src/shared/world/{interiors,genericInteriors,doors,doorState,floors,storeys,storeyRooms,stairs,frontDoor,roofDoors,roofStairs}.ts'];
 const POLICE = ['src/server/game/systems/{wanted,dispatch,stationFleet,jail,sightLines}.ts', 'src/server/game/ai/{reactions,dragOut}.ts', 'src/server/game/serviceRoster.ts'];
 
+const CITY_ECONOMY = [...LIFE, 'scripts/tests/economy-city.ts', 'src/server/game/{circuitAddresses,census,firms,firmBook,shopStaff,serviceRoster,rentals,inspection,homelessness,systems/population}.ts',
+  'src/server/{persist,roomSaver}.ts', 'src/shared/world/{interiors,circuit}.ts', 'src/universes/bayhaven/speedway.ts'];
+
 /** @typedef {{ script: string, via?: string, universe?: string, engine?: boolean, covers?: string[], skip?: string, weight?: number, timeout?: number, serial?: boolean }} Check */
 
 /** @type {Check[]} */
@@ -231,7 +234,21 @@ export const CHECKS = [
   { script: 'road-use', weight: 1, covers: ['src/shared/sim/snow.ts', 'src/server/game/systems/{roadSnow,roadUse}.ts'] },
   { script: 'snowmobile', weight: 2, covers: ['src/shared/sim/{sled,snow,physics,kinds}.ts', 'src/server/game/systems/{sledYards,population,snapshot}.ts', 'src/server/game/vehicleRegistry.ts', 'src/client/game/predict.ts', 'src/universes/bayhaven/{snowmobiles,country,zones,places}.ts'] },
   { script: 'snow-plows', weight: 4, covers: ['src/server/game/systems/{roadCrew,roadSnow,weather,stationFleet,depotYard}.ts', 'src/server/game/serviceRoster.ts', 'src/shared/world/weather.ts'] },
-  { script: 'economy-continuity', weight: 3, covers: [...LIFE, 'src/server/game/{circuitAddresses,census,firms,firmBook,shopStaff,serviceRoster,rentals,systems/population}.ts'] },
+  { script: 'economy-continuity', weight: 3, covers: CITY_ECONOMY },
+  { script: 'economy-speedway', weight: 2, covers: CITY_ECONOMY },
+  { script: 'economy-inspection', weight: 14, covers: CITY_ECONOMY },
+  { script: 'economy-payroll', weight: 8, covers: CITY_ECONOMY },
+  { script: 'cell', covers: ['src/server/game/missions/**', 'src/server/game/story/story.ts'] },
+  { script: 'hardcore', weight: 3, covers: ['src/server/{characters,fate}.ts', 'src/server/game/systems/{jail,players,revive}.ts', 'src/shared/hardcore.ts'] },
+  { script: 'drive', covers: ['scripts/tests/asset-url.mjs', 'src/client/game/steering.ts', 'src/client/render/{skids,worldView}.ts'] },
+  { script: 'interiors', weight: 3, covers: INDOORS },
+  { script: 'plain-interiors', serial: true, covers: [...INDOORS, 'src/shared/world/buildingUse.ts'] },
+  { script: 'storeys-walk', weight: 12, covers: [...INDOORS, 'src/shared/world/barnLayout.ts'] },
+  { script: 'square', covers: ['src/shared/world/{parkLayout,squareLayout,squares,seats}.ts'] },
+  { script: 'sit-down', weight: 4, covers: ['src/server/game/missions/**', 'src/server/game/professions.ts'] },
+  { script: 'story-1.3', weight: 5, covers: ['src/server/game/story/**', 'content/story/**'] },
+  { script: 'terrain', universe: 'redrock', covers: ['src/shared/world/{terrain,terrainGen}.ts', 'src/universes/redrock/**'] },
+  { script: 'zoo', weight: 4, covers: ['src/server/game/zoo/**', 'src/shared/world/grounds*.ts'] },
   { script: 'resident-indexes', weight: 4, covers: ['src/server/game/{lifeEvents,transit,residentPool,housing,homelessness,serviceRoster,firmBook}.ts', 'src/server/game/kids/kidPlaces.ts'] },
   { script: 'annual-census', serial: true, weight: 3, covers: ['src/server/game/{lifeEvents,kinship}.ts', 'src/server/{room,roomSaver}.ts'] },
   { script: 'census', weight: 2, covers: ['src/server/game/{census,serviceRoster}.ts'] },

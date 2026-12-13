@@ -11,7 +11,7 @@ import { parkPlan } from '../src/shared/world/parkLayout';
 import { outdoorSeatsNear } from '../src/shared/world/seats';
 
 if (!SQUARES.length) { console.log('No squares in this universe: skipped.'); process.exit(0); }
-const seeds = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [...new Set([RULES.citySeed, 1337, 4242])];
+const seeds = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [...new Set([RULES.citySeed, 1337, 1345, 4242])];
 for (const seed of seeds) {
   const c = generateCity(seed), map = new CityMap(c);
   const lots = c.lots.filter((l) => l.square !== undefined);
@@ -62,7 +62,21 @@ for (const seed of seeds) {
     }
     // The lots across its streets face it.
     const facing = c.lots.filter((l) => l.facesSquare === lot.square);
-    assert(facing.length >= 4, `${tag}: lots facing it (${facing.length})`);
+    // The number varies with lot widths. Project each street frontage onto the square
+    // and compare the actual lot IDs, including narrow blocks with just three fronts.
+    const expected = c.lots.filter(l => {
+      if (l.front < 0 || l.alley || l.square !== undefined || l.block === lot.block) return false;
+      const [dx, dy] = DIR_VEC[l.front];
+      const front = l.rect;
+      const width = dx ? front.y1 - front.y0 : front.x1 - front.x0;
+      const span = dx ? b.y1 - b.y0 : b.x1 - b.x0;
+      const x = (front.x0 + front.x1) / 2 - mx, y = (front.y0 + front.y1) / 2 - my;
+      const gap = -x * dx - y * dy - (dx ? front.x1 - front.x0 + b.x1 - b.x0 : front.y1 - front.y0 + b.y1 - b.y0) / 2;
+      const overlap = (width + span) / 2 - Math.abs(x * dy - y * dx);
+      return gap >= 0 && gap <= 34 && overlap > Math.min(4, width / 2);
+    });
+    assert(facing.length > 0, `${tag}: no facing lots`);
+    assert.deepEqual(facing.map(l => l.id), expected.map(l => l.id), `${tag}: street frontage`);
     console.log(`${tag}: ${Math.round(r.x1 - r.x0)}×${Math.round(r.y1 - r.y0)} m, ${benches.length} benches, ${trees.length} trees, ${facing.length} lots facing it`);
   }
   // The buildings facing a square front its street (citystats.ts checks the whole city).

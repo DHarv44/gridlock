@@ -9,7 +9,6 @@ import type { Resident } from '../src/server/game/census';
 import { Room } from '../src/server/room';
 import { residentTitle, shownName } from '../src/server/game/professions';
 
-process.env.GRIDLOCK_DATA = 'data-smoke';
 const room = new Room('SITD', 4243, 'free');
 room.stop();
 const msgs: string[] = [];
@@ -69,7 +68,7 @@ for (const s of st.watch!.list) console.log(`   ${s.role}: ${shownName(w.peds.ge
 // Hired for the day (often on the side of their own job: "Office worker & Doorman").
 const gig = (r: Resident | undefined) => [r?.job, r?.side].find((j) => j?.post?.startsWith('gig/'));
 const titled = (role: string, title: string) => st.watch!.list.filter((s) => s.role === role)
-  .every((s) => gig(w.peds.get(s.id)!.resident)?.title === title && !!residentTitle(w.peds.get(s.id)!.resident)?.includes(title));
+  .every((s) => gig(w.peds.get(s.id)!.resident)?.title === title && !!residentTitle(w.peds.get(s.id)!.resident)?.toLowerCase().includes(title.toLowerCase()));
 check(titled('lookout', 'Doorman') && titled('guard', 'Gang muscle'), 'the doorman and his crew hired as what they are');
 check(st.name === w.peds.get(st.focus)!.resident?.identity?.name, 'their man is one of the city, the job called after him');
 

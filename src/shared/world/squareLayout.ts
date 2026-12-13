@@ -51,9 +51,20 @@ export function squarePlan(lot: Lot): ParkPlan {
   solids.push({ x: cx, y: cy, s: mon * 0.95, h: 3 });
   // Round it, between the eight walks: benches facing it, lamps and planters behind.
   for (let k = 0; k < 8; k++) {
-    const a = Math.PI / 8 + (k * Math.PI) / 4, ca = Math.cos(a), sa = Math.sin(a);
+    const preferred = Math.PI / 8 + (k * Math.PI) / 4;
+    // A rectangular square's diagonals cut across the usual ring of decorations.
+    // Rotate only obstructed pairs to the nearest clear spot in their sector.
+    const distance = pr + (k % 2 === 0 ? 0.7 : 2.4);
+    const clear = (a: number) => walks.every(w => offWalk(w, cx + Math.cos(a) * distance, cy + Math.sin(a) * distance) >= w.half);
+    let a = preferred;
+    for (let step = 1; !clear(a) && step <= 22; step++) {
+      const shift = step * Math.PI / 180;
+      a = clear(preferred + shift) ? preferred + shift : preferred - shift;
+    }
+    const ca = Math.cos(a), sa = Math.sin(a);
     const bx = cx + ca * (pr - 1.1), by = cy + sa * (pr - 1.1);
     pieces.push({ kind: 'bench', x: bx, y: by, angle: toward(bx, by, cx, cy) });
+    if (!clear(a)) continue;
     if (k % 2 === 0) pieces.push({ kind: 'lamp', x: cx + ca * (pr + 0.7), y: cy + sa * (pr + 0.7), angle: a + Math.PI });
     else pieces.push({ kind: 'planter', x: cx + ca * (pr + 2.4), y: cy + sa * (pr + 2.4), angle: a, r: 1.1 });
   }

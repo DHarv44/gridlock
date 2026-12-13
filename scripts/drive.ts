@@ -3,16 +3,20 @@
 // slides the car so a handbrake 180 works and you drive off the way you came; tire marks, smoke and
 // squeal (render/skids.ts) come from hard slides, slamming the brakes or very fast sharp turns,
 // never from an ordinary corner. `npx tsx scripts/drive.ts`
-import { Steering } from '../src/client/game/steering';
+import { register } from 'node:module';
 import type { Input } from '../src/client/game/input';
 import type { Effects } from '../src/client/render/effects';
 import { Skids } from '../src/client/render/skids';
+import { freshParts } from '../src/shared/sim/parts';
 import { angleDiff } from '../src/shared/math';
 import { RULES, VEHICLES, vehicleIndex } from '../src/shared/packs';
 import { Mode, type YouState } from '../src/shared/protocol';
 import { type Body, burningOut, type Controls, stepVehicle, wearOf } from '../src/shared/sim/physics';
 import type { StaticWorld } from '../src/shared/world/collision';
 import { blockBy, obbVsObb } from '../src/shared/sim/dynamic';
+
+register('./tests/asset-url.mjs', import.meta.url);
+const { Steering } = await import('../src/client/game/steering');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -110,15 +114,18 @@ for (const speed of [12, 20, 28]) {
 
 // A beaten-up car drives worse: less top speed, and it pulls to one side with the wheel straight.
 {
-  const top = (health: number) => {
+  const top = (health: number, steering = 1) => {
+    const wear = wearOf(health, 1, { ...freshParts(), steering });
     const b = at(NORTH, 0);
-    for (let i = 0; i < 30 * 12; i++) stepVehicle(b, spec, ctl({ throttle: 1 }), DT, open, true, undefined, wearOf(health, 1));
+    for (let i = 0; i < 30 * 12; i++) stepVehicle(b, spec, ctl({ throttle: 1 }), DT, open, true, undefined, wear);
     return { speed: Math.hypot(b.vx, b.vy), drift: Math.abs(angleDiff(b.angle, NORTH)) };
   };
   const fine = top(1), dented = top(0.6), wreck = top(0.1);
   check(fine.speed === top(0.9).speed && fine.drift < 1e-6, `healthy (and only lightly hurt) it drives as ever (${fine.speed.toFixed(1)} m/s)`);
   check(dented.speed < fine.speed && wreck.speed < dented.speed && wreck.speed > fine.speed * 0.5, `hurt, slower: ${dented.speed.toFixed(1)} at 60% health, ${wreck.speed.toFixed(1)} at 10%`);
-  check(wreck.drift > 0.3, `badly hurt, it pulls off line with the wheel straight (${(wreck.drift / DEG).toFixed(0)}° in 12 s)`);
+  check(wreck.drift < 1e-6, 'engine damage alone leaves the steering straight');
+  const bent = top(0.1, 0.1);
+  check(bent.drift > 0.3, `bent steering pulls off line with the wheel straight (${(bent.drift / DEG).toFixed(0)}° in 12 s)`);
 }
 
 // Tire marks: counted with a stand-in for the effects.
@@ -129,9 +136,10 @@ function run(b: Body, c: (i: number) => Controls, frames: number): { marks: numb
   marks = 0; smoke = 0;
   let squeal = 0;
   for (let i = 0; i < frames; i++) {
-    stepVehicle(b, spec, c(i), DT, open, true);
+    const controls = c(i);
+    stepVehicle(b, spec, controls, DT, open, true);
     sk.begin();
-    sk.update(fx, 1, spec, b.x, b.y, b.angle, b.vx, b.vy, 0, DT);
+    sk.update(fx, 1, spec, b.x, b.y, b.angle, b.vx, b.vy, 0, DT, false, controls.handbrake);
     squeal = Math.max(squeal, sk.squeal.k);
   }
   return { marks, smoke, squeal };

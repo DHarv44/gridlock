@@ -3,9 +3,7 @@
 // (memorial recorded, the connection cut, never let in again), a character without it respawns,
 // and the host's setting puts everyone under it. `npx tsx scripts/hardcore.ts`
 export {};
-import { rmSync } from 'node:fs';
-process.env.GRIDLOCK_DATA = 'data-smoke/hardcore';
-rmSync('data-smoke/hardcore', { recursive: true, force: true });
+const { passFor, settled } = await import('./saveStore');
 const { sanitizeCharacter } = await import('../src/server/characters');
 const { Room } = await import('../src/server/room');
 const { killPed } = await import('../src/server/game/combat/damage');
@@ -27,14 +25,15 @@ const room = new Room('HARD', RULES.citySeed);
 room.stop();
 const w = room.world;
 type Sent = { t: string; [k: string]: unknown };
-const join = (c: ReturnType<typeof make>) => {
+const join = async (c: ReturnType<typeof make>) => {
+  await settled();
   const sent: Sent[] = [];
   let closed = false;
-  const pl = room.join('x', { send: (s: string) => sent.push(JSON.parse(s)), close: () => { closed = true; room.leave(pl as never); } }, c);
+  const pl = room.join('x', { send: (s: string) => sent.push(JSON.parse(s)), close: () => { closed = true; room.leave(pl as never); } }, c, passFor(c.id, 'HARD'));
   return { pl, sent, closed: () => closed };
 };
 /** Dies (down, and nobody comes: systems/revive.ts, scripts/revive.ts) and lies there until their time's up. */
-const die = (pl: Exclude<ReturnType<typeof join>['pl'], string>, by: Parameters<typeof killPed>[2] = null) => {
+const die = (pl: Exclude<Awaited<ReturnType<typeof join>>['pl'], string>, by: Parameters<typeof killPed>[2] = null) => {
   killPed(w, w.peds.get(pl.pid)!, by);
   giveUp(w, pl);
   for (let i = 0; i < 400 && w.players.has(pl.id) && pl.mode === Mode.Dead; i++) room.tick();
@@ -43,14 +42,14 @@ const die = (pl: Exclude<ReturnType<typeof join>['pl'], string>, by: Parameters<
 check(make('r1', 'Rules', { oneLife: true, jailTime: 'yes' }).rules?.oneLife === true && !make('r1', 'Rules', { jailTime: 'yes' }).rules, 'rules are cleaned (only true counts)');
 
 // Without One Life: dies, comes back.
-const a = join(make('soft01', 'Softy'));
+const a = await join(make('soft01', 'Softy'));
 if (typeof a.pl === 'string') throw new Error(a.pl);
 die(a.pl);
 check(w.players.has(a.pl.id) && a.pl.mode === Mode.Foot && !a.closed(), 'a character without One Life respawns');
 room.leave(a.pl);
 
 // One Life: dies for good.
-const b = join(make('hard01', 'Hardy', { oneLife: true }));
+const b = await join(make('hard01', 'Hardy', { oneLife: true }));
 if (typeof b.pl === 'string') throw new Error(b.pl);
 check(b.sent.some((m) => m.t === 'fate' && (m.rules as { oneLife?: boolean })?.oneLife), 'joining sends the rules as the server keeps them');
 const npc = [...w.peds.values()].find((p) => !p.player && !p.dead)!;
@@ -60,16 +59,16 @@ check(!!fate && b.closed() && !w.players.has(b.pl.id), 'a One Life death: the me
 check(!!fate && fate.dead.cause.startsWith('Killed by a ') && fate.dead.days === 3 && fate.dead.cash === 800 && fate.dead.felonies.robbery === 2,
   `the memorial: ${fate?.dead.cause}, ${fate?.dead.days} days, $${fate?.dead.cash}, record kept`);
 check(b.sent.some((m) => m.t === 'save'), 'their last progress is sent to be saved');
-const again = room.join('x', { send: () => {}, close: () => {} }, make('hard01', 'Hardy', { oneLife: true }));
+const again = (await join(make('hard01', 'Hardy', { oneLife: true }))).pl;
 check(typeof again === 'string' && again.includes('dead'), `they can't come back: "${again}"`);
-const dropped = room.join('x', { send: () => {}, close: () => {} }, make('hard01', 'Hardy'));
+const dropped = (await join(make('hard01', 'Hardy'))).pl;
 check(typeof dropped === 'string', 'not even with the rules dropped from the browser\'s copy');
 
 // Rules are sticky: made with Jail Time, joined later without it, still under it.
-const s1 = join(make('sticky1', 'Sticky', { jailTime: true }));
+const s1 = await join(make('sticky1', 'Sticky', { jailTime: true }));
 if (typeof s1.pl === 'string') throw new Error(s1.pl);
 room.leave(s1.pl);
-const s2 = join(make('sticky1', 'Sticky'));
+const s2 = await join(make('sticky1', 'Sticky'));
 if (typeof s2.pl === 'string') throw new Error(s2.pl);
 check(!!s2.pl.hard?.rules.jailTime, 'rules once recorded stay (a browser dropping them doesn\'t)');
 room.leave(s2.pl);
@@ -80,7 +79,7 @@ check(sentenceDays(0, 0) === 1 && sentenceDays(3, 6) === 6 && sentenceDays(6, 10
 const jails = jailsIn(w);
 check(jails.length > 0, `this town keeps prisoners (${jails.length} places)`);
 const cellOf = (x: number, y: number) => { for (const k of jails) { const c = w.city.interiors[k].cells!.findIndex((r) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1); if (c >= 0) return { k, c }; } return null; };
-const j = join(make('jail01', 'Jailbird', { jailTime: true }));
+const j = await join(make('jail01', 'Jailbird', { jailTime: true }));
 if (typeof j.pl === 'string') throw new Error(j.pl);
 const jp = j.pl, jped = w.peds.get(jp.pid)!;
 giveGun(jp.gear, jped, weaponIndex('pistol'), 30, true);
@@ -108,7 +107,7 @@ check(!!save && save.garage.length === keep && save.cash === cashBefore - Math.f
 check(JSON.stringify(save?.gear) === own, 'what they carried is saved as theirs (held at the desk)');
 // Leave and come back while inside: the same cell, the same uniform.
 room.leave(jp);
-const back = join(make('jail01', 'Jailbird', { jailTime: true }));
+const back = await join(make('jail01', 'Jailbird', { jailTime: true }));
 if (typeof back.pl === 'string') throw new Error(`not let back in: ${back.pl}`);
 const bp = back.pl, bpos = w.peds.get(bp.pid)!.body, there = cellOf(bpos.x, bpos.y);
 check(!!there && there.k === here?.k && there.c === sent?.jail.cell && JSON.stringify(bp.look) === JSON.stringify(uniform), 'coming back while inside: in their cell again, in uniform');
@@ -124,18 +123,18 @@ check(!bp.jailed && Math.hypot(op.body.x - sent!.jail.at[0], op.body.y - sent!.j
 check(JSON.stringify(saveGear(bp.gear)) === atDesk && JSON.stringify(bp.look) === JSON.stringify(ownLook) && w.peds.get(bp.pid)!.weapons.some((h) => h.w === weaponIndex('pistol')), 'with their things and their own clothes back');
 check(back.sent.some((m) => m.t === 'fate' && !(m.fate as { jail?: unknown }).jail), 'and the sentence comes off their card');
 room.leave(bp);
-const next = join(make('jail01', 'Jailbird', { jailTime: true }));
+const next = await join(make('jail01', 'Jailbird', { jailTime: true }));
 check(typeof next.pl !== 'string' && !next.pl.jailed, 'struck off for good: free next time');
 if (typeof next.pl !== 'string') room.leave(next.pl);
 // Served while away: they come back at the gate.
-const k2 = join(make('jail02', 'Lifer', { jailTime: true }));
+const k2 = await join(make('jail02', 'Lifer', { jailTime: true }));
 if (typeof k2.pl === 'string') throw new Error(k2.pl);
 bust(w, k2.pl, w.peds.get(k2.pl.pid)!);
 for (let i = 0; i < 400 && k2.pl.mode === Mode.Busted; i++) room.tick();
 const gate = (k2.sent.find((m) => m.t === 'fate' && (m.fate as { jail?: unknown })?.jail)?.fate as { jail: { at: [number, number] } }).jail.at;
 room.leave(k2.pl);
 Date.now = () => real() + 3 * GAME_DAY_MS;
-const k3 = join(make('jail02', 'Lifer', { jailTime: true }));
+const k3 = await join(make('jail02', 'Lifer', { jailTime: true }));
 Date.now = real;
 if (typeof k3.pl === 'string') throw new Error(k3.pl);
 const kp = w.peds.get(k3.pl.pid)!;
@@ -143,7 +142,7 @@ check(!k3.pl.jailed && Math.hypot(kp.body.x - gate[0], kp.body.y - gate[1]) < 4,
 room.leave(k3.pl);
 
 // A bust without Jail Time: back out of the station as before.
-const f = join(make('free01', 'Freebird'));
+const f = await join(make('free01', 'Freebird'));
 if (typeof f.pl === 'string') throw new Error(f.pl);
 bust(w, f.pl, w.peds.get(f.pl.pid)!);
 for (let i = 0; i < 400 && f.pl.mode === Mode.Busted; i++) room.tick();
@@ -152,11 +151,11 @@ room.leave(f.pl);
 
 // The host's setting: everyone's under One Life.
 w.settings.oneLife = true;
-const c = join(make('plain01', 'Plain'));
+const c = await join(make('plain01', 'Plain'));
 if (typeof c.pl === 'string') throw new Error(c.pl);
 die(c.pl);
 check(c.closed() && !w.players.has(c.pl.id), 'the host\'s One Life ends a character made without it');
-check(typeof room.join('x', { send: () => {}, close: () => {} }, make('plain01', 'Plain')) === 'string', 'and they stay dead, whatever the next game\'s rules');
+check(typeof (await join(make('plain01', 'Plain'))).pl === 'string', 'and they stay dead, whatever the next game\'s rules');
 w.settings.oneLife = false;
 
 console.log(failures ? `${failures} FAILED` : 'all ok');

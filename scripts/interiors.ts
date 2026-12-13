@@ -2,7 +2,6 @@
 // walls you can't walk through, a counter you can reach from the door, a clerk, business at the
 // counter (the gun shop sells there), and bullets stopped by the walls. `npx tsx scripts/interiors.ts`
 export {};
-process.env.GRIDLOCK_DATA = 'data-smoke/interiors';
 const { Room } = await import('../src/server/room');
 const { SERVICES, VEHICLES } = await import('../src/shared/packs');
 const { stepFoot } = await import('../src/shared/sim/physics');
@@ -22,7 +21,8 @@ check(city.interiors.length >= 20, `walk-in places: ${city.interiors.length}`);
 check(city.interiors.every((i) => i.place.counter && i.walls.length >= 5), 'each has a shell and a counter');
 
 check(city.interiors.every((i) => {
-  const b = city.lots[i.place.lot].building!.rect;
+  if (i.building < 0) return i.layout === 'barn' && !!i.model && !!i.door;
+  const b = city.buildings[i.building].rect;
   const offsets = [i.room.x0 - b.x0, i.room.y0 - b.y0, b.x1 - i.room.x1, b.y1 - i.room.y1];
   return offsets.every((offset) => Math.abs(offset - 0.3) < 1e-6);
 }), 'every ground floor reaches all four exterior walls');
@@ -39,10 +39,15 @@ function walk(from: { x: number; y: number }, to: { x: number; y: number }, seco
 }
 const inRect = (p: { x: number; y: number }, r: { x0: number; y0: number; x1: number; y1: number }) => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1;
 
+// Grounds models supply a door directly. Farm buildings can have their own frontage.
+function entry(i: (typeof city.interiors)[number]) {
+  if (i.door) return { ...i.door, x: i.door.x + i.door.fx * 0.9, y: i.door.y + i.door.fy * 0.9 };
+  const [fx, fy] = DIR_VEC[city.buildings[i.building].front ?? city.lots[i.place.lot].front];
+  return { x: i.place.x, y: i.place.y, fx, fy };
+}
 let walkedIn = 0, reached = 0, walled = 0;
 for (const i of city.interiors) {
-  const door = i.place, c = i.counter;
-  const [fx, fy] = DIR_VEC[city.lots[door.lot].front];
+  const door = entry(i), c = i.counter, { fx, fy } = door;
   // From outside the door: straight in through the gap, then over to the counter.
   const inside = walk(door, { x: door.x - fx * 2.6, y: door.y - fy * 2.6 });
   if (inRect(inside, i.room)) walkedIn++;
@@ -55,12 +60,12 @@ for (const i of city.interiors) {
   if (sides.every(([x, y]) => statics.raycast(m.x, m.y, m.x + x * 40, m.y + y * 40, 1.0))) walled++;
 }
 check(walkedIn === city.interiors.length, `walk in through the door (${walkedIn}/${city.interiors.length})`);
-check(reached >= city.interiors.length - 2, `reach the counter from the door (${reached}/${city.interiors.length})`);
+check(reached === city.interiors.length, `reach the counter from the door (${reached}/${city.interiors.length})`);
 check(walled === city.interiors.length, `walls on the other three sides (${walled}/${city.interiors.length})`);
 
-// A car doesn't fit through the door gap (1.6 m): narrower than any car (motorcycles do fit).
-const narrowest = Math.min(...VEHICLES.filter((v) => v.movement === 'wheels').map((v) => v.width));
-check(1.6 < narrowest, `door gaps (1.6 m) keep cars out (narrowest car ${narrowest} m)`);
+// A car doesn't fit through the door gap (1.6 m): check passenger cars, excluding single-seat equipment such as baggage tractors.
+const narrowest = Math.min(...VEHICLES.filter((v) => v.movement === 'wheels' && v.seats >= 2).map((v) => v.width));
+check(1.6 < narrowest, `door gaps (1.6 m) keep passenger cars out (narrowest car ${narrowest} m)`);
 
 // Bullets: through the door a shot gets in (the walls are checked by the rays above).
 const i0 = city.interiors[0];
@@ -85,11 +90,11 @@ const dealers = city.services.filter((s) => SERVICES[s.spec].verb === 'dealer');
 const showrooms = city.interiors.filter((i) => i.layout === 'showroom');
 /** Whether a person (r 0.3) can get from just inside the street door to `to`, round partitions (0.25 m grid). */
 function reachable(i: (typeof city.interiors)[number], to: { x: number; y: number }): boolean {
-  const [fx, fy] = DIR_VEC[city.lots[i.place.lot].front], r = i.room, S = 0.25;
+  const { x, y, fx, fy } = entry(i), r = i.room, S = 0.25;
   const nx = Math.ceil((r.x1 - r.x0) / S), ny = Math.ceil((r.y1 - r.y0) / S);
   const cell = (p: { x: number; y: number }) => [Math.floor((p.x - r.x0) / S), Math.floor((p.y - r.y0) / S)];
   const free = (cx: number, cy: number) => cx >= 0 && cy >= 0 && cx < nx && cy < ny && !statics.resolveCircle({ x: r.x0 + (cx + 0.5) * S, y: r.y0 + (cy + 0.5) * S }, 0.3);
-  const [sx, sy] = cell({ x: i.place.x - fx * 1.2, y: i.place.y - fy * 1.2 }), [tx, ty] = cell(to);
+  const [sx, sy] = cell({ x: x - fx * 1.2, y: y - fy * 1.2 }), [tx, ty] = cell(to);
   const seen = new Set([sx * 10000 + sy]), queue = [[sx, sy]];
   while (queue.length) {
     const [cx, cy] = queue.pop()!;

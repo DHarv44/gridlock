@@ -3,7 +3,6 @@
 // normal interact and get up from, at the right height, facing the way the bench faces.
 // `npx tsx scripts/zoo.ts`
 export {};
-process.env.GRIDLOCK_DATA = 'data-smoke/zoo';
 const { Room } = await import('../src/server/room');
 const { RULES } = await import('../src/shared/packs');
 const { cheat } = await import('../src/server/game/systems/cheats');
@@ -23,7 +22,7 @@ const w = room.world;
 const me = w.peds.get(pl.pid)!;
 const tick = (n: number) => { for (let i = 0; i < n; i++) { me.hp = Math.max(me.hp, 1); room.tick(); } };
 
-const g = w.city.grounds?.[0];
+const g = w.city.grounds?.find(site => site.office);
 check(!!g, 'the city has a zoo');
 if (g) {
   console.log(`zoo: ${g.pens.length} pens, ${g.barriers.length} barrier runs, ${g.props.length} props, ${g.pieces.length} pieces, ${g.signs.length} signs`);
