@@ -701,12 +701,8 @@ cards, including finished features and the remaining work on each system.
   Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
   Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (306); horse trailers that hitch, swing,
   jackknife backing up and carry your horses (311); the walk-in barn (317); riding bareback and
-  leading on foot (403); stored horses and trailers called to you from anywhere (424). Still to do (see the wind-down list above):
-  - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
-    Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
-    the interior system to take a building that stands inside grounds: stalls with horses in them,
-    the tack room (swapping tack there today is a menu at the barn door) and a ladder to the hay loft.
-    Slices (designer session, 2026-12-04):
+  leading on foot (403); stored horses and trailers called to you from anywhere (424).
+  - **Walk-in barn and boarding (complete).**
     1. Walk in. A grounds building with an interior spec gets an Interior like a street building's,
        drawn by its own model rather than plain boxes: the barn's aisle open at both ends, the
        stalls closed along it, the tack room off the aisle with the tack counter, the ladder up to the
@@ -714,8 +710,10 @@ cards, including finished features and the remaining work on each system.
        and its loft over the ground floor, are cut away when you're inside. **Done #317:** Grounds.rooms
        (world/grounds.ts) → world/barnLayout.ts; the model in three parts (art/horse_barn.py: body,
        loft, roof) cut by render/groundsCutaway.ts; `npx tsx scripts/barn.ts`.
-    2. Horses in stalls. Stable the horse you've brought at the tack room: it waits in a stall of
-       its own (saved) until you whistle it out. The ranch's own horses fill the rest at night.
+    2. **Horses in stalls (done #584).** Leave an owned horse in the aisle and board it on foot at
+       the tack counter. The room saves the ranch and stall on the horse's registration. Each barn
+       has ten stalls. From 8 PM to 6 AM the paddock herd uses spare stalls. These transfers happen
+       at the shift boundaries without a walk animation. Test with `node scripts/test-all.mjs stables`.
 - **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
   getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
   better the odds, capped at 70%, and not too easy to reach.

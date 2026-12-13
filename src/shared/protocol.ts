@@ -56,7 +56,7 @@ export type InputMsg = [number, number, number, number, number, number, number, 
 /** `collect` / `payoff`: your business's safe, a crew at its door; `meet`: id is a gang, at your club. */
 /** `item` / `goods`: id is an item to buy at a service / a property's counter; `fence`: id is the bag
  *  slot to sell, at a service that fences goods (server game/items). */
-export type BuyKind = 'market' | 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'repair' | 'chop' | 'sell' | 'deposit' | 'withdraw'
+export type BuyKind = 'stable' | 'market' | 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'repair' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor'  // floor: id is the floor to ride to, place the interior index
   | 'mod'                                     // the tuning garage (server systems/carMods.ts): id a part (packs CAR_PARTS)
   | 'tack' | 'fit' | 'unfit' | 'goods'        // horse tack (server systems/tackStore.ts): "id:color", a tack room index, a slot, a goods id
@@ -312,6 +312,7 @@ export interface YouState {
   mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred
   sl?: [number, number];   // your snowmobile: [speed up in the air off a berm, the depth it last rode on] (sim/sled.ts), absent: not on one
   ms?: number;             // how sharply your mount answers a turn (× its breed's; by the mane, less), absent: as bred
+  stalls?: [number, number, number][]; // your boarded horses near this barn: place, stall number, model
   hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted
   down?: number;           // down, not out (server systems/revive.ts): whole seconds left to be got up

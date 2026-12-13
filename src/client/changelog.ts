@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 584, date: '2026-12-12', title: 'Stable your horse at the ranch', items: [
+    'Ride your horse into the barn aisle, dismount and choose Stable your horse at the tack counter. Your stall number is listed there when you return.',
+    'Whistle on foot to call your horse back with its tack, or pick a horse in the Cars app. Ranch horses use spare stalls from 8 PM to 6 AM.',
+  ] },
   { id: 583, date: '2026-12-12', title: 'Shop at the town markets', items: [
     'Walk up to a staffed table and use the interact button to buy fruit, flowers, plant pots, bread or cheese. Food restores health from your inventory.',
     'Founders Square trades Wednesdays and Saturdays from 7 AM to 2 PM. Lantern Square trades Sundays from 8 AM to 1 PM.',

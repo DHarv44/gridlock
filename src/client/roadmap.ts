@@ -36,13 +36,6 @@ export const ROADMAP: RoadmapItem[] = [
     summary: 'Hit a fence at speed and knock it down instead of stopping dead.',
     details: 'Drive into a fence fast enough and that run comes down, panels and posts falling with debris flying. Your car loses some speed and takes a little damage, and you keep going.',
     progress: [] },
-  { id: 'stable-your-horse', group: 'Getting around', title: 'Stable your horse', state: 'In progress',
-    summary: 'Give the horse you whistle for a permanent stall at the ranch.',
-    details: 'Bring your horse into the ranch barn and stable it at the tack room. It waits in its own stall, kept with your character, until you whistle for it. At night the ranch\'s own horses fill the empty stalls.',
-    progress: [
-      { change: 317, line: 'The ranch barn opened up, with stalls down the aisle, a tack room and a hay loft.' },
-      { change: 424, line: 'Whistle for a horse in storage or choose one in the Cars app.' },
-    ] },
   { id: 'gas-station-extras', group: 'Getting around', title: 'Gas station extras', state: 'Planned',
     summary: 'A kiosk counter, a fuel gauge on the dash, and pumps that go up in flames.',
     details: 'Walk into a gas station\'s kiosk and buy from the counter, keep an eye on your fuel gauge as you drive, and give the pumps a wide berth in a gunfight: hit them hard enough and they blow.',

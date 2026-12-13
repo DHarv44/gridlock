@@ -13,6 +13,7 @@ import type { Fire, Pickup, Ped, Player, Projectile, Squad, Vehicle } from './en
 import { SpatialHash } from './spatial';
 import { newSnow, type SnowState } from './systems/roadSnow';
 
+import { Stables } from './systems/stables';
 import { VehicleRegistry } from './vehicleRegistry';
 import { defaultSettings, type RoomSettings } from '../../shared/roomSettings';
 
@@ -27,6 +28,7 @@ export class World {
   estimates?: import('./sellestimate').Sellestimate;
   /** The children's home's choir out caroling (kids/choir.ts): what each player hears of them. */
   choir?: import('./kids/choir').Choir;
+  readonly stables: Stables;
   readonly registry: VehicleRegistry;
   readonly city: City;
   readonly map: CityMap;
@@ -121,6 +123,7 @@ export class World {
 
   constructor(readonly seed: number) {
     this.city = generateCity(seed);
+    this.stables = new Stables(this);
     this.registry = new VehicleRegistry(this);
     this.map = new CityMap(this.city);
     this.snow = newSnow(this.city.segs.length);

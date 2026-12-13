@@ -185,6 +185,11 @@ export class Economy {
 
     switch (kind) {
       case 'own': case 'till': return this.owned ? this.owned.act(pl, kind, place.id) : 'Not for sale.';
+      case 'stable': {
+        const error = w.stables.board(pl, place);
+        if (!error) this.onChange();
+        return error;
+      }
       case 'knacker': return sellAnimal(w, pl, p, place);
       case 'tack': case 'fit': case 'unfit': case 'goods': {
         const error = tackCounter(w, pl, p, place, kind, id, pay);

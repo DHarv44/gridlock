@@ -73,6 +73,12 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
       }
       return { title: place.name, subtitle: 'Bought vehicles go to your garage and are delivered here.', rows };
     case 'ranch':
+      if (place.counter) {
+        for (const [at, number, type] of you.stalls ?? []) if (at === place.id)
+          rows.push({ name: VEHICLES[type].name, sub: 'Whistle to call it back', price: 'Stall ' + number, group: 'Stabled here' });
+        rows.push({ name: 'Stable your horse', sub: 'Leave your horse in the aisle and come to this counter on foot',
+          group: 'Tack room', onClick: () => buy('stable', '', place.id) });
+      }
       // Horses: their gallop and how long they keep it up (stamina.gallop, seconds).
       for (const id of spec.stock ?? []) {
         const v = VEHICLES[vehicleIndex(id)];

@@ -63,7 +63,7 @@ function recordNow(v: Registration) {
     towReservation: v.towReservation, impoundBay: v.impoundBay, freight: v.freight && { ...v.freight },
     trailerAngle: v.trailerAngle, trailerBay: v.trailerBay, recoveryMate: v.recoveryMate,
     holder: v.holder, lastDriver: v.lastDriver, parts: v.parts?.slice(), dents: v.dents?.slice(),
-    tack: v.tack && structuredClone(v.tack), boxedIn: v.boxedIn,
+    tack: v.tack && structuredClone(v.tack), boxedIn: v.boxedIn, stable: v.stable && { ...v.stable },
     mods: v.mods && { ...v.mods, fit: { ...v.mods.fit }, own: v.mods.own.slice() }, car: v.car, yard: v.yard,
   } satisfies Snapshot<Registration>;
 }
