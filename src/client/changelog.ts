@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 598, date: '2026-12-13', title: 'Long-running saves and city rendering', items: [
+    'New arrivals, newborns and new homes now join the same household and save tracking as the starting population. Family searches no longer scan everyone who arrived since the last restart.',
+    'Family history, former residents and their IDs stay in your save.',
+    'Roof and canopy details now draw in larger groups. Individual buildings still open up when you go inside.',
+  ] },
   { id: 597, date: '2026-12-13', title: 'Traffic and collision performance', items: [
     'Pileups reuse the vehicle grid while cars stay in the same map cells. Nearby traffic and pedestrians take fewer checks to find.',
     'Drivers plan junctions separately from steering. Buses share a boarding list at stops, and trains check the next station without rebuilding a list.',

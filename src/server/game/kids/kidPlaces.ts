@@ -1,3 +1,4 @@
+import { appendHousehold, appendResident } from '../../censusSnapshot';
 // Where the town's kids are, and when (docs/SPRINT.md 24). Kids of school age (KID_AGES) are out by
 // day: in class on school days (out front of the school at recess), after school, on weekends and all
 // summer playing in front of home and in the parks or out with a parent, and the children's home's
@@ -53,7 +54,7 @@ export function careHousehold(w: World, census: Census): Household | undefined {
   let h = census.households.find((o) => o.lot === lot && !o.gone);
   if (!h) {
     h = { id: census.households.length + 1, lot, unit: 0, means: 1, carless: true, surname: placesOf(w, 'childrens_home')[0].name };
-    census.households.push(h);
+    h = appendHousehold(census, h);
   }
   return h;
 }
@@ -72,8 +73,8 @@ export function seedCare(w: World, census: Census): void {
     const r: Resident = { id: ++id, household: h.id, job: null, age: rng.int(KID_AGES[0], KID_AGES[1]), role: 'child', haunt: null, outings: null, identity: { name, gender } };
     settleProfession(r, child);
     remember(r, `lives at ${h.surname}`, w.gameDay);
-    census.residents.push(r);
-    w.services?.pool?.refresh(r);
+    const childResident = appendResident(census, r);
+    w.services?.pool?.refresh(childResident);
   }
 }
 

@@ -5,10 +5,13 @@ import * as THREE from 'three';
 import type { Rect } from '../../shared/math';
 import { groundAt } from '../../shared/world/terrain';
 import type { DetailBatches } from './buildingDetail';
-import { tileKey } from './instancing';
+import { TILE, tileKey } from './instancing';
 
 export interface TrimLevels { near: DetailBatches; far: DetailBatches }
 interface Section { rect: Rect; near: THREE.Group; far: THREE.Group }
+// Match the 240 m static facade batches. Both levels keep every original
+// instance and lot. Distance still uses the union of the building footprints.
+const TRIM_TILE = TILE * 1.5;
 const REACH = 80, BAND = 12;
 
 function copy(b: DetailBatches): DetailBatches {
@@ -24,7 +27,7 @@ export class BuildingTrim {
   private forward = new THREE.Vector3();
 
   forBuilding(r: Rect, base: DetailBatches, owner: number, lot: number): TrimLevels {
-    const key = tileKey((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
+    const key = tileKey((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, TRIM_TILE);
     let cell = this.pending.get(key);
     if (!cell) {
       cell = { rect: { ...r }, levels: { near: copy(base), far: copy(base) } };

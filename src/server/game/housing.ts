@@ -1,4 +1,4 @@
-import { householdResidents, residentView } from '../censusSnapshot';
+import { appendHousehold, appendResident, householdResidents, residentView } from '../censusSnapshot';
 // The housing market (PLAN M5). When nobody's left living in a home (they died, or moved out) it goes
 // up for sale, priced by its district and size. A family buys it after a while: someone leaving a
 // shared apartment or their parents' home, or newcomers to the city with their own jobs. A city keeps a
@@ -215,8 +215,7 @@ export class HousingMarket {
     const fresh: Household = { id: this.census.households.length + 1, lot: h.lot, unit: h.unit };
     h.gone = true;
     delete h.sale; delete h.let; delete h.emptySince;
-    this.census.households.push(fresh);
-    return fresh;
+    return appendHousehold(this.census, fresh);
   }
 
   /** Someone buys the home and moves in: true if anyone could. */
@@ -259,7 +258,7 @@ export class HousingMarket {
       if (RULES.migration) r.arrived = arrival;
     }
     fresh.means = Math.max(means, ...members.map(r => professionOf(r)?.means ?? 0));
-    this.census.residents.push(...members);
+    for (let i = 0; i < members.length; i++) members[i] = appendResident(this.census, members[i]);
     this.settle(members, members);
     assignFamilyNames(this.census, this.w.seed, members);
     return true;
