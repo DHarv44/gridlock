@@ -80,8 +80,14 @@ class ResidentSweep {
   }
 }
 
+interface LocationEntry {
+  resident: Resident; view: Readonly<Resident>; lot: number;
+  next?: LocationEntry;
+}
+
 export class ResidentPool {
-  private cells = new Map<string, { resident: Resident; view: Readonly<Resident>; lot: number }[]>();
+  private cells = new Map<string, LocationEntry[]>();
+  private locations = new WeakMap<Resident, LocationEntry>();
   private footGoals = new Map<number, Destination>();
   private destinations = new Map<number, Destination>();
   private occupants = new Set<Resident>();
@@ -111,21 +117,45 @@ export class ResidentPool {
     for (const resident of census.residents) {
       if (resident.occupiedLot !== undefined) this.occupants.add(resident);
       if (resident.walk) this.walking.add(resident);
-      const home = census.households[resident.household - 1].lot;
-      this.index(resident, home);
-      if (resident.job && resident.job.lot !== home) this.index(resident, resident.job.lot);
-      if (resident.side && resident.side.lot !== home) this.index(resident, resident.side.lot);
-      if (resident.haunt) this.index(resident, resident.haunt.lot);
-      for (const o of resident.outings ?? []) this.index(resident, o.lot);
+      this.indexLocations(resident);
     }
   }
 
-  private index(resident: Resident, lot: number): void {
+  private indexLocations(r: Resident): void {
+    const home = this.census.households[r.household - 1].lot;
+    this.index(r, home);
+    if (r.job && r.job.lot !== home) this.index(r, r.job.lot);
+    if (r.side && r.side.lot !== home) this.index(r, r.side.lot);
+    if (r.haunt) this.index(r, r.haunt.lot);
+    for (const o of r.outings ?? []) this.index(r, o.lot);
+  }
+
+  private cellOf(lot: number) {
     const r = this.w.city.lots[lot].rect;
-    const cell = key(Math.floor((r.x0 + r.x1) / (2 * CELL)), Math.floor((r.y0 + r.y1) / (2 * CELL)));
+    return key(Math.floor((r.x0 + r.x1) / (2 * CELL)), Math.floor((r.y0 + r.y1) / (2 * CELL)));
+  }
+
+  // Repeated moves and shift changes must not leave old locations or extra
+  // chances of selecting the same person. Preserve the other residents' order.
+  private refresh(r: Resident): void {
+    for (let entry = this.locations.get(r); entry; entry = entry.next) {
+      const cell = this.cellOf(entry.lot), list = this.cells.get(cell)!;
+      const i = list.indexOf(entry);
+      if (i >= 0) list.splice(i, 1);
+      if (!list.length) this.cells.delete(cell);
+    }
+    this.locations.delete(r);
+    this.indexLocations(r);
+    this.transit.add(r);
+  }
+
+  private index(resident: Resident, lot: number): void {
+    const cell = this.cellOf(lot);
     let entries = this.cells.get(cell);
     if (!entries) this.cells.set(cell, entries = []);
-    entries.push({ resident, view: residentView(this.census, resident), lot });
+    const entry = { resident, view: residentView(this.census, resident), lot, next: this.locations.get(resident) };
+    entries.push(entry);
+    this.locations.set(resident, entry);
   }
 
   /** A resident who'd be about here now: at home or work near (x, y), or passing on their way.
@@ -353,7 +383,7 @@ export class ResidentPool {
           if (ped?.dead && ped.deadT < 120 && w.nearestPlayerDist2(ped.body.x, ped.body.y) <= 300 ** 2) continue;
           if (ped?.dead) vacatePost(w, ped);
           r = counter.staff[slot] = hireClerk(w, this.census, counter, start);
-          if (r) { this.index(r, lot); this.occupants.add(r); }
+          if (r) { this.refresh(r); this.occupants.add(r); }
           else counter.nextHiring = w.time + 30;
           ped = undefined;
         }
@@ -706,25 +736,14 @@ export class ResidentPool {
   live(r: Resident) { return this.w.peds.get(this.active.get(r.id) ?? 0); }
 
   /** A resident with a new job (lifeEvents.ts): found at work, and on the commute. */
-  hired(r: Resident): void {
-    if (r.side && r.side.lot !== this.census.households[r.household - 1].lot) this.index(r, r.side.lot);
-    if (r.job && r.job.lot !== this.census.households[r.household - 1].lot) this.index(r, r.job.lot);
-    this.transit.add(r);
-  }
+  hired(r: Resident): void { this.refresh(r); }
 
-  /** A resident at a new address (housing.ts): found at home and work there, and on the new commute. */
+  /** Update the home, workplace, outings and route together after a move. */
   rehome(r: Resident, newcomer = false): void {
-    const home = this.census.households[r.household - 1].lot;
-    this.index(r, home);
-    if (newcomer && r.job && r.job.lot !== home) this.index(r, r.job.lot);
-    // A new neighborhood, new haunts.
     delete r.haunt;
     delete r.outings;
     setHabits(this.w.city, this.census, [r]);
-    const haunt = r.haunt as Resident['haunt'];
-    if (haunt) this.index(r, haunt.lot);
-    for (const o of (r.outings as Resident['outings']) ?? []) this.index(r, o.lot);
-    this.transit.add(r);
+    this.refresh(r);
   }
 
   /** The car this resident's household keeps (professions.ts householdCar): none, for one just out of
@@ -736,12 +755,8 @@ export class ResidentPool {
 
   trackOccupant(r: Resident): void { this.occupants.add(r); }
 
-  indexHire(r: Resident, lot: number, newcomer = false): void {
-    this.index(r, lot);
-    // Someone new to town: their home, and where their haunt and outings take them (as rehome).
-    if (newcomer) this.index(r, this.census.households[r.household - 1].lot);
-    if (newcomer && r.haunt) this.index(r, r.haunt.lot);
-    if (newcomer) for (const o of r.outings ?? []) this.index(r, o.lot);
+  indexHire(r: Resident): void {
+    this.refresh(r);
     if (r.occupiedLot !== undefined) this.occupants.add(r);
   }
 

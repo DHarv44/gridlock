@@ -3,11 +3,16 @@
 // One player stands downtown. Each game hour is jumped to just short of the next one and 30 ticks run
 // across it, so a day takes 720 ticks instead of 43,200. Reports the worst tick of each kind of hour,
 // the systems behind it, and how the census, the heap and the save file grow with the days.
+// Add --settle to let pending writes and background catalog messages settle
+// between hourly windows and sample retained heap every fourth day.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const DAYS = Number(process.argv[2] ?? 16);
+const settle = process.argv.includes('--settle');
+const turn = () => new Promise<void>(resolve => setImmediate(resolve));
+let peakLife = 0;
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-days-'));
 process.env.GRIDLOCK_DATA = dir;
 const { slotText } = await import('./saveStore');
@@ -34,7 +39,9 @@ for (const name of [...SYSTEMS, 'persist']) {
   const inner = obj[key].bind(obj);
   obj[key] = (...a: unknown[]) => {
     const s = performance.now(), out = inner(...a);
-    tickMs.set(name, (tickMs.get(name) ?? 0) + performance.now() - s);
+    const elapsed = performance.now() - s;
+    tickMs.set(name, (tickMs.get(name) ?? 0) + elapsed);
+    if (name === 'life') peakLife = Math.max(peakLife, elapsed);
     return out;
   };
 }
@@ -55,14 +62,15 @@ const run = (ticks: number, into: Worst) => {
     }
   }
 };
-const size = () => {
+const size = async () => {
   const c = (room as unknown as { census: { residents: { deceased?: boolean }[]; households: unknown[] } }).census;
-  room.persist();
+  const write = room.persist();
+  if (settle) { await write; await turn(); }
   global.gc?.();
   return `residents ${c.residents.length} (living ${c.residents.filter((r) => !r.deceased).length}),households ${c.households.length},save ${(Buffer.byteLength(slotText('DAYS', 'current') ?? '') / 1024).toFixed(0)} KiB,heap ${(process.memoryUsage().heapUsed / 1048576).toFixed(0)} MiB`;
 };
 
-console.log(`start,day ${w.gameDay},${size()}`);
+console.log(`start,day ${w.gameDay},${await size()}`);
 console.log('day,worst_plain_hour_ms,systems,median_hour_ms,worst_midnight_ms,systems');
 for (let d = 0; d < DAYS; d++) {
   const plain = worst(), midnight = worst(), hours: number[] = [];
@@ -71,13 +79,16 @@ for (let d = 0; d < DAYS; d++) {
     const one = worst();
     w.gameMinutes = (h + 1) * 60 - 0.5; // the hour turns a few ticks into the run
     run(30, h === 23 ? midnight : one);
+    if (settle) await turn();
     if (h === 23) break;
     hours.push(one.ms);
     if (one.ms > plain.ms) Object.assign(plain, one);
   }
   hours.sort((a, b) => a - b);
   console.log(`${w.gameDay},${plain.ms.toFixed(0)},${plain.systems},${(hours[hours.length >> 1] ?? 0).toFixed(0)},${midnight.ms.toFixed(0)},${midnight.systems}`);
+  if (settle && d + 1 < DAYS && (d + 1) % 4 === 0) console.log(`sample,day ${w.gameDay},${await size()}`);
 }
-console.log(`end,day ${w.gameDay},${size()}`);
+console.log(`peak life update ${peakLife.toFixed(1)} ms`);
+console.log(`end,day ${w.gameDay},${await size()}`);
 rmSync(dir, { recursive: true, force: true });
 process.exit(0);

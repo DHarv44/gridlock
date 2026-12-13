@@ -138,7 +138,7 @@ export class RoomSaver<T> {
       const next = job.pieces.next();
       if (next.done) {
         this.job = null;
-        void this.finish(job, job.sink).catch((err) => console.warn(`[persist] could not save ${this.code}:`, err));
+        void this.finish(job.extras, job.sink).catch((err) => console.warn(`[persist] could not save ${this.code}:`, err));
         break;
       }
       job.sink.write(next.value[0], next.value[1]);
@@ -159,18 +159,20 @@ export class RoomSaver<T> {
     mark?.('Save encoding');
     const sink = this.open();
     for (const [part, piece] of this.pieces(job)) sink.write(part, piece);
-    const done = this.finish(job, sink);
+    const done = this.finish(job.extras, sink);
     mark?.('Save write');
     return done;
   }
 
-  private async finish(job: Job<T>, sink: SaveSink<T>): Promise<void> {
+  // A pending database acknowledgement only needs the settlement metadata.
+  // Let the row copies and encoded fragments go as soon as the last piece is sent.
+  private async finish(extras: T, sink: SaveSink<T>): Promise<void> {
     this.writes++;
     try {
-      await sink.end(job.extras);
+      await sink.end(extras);
       this.lastSaved = Date.now();
       this.failingSince = 0;
-      this.kept(job.extras);
+      this.kept(extras);
     } catch (err) {
       this.failingSince ||= Date.now();
       throw err;

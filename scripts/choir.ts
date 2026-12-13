@@ -46,6 +46,9 @@ const flags = (id: number) => { for (let k = 0; k < 40; k++) { const r = snap().
 const all = playlists({ contentDir: UNIVERSE.contentDir, radio: RADIO.filter((s) => s.id === spec.station) })[spec.station].songs;
 const theirs = all.filter((t) => t.artist === spec.artist).map((t) => t.file).sort();
 month(12);
+const loading = choir.prepareSongs();
+check(!!loading && choir.prepareSongs() === loading, 'cold catalog requests share a background scan');
+await loading;
 const december = choir.songs().map((s) => s.file).sort();
 check(theirs.length >= 3 && JSON.stringify(december) === JSON.stringify(theirs), `December: their own songs, all ${december.length} (${choir.songs().map((s) => s.title).join(', ')})`);
 check(all.some((t) => t.artist !== spec.artist) && december.every((f) => theirs.includes(f)), 'and none of the station\'s other songs');

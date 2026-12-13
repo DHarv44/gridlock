@@ -51,6 +51,19 @@ export interface Destination { via?: Point[]; urgentPickup?: boolean; publicLot?
 const routes = new WeakMap<Ped, { goal: Destination; steps: Waypoint[]; crossing: boolean; checkCrossingAt?: number }>();
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
+// The first public interior on each lot is fixed for this city. Thousands
+// of occupant and foot-route decisions share the same lookup.
+const publicRooms = new WeakMap<World, Map<number, Interior>>();
+function publicRoom(w: World, lot: number) {
+  let rooms = publicRooms.get(w);
+  if (!rooms) {
+    rooms = new Map();
+    for (const i of w.city.interiors) if (!i.generic && !rooms.has(i.place.lot)) rooms.set(i.place.lot, i);
+    publicRooms.set(w, rooms);
+  }
+  return rooms.get(lot);
+}
+
 export function buildingAccess(w: World, lotId: number) {
   const lot = w.city.lots[lotId];
   if (!lot.building) {
@@ -70,7 +83,7 @@ export function buildingAccess(w: World, lotId: number) {
   }
   const rect = lot.building.rect;
   // Residents go in at a walk-in place's door; a plain building's (homes, offices) they reach and are gone.
-  const interior = w.city.interiors.find(i => i.place.lot === lotId && !i.generic);
+  const interior = publicRoom(w, lotId);
   let entrance: Point;
   let approach: Point;
   if (interior) {

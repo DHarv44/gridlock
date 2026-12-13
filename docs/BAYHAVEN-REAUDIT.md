@@ -2,6 +2,8 @@
 
 December 13, 2026 · Update #594 · Compared with [TlKGames main at #593](https://github.com/TlKGames/gridlock/commit/6a60e252a199d01636e870c2458f8f8af58f090d)
 
+See the [follow-up performance audit for #595](BAYHAVEN-PERFORMANCE-595.md) for current timing and regression results.
+
 ## What changed for players
 
 | Finding on #593 | Verification on this branch |

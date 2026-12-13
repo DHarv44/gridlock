@@ -1,3 +1,4 @@
+import { aiNow } from './determinism';
 import { householdResidents, residentView } from '../censusSnapshot';
 // Family life (PLAN M3). A year passes every RULES.yearDays game days: everyone's a year older,
 // school leavers look for work, sixty-five-year-olds retire, the old may die, and young couples may
@@ -29,14 +30,37 @@ export class LifeEvents {
 
   private members(h: number): Resident[] { return householdResidents(this.census, h).filter(r => !r.deceased); }
 
-  /** Once a game hour: deaths are mourned; when the year turns, everyone ages. */
-  update(): void {
+  private annual?: Generator<void>;
+  get aging(): boolean { return !!this.annual; }
+
+  // Never persist a half-aged census. Normal autosaves wait for completion,
+  // but a forced checkpoint, shutdown or another clock jump finishes it now.
+  finishYear(): void {
+    while (this.annual && !this.annual.next().done) { /* drain remaining stages */ }
+    this.annual = undefined;
+  }
+
+  /** Standalone callers can advance a full hour in one call. Rooms budget the
+   * annual work over consecutive ticks, in census and seeded draw order. */
+  update(budgetMs = Infinity): void {
     const hour = this.w.gameDay * 24 + Math.floor(this.w.gameMinutes / 60);
-    if (hour === this.hour) return;
-    this.hour = hour;
-    for (const r of this.census.residents) if (r.deceased && !r.mourned && !this.street.live(r)) this.mourn(r);
-    const year = Math.floor(this.w.gameDay / RULES.yearDays);
-    if (year > this.census.year!) { this.census.year = year; this.newYear(new Rng(this.w.seed ^ Math.imul(year, 0x2545f491))); }
+    if (hour !== this.hour) {
+      this.finishYear();
+      this.hour = hour;
+      for (const r of this.census.residents) if (r.deceased && !r.mourned && !this.street.live(r)) this.mourn(r);
+      const year = Math.floor(this.w.gameDay / RULES.yearDays);
+      if (year > this.census.year!) {
+        this.census.year = year;
+        const rng = new Rng(this.w.seed ^ Math.imul(year, 0x2545f491));
+        if (budgetMs === Infinity) this.newYear(rng);
+        else this.annual = this.yearSteps(rng);
+      }
+    }
+    if (!this.annual) return;
+    const until = aiNow() + budgetMs;
+    do {
+      if (this.annual.next().done) { this.annual = undefined; break; }
+    } while (aiNow() < until);
   }
 
   /** Someone's gone for good: the household carries on without them. */
@@ -79,10 +103,19 @@ export class LifeEvents {
   }
 
   private newYear(rng: Rng): void {
+    this.annual = this.yearSteps(rng);
+    this.finishYear();
+  }
+
+  private *yearSteps(rng: Rng): Generator<void> {
     const day = this.w.gameDay, hired: Resident[] = [];
     // Build once for all deaths. Preserve census order for family memories.
     const family = kinIndex(this.census);
-    for (const r of this.census.residents) {
+    const residents = this.census.residents, count = residents.length;
+    yield;
+    for (let i = 0; i < count; i++) {
+      if (i && i % 128 === 0) yield;
+      const r = residents[i];
       const view = residentView(this.census, r);
       if (view.deceased || view.age === undefined || this.census.households[view.household - 1].gone) continue;
       const age = r.age = view.age + 1;
@@ -95,29 +128,34 @@ export class LifeEvents {
         for (const { r: kin } of relatives(this.census, r, family)) if (!kin.deceased) remember(kin, `${relation(this.census, kin, r) ?? 'relative'} ${r.identity?.name ?? ''} died, aged ${r.age}`, day);
       }
     }
+    yield;
     // School leavers look for work; whoever's left idle gets their stage of life.
     if (hired.length) {
-      assignJobs(rng, this.w.city, hired, openJobSlots(this.census));
-      setTravelTimes(this.w.city, this.census, hired);
-      for (const r of hired) if (r.job) this.street.hired(r); else settleProfession(r, PROFESSIONS.find(p => p.life === idleLife(r)));
+      // A school leaver may have taken a job between slices.
+      const available = hired.filter(canWork);
+      assignJobs(rng, this.w.city, available, openJobSlots(this.census));
+      setTravelTimes(this.w.city, this.census, available);
+      for (const r of available) if (r.job) this.street.hired(r); else settleProfession(r, PROFESSIONS.find(p => p.life === idleLife(r)));
     }
-    const before = this.census.residents.length;
-    if (this.births(rng)) assignFamilyNames(this.census, this.w.seed, this.census.residents.slice(before));
-  }
-
-  /** Young couples may have a baby. True if any did. */
-  private births(rng: Rng): boolean {
+    yield;
+    // Gather couples in slices, then create and name all babies together.
     let id = 0, born = false;
     const couples = new Map<number, Resident[]>();
-    for (const r of this.census.residents) {
+    for (let i = 0; i < residents.length; i++) {
+      if (i && i % 256 === 0) yield;
+      const r = residents[i];
       const view = residentView(this.census, r);
       id = Math.max(id, view.id);
       if (view.deceased || (view.role !== 'head' && view.role !== 'partner')) continue;
       const c = couples.get(view.household);
       if (c) c.push(r); else couples.set(view.household, [r]);
     }
+    yield;
+    const before = residents.length;
+    // New arrivals between slices also consume IDs.
+    id = Math.max(id, residents.at(-1)?.id ?? 0);
     for (const [h, pair] of couples) {
-      if (pair.length !== 2 || this.census.households[h - 1].gone || pair.some(p => (p.age ?? 30) < 20 || (p.age ?? 30) > 42)) continue;
+      if (pair.length !== 2 || this.census.households[h - 1].gone || pair.some(p => p.deceased || p.household !== h || (p.age ?? 30) < 20 || (p.age ?? 30) > 42)) continue;
       if (!rng.chance(RULES.birthChance)) continue;
       const gender = rng.chance(0.5) ? 'male' : 'female';
       const baby: Resident = { id: ++id, household: h, job: null, age: 0, role: 'child', identity: { name: '', gender } };
@@ -126,6 +164,6 @@ export class LifeEvents {
       for (const p of pair) remember(p, `had a baby ${gender === 'male' ? 'boy' : 'girl'}`, this.w.gameDay);
       born = true;
     }
-    return born;
+    if (born) assignFamilyNames(this.census, this.w.seed, residents.slice(before));
   }
 }

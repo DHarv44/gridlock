@@ -1,7 +1,7 @@
 // Server performance guard (docs/PERF-BASELINE.md "Budgets"): one room with six players spread
 // over the map, checked against the budgets in under a minute, to run before a merge. Exit code 1
 // if a check is over its limit.
-// `node --expose-gc --import tsx scripts/perf-guard.ts [days=2] [--hosted]` (about 50 s)
+// `node --expose-gc --import tsx scripts/perf-guard.ts [days=2] [--hosted] [--trace-slow]` (about 50 s)
 // Each check has a limit and a target:
 //   - limit: today's number plus a margin. Over it, the change made things worse, so it fails.
 //   - target: the budget. Over it, the check only says so.
@@ -32,7 +32,8 @@ const BUDGET = {
 } as const;
 type Check = keyof typeof BUDGET;
 
-const DAYS = Math.max(2, Number(process.argv.slice(2).find(a => a !== '--hosted') ?? 2));
+const DAYS = Math.max(2, Number(process.argv.slice(2).find(a => !a.startsWith('--')) ?? 2));
+const traceSlow = process.argv.includes('--trace-slow');
 const SPREAD = ['Crown Center', 'Northgate', 'Ironworks', 'Pier Nine', 'Ashgrove', 'Cobalt Bay'];
 const WARM_S = 40, MEASURE_S = 20;
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-guard-'));
@@ -97,8 +98,19 @@ try {
     step = next;
     stepAt = now;
   };
+  // Opt in only. Clear the previous step at phase boundaries so unrelated
+  // work never gets billed to the last driver, walker or snapshot recipient.
+  const slow: { tick: number; ms: number; start: number; thread?: number; phase: string; steps: string[] }[] = [];
+  let subject: string | number = '', operation = '', since = 0;
+  let steps: string[] = [];
+  const observe = (id: string | number, next: string) => {
+    const now = performance.now(), ms = now - since;
+    if (operation && ms >= 3) steps.push(`${operation} (${subject}) ${ms.toFixed(1)} ms`);
+    subject = id; operation = next; since = now;
+  };
   const mark = (phase: string) => {
     const now = performance.now(), elapsed = now - last;
+    if (traceSlow) observe('', '');
     if (phase === 'Emergencies' && !w.traceStep) {
       stepMs = 0;
       longestStep = '';
@@ -123,6 +135,8 @@ try {
     let c = 0, peak = 0, peakStart = 0, detail = '';
     for (let n = 0; n < ticks; n++, k++) {
       for (const [i, pl] of players.entries()) pl.queue.push(input(i));
+      if (traceSlow) { w.traceStep = observe; steps = []; }
+      const before = traceSlow && process.threadCpuUsage?.();
       const s = performance.now(), cs = cpu();
       last = s; saving = largest = 0; label = '';
       room.tick(mark);
@@ -135,6 +149,13 @@ try {
         if (label === 'Population' && longestStep) detail += `, ${longestStep} ${stepMs.toFixed(1)} ms`;
       }
       c += cpu() - cs;
+      if (traceSlow && elapsed > 33 && k >= WARM_S * TICK_HZ) {
+        const used = before && process.threadCpuUsage(before);
+        slow.push({ tick: k, ms: elapsed, start: s, thread: used ? (used.user + used.system) / 1000 : undefined,
+          phase: `${label} ${largest.toFixed(1)} ms`, steps });
+        slow.sort((a, b) => b.ms - a.ms);
+        if (slow.length > 10) slow.pop();
+      }
       worstSave = Math.max(worstSave, saving);
       await yieldLoop();
     }
@@ -176,6 +197,15 @@ try {
     if (d === 0) after1 = records();
   }
   gc.disconnect();
+  if (traceSlow) {
+    w.traceStep = undefined;
+    console.log('Instrumented ticks over 33 ms after warm-up (slowest ten, steps >= 3 ms)');
+    for (const t of slow) {
+      const overlap = pauses.reduce((ms, p) => ms + Math.max(0,
+        Math.min(t.start + t.ms, p.end) - Math.max(t.start, p.start)), 0);
+      console.log(`tick ${t.tick} wall ${t.ms.toFixed(1)} ms, thread CPU ${t.thread?.toFixed(1) ?? 'unavailable'} ms, GC ${overlap.toFixed(1)} ms, largest phase ${t.phase}`, t.steps);
+    }
+  }
   for (const [phase, ms] of savePeaks) console.log(phase, 'peak', ms.toFixed(1), 'ms');
   console.log('Worst hour window', hourDetail);
   console.log('Worst midnight window', midnightDetail);

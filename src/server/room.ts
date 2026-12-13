@@ -1185,6 +1185,7 @@ export class Room {
 
   /** All the room keeps, as it is now. */
   private capture(): RoomSave {
+    this.life?.finishYear();
     this.pop.checkpoint();
     // Always capture fresh progress for the database. Browser copies already
     // have their own cadence and immediate event notifications.
@@ -1398,7 +1399,9 @@ export class Room {
     g.run('Firms', () => this.firms.update());
     g.run('Estimates', () => this.estimates.update());
     g.run('Deals', () => this.deals.update());
-    g.run('Life events', () => this.life?.update());
+    mark?.('Economy and housing');
+    g.run('Life events', () => this.life?.update(2));
+    mark?.('Life events');
     if (!this.tickCount || slot === SNAP_EVERY) g.run('Homelessness', () => this.homelessness?.update());
     g.run('Feelings', () => this.feelings.update());
     g.run('Missions', () => this.missions.update());
@@ -1476,7 +1479,7 @@ export class Room {
       const spent = performance.now() - tickStart;
       // Avoid starting a routine checkpoint in the middle of recovery.
       const recovering = this.acc >= 3 * TICK_MS && !this.urgentSave && this.saveT < due + 2;
-      if (!recovering && !this.saver.busy && this.saveT > due && (this.saveT >= due + 0.3 ||
+      if (!recovering && (!this.life?.aging || this.urgentSave) && !this.saver.busy && this.saveT > due && (this.saveT >= due + 0.3 ||
           (!sendSnapshot && spent < TICK_MS * 0.5))) {
         this.saveT = 0; this.urgentSave = this.saveDue = false;
         const save = this.capture();

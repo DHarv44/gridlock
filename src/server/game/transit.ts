@@ -62,7 +62,7 @@ function tripHours(start: number, duration: number): number {
   return mask;
 }
 
-interface Trip { person: Resident; hours: number; checked: number; nearby: boolean }
+interface Trip { person: Resident; home: number; work: number; hours: number; checked: number; nearby: boolean }
 
 /** Commuters by the 120 m cells their trip crosses, to find who's passing a spot right now. */
 export class TransitIndex {
@@ -80,26 +80,46 @@ export class TransitIndex {
 
   add(r: Resident): void {
     this.visible.clear();
-    const job = r.job;
-    if (!job || job.role || !job.travelMinutes) return;
+    const job = r.job, old = this.trips.get(r);
     const home = this.census.households[r.household - 1].lot;
-    if (home === job.lot) return;
-    // A new job or a new home reindexes this route. Older cell entries
-    // share the new hours and still check the live position as before.
-    let trip = this.trips.get(r);
-    if (!trip) this.trips.set(r, trip = { person: r, hours: 0, checked: 0, nearby: false });
-    const lead = job.travelMinutes;
-    trip.hours = tripHours(job.start - lead, lead) | tripHours(job.start + job.duration, lead);
-    const a = centre(this.city, home), b = centre(this.city, job.lot);
+    const lead = job && !job.role && home !== job.lot ? job.travelMinutes : undefined;
+    if (old) {
+      if (job && lead && old.home === home && old.work === job.lot) {
+        old.hours = this.hours(job.start, job.duration, lead);
+        return;
+      }
+      // Reconstruct the previous route from its endpoints. Keeping a second
+      // array of cell keys for every commuter would grow the steady heap.
+      this.route(old.home, old.work, k => {
+        const list = this.cells.get(k)!;
+        const i = list.indexOf(old);
+        if (i >= 0) list.splice(i, 1);
+        if (!list.length) this.cells.delete(k);
+      });
+      this.trips.delete(r);
+    }
+    if (!lead || !job) return;
+    const trip: Trip = { person: r, home, work: job.lot, hours: this.hours(job.start, job.duration, lead), checked: 0, nearby: false };
+    this.trips.set(r, trip);
+    this.route(home, job.lot, k => {
+      const list = this.cells.get(k);
+      if (list) list.push(trip); else this.cells.set(k, [trip]);
+    });
+  }
+
+  private hours(start: number, duration: number, lead: number) {
+    return tripHours(start - lead, lead) | tripHours(start + duration, lead);
+  }
+
+  private route(home: number, work: number, visit: (key: string) => void) {
+    const a = centre(this.city, home), b = centre(this.city, work);
     const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (CELL / 2)));
-    const seen = new Set<string>();
+    // A straight line never re-enters a cell.
+    let last: string | undefined;
     for (let i = 0; i <= steps; i++) {
       const k = key(Math.floor((a.x + (b.x - a.x) * i / steps) / CELL), Math.floor((a.y + (b.y - a.y) * i / steps) / CELL));
-      if (seen.has(k)) continue;
-      seen.add(k);
-      let list = this.cells.get(k);
-      if (!list) this.cells.set(k, list = []);
-      list.push(trip);
+      if (k !== last) visit(k);
+      last = k;
     }
   }
 
