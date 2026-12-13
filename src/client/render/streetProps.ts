@@ -71,8 +71,8 @@ export class StreetProps {
     box.build(scene);
   }
 
-  updateSignals(serverSeconds: number, view: View, gloom: number): SignalGlow[] {
-    return this.heads?.update(serverSeconds, view, gloom) ?? [];
+  updateSignals(serverSeconds: number, view: View, gloom: number, night: number): SignalGlow[] {
+    return this.heads?.update(serverSeconds, view, gloom, night) ?? [];
   }
 
   setSignalDown(k: number, down: boolean): void {

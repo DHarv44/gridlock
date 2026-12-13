@@ -1,29 +1,30 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [main at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614)**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #581**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **4 meet their original goals, 14 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **7 meet their original goals, 11 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 4 | The original player experience works, even if follow-ups remain | What’s New |
-| Close | 3 | One specific behavior remains to finish or verify | In progress |
+| Shipped | 7 | The original player experience works, even if follow-ups remain | What’s New |
+| Close | 0 | One specific behavior remains to finish or verify | In progress |
 | Partial | 11 | A promised part works, with substantial gameplay still missing | In progress |
 | Foundation | 24 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
 ## What to tackle next
 
-1. **Finish the three close cards.** Place snowmen in parks and leave stubble after harvest. Both can be checked across seasons. For signals, compare the same approach before and after the pole disappears at night. Budget the extra distant lights on Low before calling it done.
-2. **Make market stalls usable.** The trading schedule and vendors work. One purchase that survives reconnect and fails cleanly after closing would prove the missing interaction.
-3. **Resolve the ranch and airport test failures** before building more jobs on those systems. Both failures also occur on unchanged main.
-4. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
+1. **Make market stalls usable.** The trading schedule and vendors work. One purchase that survives reconnect and fails cleanly after closing would prove the missing interaction.
+2. **Resolve the ranch and airport test failures** before building more jobs on those systems. Both failures also occur on unchanged main.
+3. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. No unmerged branches are credited. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits the three features in #581 on this branch. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
 
-**Roadmap checks.** All 52 active cards opened and 51 progress links resolved to their intended updates. A focused browser check opened the list and five detail cards at five sizes from 390×844 to 1366×768 without clipped labels. The broader menu walk stalled in character customization on desktop, so only the focused layout check is credited.
+**Update #581.** The original list has 49 active cards. Testing also tracks speedway tuning and classes separately, bringing its total to 50. The seasonal scenery, rendering and skating checks cover park placement, crop changes, traffic phases and rink clearances. A browser WebGL check confirmed all three signal colors at 550 m after dark and no distant glow by day. The default map used one draw call for 1,936 signal points. This is a rendering check, not a hardware frame-rate benchmark.
+
+**Original roadmap checks.** All 52 active cards opened and 51 progress links resolved to their intended updates. A focused browser check opened the list and five detail cards at five sizes from 390×844 to 1366×768 without clipped labels. The broader menu walk stalled in character customization on desktop, so only the focused layout check is credited.
 
 **13 of 15 focused gameplay checks passed.** Run each with `node --import tsx scripts/<name>.ts`. The passing checks were `speedway`, `races`, `snow-plows`, `weather-months`, `prison`, `bail`, `market`, `missions`, `crew-story`, `character-alias`, `unit404`, `rover-orders` and `rinks`. The remaining findings rely on code, content and changelog review. This was not a complete playthrough.
 
@@ -38,15 +39,15 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 |---|---:|---:|---:|---:|---:|---:|
 | Menus | 1 | 0 | 0 | 0 | 0 | 1 |
 | Getting around | 1 | 0 | 1 | 4 | 1 | 7 |
-| Seasons and holidays | 1 | 1 | 1 | 2 | 3 | 8 |
-| The city | 0 | 2 | 1 | 6 | 1 | 10 |
+| Seasons and holidays | 2 | 0 | 1 | 2 | 3 | 8 |
+| The city | 2 | 0 | 1 | 6 | 1 | 10 |
 | Crime and the law | 0 | 0 | 1 | 3 | 2 | 6 |
 | Work and money | 1 | 0 | 2 | 4 | 1 | 8 |
 | You and your phone | 0 | 0 | 1 | 1 | 2 | 4 |
 | The people of Bayhaven | 0 | 0 | 2 | 1 | 1 | 4 |
 | Story | 0 | 0 | 2 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 4 | 3 | 11 | 24 | 14 | 56 |
+| Total | 7 | 0 | 11 | 24 | 14 | 56 |
 
 ### Menus
 
@@ -74,7 +75,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Nicky Claus over the city | Planned | [Santa design](SANTA.md) and December content exist. No seasonal flight event found. | Schedule the flight, synchronize the chase and let players affect its outcome. |
 | Fireworks | Planned | The calendar exists. No holiday show found. | Trigger both holidays once per event and synchronize the display and sound. |
 | Igloos in the camps | Foundation | 331 · Occupied camps exist. `art/igloo.py` provides model source. | Switch selected shelters with snow depth and restore occupied tents on thaw. |
-| Snowmen in yards | Close | 486, 491 · `holidayLights.ts` places yard snowmen and `holidayView.ts` hides them on thaw. | Add park placements clear of paths and verify both locations through a thaw. |
+| Snowmen in yards | Shipped | 486, 491, 581 · Yards and park lawns share the snow visibility and distance models. | Keep walks, fountains and skating rinks clear as park layouts change. |
 | Snowballs | Planned | Snow depth exists. No snowball interaction found. | Gate collection on snow, handle throws and hits, and add NPC responses. |
 | Deep-winter snow | Partial | 387, 433 · Snow accumulates. `roadSnow.ts` still melts ground snow at least 0.25 inches per dry game hour in midwinter. | Keep a snow cover through dry cold spells, allow cleared roads and verify a spring thaw. |
 | Horse-drawn sleighs | Foundation | Horses and `art/sleigh.py` exist separately. | Connect hitching, runners, passenger seats and synchronized handling on snow. |
@@ -87,9 +88,9 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Staying dry | Foundation | 27, 535 · Indoor rain suppression and bus shelters exist. | Check cover height under tracks, shelters and awnings and place rain impacts on top. |
 | Lightning bolts | Foundation | 27, 29 · `render/weather.ts` flashes the city and triggers thunder. | Choose shared strike locations, render bolts and apply local effects. |
 | Something at the salvage yard | Foundation | 436 · The location exists. [Plan §S](PLAN.md) describes the separate event. | Verify that a player can trigger and finish the encounter at the yard. |
-| Corn fields | Close | 557 · `farmCrops.ts` grows rows through fall, then hides them in winter. | Show cut stalks after harvest and check the transition under snow. |
+| Corn fields | Shipped | 557, 581 · Seasonal rows leave cut stalks through winter. Snow covers them and spring growth replaces them. | Working the fields yourself is tracked separately under A farm. |
 | Something in the corn | Foundation | 557 · The seasonal field is available as a setting. | Implement and test the encounter independently of the crop renderer. |
-| Traffic lights in the night haze | Close | 494 · `signalHeads.ts` updates colored halos with the cycle. `breakables.ts` culls their tiles at 450 m. | Keep only the points visible past the poles up to the fog limit. Check dusk, daylight and downed signals. |
+| Traffic lights in the night haze | Shipped | 494, 581 · Signal colors stay synchronized beyond the pole cutoff at night and fade into fog. | Check the approach from both street cameras when changing draw distance. |
 | Arcade cabinets, upgraded | Foundation | 244, 255 · Mudline has four circuits and Paper Route has daily scoring. | Add track and vehicle choices, sound, throw arcs, jumping and a final Sunday results screen. |
 | The Moon and planets | Foundation | 369 · `starMap.ts` and sky rendering support stars. | Add lunar phases, light and planet positions. The dark-sky extension belongs to the parked world. |
 | Telescopes | Planned | No telescope item or viewing mode found. | Link placed optics to sky and street views, visibility, reactions and resale. |

@@ -12,12 +12,12 @@ import type { StreetProps } from '../render/streetProps';
 
 type View = { x0: number; y0: number; x1: number; y1: number };
 
-export function signalGlows(props: StreetProps, store: EntityStore, glow: ParticleLayer, night: number, vr: View): void {
+export function signalGlows(props: StreetProps, store: EntityStore, glow: ParticleLayer, gloom: number, night: number, vr: View): void {
   const t = store.serverNow() / 1000;
   // Set the signal phase in all views; the overhead view also paints a glow on each lit lens.
-  for (const s of props.updateSignals(t, vr, night)) {
+  for (const s of props.updateSignals(t, vr, gloom, night)) {
     const [r, g, b] = s.state === 2 ? [0.2, 1, 0.55] : s.state === 1 ? [1, 0.65, 0.1] : [1, 0.15, 0.1];
-    glow.put(s.x, s.y, s.z, 0.9 + night * 1.3, 1, 0, r, g, b, 0.4 + night * 0.45);
+    glow.put(s.x, s.y, s.z, 0.9 + gloom * 1.3, 1, 0, r, g, b, 0.4 + gloom * 0.45);
   }
 }
 

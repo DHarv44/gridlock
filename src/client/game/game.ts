@@ -1206,7 +1206,7 @@ export class Game {
     // Lamps, lit signs and headlights come on in the dark: at night, or under a black sky by day.
     const lit = this.stage.lighting.gloom;
     this.buildingUniforms.uNight.value = night;
-    signalGlows(this.props, this.store, this.fx.glow, lit, vr);
+    signalGlows(this.props, this.store, this.fx.glow, lit, night, vr);
     this.municipal.update(this.store.serverNow() / 1000, this.gameDay, this.calendarDay, forced ?? this.gameMinutes, lit, this.fx.glow);
     this.storefronts.putGlows(this.fx.glow, lit, vr);
     // Tag: a red ring pulsing under whoever's it.

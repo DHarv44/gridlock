@@ -264,16 +264,19 @@ const signals = new SignalHeads(trafficScene, { ...signalCity, nodes: [junction]
 signalBatches.build(trafficScene);
 const away = { x0: 0, x1: 1, y0: 0, y1: 1 }, signal = signals.signals[0], lens = signal.heads[0];
 const approach = new THREE.PerspectiveCamera(60, 1, 0.1, 900);
-approach.position.set(lens.x + lens.fx * 220, 2, lens.y + lens.fy * 220);
+approach.position.set(lens.x + lens.fx * 550, 2, lens.y + lens.fy * 550);
 approach.lookAt(lens.x, lens.z, lens.y); watchEyeLevel(approach);
 const halos = trafficScene.children.find(o => (o as THREE.Mesh).material instanceof THREE.ShaderMaterial) as THREE.InstancedMesh;
+// Retire the pole tiles entirely. The emissive points must survive independently.
+for (const batch of signalBatches.built) batch.tile.visible = false;
+const haloMaterial = halos.material as THREE.ShaderMaterial;
 const readSignal = (time: number) => {
-  signals.update(time, away, 1); signalBatches.flush(); signalBatches.prepare(trafficScene, approach, true, null);
+  signals.update(time, away, 1, 1); signalBatches.flush(); signalBatches.prepare(trafficScene, approach, true, null);
   for (let i = 0; i < halos.count; i++) {
     halos.getMatrixAt(i, matrix);
     if (Math.hypot(matrix.elements[12] - lens.x, matrix.elements[14] - lens.y) > 0.5) continue;
-    halos.getColorAt(i, actual);
-    return actual.getHex();
+    const phase = halos.geometry.getAttribute('phase').getX(i);
+    return haloMaterial.uniforms.colors.value[phase]?.getHex();
   }
 };
 const { lightState } = await import('../src/shared/world/traffic');
@@ -283,11 +286,16 @@ for (let t = 0; t < 22; t++) {
   assert.equal(readSignal(t), colors[phase]);
 }
 assert.equal(phases.size, 3);
+assert.ok(halos.visible && haloMaterial.uniforms.night.value === 1);
+signals.update(0, away, 0.7, 0);
+assert.equal(haloMaterial.uniforms.night.value, 0, 'daytime storms do not extend glow range');
 signals.setDown(0, true); assert.equal(readSignal(0), undefined);
 signals.setDown(0, false); assert.equal(readSignal(0), colors[lightState(junction, signal.axis, 0)]);
+for (const batch of signalBatches.built) batch.tile.visible = true;
+signalBatches.flush();
 approach.position.set(lens.x, 50, lens.y); approach.lookAt(lens.x, 0, lens.y); watchEyeLevel(approach);
-assert.ok(signals.update(0, { x0: lens.x - 1, x1: lens.x + 1, y0: lens.y - 1, y1: lens.y + 1 }, 1).length > 0);
-assert.equal((halos.material as THREE.Material).visible, false);
+assert.ok(signals.update(0, { x0: lens.x - 1, x1: lens.x + 1, y0: lens.y - 1, y1: lens.y + 1 }, 1, 1).length > 0);
+assert.equal(halos.visible, false);
 console.log('Distant traffic signals follow all three phases, go dark when knocked down and retain overhead glows.');
 
 

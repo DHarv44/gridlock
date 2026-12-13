@@ -78,12 +78,6 @@ export const ROADMAP: RoadmapItem[] = [
     progress: [
       { change: 331, line: 'People living under the L sleep in shelters at their camps.' },
     ] },
-  { id: 'snowmen', group: 'Seasons and holidays', title: 'Snowmen in parks', state: 'In progress',
-    summary: 'Bring the snowmen from front yards to city parks.',
-    details: 'Once there\'s enough snow on the ground, snowmen appear in front yards and parks around town, and melt away when the thaw comes.',
-    progress: [
-      { change: 486, line: 'Front yards get snowmen while snow lies on the ground.' },
-    ] },
   { id: 'snowballs', group: 'Seasons and holidays', title: 'Snowballs', state: 'Planned',
     summary: 'Scoop up snow, pack a snowball and throw it.',
     details: 'Where snow is lying you can make a snowball and throw it at a friend, a passerby or a passing car. Expect some to throw one back.',
@@ -126,23 +120,11 @@ export const ROADMAP: RoadmapItem[] = [
     progress: [
       { change: 436, line: 'The salvage yard opened out in the country.' },
     ] },
-  { id: 'corn-fields', group: 'The city', title: 'Corn fields', state: 'In progress',
-    summary: 'Leave rows of cut stalks in the fields after harvest.',
-    details: 'The farms grow corn, standing tall in rows through the summer, gold by the fall, and cut down to stubble after the harvest.',
-    progress: [
-      { change: 557, line: 'Corn sprouts in spring, grows tall in summer and turns gold in fall.' },
-    ] },
   { id: 'something-in-the-corn', group: 'The city', title: 'Something in the corn', state: 'Planned',
     summary: 'Something in the corn.',
     details: 'Something in the corn.',
     progress: [
       { change: 557, line: 'Rows of corn now grow on farms east of town.' },
-    ] },
-  { id: 'traffic-lights-haze', group: 'The city', title: 'Traffic lights in the night haze', state: 'In progress',
-    summary: 'Keep signal colors visible beyond the poles on hazy nights.',
-    details: 'After dark, the traffic lights far down a long street show as colored points glowing through the haze, changing with the lights, so the city\'s grid reads all the way to the horizon.',
-    progress: [
-      { change: 494, line: 'Signal colors carry farther in first person and chase view.' },
     ] },
   { id: 'arcade-cabinets', group: 'The city', title: 'Arcade cabinets, upgraded', state: 'Planned',
     summary: 'More tracks and cars in the arcade racer, and a better paper route.',

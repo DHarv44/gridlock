@@ -58,9 +58,9 @@ export class SignalHeads {
   readonly signals: Signal[] = [];
   private spec: SignalHeadSpec | undefined;
   private lit: THREE.Color[] = []; private dark: THREE.Color[] = []; private capOff = new THREE.Color();
-  private halo?: THREE.ShaderMaterial;
-  private halos: BatchSlot[][] = [];
-  private haloMatrix = new THREE.Matrix4();
+  private halo?: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private phases?: THREE.InstancedBufferAttribute;
+  private firstHead: number[] = [];
   private shown: number[] = [];
   private pedShown: number[] = [];
   private pedHandles: (PedHandle | undefined)[] = [];
@@ -76,9 +76,7 @@ export class SignalHeads {
     const prop = STREET_PROPS.find((p) => p.along === 'signal' && p.head);
     this.spec = prop?.head;
     if (!prop || !this.spec) return;
-    const glow = signalHalo(scene), quad = new THREE.PlaneGeometry(1, 1);
-    this.halo = glow;
-    glow.visible = false;
+    let headCount = 0;
     const sp = this.spec, armY = prop.parts.find((p) => p.span === 'arm')?.y ?? 6;
     const L = sp.lens, H = 3 * L * SEC, D = L * 0.85, r = L / 2 + 0.025;
     // The visor: a cap over the top and down the sides, open underneath; its top strip, a hair
@@ -117,11 +115,9 @@ export class SignalHeads {
         todo.push({ slot, c, m: new THREE.Matrix4().compose(v.set(x, y, z), q.identity(), sc.set(sx, sy, sz)).premultiply(base) });
         return slot;
       };
-      this.halos[k] = [];
+      this.firstHead[k] = headCount;
+      headCount += heads.length;
       heads.forEach((hd, j) => {
-        const halo = batches.add(s.x, s.y, 'glow', quad, glow);
-        this.halos[k].push(halo);
-        parts.push(halo);
         base.compose(v.set(hd.x, hd.z, hd.y), q.setFromAxisAngle(up, Math.atan2(hd.fx, hd.fy)), sc.set(1, 1, 1));
         put('solid', box, color.housing, 0, 0, 0, W, H, D);
         // Modular 3-section signal caps & horizontal divider ribs so each lens module reads distinctly.
@@ -155,6 +151,18 @@ export class SignalHeads {
       });
       this.parts[k] = parts; this.caps[k] = caps; this.lenses[k] = lenses;
     }
+    const quad = new THREE.PlaneGeometry(1, 1);
+    this.phases = new THREE.InstancedBufferAttribute(new Int8Array(headCount).fill(-1), 1).setUsage(THREE.DynamicDrawUsage);
+    quad.setAttribute('phase', this.phases);
+    const halo = this.halo = new THREE.InstancedMesh(quad, signalHalo(scene, this.lit, L * SEC), headCount);
+    const offset = D / 2 + VISOR;
+    this.signals.forEach((s, k) => s.heads.forEach((hd, j) => {
+      base.makeRotationY(Math.atan2(hd.fx, hd.fy)).setPosition(hd.x + hd.fx * offset, hd.z, hd.y + hd.fy * offset);
+      halo.setMatrixAt(this.firstHead[k] + j, base);
+    }));
+    halo.visible = false;
+    halo.frustumCulled = false;
+    scene.add(halo);
     this.shown = this.signals.map(() => -1);
     this.pedShown = this.signals.map(() => -1);
     // Live LED countdown pedestrian displays (1 instanced draw call per tile, synced to lightState).
@@ -177,25 +185,27 @@ export class SignalHeads {
     batches.afterBuild(() => { for (const t of todo) { t.slot.setMatrix(t.m); t.slot.setColor(t.c); } });
   }
 
+  private setPhase(k: number, state: number): void {
+    const phases = this.phases!;
+    const start = this.firstHead[k];
+    phases.array.fill(state, start, start + this.signals[k].heads.length);
+    phases.needsUpdate = true;
+  }
+
   /** Lights each head's lens + live pedestrian countdown display for the time; returns lit lenses in `view`. */
-  update(serverSeconds: number, view: View, gloom: number): SignalGlow[] {
+  update(serverSeconds: number, view: View, gloom: number, night: number): SignalGlow[] {
     const out: SignalGlow[] = [];
     if (!this.spec || !this.halo) return out;
     const eyes = atEyeLevel();
     this.halo.visible = eyes;
-    this.halo.uniforms.gloom.value = gloom;
+    this.halo.material.uniforms.gloom.value = gloom;
+    this.halo.material.uniforms.night.value = night;
     const sec = this.spec.lens * SEC, D = this.spec.lens * 0.85;
     this.signals.forEach((s, k) => {
       const st = lightState(s.node, s.axis, serverSeconds);
       if (st !== this.shown[k]) {
         this.shown[k] = st;
-        s.heads.forEach((hd, j) => {
-          const halo = this.halos[k][j], offset = D / 2 + VISOR;
-          this.haloMatrix.makeRotationY(Math.atan2(hd.fx, hd.fy))
-            .setPosition(hd.x + hd.fx * offset, hd.z + sec * (1 - st), hd.y + hd.fy * offset);
-          halo.setMatrix(this.haloMatrix);
-          halo.setColor(this.lit[st]);
-        });
+        if (!s.down) this.setPhase(k, st);
         this.lenses[k].forEach((l, n) => l.setColor(n % 3 === st ? this.lit[st] : this.dark[n % 3]));
         this.caps[k].forEach((c, n) => c.setColor(n % 3 === st ? this.lit[st] : this.capOff));
       }
@@ -211,7 +221,7 @@ export class SignalHeads {
         }
       }
       // Down, or its tile too far off to draw.
-      // The street view's camera-facing halos draw with their own posts. Overhead keeps the flat glows.
+      // The street view's camera-facing halos have their own batch. Overhead keeps the flat glows.
       if (eyes || s.down || !this.lenses[k][0]?.drawn) return;
       for (const hd of s.heads) if (hd.x >= view.x0 && hd.x <= view.x1 && hd.y >= view.y0 && hd.y <= view.y1) out.push({ x: hd.x + hd.fx * (D / 2 + 0.12), y: hd.y + hd.fy * (D / 2 + 0.12), z: hd.z + sec * (1 - st), state: st });
     });
@@ -223,6 +233,7 @@ export class SignalHeads {
     const s = this.signals[k];
     if (!s || !!s.down === down) return;
     s.down = down;
+    this.setPhase(k, down ? -1 : this.shown[k]);
     for (const p of this.parts[k]) p.setVisible(!down);
     const h = this.pedHandles[k];
     if (h) { h.mesh.setMatrixAt(h.idx, down ? this.zero : h.matrix); h.mesh.instanceMatrix.needsUpdate = true; }

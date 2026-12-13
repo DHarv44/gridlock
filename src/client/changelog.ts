@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 581, date: '2026-12-12', title: 'Park snowmen, cut corn and lights in the haze', items: [
+    'Snowmen now appear on park lawns as well as in front yards. They disappear when the snow melts.',
+    'Cornfields show rows of cut stalks after the fall harvest. Deep snow buries them until the thaw, and fresh corn grows in spring.',
+    'At dusk, distant traffic lights stay visible beyond their poles in first person and chase view. Their colors follow the intersection all the way into the haze.',
+  ] },
   { id: 580, date: '2026-12-12', title: 'Roadmap progress in Bayhaven', items: [
     'The Roadmap now shows what you can already do and what remains, with links to the updates that added each part.',
     'Look in What’s new for finished features like Saltmarsh racing, snow plows, character name changes and the loading screen.',
