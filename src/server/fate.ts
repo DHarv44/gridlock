@@ -28,7 +28,7 @@ export function admit(c: CharacterSave, stored: CharacterFate, now = Date.now())
     return { rules, fate: { jail: s.jail }, kept, jail: s.jail, ...(changed ? { keep: kept } : {}) };
   }
   const served = s.jail;
-  const kept: CharacterFate = served || changed ? { rules } : s;
+  const kept: CharacterFate = served || changed ? { ...s, jail: undefined, rules } : s;
   return { rules, fate: {}, kept, ...(served || changed ? { keep: kept } : {}), ...(served?.at ? { release: { x: served.at[0], y: served.at[1] } } : {}) };
 }
 
@@ -51,7 +51,7 @@ export function sendDown(w: World, pl: Player, now = Date.now()): { jail: NonNul
   const jail: Sentence = { until: now + days * GAME_DAY_MS, days, at: gateOf(w.city.interiors[k]), jail: k, cell: pickCell(w, k, pl),
     charges: { ...(pl.hard?.charged ?? {}) }, stars: Math.floor(stars) };
   const s = keptOf(pl);
-  return { jail, keep: { ...s, rules: rulesIn(s.rules, pl.hard?.rules ?? {}), jail } };
+  return { jail, keep: { ...s, pursuitUntil: undefined, rules: rulesIn(s.rules, pl.hard?.rules ?? {}), jail } };
 }
 
 /** Checked out early (server/checkOut.ts): the sentence goes, and they're done for good. */

@@ -125,6 +125,7 @@ export type C2S =
   | { t: 'bail'; who: number; bond: boolean; place?: number }
   /** From the charge sheet: end this character for good (server/checkOut.ts). */
   | { t: 'checkOut' }
+  | { t: 'breakout'; tile: number; revision: number } // -1 starts a board, 0..8 select a tile
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialed on the phone's keypad (cheat codes)
   | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)

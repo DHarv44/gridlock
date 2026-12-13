@@ -1,26 +1,28 @@
 # Gridlock roadmap health
 
-**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #585**
+**December 12, 2026 · TlKGames/gridlock · [original audit at c0e149c](https://github.com/TlKGames/gridlock/tree/c0e149cd4efeef6c593be208032dbe3e909a7614) · Updated through #586**
 
-Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **10 meet their original goals, 8 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
+Of the 56 cards on the [original roadmap](https://github.com/TlKGames/gridlock/blob/c0e149cd4efeef6c593be208032dbe3e909a7614/src/client/roadmap.ts), **11 meet their original goals, 7 have part of the promised feature working and 38 still lack the core behavior**. The original list tracked upcoming work, so these counts measure only that backlog. Each card counts once regardless of size. They cannot tell us the percentage of the whole game built or how many weeks remain.
 
 | Stage | Cards | Evidence required | In-game location |
 |---|---:|---|---|
-| Shipped | 10 | The original player experience works, even if follow-ups remain | What’s New |
+| Shipped | 11 | The original player experience works, even if follow-ups remain | What’s New |
 | Close | 0 | One specific behavior remains to finish or verify | In progress |
-| Partial | 8 | A promised part works, with substantial gameplay still missing | In progress |
+| Partial | 7 | A promised part works, with substantial gameplay still missing | In progress |
 | Foundation | 24 | A relevant asset, setting or related system exists | Planned |
 | Planned | 14 | No dedicated implementation found on main | Planned |
 
 ## What to tackle next
 
-1. **Finish the state prison escape.** Test custody through rejoining, then verify escape consequences survive a save.
+1. **People moving in and out.** Connect household moves to affordability and prolonged hardship, then check job vacancies and arrival history.
 2. **Resolve the ranch and airport test failures** before building more jobs on those systems. Both failures also occur on unchanged main.
 3. **Split the largest proposals into playable milestones.** Start fishing with one catch sold at the quay, farming with one field saved through harvest, and hockey with one two-team match. Each has a location, but the main activity still needs implementation.
 
 ## Evidence and limits
 
-This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #584. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+This is a Bayhaven review. Dallas is counted once because it had a card, and remains parked. The [engineering plan](PLAN.md) also tracks work outside these 56 cards, including performance, art and follow-up features. The original audit covers main at c0e149c. This revision also credits updates #581 through #586. Update numbers refer to [recent changes](../src/client/changelog.ts) and [earlier changes](../src/client/changelogHistory.ts). The tables use the original titles so renamed and retired cards remain traceable.
+
+**Update #586.** Coldwater breakouts leave 45 active cards from the original list and 46 including the ranch staffing fix. The [breakout check](../scripts/breakout.ts) covers puzzle solutions, failed attempts, bail, rejoining and a restart after escape.
 
 **Update #585.** The new planned card **Fix ranch staff professions** brings the active list to 47. It tracks the [ranch business check](../scripts/ranch-business.ts) separately from the 56 original cards. Horse boarding is complete.
 
@@ -49,13 +51,13 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 | Getting around | 2 | 0 | 0 | 4 | 1 | 7 |
 | Seasons and holidays | 3 | 0 | 0 | 2 | 3 | 8 |
 | The city | 2 | 0 | 1 | 6 | 1 | 10 |
-| Crime and the law | 0 | 0 | 1 | 3 | 2 | 6 |
+| Crime and the law | 1 | 0 | 0 | 3 | 2 | 6 |
 | Work and money | 1 | 0 | 2 | 4 | 1 | 8 |
 | You and your phone | 1 | 0 | 0 | 1 | 2 | 4 |
 | The people of Bayhaven | 0 | 0 | 2 | 1 | 1 | 4 |
 | Story | 0 | 0 | 2 | 1 | 1 | 4 |
 | Game modes | 0 | 0 | 0 | 2 | 2 | 4 |
-| Total | 10 | 0 | 8 | 24 | 14 | 56 |
+| Total | 11 | 0 | 7 | 24 | 14 | 56 |
 
 ### Menus
 
@@ -107,7 +109,7 @@ This is a Bayhaven review. Dallas is counted once because it had a card, and rem
 
 | Original card | Stage | Evidence on main | Remaining work or follow-up |
 |---|---|---|---|
-| A state prison | Partial | 408, 458, 482 · Long sentences route to Coldwater. Bail and map pins work. | Add a playable escape with persistent consequences and test rejoining during custody. |
+| A state prison | Shipped | 408, 458, 482, 586 · Long sentences route to Coldwater. Players can post bail or solve a puzzle to escape with a felony and pursuit. | A jail timeskip is tracked separately. |
 | Court dates, fines and parole | Foundation | 302, 304, 408 · Staffed court and post-sentence bail exist. | Book hearings, handle pleas, trials, missed dates and fines, then track good behavior and parole. |
 | A casino heist | Foundation | Casino rooms and the separate bank system in `systems/vaults.ts` exist. | Build the casino-specific crew job, objectives and payout. |
 | Police sweeps of the camps | Foundation | 331, 344 · Camps and residents persist. | Add a police event, dispersal and repopulation over several days. |

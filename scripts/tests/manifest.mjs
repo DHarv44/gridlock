@@ -107,6 +107,7 @@ export const CHECKS = [
   { script: 'race-traffic', engine: false, covers: ['src/server/game/systems/{races,raceDriver,raceTraffic}.ts'] },
   { script: 'race-field', covers: ['src/server/game/systems/{races,raceGrid,raceDriver,raceTraffic,contacts,movement}.ts', 'src/server/game/combat/{damage,parts}.ts'] },
   { script: 'races', covers: ['src/server/game/systems/{races,raceGrid,raceDriver,raceTraffic}.ts', 'src/shared/{race,verbs}.ts', 'src/shared/world/{circuit,circuitTrack}.ts', 'src/shared/sim/physics.ts', 'src/universes/bayhaven/speedway.ts'] },
+  { script: 'breakout', covers: ['src/server/{room,fate}.ts', 'src/server/game/systems/{jail,breakout,wanted}.ts', 'src/shared/{protocol,hardcore}.ts', 'src/client/hud/chargeSheet.ts', 'src/universes/bayhaven/prison.ts'] },
   { script: 'prison', covers: ['src/shared/world/{walledSite,lotgen,placegen,interiors}.ts', 'src/server/game/systems/jail.ts', 'src/server/fate.ts', 'src/universes/bayhaven/{prison,prisonPlan}.ts'] },
   { script: 'check-out', covers: ['src/server/{checkOut,startOver,fate}.ts', 'src/server/game/systems/jail.ts', 'src/shared/hardcore.ts'] },
   { script: 'jail-restart', covers: ['src/server/fate.ts', 'src/server/characters.ts', 'src/server/game/systems/{jail,players}.ts', 'src/shared/hardcore.ts', 'src/server/game/items/gearSave.ts'] },

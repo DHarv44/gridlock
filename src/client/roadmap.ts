@@ -125,14 +125,6 @@ export const ROADMAP: RoadmapItem[] = [
     details: 'Set one up in your yard, on a roof or in a park and look at the Moon\'s craters, the planets and the brighter stars, seeing more with a bigger telescope and a darker sky. Point it down a street instead and it\'s a spyglass for windows and rooftops, but neighbors who catch you at it may call the police. Keep it at your place, or sell it on.',
     progress: [] },
   // Crime and the law
-  { id: 'state-prison', group: 'Crime and the law', title: 'State prison breakouts', state: 'In progress',
-    summary: 'Find a way out of Coldwater State Prison without posting bail.',
-    details: 'A state prison joins the county jail as somewhere to serve a long sentence. Get out on bail, or find a way to break out instead.',
-    progress: [
-      { change: 408, line: 'Bail: post your own from your cell, or have a friend or a bondsman bail you out.' },
-      { change: 458, line: 'Coldwater State Prison: long sentences are served behind its double fence and towers.' },
-      { change: 482, line: 'Coldwater has its own map marker.' },
-    ] },
   { id: 'court-dates', group: 'Crime and the law', title: 'Court dates, fines and parole', state: 'Planned',
     summary: 'A court date or a fine after a bust, and parole for good behavior.',
     details: 'For Jail Time characters, a bust books a court date at the courthouse: pay bail and walk free until then, plead guilty for a lighter sentence, or take your chances at trial. Skip it and a warrant follows you around. Every other bust ends in a fine you have to pay, at the clerk\'s window if you\'re short. Good behavior inside can earn early release, with check-ins at the parole officer\'s.',

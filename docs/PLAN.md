@@ -490,7 +490,7 @@ cards, including finished features and the remaining work on each system.
       is saved; snow stays off the track; NPC traffic doesn't drive onto the track outside races.
 - **Big asks on the sprint board** (the user, 2026-12-05/06). Each has its detail in docs/SPRINT.md;
   these lines only point there so the backlog lists them:
-  - A jail timeskip, then a jailbreak (SPRINT queue 12). The prison itself is done (#458).
+  - A jail timeskip remains in SPRINT queue 12. Coldwater (#458) now has a five-move breakout puzzle (#586). `scripts/breakout.ts` checks saved attempts, the escape felony and pursuit.
   - Ranching, then the livestock auction and the slaughterhouse (SPRINT queue 13).
   - Nicky Claus: in December he and his reindeer fly over the city dropping gifts, chased (SPRINT
     queue 20; docs/SANTA.md).
