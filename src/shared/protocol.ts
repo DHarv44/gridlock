@@ -21,7 +21,7 @@ export const MAX_RECOVERY_TICKS = 4 * TICK_HZ;
 export const INPUT_HISTORY = MAX_RECOVERY_TICKS + TICK_HZ;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 96; // 96: a hello carries the account key and a character id
+export const PROTOCOL_VERSION = 97; // 97: face-to-face questions, private journals and employee calls
 /** A hedge's flattening on the wire ('hedges'): 0 standing .. HEDGE_STEPS flat. */
 export const HEDGE_STEPS = 20;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
@@ -114,6 +114,7 @@ export type C2S =
   | { t: 'chat'; text: string }
   | { t: 'call'; accept: boolean }        // answer / decline the call that's ringing
   | { t: 'dial'; gang: string }           // ring a contact to ask for work
+  | import('./conversations').SocialRequest
   | { t: 'talk'; ped: number }            // talk to someone you're standing next to
   | { t: 'rain'; ped: number }            // throw a bundle of bills at a dancer (make it rain)
   | { t: 'sit' }                          // sit on the nearest free seat, or get up off yours
@@ -485,6 +486,7 @@ export type S2C =
   | { t: 'talk'; via: TalkVia; parts: [string, string, number][]; ped?: number }
   /** You walked up to someone and talked (systems/meet.ts): their card over them, and what they
    *  say back (after your own hello, which comes as a `talk`). */
+  | import('./conversations').SocialReply
   | { t: 'meet'; ped: number; card: MeetCard; says: string }
   /** Story (server game/story, shared/story/types.ts): the missions you can start, where. */
   | { t: 'story'; markers: StoryMarker[] }

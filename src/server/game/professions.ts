@@ -100,6 +100,20 @@ export function householdCar(rng: Rng, r: Resident, means: number | undefined, f
   return pool.length ? rng.weighted(pool).id : null;
 }
 
+function giveJob(rng: Rng, city: City, person: Resident, lot: number): void {
+  const options = PROFESSIONS.length ? professionsAt(city, lot) : [];
+  const spec = options.length ? rng.weighted(options.map(p => ({ ...p, weight: p.weight ?? 1 }))) : undefined;
+  const starts = spec?.shifts ?? ANY_SHIFT;
+  person.job = { lot, start: rng.pick(starts) * 60, duration: spec?.hours ? spec.hours * 60 : 480 };
+  settleProfession(person, spec && PROFESSIONS.find(p => p.id === spec.id));
+}
+
+/** A confirmed offer has already matched a worker to a vacancy. */
+export function acceptOffer(rng: Rng, city: City, person: Resident, lot: number): void {
+  memo.clear();
+  giveJob(rng, city, person, lot);
+}
+
 /** Hands out the workplaces' job slots to residents of working age (most want one), each with a
  *  profession the workplace has; the rest get their life stage's. */
 export function assignJobs(rng: Rng, city: City, residents: Resident[], slots: number[]): void {
@@ -109,11 +123,7 @@ export function assignJobs(rng: Rng, city: City, residents: Resident[], slots: n
     const age = person.age ?? 30;
     if (age >= ADULT && age < RETIRE && slots.length && rng.chance(0.88)) {
       const lot = slots.pop()!;
-      const options = PROFESSIONS.length ? professionsAt(city, lot) : [];
-      const spec = options.length ? rng.weighted(options.map(p => ({ ...p, weight: p.weight ?? 1 }))) : undefined;
-      const starts = spec?.shifts ?? ANY_SHIFT;
-      person.job = { lot, start: rng.pick(starts) * 60, duration: spec?.hours ? spec.hours * 60 : 480 };
-      settleProfession(person, spec && PROFESSIONS.find(p => p.id === spec.id));
+      giveJob(rng, city, person, lot);
     } else {
       settleProfession(person, PROFESSIONS.find(p => p.life === idleLife(person)));
     }

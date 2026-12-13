@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 588, date: '2026-12-12', title: 'Talking with people', items: [
+    'Walk up and press Interact to ask about work, family, recent events, nearby places, neighbors, jobs or rumors. Players close by can hear the answers.',
+    'Open Contacts on your phone and choose Conversation log to revisit what you learned. The log is private to your character in this city.',
+    'Own a firm with an opening? Offer a job to an unemployed resident. If they accept, you can call or text them for their shift details.',
+  ] },
   { id: 587, date: '2026-12-12', title: 'Moving to Bayhaven', items: [
     'New families need a job and a home they can afford. Local job seekers get first consideration each day. Inspect a workplace to see how many positions are open.',
     'Talk to newcomers or inspect them to find out when they arrived. Families may leave after a long stretch without income, missed rent or persistent crime in their district.',

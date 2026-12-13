@@ -13,6 +13,7 @@ import { depositHandover } from './handovers';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
 import { Story } from './game/story/story';
+import { Conversations } from './game/systems/conversations';
 import { faceTalk } from './game/systems/faceTalk';
 import { makeItRain } from './game/systems/makeItRain';
 import { updateRainPlay } from './game/systems/rainPlay';
@@ -137,6 +138,7 @@ export class Room {
   readonly world: World;
   readonly census: Census;
   private pop: Population;
+  private conversations: Conversations;
   private dispatch: Dispatch;
   readonly econ: Economy;
   /** Where this room keeps things (db/roomStorage.ts), and whether its first save keeps the current
@@ -294,6 +296,7 @@ export class Room {
       this.checkpoint();
     };
     this.pop = new Population(w, this.census, true);
+    this.conversations = new Conversations(w, this.census, this.pop.residents);
     if (this.pop.residents) {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);
       this.housing.onChange = ownership => ownership ? this.checkpoint() : this.saveSoon();
@@ -516,7 +519,7 @@ export class Room {
       respawnT: 0, garage: [...prof.garage].filter((v) => v < VEHICLES.length), cover: loadCover(prof.cover, prof.garage), owned: [...this.econ.owners].filter(([, owner]) => owner === key).map(([id]) => id),
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
-      skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
+      skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), journal: roomProf?.journal, gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
       tackRoom: [...(prof.tack ?? [])], ...(prof.groom ? { groomKit: true } : {}), ...(prof.robots ? { robots: { ...prof.robots } } : {}), ...(prof.mods ? { mods: prof.mods.map((e) => ({ ...e })) } : {}),
       ...(character ? { character: { id: character.id, identity: character.identity, played: character.played ?? 0 }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now(), kept: fate!.kept } } : {}),
       close: () => conn.close(),
@@ -825,8 +828,17 @@ export class Room {
         pl.send({ t: 'console', lines: runConsole(c, String(msg.line ?? '').slice(0, 200)), ...(msg.words ? { words: consoleWords(c) } : {}) } satisfies S2C);
         break;
       }
+      case 'ask': case 'reach': case 'journal':
+        if (this.conversations.handle(pl, msg)) {
+          if (msg.t === 'ask' && msg.topic === 'Offer') this.checkpoint();
+          else this.saveSoon();
+        }
+        break;
       case 'talk': {
-        const err = faceTalk(this.world, this.missions, pl, Number(msg.ped));
+        const err = faceTalk(this.world, this.missions, pl, Number(msg.ped), (o, says, available) => {
+          this.conversations.begin(pl, o, says, available);
+          this.saveSoon();
+        });
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
         break;
       }
@@ -1026,7 +1038,7 @@ export class Room {
 
   private storeProfile(pl: Player, notify = true): void {
     const reset = this.profiles[pl.ownerKey]?.reset;
-    this.profiles[pl.ownerKey] = { ...(reset ? { reset } : {}), name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover,
+    this.profiles[pl.ownerKey] = { ...(reset ? { reset } : {}), name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], journal: pl.journal, gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover,
       tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}), ...(pl.mods ? { mods: pl.mods.map((e) => ({ ...e })) } : {}) };
     this.sendSave(pl, notify);
   }

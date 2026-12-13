@@ -31,7 +31,7 @@ const has = (who: string, s: CallSituation) => !!CALLS[who]?.[s]?.length;
 export const talkative = (o: Ped): boolean => !!o.spec.talker && !!CALLS[o.spec.talker];
 
 /** The player talks to a ped they're standing next to. Returns an error to show, or null. */
-export function faceTalk(w: World, missions: Missions, pl: Player, pedId: number): string | null {
+export function faceTalk(w: World, missions: Missions, pl: Player, pedId: number, met?: (o: Ped, says: string, available: boolean) => void): string | null {
   const p = w.peds.get(pl.pid);
   const o = w.peds.get(pedId);
   if (!p || p.dead || p.vehicle || pl.mode !== Mode.Foot || w.time < (pl.talkT ?? 0)) return null;
@@ -40,12 +40,19 @@ export function faceTalk(w: World, missions: Missions, pl: Player, pedId: number
   if (o.spec.rover) { pl.talkT = w.time + GAP; return roverChat(w, pl, p, o); }
   if (o.down > 0) return null;
   // Anyone else without lines of their own: their card and a word back (systems/meet.ts).
-  if (!talkative(o)) { pl.talkT = w.time + GAP; meet(w, pl, p, o, pl.wanted > 0 || !!p.aimHeld); return null; }
+  const calm = !pl.wanted && !p.aimHeld;
+  if (!talkative(o)) {
+    pl.talkT = w.time + GAP;
+    const says = meet(w, pl, p, o, !calm);
+    met?.(o, says, calm && (o.ai.task === 'chat' || o.ai.heed?.id === p.id));
+    return null;
+  }
   if (!IDLE.has(o.ai.task)) return "They're in no mood to talk.";
   pl.talkT = w.time + GAP;
   pl.send({ t: 'meet', ped: o.id, card: cardOf(w, o, pl.ownerKey), says: '' } satisfies S2C);
   // (Frightened by you, wanted or with a gun out, they're wary of you after, as anyone is.)
   know(o, pl.ownerKey, pl.wanted > 0 || !!p.aimHeld);
+  met?.(o, '', calm && !GANGS.includes(o.spec.faction));
   const who = o.spec.talker!;
   const say = (parts: Part[]) => talk(w, pl, 'face', parts, o.id);
   // Wanted, or a gun in their face: frightened folk say so and run.

@@ -34,7 +34,7 @@ function colorOf(who: string): string {
 const BOLT = '<svg class="tb-bolt" viewBox="0 0 40 46" aria-hidden="true"><path d="M13 0 L30 0 L21 13 L29 14 L13 29 L19 30 L0 46 L7 27 L1 26 L11 12 L5 11 Z"/></svg>';
 
 /** An exchange waiting to play: how it reaches you, and face to face whose ped is speaking. */
-interface Exchange { via: TalkVia; ped: number; steps: Step[]; done?: () => void }
+interface Exchange { reply?: 'own' | 'nearby'; via: TalkVia; ped: number; steps: Step[]; done?: () => void }
 
 export class Talk {
   private root = document.createElement('div');
@@ -95,6 +95,15 @@ export class Talk {
     }
     if (!steps.length) return;
     this.queue.push({ via: m.via, ped: m.ped ?? 0, steps });
+    if (!this.busy) void this.run();
+  }
+
+  /** New questions replace stale replies without interrupting story dialogue or a call. */
+  reply(name: string, text: string, ped: number, nearby = false): void {
+    // Keep one pending nearby line, giving the player’s own dialogue priority.
+    this.queue = this.queue.filter(q => !q.reply || (nearby && q.reply === 'own'));
+    if (this.current?.reply && (!nearby || this.current.reply === 'nearby')) { this.cut = true; this.next(); }
+    this.queue.push({ via: 'face', ped, reply: nearby ? 'nearby' : 'own', steps: [{ who: 'resident', name, text, ped, color: this.pedColor(ped) }] });
     if (!this.busy) void this.run();
   }
 

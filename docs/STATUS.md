@@ -335,6 +335,12 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   working, off work, out of work or homeless (#327). It works with a gun in hand unless you're aiming
   at them (#371). Holding the action shows the info card without talking (#385). Swifty talk still
   uses its own display, not the bubbles (SPRINT queue 35).
+  Bayhaven #588 adds seven selectable topics and a private conversation log under Phone → Contacts.
+  It keeps the latest answer per topic per person, the last meeting time and district, and current
+  feelings when read. A player within 12 m can hear the reply. Offering an eligible local a vacant
+  job at a player-owned firm adds them to payroll and unlocks calls and shift inquiries by text.
+  The journal belongs to the character in that room and clears when its census is replaced.
+  Protocol 97. Run `node scripts/test-all.mjs conversations`.
 - Feel pass (2026-11-26):
   - Clipping: your predicted car or ped stops at other vehicles where they're drawn
     (shared/sim/dynamic.ts, client/game/obstacles.ts), never the car you're in.

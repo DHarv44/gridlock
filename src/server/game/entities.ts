@@ -429,6 +429,7 @@ export interface Player {
   /** Face to face (systems/faceTalk.ts): when you can talk to someone again, and each gang's wait
    *  before its people have work for you again. */
   talkT?: number;
+  journal?: import('../../shared/conversations').Encounter[];
   /** When you can next throw bills at a dancer (systems/makeItRain.ts). */
   rainT?: number;
   talkCd?: Map<string, number>;

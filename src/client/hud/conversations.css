@@ -1,0 +1,19 @@
+/* Reuse handset navigation for a compact face-to-face card, without handset chrome. */
+.phone.open.asking {
+  width: min(310px, 92vw); height: auto; max-height: min(430px, 72vh);
+  padding: 0; border: 1px solid #526170; border-radius: 16px;
+  background: #101722ef; box-shadow: 0 8px 24px #0006;
+}
+.phone.asking .ph-bar, .phone.asking .ph-home-bar { display: none; }
+.phone.asking .ph-title { border: none; margin: 0; padding: 3px 6px; }
+.ask-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ask-grid .ph-row { font-size: 14px; min-height: 42px; overflow-wrap: anywhere; }
+.ask-grid .ph-row:hover { background: #ffffff20; }
+.ask-grid .ph-row:last-child { color: #b6c4d6; }
+.phone .log-place, .phone .log-line { font-size: 13px; line-height: 1.45; padding: 4px; overflow-wrap: anywhere; }
+.phone .log-place { color: #bac7d6; }
+.phone .log-line b { display: block; color: var(--accent); font-size: 12px; }
+body.touch .phone.open.asking { zoom: 1; right: 12px; bottom: 14px; max-height: 82vh; }
+.asking .ph-screen > .ph-row { min-height: 42px; flex-shrink: 0; }
+.asking .ph-screen > .ph-row em { white-space: nowrap; }
+.asking .ph-screen > .ph-row span { overflow-wrap: anywhere; }
