@@ -24,6 +24,7 @@ import { HOLD_S, LET_GO, LOAD_IN, npcObserved, trafficAhead, type Point, Watch }
 import { vacatePost } from './vacatePost';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking, parkable } from '../householdParking';
+import { assignEmployers } from '../firms';
 import { ServiceRoster, emergencyBehaviour, staffDuty } from '../serviceRoster';
 import { shopCounters } from '../shopStaff';
 import { ResidentPool } from '../residentPool';
@@ -104,7 +105,7 @@ export class Population {
   /** The town's kids out in the street (kids/kidLife.ts). */
   readonly kids?: KidLife;
 
-  constructor(private w: World, census?: Census, staffServices = false) {
+  constructor(private w: World, census?: Census, staffServices = false, fromSave = false) {
     this.restoringParked = !w.registry.registrations().next().done;
     if (census) {
       // Older saves can contain a temporary pickup waypoint (-1) as a home/work location.
@@ -114,8 +115,9 @@ export class Population {
         if (r.walk && !w.map.hasLot(r.walk.lot)) delete r.walk;
       }
       const restoring = census.residents.some(r => r.walk || r.occupiedLot !== undefined);
-      const counters = shopCounters(w, census);
-      if (staffServices) w.services = new ServiceRoster(w, census);
+      const counters = shopCounters(w, census, fromSave);
+      if (staffServices) w.services = new ServiceRoster(w, census, fromSave);
+      assignEmployers(census, census.residents);
       w.registry.setCensus(census);
       noteFirms(w.city, census.firms ?? []);
       if (WORLD.householdParking) this.parking = new HouseholdParking(w, census);

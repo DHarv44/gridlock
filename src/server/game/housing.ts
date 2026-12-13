@@ -14,7 +14,8 @@ import type { Census, Household, Resident } from './census';
 import { canWork, openJobSlots, outAlone } from './census';
 import type { Player } from './entities';
 import { dateOf, formatDate } from '../../shared/calendar';
-import { wageOf } from './firms';
+import { closedCircuitLot } from './circuitAddresses';
+import { assignEmployers, wageOf } from './firms';
 import { family } from './families';
 import { flatLabel, flatPlace } from './flats';
 import { textTo } from './missions/cell';
@@ -54,10 +55,20 @@ export function homePrice(city: City, census: Census, h: Household): number {
   return Math.max(5000, Math.round(rate * homeArea(city, census, h) / 500) * 500);
 }
 
+const entrances = new WeakMap<City, Map<number, { x: number; y: number }>>();
 /** Where you'd stand at the home: its door, or the street nearest a building without one. */
 export function homeDoor(w: World, h: { lot: number }): { x: number; y: number } {
   const lot = w.city.lots[h.lot];
   if (lot.door) return lot.door;
+  // Generic apartments and offices have their entrance on the interior.
+  let doors = entrances.get(w.city);
+  if (!doors) {
+    doors = new Map();
+    for (const i of w.city.interiors) if (i.generic) doors.set(i.place.lot, { x: i.place.x, y: i.place.y });
+    entrances.set(w.city, doors);
+  }
+  const door = doors.get(h.lot);
+  if (door) return door;
   const n = w.map.nearestNode((lot.rect.x0 + lot.rect.x1) / 2, (lot.rect.y0 + lot.rect.y1) / 2);
   return { x: n.x, y: n.y };
 }
@@ -127,7 +138,7 @@ export class HousingMarket {
   market(h: Household): boolean {
     const lot = this.w.city.lots[h.lot];
     // (Not the children's home's: a service's lot, kids/kidPlaces.ts.)
-    return !h.gone && !h.owner && !h.tenant && lot.property === undefined && lot.service === undefined && lot.use !== 'camp';
+    return !h.gone && !closedCircuitLot(this.w.city, h.lot) && !h.owner && !h.tenant && lot.property === undefined && lot.service === undefined && lot.use !== 'camp';
   }
   /** Busy right now: out on the street, at work at a post, on the move. */
   busy(r: Resident): boolean {
@@ -200,6 +211,7 @@ export class HousingMarket {
     if (!applicants.length || !jobs().length) return changed;
     assignJobs(rng, this.w.city, applicants, jobs());
     const hired = applicants.filter(r => r.job);
+    assignEmployers(this.census, hired);
     setTravelTimes(this.w.city, this.census, hired);
     for (const r of hired) {
       this.street.refresh(r);
@@ -317,6 +329,7 @@ export class HousingMarket {
 
   /** New addresses and jobs are decided. Refresh travel times and the street's indexes. */
   private settle(moved: Resident[], newcomers: Resident[]): void {
+    assignEmployers(this.census, newcomers);
     for (const r of moved) if (r.job && !r.job.role) delete r.job.travelMinutes;
     setTravelTimes(this.w.city, this.census, moved);
     for (const r of moved) this.street.rehome(r, newcomers.includes(r));
@@ -325,7 +338,7 @@ export class HousingMarket {
   /** Listings and players' homes, for the phone. */
   homes(): HomeInfo[] {
     const city = this.w.city;
-    return this.census.households.filter(h => !h.gone && (h.sale || h.owner || h.let || h.tenant)).map(h => {
+    return this.census.households.filter(h => !h.gone && !closedCircuitLot(city, h.lot) && (h.sale || h.owner || h.let || h.tenant)).map(h => {
       const door = homeDoor(this.w, h);
       return { id: h.id, lot: h.lot, unit: h.unit, x: door.x, y: door.y,
         zone: ZONES[city.lots[h.lot].zone]?.name ?? '', area: homeArea(city, this.census, h),
@@ -360,7 +373,7 @@ export class HousingMarket {
     if (!h) return 'That home isn\'t for sale.';
     // Sold while the list was on your phone: a family moved in, or another player bought it.
     if (h.gone) return 'Someone else just bought that home.';
-    if (!h.sale) return 'That home isn\'t for sale anymore.';
+    if (!h.sale || closedCircuitLot(this.w.city, h.lot)) return 'That home isn\'t for sale anymore.';
     const price = h.sale.price;
     if (pl.bank + pl.cash < price) return `You need $${price.toLocaleString('en-US')}.`;
     const fromBank = Math.min(pl.bank, price);

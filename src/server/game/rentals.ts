@@ -11,6 +11,7 @@
 import { RULES, ZONES } from '../../shared/packs';
 import type { Census, Household } from './census';
 import type { Player } from './entities';
+import { closedCircuitLot } from './circuitAddresses';
 import type { HousingMarket } from './housing';
 import type { World } from './world';
 import type { City } from '../../shared/world/cityTypes';
@@ -50,7 +51,7 @@ export class Rentals {
   /** A player rents a home, lets theirs, takes it off, or moves out. Error or null. */
   act(pl: Player, op: RentOp, id: number, amount?: number): string | null {
     const h = this.home(id), me = pl.ownerKey;
-    if (!h) return 'No such home.';
+    if (!h || closedCircuitLot(this.w.city, h.lot)) return 'No such home.';
     switch (op) {
       case 'rent': {
         if (!h.let || h.tenant) return 'It isn\'t up for rent.';

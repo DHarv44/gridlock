@@ -2,6 +2,7 @@
 import { ZONES, PEDS, PROFESSIONS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
 import type { PlanJob } from '../../shared/packs/types';
 import { appendResident, householdResidents, residentView } from '../censusSnapshot';
+import { assignEmployers } from './firms';
 import { settleProfession } from './professions';
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
@@ -69,7 +70,7 @@ export class ServiceRoster {
   /** While addPost hires: households to hire from last. */
   private spread?: ReadonlySet<number>;
 
-  constructor(private w: World, readonly census: Census) {
+  constructor(private w: World, readonly census: Census, private readonly fromSave = false) {
     // Older saves may have a service worker recorded as a roommate in a formerly
     // vacant unit. Repair that specific case without changing established families.
     const lone = new Map<number, Resident | null>();
@@ -245,7 +246,9 @@ export class ServiceRoster {
       // Hired before posts were called what they are: the post's title now.
       const held = r && postJob(r, lot, key);
       if (held && r) { held.title = postTitle(post, r); this.applyTrade(post, r); }
-      r ??= this.hire(post, start);
+      // A saved vacancy is filled by review() during play. A legacy census
+      // with no roster still needs its initial shifts before the first tick.
+      if (!this.fromSave || this.pool || !this.employees.size) r ??= this.hire(post, start);
       if (r && !r.walk && r.occupiedLot === undefined) r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
       post.staff.push(r);
     }
@@ -323,6 +326,7 @@ export class ServiceRoster {
       : { lot: post.lot, start, duration: post.length ?? SHIFT_LENGTH, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
     if (r.job) r.side = job; else r.job = job;
     this.applyTrade(post, r);
+    if (this.pool && r.job?.lot === post.lot && r.job.post === post.key && post.key.startsWith('staff/')) assignEmployers(this.census, [r]);
     r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
     // Someone new to town: their haunts and outings, as everyone's (and as a reload would give them).
     if (nearest < 0) setHabits(this.w.city, this.census, [r]);

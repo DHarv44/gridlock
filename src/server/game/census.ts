@@ -5,6 +5,7 @@ import { PROPERTIES, RULES, SERVICES, ZONES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { Building, City } from '../../shared/world/cityTypes';
 import { flatsIn } from '../../shared/world/buildingUse';
+import { relocateCircuitAddresses } from './circuitAddresses';
 import { FLOOR_H } from '../../shared/world/levels';
 import { ADULT, family, linkGrownChildren } from './families';
 import { createFirms, type Firm } from './firms';
@@ -205,6 +206,7 @@ export function createCensus(city: City, seed: number): Census {
   const census: Census = { addresses, households, residents };
   census.firms = createFirms(city, census, seed);
   addCampResidents(city, census, seed);
+  relocateCircuitAddresses(city, census);
   return census;
 }
 
