@@ -61,9 +61,11 @@ function heldWeapon(p: Ped): number {
 
 /** The end of a ped row: what they wear, then the parts on the gun in their hands (item indices;
  *  render/gunBuild.ts draws them), sent only when there's something. */
-function pedTail(p: Ped, worn: number): number[] {
-  const parts = heldWeapon(p) >= 0 ? p.weapons[p.wi].parts ?? [] : [];
-  return parts.length ? [worn, ...parts] : worn ? [worn] : [];
+function pedRow(row: number[], p: Ped, worn: number): number[] {
+  const parts = row[7] >= 0 ? p.weapons[p.wi].parts : undefined;
+  if (parts?.length) row.push(worn, ...parts);
+  else if (worn) row.push(worn);
+  return row;
 }
 
 /** On foot, the seat's slot of a ped's row: how far they are through getting someone up (systems/
@@ -201,7 +203,7 @@ export function buildSnapshot(w: World, pl: Player, shared?: SnapshotRows): S2C 
     const known = shared?.people.get(p.id);
     if (known) { e.push(known); return; }
     const worn = p.player ? wornCode(p.player) : 0;
-    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, reviveWork(p), p.resident?.id ?? 0, healthPct(p), packPose(poseOf(p)), a2(p.body.alt), ...pedTail(p, worn)]);
+    e.push(pedRow([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, reviveWork(p), p.resident?.id ?? 0, healthPct(p), packPose(poseOf(p)), a2(p.body.alt)], p, worn));
     shared?.people.set(p.id, e[e.length - 1]);
   };
   const streetReach = open ? Math.max(R, SIGHT) : R;
@@ -267,7 +269,7 @@ export function buildSnapshot(w: World, pl: Player, shared?: SnapshotRows): S2C 
       if (!leaning && !(saddles && seat < saddles.length)) return;
       if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
       const f = arm ? (armOut ? pedFlags(p) | PF.aim : pedFlags(p) & ~PF.aim) : pedFlags(p);
-      e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), f, heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), packPose(poseOf(p)), a2(v.body.alt), ...pedTail(p, 0)]);
+      e.push(pedRow([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(leaning ? p.aim : v.body.angle), f, heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), packPose(poseOf(p)), a2(v.body.alt)], p, 0));
     });
   }
   w.traceStep?.(pl.pid, 'Collect other entities and effects');

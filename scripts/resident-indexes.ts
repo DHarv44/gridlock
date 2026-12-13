@@ -10,6 +10,8 @@ import type { Room as GameRoom } from '../src/server/room';
 
 function check(room: GameRoom, stage: string) {
   const c = room.census;
+  const ids = new Set(c.residents.map(r => r.id));
+  assert.equal(ids.size, c.residents.length, stage + ' unique resident IDs');
   if (!long) {
     const f = snapshotCensus(c)!;
     try {
@@ -85,13 +87,24 @@ async function measure(room: GameRoom) {
 // A family created mid-session can move and change names while two incremental
 // saves overlap. Neither save should see later edits or need eager row copies.
 async function checkArrivals() {
-  const { trackCensus, appendHousehold, appendResident } =
+  const { trackCensus, appendHousehold, appendResident, playerHomes } =
     await import('../src/server/censusSnapshot');
   const { encodeResident } = await import('../src/server/residentCodec');
   const c: import('../src/server/game/census').Census = { households: [], residents: [], addresses: [] };
   trackCensus(c);
   const h = appendHousehold(c, { id: 1, lot: 1, unit: 0, surname: 'Jones' });
-  appendHousehold(c, { id: 2, lot: 2, unit: 1 });
+  assert.deepEqual(playerHomes(c), []);
+  const other = appendHousehold(c, { id: 2, lot: 2, unit: 1, owner: 'B' });
+  assert.deepEqual(playerHomes(c), [other]);
+  h.tenant = { key: 'A', rent: 10, owed: 0 };
+  assert.deepEqual(playerHomes(c), [h, other]);
+  delete other.owner;
+  assert.deepEqual(playerHomes(c), [h]);
+  delete h.tenant;
+  assert.deepEqual(playerHomes(c), []);
+  other.owner = 'B';
+  assert.deepEqual(playerHomes(c), [other]);
+  delete other.owner;
   const r = appendResident(c, { id: 1, household: 1, job: null, identity: { name: 'Ann Jones', gender: 'female' } });
   const later = appendResident(c, { id: 2, household: 2, job: null });
   const pin = () => {
@@ -128,6 +141,9 @@ async function checkArrivals() {
   raw.household = 1;
   assert.equal(fallback.encode(rows[2], true), encodeResident({ ...raw, household: 2 }));
   fallback.close();
+  const extra = { id: 3, lot: 3, unit: 1, owner: 'C' };
+  c.households.push(extra);
+  assert(playerHomes(c).includes(extra));
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-indexes-'));

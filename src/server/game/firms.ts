@@ -67,6 +67,13 @@ const onBooks = (job: NonNullable<Resident['job']>): boolean =>
  * Count existing jobs once per batch, keeping census order as the tie breaker. */
 export function assignEmployers(census: Census, hires: Resident[], firms = census.firms ?? []): void {
   if (!firms.length || !hires.length) return;
+  employerBatch(census, firms)(hires);
+}
+
+/** Reuse counts only within one synchronous series of new hires. Each group
+ * arrives without a firm and gets its assignment before its commute is set. */
+export function employerBatch(census: Census, firms = census.firms ?? []): (hires: Resident[]) => void {
+  if (!firms.length) return () => {};
   const byLot = new Map<number, number[]>();
   for (const f of firms) {
     const ids = byLot.get(f.lot);
@@ -77,15 +84,17 @@ export function assignEmployers(census: Census, hires: Resident[], firms = censu
     const { job, deceased } = residentView(census, r);
     if (!deceased && job?.firm && onBooks(job) && firms[job.firm - 1]?.lot === job.lot) counts[job.firm]++;
   }
-  for (const r of hires) {
-    const job = r.job;
-    if (!job || r.deceased || !onBooks(job)) continue;
-    const ids = byLot.get(job.lot);
-    if (!ids || (job.firm && ids.includes(job.firm))) continue;
-    const id = ids.reduce((a, b) => counts[b] < counts[a] ? b : a);
-    job.firm = id;
-    counts[id]++;
-  }
+  return hires => {
+    for (const r of hires) {
+      const job = r.job;
+      if (!job || r.deceased || !onBooks(job)) continue;
+      const ids = byLot.get(job.lot);
+      if (!ids || (job.firm && ids.includes(job.firm))) continue;
+      const id = ids.reduce((a, b) => counts[b] < counts[a] ? b : a);
+      job.firm = id;
+      counts[id]++;
+    }
+  };
 }
 
 /** A read-only payroll view, also used by inspections and phone listings. */

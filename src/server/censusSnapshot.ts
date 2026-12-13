@@ -14,6 +14,7 @@ interface Tracker {
   households: Map<number, number[]>;
   indexed: number;
   indexedHomes: number;
+  playerHomes?: Household[];
 }
 const trackers = new WeakMap<Census, Tracker>();
 
@@ -23,7 +24,8 @@ export function trackCensus(census: Census): void {
   trackers.set(census, tracker);
   function track<T extends object>(row: T, encode: (o: object) => string, index = -1): T {
     const seen = new WeakMap<object, object>();
-    const before = () => {
+    const before = (target: object, key: PropertyKey) => {
+      if (index < 0 && target === row && (key === 'owner' || key === 'tenant')) tracker.playerHomes = undefined;
       for (const frame of tracker.active) {
         if (!frame.has(row)) frame.set(row, tracker.cached.get(row) ?? encode(row));
       }
@@ -51,7 +53,7 @@ export function trackCensus(census: Census): void {
       set(target, key, next) {
         if (transient(target, key)) return Reflect.set(target, key, next);
         if (Reflect.get(target, key) === next && Object.hasOwn(target, key)) return true;
-        before();
+        before(target, key);
         const member = index >= 0 && key === 'household' && target === row;
         const old = member ? Reflect.get(target, key) : undefined;
         const changed = Reflect.set(target, key, wrap(next));
@@ -60,7 +62,7 @@ export function trackCensus(census: Census): void {
       },
       deleteProperty(target, key) {
         if (transient(target, key)) return Reflect.deleteProperty(target, key);
-        if (Object.hasOwn(target, key)) before();
+        if (Object.hasOwn(target, key)) before(target, key);
         const member = index >= 0 && key === 'household' && target === row;
         const old = member ? Reflect.get(target, key) : undefined;
         const removed = Reflect.deleteProperty(target, key);
@@ -99,9 +101,23 @@ export function appendHousehold(census: Census, row: Household): Household {
   if (t && census.households.length === t.indexedHomes) {
     row = t.track(row, JSON.stringify);
     t.indexedHomes++;
+    if (row.owner !== undefined || row.tenant) t.playerHomes?.push(row);
   }
   census.households.push(row);
   return row;
+}
+
+/** Read hot fields without re-entering the proxy. Writes still use the tracked row. */
+export function householdView(census: Census, h: Household): Readonly<Household> {
+  return (trackers.get(census)?.raw.get(h) as Household | undefined) ?? h;
+}
+
+/** Preserve census order for players with multiple homes. Only cache membership.
+ *  Callers check the current owner, tenant and vacancy on the live rows. */
+export function playerHomes(census: Census): readonly Household[] {
+  const t = trackers.get(census);
+  if (!t || t.indexedHomes !== census.households.length) return census.households;
+  return t.playerHomes ??= census.households.filter(h => h.owner !== undefined || h.tenant);
 }
 
 // Births append to the census. Moves edit only the two affected families,

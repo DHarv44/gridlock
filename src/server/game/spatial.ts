@@ -69,6 +69,27 @@ export class SpatialHash<T extends { id: number }> {
     const j0 = Math.floor((y - r) / CELL), j1 = Math.floor((y + r) / CELL);
     const first = Math.floor(i0 / STRIP), last = Math.floor(i1 / STRIP);
     const left = -1 << (i0 & (STRIP - 1)), right = (2 << (i1 & (STRIP - 1))) - 1;
+    // Most local steering and contact probes stay in one 256 m strip.
+    // Combine the two edge masks once and walk the direct table by row.
+    if (first === last && first >= 0 && first < COLUMNS && j0 >= 0 && j1 < ROWS) {
+      const mask = left & right, end = j1 * COLUMNS + first;
+      for (let slot = j0 * COLUMNS + first; slot <= end; slot += COLUMNS) {
+        const strip = this.grid[slot];
+        if (!strip) continue;
+        for (let bits = strip.mask & mask; bits; bits &= bits - 1) {
+          const cell = strip.cells[31 - Math.clz32(bits & -bits)];
+          for (let i = 0; i < cell.length; i++) {
+            const e = cell[i];
+            if (position) {
+              const b = position(e);
+              if (!((b.x - x) ** 2 + (b.y - y) ** 2 <= radius2)) continue;
+            }
+            fn(e);
+          }
+        }
+      }
+      return;
+    }
     for (let j = j0; j <= j1; j++) {
       const row = j >= 0 && j < ROWS ? j * COLUMNS : -1;
       for (let block = first; block <= last; block++) {

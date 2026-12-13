@@ -30,14 +30,16 @@ export function doorOf(w: World, i: Interior): Door {
 // fixed for the lifetime of the city, including across opening hours.
 const ROOM_CELL = 32;
 const ROOM_COLUMNS = Math.ceil(LEVEL_BAND / ROOM_CELL);
-const roomsByCell = new WeakMap<World, Map<number, Interior[]>>();
+// Route checks sample several points per metre, usually in the same cell.
+interface RoomIndex { cells: Map<number, Interior[]>; lastKey?: number; lastRooms?: Interior[] }
+const roomsByCell = new WeakMap<World, RoomIndex>();
 
 /** The walk-in room (ground floor) a point is in, if any. */
 export function roomAt(w: World, x: number, y: number): Interior | undefined {
   if (x >= LEVEL_BAND) return undefined;
-  let cells = roomsByCell.get(w);
-  if (!cells) {
-    cells = new Map();
+  let index = roomsByCell.get(w);
+  if (!index) {
+    const cells = new Map<number, Interior[]>();
     for (const interior of w.city.interiors) {
       const r = interior.room;
       for (let j = Math.floor(r.y0 / ROOM_CELL); j <= Math.floor(r.y1 / ROOM_CELL); j++) {
@@ -49,10 +51,14 @@ export function roomAt(w: World, x: number, y: number): Interior | undefined {
         }
       }
     }
-    roomsByCell.set(w, cells);
+    roomsByCell.set(w, index = { cells });
   }
   const key = Math.floor(y / ROOM_CELL) * ROOM_COLUMNS + Math.floor(x / ROOM_CELL);
-  const rooms = cells.get(key);
+  if (key !== index.lastKey) {
+    index.lastKey = key;
+    index.lastRooms = index.cells.get(key);
+  }
+  const rooms = index.lastRooms;
   if (!rooms) return;
   for (let i = 0; i < rooms.length; i++) {
     const r = rooms[i].room;

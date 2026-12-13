@@ -1,4 +1,4 @@
-import { appendHousehold, appendResident, householdResidents, residentView } from '../censusSnapshot';
+import { appendHousehold, appendResident, householdResidents, householdView, playerHomes, residentView } from '../censusSnapshot';
 // The housing market (PLAN M5). When nobody's left living in a home (they died, or moved out) it goes
 // up for sale, priced by its district and size. A family buys it after a while: someone leaving a
 // shared apartment or their parents' home, or newcomers to the city with their own jobs. A city keeps a
@@ -15,7 +15,7 @@ import { canWork, openJobSlots, outAlone } from './census';
 import type { Player } from './entities';
 import { dateOf, formatDate } from '../../shared/calendar';
 import { closedCircuitLot } from './circuitAddresses';
-import { assignEmployers, wageOf } from './firms';
+import { assignEmployers, employerBatch, wageOf } from './firms';
 import { family } from './families';
 import { flatLabel, flatPlace } from './flats';
 import { textTo } from './missions/cell';
@@ -79,9 +79,11 @@ const meansFor = (price: number) => {
 };
 
 // Purchases use the city's price tiers. Rentals use actual daily shift earnings.
+const dailyPay = (r: Resident) => wageOf(r) * ((r.job?.duration ?? 0) + (r.side?.duration ?? 0)) / 60;
+
 export function affordable(h: Household, members: Resident[]): boolean {
   if (h.let && RULES.migration) {
-    const pay = members.reduce((sum, r) => sum + wageOf(r) * ((r.job?.duration ?? 0) + (r.side?.duration ?? 0)) / 60, 0);
+    const pay = members.reduce((sum, r) => sum + dailyPay(r), 0);
     return h.let.rent <= pay * RULES.migration.rentShare;
   }
   if (!h.sale) return false;
@@ -160,7 +162,14 @@ export class HousingMarket {
     if (first) return;
     const living = this.living();
     const rng = new Rng(this.w.seed ^ Math.imul(hour, 0x9e3779b1));
-    const homes = this.census.households.filter(h => this.market(h)), listed = homes.filter(h => h.sale || h.let).length;
+    const homes: Household[] = [];
+    let listed = 0;
+    for (const h of this.census.households) {
+      const view = householdView(this.census, h);
+      if (!this.market(view)) continue;
+      homes.push(h);
+      if (view.sale || view.let) listed++;
+    }
     const target = Math.ceil(homes.length * RULES.homeVacancy), quiet = listed <= target;
     let changed = false;
     // Ease off as listings recover. A single missing listing shouldn't trigger a wave of departures.
@@ -175,13 +184,25 @@ export class HousingMarket {
     let candidates: Resident[] | undefined;
     const leavers = () => candidates ??= this.census.residents.filter(r => (r.role === 'roommate' || r.role === 'child') &&
       !this.busy(r) && !this.census.households[r.household - 1].gone);
+    // Several families may arrive together. Find the highest existing ID once,
+    // only when the first move succeeds, including residents who left town.
+    let highest: number | undefined;
+    let hire: ReturnType<typeof employerBatch> | undefined;
+    const arrivals = {
+      hire: (members: Resident[]) => (hire ??= employerBatch(this.census))(members),
+      nextId: () => {
+        highest ??= this.census.residents.reduce((max, r) => Math.max(max, residentView(this.census, r).id), 0);
+        return ++highest;
+      },
+    };
     for (const h of homes) {
-      const on = h.sale ?? h.let;
+      const view = householdView(this.census, h);
+      const on = view.sale ?? view.let;
       if (on) {
-        if (now - on.since >= RULES.homeListedHours * 60 && rng.chance(quiet ? RULES.homeSaleQuietPerHour : RULES.homeSalePerHour)) changed = this.moveIn(h, rng, leavers, jobs) || changed;
-      } else if (living.has(h.id)) { if (h.emptySince !== undefined) delete h.emptySince; }
-      else if (h.emptySince === undefined) h.emptySince = now;
-      else if (now - h.emptySince >= RULES.homeVacantHours * 60) {
+        if (now - on.since >= RULES.homeListedHours * 60 && rng.chance(quiet ? RULES.homeSaleQuietPerHour : RULES.homeSalePerHour)) changed = this.moveIn(h, rng, leavers, jobs, arrivals) || changed;
+      } else if (living.has(view.id)) { if (view.emptySince !== undefined) delete h.emptySince; }
+      else if (view.emptySince === undefined) h.emptySince = now;
+      else if (now - view.emptySince >= RULES.homeVacantHours * 60) {
         this.list(h, now);
         changed = true;
       }
@@ -231,11 +252,18 @@ export class HousingMarket {
   }
 
   /** Someone buys the home and moves in: true if anyone could. */
-  private moveIn(h: Household, rng: Rng, candidates: () => Resident[], jobs: () => number[]): boolean {
+  private moveIn(h: Household, rng: Rng, candidates: () => Resident[], jobs: () => number[],
+      arrivals: { nextId(): number; hire(members: Resident[]): void }): boolean {
     const means = RULES.migration ? 0 : meansFor(h.sale?.price ?? this.asking(h));
     // Leaving home: a roommate, or a grown child, who can afford it.
-    const leavers = candidates().filter(r => r.role !== 'head' &&
-      (RULES.migration ? !!r.job && affordable(h, [r]) : (professionOf(r)?.means ?? 0) >= means));
+    const migration = RULES.migration, rent = h.let?.rent;
+    const tier = migration ? (h.sale ? meansFor(h.sale.price) : Infinity) : means;
+    const leavers = candidates().filter(r => {
+      const view = residentView(this.census, r);
+      if (view.role === 'head' || (migration && !view.job)) return false;
+      if (migration && rent !== undefined) return rent <= dailyPay(view) * migration.rentShare;
+      return (professionOf(view)?.means ?? 0) >= tier;
+    });
     // Open positions attract outside applicants. Otherwise keep the usual local split.
     if (leavers.length && rng.chance(RULES.migration && jobs().length ? 1 - RULES.migration.jobPull : 0.5)) {
       const r = rng.pick(leavers), old = this.census.households[r.household - 1];
@@ -246,7 +274,7 @@ export class HousingMarket {
       r.household = fresh.id;
       r.role = 'head';
       delete r.surname;
-      this.settle([r], []);
+      this.settle([r], false);
       return true;
     }
     // Try the job offers before consuming a listing, a household ID or any vacancies.
@@ -261,17 +289,17 @@ export class HousingMarket {
       return false;
     }
     const fresh = this.takeOver(h);
-    let id = this.census.residents.reduce((max, r) => Math.max(max, residentView(this.census, r).id), 0);
     const calendar = this.w.calendar, date = dateOf(this.w.calendarDay, 0, calendar);
     const arrival = `${formatDate(date, calendar)} ${date.year}`;
     for (const r of members) {
-      r.id = ++id;
+      r.id = arrivals.nextId();
       r.household = fresh.id;
       if (RULES.migration) r.arrived = arrival;
     }
     fresh.means = Math.max(means, ...members.map(r => professionOf(r)?.means ?? 0));
     for (let i = 0; i < members.length; i++) members[i] = appendResident(this.census, members[i]);
-    this.settle(members, members);
+    arrivals.hire(members);
+    this.settle(members, true);
     assignFamilyNames(this.census, this.w.seed, members);
     return true;
   }
@@ -301,7 +329,8 @@ export class HousingMarket {
     // Their camp spot's record goes with them (nobody else lives in it).
     if (!householdResidents(this.census, old.id).some(o => !o.deceased)) old.gone = true;
     // (New to the street's indexes at work as well as home.)
-    this.settle([r], [r]);
+    assignEmployers(this.census, [r]);
+    this.settle([r], true);
     this.onChange();
     return true;
   }
@@ -328,11 +357,10 @@ export class HousingMarket {
   }
 
   /** New addresses and jobs are decided. Refresh travel times and the street's indexes. */
-  private settle(moved: Resident[], newcomers: Resident[]): void {
-    assignEmployers(this.census, newcomers);
+  private settle(moved: Resident[], newcomers: boolean): void {
     for (const r of moved) if (r.job && !r.job.role) delete r.job.travelMinutes;
     setTravelTimes(this.w.city, this.census, moved);
-    for (const r of moved) this.street.rehome(r, newcomers.includes(r));
+    for (const r of moved) this.street.rehome(r, newcomers);
   }
 
   /** Listings and players' homes, for the phone. */
@@ -351,7 +379,7 @@ export class HousingMarket {
 
   /** The homes a player lives in: their own (not let out to someone), and the one they rent. */
   homesOf(key: string): Household[] {
-    return this.census.households.filter(h => !h.gone && ((h.owner === key && !h.tenant) || h.tenant?.key === key));
+    return playerHomes(this.census).filter(h => !h.gone && ((h.owner === key && !h.tenant) || h.tenant?.key === key));
   }
 
   /** A player's home changes hands (sold to another player in the property app, game/sellowDeals.ts). */
@@ -365,7 +393,7 @@ export class HousingMarket {
   }
 
   /** The homes a player owns. */
-  owned(key: string): Household[] { return this.census.households.filter(h => !h.gone && h.owner === key); }
+  owned(key: string): Household[] { return playerHomes(this.census).filter(h => !h.gone && h.owner === key); }
 
   /** A player buys a listed home: from the bank first, then cash on hand. Error or null. */
   buy(pl: Player, id: number): string | null {
