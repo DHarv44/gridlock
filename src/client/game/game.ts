@@ -4,7 +4,7 @@ import { BTN, type BuyKind, type ChoirSong, EK, type GearView, HEDGE_STEPS, type
 import type { CityMap } from '../../shared/world/city';
 import { setDaysPerMonth } from '../../shared/calendar';
 import { formatGameDayTime, formatHudDateTime } from '../../shared/gameTime';
-import { setSeason } from './season';
+import { setSeason, setAwakened } from './season';
 import { freezes } from '../../shared/world/weather';
 import type { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
@@ -312,6 +312,7 @@ export class Game {
   private builder!: Builder;
   private inventory!: InventoryScreen;
   private gameMinutes = 720;
+  private salvage?: import('../../shared/protocol').SalvageMark;
   private gameDay = 0;
   /** The date's day (shared/calendar.ts: the game day plus the `month` cheat's shift). */
   private calendarDay = 0;
@@ -329,6 +330,7 @@ export class Game {
   /** `built`: the city the front end already built behind its menus (render/cityScene.ts), taken
    *  over if it's this game's. */
   constructor(private conn: Connection, private myId: number, private code: string, seed: number, private onLeave: () => void, built?: CityScene) {
+    setAwakened(false);
     conn.report = () => this.net.report(conn.rtt, this.store.delay);
     const canvas = document.getElementById('view') as HTMLCanvasElement;
     if (built && built.seed !== seed) { built.ground.far?.stopWorker(); built.stage.renderer.dispose(); built = undefined; }
@@ -810,6 +812,10 @@ export class Game {
         this.calendarDay = m.cd ?? this.gameDay;
         syncMarket(this.map.city, this.statics, m.gd, m.gt);
         this.weather.set(m.wx);
+        this.weather.bolt(m.bolt);
+        if (m.salvage && m.salvage.label !== this.salvage?.label) this.hud.notify(m.salvage.label, 'info');
+        this.salvage = m.salvage;
+        setAwakened(!!m.awakened);
         if (m.sn) this.predict.snow.read(m.sn);
         this.choirNow = m.ch ?? null;
         // In the game, or back from the hospital: the camera comes down onto you.
@@ -1274,7 +1280,7 @@ export class Game {
     // The rain and thunder (audio/weatherSound.ts): muffled indoors (upstairs, or in the open room), on the roof in a car.
     const room = this.interiors.openRoom();
     const indoors = !!up && ((up.f > 0 && !isWayStrip(up.f)) || (!!room && up.x > room.x0 && up.x < room.x1 && up.y > room.y0 && up.y < room.y1));
-    this.sound.ambience(this.weatherSound.update(dt, this.weather.sky, this.weather.strikes, own?.vid ? 'car' : indoors ? 'in' : 'out', beds, this.sound));
+    this.sound.ambience(this.weatherSound.update(dt, this.weather.sky, this.weather.strikes, own?.vid ? 'car' : indoors ? 'in' : 'out', beds, this.sound, this.weather.distance));
     const venue = onFoot && up ? venueAt(this.map, up) : null;
     this.venueStation = venue ? this.barTune(venue) : null;
     // Out in a park by a rink: its speakers (audio/rinkMusic.ts), fading with distance.
@@ -1477,6 +1483,7 @@ export class Game {
       return { x: p.x, y: p.y, color: '#ff3b30', shape: 'star' as const, kind: 'trouble' as const, label: `${p.name}: a gang is leaning on it` };
     }), ...(this.profile.places ?? []).map(([x, y, kind, name]): Blip => ({ x, y, color: BLIP_KIND.yours.color, shape: 'dot', kind: 'yours',
       glyph: kind === 'firm' ? FIRM_GLYPH : BLIP_KIND.yours.glyph, label: `${name} · yours` }))];
+    if (this.salvage) blips.push({ ...this.salvage, color: '#ff982d', shape: 'star' });
     const it = this.itSpot();
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();

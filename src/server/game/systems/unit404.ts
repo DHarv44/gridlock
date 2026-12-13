@@ -1,9 +1,7 @@
-// The awake unit (PedArchetype.rover.awake.unit, Bayhaven's Unit 404; docs/STORY.md): the one
-// robot awake from the start. It turns up out of sight of a player, stuck on its side, begging
-// anyone who comes near not to report it. Whoever finds it can help it up (E) or not, and their
-// character remembers which (Player.robots.unit: helped, or hurt if they hit it first). Helped up,
-// it goes about like any awake robot (systems/roverMinds.ts). Wrecked, it turns up again elsewhere
-// `respawn` seconds later; gone from the street (nobody near), sooner.
+// The unique courier roams only after its world unlock. Its relationship is per character.
+import { UNIVERSE, pedIndex } from '../../../shared/packs';
+import { spawnPed } from '../factory';
+import { setTask } from '../ai/tasks';
 import { dist } from '../../../shared/math';
 import type { Ped, Player } from '../entities';
 import type { World } from '../world';
@@ -23,6 +21,8 @@ const begged = new WeakMap<Ped, number>();
  *  for someone who's yet to find it; for whoever already has (helped it up, or hurt it), on its
  *  wheels, about its rounds: it doesn't fall straight back over for them. */
 export function keepUnit(w: World, x: number, y: number, pl?: Player): void {
+  const story = UNIVERSE.salvageStory;
+  if (story && w.salvage?.phase !== 'awake') return;
   const u = unitOf(w);
   const p = u.id !== undefined ? w.peds.get(u.id) : undefined;
   if (p && !p.dead) {
@@ -38,7 +38,13 @@ export function keepUnit(w: World, x: number, y: number, pl?: Player): void {
     return;
   }
   if (w.time < u.back) return;
-  const q = launchAwake(w, x, y);
+  const gate = story && w.city.grounds?.find(g => g.kind === 'junkyard')?.gate;
+  const home = gate && dist(x, y, gate.x, gate.y) < 100;
+  const q = home && story ? spawnPed(w, pedIndex(story.unit), gate.x, gate.y) : launchAwake(w, x, y);
+  if (home && q) {
+    q.ai!.post = { x: gate.x, y: gate.y, angle: 0, doing: story!.stay };
+    setTask(q, 'stand');
+  }
   if (!q) return;
   q.npcName = q.spec.rover!.awake!.unit.name;
   wake(q);

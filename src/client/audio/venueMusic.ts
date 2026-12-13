@@ -8,7 +8,7 @@ import { PROPERTIES, RADIO, STUDIOS, UNIVERSE, ZONES } from '../../shared/packs'
 import { mixAir } from '../../shared/radioMix';
 import { onAir, type RadioListing, type StationList } from '../../shared/radioSchedule';
 import { seasonal } from '../../shared/radioSeason';
-import { currentSeason } from '../game/season';
+import { awakened, currentSeason } from '../game/season';
 import { onDial } from './radioDial';
 import type { CityMap } from '../../shared/world/city';
 import type { Interior } from '../../shared/world/interiors';
@@ -107,7 +107,7 @@ export class VenueMusic {
     if (!this.stations) { void this.load(); return; }
     // This month's songs (holiday songs only in theirs: shared/radioSeason.ts); one playing on as
     // its month ends plays out, as this only asks again when it's over.
-    const it = this.tune ? tuneAir(this.tune, seasonal(this.stations, currentSeason().month), this.clock.now()) : null;
+    const it = this.tune ? tuneAir(this.tune, seasonal(this.stations, currentSeason().month, awakened()), this.clock.now()) : null;
     if (!it) return;
     const gen = ++this.gen;
     this.item = it;

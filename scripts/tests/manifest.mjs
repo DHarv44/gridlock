@@ -155,6 +155,7 @@ export const CHECKS = [
   { script: 'console-complete', covers: ['src/server/game/systems/{console,cheats}.ts', 'src/server/{room,persist}.ts', 'src/client/hud/{consoleComplete,devConsole}.ts'] },
   { script: 'parkour', covers: ['src/shared/sim/{parkour,roofWalk}.ts', 'src/shared/world/collision.ts', 'src/server/game/systems/{parkour,players}.ts', 'src/client/game/predict.ts'] },
   { script: 'calendar', universe: 'redrock', covers: ['src/shared/{calendar,daylight}.ts', 'src/server/game/systems/weather.ts', 'src/universes/redrock/index.ts'] },
+  { script: 'swiftbox-secrets', covers: ['src/server/game/systems/{salvage,rovers,roverMinds,weather,unit404}.ts', 'src/universes/bayhaven/salvage.ts', 'src/client/render/{weather,roverView}.ts', 'src/shared/{radioSeason,jukebox}.ts'] },
   { script: 'help-swifty', covers: ['src/server/game/systems/{righting,roverChat,roverTalk,unit404,faceTalk,players}.ts'] },
   { script: 'revive', covers: ['src/server/game/systems/{revive,dispatch}.ts', 'src/server/game/ai/medicalScene.ts', 'src/server/fate.ts', 'src/server/game/missions/engine.ts'] },
   { script: 'medics', weight: 3, covers: ['src/server/game/systems/{revive,dispatch,stationFleet,players}.ts', 'src/server/game/ai/{medicalScene,gurney,tasks,brain,driving}.ts', 'src/server/game/residentPool.ts', 'src/server/game/combat/damage.ts', 'src/shared/packs/defaults.ts'] },

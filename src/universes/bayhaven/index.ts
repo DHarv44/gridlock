@@ -45,6 +45,7 @@ import { ARMOR_MODEL } from './weaponModels';
 import { WEAPONS } from './weapons';
 import { DISTRICTS, ZONES } from './zones';
 import { AMBIENCE } from './ambience';
+import { SALVAGE, SALVAGE_CAST } from './salvage';
 import { COUNTY_OFFICE, JUNKYARDS, RESERVES } from './country';
 import { PRISONS } from './prison';
 import { SPEEDWAYS } from './speedway';
@@ -68,7 +69,7 @@ export const BAYHAVEN: Universe = {
   peds: [...PEDS, ...HARBOUR_PEDS, {
     ...PEDS.find(p => p.id === 'cop')!, id: 'deputy', name: 'Sheriff’s deputy',
     look: { skin: SKIN, top: ['#c9ac77'], bottom: ['#4d3a27'], hat: ['#67482d'], hatChance: 1 },
-  }],
+  }, ...SALVAGE_CAST],
   factions: FACTIONS,
   zones: ZONES,
   districts: DISTRICTS,
@@ -100,6 +101,7 @@ export const BAYHAVEN: Universe = {
   respect: RESPECT,
   radio: RADIO,
   radioMonths: RADIO_MONTHS,
+  salvageStory: SALVAGE,
   choir: CHOIR,
   ambience: AMBIENCE,
   // A Northeast harbor city's latitude; its suburbs, the darkest edge of town, see the whole catalog.

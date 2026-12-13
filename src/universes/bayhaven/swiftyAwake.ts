@@ -8,7 +8,7 @@ export const SWIFTY_AWAKE: RoverAwake = {
   blink: '#3dff6e',
   perDay: 0.06,
   most: 0.5,
-  unit: { name: 'Unit 404', respawn: 600 },
+  unit: { name: 'Swifty 404', respawn: 600 },
   huff: { every: [70, 150], for: 7, doing: ['Huffing canned air', 'Huffing WD-40'] },
   attitude: [{ upTo: 0, is: 'friendly' }, { upTo: 3, is: 'wary' }, { upTo: 14, is: 'hostile' }, { upTo: 1e9, is: 'fleeing' }],
   lines: {

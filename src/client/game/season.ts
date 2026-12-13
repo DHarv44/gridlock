@@ -29,3 +29,8 @@ export function setSeason(cday: number, minutes: number): SeasonNow {
 export function currentSeason(): SeasonNow {
   return now;
 }
+
+// Replaced by every authoritative snapshot, including when joining a different room.
+let awake = false;
+export function setAwakened(value: boolean) { awake = value; }
+export function awakened() { return awake; }

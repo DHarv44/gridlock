@@ -1,9 +1,5 @@
-// Sidewalk robots that have woken up (PedArchetype.rover.awake; docs/STORY.md, Unit 404). At the
-// start only the unit is awake (systems/unit404.ts); over the game days more of the fleet rolls
-// out awake. An awake one still runs its orders, but it's desperate and paranoid: it mutters about
-// the depot watching, stops now and then to huff canned air or WD-40, and treats each player it
-// meets by their robot kill count (Player.robots.wrecked): friendly, wary (keeps away), hostile
-// (goes for you on foot) or fleeing. The unit itself goes by what you did when you found it stuck.
+// The first courier is a city unlock. Individual memories still belong to each character.
+import { UNIVERSE } from '../../../shared/packs';
 import { dist } from '../../../shared/math';
 import type { RoverAttitude, RoverAwake } from '../../../shared/packs/types';
 import { setTask } from '../ai/tasks';
@@ -23,12 +19,13 @@ export const wake = (p: Ped): void => { awake.add(p); };
 /** As one rolls out: awake or not, by how far the awakening's spread (`perDay` of the fleet a
  *  game day, up to `most`). */
 export function maybeWake(w: World, p: Ped): void {
+  if (UNIVERSE.salvageStory && w.salvage?.phase !== 'awake') return;
   const a = p.spec.rover?.awake;
   if (a && w.rng.chance(Math.min(a.most, w.gameDay * a.perDay))) awake.add(p);
 }
 
 /** The awake unit (Unit 404) in this world: its ped, and when it can next turn up. */
-export interface Unit { id?: number; back: number }
+export interface Unit { id?: number; back: number; following?: Player; phrase?: string }
 const units = new WeakMap<World, Unit>();
 export function unitOf(w: World): Unit {
   let u = units.get(w);
@@ -51,6 +48,12 @@ export function attitudeOf(w: World, p: Ped, pl: Player): RoverAttitude {
 /** Its line for meeting `pl` (the unit greets whoever helped it as an old friend). */
 export function meetLine(w: World, p: Ped, pl: Player): string {
   const a = p.spec.rover!.awake!, how = attitudeOf(w, p, pl);
+  const story = UNIVERSE.salvageStory;
+  if (story && isUnit(w, p) && how === 'friendly') {
+    const phrase = unitOf(w).phrase;
+    if (phrase) return phrase;
+    if (!pl.robots?.unit) return story.reply;
+  }
   const lines = how === 'friendly' && isUnit(w, p) && pl.robots?.unit === 'helped' ? a.lines.remember : a.lines[how];
   return w.rng.pick(lines);
 }

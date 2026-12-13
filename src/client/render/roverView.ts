@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { type Model, robotModel } from './models';
 import { hubbed, roll, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
 
-type Look = { model: string; blink: string; awake?: { blink: string } };
+type Look = { style?: string; trim?: string; model: string; blink: string; awake?: { blink: string } };
 
 /** Seconds between blinks, and how long the light's on for one (an awake one's flashes twice, this
  *  far apart); the eyes' light, lit and out. */
@@ -21,7 +21,7 @@ const TIP = 7, HALF_W = 0.275;
 const LID_OPEN = 2.1, LID_SWING = 6;
 
 interface View {
-  root: THREE.Group; tilt: THREE.Group; model: boolean; phase: number; over: number; lid?: THREE.Group;
+  root: THREE.Group; tilt: THREE.Group; pixels?: THREE.InstancedMesh[]; model: boolean; phase: number; over: number; lid?: THREE.Group;
   status: THREE.MeshBasicMaterial; eyes: THREE.MeshBasicMaterial; spin?: WheelSpin; wheels?: THREE.BufferGeometry;
 }
 
@@ -78,6 +78,37 @@ function standIn(v: View, look: Look): void {
   v.tilt.add(body, band);
 }
 
+// The screen sits over the old visor. Share geometry across expressions and robots.
+const pixel = new THREE.BoxGeometry(0.009, 0.019, 0.019);
+const screen = new THREE.BoxGeometry(0.014, 0.166, 0.37);
+const patch = new THREE.BoxGeometry(0.24, 0.045, 0.565);
+function detail(v: View, look: Look) {
+  if (look.trim) {
+    const band = mesh(patch, paint(new THREE.Color(look.trim)));
+    band.position.set(-0.08, 0.32, 0);
+    v.tilt.add(band);
+  }
+  if (look.style !== 'tracked') return;
+  const panel = mesh(screen, paint(new THREE.Color('#0a1521')));
+  panel.position.set(0.353, 0.392, 0);
+  v.tilt.add(panel);
+  const faces = [
+    ['  ##     ##  ', '  ##     ##  ', '             ', '   #     #   ', '    #####    '],
+    ['  ##     ##  ', '  ##     ##  ', '             ', '         #   ', '    #####    '],
+    ['             ', ' ###     ### ', '             ', '             ', '    #####    '],
+    ['#############', ' ##### ##### ', '  ###   ###  ', '         #   ', '    #####    '],
+  ];
+  v.pixels = faces.map(rows => {
+    const group = new THREE.InstancedMesh(pixel, v.eyes, rows.join('').split('#').length - 1);
+    let i = 0;
+    rows.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c === '#') group.setMatrixAt(i++, new THREE.Matrix4().makeTranslation(0.363, 0.4 + (2 - y) * 0.023, (6 - x) * 0.024));
+    }));
+    v.tilt.add(group);
+    return group;
+  });
+}
+
 export class RoverViews {
   private views = new Map<number, View>();
   private t = 0;
@@ -102,7 +133,7 @@ export class RoverViews {
       root.add(tilt);
       v = { root, tilt, model: !!model, phase: (id * 0.37) % PERIOD, over: dead || down ? Math.PI / 2 : 0,
         status: new THREE.MeshBasicMaterial({ color: OUT }), eyes: new THREE.MeshBasicMaterial({ color: EYES }) };
-      if (model) build(v, model); else standIn(v, look);
+      if (model) { build(v, model); detail(v, look); } else standIn(v, look);
       this.views.set(id, v);
       this.scene.add(root);
     }
@@ -121,6 +152,10 @@ export class RoverViews {
       const lid = open ? LID_OPEN : 0, at = v.lid.rotation.z;
       v.lid.rotation.z = at + Math.sign(lid - at) * Math.min(Math.abs(lid - at), LID_SWING * dt);
     }
+    if (v.pixels) {
+      const face = down ? 2 : Math.floor(this.t / 4) % v.pixels.length;
+      v.pixels.forEach((g, i) => { g.visible = awake && !dead && i === face; });
+    }
     v.eyes.color.set(dead ? OUT : EYES);
     const t = (performance.now() / 1000 + v.phase) % PERIOD, woke = awake && !!look.awake;
     const lit = !dead && (t < BLINK || (woke && t >= TWICE && t < TWICE + BLINK));
@@ -134,6 +169,7 @@ export class RoverViews {
 
   private drop(id: number, v: View): void {
     v.root.removeFromParent();
+    v.pixels?.forEach(g => g.dispose());
     v.status.dispose(); v.eyes.dispose(); v.wheels?.dispose(); v.spin?.material.dispose(); v.spin?.depth.dispose();
     if (!v.model) v.tilt.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     this.views.delete(id);

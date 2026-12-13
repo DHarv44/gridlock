@@ -1076,7 +1076,13 @@ the props list, the hardware store and black market, mixing, and ten slices are 
 owned interiors, which later furniture and other products reuse.
 - R1 done (placement): see docs/PLAN-DONE.md.
 
-## S. Swifty 404: struck by lightning (asked 2026-12-07; not started)
+## S. Swifty 404: struck by lightning (#592)
+
+The shared encounter runs in `systems/salvage.ts` outside the character campaign. Its cast and dialogue
+live in `bayhaven/salvage.ts`. A carrier leaving releases the pickup. A room reload before delivery
+resets the job to the fault location. After delivery the city keeps the outcome and parts count.
+The six personalities share a patched chassis with individual trim. Lyle has a pixel portrait and
+synthetic voice clips. The later storyline below remains separate.
 
 The user's lore and this update: [SWIFTY.md](SWIFTY.md) (canon). It replaces the Unit 404 draft in
 docs/STORY.md. Nouns (the robots, their lines and looks, Lyle, the yard's name, the mission) go in

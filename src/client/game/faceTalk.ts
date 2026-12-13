@@ -2,10 +2,11 @@
 // nearest person you're close to and facing, when they're nearer than any vehicle, is who E talks
 // to: anyone at all, though at a shut door you're facing only someone with lines of their own (their
 // archetype's `talker`). Their bubbles are drawn over them (hud/talk.ts), their card too (hud/meetCard.ts).
-import { CALLERS, CALLS, FACTIONS, PEDS } from '../../shared/packs';
+import { CALLERS, CALLS, FACTIONS, PEDS, UNIVERSE } from '../../shared/packs';
 import { EK, PF } from '../../shared/protocol';
 import type { Talk } from '../hud/talk';
 import type { EntityStore, ViewEntity } from '../net/entities';
+import { awakened } from './season';
 import { isFoe } from './foes';
 
 /** A little inside the server's reach (TALK_REACH), so a press it accepts. */
@@ -59,7 +60,7 @@ export class FaceTalk {
       // Anyone else you talk to close up and facing them (right on top of them, whichever way);
       // at a door you're facing, the door comes first unless they've something to say.
       if (d >= REACH || (d > 0.9 && ((e.x - own.x) * fx + (e.y - own.y) * fy) / d < FACING)) continue;
-      if (door && !talkerOf(e) && !arch?.serves && !arch?.rover) continue;
+      if (door && !talkerOf(e) && !arch?.serves && !arch?.rover && arch?.id !== UNIVERSE.salvageStory?.keeper) continue;
       best = e; bd = d;
     }
     // A car nearer is what the action gets you into; but not over a robot you're facing on its side
@@ -69,6 +70,11 @@ export class FaceTalk {
     this.target = best;
     const rain = PEDS[best.data[2]]?.rain;
     if (rain) return `Make it rain · $${rain}`;
+    const keeper = UNIVERSE.salvageStory?.keeper;
+    if (keeper && PEDS[best.data[2]]?.id === keeper) {
+      const name = PEDS[best.data[2]].name;
+      return awakened() ? 'Give parcel or talk · ' + name : 'Talk · ' + name;
+    }
     if (PEDS[best.data[2]]?.serves) return `Talk · ${PEDS[best.data[2]].name}`;
     if (PEDS[best.data[2]]?.rover) return `${tipped ? 'Help up' : 'Talk'} · ${best.npcName ?? PEDS[best.data[2]].name}`;
     const who = CALLERS.find((c) => c.id === talkerOf(best));

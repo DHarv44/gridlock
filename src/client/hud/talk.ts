@@ -4,11 +4,16 @@
 // on the other side and play in your character's voice, clean. One bubble at a time; a call that
 // comes in during another waits its turn.
 import * as THREE from 'three';
-import { CALLERS, CALLS, type CallSituation, DEFAULT_VOICE, FACTIONS, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, type PlayerSituation, YOU, youLineId } from '../../shared/packs';
+import { CALLERS, CALLS, UNIVERSE, PEDS, type CallSituation, DEFAULT_VOICE, FACTIONS, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, type PlayerSituation, YOU, youLineId } from '../../shared/packs';
 import type { S2C, StoryBubble, TalkVia } from '../../shared/protocol';
 import type { Line } from '../audio/phoneVoice';
 import type { Sound } from '../audio/sound';
 import { clipOf } from '../audio/voiceClips';
+
+function keeper(name?: string) {
+  const s = UNIVERSE.salvageStory;
+  return s && name && PEDS.some(p => p.id === s.keeper && p.name === name) ? s : undefined;
+}
 
 /** One bubble: a voiced line (`id` names its clip): the caller's, or yours (`who` empty). A story
  *  line (client/story) names who says it, hangs over their ped and has their color. */
@@ -112,7 +117,11 @@ export class Talk {
   say(lines: StoryBubble[]): Promise<void> {
     if (!lines.length) return Promise.resolve();
     return new Promise((done) => {
-      const steps = lines.map(([name, text, ped, color]): Step => ({ who: name ? 'story' : '', name, text, ped, color }));
+      const steps = lines.map(([name, text, ped, color]): Step => {
+        const s = keeper(name);
+        const key = s && (['handoff', 'greeting', 'receipt', 'pickup'] as const).find(k => s[k] === text);
+        return { who: name ? 'story' : '', name, text, ped, color, id: s && key ? s.keeperVoice + '_' + key : undefined };
+      });
       this.queue.push({ via: 'face', ped: 0, steps, done });
       if (!this.busy) void this.run();
     });
@@ -174,6 +183,21 @@ export class Talk {
         // Side colors can be pale (townsfolk's tan): darkened so the name reads on the bubble.
         ? `<div class="tb tb-face"><b class="tb-name" style="color:color-mix(in srgb, ${face} 60%, #121417)">${esc(name)}</b><span>${esc(s.text)}</span></div>`
         : `<div class="tb tb-them">${BOLT}<b class="tb-name" style="color:${colorOf(s.who)}">${esc(name)}</b><span>${esc(s.text)}</span></div>`;
+    if (keeper(s.name)) {
+      const portrait = document.createElement('canvas');
+      portrait.width = portrait.height = 48;
+      portrait.style.cssText = 'float:left;margin-right:8px;border-radius:50%;background:#ffc561';
+      const ctx = portrait.getContext('2d')!;
+      ctx.scale(3, 3);
+      for (const [i, row] of ['     bbbbbb','    bbbbbbbb','   bbbbbbbbbb','  dddddddddddd','  hsssssssssh','  hshhhsshhhs','  hsdsssssdsh','  hssssssssh','  hhsssssssh','  hhhhhhhhhh','   hhddddhh','    hhhhhh','   bbshhsbb',' bbbbssssbbbb','bbbbbddddbbbbb','bbbbbddddbbbbb'].entries()) {
+        [...row].forEach((k, j) => {
+          if (k === ' ') return;
+          ctx.fillStyle = k === 'b' ? '#8e4128' : k === 'h' ? '#efe5cf' : k === 's' ? '#c98855' : '#252b39';
+          ctx.fillRect(j + 1, i, 1, 1);
+        });
+      }
+      this.root.firstElementChild?.prepend(portrait);
+    }
     this.root.classList.add('on');
   }
 

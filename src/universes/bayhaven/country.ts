@@ -128,6 +128,6 @@ export const RESERVES: ReserveSpec[] = [
 
 /** The junkyard: rows of wrecks behind a chain fence, out on a farm plot by the countryside. */
 export const JUNKYARDS: ServiceSpec[] = [
-  { id: 'junkyard', name: 'Rusty\'s Salvage Yard', verb: 'junkyard', zones: ['farmland'], count: 1, sign: '#a8865a', signText: 'SALVAGE',
+  { id: 'junkyard', name: 'Dorsey Salvage', verb: 'junkyard', zones: ['farmland'], count: 1, sign: '#a8865a', signText: 'SALVAGE',
     late: true, near: 'countryside' },
 ];

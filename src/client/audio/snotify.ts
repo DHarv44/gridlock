@@ -6,7 +6,7 @@
 import { RADIO, UNIVERSE } from '../../shared/packs';
 import type { RadioListing } from '../../shared/radioSchedule';
 import { inSeason } from '../../shared/radioSeason';
-import { currentSeason } from '../game/season';
+import { awakened, currentSeason } from '../game/season';
 
 /** `talk`: an episode of a talk show (its station's), kept out of the music lists and shuffle. */
 export interface Song { key: string; station: string; file: string; title: string; artist: string; album: string; dur: number; talk: boolean }
@@ -20,7 +20,7 @@ export const songKey = (station: string, file: string) => `${station}/${file}`;
 export class Snotify {
   /** Every song listed, by key, in listing order; `songs` those it plays this month. */
   private all = new Map<string, Song>();
-  private inMonth = { month: 0, size: -1, songs: new Map<string, Song>() };
+  private inMonth = { awake: false, month: 0, size: -1, songs: new Map<string, Song>() };
   private el = new Audio();
   private queue: Song[] = [];
   /** The play order over the queue (shuffled or straight), and where we are in it. */
@@ -59,8 +59,8 @@ export class Snotify {
    *  list (liked songs and playlists keep them for next time). */
   get songs(): Map<string, Song> {
     const month = currentSeason().month, c = this.inMonth;
-    if (c.month !== month || c.size !== this.all.size) {
-      this.inMonth = { month, size: this.all.size, songs: new Map([...this.all].filter(([, s]) => inSeason(s.file, month))) };
+    if (c.awake !== awakened() || c.month !== month || c.size !== this.all.size) {
+      this.inMonth = { awake: awakened(), month, size: this.all.size, songs: new Map([...this.all].filter(([, s]) => inSeason(s.file, month, awakened()))) };
     }
     return this.inMonth.songs;
   }

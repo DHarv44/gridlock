@@ -143,7 +143,44 @@ def swifty_rover(col):
     return out
 
 
-MODELS = {"swifty_rover": swifty_rover, **swift_pulse.MODELS}
+def shifty_pro(col):
+    white, dark = M.get("white"), M.get("trim")
+    out = [kit.lathe("shell", [(0.14, 0), (0.16, 0.20), (0.20, 0.27), (0.45, 0.29),
+                               (0.53, 0.27), (0.61, 0.22), (0.67, 0.13), (0.69, 0)], col, white, n=24, axis='Z')]
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        x, y = math.cos(a) * 0.23, math.sin(a) * 0.23
+        out.append(kit.lathe("boot", [(0, 0.04), (0.04, 0.07), (0.09, 0.065)], col, dark, n=10, axis='Z', at=(x,y,0)))
+        out.append(kit.lathe("leg", [(0.08, 0.08), (0.14, 0.08), (0.24, 0.055)], col, white, n=10, axis='Z', at=(x,y,0)))
+    light = kit.lathe("beacon", [(0.68, 0.047), (0.72, 0.04), (0.74, 0)], col, white, n=12, axis='Z')
+    return out + tag([light], "status", (0, 0, 0.71))
+
+
+def rebuilt(col, first=False):
+    dark, metal = M.get("trim"), M.get("in_grey")
+    out = swifty_rover(col)
+    for obj in list(out):
+        if obj.name.split(".")[0] in ("pennant", "whip", "whip_tip"):
+            out.remove(obj)
+            import bpy
+            bpy.data.objects.remove(obj, do_unlink=True)
+    out.append(kit.tube("bent", [(-0.35,0.2,0.3),(-0.35,0.2,0.67),(-0.44,0.22,0.75),(-0.43,0.22,0.84)], 0.009, col, metal, n=6))
+    for side in (-1, 1):
+        y = side * 0.26
+        if first:
+            out.append(kit.box("track", -0.33,0.33,y-0.045,y+0.045,0.003,0.186,col,dark,bev=0.042))
+            for i in range(-5,6):
+                x = i * 0.055
+                out.append(kit.box("tread", x-0.012,x+0.012,y-0.05,y+0.05,0.01,0.17,col,metal))
+        out.append(kit.box("patch", -0.22,0.04,y-0.01,y+0.01,0.25,0.36,col,metal,bev=0.005))
+        for x in (-0.2,0.02):
+            for z in (0.27,0.34):
+                out.append(kit.lathe("screw", [(y-0.015,0.009),(y+0.015,0.009)],col,dark,n=6,axis='Y',at=(x,0,z)))
+    return out
+
+
+MODELS = {"swifty_rover": swifty_rover, "tracked": lambda col: rebuilt(col, True),
+          "scrap": rebuilt, "dome": shifty_pro, **swift_pulse.MODELS}
 
 
 def build(mid, col):

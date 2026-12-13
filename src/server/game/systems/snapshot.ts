@@ -28,6 +28,7 @@ import { allFresh, onRims, packParts } from '../../../shared/sim/parts';
 import { STEAM_FROM } from './overheat';
 import { shownName } from '../professions';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
+import { salvageMark } from './salvage';
 import { weatherWire } from './weather';
 import { snowWire } from './roadSnow';
 import { carComing } from './carDelivery';
@@ -286,7 +287,7 @@ export function buildSnapshot(w: World, pl: Player, shared?: SnapshotRows): S2C 
   w.traceStep?.(pl.pid, 'Build player state');
   const sn = snowWire(w, pl);
   const ch = w.choir?.wire(center);
-  return { t: 's', hf: recordHitFrame(w, pl, e), st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), ...(sn ? { sn } : {}), you: youState(w, pl, me, stalls), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}), ...(ch ? { ch } : {}) };
+  return { t: 's', hf: recordHitFrame(w, pl, e), st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, cd: w.calendarDay, wx: weatherWire(w), bolt: w.bolt, salvage: salvageMark(w, pl), awakened: w.salvage?.phase === 'awake' || undefined, ...(sn ? { sn } : {}), you: youState(w, pl, me, stalls), e: changed, k: kept, fx, names, ...(oc.length ? { oc } : {}), ...(ch ? { ch } : {}) };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */

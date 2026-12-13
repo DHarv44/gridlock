@@ -52,6 +52,10 @@ export class World {
   cheated = false;
   gameMinutes = 9 * 60;     // in-game clock (starts 09:00)
   /** The sky (systems/weather.ts): fair to begin with. */
+  bolt?: [number, number, number, number];
+  nextBolt = 0;
+  salvage?: import('../../shared/protocol').SalvageSave;
+  onSalvage = () => {};
   weather: import('./systems/weather').WeatherState = { from: 0, to: 0, t: 1, until: 300 };
   /** Snow lying on each street, and how wet they are (systems/roadSnow.ts). */
   readonly snow: SnowState;

@@ -464,6 +464,13 @@ export type RoverAttitude = 'friendly' | 'wary' | 'hostile' | 'fleeing';
  *  wrecked: the first `attitude` whose `upTo` it's within. Its lines: by attitude when it meets or
  *  talks to you, `paranoid` now and then on its rounds, `huff` while huffing; the unit's `stuck`
  *  (talked to while it's down), `helped` (helped up), `remember` (to whoever helped it before). */
+export interface SalvageStory {
+  yard: string; keeper: string; keeperVoice: string; courier: string; replacement: string; unit: string;
+  parts: string; songs: string[]; helpers: string[];
+  dispatch: string; pickup: string; destination: string; handoff: string; reply: string;
+  greeting: string; receipt: string; follow: string; stay: string; slang: string[];
+}
+
 export interface RoverAwake {
   blink: string;
   perDay: number;
@@ -527,7 +534,7 @@ export interface PedArchetype {
    *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks.
    *  Its lid gives after `lidHits` blows or shots and what it's carrying falls out; robbed, it
    *  reports you to the police for `report` heat. `awake`: the ones that have woken up. */
-  rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number; awake?: RoverAwake };
+  rover?: { style?: 'dome' | 'tracked' | 'scrap'; trim?: string; model: string; blink: string; persona: RoverPersona; lidHits: number; report: number; awake?: RoverAwake };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behavior does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
@@ -1615,6 +1622,7 @@ export interface Universe {
   /** Songs kept for some months (shared/radioSeason.ts): a song folder one down in a station's
    *  folder (holliday/Christmas/) → the months (1-12) its songs play in. A station left with
    *  nothing to play that month is off the dial. Folders not named play all year. */
+  salvageStory?: SalvageStory;
   radioMonths?: Record<string, number[]>;
   /** Its carolers (ChoirSpec): none, and nobody comes caroling. */
   choir?: ChoirSpec;

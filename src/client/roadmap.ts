@@ -80,18 +80,6 @@ export const ROADMAP: RoadmapItem[] = [
     progress: [
       { change: 535, line: 'Busy feeder stops have Bayhaven Transit shelters.' },
     ] },
-  { id: 'lightning-bolts', group: 'The city', title: 'Lightning bolts', state: 'Planned',
-    summary: 'Bolts that fork down out of a storm and strike the city.',
-    details: 'In a thunderstorm, forked bolts come down out of the clouds and hit rooftops, poles, trees and now and then something unlucky in the street, lighting up the block before the thunder rolls in.',
-    progress: [
-      { change: 27, line: 'Storms already light up the city with flashes.' },
-    ] },
-  { id: 'something-at-the-salvage-yard', group: 'The city', title: 'Something at the salvage yard', state: 'Planned',
-    summary: 'Something at the salvage yard.',
-    details: 'Something at the salvage yard.',
-    progress: [
-      { change: 436, line: 'The salvage yard opened out in the country.' },
-    ] },
   { id: 'something-in-the-corn', group: 'The city', title: 'Something in the corn', state: 'Planned',
     summary: 'Something in the corn.',
     details: 'Something in the corn.',
@@ -214,12 +202,6 @@ export const ROADMAP: RoadmapItem[] = [
     summary: 'New gangs take over the city\'s turf.',
     details: 'A new set of gangs moves in on Bayhaven\'s neighborhoods, each with its own turf, look and way of doing business, and its own enemies.',
     progress: [] },
-  { id: 'swiftbox-secrets', group: 'Story', title: 'Swiftbox secrets', state: 'In progress',
-    summary: 'There\'s more going on at Swiftbox than parcels.',
-    details: 'Keep your eyes open around the delivery company and its robots. Not everything there is what it seems, and a few surprises are waiting for whoever looks closely.',
-    progress: [
-      { change: 378, line: 'A certain Swifty remembers if you helped it up.' },
-    ] },
   // Game modes
   { id: 'dallas-1930', group: 'Game modes', title: 'Dallas, 1930', state: 'Planned',
     summary: 'A new world: Depression-era Dallas, with period cars and its own story.',
