@@ -1,7 +1,7 @@
 // Persistent room residents. Unit numbers are logical addresses even in buildings without interiors.
 // Households are families (families.ts) and jobs are professions (professions.ts).
 import { residentView } from '../censusSnapshot';
-import { PROPERTIES, RULES, SERVICES, ZONES } from '../../shared/packs';
+import { FIRMS, PROPERTIES, RULES, SERVICES, ZONES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { Building, City } from '../../shared/world/cityTypes';
 import { flatsIn } from '../../shared/world/buildingUse';
@@ -156,6 +156,35 @@ export interface Census {
 export function flatsOf(b: Building): number {
   const area = b.obb ? 4 * b.obb.hl * b.obb.hw : (b.rect.x1 - b.rect.x0) * (b.rect.y1 - b.rect.y0);
   return Math.max(1, Math.round((area * Math.max(1, Math.floor(b.h / FLOOR_H))) / RULES.flatArea));
+}
+
+/** Older cities can lack a harbor address entirely, or have an ordinary office where a
+ *  trade now operates. Keep existing firm IDs, player investments and employees intact. */
+export function restoreHarbourWorkplaces(city: City, census: Census): void {
+  if (!city.harbours?.length) return;
+  const addresses = new Map(census.addresses.map(a => [a.lot, a]));
+  const firms = census.firms ??= [];
+  const byLot = new Map(firms.map(f => [f.lot, f]));
+  const missing: Address[] = [];
+  for (const l of city.lots) {
+    if (l.premises === undefined || !l.building) continue;
+    const spec = ZONES[l.zone].premises![l.premises];
+    let address = addresses.get(l.id);
+    if (!address) {
+      address = { lot: l.id, homes: 0, jobs: spec.jobs ?? Math.max(2, Math.min(20, Math.ceil(l.building.h / 2))) };
+      census.addresses.push(address);
+    }
+    if (l.property !== undefined) continue;
+    const firm = byLot.get(l.id);
+    if (!firm || (!firm.player && !FIRMS.find(f => f.id === firm.spec)?.at.includes('premises:' + spec.id))) missing.push(address);
+  }
+  // Generate only the missing businesses without rerolling any resident's employer.
+  if (!missing.length) return;
+  for (const f of createFirms(city, { addresses: missing, households: [], residents: [] }, city.seed)) {
+    const old = byLot.get(f.lot);
+    if (old) { old.spec = f.spec; old.name = f.name; }
+    else firms.push({ ...f, id: firms.length + 1 });
+  }
 }
 
 export function createCensus(city: City, seed: number): Census {

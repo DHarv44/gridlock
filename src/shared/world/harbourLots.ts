@@ -7,7 +7,11 @@
 import { type Rect, rectH, rectW } from '../math';
 import type { PremisesSpec, ZoneSpec } from '../packs/types';
 import type { Rng } from '../rng';
-import { type Block, type Building, Dir, LAND0, LAND_X1, LAND_Y1, type Lot } from './cityTypes';
+import { PROPERTIES, ZONES } from '../packs';
+import { plainLayout } from './buildingUse';
+import { buildInterior } from './interiors';
+import { frontPoints, type PlaceBuilder } from './placegen';
+import { type City, type Block, type Building, Dir, LAND0, LAND_X1, LAND_Y1, type Lot } from './cityTypes';
 
 /** What the lot builder lends the harbor's layout. */
 export interface LotHost {
@@ -113,4 +117,112 @@ function build(host: LotHost, lot: Lot, z: ZoneSpec, p: PremisesSpec | undefined
   const b = host.addBuilding(lot, rect, h, z, form === 'hall' || form === 'shed' ? 'warehouse' : 'block');
   if (p?.wall?.length) b.wall = rng.pick(p.wall);
   if (p?.roof?.length) b.roof = rng.pick(p.roof);
+}
+
+/** Finish short rows after the original generation stream. Existing homes, saved lot numbers,
+ *  property IDs and walk-in indexes stay in place. Only unused offices can change trade. */
+export function completeHarbour(host: LotHost, city: City, places: PlaceBuilder): void {
+  for (const [z, pending] of queues.get(host) ?? []) {
+    if (!pending.quay.length && !pending.back.length) continue;
+    const specs = z.premises!;
+    const quay = city.lots.filter(l => ZONES[l.zone] === z && l.harbour === 'quay' && l.front >= 0);
+    const changed = new Set<Lot>();
+    function fit(index: number, base: Lot, face: Dir, a: number, b: number, d: number, old?: Lot) {
+      const rect = inFrom(base.rect, face, a, b, 0, d);
+      const lot = old ?? host.addLot(city.blocks[base.block], rect, 'building', face);
+      const bi = old?.building ? city.buildings.indexOf(old.building) : -1;
+      lot.rect = rect;
+      lot.harbour = specs[index].row;
+      lot.premises = index;
+      lot.name = specs[index].name;
+      build(host, lot, z, specs[index], rect, face, a, b, d);
+      if (bi >= 0) city.buildings[bi] = lot.building!;
+      else city.buildings.push(lot.building!);
+      changed.add(lot);
+    }
+
+    for (const block of new Set(quay.map(l => city.blocks[l.block]))) {
+      const row = quay.filter(l => l.block === block.id);
+      const front = row[0].front as Dir, ns = front === Dir.N || front === Dir.S;
+      const start = (r: Rect) => ns ? r.x0 : r.y0, end = (r: Rect) => ns ? r.x1 : r.y1;
+      const depth = ns ? rectH(row[0].rect) : rectW(row[0].rect);
+      const area = row[0].rect;
+      // On shallow blocks, use the actual clear depth behind the quay buildings.
+      if (pending.back.length && !block.lots.some(id => city.lots[id].harbour === 'back')) {
+        const back = OPPOSITE[front], d = depth - BACK_MIN;
+        const clear = row.every(l => {
+          const r = l.building?.rect;
+          if (!r) return false;
+          const strip = inFrom(area, front, start(l.rect), end(l.rect), 0, d);
+          return r.x0 >= strip.x0 && r.y0 >= strip.y0 && r.x1 <= strip.x1 && r.y1 <= strip.y1;
+        });
+        let a = start(area), b = end(row[row.length - 1].rect);
+        if (clear && b - a >= specs[pending.back[0]].frontage[0]) {
+          for (const l of row) l.rect = inFrom(area, front, start(l.rect), end(l.rect), 0, d);
+          // Reserve each remaining minimum before sharing spare width.
+          let min = 0, count = 0;
+          for (const i of pending.back) {
+            if (min + specs[i].frontage[0] > b - a) break;
+            min += specs[i].frontage[0]; count++;
+          }
+          for (const i of pending.back.splice(0, count)) {
+            const [lo, hi] = specs[i].frontage;
+            const w = Math.min(hi, lo + (b - a - min) / count--);
+            fit(i, { ...row[0], rect: area }, back, a, a + w, BACK_MIN);
+            min -= lo; a += w;
+          }
+        }
+      }
+    }
+
+    // Use surplus hall frontage first, leaving the hall at least its minimum width.
+    for (const l of quay) {
+      if (!pending.quay.length) break;
+      if (l.premises === undefined || specs[l.premises].form !== 'hall' || !l.building || l.property !== undefined || l.service !== undefined) continue;
+      const front = l.front as Dir, ns = front === Dir.N || front === Dir.S;
+      const r = l.rect, a = ns ? r.x0 : r.y0, b = ns ? r.x1 : r.y1, d = ns ? rectH(r) : rectW(r);
+      const w = specs[pending.quay[0]].frontage[0];
+      if (b - a - w < specs[l.premises].frontage[0]) continue;
+      fit(pending.quay.shift()!, l, front, a, a + w, d);
+      l.rect = inFrom(r, front, a + w, b, 0, d);
+      if (ns) l.building.rect.x0 += w; else l.building.rect.y0 += w;
+      changed.add(l);
+    }
+
+    // Pool adjacent plain office frontages. Reserve both minimums before sharing spare width.
+    const free = (l: Lot) => l.premises === undefined && l.studio === undefined && l.service === undefined &&
+      l.building && plainLayout(city.seed, l, l.building) === 'office';
+    for (const [j, l] of quay.entries()) {
+      if (!pending.quay.length) break;
+      if (!free(l)) continue;
+      const f = l.front as Dir, ns = f === Dir.N || f === Dir.S;
+      const r = l.rect, a = ns ? r.x0 : r.y0, b = ns ? r.x1 : r.y1, d = ns ? rectH(r) : rectW(r);
+      const next = quay[j + 1];
+      if (pending.quay.length >= 2 && next?.block === l.block && free(next)) {
+        const c = ns ? next.rect.x1 : next.rect.y1;
+        const [x, y] = pending.quay.map(i => specs[i].frontage[0]);
+        if (c - a >= x + y) {
+          const split = a + x + (c - a - x - y) / 2;
+          fit(pending.quay.shift()!, l, f, a, split, d, l);
+          fit(pending.quay.shift()!, next, f, split, c, d, next);
+          continue;
+        }
+      }
+      const k = pending.quay.findIndex(i => specs[i].frontage[0] <= b - a);
+      if (k >= 0) fit(pending.quay.splice(k, 1)[0], l, f, a, b, d, l);
+    }
+    for (const lot of changed) {
+      const pi = PROPERTIES.findIndex(p => p.premises === specs[lot.premises!].id);
+      if (pi >= 0) places.addProperty(lot, pi);
+      const bi = city.buildings.indexOf(lot.building!), old = city.interiors.findIndex(i => i.building === bi);
+      const place = pi >= 0 ? city.properties[lot.propertyId!] : { ...frontPoints(lot).door, id: -1, lot: lot.id, verb: 'building', spec: -1, name: '' };
+      const layout = pi >= 0 ? PROPERTIES[pi].interior : plainLayout(city.seed, lot, lot.building!);
+      const inside = layout && buildInterior(place, pi >= 0, bi, lot, layout, city.seed);
+      if (inside) {
+        inside.place.counter = { x: inside.counter.x, y: inside.counter.y };
+        if (old >= 0) city.interiors[old] = inside;
+        else city.interiors.push(inside);
+      }
+    }
+  }
 }

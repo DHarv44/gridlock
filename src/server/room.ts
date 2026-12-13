@@ -83,7 +83,7 @@ import { Population } from './game/systems/population';
 import { breakout } from './game/systems/breakout';
 import { pursuit, updateWanted } from './game/systems/wanted';
 import { TickGuard } from './game/systems/tickGuard';
-import { createCensus, type Census } from './game/census';
+import { createCensus, restoreHarbourWorkplaces, type Census } from './game/census';
 import { HousingMarket, homeDoor } from './game/housing';
 import { FirmBook } from './game/firmBook';
 import { boughtKey, type Market, sellowAct, sellowList } from './game/sellow';
@@ -266,7 +266,10 @@ export class Room {
     parkingIndex(w);
     sightGrid(w);
     this.census = save?.census ?? createCensus(w.city, seed);
-    if (save?.census) relocateCircuitAddresses(w.city, this.census);
+    if (save?.census) {
+      relocateCircuitAddresses(w.city, this.census);
+      restoreHarbourWorkplaces(w.city, this.census);
+    }
     trackCensus(this.census);
     if (save) {
       w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.calendarShift = save.calendarShift ?? 0;

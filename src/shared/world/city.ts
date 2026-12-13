@@ -2,6 +2,7 @@ import { lotLayout, DRIVE_WIDTH } from './parkingLayout';
 // City assembly plus spatial lookups used by physics, AI and rendering.
 import { dockRect, moorings } from './moorings';
 import { groynes, onBeach, placeBeaches } from './beaches';
+import { completeHarbour } from './harbourLots';
 import { stallObstacles } from './fishMarket';
 import { harbourDecks, harbourObstacles, placeHarbours } from './harbour';
 import { waterfront } from './waterfront';
@@ -54,7 +55,7 @@ export function curbSpots(segs: Segment[], nodes: RoadNode[]): ParkSpot[] {
   return out;
 }
 
-export function generateCity(seed: number): City {
+export function generateCity(seed: number, options: { harbourInfill?: boolean } = {}): City {
   // A hand-made map (world/authored.ts): built from the universe's data, not generated.
   if (WORLD.map) return buildAuthoredCity(WORLD.map, seed);
   const rng = new Rng(seed);
@@ -151,7 +152,8 @@ export function generateCity(seed: number): City {
   const harbours = placeHarbours(city, (x, y) => map.zoneAt(x, y));
   if (harbours.length) city.harbours = harbours;
   city.beaches = placeBeaches(city, (x, y) => map.zoneAt(x, y));
-  city.obstacles.push(...groynes(city), ...harbourObstacles(city, seed), ...stallObstacles(city));
+  city.obstacles.push(...groynes(city), ...harbourObstacles(city, seed));
+  const stallIndex = city.obstacles.length;
   city.trees = city.trees.filter(tree => !map.shore.walks.some(w => rectContains(w, tree.x, tree.y, 0.5)));
   // Homeless camps under the L (world/camps.ts): lots of their own, after every block's.
   const camps = placeCamps(city, (x, y) => map.zoneAt(x, y), (x, y) => map.blockAt(x, y), (x, y) => map.isWater(x, y));
@@ -172,6 +174,10 @@ export function generateCity(seed: number): City {
   // Card and casino tables (world/tables.ts): the floors laid out for them, gangs' back rooms, friends' yards.
   placeTables(city, (x, y) => map.districtAt(x, y));
   layoutCountry(city);
+  // Append infill after all saved lot and building indexes have been allocated.
+  if (options.harbourInfill !== false) completeHarbour(lotBuilder, city, places);
+  // Keep the original obstacle order even when the market frontage changes.
+  city.obstacles.splice(stallIndex, 0, ...stallObstacles(city));
   return city;
 }
 

@@ -203,17 +203,22 @@ export class PlaceBuilder {
       const want = (l: Lot) => zones.has(l.zone) && (spec.airport ? airside(l) : this.free(l)) && l.campus === undefined && premises(l) && !!l.building && l.front >= 0
         && (houses ? l.use === 'yard' : l.use === 'building') && planFits(spec.interior, l);
       for (const lot of this.withSquare(spec.onSquare, want, spec.count, (w, n) => this.choose(w, n, 90))) {
-        lot.property = pi;
-        const p = frontPoints(lot);
-        lot.door = p.door;
-        lot.pad = p.pad;
-        lot.propertyId = this.properties.length;
-        // (An airport's building keeps its name: the bar is the terminal's.)
-        const name = spec.airport && lot.name ? `${spec.name}, ${lot.name}` : `${spec.name}, ${this.districtOf(lot)}`;
-        if (!spec.airport) lot.name = name;
-        this.properties.push({ id: this.properties.length, lot: lot.id, verb: spec.kind, spec: pi, x: p.door.x, y: p.door.y, pad: p.pad, name });
+        this.addProperty(lot, pi);
       }
     });
+  }
+
+  addProperty(lot: Lot, pi: number): void {
+    const spec = PROPERTIES[pi];
+    lot.property = pi;
+    const p = frontPoints(lot);
+    lot.door = p.door;
+    lot.pad = p.pad;
+    lot.propertyId = this.properties.length;
+    // (An airport's building keeps its name: the bar is the terminal's.)
+    const name = spec.airport && lot.name ? `${spec.name}, ${lot.name}` : `${spec.name}, ${this.districtOf(lot)}`;
+    if (!spec.airport) lot.name = name;
+    this.properties.push({ id: this.properties.length, lot: lot.id, verb: spec.kind, spec: pi, x: p.door.x, y: p.door.y, pad: p.pad, name });
   }
 
   /** The radio studios (STUDIOS), each in a building in one of its zones (anywhere in town if
