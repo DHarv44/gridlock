@@ -39,11 +39,13 @@ export function markets(city: City): Market[] {
       const across = q.shore === 'n' || q.shore === 's';
       return across === (f.dy !== 0) && mid > q.a + MOLE_W && mid < q.b - HARD_L;
     });
-    if (h) {
+    // Slide the whole line clear of the mole and boatyard instead of dropping end vans.
+    const half = (spec.vanCount - 1) * VAN_EVERY / 2;
+    if (h && h.b - HARD_L - h.a - MOLE_W >= 2 * half + 8) {
+      const centre = Math.max(h.a + MOLE_W + 4 + half, Math.min(mid, h.b - HARD_L - 4 - half));
       const along = h.shore === 'n' || h.shore === 's' ? 0 : Math.PI / 2;
       for (let k = 0; k < spec.vanCount; k++) {
-        const t = mid + (k - (spec.vanCount - 1) / 2) * VAN_EVERY;
-        if (t < h.a + MOLE_W + 4 || t > h.b - HARD_L - 4) continue;
+        const t = centre - half + k * VAN_EVERY;
         const [x, y] = harbourPoint(h, t, VAN_D);
         m.vans.push({ x, y, angle: along });
       }

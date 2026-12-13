@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 603, date: '2026-12-13', title: 'Bayhaven harbor businesses', items: [
+    'Bait & Tackle, the Chowder Hut and the missing Net Loft now have space on the waterfront. Bait & Tackle is available to buy for $22,000.',
+    'Harbor workplaces have business interiors, and all four buyers’ vans fit on the wharf during the morning fish market.',
+  ] },
   { id: 602, date: '2026-12-13', title: 'Swiftbox ranch and speedway deliveries', items: [
     'At Silver Spur and Cottonwood Creek, park by the ranch gate and carry the box through the tack-room door.',
     'At Saltmarsh Motor Speedway, pull up on pit road outside the race office to deliver your box.',

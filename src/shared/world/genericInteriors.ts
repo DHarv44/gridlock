@@ -6,8 +6,8 @@
 import type { PropKind, Spot } from './interiors';
 import { furnishSite, SITE_LAYOUTS, type SiteLayout } from './siteInteriors';
 
-export type GenericLayout = 'home' | 'flats' | 'office' | 'workshop' | 'stalls' | SiteLayout;
-export const GENERIC = new Set<string>(['home', 'flats', 'office', 'workshop', 'stalls', ...SITE_LAYOUTS]);
+export type GenericLayout = 'home' | 'flats' | 'office' | 'workshop' | 'stalls' | 'seafood' | SiteLayout;
+export const GENERIC = new Set<string>(['home', 'flats', 'office', 'workshop', 'stalls', 'seafood', ...SITE_LAYOUTS]);
 
 /** What the shell hands the furnisher: the room's inside faces, the door, and how to place things. */
 export interface Kit {
@@ -60,6 +60,13 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
   if (SITE_LAYOUTS.includes(layout as SiteLayout)) return furnishSite(layout as SiteLayout, k, { prop, free, clear, across, along, inside });
   const doorLeft = k.doorA < mid;
   const wide = k.ia1 - k.ia0;
+
+  if (layout === 'seafood') {
+    // Service counter with a preparation bench behind it and room to walk around both ends.
+    prop('counter', mid - 2, mid + 2, 3, 3.7, 1.05);
+    prop('workbench', mid - 2, mid + 2, k.iD - 0.7, k.iD, 0.9);
+    return { counter: k.at(mid, 2.2, k.inward), clerk: k.at(mid, 4.5, k.front) };
+  }
 
   if (layout === 'home') {
     const split = Math.max(3.6, Math.min(k.iD - 2.8, k.iD * 0.5));

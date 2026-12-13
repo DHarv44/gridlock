@@ -1,7 +1,7 @@
 // What a plain building is used for, worked out from the city alone so the server's census (who
 // lives and works where) and both sides' interiors (world/genericInteriors.ts) agree: a house is a
 // home, a warehouse or hangar a workshop, and a block holds flats or offices.
-import { SERVICES } from '../packs';
+import { SERVICES, ZONES } from '../packs';
 import type { Building, Lot } from './cityTypes';
 import type { GenericLayout } from './genericInteriors';
 
@@ -24,6 +24,12 @@ export function plainLayout(seed: number, lot: Lot, b: Building): GenericLayout 
   if (b.use) return b.use === 'none' ? undefined : b.use;
   if (lot.service !== undefined) return SERVICES[lot.service]?.plainInside;
   if (lot.property !== undefined) return undefined;
+  if (lot.premises !== undefined) {
+    const form = ZONES[lot.zone].premises?.[lot.premises]?.form;
+    if (form === 'office') return 'office';
+    if (form === 'shack') return 'seafood';
+    return 'workshop';
+  }
   if (b.kind === 'house') return 'home';
   if (b.kind === 'warehouse' || b.kind === 'hangar') return 'workshop';
   if (b.kind === 'tower') return 'office';
