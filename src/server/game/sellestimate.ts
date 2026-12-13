@@ -74,6 +74,9 @@ export class Sellestimate {
     return this.market.map((m, d) => m * Math.max(t.crimeFloor, 1 - this.heat[d] * t.crimePer));
   }
 
+  /** The same fading crime pressure that affects local home values. */
+  crimeHeat(lot: number): number { return this.heat[this.districtOf(lot)] ?? 0; }
+
   /** The district a lot's in. */
   districtOf(lot: number): number { return this.w.city.blocks[this.w.city.lots[lot].block]?.district ?? 0; }
 

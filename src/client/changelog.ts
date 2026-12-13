@@ -3,6 +3,10 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 587, date: '2026-12-12', title: 'Moving to Bayhaven', items: [
+    'New families need a job and a home they can afford. Local job seekers get first consideration each day. Inspect a workplace to see how many positions are open.',
+    'Talk to newcomers or inspect them to find out when they arrived. Families may leave after a long stretch without income, missed rent or persistent crime in their district.',
+  ] },
   { id: 586, date: '2026-12-12', title: 'Break out of Coldwater State Prison', items: [
     'Choose Attempt breakout on your charge sheet. Turn off all nine lights in five moves to leave through the gate without paying bail.',
     'Escape adds a felony and brings at least three wanted stars for a minute. If you fail, you can try again in 60 seconds. Rejoining keeps your progress.',

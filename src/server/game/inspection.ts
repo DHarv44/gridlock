@@ -74,6 +74,7 @@ function personRows(w: World, census: Census, p: Ped, viewer?: string): Inspecti
       : towOperator ? 'Tow operator' : r ? title ?? 'No assigned job' : p.spec.name],
     ...(r && other ? [['Second job', jobLine(w, census, r, other)]] as Inspection['rows'] : []),
   ];
+  if (r?.arrived) rows.push(['Moved here', r.arrived]);
   const feeling = r && feelingWords(r, viewer);
   if (feeling) rows.push(['About you', feeling]);
   if (r?.history?.length) rows.push(['Lately', r.history.slice(-3).join('; ')]);
@@ -147,7 +148,7 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
 
   const residents = new Map(homes.map(h => [h.id, [] as string[]]));
   const shifts = new Map<string, { start: number; current: boolean; people: string[] }>();
-  let employees = 0;
+  let employees = 0, filled = 0;
   for (const person of census.residents) {
     if (person.deceased) continue;
     // Their job here: their first, or their second.
@@ -157,6 +158,7 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
     household?.push(name);
     if (!job) continue;
     employees++;
+    filled += Number(person.job?.lot === id) + Number(person.side?.lot === id);
     const hours = formatGameTimeRange(job.start, job.start + job.duration);
     let shift = shifts.get(hours);
     if (!shift) {
@@ -175,7 +177,9 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
     if (vehicles.length) rows.push([homes.length === 1 ? 'Household vehicles' : 'Unit ' + home.unit + ' vehicles', vehicles.join(', ')]);
   }
   rows.push(...firmRows(census, id, key => ownerName?.(key) ?? 'a player'));
-  if (employees || census.addresses.some(a => a.lot === id && a.jobs > 0)) {
+  const positions = census.addresses.find(a => a.lot === id)?.jobs ?? 0;
+  if (employees || positions) {
+    if (positions > filled) rows.push(['Staffing', `Short-staffed · ${positions - filled} open of ${positions} positions`]);
     rows.push(['Employees', String(employees)]);
     const ordered = [...shifts].sort(([,a], [,b]) => Number(b.current) - Number(a.current) || a.start - b.start);
     for (const [hours, shift] of ordered) rows.push([hours + (shift.current ? ' (now)' : ''), shift.people.join(', ')]);

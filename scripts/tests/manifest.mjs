@@ -182,6 +182,7 @@ export const CHECKS = [
   { script: 'wagons', engine: false, covers: ['src/shared/sim/{trailer,trailerBody,mount,physics}.ts', 'src/universes/redrock/vehicles.ts'] },
   { script: 'horse-trailers', covers: ['src/shared/sim/trailer.ts', 'src/server/game/systems/{trailers,hitching,horseboxes,mounts}.ts', 'src/universes/bayhaven/horseTrailers.ts'] },
   { script: 'npc-walking', covers: ['src/server/game/ai/{footNavigation,doors,pedCrossings}.ts', 'src/shared/world/{pavement,curbFurniture}.ts'] },
+  { script: 'migration', covers: [...LIFE, ...CAMPS, 'src/server/game/{census,inspection,sellestimate,systems/meet}.ts', 'src/server/roomSaver.ts', 'src/universes/bayhaven/rules.ts'] },
   { script: 'npc-life', covers: LIFE },
   { script: 'family-life', covers: LIFE },
   { script: 'shop-staff', covers: ['src/server/game/shopStaff.ts', 'src/shared/shopHours.ts', 'src/server/game/systems/business.ts', ...LIFE] },

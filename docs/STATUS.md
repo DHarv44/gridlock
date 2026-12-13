@@ -541,6 +541,14 @@ shared/protocol.ts, SAVE_VERSION in server/persist.ts.
   maps at any angle (world/authored.ts) and the Dallas 1930 universe (`?u=dallas`). Streets empty
   for now: traffic and pedestrians still assume the grid. Checks: `npx tsx scripts/universe.ts dallas smoke 20`.
 
+- Household migration (#587, Bayhaven). At the day change, local job seekers get first consideration
+  for openings. Ordinary non-player firm workers can leave their jobs. Dedicated posts and second
+  jobs are protected from random turnover. Buildings show open positions, and firms earn from
+  staffed shifts. Incoming households need work and either a home in their price tier or rent within
+  half their daily wages. Inspect newcomers for their arrival date or greet them on the street.
+  After seven days without income or three days of high district crime, a household may leave
+  when everyone is home. Recovery resets each timer independently. Rent arrears still lead to
+  eviction under the camp rules. Tuning lives in `RULES.migration`. Run `node scripts/test-all.mjs migration`.
 - A living city (2026-12-02, docs/PLAN-DONE.md M; started from TlKGames' npc-life fork): the census is
   families (couples, children, elders, flatmates) with professions from packs PROFESSIONS that dress
   them, set their shifts and their household's means, and pick their cars (CARS_BY_MEANS, a trade's

@@ -239,13 +239,6 @@ export const ROADMAP: RoadmapItem[] = [
     summary: 'People from towns beyond the map come in to fill the city\'s open jobs.',
     details: 'When the city can\'t fill its jobs, people from nearby towns drive in, or come by train or bus, for their shifts and head home after, so the roads into town get a real rush hour. Ask one and they tell you which town they\'re from. Some buy a home in the city and become locals.',
     progress: [] },
-  { id: 'moving-in-and-out', group: 'The people of Bayhaven', title: 'People moving in and out', state: 'In progress',
-    summary: 'People move to town for work and a home, and leave when times are hard.',
-    details: 'Over the game days people move in when there are jobs and homes they can afford, and move away after a long time out of work, unpaid rent, or a rough patch for the city. Jobs can go unfilled, so a place runs short-staffed. People can tell you when they moved here.',
-    progress: [
-      { change: 307, line: 'When homes run short, families sell up slower and some move out of town.' },
-      { change: 331, line: 'Evicted grown-ups move into the camps, and some find work and move out.' },
-    ] },
   // Story
   { id: 'story-missions', group: 'Story', title: 'Story missions', state: 'In progress',
     summary: 'Start at a story marker, retry from checkpoints and replay by phone.',
