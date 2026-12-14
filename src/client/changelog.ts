@@ -3,6 +3,12 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 629, date: '2026-12-14', title: 'Less work syncing nearby traffic', items: [
+    'The server reuses unchanged seating and visibility data when sending multiplayer updates. Seat changes and vehicles coming back into view still get fresh updates.',
+  ] },
+  { id: 628, date: '2026-12-14', title: 'Less work on busy streets', items: [
+    'Drivers narrow their search for oncoming traffic based on how far vehicles can travel. Walkers find nearby doors faster, and the city reuses memory for parking and hourly housing updates.',
+  ] },
   { id: 627, date: '2026-12-13', title: 'More room through turns', items: [
     'Buses check their sides and corners as they turn past waiting traffic. Drivers coming out of fast turns also brake earlier when they might clip a stopped vehicle.',
   ] },

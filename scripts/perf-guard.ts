@@ -1,12 +1,13 @@
 // Server performance guard (docs/PERF-BASELINE.md "Budgets"): one room with six players spread
 // over the map, checked against the budgets in under a minute, to run before a merge. Exit code 1
 // if a check is over its limit.
-// `node --expose-gc --import tsx scripts/perf-guard.ts [days=2] [--hosted] [--trace-slow] [--task-totals] [--deterministic] [--host-probe]` (about 50 s)
+// `node --expose-gc --import tsx scripts/perf-guard.ts [days=2] [--hosted] [--trace-slow] [--task-totals] [--deterministic] [--host-probe] [--work-profile] [--samples]` (about 50 s)
 // Each check has a limit and a target:
 //   - limit: today's number plus a margin. Over it, the change made things worse, so it fails.
 //   - target: the budget. Over it, the check only says so.
 // When a fix lands, lower its limit in the same change. Thread CPU is the gate for the steady tick;
 // wall time moves with the machine's load.
+import { WorkProfile } from './perf-work';
 import { once } from 'node:events';
 import { Worker } from 'node:worker_threads';
 import { PerformanceObserver } from 'node:perf_hooks';
@@ -37,6 +38,7 @@ type Check = keyof typeof BUDGET;
 const DAYS = Math.max(2, Number(process.argv.slice(2).find(a => !a.startsWith('--')) ?? 2));
 const totals = process.argv.includes('--task-totals');
 const traceSlow = totals || process.argv.includes('--trace-slow');
+
 const SPREAD = ['Crown Center', 'Northgate', 'Ironworks', 'Pier Nine', 'Ashgrove', 'Cobalt Bay'];
 const WARM_S = 40, MEASURE_S = 20;
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-guard-'));
@@ -72,6 +74,14 @@ try {
   room.stop();
   record('boot (new Room)', performance.now() - t);
   const w = room.world;
+  // Optional per-tick rows for pairing live-budget runs at equal population.
+  // Buffer the rows until the timed replay and reference worker are done.
+  const samples: number[] | undefined = process.argv.includes('--samples') ? [] : undefined;
+  const work = process.argv.includes('--work-profile') ? new WorkProfile() : undefined;
+  if (work) {
+    if (!process.threadCpuUsage) throw Error('--work-profile requires Node with threadCpuUsage');
+    w.traceWork = work.trace;
+  }
 
   const players = SPREAD.map((_, i) => {
     const pl = room.join(`guard${i}`, { send() {}, close() {} });
@@ -128,8 +138,11 @@ try {
   };
   // Keep the same room markers and thresholds when comparing two builds.
   const phases = new Map(['NPC AI', 'Movement and transit', 'Collisions', 'Snapshots', 'Economy and housing'].map(name => [name, [] as number[]]));
+  const detailRows: string[] = [];
+  const breakdown = new Map<string, number>();
   const mark = (phase: string) => {
     const now = performance.now(), elapsed = now - last;
+    if (traceSlow) breakdown.set(phase, (breakdown.get(phase) ?? 0) + elapsed);
     if (k >= WARM_S * TICK_HZ) phases.get(phase)?.push(elapsed);
     if (traceSlow) observe('', '');
     if (phase === 'Emergencies' && !w.traceStep) {
@@ -163,7 +176,7 @@ try {
     let c = 0, peak = 0, peakStart = 0, detail = '';
     for (let n = 0; n < ticks; n++, k++) {
       for (const [i, pl] of players.entries()) pl.queue.push(input(i));
-      if (traceSlow) { w.traceStep = observe; steps = []; }
+      if (traceSlow) { w.traceStep = observe; steps = []; breakdown.clear(); }
       const before = process.threadCpuUsage?.();
       const s = performance.now(), cs = cpu();
       last = s; saving = largest = 0; label = '';
@@ -192,6 +205,12 @@ try {
         slow.sort((a, b) => b.ms - a.ms);
         if (slow.length > 10) slow.pop();
       }
+      if (traceSlow && elapsed > 33) {
+        const spans = [...breakdown].filter(([, ms]) => ms >= 1).map(([name, ms]) => name + '=' + ms.toFixed(2));
+        detailRows.push(['Phases', k, elapsed.toFixed(2), ...spans].join(' '));
+      }
+      samples?.push(k, w.peds.size + w.vehicles.size, elapsed);
+      work?.finish(k, elapsed, w.peds.size + w.vehicles.size);
       worstSave = Math.max(worstSave, saving);
       await yieldLoop();
     }
@@ -200,7 +219,8 @@ try {
     detail += `, recorded GC overlap ${overlap.toFixed(1)} ms`;
     return { wall, cpuMean: c / ticks, peak, detail };
   };
-  await run(WARM_S * TICK_HZ);
+  const warm = await run(WARM_S * TICK_HZ);
+  const aged: number[] = [];
   // The steady tick in four segments; the cheapest segment's CPU is the least disturbed by
   // whatever else the machine is doing.
   const segs = [];
@@ -223,7 +243,8 @@ try {
     const from = Math.floor(w.gameMinutes / 60) % 24;
     for (let h = from; h < 24; h++) {
       w.gameMinutes = (h + 1) * 60 - 0.5;
-      const { peak, detail } = await run(30);
+      const { peak, detail, wall: window } = await run(30);
+      aged.push(...window);
       if (h === 23) {
         if (peak > worstMidnight) { worstMidnight = peak; midnightDetail = detail; }
         break;
@@ -247,13 +268,27 @@ try {
     let cursor = 0;
     for (const miss of misses) {
       while (cursor < samples.length && samples[cursor + 1] <= miss.start) cursor += 2;
-      let longest = 0;
+      // The worker sleeps between batches. A stalled worker may never run
+      // a slow batch, so also report gaps in coverage overlapping this tick.
+      let longest = 0, uncovered = 0, coveredUntil = miss.start;
       for (let i = cursor; i < samples.length && samples[i] < miss.end; i += 2) {
+        uncovered = Math.max(uncovered, samples[i] - coveredUntil);
+        coveredUntil = samples[i + 1];
         longest = Math.max(longest, samples[i + 1] - samples[i]);
       }
       console.log('Late tick', miss.tick, 'ms', (miss.end - miss.start).toFixed(2),
-        'longest overlapping reference batch ms', longest ? longest.toFixed(3) : 'none');
+        'longest overlapping reference batch ms', longest ? longest.toFixed(3) : 'none',
+        'longest unsampled gap ms', Math.max(uncovered, miss.end - coveredUntil).toFixed(3));
     }
+  }
+  if (samples) console.log('Tick samples (tick,entities,ms)', JSON.stringify(samples));
+  for (const row of detailRows) console.log(row);
+  work?.print();
+  for (const [name, times] of [['Warm-up', warm.wall], ['First minute', warm.wall.concat(wall)], ['Aged', aged]] as const) {
+    if (!times.length) continue;
+    times.sort((a, b) => a - b);
+    console.log(name, 'above 33 ms', times.filter(t => t > 33).length, 'of', times.length,
+      'p99', times[Math.ceil(times.length * .99) - 1].toFixed(2), 'max', times[times.length - 1].toFixed(2));
   }
   console.log('Phase times after warm-up including hourly windows (ms)');
   for (const [name, samples] of phases) {
