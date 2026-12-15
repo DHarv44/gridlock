@@ -3,6 +3,13 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 634, date: '2026-12-15', title: 'Faster start, and a loading screen for phones held upright', items: [
+    'The game downloads almost half as much before the menu appears, and the menu is ready about a second sooner.',
+    'The title waits less for the city behind it. A slow phone gets the menu once the city has drawn, without the long hold.',
+    'A bar along the bottom of the artwork shows how far loading has come, at the start and when you join a game.',
+    'Held upright, the loading screen fills with the artwork\'s colors instead of black.',
+    'The game\'s code and models download while you\'re in the menus, so joining a game is quicker.',
+  ] },
   { id: 633, date: '2026-12-14', title: 'Clearer desktop HUD and winter streets', items: [
     'Incoming messages keep your chat draft intact. Mission details, inspections, music, quick slots and the compass give each other more room.',
     'Map labels stay on screen, chat clears the filters and the driving HUD stays out of the margins.',
