@@ -10,12 +10,14 @@ import { loadNews } from './front/news';
 import { loadAt } from './front/loadBar';
 import { type Front, isCode } from './front/context';
 import './front/front.css';
+import './front/phone.css';
+import { watchPhone } from './front/phone';
 import { launch, type LaunchDeps, type Trip, warmGame } from './front/launch';
 import { Menu } from './front/menu';
 import { TitleOpening } from './front/titleOpening';
 import { Portrait } from './front/portrait';
 import { charactersScreen } from './front/screens/characters';
-import { mainScreen } from './front/screens/main';
+import { loadInfoScreens, mainScreen } from './front/screens/main';
 import { checkGames } from './front/screens/gameList';
 import { uiSound } from './front/uiSound';
 import { builderScreen } from './front/builder/builder';
@@ -68,6 +70,7 @@ menu.sound = uiSound;
 // The character beside every menu (front/portrait.ts), following the screens.
 const portrait = new Portrait(front, menu, () => f.character());
 menu.onScreen = () => portrait.update();
+watchPhone(() => portrait.update());
 const resized = () => portrait.update();
 window.addEventListener('resize', resized);
 const deps: LaunchDeps = { backdrop, front, loading: $('loading'), modelsReady: models.all, error: showError,
@@ -175,6 +178,7 @@ if (guest) {
     // The patch notes (front/news.ts) download while the city builds; the news card and the
     // What's new row fill in when they land.
     void loadNews().then(() => { drawNews(); menu.refresh(); }).catch(() => { /* the card stays hidden */ });
+    void loadInfoScreens().catch(() => { /* fetched again when chosen */ });
     return backdrop!.start();
   });
   // No characters yet (once the server's said), or one just checked out (lobby/checkOutExit.ts):

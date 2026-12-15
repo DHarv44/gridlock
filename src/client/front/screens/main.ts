@@ -13,6 +13,18 @@ import { roadmapSub } from '../../roadmap';
 import { settingsScreen } from './settings';
 import { news, unseen } from '../news';
 
+/** What's new and the Roadmap come with the patch notes (front/news.ts), just after the menu: once
+ *  they're in, choosing one opens it at once, as every other row does. */
+type WhatsNew = typeof import('./whatsNew');
+type Roadmap = typeof import('./roadmap');
+let whatsNew: WhatsNew | null = null, roadmap: Roadmap | null = null;
+export function loadInfoScreens(): Promise<unknown> {
+  return Promise.all([import('./whatsNew').then((m) => (whatsNew = m)), import('./roadmap').then((m) => (roadmap = m))]);
+}
+const opened = <M>(have: M | null, load: () => Promise<M>, open: (m: M) => void) => {
+  if (have) open(have); else void load().then(open);
+};
+
 export function mainScreen(f: Front): Screen {
   // The character you're playing as stands bottom right (front/portrait.ts), their name to its left
   // as an opening credit (front.css body.fr-title .fr-credit).
@@ -71,12 +83,12 @@ export function mainScreen(f: Front): Screen {
         {
           // The notes arrive just after the menu (front/news.ts); the screen comes with them.
           label: 'What\'s new', sub: fresh ? `${fresh} new update${fresh === 1 ? '' : 's'}` : news()[0]?.title ?? '',
-          act: () => void import('./whatsNew').then((m) => f.menu.push(m.whatsNewScreen(f.menu))),
+          act: () => opened(whatsNew, () => import('./whatsNew'), (m) => f.menu.push(m.whatsNewScreen(f.menu))),
           detail: () => card('What\'s new', news().slice(0, 3).map((e) => `${e.title} · ${e.pinned ? 'pinned' : e.date}`)),
         },
         {
           label: 'Roadmap', sub: roadmapSub(),
-          act: () => void import('./roadmap').then((m) => f.menu.push(m.roadmapScreen(f.menu))),
+          act: () => opened(roadmap, () => import('./roadmap'), (m) => f.menu.push(m.roadmapScreen(f.menu))),
           detail: () => card('Roadmap', ['What\'s being worked on now, and what\'s planned for the game.']),
         },
       ];

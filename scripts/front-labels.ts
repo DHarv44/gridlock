@@ -197,6 +197,8 @@ const WALK = `(async () => {
       seen.add(key);
       menu.top.sel = i;
       r.act();
+      // The title's What's new and Roadmap open a moment later if their code isn't in yet.
+      if (depth === 1) for (let k = 0; k < 40 && menu.stack.length === depth; k++) await wait(50);
       if (menu.stack.length > depth) {
         await visit(path + ' › ' + (menu.screen.title || r.label));
         while (menu.stack.length > depth) menu.pop();

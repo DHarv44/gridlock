@@ -3,7 +3,12 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 634, date: '2026-12-15', title: 'Faster start, and a loading screen for phones held upright', items: [
+  { id: 635, date: '2026-12-15', title: 'New menus on phones', items: [
+    'Held upright, the menu sits low where your thumb is, with the city open above it.',
+    'Sideways, every row of the title menu is in view, and the panel beside a list tells you about the row you picked.',
+    'Bigger rows and arrows to tap, a title bar with a back arrow on every screen, and your character in a small card at the top.',
+  ] },
+  { id: 634, date: '2026-12-15', title: 'A faster start', items: [
     'The game downloads almost half as much before the menu appears, and the menu is ready about a second sooner.',
     'The title waits less for the city behind it. A slow phone gets the menu once the city has drawn, without the long hold.',
     'A bar along the bottom of the artwork shows how far loading has come, at the start and when you join a game.',
