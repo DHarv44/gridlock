@@ -10,7 +10,7 @@ import type { NewGame } from './context';
 import { gamesOf } from '../lobby/characterStore';
 import { exitHeld } from '../lobby/checkOutExit';
 import { titleWorld } from './lastWorld';
-import { loadAt, loadStart } from './loadBar';
+import { loadStart } from './loadBar';
 
 export interface LaunchDeps {
   backdrop: Backdrop | null;
@@ -76,7 +76,7 @@ export function launch(d: LaunchDeps, who: CharacterSave, trip: Trip): void {
   const menuSeason = titleWorld().season;
   document.documentElement.dataset.splashSeason = g ? seasonOf(g.month ?? realMonth()) : menuSeason;
   show(g ? 'Starting a new room…' : 'Connecting to the room…');
-  loadStart(0.08);
+  const loadAt = loadStart(0.08);
   d.pause(true);
   // A game reopened (Continue, Your games) keeps the name it had, and comes back public unless it
   // was private last time: it's in the character's list.

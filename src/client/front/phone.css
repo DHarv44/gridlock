@@ -1,5 +1,5 @@
 /* The front end on a phone, either way up (front/phone.ts sets body.fr-phone; docs/FRONTEND.md
-   "Phones"). Built for thumbs: every row at least 48px tall, the steppers 44px, the first screen's
+   "Phones"). Built for thumbs: most rows at least 48px tall, the steppers 44px, the first screen's
    rows in the condensed display face, the city left in view. Upright, the menu sits low in reach of
    the thumb under the open city; sideways, it runs down the left with the panel on the right. The
    character rides in a small card top right on the first screen (no 3D figure on a phone,
@@ -89,6 +89,23 @@ body.fr-phone #front:has(.fr-col:not(.sub)) .fr-label small { margin-top: 1px; f
   body.fr-phone #front:has(.fr-col:not(.sub)) .fr-row:not(.on) .fr-label small { display: none; }
 }
 
+/* Make room for both an invite and Continue on short screens. Keep larger targets
+   where space permits and allow scrolling if safe insets need more space. */
+@media (orientation: portrait) and (max-height: 610px) {
+  body.fr-phone #front:has(.fr-col:not(.sub)) .fr-row { padding-block: 2px; }
+  body.fr-phone #front:has(.fr-col:not(.sub)) .fr-label span { font-size: 28px; }
+}
+@media (orientation: landscape) and (max-height: 375px) {
+  body.fr-phone #front:has(.fr-col:not(.sub)) .fr-col {
+    top: max(4px, env(safe-area-inset-top)); bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  body.fr-phone #front:has(.fr-col:not(.sub)) .fr-row {
+    min-height: clamp(32px, calc((100dvh - var(--edge-t) - var(--edge-b) - 8px) / 9), 38px);
+    padding-block: 1px;
+  }
+  body.fr-phone #front:has(.fr-col:not(.sub)) .fr-label span { font-size: 22px; }
+}
+
 /* ── Past the first screen ────────────────────────────────────────────────────────────────── */
 
 /* The wordmark and the card step aside: the screen's title is the bar along the top, with the
@@ -149,3 +166,14 @@ body.fr-phone .fr-col.sub .fr-box { font-size: 18px; padding: 10px 12px; }
 }
 
 body.fr-phone .fr-error { left: var(--edge-l); right: var(--edge-r); bottom: var(--edge-b); font-size: 14px; }
+
+/* When the list has about 320px to itself, give long headings the full row. */
+@media (max-width: 355px), (orientation: landscape) and (max-width: 635px) {
+  body.fr-phone.fr-title .fr-who { gap: 5px; padding-inline: 6px; }
+  body.fr-phone .fr-who b { font-size: 13px; letter-spacing: normal; }
+  body.fr-phone .fr-col.sub .fr-box.wide { font-size: 16px; padding-inline: 6px; }
+  body.fr-phone .fr-col.sub .fr-label .fr-badge { float: none; display: inline-block; margin: 0 0 5px; }
+  body.fr-phone:not(.fr-building) .fr-col.sub .fr-row:has(.fr-badge) { padding-inline: 14px 0; }
+  body.fr-phone:not(.fr-building) .fr-col.sub .fr-label small { font-size: 12px; letter-spacing: normal; }
+  body.fr-phone:not(.fr-building) .fr-col.sub .fr-row.long-label .fr-label span { font-size: 14px; }
+}

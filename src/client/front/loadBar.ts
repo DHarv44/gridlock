@@ -1,25 +1,28 @@
-// The loading bar along the foot of the opening artwork (index.html .fr-load-bar): how far the
-// title (main.ts, lobby.ts, front/backdrop.ts) or a game being joined (front/launch.ts) has come.
-// It only moves forward, except when a new load starts over (loadStart).
-
+// Title work can finish after a join starts. Only the latest load owns the artwork's bar.
+let current = 0;
 let at = 0;
 
-const show = (f: number) => document.getElementById('fr-opening')?.style.setProperty('--load', f.toFixed(3));
-
-/** A milestone reached: the bar is at least this far (0..1). */
-export function loadAt(f: number): void {
-  if (f <= at) return;
+function show(f: number): void {
   at = Math.min(1, f);
-  show(at);
+  document.getElementById('fr-opening')?.style.setProperty('--load', at.toFixed(3));
 }
 
-/** A step of work whose total isn't known: part of the way on toward `toward`. */
+function milestones(owner: number) {
+  return (f: number): void => {
+    if (owner === current && f > at) show(f);
+  };
+}
+
+/** The title's milestones, including delayed city frames. */
+export const loadAt = milestones(current);
+
 export function loadToward(toward: number, share = 0.04): void {
   if (toward > at) loadAt(at + (toward - at) * share);
 }
 
-/** A new load (joining a game) starts the bar over from `f`. */
-export function loadStart(f = 0): void {
-  at = f;
+/** Each join gets its own milestones, even on retry. */
+export function loadStart(f = 0): (progress: number) => void {
+  const advance = milestones(++current);
   show(f);
+  return advance;
 }

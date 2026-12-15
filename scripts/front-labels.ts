@@ -20,6 +20,9 @@ const SIZES = [
   { name: 'small', width: 800, height: 600, mobile: false },
   { name: 'landscape', width: 844, height: 390, mobile: true },
   { name: 'phone', width: 390, height: 844, mobile: true },
+  { name: 'short portrait', width: 320, height: 568, mobile: true },
+  { name: 'short landscape', width: 568, height: 320, mobile: true },
+  { name: 'compact landscape', width: 740, height: 360, mobile: true },
 ];
 const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   '/usr/bin/chromium', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];

@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 639, date: '2026-12-15', title: 'Loading and phone menus', items: [
+    'When you join a game, the loading bar follows your connection even if the title city finishes drawing in the background.',
+    'Short phone screens have more room for both an invite and Continue on the main menu.',
+    'Games hosted with npm run share now send compressed game files to browsers that support them.',
+  ] },
   { id: 638, date: '2026-12-15', title: 'See nearby streets as soon as you join', items: [
     'The radar now shows the streets around you as soon as you enter Bayhaven or rejoin a game.',
     'If the city takes longer to load, seasonal artwork stays behind the menu so you can create a character or change settings while you wait.',

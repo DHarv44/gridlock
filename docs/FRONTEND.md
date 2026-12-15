@@ -38,7 +38,7 @@ since #474.
 ## Phones
 
 Their own layout, either way up (front/phone.css; body.fr-phone from front/phone.ts, at the same
-query: up to 760px wide or 540px tall). Rows at least 48px tall (38px sideways on the title, so every
+query: up to 760px wide or 540px tall). Rows at least 48px tall (32–38px sideways on the title, so every
 row fits), steppers 44px, safe areas respected.
 - **Upright:** the title menu sits low, in reach of the thumb, the city open above it; the
   wordmark top left, the character's card top right (thumbnail, name, cash, record).
