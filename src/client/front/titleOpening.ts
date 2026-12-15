@@ -20,6 +20,9 @@ export class TitleOpening {
    *  the game behind them, which mustn't slow the city's own first frame. */
   onReveal: (() => void) | null = null;
   private cityDone = false;
+  private clearCity = false;
+  private waitingForCity = false;
+  get needsPresentation(): boolean { return !this.finished || this.waitingForCity; }
   get finished(): boolean { return !this.front.inert; }
 
   constructor(private front: HTMLElement, private menu: Pick<Menu, 'paused'>) {
@@ -37,16 +40,27 @@ export class TitleOpening {
   };
 
   /** Called when the previous city draw completed, including time spent on the GPU. */
-  presented(now: number): void {
-    if (this.finished || document.hidden) return;
+  presented(now: number, clear = true): void {
+    if (!this.needsPresentation || document.hidden) return;
+    this.clearCity = clear;
     if (!this.hasFrame) {
       performance.mark('front:present');
       loadAt(1);
       this.hasFrame = true;
       this.front.classList.remove('fr-warming');
       // The city's up: a slow phone gets a short while to settle, not the whole hold.
-      clearTimeout(this.timer);
-      this.timer = window.setTimeout(() => this.reveal('timeout'), SETTLE_MAX);
+      if (!this.finished) {
+        clearTimeout(this.timer);
+        this.timer = window.setTimeout(() => this.reveal('timeout'), SETTLE_MAX);
+      }
+    }
+    if (this.finished) {
+      // The menu is usable already. Only replace its artwork once the dip to black is over.
+      if (clear) {
+        this.front.classList.remove('fr-fallback');
+        this.waitingForCity = false;
+      }
+      return;
     }
     // Start the quiet interval over after a hitch.
     if (this.previous === null || now - this.previous > SETTLED_GAP) this.steadySince = now;
@@ -55,7 +69,16 @@ export class TitleOpening {
   }
 
   reveal(reason: 'steady' | 'timeout' | 'error' | 'join'): void {
-    if (!this.front.inert) return;
+    if (reason === 'error') {
+      // The renderer can also fail after the menu has opened.
+      this.front.classList.add('fr-fallback');
+      this.waitingForCity = false;
+    }
+    if (this.finished) return;
+    if (reason === 'timeout' && !this.clearCity) {
+      this.front.classList.add('fr-fallback');
+      this.waitingForCity = true;
+    }
     clearTimeout(this.timer);
     document.removeEventListener('visibilitychange', this.visible);
     this.front.classList.remove('fr-warming');
