@@ -3,6 +3,11 @@ import { CHANGELOG as HISTORY, type ChangeEntry } from './changelogHistory';
 export type { ChangeEntry } from './changelogHistory';
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 636, date: '2026-12-15', title: 'More reliable joins and smoother drives', items: [
+    'The server gives you more time to connect while Bayhaven loads, so a slow first frame is less likely to disconnect you.',
+    'The game prepares more graphics before you start driving and when you change quality settings, reducing pauses on your first trip.',
+    'The city skips more work on streets outside your view and scenery hidden behind the dashboard.',
+  ] },
   { id: 635, date: '2026-12-15', title: 'New menus on phones', items: [
     'Held upright, the menu sits low where your thumb is, with the city open above it.',
     'Sideways, every row of the title menu is in view, and the panel beside a list tells you about the row you picked.',
